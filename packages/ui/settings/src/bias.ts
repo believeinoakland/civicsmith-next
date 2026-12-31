@@ -214,8 +214,7 @@ const inForce = (view: BiasView, { lens, next }: Answer<"readLens">): View => {
       waiting(view, lens.pinsNotInForce),
     );
   if (!lens.inForce && inside === "waiting") return loading;
-  if (!lens.inForce && !inside)
-    return together(empty("screen.bias.none-seen"), waiting(view, lens.pinsNotInForce));
+  if (!lens.inForce && !inside) return together(empty("screen.bias.none-seen"), waiting(view, lens.pinsNotInForce));
   // canon:q84dy1 — With nothing adopted, "no manifest was in force", never an empty lens
   if (!lens.inForce)
     return together(

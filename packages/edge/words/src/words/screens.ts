@@ -457,7 +457,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.setup.file-says": { en: "Put this file on your website, so that it opens at" },
   "screen.setup.holder": { en: "Who holds the hosting account" },
   "screen.setup.holder-help": {
-    en: "If you can't be reached, your team gets back in through whoever this is. Civicsmith keeps your answer but doesn't show it to anybody yet, so tell your team too.",
+    en: "If you can't be reached, your team gets back in through whoever this is. Administrators find your answer in Settings, under “Your team”. Tell the others too.",
     protected: true,
   },
   "screen.setup.holder-needed": { en: "Say first who holds the hosting account." },
@@ -481,6 +481,10 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.setup.language-needed": { en: "Enter a language first." },
   "screen.setup.languages": { en: "Languages" },
+  "screen.setup.let-in-sees": {
+    en: "Anybody let in by a link or a key joins and sees your team's shared work, the people your team is looking into included. So keep sensitive work in hidden projects.",
+    protected: true,
+  },
   "screen.setup.link-made": {
     en: "The link of this invitation, shown only now. It lets one person join, once. Civicsmith sends no email: give it to them yourself.",
   },
@@ -492,6 +496,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.setup.logo-needed": { en: "Choose a picture first." },
   "screen.setup.may": { en: "What may they do, besides read?" },
+  "screen.setup.may-help": { en: "With nothing ticked, they can only read." },
   "screen.setup.not-yours": {
     en: "An administrator has set up your team's Civicsmith. There is nothing for you to do here.",
   },
@@ -517,6 +522,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.setup.offices-entered": { en: "{created} entered now, {held} already there." },
   "screen.setup.offices-says": {
     en: "Requests go to offices, by their role. Civicsmith can enter the offices of the places you chose. For a place it doesn't hold, add them yourself, now or as they come up.",
+  },
+  "screen.setup.offices-seats": {
+    en: "Only offices are filled in. The seats of councils and committees, and who holds them, aren't: Civicsmith has read no meeting system for them. Enter those you deal with yourself.",
   },
   "screen.setup.open": { en: "Open your team's Civicsmith" },
   "screen.setup.people-seen": {
@@ -4478,6 +4486,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.identity.public-none": { en: "Your public page says nothing about who your team is." },
+  "screen.identity.public-now": { en: "Your public page says this of your team" },
   "screen.identity.public-page": { en: "On your team's public page" },
   "screen.identity.public-show": { en: "Show this on your public page" },
   "screen.identity.public-still": {
@@ -4485,6 +4494,10 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.identity.public-take-off": { en: "Take it off your public page" },
+  "screen.identity.public-take-off-says": {
+    en: "From then on nobody reads it there any more. Whoever has read it can't be made to forget it.",
+    protected: true,
+  },
   "screen.identity.public-too": { en: "Your members, and anybody who reads your public page", protected: true },
   "screen.identity.purpose": {
     en: "What kind of team yours is, what it focuses on and why it exists. It helps Civicsmith welcome new members, and limits nothing.",
@@ -4515,12 +4528,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.members.all": { en: "All members" },
   "screen.members.by-themselves": { en: "Joining without an administrator each time" },
   "screen.members.by-themselves-says": {
-    en: "A link, or your team's own website, can let people in as ordinary members. Whoever is let in sees the team's shared work. Whether a link or a key is in use now can't be shown here, so end it if you are unsure.",
+    en: "A link, or your team's own website, can let people in as ordinary members. Whether a link or a key is in use now can't be shown here, so end it if you are unsure.",
   },
   "screen.members.came": { en: "Joined" },
   "screen.members.confidential": { en: "What they hold in confidence:" },
   "screen.members.confidential-held": {
-    en: "They alone can share or open {count} pieces of confidential material. Once they have left, nobody can. Ask them to hand it on first.",
+    en: "Confidential material that they alone can share or open: {count}. Once they have left, nobody can. Ask them to hand it on first.",
     protected: true,
   },
   "screen.members.confirmed": { en: "confirmed" },
@@ -4555,6 +4568,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "The founder of the team is never voted out as an administrator. They can step down themself; anything else is for whoever holds the hosting account.",
   },
   "screen.members.handle": { en: "A member's handle" },
+  "screen.members.invitation-stopped": { en: "No longer works" },
+  "screen.members.invitation-stopped-says": {
+    en: "It stopped working when somebody else became an administrator, or was taken back. Once every administrator has agreed, a new link can be sent.",
+  },
   "screen.members.invitations": { en: "Invitations" },
   "screen.members.invitations-none": { en: "No invitation is waiting to be used." },
   "screen.members.invitations-past": { en: "Those used, withdrawn or run out" },
@@ -4596,6 +4613,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.members.left-says": {
     en: "They have left. What they did stands under their handle, and they can come back as the same person.",
   },
+  "screen.members.link-dead": {
+    en: "The link made for them before no longer works. A new one is made once every administrator has agreed.",
+  },
   "screen.members.link-used": {
     en: "A new password was chosen for this account by a reset link that {member} made:",
   },
@@ -4632,8 +4652,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.members.projects-none": { en: "None that you can see." },
   "screen.members.purpose": { en: "Who is in your team, what each may do, and how others join." },
   "screen.members.purpose-member": { en: "Who is in your team." },
+  "screen.members.removal-hosting": {
+    en: "The vote is one half of it. Whoever can get into your team's hosting account still holds everything in it. So once an administrator is removed, have that account's credential replaced too, and look through who can get into it.",
+    protected: true,
+  },
   "screen.members.removal-open": {
     en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
+  },
+  "screen.members.removed": { en: "{member} is no longer an administrator." },
+  "screen.members.removed-hosting": {
+    en: "One thing is left to do, outside Civicsmith: have the credential of your team's hosting account replaced, and look through who can still get into that account.",
+    protected: true,
   },
   "screen.members.reset-codes": {
     en: "When {member} uses the link, their recovery codes stop working, and they make new ones once they have signed in.",
@@ -4658,6 +4687,19 @@ const INSIDE_SCREEN_WORDS = {
     en: "If you vote to stop being an administrator, you stay one until more than half of all administrators have voted for it, your own vote counted. To step down is another thing: it is done at once, by you alone. Either way you stay a member.",
     protected: true,
   },
+  "screen.members.tie-as-cover": { en: "By their cover name" },
+  "screen.members.tie-as-name": { en: "By their handle" },
+  "screen.members.tie-as-project": { en: "Without naming them, as somebody who worked on the project" },
+  "screen.members.tie-as-team": { en: "Without naming them, as a member of the team" },
+  "screen.members.ties": { en: "Their ties" },
+  "screen.members.ties-none": { en: "They have declared no ties." },
+  "screen.members.ties-says": {
+    en: "What they declared of their own ties to people and bodies your team examines. Only they and the administrators see it.",
+    protected: true,
+  },
+  "screen.members.ties-show": { en: "Show their ties" },
+  "screen.members.ties-show-means": { en: "Shows the ties this member declared." },
+  "screen.members.ties-taken-back": { en: "Ties they took back" },
   "screen.members.title": { en: "Members" },
   "screen.members.unconfirmed-by": { en: "Taken back by {member}," },
   "screen.members.unknown": { en: "No member has this handle." },
@@ -4699,6 +4741,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.notes.change": { en: "Change" },
   "screen.notes.change-means": { en: "Opens the note's words for you to change." },
   "screen.notes.changed": { en: "Changed" },
+  "screen.notes.hunch-keep": { en: "Keep this as a hunch" },
   "screen.notes.hunch-on": { en: "Which question is it about?" },
   "screen.notes.hunch-on-needed": { en: "Choose the question it is about first." },
   "screen.notes.hunch-on-newest": { en: "The newest 100 open questions." },
@@ -4849,7 +4892,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.recovery.left": { en: "{count} left unused." },
   "screen.recovery.lost-too": { en: "If you lose your codes too" },
   "screen.recovery.lost-too-administrators": {
-    en: "If every administrator loses both password and codes, only whoever holds the hosting account can let one back in. So it is worth having a second administrator, and codes that each of you keeps.",
+    en: "If every administrator loses both password and codes, only whoever holds the hosting account can let one back in.",
   },
   "screen.recovery.lost-too-says": {
     en: "An administrator can make you a link that works once and lets you choose a new password.",
@@ -4863,6 +4906,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "If you lose your password, one of these codes lets you set a new one. Each works once. Every member has their own.",
   },
   "screen.recovery.title": { en: "Recovery codes" },
+  "screen.recovery.two-hold": { en: "At least two administrators have recovery codes now." },
+  "screen.recovery.two-hold-not": {
+    en: "Fewer than two administrators have recovery codes now. It is worth having a second administrator, and codes that each of you keeps.",
+  },
   "screen.recovery.yours": { en: "Your codes" },
   "screen.security.add": { en: "Add a tool" },
   "screen.security.add-again": {
@@ -5201,9 +5248,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.team.court-title": { en: "What a court can reach" },
   "screen.team.court-unchosen": { en: "nobody has chosen yet, so members are not told" },
   "screen.team.earlier": { en: "Earlier statements: {count}" },
+  "screen.team.hosting-none": { en: "Nobody has been recorded yet." },
   "screen.team.hosting-save": { en: "Record it" },
   "screen.team.hosting-says": {
-    en: "Your team's Civicsmith runs in an account at Cloudflare. What was recorded before isn't shown here. Recording it again takes its place.",
+    en: "Your team's Civicsmith runs in an account at Cloudflare. Recording who holds it again takes the place of what stands here.",
   },
   "screen.team.language-other": { en: "Another language" },
   "screen.team.languages": { en: "Languages your members read" },

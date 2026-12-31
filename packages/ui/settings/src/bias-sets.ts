@@ -37,11 +37,7 @@ const standing = (stands: BiasSet["shown"]["standsAt"]): View =>
 
 // ---- the list ----
 
-const listOf = (
-  { remember }: BiasView,
-  { items }: Answer<"biasSets">,
-  none: Phrase = "screen.bias.sets-none",
-): View =>
+const listOf = ({ remember }: BiasView, { items }: Answer<"biasSets">, none: Phrase = "screen.bias.sets-none"): View =>
   items.length === 0
     ? empty(none)
     : layout(

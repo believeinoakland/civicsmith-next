@@ -2,9 +2,9 @@
 // in and out, where a member is signed in, changing a password, the administrator's reset link, and recovery codes. Every secret is answered once
 // and kept only as its digest.
 import type { MemberSecrets, NotASession, PasswordWeak } from "@civicsmith/kernel-authority";
+import { MEMBERS_EXPOSURE } from "@civicsmith/kernel-authority";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { MEMBERS_EXPOSURE } from "@civicsmith/kernel-authority";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   BrowserMark,
@@ -337,28 +337,34 @@ const codeDigest = (code: string): string => digestOf(code.toUpperCase().replace
 export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | null {
   return (
     // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
-    provide(ops, H.signIn, args.unknownArgs("handle", "password", "computer", "device", "browser"), async (ctx, input) => {
-      if (typeof input.handle !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
-      const { computer = "shared", browser } = input;
-      if (computer !== "own" && computer !== "shared") return refuse("arguments_malformed");
-      const device = input.device == null ? null : (DEVICES.find((one) => one === input.device) ?? "unknown");
-      if (device === "unknown") return refuse("arguments_malformed");
-      const member = handleOf(input.handle);
-      // Counted as refused before the derivation is awaited, and taken back on acceptance.
-      const claimed = claim(cr, ctx, accountOf(input.handle));
-      // The password is derived whatever the handle names, and when the attempt is paused, so a refusal costs what an
-      // acceptance does and says nothing of which part did not match.
-      if (claimed.paused) return paused(input.password);
-      const kept = member === null ? null : cr.password(member);
-      const right = await matches(kept, input.password);
-      if (!right || member === null || !cr.active(member)) return refuse("sign_in_refused");
-      return cr.write(member, (tx) => {
-        // A password replaced while it was matched opens no session, which would outlive what replaced it.
-        if (cr.password(member)?.hash !== kept?.hash) return refuse("sign_in_refused");
-        admit(cr, tx, claimed, true);
-        return accept(issueSession(cr, tx, member, computer, device, browser));
-      });
-    }) ??
+    provide(
+      ops,
+      H.signIn,
+      args.unknownArgs("handle", "password", "computer", "device", "browser"),
+      async (ctx, input) => {
+        if (typeof input.handle !== "string" || typeof input.password !== "string")
+          return refuse("arguments_malformed");
+        const { computer = "shared", browser } = input;
+        if (computer !== "own" && computer !== "shared") return refuse("arguments_malformed");
+        const device = input.device == null ? null : (DEVICES.find((one) => one === input.device) ?? "unknown");
+        if (device === "unknown") return refuse("arguments_malformed");
+        const member = handleOf(input.handle);
+        // Counted as refused before the derivation is awaited, and taken back on acceptance.
+        const claimed = claim(cr, ctx, accountOf(input.handle));
+        // The password is derived whatever the handle names, and when the attempt is paused, so a refusal costs what an
+        // acceptance does and says nothing of which part did not match.
+        if (claimed.paused) return paused(input.password);
+        const kept = member === null ? null : cr.password(member);
+        const right = await matches(kept, input.password);
+        if (!right || member === null || !cr.active(member)) return refuse("sign_in_refused");
+        return cr.write(member, (tx) => {
+          // A password replaced while it was matched opens no session, which would outlive what replaced it.
+          if (cr.password(member)?.hash !== kept?.hash) return refuse("sign_in_refused");
+          admit(cr, tx, claimed, true);
+          return accept(issueSession(cr, tx, member, computer, device, browser));
+        });
+      },
+    ) ??
     // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
     provide(ops, H.signIns, args.noArgs, (ctx) => {
       const caller = cr.session(ctx);

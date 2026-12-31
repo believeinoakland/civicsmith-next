@@ -18436,6 +18436,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/slice-ai-accounts':
         specifier: workspace:*
         version: link:../../slice/ai-accounts

@@ -162,8 +162,7 @@ export const isInside = (view: BiasView): boolean | "waiting" =>
 // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
 export const mayWrite = (view: BiasView, project: string | null = view.address.subject): boolean =>
   view.me?.capabilities.includes("contribute") === true &&
-  (project === null ||
-    (project === view.address.subject && isInside(view) === true));
+  (project === null || (project === view.address.subject && isInside(view) === true));
 /** Whether the member decides for the team, as an administrator, or for the project this is opened from, as an owner. */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export const decidesFor = (view: BiasView, project: string | null): boolean =>

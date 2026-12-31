@@ -1,5 +1,6 @@
 // What several of these screens share: their addresses, the panel of a public page, and the fields of a sign-in.
 
+import type { Device } from "@civicsmith/kernel-credentials";
 import type { TeamPage } from "@civicsmith/slice-public-read";
 import {
   called,
@@ -120,6 +121,20 @@ export const computerField = (stands: Computer | null, choose: (computer: Comput
     choices: "plain",
     atOnce: { stands: stands ?? "", choose: (value) => choose(value === "own" ? "own" : "shared") },
   });
+/** What kind of thing this browser runs on, as it says itself, or `null` where it doesn't: a phone, a tablet or a
+ *  computer, and nothing finer is read of it. A tablet that asks for a computer's pages is told by its touching. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export function deviceHere(
+  browser: Partial<Pick<Navigator, "userAgent" | "maxTouchPoints">> | undefined = globalThis.navigator,
+): Device | null {
+  const says = browser?.userAgent ?? "";
+  if (/\b(?:Smart-?TV|TV|CrKey)\b/i.test(says)) return null;
+  if (/iPad|Tablet|Android(?!.*Mobile)/i.test(says)) return "tablet";
+  if (/iPhone|iPod|Mobi/i.test(says)) return "phone";
+  if (/Macintosh/.test(says)) return (browser?.maxTouchPoints ?? 0) > 1 ? "tablet" : "computer";
+  return /Windows NT|X11|CrOS/.test(says) ? "computer" : null;
+}
+
 /** What the shell is told of the device a session begins on, by what the sign-in itself said. */
 export const signsOn = ({ computer }: { readonly computer?: unknown }): SignsIn =>
   computer === "own" ? "own_device" : "shared_device";
