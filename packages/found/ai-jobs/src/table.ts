@@ -11,7 +11,7 @@ export type CellKind = "days" | "numbers" | "words" | "codes" | "mixed" | "empty
 export type Cell = {
   /** Its words on one line, with no bar in them, so that it can't pass for two cells: `""` where it has none. */
   readonly text: string;
-  /** The day or the number that it is, whole. Neither where it isn't written in one of the forms that `found/calc` reads. */
+  /** The day or the number that it is, whole. Neither where it is written in a form that isn't read here, though `found/calc` reads more. */
   readonly day: string | null;
   readonly amount: Decimal | null;
   /** Whether it is sure that it is none, however it may be written. */
