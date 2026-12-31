@@ -127,9 +127,12 @@ export type TwoEditions = {
     readonly label: Exclude<WhatWasDone, "new"> | null;
     /** The sentence of the second edition that stands for it. */
     readonly as: Quote | null;
-    /** The words in which a changed one differs, cut out of the two sentences, each on one line. `null` where a flaw leaves
-     *  that open. */
-    readonly differ: { readonly was: string; readonly now: string } | null;
+    /** Every place at which its words and those of `as` differ, to the letter, in their order and on one line: found by the
+     *  program in the two sentences, whatever the AI says. So a sentence that is said to be only reworded has them too. One of
+     *  the two is `""` where words were only put in or left out. Empty where only spaces beside a stop differ. `null` where
+     *  there are no two sentences with other words, and for a piece of a very long sentence that was cut at another word in the
+     *  other edition. */
+    readonly differ: readonly { readonly was: string; readonly now: string }[] | null;
   } & Part)[];
   readonly second: readonly ({
     readonly quote: Quote;

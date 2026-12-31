@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { begin, type Message, next, outcomeOf, take } from "@civicsmith/found-ai-exchange";
 import { type Document, twoEditions } from "../contract.ts";
-import { sharedBy, whatDiffers } from "../src/compare.ts";
+import { sharedBy, whatDiffers, wordsApart } from "../src/compare.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const edition = (id: string, title: string, sentences: readonly string[]): Document => ({
@@ -125,7 +125,7 @@ test("the program's own label holds for what stands in both, and the words that 
           label: "changed",
           as: quote(NEW, "The fee is $7 a day."),
         },
-        differ: { was: "$5", now: "$7" },
+        differ: [{ was: "$5", now: "$7" }],
       },
       {
         ...plain,
@@ -164,6 +164,7 @@ test("an answer that the texts or another answer refute goes back, and its fault
       {
         label: null,
         as: F2,
+        differ: [{ was: "$5", now: "$7" }],
         faults: [{ code: "unclear", ways: ["reworded", "changed"], other: null, quotes: [E2, F2] }],
       },
     ],
@@ -171,7 +172,7 @@ test("an answer that the texts or another answer refute goes back, and its fault
     [
       done("reworded", "F1"),
       {
-        ...{ label: "reworded", as: F1 },
+        ...{ label: "reworded", as: F1, differ: [{ was: "fee is $5 a day", now: "hall has two doors" }] },
         faults: [
           { ...clash, other: "old", quotes: [F1, E1] },
           { ...clash, other: "new", quotes: [F2, E2] },
@@ -205,7 +206,7 @@ These stand word for word in the other edition, and more than once in one of the
     one.result.first.map(({ label, differ }) => [label, differ]),
     [
       ["same", null],
-      ["changed", { was: "$5", now: "$7" }],
+      ["changed", [{ was: "$5", now: "$7" }]],
       ["gone", null],
     ],
   );
@@ -259,7 +260,14 @@ test("no word of a reply is in the result but as the AI's own", () => {
   const [only] = result.first;
   assert.deepEqual(
     [only?.label, only?.differ, only?.faults.map(({ code }) => code)],
-    ["changed", null, ["figure_not_read", "figure_not_read", "not_settled"]],
+    [
+      "changed",
+      [
+        { was: "Two", now: "Three" },
+        { was: "opened", now: "closed" },
+      ],
+      ["figure_not_read", "figure_not_read", "not_settled"],
+    ],
   );
 });
 
@@ -324,4 +332,92 @@ test("which sentences were moved, and which words differ between two", () => {
     // What was put right once comes out the same.
     assert.deepEqual(whatDiffers(first, second, found), found);
   }
+});
+
+test("whatever an AI says of two sentences, every word that differs is shown, and no more is asked for it", () => {
+  const cases = [
+    // One place of two is named, or a word that was only put in: all are shown.
+    [
+      ["The owner shall pay $5.", "The owner may pay $7."],
+      done("changed", "F1", "$5", "$7"),
+      [
+        ["shall", "may"],
+        ["$5", "$7"],
+      ],
+    ],
+    [["It may close.", "It may not close."], done("changed", "F1", null, "not"), [["", "not"]]],
+    [["The owner shall pay.", "The owner may pay."], done("reworded", "F1"), [["shall", "may"]]],
+  ] as const;
+  for (const [[old, now], given, places] of cases) {
+    const { sent, result } = driven(edition("a", "", [old]), edition("b", "", [now]), { E1: given, F1: "E1" });
+    assert.equal(sent.length, 1);
+    assert.deepEqual(
+      [result.first[0]?.label, result.first[0]?.differ, result.first[0]?.faults],
+      [given.label, places.map(([was, now]) => ({ was, now })), []],
+    );
+  }
+
+  for (const [first, second, ...places] of [
+    ["It stood at -5 in May.", "It stood at 5 in may.", ["-5", "5"], ["May", "may"]],
+    ["It rose 10%, or \u00a55.", "It rose 10 %; or $5.", ["10%,", "10 %;"], ["\u00a55", "$5"]],
+    ["Pay (once).", "Pay ( once ) ."],
+  ] as const)
+    assert.deepEqual(
+      wordsApart(first, second, false),
+      places.map(([was, now]) => ({ was, now })),
+    );
+  // What a piece of a longer sentence lacks at its end may stand in the next.
+  assert.equal(wordsApart("one two three", "zero one two", true), null);
+  assert.deepEqual(wordsApart("one two three", "one six three", true), [{ was: "two", now: "six" }]);
+});
+
+test("labels that the two texts together refute go back", () => {
+  const [a, b] = ["Pay the fee.", "Sign the book."];
+  // Two that changed places can't both be where they were.
+  const crossed = driven(edition("a", "", [a, b]), edition("b", "", [b, a]), {
+    ...{ E1: done("same", "F2"), E2: done("same", "F1") },
+  });
+  assert.ok(crossed.sent.length > 1);
+  assert.deepEqual(
+    crossed.result.first.map(({ faults }) => faults.map(({ code }) => code)),
+    [["contradicts_itself"], ["contradicts_itself"]],
+  );
+
+  // Of two copies with one left, not both are gone, and the one that is left isn't new.
+  const both = driven(edition("a", "", [a, b, a]), edition("b", "", [b, a]), {
+    ...{ E1: done("gone"), E2: done("same", "F1"), E3: done("gone") },
+  });
+  assert.ok(both.sent.length > 1);
+  assert.deepEqual(
+    [both.result.first.map(({ label }) => label), both.result.second.map(({ label }) => label)],
+    [
+      [null, "same", null],
+      [null, null],
+    ],
+  );
+  // A copy on the other side of a sentence that wasn't moved was moved itself.
+  const across = driven(edition("a", "", [a, b, a]), edition("b", "", [b, a]), {
+    ...{ E1: done("same", "F2"), E2: done("same", "F1"), E3: done("gone") },
+  });
+  assert.deepEqual([across.sent.length, across.result.first.map(({ label }) => label)], [1, ["moved", "same", "gone"]]);
+});
+
+test("several sentences moved, gone and new are as ordinary as none", () => {
+  const [ants, bees, cats, dogs, eels] = ["Ants run.", "Bees fly.", "Cats nap.", "Dogs bark.", "Eels swim."];
+  const { sent, result } = driven(
+    edition("a", "", [ants, bees, cats, dogs, eels, "Goats climb.", "Hens peck."]),
+    edition("b", "", [cats, dogs, eels, ants, bees, "Owls hoot.", "Pigs dig."]),
+    {
+      ...{ E1: done("moved", "F4"), E2: done("moved", "F5"), E3: done("same", "F1"), E4: done("same", "F2") },
+      ...{ E5: done("same", "F3"), E6: done("gone"), E7: done("gone"), F6: "new", F7: "new" },
+    },
+  );
+  assert.equal(sent.length, 1);
+  assert.deepEqual(
+    [result.first.map(({ label }) => label), result.second.map(({ label }) => label)],
+    [
+      ["moved", "moved", "same", "same", "same", "gone", "gone"],
+      [null, null, null, null, null, "new", "new"],
+    ],
+  );
 });
