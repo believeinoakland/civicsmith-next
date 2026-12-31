@@ -307,7 +307,7 @@ export const Cases = casesObject({
       const plain = await read(w, "Nothing in particular is written here.");
       const scanned = await w.bring("a scan");
       await w.read(scanned, "pdf", [TWO, "none"], { missing: [1], pictures: [0] });
-      const picture = { kind: "image", ref: "a picture", page: 0, rect: [10, 10, 60, 60], citedAs: "text" };
+      const picture = { kind: "image", ref: "image on page 1", page: 0, rect: [10, 10, 60, 60], citedAs: "text" };
       const whys = async (document: string, part: JsonValue) => {
         await w.done("ann", interpretPart, { document, part, for: NOTHING });
         await w.settle();

@@ -58,6 +58,14 @@ const SHAPES: readonly Check[] = [
   holding({ basis: oneOf("other_side"), date: isWhen, said: text }),
 ];
 
+/** A basis with the passage it cites as its place was read: the form a person reads is the place's own, never words of
+ *  whoever sent it. One whose place can't be read stays as it is, to be refused as it is judged. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export function citesRead<T>(basis: T): T {
+  if (!isObject(basis) || !isObject(basis.cites)) return basis;
+  const read = readExtent(basis.cites.extent);
+  return read.ok ? { ...basis, cites: { ...basis.cites, extent: read.extent } } : basis;
+}
 /** What a basis names that a call might not see. */
 export type Named = {
   readonly document: Id<string> | null;
@@ -85,7 +93,7 @@ export const ofLawItself = (basis: C.ClockBasis): boolean => "statedBy" in basis
 export function judgeBasis(eyes: Eyes, asked: unknown): Judged {
   const wrong = refuse("basis_malformed", inField("basis"));
   if (!SHAPES.some((shape) => shape(asked))) return wrong;
-  const basis = asked as C.ClockBasis;
+  const basis = citesRead(asked as C.ClockBasis);
   if (basis.basis === "other_side") {
     const said = eyes.entry(basis.said);
     return said?.is === "received" ? accept(basis) : refuse("entry_unknown", inField("said"));

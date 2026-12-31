@@ -18,6 +18,7 @@ import {
   either,
   flag,
   ground,
+  HIDDEN_FIELDS,
   list,
   must,
   number,
@@ -113,7 +114,7 @@ const documents: Check = (value) =>
   list(text, 1, DOCUMENTS_MAX)(value) && new Set(value as readonly string[]).size === (value as unknown[]).length;
 /** However many, or none, which the act refuses. */
 const projects: Check = list(text, 0, Number.POSITIVE_INFINITY);
-const removals: Check = (value) => list(removal, 1, REMOVALS_MAX)(value) && bytesIn(value) <= REMOVALS_BYTES_MAX;
+export const removals: Check = (value) => list(removal, 1, REMOVALS_MAX)(value) && bytesIn(value) <= REMOVALS_BYTES_MAX;
 const shownElsewhere = word("refuse", "allow");
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
@@ -231,7 +232,14 @@ export const flagForRedaction: typeof C.flagForRedaction = must(
                 ),
               }),
               inFile("page", "A whole page.", { page: whole("The page, counted from 0.") }),
-              inFile("metadata", "One of the file's own hidden fields.", { field: said("The field's name.") }),
+              inFile("metadata", "One of the file's own hidden fields.", {
+                field: shapes.word(
+                  "The field, by the name the file gives it: whoever made it is Author in a PDF, where Creator is a " +
+                    "program; creator in an office file; and initial-creator in an OpenDocument file, where creator is " +
+                    "whoever saved it last.",
+                  HIDDEN_FIELDS,
+                ),
+              }),
             ]),
             class: shapes.word("What kind of thing stands there.", REMOVAL_CLASSES),
             reason: said("Why it may need to be covered. It never repeats what stands there."),

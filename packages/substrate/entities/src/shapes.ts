@@ -258,15 +258,16 @@ export function documentId(value: unknown): DocumentId | null {
   return /^[^\s\p{C}]+$/u.test(value) ? (value as DocumentId) : null;
 }
 
-/** A passage from outside, or `null`: a document's id and an extent of the passage grammar, kept as given. */
+/** A passage from outside, or `null`: a document's id and an extent of the passage grammar, kept as it was read. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export function passage(value: unknown): CitedPassage | null {
   if (!isObject(value)) return null;
   const document = documentId(value.document);
-  if (document === null || !readExtent(value.extent).ok) return null;
+  const read = readExtent(value.extent);
+  if (document === null || !read.ok) return null;
   if (Object.keys(value).some((key) => key !== "document" && key !== "extent")) return null;
-  const json = asJson(value.extent);
+  const json = asJson(read.extent);
   return json === undefined ? null : ({ document, extent: json } as unknown as CitedPassage);
 }
 

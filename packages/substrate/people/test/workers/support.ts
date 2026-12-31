@@ -722,7 +722,7 @@ export async function hiddenEvent(w: World, kind: string, date: string): Promise
 
 /** A passage of one page of the document. */
 export const onPage = (document: string, page = 1): CitedPassage =>
-  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page } }) as unknown as CitedPassage;
+  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page: page - 1 } }) as unknown as CitedPassage;
 
 /** A validity of days in the town's zone, either bound `null` for not stated. */
 export const days = (from: string | null, to: string | null) => ({ valid: { from, to, precision: "day", zone: ZONE } });

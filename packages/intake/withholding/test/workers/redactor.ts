@@ -8,7 +8,7 @@ export const NAME = "J. Doe";
 export const nameIn = (words: string, reason = "It names a private person."): Removal => {
   const from = words.indexOf(NAME);
   return {
-    place: { at: "extent", extent: { part: "whole" }, chars: [from, from + NAME.length] },
+    place: { at: "extent", extent: { kind: "document", ref: "document" }, chars: [from, from + NAME.length] },
     class: "identity",
     reason,
   };

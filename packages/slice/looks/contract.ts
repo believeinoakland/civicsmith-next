@@ -271,7 +271,8 @@ export type LookAuthority =
 export type AddressSubject = { readonly kind: "address"; readonly address: string };
 /** A capture, by its digest. */
 export type CaptureSubject = { readonly kind: "capture"; readonly capture: Sha256Hex };
-/** A passage of a held document. */
+/** A passage of a held document, whose place `readExtent` of `found/passages` reads: it is kept as it was read. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 export type PassageSubject = { readonly kind: "passage"; readonly passage: PassageRef };
 /** A reference as one document's reading carries it, before it is resolved. The same words in another document are
  *  another subject, so what one document mentions says nothing of what another does. The words are that document's (rule:
@@ -289,7 +290,8 @@ export type EntitySubject = { readonly kind: "entity"; readonly entity: Id<strin
 export type DescribedSubject = { readonly kind: "described"; readonly words: string };
 
 /** What was looked for, one thing: never an area, a path or a site, so an absence says nothing of any other subject.
- *  Two looks are at one subject when their subjects are equal field by field. */
+ *  Two looks are at one subject when their subjects are equal field by field; at one passage, when their places mean
+ *  one, whatever form a person reads of each (`canonicalExtent`). */
 // canon:q6he54 — An absence is never generalized without an authority for the generalization
 export type LookSubject =
   AddressSubject | CaptureSubject | PassageSubject | ReferenceSubject | EntitySubject | DescribedSubject;
@@ -560,8 +562,8 @@ export const registerKeptReader: (looks: Looks, reader: KeptReader) => Outcome<t
 
 /** Why a look is not recorded. */
 export type LookRefused =
-  /** A field is not of its shape: text that is blank or past its limit, a part past `LOOK_PART_MAX`, a derivation from
-   *  no document, a bound that is
+  /** A field is not of its shape: text that is blank or past its limit, a part past `LOOK_PART_MAX`, a passage whose
+   *  place is none, a derivation from no document, a bound that is
    *  not a positive number, an instant later than now; a condition's or a bound's code, or a detail's code, text or
    *  value's name, that is not 1 to 100 characters of `a-z`, `0-9`, `_`, `-`, `.` and `:` (a value's name may hold
    *  capitals); the condition is `nothing_named`, which only the log

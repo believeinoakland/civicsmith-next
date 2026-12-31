@@ -1,5 +1,7 @@
 // Accounts of the support the assistant suggests: asked for, received, listed while no member has decided, taken up, and
 // set aside.
+import { readExtent } from "@civicsmith/found-passages";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import {
@@ -130,11 +132,24 @@ export async function askRun(state: State, ctx: CallContext, args: ArgsOf<typeof
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as string as ForeignCode);
 }
 
+/** An account with each place that its legs rest on as it was read: the form a person reads is the place's own, never
+ *  words of whoever sent it. One that can't be read stays as it is, to be refused as its leg is judged. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+const placed = (sent: C.VersionProposal): C.VersionProposal => ({
+  ...sent,
+  legs: sent.legs.map((leg) => {
+    if (!("place" in leg.rests) || leg.rests.place === null) return leg;
+    const read = readExtent(leg.rests.place);
+    return read.ok ? { ...leg, rests: { ...leg.rests, place: read.extent as unknown as JsonValue } } : leg;
+  }),
+});
+
 export async function suggestRun(
   state: State,
   ctx: CallContext,
-  { request, proposal: sent }: Proposed<C.VersionProposal>,
+  { request, proposal: given }: Proposed<C.VersionProposal>,
 ) {
+  const sent = placed(given);
   const judged = () => {
     const question = heldQuestion(state.given.held, ctx, sent.question);
     if (!question.ok) return question;

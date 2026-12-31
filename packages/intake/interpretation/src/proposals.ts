@@ -27,7 +27,7 @@ import {
 import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
 import { orNull, rowsOf } from "./found.ts";
-import { holdsKept, keptAt, placesIn } from "./kept.ts";
+import { datumRead, holdsKept, keptAt, nameRead, placesIn, placesRead } from "./kept.ts";
 import { READING_FREE_WORDS, READING_WORK } from "./ops.ts";
 import { keepPart, type PartKept, partShown } from "./parts.ts";
 import {
@@ -71,18 +71,19 @@ function concernedBy(state: State, ctx: CallContext, { document, for: purpose }:
 }
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork) {
+export async function askRun(state: State, ctx: CallContext, given: C.ReadingWork) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
-  const { document, part } = work;
+  const { document, part } = given;
   const text = textStands(state, ctx, document);
   if (!text.ok) return text;
-  let asked: string | null = null;
+  let work = given;
   if (part !== null) {
     const place = placeGiven(state, ctx, document, part);
     if (!place.ok) return place;
-    asked = JSON.stringify(place.value);
+    work = { ...given, part: place.value as unknown as JsonValue };
   }
+  const asked = work.part === null ? null : JSON.stringify(work.part);
   if (!isPurposed(work)) return refuse("arguments_malformed");
   if (work.for !== null && !seesPurpose(state, ctx, work.for)) return refuse("purpose_unknown");
   // Kept before anybody has the request, so that what answers it is told to whoever asked though this program ends here.
@@ -128,9 +129,10 @@ function isAsked(state: State, request: string | null, document: string, propose
 }
 
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
-export function proposeRun(state: State, ctx: CallContext, { request, proposal }: Proposed<C.ReadingProposal>) {
-  const form = proposalForm(proposal);
+export function proposeRun(state: State, ctx: CallContext, { request, proposal: given }: Proposed<C.ReadingProposal>) {
+  const form = proposalForm(given);
   if (!form.ok) return form;
+  const proposal = { ...given, proposes: placesRead(given.proposes) };
   const { document, machine, proposes } = proposal;
   const text = textRead(state, ctx, document);
   if (!text.ok) return text;
@@ -164,7 +166,7 @@ export function proposeRun(state: State, ctx: CallContext, { request, proposal }
 
 // ---- what is held ----
 
-/** What was proposed, as it was sent; `null` for one whose words went for good. */
+/** What was proposed, as it was kept; `null` for one whose words went for good. */
 export function sentOf(state: State, proposal: string): C.ReadingProposal | null {
   const parts = state.rows(sql`SELECT text FROM ${PROPOSAL_TEXT} WHERE proposal = ${proposal} ORDER BY part`);
   return parts.length === 0 ? null : JSON.parse(parts.map(({ text }) => String(text)).join(""));
@@ -332,7 +334,7 @@ function contentTaken(sent: C.ReadingProposal, taken: Acceptance<C.ReadingPropos
   const { document, machine, proposes } = taken.content;
   const isSame = document === sent.document && proposes.of === sent.proposes.of;
   const isOwn = machine === null || canonicalJson(machine) === canonicalJson(sent.machine);
-  return isSame && isOwn ? accept(proposes) : refuse("arguments_malformed");
+  return isSame && isOwn ? accept(placesRead(proposes)) : refuse("arguments_malformed");
 }
 
 type Stood = { readonly on: "member" } | ({ readonly on: "text" } & Record<string, unknown>);
@@ -382,7 +384,9 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
   const { proposal } = asked;
   const untaken = untakenSeen(state, ctx, proposal);
   if (untaken === null) return refuse("proposal_unknown");
-  const { row, sent } = untaken;
+  const { row } = untaken;
+  // One kept before its places were read as it was proposed is held against what is sent now by the same reading.
+  const sent = { ...untaken.sent, proposes: placesRead(untaken.sent.proposes) };
   const { document, machine } = sent;
   const { uptake } = must(judgeUptake(READING_WORK, asked.taken), "taking up a reading, which vouches for nothing");
   const taken = contentTaken(sent, asked.taken);
@@ -447,19 +451,22 @@ type Stated = { readonly document: string; readonly justification: string } & (
   | { readonly data: readonly C.DataStated[] }
 );
 // canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
-export async function stateRun(state: State, ctx: CallContext, { document, justification, ...says }: Stated) {
+export async function stateRun(state: State, ctx: CallContext, { document, justification, ...given }: Stated) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
-  const form = "data" in says ? dataForm(says.data) : namesForm(says.names);
+  const form = "data" in given ? dataForm(given.data) : namesForm(given.names);
   if (!form.ok) return form;
+  const content =
+    "data" in given
+      ? ({ of: "data", data: given.data.map(datumRead) } as const)
+      : ({ of: "names", names: given.names.map(nameRead) } as const);
   const text = textRead(state, ctx, document);
   if (!text.ok) return text;
   const reason = reasonOf(justification);
   if (!reason.ok) return reason;
   const of = { state, ctx, document, text: text.value };
-  const judged = "data" in says ? judgeData(of, says.data) : judgeNames(of, says.names);
+  const judged = content.of === "data" ? judgeData(of, content.data) : judgeNames(of, content.names);
   if (!judged.ok) return judged;
-  const content = "data" in says ? ({ of: "data", ...says } as const) : ({ of: "names", ...says } as const);
   const stands = (content.of === "data" ? content.data : content.names).map(() => ({ on: "member" }));
   let stated = "";
   state.transact(ctx, (tx) => {
