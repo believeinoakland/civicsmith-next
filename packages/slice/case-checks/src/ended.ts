@@ -224,24 +224,24 @@ function toldApart(
   };
   const set = event === null ? (by?.day ?? null) : dayGiven(whenOf(own));
   const day = set !== null && last !== null && last < set ? last : set;
-  const isTold = (read: (sight: CallContext) => string | boolean | null): boolean => read(own) !== read(all);
+  /** An end that came once the duty was due is nothing to it. */
+  const endIn = (sight: CallContext): SourceEnded | null => {
+    const ended = dutyEnded(obligations, sight, obligation, today);
+    return ended === null || (last !== null && ended.lastDay >= last) ? null : ended;
+  };
+  const isOutOn = (sight: CallContext): boolean => {
+    const read = day === null ? null : obligationOf(obligations, sight, obligation, day);
+    const force = read?.ok && "answer" in read.value.inForce ? read.value.inForce.answer.answer : null;
+    return force === "not_in_force" || force === "overridden";
+  };
   const isMet = [own, all].some((sight) => {
     const known = stateKnownOn(obligations, sight, held.value.id, occurrence as OccurrenceKey, today);
     return known.ok && known.value?.state === "met";
   });
   const told = [
-    // An end that came once the duty was due is nothing to it, nor is any to one met in time (`isOtherwise`).
-    !isMet &&
-      isTold((sight) => {
-        const ended = dutyEnded(obligations, sight, obligation, today);
-        return ended === null || (last !== null && ended.lastDay >= last) ? null : ended.lastDay;
-      }),
-    day !== null &&
-      isTold((sight) => {
-        const read = obligationOf(obligations, sight, obligation, day);
-        const force = read.ok && "answer" in read.value.inForce ? read.value.inForce.answer.answer : null;
-        return force === "not_in_force" || force === "overridden";
-      }),
+    // Nor is any to one met in time; and one less exact, within which the other lies, tells nothing otherwise.
+    !isMet && isOtherwise(endIn(own), endIn(all)),
+    isOutOn(own) !== isOutOn(all),
     isAnotherDay(whenOf(own), whenOf(all)),
   ];
   return told.map((is) => (is ? "yes" : "no")).join(" ");
