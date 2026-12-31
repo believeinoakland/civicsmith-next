@@ -1,26 +1,35 @@
-# Left on claude/sm-b19-versions
+# Left on claude/sm-b19-versions (head d6afefb3fc, pushed)
 
-**Not merged before item 1304 is on main** (section 5 of paper-read.md lists what 1304 must hold; check it first). Until slice/case-checks is done, a case can say "binds" where only a hidden later version stood against it, with nothing beside.
+**Not merged before item 1304 is on main.** 1304 (71f9e0ffc), joint 40 and our joint branch are merged in.
 
-## Done, a commit each, pushed
-substrate/norms (2.1), substrate/norm-binding (2.2), slice/norm-answers (2.3); and the first reader's mend, 1610588452 (norms, norm-binding); the second reader's, 1dddd7d6d0 (all three: a relation and an override go by their own letters). The third reader's: a day that a counted paper gives of a law left out counts (all three). The three new test files passed by `pnpm once` on that mend; after it only a comment of norm-binding's contract changed, so the cache may run them again with their packages.
+## Done
+substrate/norms, substrate/norm-binding, slice/norm-answers, read three times; and slice/case-checks with both leftovers, read once (read-4.md), whose mends are not yet read.
 
-## Not done
-1. **slice/case-checks/src/bound.ts** (Port's), over 1304:
-   - `restingElse` gets one more argument, `may: readonly MayEnd[]`. `boundOver` makes it ONCE, before its two calls: `mayEndBy(bindings, whole(), [...new Set(leads.flatMap(({ norm, laws, provisions }) => [norm, ...laws, ...provisions.map((one) => one.norm)]))])`.
-   - Add to the set: `may.filter(({ id, documents }) => isLost(documents ?? ofEvent(id))).map(({ id }) => id)`.
-   - **Not only a leak while undone: on this branch it makes a leg firm falsely.** `isUntold ? [next]` still puts into the set a version whose text counts and whose first day alone doesn't, and norms now passes over whatever is in the set (W1).
-   - In the `takenBack` part `isUntold` goes, and with it `ofStart` and the `normOf` import if nothing else uses it. The `link` part stays; so does `reversals ... next`, by its text alone.
-   - That part names of `takenBack` only `link`: compare `uncountedOf` in slice/norm-answers/src/list.ts, which names relation, event, `next` and `link`. `reversals` of the leads gives the first three.
-   - Nothing there goes to `silent`: every norm it leaves out is left out by its documents.
-   - New cases, in a small file of their own: (a) a law repealed and replaced by papers that don't count: "binds", with 1304's conflict beside it, which moves once a paper is opened to the project; (b) a visible override whose end only a hidden paper dates: undetermined where it said "binds"; (c) the same of the overriding norm's own first day; (d) a paper that counts but may not go: undetermined; (e) a repeal whose own letter counts, by a law of which another document doesn't: no "binds". `mayEndBy` gives the letter alone, so the filter as written is enough.
-     A project-limited statute can't be declared (`restriction_refused`): limit its paper later, or use `mayGo`. `recordOverride` takes policies alone; over a law use `writeOverride` with the law layer's hold.
-   - Search its old cases for `not_known`/"undetermined" whys before the first run. None names a hidden repeal, by paper-read.md.
-2. notice-7.md (a law's own first day, a known-through record): not raised, not built.
-3. Join with Port's `nxy87nzpv` in substrate/norms: contract.ts stands at 99,906 bytes (94 left).
+## slice/case-checks: `stoodByLost` and `bindsBy` are gone; each of its cases held against the new way
+| What it held | Now |
+|---|---|
+| first day by its event, document or two captures; one that is so is enough | `restingElse` (`lostOf`) names them; `readBound` leaves the start unstated, and captures that count give it still. One difference: a start at a lost event beside captures that count is undetermined, never firm |
+| a stated end, a dated repeal, a known-through record, each showing that it hadn't ended | end and relations by `mayEndBy`, records by their ids (new in norms, `knownRows`); with none left "end not stated" |
+| later versions past a codifier's day | `mayEndBy`; `laterVersions` skips them. A second difference: where the copy's day and the later version both stand in papers that may not go, the law is in force by what may go, as of a copy that states no day; it was undetermined. All that counts says the same, so nothing false is firm |
+| an open letter tells of an end whose day only a lost paper gives | the event is `undated` in `boundedAt` |
+| asked again without a norm so found, since it may bind by something else | a doubted law is "not known", and `workedOut` takes another ground that holds |
+
+Table 3 of paper.md, rows walked: 1, 4, 12, 13, 15 firm, whole record "not known", so `isOtherwise` states the conflict; 14 undetermined; 16 undetermined, or "benchmark" with the conflict. A paper that counts and may not go makes the two workings differ: undetermined.
+
+## For the reader to weigh
+- norms was changed after its third reading (23 lines of inforce.ts: `knownRows`, `pastThrough` by `asked`), and `mayEndBy` names the codifier's document, so slice/norm-answers answers by it too, with no case of its own there.
+- `goes` asks `mayGo` of more documents, so more are judged alone and pinned (`judgedAlone`, `heldBack`).
 
 ## Types run
-norms, norm-binding, norm-answers, case-checks, determinations, success-records: pass. Not run: the other packages that rest on norms or norm-binding; the contracts change by additions alone (`versionsBeside`, `mayEndBy`, `MayEnd`, an optional last argument of `bindsWithout`).
+The 69 packages that name norms or norm-binding (those two among them): pass. After that run only a comment of norm-binding's contract was wrapped anew, and Markdown changed.
+
+## Ran by `pnpm once`
+packages/slice/case-checks/test/law-not-shown.test.ts: passed the first time (36 s here); and once more by the fourth reader, whose mends changed it and the code: passed.
 
 ## To run (the reader, once, after the reader's mends)
-`pnpm check packages/substrate/norms packages/substrate/norm-binding packages/slice/norm-answers`; after 1 also `packages/slice/case-checks`; and `packages/edge/words` (new type `MayEnd`, which has no codes). Behavior changed behind unchanged items (`inForce`, `versionInForce`, `overridesAt` with `uncounted`; `stoodFor`): `packages/slice/determinations packages/slice/success-records packages/slice/counsel-packets`.
+`pnpm check packages/substrate/norms packages/substrate/norm-binding packages/slice/norm-answers packages/slice/case-checks packages/edge/words` (new type `MayEnd`, no codes); and, behavior changed behind unchanged items: `packages/slice/determinations packages/slice/success-records packages/slice/counsel-packets`. What the joint branch and 1304 changed runs with them.
+
+## Open
+- Two editions linked only through a hidden one (paper-read.md, section 4): outside both notices, not raised.
+- substrate/norms: contract.ts stands at 99,956 bytes, for Port's `nxy87nzpv`.
+- `merged --dry-run` still names packages of the joint branch and of 1304 ("who must act is not stated"), none of this unit.

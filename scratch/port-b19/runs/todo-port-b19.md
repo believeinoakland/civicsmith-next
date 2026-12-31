@@ -43,3 +43,14 @@
 - 1304 READ at 71f9e0ffc claude/br-rule-apart: merge it into sm-b19-versions, NEW builder does case-checks (left.md 1): stoodByLost/bindsBy/onWay/boundTo in bound.ts, rule-apart.ts; advice: stoodByLost can go once versionInForce passes over papers. Leftovers of our 2nd report: a codifier's current-through date by a hidden paper; a law's SECTION whose override's end or later version's date only a paper that may not go gives (2nd report under npn2recxk: read the notice again before closing). nxy87nzpv 1fca50429 touches substrate/analysis too (n3d4cwks4 meets it). STARTS when versions reader 3 is done
 - counsel PAPER ready; BLIND READER going -> b19-counsel/paper-read.md. Needs Port: lines in slice/filings (~31) and ui/action (~24), after claude/br-letter-apart lands
 - versions READER 3: 0c0510fd7a sound; Port told. Joint + 1304 merged into the branch; BUILDER of case-checks going; its reader ALSO reads 0c0510fd7a. Needless runs of this unit: 3
+- counsel READ, ready (paper-read governs); asked Port for its lines in filings + ui/action; raised the 'moved' in the file on exportPacket: mend in the same unit. Builds after br-letter-apart lands
+- Port: YES to our lines in filings + ui/action; counsel BUILDER going on claude/sm-b19-counsel (joint + bcbc419d7d)
+- versions' case-checks part goes INTO PORT'S LANDING (br-provision-out): send it the commit once read. That lands AFTER our joint. ids nb0k0387x,npn2recxk then close by its PR (tell it)
+- moved.ts:548 is NO flaw today (told Port); stale unit raises 'a case calls a calculation stale up to an hour too long' at its landing. ndv3ngsqk held (assistant's words)
+- versions case-checks part BUILT 4614c2c6dd; READER 4 going -> read-4.md (also 0c0510fd7a). notice-7's leftovers met
+- versions READER 4 mended fcfe1de416; READER 5 on it alone going -> read-5.md; then give PORT the commit
+- counsel BUILT 4489b6d52b + versions merged (3ba2412a7b); Port's own first case of filings told-otherwise is red without versions (told Port); READER 1 going -> b19-counsel/read-1.md, runs that file once
+- LANDING ORDER proposed to Port: joint40; OUR JOINT; 1304; one landing of br-provision-out + versions + br-letter-apart + counsel
+- needless runs: counsel 1; versions 3
+- proposed to Arch+Port: 1304 (71f9e0ffc) + our joint land as ONE, run by us after joint 40
+- Arch YES to one landing (joint + 1304), conditions: a reader of where they meet; parse.mjs before the list (done: 13 old const-of files, none ours); send folds of both; if 1304 unclean 2h after joint 40 land ours alone. joint has 71f9e0ffc + br-joint-40 ceed8d6af5 (7b9bfe54aa)
