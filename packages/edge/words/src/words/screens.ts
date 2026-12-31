@@ -12106,7 +12106,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.connect-ai.way-no-key": {
     en: "There is nothing to enter, since this AI asks for no key. What is sent goes to its own address.",
   },
-  "screen.connect-ai.way-program-key": { en: "You enter a key the provider made for its own program." },
+  "screen.connect-ai.way-program-key": { en: "You enter a key, and the provider's own program runs with it." },
   "screen.connect-ai.way-reference": { en: "The key stays where it is. You only say where to find it." },
   "screen.connect-ai.way-sign-in": {
     en: "You sign in on the provider's own page. Civicsmith never sees your password there.",

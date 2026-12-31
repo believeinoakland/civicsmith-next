@@ -37,33 +37,12 @@ export async function gatewayAt<Code extends string>(by: Service<Code>, outside:
     value: { settings, store: isPart(store) ? store : null, naming, named } satisfies Gateway,
   } as const;
 }
-/** What an update takes. The rest of what a gateway says of itself is Cloudflare's to set. */
-const SETTINGS = [
-  "authentication",
-  "byok_only",
-  "cache_invalidate_on_update",
-  "cache_ttl",
-  "collect_logs",
-  "dlp",
-  "guardrails",
-  "log_classification",
-  "log_management",
-  "log_management_strategy",
-  "logpush",
-  "logpush_public_key",
-  "multiprovider_enabled",
-  "otel",
-  "rate_limiting_interval",
-  "rate_limiting_limit",
-  "rate_limiting_technique",
-  "retry_backoff",
-  "retry_delay",
-  "retry_max_attempts",
-  "spend_limits",
-  "stripe",
-  "workers_ai_billing_mode",
-  "zdr",
-] as const;
+/** What a gateway says of itself and an update doesn't take. All else is a setting, one that this build doesn't know
+ *  among them. https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/ */
+const NOT_SET: ReadonlySet<string> = new Set([
+  ...["id", "internal_id", "created_at", "modified_at", "is_default"],
+  ...["secret_name_format", "secret_name_prefix", "fedramp_level", "fedramp_mode"],
+]);
 
 /** Has the gateway read a store, and changes no other setting of it: an update states them all, so each is sent back as
  *  it stood. https://developers.cloudflare.com/api/ai-gateway/gateways/methods/update/ */
@@ -74,7 +53,7 @@ export function giveStore<Code extends string>(
   now: Fields,
   store: string,
 ) {
-  const kept = Object.fromEntries(SETTINGS.filter((name) => now[name] !== undefined).map((name) => [name, now[name]]));
+  const kept = Object.fromEntries(Object.entries(now).filter(([name]) => !NOT_SET.has(name)));
   const body = { ...kept, store_id: store };
   return by.ask(outside, at, "PUT", gatewayOf(at), { body });
 }

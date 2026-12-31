@@ -181,10 +181,14 @@ export function cloudflare(
     if (base === GATEWAY && method === "PUT") {
       const put = asked as Settings;
       if (REQUIRED.some((name) => put[name] === undefined)) return no(400);
-      for (const name of Object.keys(put)) assert.ok([...REQUIRED, ...OPTIONAL].includes(name), name);
       const { id, internal_id, created_at, is_default, secret_name_format, secret_name_prefix } = account.gateway;
       const { store_id, authentication } = account.gateway;
       const fixed = { id, internal_id, created_at, is_default, secret_name_format, secret_name_prefix };
+      // Beside what the page has, it takes a setting that it told of itself: one newer than the page.
+      for (const name of Object.keys(put)) {
+        const isNewer = Object.hasOwn(account.gateway, name) && name !== "modified_at" && !Object.hasOwn(fixed, name);
+        assert.ok(isNewer || [...REQUIRED, ...OPTIONAL].includes(name), name);
+      }
       account.gateway = { ...fixed, modified_at: "2046-01-01T12:00:00Z", store_id, authentication, ...put };
       return said(account.gateway);
     }

@@ -4,7 +4,8 @@ import { messages } from "../messages.mts";
 export const adapter: Adapter = {
   version: ["claude", "--version"],
   keeps: [".claude/.credentials.json", ".claude.json"],
-  // By `-p` a key in its environment is always used, and nothing is asked first.
+  // By `-p` a key in its environment is always used, before any sign-in, and what is used is then charged to the key's
+  // account. So it is there only where the member gave a key in place of a sign-in, and never beside one.
   // https://code.claude.com/docs/en/authentication, "Authentication precedence"
   keyName: "ANTHROPIC_API_KEY",
   env: { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1" },

@@ -171,7 +171,7 @@
     "plan": "anthropic-individual",
     "provider": "anthropic",
     "account": "Individual subscription (Free, Pro, Max, Ultra)",
-    "ways": ["program", "program_key"],
+    "ways": ["program"],
     "signIn": {
       "by": "program",
       "program": "claude-code"
@@ -195,28 +195,16 @@
             "read": "2026-12-22"
           }
         ]
-      },
-      {
-        "ways": ["program_key"],
-        "answer": "allowed",
-        "condition": null,
-        "words": [
-          {
-            "text": "Except when you are accessing our Services via an Anthropic API Key",
-            "page": "https://www.anthropic.com/legal/consumer-terms",
-            "read": "2026-12-22"
-          }
-        ]
       }
     ],
-    "untried": ["program_key"],
+    "untried": [],
     "unread": []
   },
   {
     "plan": "anthropic-team",
     "provider": "anthropic",
     "account": "Team subscription / Enterprise subscription",
-    "ways": ["program", "program_key"],
+    "ways": ["program"],
     "signIn": {
       "by": "program",
       "program": "claude-code"
@@ -238,9 +226,24 @@
             "read": "2026-12-22"
           }
         ]
-      },
+      }
+    ],
+    "untried": [],
+    "unread": []
+  },
+  {
+    "plan": "anthropic-api",
+    "provider": "anthropic",
+    "account": "API account",
+    "ways": ["key", "key_at_gateway", "reference", "federated", "program_key"],
+    "signIn": {
+      "by": "program",
+      "program": "claude-code"
+    },
+    "keyDoor": "anthropic",
+    "unattended": [
       {
-        "ways": ["program_key"],
+        "ways": ["key", "key_at_gateway", "reference", "federated", "program_key"],
         "answer": "allowed",
         "condition": null,
         "words": [
@@ -253,30 +256,6 @@
       }
     ],
     "untried": ["program_key"],
-    "unread": []
-  },
-  {
-    "plan": "anthropic-api",
-    "provider": "anthropic",
-    "account": "API account",
-    "ways": ["key", "key_at_gateway", "reference", "federated"],
-    "signIn": null,
-    "keyDoor": "anthropic",
-    "unattended": [
-      {
-        "ways": ["key", "key_at_gateway", "reference", "federated"],
-        "answer": "allowed",
-        "condition": null,
-        "words": [
-          {
-            "text": "Except when you are accessing our Services via an Anthropic API Key",
-            "page": "https://www.anthropic.com/legal/consumer-terms",
-            "read": "2026-12-22"
-          }
-        ]
-      }
-    ],
-    "untried": [],
     "unread": []
   },
   {

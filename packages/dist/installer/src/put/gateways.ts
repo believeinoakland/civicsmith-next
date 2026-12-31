@@ -3,7 +3,7 @@ import type { GatewaySettings } from "@civicsmith/dist-bundler";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { at, type Said, UNREAD } from "../cloudflare/call.ts";
 import { nameOf } from "../cloudflare/names.ts";
-import { type Fields, isFields, listIn, textIn } from "../read.ts";
+import { type Fields, isFields, textIn } from "../read.ts";
 import { differs, type Ended, FINISHED, taken } from "../work/ends.ts";
 import type { Work } from "../work/work.ts";
 
@@ -17,52 +17,42 @@ const gatewaysOf = ({ plan, programs }: Work): readonly Gateway[] =>
 const isSet = (there: Fields, { settings }: Gateway): boolean =>
   Object.entries(settings).every(([name, value]) => there[name] === value);
 
-/** What an update of a gateway takes, all but its store. The rest of what a gateway says of itself is Cloudflare's to
- *  set. An update states every setting: Cloudflare says of the store and of `authentication` alone that one left out stays.
- *  https://developers.cloudflare.com/api/ai-gateway/gateways/methods/update/ */
-const SETTINGS = [
-  "authentication",
-  "byok_only",
-  "cache_invalidate_on_update",
-  "cache_ttl",
-  "collect_logs",
-  "dlp",
-  "guardrails",
-  "log_classification",
-  "log_management",
-  "log_management_strategy",
-  "logpush",
-  "logpush_public_key",
-  "multiprovider_enabled",
-  "otel",
-  "rate_limiting_interval",
-  "rate_limiting_limit",
-  "rate_limiting_technique",
-  "retry_backoff",
-  "retry_delay",
-  "retry_max_attempts",
-  "spend_limits",
-  "stripe",
-  "workers_ai_billing_mode",
-  "zdr",
-] as const;
+/** What a gateway says of itself and an update doesn't take, and its store, which stays where it isn't said. All else is
+ *  a setting, one that this build doesn't know among them: it is sent back as it stands, since Cloudflare says of the
+ *  store and of `authentication` alone that one left out stays. Should Cloudflare not take it back, nothing is changed
+ *  and the work says so, where a setting left out would be lost without a word.
+ *  https://developers.cloudflare.com/api/ai-gateway/gateways/methods/get/ and .../methods/update/ */
+const NOT_SET: ReadonlySet<string> = new Set([
+  ...["id", "internal_id", "created_at", "modified_at", "is_default", "store_id"],
+  ...["secret_name_format", "secret_name_prefix", "fedramp_level", "fedramp_mode"],
+]);
 
 /** What stands in an answer, which was read as JSON. */
 const isThere = (value: unknown): value is JsonValue => value !== undefined;
 const heldIn = (there: Fields): Readonly<Record<string, JsonValue>> =>
   Object.fromEntries(
-    SETTINGS.flatMap((name): [string, JsonValue][] => {
-      const value = there[name];
-      return isThere(value) ? [[name, value]] : [];
-    }),
+    Object.entries(there).flatMap(([name, value]): [string, JsonValue][] =>
+      !NOT_SET.has(name) && isThere(value) ? [[name, value]] : [],
+    ),
   );
 
-/** What may be secret in those settings: what the team has its gateway present to others. */
-const secretsIn = ({ otel, stripe }: Fields): readonly string[] =>
-  [
-    ...listIn(otel).flatMap((one) => (isFields(one) && isFields(one["headers"]) ? Object.values(one["headers"]) : [])),
-    isFields(stripe) ? stripe["authorization"] : null,
-  ].filter((one): one is string => typeof one === "string" && one !== "");
+/** The settings whose texts are nobody's secret. */
+const OPEN: ReadonlySet<string> = new Set([
+  ...["dlp", "guardrails", "log_management_strategy", "logpush_public_key", "rate_limiting_technique"],
+  ...["retry_backoff", "spend_limits", "workers_ai_billing_mode"],
+]);
+const textsIn = (value: JsonValue): readonly string[] =>
+  typeof value === "string"
+    ? [value]
+    : typeof value === "object" && value !== null
+      ? Object.values(value).flatMap(textsIn)
+      : [];
+/** What may be secret in the settings held: what the team has its gateway present to others, addresses among it, and
+ *  every text of a setting that this build doesn't know. */
+const secretsIn = (held: Readonly<Record<string, JsonValue>>): readonly string[] =>
+  Object.entries(held)
+    .flatMap(([name, value]) => (OPEN.has(name) ? [] : textsIn(value)))
+    .filter((text) => text !== "");
 
 /** Sets a gateway as the release says, and leaves every other setting of it as the team has it. It is read just before,
  *  so that a setting the team changed meanwhile isn't undone. */
@@ -71,8 +61,8 @@ async function set({ permission, reach }: Work, path: string, { settings }: Gate
   const now = await permission.ask(reach, path);
   if (!now.ok) return now;
   if (!isFields(now.value)) return UNREAD;
-  const body = { ...heldIn(now.value), ...settings };
-  return permission.ask(reach, path, { method: "PUT", body, secrets: secretsIn(now.value) });
+  const held = heldIn(now.value);
+  return permission.ask(reach, path, { method: "PUT", body: { ...held, ...settings }, secrets: secretsIn(held) });
 }
 
 async function read(work: Work, of: "gateways" | "custom-providers"): Promise<Said<readonly Fields[]>> {

@@ -218,6 +218,8 @@ export const Cases = casesObject({
     const settings = {
       ...{ byok_only: true, logpush: false, log_management: 100_000, zdr: true, retry_delay: null },
       ...{ collect_logs: false, cache_ttl: 0, spend_limits: { enabled: true, rules } },
+      // One that no page of Cloudflare's had as this was written.
+      a_newer_setting: { on: true },
     };
     account.gateway = { ...gatewayOf("internal_id", null), ...settings };
     const before = account.gateway;
