@@ -19,3 +19,8 @@
 - closed-days: NOT BUILT, nothing to land (no source states the closed days); Arch told; nnnrew9xp to be closed by Arch
 - raised a flaw on slice/ai-accounts KeyNotFound (held)
 - FREE SLOT: one (running: aside builder, moved reader, versions reader)
+- n3d4cwks4 DRAWER going (reads /home/user/read-joint-40, detached 10b83cbe1b) -> b19-stale/paper.md; build only after joint 40 is on main
+- Arch: yes, five MET notices added to b18-joint/ids.txt; still to add to pr.md with their lines (section 'Closed with this, met already'); leave any j5fgvq notice of fleet/provider-programs
+- moved READER 1: mended c9d03ebf5c; READER 2 going -> b19-moved/read-2.md (one narrow question)
+- Port: joint 40 also changes slice/assistant src/read.ts (seeing); thingsSeen of slice/project-stances answers 'withheld' for a question in an AI's words: AT MERGE look which of ours call thingsSeen. 1304 built at e116f7cda, not read: don't build versions on it till Port gives the commit.
+- b19-stale PAPER ready; BLIND READER going -> paper-read.md. Builds after joint 40; its +22 lines in substrate/obligations: agree with Port

@@ -1,7 +1,7 @@
 # claude/sm-b19-moved
 
 ## To run (by the last reader, once)
-- `pnpm check packages/slice/counsel-packets` (moved-law.test.ts passed by `pnpm once`)
+- `pnpm check packages/slice/counsel-packets` (moved-law.test.ts passed by `pnpm once`, with both readers' mends)
 - `tools/world` changed by one line, on which nearly every slice's tests rest. `claude/sm-b18-joint` changes substrate/time and substrate/norms, on which tools/world itself rests, so those tests run again for it anyway: land the two together, before the joint's suites run. Landed later and alone, this line makes them all run once more.
 
 ## Where the code showed the paper wrong
@@ -15,3 +15,4 @@
 
 ## Runs
 - One needless run: moved-law.test.ts, the first, on a world that didn't claim the roles. The paper's note "look which world starts substrate/law" said to look. The second run passed.
+- The second reader ran moved-law.test.ts once, after their mend: passed (5 cases). No needless run.
