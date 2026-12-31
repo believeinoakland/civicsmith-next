@@ -85,6 +85,8 @@ Who is at work on what, and the order: "To do first".
 - On `slice/citing`, `expungeFromQuestion` (`nd3fwv4gz`): what a hold kept of an AI's words goes by itself once the last hold has ended. Built for six packages (item [1336](rulings/1336.md)). The notice stays open for `slice/following`, `slice/filings`, `slice/case-drafts` and `slice/review-copies`, each of which gives a taker (`registerLeftWords` of `kernel/work`); before any real team's papers are in.
 - For the design of the exchange: `nbbywq8as` (`slice/assistant`): an id that an AI names itself can be taken for a telephone number, and the proposal is sent back though nothing is wrong. And, unchecked: `byAi` writes a listed AI's version into a proposal, which is then judged like its words, so digits shaped like a telephone number in a version would fail each time.
 
+**New acts for three of the five AI jobs** (item [1338](rulings/1338.md)), after the walk's findings are mended: `nhgvqx727` (`slice/determinations`, a rule beside the record), `nyb9fd0xk` (`substrate/analysis-proposals`, a table), `nr48trbre` (`slice/citing`, a paper for or against a claim). They stand as flaws only because `canon notice` has no other kind. Port B #22's papers: `claude/port-b21-scratch`, `units/b21-assistant` and `units/b21-exchange`.
+
 **Items given out that have no page yet:**
 
 | Item | What | State |
