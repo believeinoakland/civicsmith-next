@@ -30,7 +30,7 @@ The order is Bob's, item [1255](rulings/1255.md): read it whole, it governs. Wit
 
 - **Its runs:** 25 packages, each once, by `runs/run-br-provision-out-run.mjs`. At 19:35 UTC every new test file had passed, and the whole checks had begun. [FILL: what is left of the list; how `ci` ended.]
 - **Before it merges:** the line on `substrate/datasets` in its owed page (`countedThrough`, `freezeOccurrences` -> none: comments), and `canon merged --dry-run` once. [FILL: done?]
-- **It closes** the 28 that are open of `units/br-provision-out/ids-final.txt` (`nc0vjnr8f` there closed with 1375). `nzt3s5hmb` isn't among them and stays open for the case. [FILL: closed?]
+- **It closes** the 28 that are open of `units/br-provision-out/ids-final.txt` (`nc0vjnr8f` closed with 1375). `nzt3s5hmb` isn't among them and stays open for the case. [FILL: closed?]
 - **It leaves a contract notice** on `slice/case-checks` (`isRuleToldOtherwise`): real work, met with the case (4, below).
 - **Told when it merges:** Arch, and Port B, whose two landings wait for it. [FILL: done?]
 
@@ -58,21 +58,21 @@ The order is Bob's, item [1255](rulings/1255.md): read it whole, it governs. Wit
 
 ### 4. The case: one stack, one landing, after the walk
 
-**`claude/br-case`** holds it all: 13 part C (a law's open words), 6c (item 1285), 15 (a timestamp held over an archive), item [1300](rulings/1300.md) (home addresses and phone numbers on a docket; `slice/docket-documents` is new), the one landing as of `8af6850509`, `claude/sm-b20-drafts`, and "what a hidden record tells" as far as it is built. All types pass; **no test has run on what is the case's own.** Building and reading go on beside the walk; its one list runs after it.
+**`claude/br-case`** holds it all: 13 part C (a law's open words), 6c (item 1285), 15 (a timestamp held over an archive), item [1300](rulings/1300.md) (home addresses and phone numbers on a docket; `slice/docket-documents` is new), the one landing as of `8af6850509`, `claude/sm-b20-drafts`, and "what a hidden record tells". Types pass, package by package; **no test has run on what is the case's own.** Building and reading go on beside the walk; its one list runs after it.
 
-**Its state:** joined at `73695fbcbd`; "what a hidden record tells" is built on it to step 7 of 12, at `2210c75e54`, and a worker of Port #40 goes on with steps 8 to 12. **It must not land before step 9 is in:** a case would be prepared with a conflict left unsaid. `units/br-hidden-record/left.md` says exactly where it stands.
+**Its state:** joined at `73695fbcbd`; "what a hidden record tells" is built on it, all 12 steps, at `19061d4372`, but for one test (`stale-again`, which needs a prepared case over a money fact). `units/br-hidden-record/left.md` says exactly where it stands.
 
 | Read to the end | Read by nobody but its writer |
 |---|---|
 | 13 C, 6c (`300f5d8401`), 15 (`8e21573acd`), 1300 (`edb4b3bf15`) | the join and its mend of the photo's words, `9d16cf8c41` (`units/br-case/join.md`) |
-| | "what a hidden record tells": `7bf5e01ca8`, `2d1f37b5d9`, `b2198f5238`, `43d29c0550`, `7635888923`, `2210c75e54`, and what follows |
+| | "what a hidden record tells": `7bf5e01ca8`, `2d1f37b5d9`, `b2198f5238`, `43d29c0550`, `7635888923`, `2210c75e54`, `4f19ada209`, `ad1651a18b`, `624f5ad663`, `19b03719cc`, `19061d4372` |
 
 **What is left, in this order:**
-1. Steps 8 to 12; then readers, somebody new each time, until a reading finds nothing that weighs: it decides what a case says of a government, and who learns of what.
+1. The test `stale-again`; readers, somebody new each time, until a reading finds nothing that weighs: it decides what a case says of a government, and who learns of what. First for them: a hidden paper can still send owners to "look again" at a duty that then reads alike, since only the preparer's session can read it; that tells of it, a little.
 2. **`nd7yzd3j9`** (`slice/renditions`, `ContainerCarried`: names of files and folders in an archive go with a case unasked): before a first case. Nobody has begun it.
 3. What of `nd3fwv4gz` is ours: what a hold kept in `slice/case-drafts` and `slice/review-copies`, by the way of `claude/sm-b20-kept`. And `n8tz6fynh` (`found/redaction`, Type 1 fonts: refused, nothing leaks).
 4. `origin/main` in, once; types, `parse.mjs`, `canon package-keys`; then one list out of the `left.md` of `br-13c`, `br-6c`, `br-15`, `br-1300` and `br-hidden-record`, each package once, in the form of `runs/run-br-provision-out-run.mjs`.
-5. One pull request, its text from their `body.md`, its notices from their `ids-final.txt` and `design.md` §6 of `br-hidden-record`: 33 in all. `n018fy9zm` (`slice/case-checks`: another project's paper voids a prepared case) is among them, and **isn't left past a first case prepared by a real team** (Arch). The canon entry of `slice/docket-documents` is `ks0v6g`; `nfyh20jh5` closes with it.
+5. One pull request, its text from their `body.md`, its notices from their `ids-final.txt`: 33 in all. `n018fy9zm` (`slice/case-checks`: another project's paper voids a prepared case) is among them, and **isn't left past a first case prepared by a real team** (Arch). The canon entry of `slice/docket-documents` is `ks0v6g`; `nfyh20jh5` closes with it.
 
 Then the case is walked, by a plan of its own.
 
