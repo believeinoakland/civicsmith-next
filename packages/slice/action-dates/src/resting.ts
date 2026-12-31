@@ -67,6 +67,9 @@ export function takeWords(
   const isLeft = staying !== null && isResting(row);
   if (isLeft && isToldAll) return refuse(staying);
   const audience = audienceOf(row);
+  // Whoever wrote why it was set aside is told once that it went, as they would be where nothing is kept of it: not again
+  // as the rest goes.
+  const told = Number(row.is_left) === 1 ? { ...audience, asideBy: null } : audience;
   const content = jsonOf<JsonValue>(row.content);
   const left = isLeft ? withoutTheirs(content, madeOf(row)) : null;
   const why = audience.asideBy === ctx.caller ? null : (row.why ?? null);
@@ -81,11 +84,10 @@ export function takeWords(
     if (code === "hold_in_place" || code === "hold_unknown" || code === "ground_incomplete") return refuse(code);
     throw new TypeError(`action-dates: an expunging was refused (${code})`);
   }
-  if (!isStanding) return accept(audience);
+  if (!isStanding) return accept(told);
   runIn(
     tx,
     sql`INSERT INTO ${PROPOSED} (proposal, action, content, why, is_left) VALUES (${proposal}, ${action}, ${canonicalJson(left)}, ${why}, 1)`,
   );
-  // Whoever wrote why it was set aside is told that this went only where it did.
-  return accept(why === null ? audience : { ...audience, asideBy: null });
+  return accept(told);
 }

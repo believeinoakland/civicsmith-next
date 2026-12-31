@@ -48,8 +48,8 @@ export const CLOCK = table(
  *  it had then; that words of it were expunged, or of a proposal, which is on no date. `wrote` is the slot of the
  *  words the history shows for it. `project` is the one that alone is told of the act, where it removed what a run over
  *  that project proposed; `NULL` for every other act. `proposal` is the one of a machine's whose words it removed, by
- *  which it is judged who is told of the act (`removalTo`), and `aside_by` who had written why it was set aside, which went
- *  with them; `NULL` for every other act, and for one from before this was kept. */
+ *  which it is judged who is told of the act (`removalTo`), and `aside_by` who had written why it was set aside, which they
+ *  read no more; `NULL` for every other act, and for one from before this was kept. */
 export const DEED = table(
   "deed",
   (t) => [

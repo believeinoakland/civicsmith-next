@@ -350,4 +350,38 @@ export const Cases = casesObject({
       assert.equal(await removes("ann", { proposal: aside }), "accepted");
       assert.deepEqual(kept("a pier"), [false]);
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:m3nb22 — A count is a disclosure
+  "whoever had set aside an AI's proposal that another removes reads the same of it, whether a hold keeps why they did or not":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office } = await oneOfEach(w);
+      const ground = { ground: "confidential" } as const;
+      for (const hold of ["elsewhere", false] as const) {
+        w.here.hold = false;
+        runsOf(w).seesAll = () => true;
+        const action = await opened(w, office, { project: null });
+        const proposal = await sent(w, { ai: "ann", over: { kind: "record" } }, tier(action, "It is their custom."));
+        await w.done("cy", setActionProposalAside, { proposal, reason: "They have none." });
+        const { seen } = await shown(w, action);
+        const taking = { proposal, taken: AS_PROPOSED, seen, reason: words("They are late.") };
+        await w.done("ann", acceptForAction, taking);
+        runsOf(w).seesAll = (caller) => caller === "ann";
+        w.here.hold = hold;
+        const removes = (who: Who) =>
+          w.refused(who, expungeFromAction, { what: [{ proposal }], ground, reason: "It is secret." });
+        const went = async () =>
+          (await w.done("cy", actionHistory, { action, after: null, limit: 50 })).items
+            .filter(({ did }) => did === "expunged")
+            .map(({ by, wrote }) => [by, wrote?.words ?? null]);
+        assert.equal(await removes("bo"), "accepted");
+        assert.deepEqual([await told(w, "cy", { aside: true }), await went()], [[], [["bo", null]]]);
+        assert.equal(w.keeps(ACTION_DATES_PACKAGE, "They have none.").length > 0, hold !== false);
+        // Nor is Cy told that the rest went, once the hold has ended.
+        w.here.hold = false;
+        assert.equal(await removes("ann"), "accepted");
+        assert.deepEqual(await went(), [["bo", null]]);
+      }
+    },
 });
