@@ -52,3 +52,8 @@
 19:56:48 slice/case-checks begins
 20:05:35 slice/case-checks check passed
 20:05:35 slice/case-preparation begins
+20:07:54 slice/case-preparation check passed
+20:07:54 slice/filings begins
+20:14:54 slice/filings check passed
+20:14:54 slice/plans begins
+20:14:54 slice/counsel-packets begins
