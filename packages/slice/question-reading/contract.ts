@@ -1324,7 +1324,13 @@ export const axesRead: (chain: Chain, question: Id<string>) => StrengthShown["ax
  *  gave a document or the version a question beneath stands on, of which the feeds of `intake/sources` and
  *  `slice/inquiry` tell: undone, it gives the first mark again. In a team's copy put back it may be another where a
  *  person gave a document, since who did is told there only once a member opens their part, or where the copy left out
- *  what is kept of the lines expunged. Internal: it applies no sight, and is told to nobody; whoever holds one with the
+ *  what is kept of the lines expunged.
+ *
+ *  With a call's context (`seenBy`) how a calculation stands and which lines there are is as that call sees them: so
+ *  nothing that it may not see moves the mark but by which of the legs share an origin, and a line or a staleness that
+ *  came and went since isn't told; a workbook's stands by `standingMark` all the same.
+ *
+ *  Internal: it applies no sight else, and is told to nobody; whoever holds one with the
  *  ids it is of could find by trial what it says, so a package that keeps one lets it leave in no export but the team's
  *  own copy. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -1333,6 +1339,7 @@ export const axesRead: (chain: Chain, question: Id<string>) => StrengthShown["ax
 export const originsMark: (
   reading: QuestionReading,
   asked: Pick<ChainAsked, "question" | "stands"> & { readonly version: string },
+  seenBy?: CallContext | null,
 ) => string | null = originsMarkImpl;
 
 // ---- the record's flag on a question ----
