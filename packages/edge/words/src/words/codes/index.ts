@@ -10,6 +10,7 @@ import { keyholder, keyholderKeyReturnedRefused, keyholderUnmet } from "./fleet-
 import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiExchange, aiExchangeUnmet } from "./found-ai-exchange.ts";
 import { aiGate } from "./found-ai-gate.ts";
+import { aiJobs } from "./found-ai-jobs.ts";
 import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
 import { civilTime, civilTimePeriodUnit } from "./found-civil-time.ts";
 import { formats } from "./found-formats.ts";
@@ -330,6 +331,7 @@ export const VOCABULARIES = {
   "sheet-worker": sheetWorker,
   "ai-exchange": aiExchange,
   "ai-gate": aiGate,
+  "ai-jobs": aiJobs,
   calc,
   "calc.standing": calcStanding,
   "civil-time": civilTime,

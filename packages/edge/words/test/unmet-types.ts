@@ -264,6 +264,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WordsTold",
     ],
   },
+  "found/ai-jobs": {
+    names: ["JobName"],
+  },
   "found/calc": {
     between_packages: [
       "DrawTooLarge",

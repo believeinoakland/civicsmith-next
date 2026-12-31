@@ -781,6 +781,9 @@ importers:
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
+      '@civicsmith/found-ai-jobs':
+        specifier: workspace:*
+        version: link:../../found/ai-jobs
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc
