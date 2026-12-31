@@ -189,12 +189,32 @@ export function givesDay({ pieces, isWhole }: Read, date: DateTime, view: View):
   return namesMonth(view, rest) !== false || LIKE_A_DATE.test(rest) || mayStand(rest, day) ? null : false;
 }
 
-/** Words without the marks on their letters, which one paper prints and another leaves out. */
-const unmarked = (words: string): string => words.normalize("NFKD").replace(/\p{M}+/gu, "");
+const PLAIN: Readonly<Record<string, string>> = { ß: "ss", æ: "ae", œ: "oe", ø: "o", đ: "d", ð: "d", ł: "l", þ: "th" };
+/** Words in small letters without the marks on them, which one paper prints and another leaves out, in the alphabets in
+ *  which a mark is no letter of its own. */
+const unmarked = (words: string): string =>
+  words
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f\u0591-\u05c7\u064b-\u0652]+/gu, "")
+    .replace(/[ßæœøđðłþ]/gu, (letter) => PLAIN[letter] ?? letter)
+    .normalize("NFKC");
+const AS_TWO: Readonly<Record<string, string>> = { ä: "ae", ö: "oe", ü: "ue", ø: "oe", å: "aa" };
+/** The ways in which one paper or another writes a word: "Müller" as "Muller" or as "Mueller". */
+const WAYS = [
+  unmarked,
+  (words: string): string =>
+    unmarked(
+      words
+        .normalize("NFC")
+        .toLowerCase()
+        .replace(/[äöüøå]/gu, (letter) => AS_TWO[letter] ?? letter),
+    ),
+];
 const wordsIn = (words: string): readonly string[] =>
   words
     .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter((word) => word !== "");
 
 /** Whether a text has a few words, such as a name or a town: `null` where their letters stand only within others, as "Ely"
@@ -202,25 +222,38 @@ const wordsIn = (words: string): readonly string[] =>
 function hasFew(read: Read, words: string): boolean | null {
   if (hasWords(read, words) !== true) return hasWords(read, words);
   const parts = wordsIn(words);
-  const apart = new RegExp(`(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]*")}(?![\\p{L}\\p{N}])`, "u");
+  const apart = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${parts.join("[^\\p{L}\\p{N}]*")}(?![\\p{L}\\p{M}\\p{N}])`, "u");
   return ["", " "].some((seam) => apart.test(read.pieces.join(seam).normalize("NFKC").toLowerCase())) ? true : null;
 }
 
+const LATIN = /\p{Script=Latin}/u;
+const OTHER = /(?=\p{L})[^\p{Script=Latin}\p{Script=Common}]/u;
+/** Whether a text has letters of another script than some words, in which it may write them. */
+const mayWriteOtherwise = ({ pieces }: Read, words: string): boolean =>
+  pieces.some((piece) => (LATIN.test(words) && OTHER.test(piece)) || (OTHER.test(words) && LATIN.test(piece)));
+
 /** Whether a text has what a member read in it of a person. A name may be written there in another way, so it is found
- *  missing only where none of its words is there; a birth or a death by its day, in any form, or by its year alone. */
+ *  missing only where none of its words is there, and a name or a town only where the text is in its script; a birth or a
+ *  death by its day, in any form, or by its year alone. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 export function hasStated(text: Read, { kind, value }: StatedInPassage, view: View): boolean | null {
-  const read = { ...text, pieces: text.pieces.map(unmarked) };
-  const has = hasFew(read, unmarked(value));
-  if (has === true || !text.isWhole) return has;
+  const ways = WAYS.map((way) => ({ read: { ...text, pieces: text.pieces.map(way) }, value: way(value) }));
+  const each = ways.map((way) => hasFew(way.read, way.value));
+  if (each.includes(true)) return true;
+  const has = each.includes(null) ? null : false;
+  if (has === null && !text.isWhole) return null;
   if (kind === "name") {
-    const words = wordsIn(unmarked(value)).filter((word) => word.length > 1);
-    return words.length > 0 && words.every((word) => hasWords(read, word) === false) ? false : null;
+    const isNone = ways.every((way) => {
+      const words = wordsIn(way.value).filter((word) => word.length > 1);
+      return words.length > 0 && words.every((word) => hasWords(way.read, word) === false);
+    });
+    return isNone && !mayWriteOtherwise(text, value) ? false : null;
   }
-  if (kind !== "birth" && kind !== "death") return has;
+  if (kind === "locality") return has === false && mayWriteOtherwise(text, value) ? null : has;
+  if (kind === "contact") return has;
   const year = /^\d{2}(\d{2})$/u.exec(value.trim())?.[1];
-  if (year !== undefined) return hasWords(read, year) === false ? false : null;
+  if (year !== undefined) return hasWords(text, year) === false ? false : null;
   const made = matchersOf(view);
   const [day, ...others] = made.ok ? made.matchers.dates(value) : [];
   if (day === undefined || day.date === null || others.length > 0) return null;

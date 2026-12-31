@@ -21,7 +21,9 @@ test("a fact is found in its passage however it is written there, and one that i
     ["name", "N. Achterberg", null],
     ["name", "Achterberg, Nell", null],
     ["name", "Tobias Fenn", false],
+    ["name", "Ольга Орлова", null],
     ["locality", "PORT ELLERY", true],
+    ["locality", "Đà Nẵng", false],
     ["locality", "14 Ropewalk", false],
     ["locality", "Free", null],
     ["contact", "nell@quay.example", false],
@@ -34,5 +36,14 @@ test("a fact is found in its passage however it is written there, and one that i
   ] as const;
   for (const [kind, value, found] of cases)
     assert.equal(hasStated(minutes, { kind, value }, view), found, `${kind} ${value}`);
+  const others = read("Born in Da Nang. Seen by M. Mueller and by Ольга Орлова.");
+  for (const [kind, value, found] of [
+    ["locality", "Đà Nẵng", true],
+    ["name", "M. Müller", true],
+    ["name", "Müller", true],
+    ["name", "Tobias Fenn", null],
+    ["locality", "Port Ellery", null],
+  ] as const)
+    assert.equal(hasStated(others, { kind, value }, view), found, `${kind} ${value}`);
   assert.equal(hasStated({ ...minutes, isWhole: false }, { kind: "death", value: "2026-09-20" }, view), null);
 });

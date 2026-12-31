@@ -7916,9 +7916,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.person.another-name-it": { en: "Another name it goes by" },
   "screen.person.as-written": { en: "As the source writes it. You can leave this empty." },
-  "screen.person.basis-corroborated": { en: "because both hold the same post, license or membership" },
-  "screen.person.basis-identifiers": { en: "because both have the same identifier" },
-  "screen.person.basis-name": { en: "because both have the same name" },
+  "screen.person.basis-corroborated": { en: "by a post, license or membership that was compared" },
+  "screen.person.basis-identifiers": { en: "by an identifier that was compared" },
+  "screen.person.basis-name": { en: "by their names, which were compared" },
   "screen.person.basis-needed": { en: "Choose what your claim rests on first." },
   "screen.person.basis-word": { en: "on a member's own word" },
   "screen.person.by-document": { en: "A document" },
@@ -7929,7 +7929,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.candidate-take-means": { en: "Opens the claim below, with this record in it." },
   "screen.person.candidates": { en: "Records that may be the same person" },
   "screen.person.candidates-more": { en: "There are more. The first are listed." },
-  "screen.person.candidates-none": { en: "No other record looks like this person." },
+  "screen.person.candidates-none": {
+    en: "No other record has one of these names, written the same way, or one of these identifiers.",
+  },
   "screen.person.capacity": { en: "In what capacity" },
   "screen.person.capacity-needed": { en: "Choose in what capacity first." },
   "screen.person.career": { en: "Career, credentials, memberships, interests" },
@@ -8065,7 +8067,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Copy it as it is written there. No telephone number or street address belongs here. One that Civicsmith recognizes is refused.",
   },
   "screen.person.fact-value-needed": { en: "Write the fact first." },
-  "screen.person.facts": { en: "Names, dates and places" },
+  "screen.person.facts": { en: "Names, dates and places, as members read them in documents" },
   "screen.person.facts-none": { en: "No name, birth, place or contact is recorded from a document yet." },
   "screen.person.field-dates": { en: "Dates" },
   "screen.person.field-identifiers": { en: "Identifiers" },
@@ -8266,7 +8268,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.same-means": {
     en: "Records claimed to be this person are linked and never merged. Each claim has its grade and its reason, and any member can withdraw it with theirs.",
   },
-  "screen.person.same-none": { en: "No member has said that another record is this person." },
+  "screen.person.same-none": {
+    en: "No claim that stands, and that you can see, says that another record is this person.",
+  },
   "screen.person.same-through": { en: "Linked through another record's claims:" },
   "screen.person.same-undetermined": {
     en: "because members said both that these records are one person and that they are not",
