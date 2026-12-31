@@ -141,19 +141,22 @@ const NOT_OF_ONE_WORD: ReadonlySet<ReturnType<typeof checkProposed>[number]> = n
   "address_apart",
 ]);
 /** Why what is proposed may not be, each text of it judged by itself. `handed` is what came with the work, for the op that
- *  receives it. */
+ *  receives it. `request` is the id that `takesOf` put in the field of that name: no word of the AI's, and by chance its
+ *  digits may read as a telephone number. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 function wrongIn(
   takes: JsonValue,
   tool: Proposing,
   against: CheckedAgainst,
   handed: JsonValue | null,
+  request: string | null,
 ): readonly string[] {
   const codes = new Set(codesIn(toldAs(tool).takes));
   const { quotes = [], repeats = [], cells = [], named = [] } = tool.proposes;
   const isIn = (fields: readonly string[], field: string) => fields.some((name) => field.endsWith(`.${name}`));
   const given = { ...against, read: [...against.read, { documents: [], own: null, answered: handed, looked: null }] };
-  const texts = textsIn(takes).filter(({ words }) => words.trim() !== "" && !codes.has(words));
+  const isOurs = ({ words, field }: Text) => field === ".request" && words === request;
+  const texts = textsIn(takes).filter((one) => one.words.trim() !== "" && !codes.has(one.words) && !isOurs(one));
   // A cell is told by those beside it, so all of a table are judged together.
   const table = texts.filter(({ field }) => isIn(cells, field)).map(({ words }) => ({ cell: words }));
   const wrong = texts
@@ -249,7 +252,8 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
     const takes = tool === null ? null : takesOf(state, run, tool, one.tool, one.takes as JsonValue);
     if (tool === null || takes === null) return null;
     const handed = receives(state, run, one.tool) ? (askedOf(state, run, run.work.answer)?.given ?? null) : null;
-    const why = wrongIn(takes, tool, against, isObject(handed) ? ((handed.ask ?? null) as JsonValue) : null);
+    const ask = isObject(handed) ? ((handed.ask ?? null) as JsonValue) : null;
+    const why = wrongIn(takes, tool, against, ask, run.request);
     if (why.length === 0) pass.push({ tool: one.tool, takes });
     else failed.push({ tool: one.tool, takes, why });
   }

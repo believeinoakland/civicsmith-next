@@ -106,7 +106,7 @@ async function dutyOn(w: World, office: EntityId, over: Record<string, unknown> 
     ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, ...none, reviews: null, focus: null },
     performance: { act: "post the award", moneyFacts: [], reaches: [] },
     source: { kind: "norm", norm: law.id, path: null },
-    trigger: { kind: "event", eventKind: "award", entity: office, onlyWhere: null },
+    trigger: { kind: "event", eventKind: "award", entity: office },
     due: { basis: "window", date: day("2026-02-28") },
     exceptions: [{ words: "an emergency", cites: page(document) }],
     ...over,

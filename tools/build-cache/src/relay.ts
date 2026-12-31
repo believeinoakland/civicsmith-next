@@ -66,8 +66,8 @@ export type Relay = {
 export type Rules = {
   /** Whether a hash is of a test that must run each time: neither found nor kept. */
   readonly barred: (hash: string) => boolean;
-  /** Whether the code has changed since the run began, so that a pass made now is kept nowhere. */
-  readonly changed: () => boolean;
+  /** Whether something that the hash's task rests on has changed since the run began, so that its pass is kept nowhere. */
+  readonly changed: (hash: string) => boolean;
 };
 
 async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
@@ -137,7 +137,7 @@ export async function startRelay(
   }
 
   async function keep(hash: string, body: Uint8Array<ArrayBuffer>): Promise<void> {
-    if (barred(hash) || changed()) {
+    if (barred(hash) || changed(hash)) {
       counts.withheld += 1;
       return;
     }

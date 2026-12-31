@@ -319,12 +319,12 @@ async function expungeAct(
     isDone = true;
     await state.arm();
   }
-  for (const of of ["to_all", "to_call", "to_others"] as const) {
-    if (of === "to_others" && !isDone) break;
-    for (let left = beneath(state, ctx, act, of).length; left > 0; left -= 1) {
-      const done = await take(state, ctx, ground, firstBeneath(state, ctx, act, of, isDone, ground), told);
+  for (const whom of ["to_all", "to_call", "to_others"] as const) {
+    if (whom === "to_others" && !isDone) break;
+    for (let left = beneath(state, ctx, act, whom).length; left > 0; left -= 1) {
+      const done = await take(state, ctx, ground, firstBeneath(state, ctx, act, whom, isDone, ground), told);
       // One that another call has expunged meanwhile is gone as asked.
-      if (!done.ok && done.code !== "nothing_to_expunge" && of !== "to_others") return done;
+      if (!done.ok && done.code !== "nothing_to_expunge" && whom !== "to_others") return done;
       isDone ||= done.ok;
     }
   }
