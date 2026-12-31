@@ -73,12 +73,16 @@ export const named =
       if (isHeld(id)) (isDocument ? documents : things).add(id);
       else {
         // No word of one removed long ago is in the answer, but what rests on it is told to those alone who could see
-        // it as it went. So the projects it was limited to are kept with the words, each of them, whatever project the
-        // thing is of: one of several may be kept from AI, and then the thing is too. The document itself is named only
-        // where it has just gone, since words that are of one held no more are refused to every AI.
+        // it as it went. So a document that was limited is named among the things, by which it is judged as it went; among
+        // the documents only where it has just gone, since words that are of one held no more are refused to every AI. Of
+        // anything else the projects it was limited to are kept, each of them, whatever project it is of: one of several
+        // may be kept from AI, and then the thing is too. Among the things it would pass for one held as it was read and
+        // removed since, whose words are told to nobody.
         // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-        for (const one of limitAsGone(id) ?? []) work.set(`${one} ${id}`, { project: one, what: id });
-        if (isDocument) {
+        const limited = limitAsGone(id);
+        if (!isDocument) for (const one of limited ?? []) work.set(`${one} ${id}`, { project: one, what: id });
+        else {
+          if (limited !== null) things.add(id);
           gone ??= goneLately();
           if (gone.has(id)) documents.add(id);
         }
@@ -110,8 +114,11 @@ export const named =
   };
 
 /** The same of what the team has published, or of what came published from elsewhere: whose work it was once is told to
- *  everyone, so it is of no project's own. */
+ *  everyone, so it is of no project's own, nor of what a document that is gone was limited to. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export const namedInPublic =
   (known: Known) =>
-  (asked: JsonValue, answered: JsonValue = null): WordsOf => ({ ...named(known)(asked, answered), work: [] });
+  (asked: JsonValue, answered: JsonValue = null): WordsOf => {
+    const { documents, things } = named(known)(asked, answered);
+    return { documents, things: things.filter((id) => !parseId(INFORMATION_ID, id).ok), work: [] };
+  };
