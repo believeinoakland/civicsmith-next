@@ -383,7 +383,8 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; it was due, and it
  *  can't be told whether what it was matched to had happened (`Match`); it was due, or was met, by a day that the passage
- *  cited for it was found not to give (`DueInText`), so that nobody is told late, or in time, by it; the order of the
+ *  cited for it was found not to give, its own (`DueInText`) or that of the event it is counted from or that met it
+ *  (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it; the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
  *  calculation made for it doesn't say whether that was enough. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
@@ -464,7 +465,8 @@ export type MatchTakenBack = {
 };
 
 /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
- *  date passed unmet; the first of the days that it may be due on passed unmet, and not the last; a member's match came to govern; measured evidence came to count; or its source, its in-force
+ *  date passed unmet; the first of the days that it may be due on passed unmet, and not the last, or a day passed that the passage cited
+ *  for it was found not to give; a member's match came to govern; measured evidence came to count; or its source, its in-force
  *  answer, its obligation's version, an amount that its condition goes by, or a match taken back changed what is derived. */
 export type TransitionCause =
   "first_derived" | "due_passed" | "due_may_have_passed" | "matched" | "evidence_read" | "source_changed";

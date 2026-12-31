@@ -573,6 +573,7 @@ async function recordPart(
         const now: Said = {
           ...{ state: reached, ground: back, match: met.match, evidence: met.evidence, isBetween },
           ...{ lies: lies?.lies, isCalledOff: others.calledOff === true },
+          isDayUnfound: reached === "undetermined" && standing.reason === "due_day_not_found",
         };
         const as = {
           ...{ set, by, its, force, others, isOwn, holds: standing.holds, reached, back, met, lies, isBetween },
