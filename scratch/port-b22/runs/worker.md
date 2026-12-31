@@ -32,6 +32,7 @@ S=/tmp/claude-0/s/175088647311/scratchpad. The repository is believeinoakland/ci
 - Push only your own branch, never by force. No auto-merge, no merge, no notice closed, no edit of HANDOFF.md, ARCH-HANDOFF.md or the index of rulings. What you decided, with its reason, goes into the description (pr.md in your scratch folder), worded as a ruling. A description names no known fault as left: mend it, or raise a flaw notice on the exact item for what lies elsewhere.
 - A step the permission check refuses is left alone and told of: no other way round it. Signal no process you didn't start. Wait for no ci and no other session. Put throwaway files in your scratch folder, not in the worktree.
 - Independent tool calls go out together in one message, never one by one.
+- Never fetch with --depth (it cut the shared clone's history on 31 December): `git fetch origin <branch>` or `--shallow-since=2026-12-20`.
 - Stay under 400,000 tokens: past that commit, write left.md and return. Your last message is at most 10 lines.
 - The old repository is at /home/user/neobobkrause/civicsmith-copy, read-only: its drawings are in docs/development/ux-substrate.
 - Look at pnpm-lock.yaml before each commit: it may differ from origin/main only in links that a changed package.json asks for. Never edit a file that another worker is reading or changing.

@@ -1,0 +1,26 @@
+nf597768c  flaw  queue  (open)
+  from: report by vm:26821 2026-12-31T22:19:00.166Z
+      First internal walk, D10, D21, D11, D23, D2.
+      1. Weight 2. "Compare the two" compares nothing. Way: queue, "A passage this question rests on now reads differently.", Compare the two. Stands: "A newer copy. Nearly the same words. Move the citation to this copy / Keep citing the version cited". Neither the words cited nor the newer ones are shown, nor a link to either. The cited copy says that Pier 7 "stayed closed for 21 days. Notice was not posted."; the town's changed page says "14 days. Notice was posted at the gate." Whoever trusts "Nearly the same words" moves a finding about the town unseen. Should: both, side by side, with what differs marked (6g50yn). Cause: src/acts-asked.ts, comparison draws survival(survives) alone; ui/shell has sideBySide. The question's own page has the same (noticed at ui/question).
+      2. Weight 2. Folding away what isn't in focus can't be done (7awm24, cdawe7): each heading stands open with no control. The nearest, "Put this question off", takes the items out of the list. The walker found it named nowhere as owed.
+      3. Weight 3. "What you answered" says "You haven't answered anything yet." right after "Keep citing the version cited", "Confirm" of a member's field, or "Leave it for later". Should: list what the member's own acts ended, or say what it doesn't list. Never "anything".
+      4. Weight 3. "Leave it for later" and "Set it aside" show no weight before the press; the acts beside them do (pkk99z, 6mjkke).
+      5. Weight 4. "How was this found?" can read "It rests on and more: 1". Cause: src/item.ts, named: with no thing it can name it still writes the count of more. Should: that it rests on one thing that has no name here, with its link.
+
+ne0ck4bea  flaw  home  (open)
+  from: report by vm:27414 2026-12-31T22:19:14.401Z; report by vm:23587 2026-12-31T22:45:14.067Z
+      First internal walk, A5. Weight 3.
+      Ann, who may only read, is offered "Start a project" on Home with its whole form; filled and pressed: "Refused. You have not been given the ability this needs." 4vtfh4: a capability not held is absent from the interface, not shown and refused. Cause: src/home-begin.ts:125 and src/home-projects.ts ask `view.offers(OPS.createProject)`, which here held for a member without the ability; what `offers` is answered from is the place to look.
+      Beside it, weight 4 (A10): the wizard "Set up and claim" says "choose Other"; the choice is called "Somewhere else" (the words come from y1ahmd, so the canon's or the page's name gives way).
+      
+      First internal walk, B1. Weight 3.
+      Fay says who the team is: an issue, the harbour and its piers. Cleo, new, opens Home: "What happened?" offers the same six ways in the same order as before, and the focus stands nowhere; only the why does. Yet the page promises that it shapes how members are welcomed, and the wizard that "New members see your focus first".
+      Should: "What brought you here?" offers the team's focus first, and nothing is locked or hidden (3dnkaw, vnentt).
+      Cause: src/home.ts, `headed`, shows the focus only where no why was written; `whatHappened` (home-begin.ts) doesn't read it.
+      To do: the focus as the first ways of "What happened?", each beginning what the others begin, with the subject filled in; and in the head beside the why.
+
+npnaxjs97  flaw  glossary  (open)
+  from: report by vm:23605 2026-12-31T22:45:14.424Z
+      First internal walk, B14. Weight 3.
+      "Withheld. Something is here that you can't see, kept back by its source or by who may see it. That it exists is shown, never hidden." Not so in general: a paper limited to a project, a project that is hidden, a question and a calculation resting on such a paper are told of to nobody outside, rightly (wh3v52, ceh9dm, 4xadaf, aqdamk). A member who trusts the sentence takes an empty list to mean that nothing was kept back.
+      To do, in edge/words src/words/marks.ts, `gap.withheld`: "Where you see this mark, something is here that you can't see, and the reason stands beside it. Some things that you may not see aren't told of at all."
