@@ -92,6 +92,9 @@ test("what may be meant for another part, a word with a choice in it, and a numb
   assert.deepEqual(side, [{ code: "not_offered", words: "P1.1" }]);
   const { values: none } = read('{"R1":"не aligns, by S1","R2":"open-ended"}', labels("R1", "R2"));
   assert.deepEqual(none, [null, null]);
+  // A remark may take the answer back, or bear it out.
+  const remarks = read('{"R1":"aligns: not at all","R2":"open, not told"}', labels("R1", "R2"));
+  assert.deepEqual(remarks.values, [null, "open"]);
   const texts = ["E1", "E2", "E3"].map((id) => ({ id, shape: { is: "text" } as const }));
   const { values, findings } = read('{"E1":12345678901234567890,"E2":30.5,"E3":null}', texts);
   assert.deepEqual(

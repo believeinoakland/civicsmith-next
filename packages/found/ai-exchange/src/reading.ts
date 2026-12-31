@@ -137,8 +137,12 @@ type Part = { readonly value: JsonValue; readonly findings: readonly Finding[] }
 const good = (value: JsonValue): Part => ({ value, findings: [] });
 const bad = (value: JsonValue, finding: Finding): Part => ({ value, findings: [finding] });
 
-/** Whether a remark on an answer begins with one word by itself, as "no" or "nein": that may take the answer back. */
+/** A remark of more words that takes back what stands before it. "Not told" and "no notice was needed" may bear it out. */
+const TAKES_BACK =
+  /^[\s"*_`(:;,.–—-]*(?:not (?:at all|really|quite|so|exactly|fully|entirely)|no (?:it|that|this))(?![\p{L}\p{N}])/iu;
+/** Whether a remark on an answer takes it back, or begins with one word by itself, as "no" or "nein", which may do so. */
 const isTakenBack = (remark: string): boolean => {
+  if (TAKES_BACK.test(remark)) return true;
   const word = /^[\s"*_`(:;,.–—-]*([\p{L}\p{M}'’]+)\s*(?:[^\p{L}\p{N}\s]|$)/u.exec(remark)?.[1];
   return word !== undefined && bare(word) !== "yes";
 };
