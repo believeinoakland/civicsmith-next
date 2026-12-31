@@ -873,7 +873,8 @@ export type UseTotals = {
  *    again by the same name, so that no second is made.
  *  - `told`: the gateway knows it as `gateway`, until the AI is removed.
  *  - `to_be_typed`: Civicsmith cannot tell the gateway, `because` the team declined the permission or took it back;
- *    this copy has no keyholder, or one given no leave to the gateway (`not_installed`); Cloudflare refused, or the
+ *    this copy has no keyholder or no gateway, or the team had given it no key to its Cloudflare account that still
+ *    worked, and one given later changes nothing here (`not_installed`); Cloudflare refused, or the
  *    keyholder takes the address for none that is public (`refused`); somebody changed there what was told; or the AI
  *    came with a team's copy put back (`put_back`), which carries nothing of what another Civicsmith told a gateway, nor
  *    a name an administrator gave there. It asks no more. An administrator makes the custom provider in Cloudflare's

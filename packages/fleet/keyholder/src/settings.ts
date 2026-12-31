@@ -7,7 +7,10 @@ import { type Bytes, sealer } from "./seal.ts";
 import { type Fields, fieldsOf, isFields } from "./wire.ts";
 
 export type GivenSettings = {
-  readonly [Name in Exclude<SettingName, "CONNECTIONS" | "PLACES" | "PROGRAM_SIGN_INS" | "TEST_KEYS">]?: string;
+  readonly [Name in Exclude<
+    SettingName,
+    "CONNECTIONS" | "LASTING_KEYS" | "PLACES" | "PROGRAM_SIGN_INS" | "TEST_KEYS"
+  >]?: string;
 };
 
 /** Takes text and returns the `https` address it is, or `null`. */
@@ -28,9 +31,9 @@ function registrationOf(value: unknown, secret: string | undefined): Registered 
 
 /** Each a part of an address at Cloudflare's service, so none may hold more than such a part does. */
 function keyStoreOf(text: string): KeyStoreAt | null {
-  const { account, gateway, store } = fieldsOf(text) ?? {};
+  const { account, gateway } = fieldsOf(text) ?? {};
   const isPart = (value: unknown): value is string => typeof value === "string" && /^[a-z0-9_-]{1,64}$/.test(value);
-  return isPart(account) && isPart(gateway) && isPart(store) ? { account, gateway, store } : null;
+  return isPart(account) && isPart(gateway) ? { account, gateway } : null;
 }
 
 /** Takes the settings as deployed and returns them read, or names the first that is missing or cannot be used. */
@@ -52,13 +55,11 @@ export function settingsOf(given: GivenSettings, random: (length: number) => Byt
     registrations.set(provider, registration);
   }
   const at = given.KEY_STORE ? keyStoreOf(given.KEY_STORE) : null;
-  const token = given.KEY_STORE_TOKEN || null;
-  if (at === null && (given.KEY_STORE || token !== null)) return lacking("KEY_STORE");
-  if (at !== null && token === null) return lacking("KEY_STORE_TOKEN");
+  if (at === null && given.KEY_STORE) return lacking("KEY_STORE");
   return {
     ok: true,
     settings: {
-      keyStore: at === null || token === null ? null : { ...at, token },
+      keyStore: at,
       address: address.origin,
       returnTo: returnTo.href,
       registrations,

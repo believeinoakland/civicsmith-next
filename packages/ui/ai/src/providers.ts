@@ -28,6 +28,7 @@ import { allowedPart, keepingAway, keptShown } from "./allowed.ts";
 import { askWaits, attentionShown, isTeams, standingsOf, type Waits } from "./attention.ts";
 import { askChanges, type Changes, changesPart, type Turned } from "./changes.ts";
 import { checksPart } from "./checks.ts";
+import { type KeyStore, keyStorePart, type LastingBegun } from "./lasting.ts";
 import { askUsed, LOOKED, type Looked, limitsPart, type Used } from "./limits.ts";
 import { beyondList, catalogShown, listStands } from "./listed.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -38,9 +39,10 @@ type Reads = {
   readonly ai: Answer<"ownersAi">;
   readonly catalog: Catalog;
   readonly waits: Waits;
+  /** Asked for an administrator alone, as what was used and the changes are. */
+  readonly keyStore: KeyStore;
   readonly search: Answer<"searchSettings">;
   readonly zone: Answer<"teamZone">;
-  /** Asked for an administrator alone, as the changes are. */
   readonly used: Used;
   readonly changes: Changes;
 };
@@ -48,6 +50,7 @@ type Memory = Saved & {
   readonly removed: Removal | null;
   readonly looked: Looked;
   readonly key: KeyMemory;
+  readonly lasting: LastingBegun | null;
   readonly turned: Turned;
 };
 type Providers = ScreenView<Reads, Memory>;
@@ -217,6 +220,19 @@ function binding(view: Providers, ai: TeamsAi): View {
       state(readings.catalog, () => allowedPart(ai.allowed, TEAM, sets, fields, known)),
     ],
     sets ? ["screen.ai.keep-part", "screen.ai.keep-why", keepingAway(ai.keptAway, TEAM)] : null,
+    sets
+      ? [
+          "screen.ai.lasting-part",
+          "screen.ai.lasting-part-why",
+          state(readings.keyStore, (store) =>
+            keyStorePart(store, {
+              begun: memory.lasting,
+              begin: (lasting) => remember({ lasting }),
+              administers: sets,
+            }),
+          ),
+        ]
+      : null,
     [
       "screen.ai.search-part",
       "screen.ai.search-why",
@@ -253,7 +269,7 @@ export const providers: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.ai-providers.title",
   place: "settings",
-  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [] },
+  memory: { removed: null, looked: LOOKED, key: NO_KEY, lasting: null, turned: [] },
   asks: (_address, memory, me, _beside, now) =>
     ({
       ai: look(OPS.ownersAi, { of: TEAM }),
@@ -263,6 +279,7 @@ export const providers: Screen<Reads, Memory> = {
       zone: look(OPS.teamZone, {}),
       // Another member is refused these.
       ...(me?.administrator === true && {
+        keyStore: look(OPS.teamsKeyStore, {}),
         used: askUsed(TEAM, memory.looked, now),
         changes: askChanges(TEAM, memory.turned),
       }),
