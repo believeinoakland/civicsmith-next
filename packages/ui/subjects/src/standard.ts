@@ -99,6 +99,7 @@ import {
   askNorm,
   asWithdrawal,
   BEGUN,
+  type Beside,
   type Bundled,
   type Cited,
   citations,
@@ -118,6 +119,7 @@ import {
   type SourceKey,
   type StandardView,
   sent,
+  type Taking,
   type WhomKey,
 } from "./standard-page.ts";
 import { kindsOf } from "./standard-parts.ts";
@@ -243,16 +245,21 @@ const askProposals = (project: string, turned: Turned, which: "open" | "set_asid
       after: after(turned),
       limit: which === "open" ? LISTED : SET_ASIDE,
     }),
-    ({ items }) => {
-      const all = items.map(({ proposal }) => namedIn(proposal));
-      const entities = [...new Set(all.flatMap(({ entities: ids }) => ids))];
-      return {
-        ...citations(all.flatMap(({ norms }) => norms)),
-        ...askHeld(all.flatMap(({ held }) => held)),
-        ...(entities.length > 0 && { [LABELS]: look(OPS.labelsOf, { ids: entities }) as unknown as Ask<never> }),
-      };
-    },
+    ({ items }) => besideThese(items),
   );
+/** The one whose form stands open, by itself: that a page of them lacks it doesn't tell what became of it. */
+const askTaking = (proposal: string): Ask<Taking> =>
+  bundled(look(OPS.readProposal, { proposal }), (held) => besideThese([held]));
+/** What proposals name, each asked for by its id. */
+function besideThese(items: readonly HeldProposal[]): { readonly [K in keyof Beside]: Ask<Beside[K]> } {
+  const all = items.map(({ proposal }) => namedIn(proposal));
+  const entities = [...new Set(all.flatMap(({ entities: ids }) => ids))];
+  return {
+    ...citations(all.flatMap(({ norms }) => norms)),
+    ...askHeld(all.flatMap(({ held }) => held)),
+    ...(entities.length > 0 && { [LABELS]: look(OPS.labelsOf, { ids: entities }) as unknown as Ask<never> }),
+  };
+}
 /** The ids that a proposal names: rules; entities; and documents and events. */
 function namedIn(proposal: NormsProposal): {
   readonly norms: readonly string[];
@@ -1086,6 +1093,42 @@ function closed(memory: Memory): Memory {
   const emptied = { ...memory, ...sent(memory, "declare") };
   return { ...emptied, ...sent(emptied, "adopt"), proposal: "" };
 }
+/** The view with the open form forgotten where its proposal can be taken up no more: it was taken up, or is as unknown to
+ *  the member now. The program's answer about that one alone says so; while it is waited for or can't be read, the form
+ *  stays. A list read before then offers it no more: its way to the form would lead nowhere. Drawing remembers nothing,
+ *  so what is forgotten here is remembered with whatever the member does next. */
+// canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+function withoutGone(view: StandardView): StandardView {
+  const open = atTimes(view.readings.taking);
+  const isGone =
+    open?.is === "read"
+      ? open.value.given.taken !== null
+      : open?.is === "refused" && open.refusal.code === "proposal_unknown";
+  if (!isGone) return view;
+  const without = (which: "proposals" | "proposalsAside"): Partial<StandardView["readings"]> => {
+    const read = atTimes(view.readings[which]);
+    if (read?.is !== "read") return {};
+    const { given, more } = read.value;
+    const items = given.items.filter(({ id, taken }) => id !== view.memory.proposal || taken !== null);
+    return { [which]: { is: "read", value: { given: { ...given, items }, more } } };
+  };
+  const memory = closed(view.memory);
+  return {
+    ...view,
+    readings: { ...view.readings, ...without("proposals"), ...without("proposalsAside") },
+    memory,
+    remember: (some) => view.remember({ ...memory, ...some }),
+  };
+}
+/** Those set aside, with the one whose form stands open where a member set it aside and it is on another page of them. */
+function asideRead({ readings, memory }: StandardView): Reading<Proposed> {
+  const read: Reading<Proposed> = atTimes(readings.proposalsAside) ?? { is: "waiting" };
+  const open = atTimes(readings.taking);
+  if (read.is !== "read" || open?.is !== "read") return read;
+  const [{ given, more }, one] = [read.value, open.value.given];
+  if (memory.proposal !== one.id || one.setAside === null || given.items.some(({ id }) => id === one.id)) return read;
+  return { is: "read", value: { given: { ...given, items: [...given.items, one] }, more } };
+}
 /** The act that takes a proposal up; or, where it leaves something open, the way to the form in which that is given. */
 function takingUpHere({ memory, remember }: StandardView, { id, proposal }: HeldProposal): View {
   if (!leavesOpen(proposal))
@@ -1166,6 +1209,7 @@ function proposedRow(view: StandardView, held: HeldProposal, more: Bundled["more
 function asideHere(view: StandardView, read: Reading<Proposed>): View | null {
   const { memory, remember } = view;
   const { given, more } = read.is === "read" ? read.value : { given: { items: [], next: null }, more: {} };
+  const open = atTimes(view.readings.taking);
   const ways = pager("proposed-aside", memory.turnedAside, given.next, (turnedAside) =>
     remember({ ...closed(memory), turnedAside }),
   );
@@ -1173,10 +1217,12 @@ function asideHere(view: StandardView, read: Reading<Proposed>): View | null {
     "proposed",
     given.items.map((held) => {
       const { id, by, machine, at, setAside: aside, taken } = held;
+      // What the one whose form stands open names was asked with it: the page beside may not hold it.
+      const besides = open?.is === "read" && open.value.given.id === id ? open.value.more : more;
       return {
         key: id,
         ...(machine && { mark: origin({ by: "machine" }) }),
-        words: proposalSaid(held, more),
+        words: proposalSaid(held, besides),
         by: aside === null ? null : { who: called(aside.by), at: aside.at },
         reason: aside?.reason ?? null,
         says: layout(
@@ -1189,7 +1235,7 @@ function asideHere(view: StandardView, read: Reading<Proposed>): View | null {
           taken === null ? said("screen.standard.not-yet") : null,
         ),
         ...(taken !== null && { taken: { by: called(taken.by), at: taken.at } }),
-        act: layout("stack", layout("acts", takingUpHere(view, held)), takingUpForm(view, held, more)),
+        act: layout("stack", layout("acts", takingUpHere(view, held)), takingUpForm(view, held, besides)),
       };
     }),
     {
@@ -1208,7 +1254,7 @@ function asideHere(view: StandardView, read: Reading<Proposed>): View | null {
 function proposedOn(view: StandardView): ViewPart {
   const { address, readings, memory, remember } = view;
   const proposals = atTimes(readings.proposals);
-  const asides: Reading<Proposed> = atTimes(readings.proposalsAside) ?? { is: "waiting" };
+  const asides = asideRead(view);
   const apart = new Set<string>(asides.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
   const isNoneAside = asides.is === "read" && apart.size === 0 && memory.turnedAside.length === 0;
   const projects = atTimes(readings.projects);
@@ -1356,6 +1402,7 @@ export const standard: Screen<Reads, Memory> = {
             ),
             proposals: askProposals(listedFor(address, memory), memory.turnedProposals, "open"),
             proposalsAside: askProposals(listedFor(address, memory), memory.turnedAside, "set_aside"),
+            ...(memory.proposal !== "" && { taking: askTaking(memory.proposal) }),
             projects: look(OPS.ownProjects, {}),
             ...(held === "text" && { zone: placeZone(now) }),
           }
@@ -1412,7 +1459,7 @@ export const standard: Screen<Reads, Memory> = {
   },
   draw: (view) => {
     const { subject } = view.address;
-    if (subject === null || isProject(subject)) return listed(view);
+    if (subject === null || isProject(subject)) return listed(withoutGone(view));
     const read = atTimes(view.readings.read) ?? { is: "waiting" };
     const told = read.is === "read" ? read.value : null;
     const norm = told?.given.norm ?? null;
