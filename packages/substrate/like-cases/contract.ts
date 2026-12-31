@@ -33,12 +33,13 @@
 // | the provision wasn't in force on its day (`covered` is `no`), so that an act under a duty has no state | `not_covered` | all |
 // | the duty's source ended before the act was due (`covered` is `ended`), so that nothing was owed any more | `source_ended` | all, over a duty's acts |
 // | whether it was, or whether the duty takes the act in, can't be told | `covered_not_told` | all |
-// | the decision can't be told: nobody looked, none is stated, or two differ | `ending_not_told` | shares of an ending, before and after, consistency, over uses |
+// | the decision can't be told: nobody looked, none is stated or found in its document's text, or two differ | `ending_not_told` | shares of an ending, before and after, consistency, over uses |
 // | only a document that isn't the office's own tells the decision (`decision_said` is `reported`) | `decision_reported` | the same |
 // | the decision is `other`, which two acts may share and mean two things by | `ending_not_told` | consistency, over uses |
 // | the occurrence is `pending`, `discharged` or `undetermined` | each by that word | the same, over a duty's acts |
 // | nobody looked for the office's reason | `reason_not_looked_for` | both of reasons |
 // | of two offices whose powers it used one stated a reason and the other none, or not in a paper of its own | `reason_not_told` | both of reasons |
+// | a reason was entered whose words its document's text wasn't found to have, or of which that can't be told (`reason_said` is `not_found` or `not_checked`) | `reason_not_told` | both of reasons |
 // | only a document that isn't the office's own tells its reason (`reason_said` is `reported`) | `reason_reported` | both of reasons |
 // | the document states none | `reason_none_stated` | reasons repeated |
 // | a reason is stated and can't be told, as where two offices stated two | `reason_not_told` | reasons repeated |
