@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { holdPortion, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { standsOn } from "../../contract.ts";
-import { captured, day, declared, entity, fields, norm, page, world, wrote } from "./support.ts";
+import { captured, day, declared, entity, expunged, fields, norm, page, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a duty under a provision that was withdrawn has a source that is undetermined, and rests on the paper of that provision still":
+  "a duty under a provision that was withdrawn has a source that is undetermined, and rests on the paper of that provision still, until that is gone":
     async (s) => {
       const w = await world(s);
       const clerk = await entity(w);
@@ -34,9 +34,10 @@ export const Cases = casesObject({
       const { answer, isByAnnex } = told();
       assert.deepEqual([answer, isByAnnex], ["in_force", true]);
       await wrote(w, withdrawFact, { fact, reason: "That is the passage of the next section." });
-      assert.deepEqual(told(), {
-        ...{ answer: "undetermined", reason: { provisionWithdrawn: "2" } },
-        isByAnnex: true,
-      });
+      const open = { answer: "undetermined", reason: { provisionWithdrawn: "2" } };
+      assert.deepEqual(told(), { ...open, isByAnnex: true });
+      // What nobody can see any more would keep what rests on this from everybody.
+      await expunged(w, annex, { ground: "confidential" });
+      assert.deepEqual(told(), { ...open, isByAnnex: false });
     },
 });

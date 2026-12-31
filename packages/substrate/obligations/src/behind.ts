@@ -9,7 +9,7 @@ import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civi
 import { factOf } from "@civicsmith/substrate-money";
 import { type NormId, normOf, portionOf, withdrawnPapers } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
-import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
+import { type AttestationId, datedFactOf, eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
 import { itemOf } from "./named.ts";
 import { type DatedBy, type EventBeside, entityIds, type Rests } from "./rests.ts";
@@ -145,11 +145,17 @@ export const isDayIn = (
 /** A portion of a norm. */
 export type PortionAt = { readonly norm: NormId; readonly path: PortionPath };
 /** The documents of the passages that portions were entered with, one that was withdrawn among them, of which that is told:
- *  whoever doesn't see all of a portion's is told of none, and reads the norm whole, or no answer. */
+ *  whoever doesn't see all of a portion's is told of none, and reads the norm whole, or no answer. One of these that is
+ *  gone is named only where it was limited, to be kept from everybody else: nobody sees it any more, and of one that was
+ *  open to all, all are told. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const portionsIn = (state: ObligationsState, ctx: CallContext, portions: readonly PortionAt[]) =>
   portions.flatMap(({ norm, path }): readonly string[] => {
     const held = portionOf(state.norms, ctx, norm, path);
-    if (!held.ok) return withdrawnPapers(state.norms, ctx, norm, path) ?? [];
+    if (!held.ok)
+      return (withdrawnPapers(state.norms, ctx, norm, path) ?? []).filter(
+        (one) => bundleHeld(state.record, one) || limitedTo(state.time, one).length > 0,
+      );
     return [held.value.passage, ...held.value.requires].map(({ document }) => document);
   });
 
