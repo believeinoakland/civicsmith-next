@@ -20,7 +20,7 @@ import {
 import type { Taken } from "./ops.ts";
 import { asked, asText, choicesOf, choosingAtOnce, joined, line, small, valueIn } from "./parts.ts";
 import { missing } from "./plan-parts.ts";
-import { type Listed, type Matter, namedByListed, type PlanView } from "./plan-seen.ts";
+import { choosingIn, type Listed, type Matter, namedByListed, type PlanView } from "./plan-seen.ts";
 import { speaksOf } from "./standing.ts";
 import { eventTold, type Things, thingsOf, whenIt } from "./things.ts";
 
@@ -80,6 +80,23 @@ const actOf = (determination: unknown, { norm, portion }: Pick<Norm, "norm" | "p
 const chosenIn = (value: string): { readonly question: string } | Extract<About, { readonly determination: string }> =>
   JSON.parse(value);
 
+/** The questions a plan may be about, each once: those its project draws on, then those only asked in it, which say so
+ *  once every question that it draws on was read. */
+// canon:k78vkr — The member opens a plan while the inquiry is still young, and sees what it rests on
+function questionsToChoose({ readings }: PlanView): readonly { readonly value: string; readonly words: View }[] {
+  const [drawn, there] = [valueIn(readings.questions), valueIn(readings.askedThere)];
+  const drawnOn = (drawn?.items ?? []).map(({ question }) => String(question));
+  const isWhole = drawn !== null && drawn.next === null;
+  const as = (question: unknown, words: View) => ({ value: valueOf({ question: String(question) }), words });
+  return [
+    ...(drawn?.items ?? []).map(({ question, words }) => as(question, written(words))),
+    ...(there?.items ?? [])
+      .filter(({ question }) => !drawnOn.includes(String(question)))
+      .map(({ question, words }) =>
+        as(question, line(written(words), isWhole ? said("screen.plan.asked-not-drawn") : null)),
+      ),
+  ];
+}
 const actsToChoose = ({ readings }: PlanView): readonly { readonly value: string; readonly words: View }[] => {
   const read = valueIn(readings.determinations);
   if (read === null) return [];
@@ -134,7 +151,10 @@ export function choosingAbout(
   } = {},
 ): { readonly shown: View; readonly about: (given: Given) => About | Missing } {
   const { memory, readings, remember } = view;
-  const [questions, acts] = [asked(readings.questions), asked(readings.determinations)];
+  const acts = asked(readings.determinations);
+  const questions = [asked(readings.questions), ...(choosingIn(view) === null ? [] : [asked(readings.askedThere)])].map(
+    (read) => [read, valueIn(read)?.next != null] as const,
+  );
   const stands = memory.choosing?.for === of ? memory.choosing.value : "";
   const from =
     question ?? (stands === "" ? null : ((chosenIn(stands) as { readonly question?: string }).question ?? null));
@@ -148,15 +168,9 @@ export function choosingAbout(
     "question" in one ? valueOf({ question: String(one.question) }) : valueOf(actOf(one.determination, one)),
   );
   const isNew = ({ value }: { readonly value: string }): boolean => !there.includes(value);
-  const asQuestions = actsOnly
-    ? []
-    : (valueIn(questions)?.items ?? [])
-        .map((one) => ({ value: valueOf({ question: String(one.question) }), words: written(one.words) }))
-        .filter(isNew);
-  const { beside, instead } = choicesOf(...(actsOnly ? [] : [[questions, valueIn(questions)?.next != null] as const]), [
-    acts,
-    valueIn(acts)?.given.next != null,
-  ]);
+  const everyQuestion = actsOnly ? [] : questionsToChoose(view);
+  const asQuestions = everyQuestion.filter(isNew);
+  const { beside, instead } = choicesOf(...(actsOnly ? [] : questions), [acts, valueIn(acts)?.given.next != null]);
   const choosing = (name: string, label: Phrase, all: readonly { readonly value: string; readonly words: View }[]) =>
     all.length === 0
       ? null
@@ -164,8 +178,9 @@ export function choosingAbout(
           ...{ name: `${name}-${of}`, label, all, stands },
           choose: (value) => remember({ choosing: { for: of, value } }),
         });
-  const byAct = actsToChoose(view).filter(isNew);
-  const isAnyThere = (valueIn(questions)?.items.length ?? 0) + actsToChoose(view).length > 0;
+  const everyAct = actsToChoose(view);
+  const byAct = everyAct.filter(isNew);
+  const isAnyThere = everyQuestion.length + everyAct.length > 0;
   return {
     shown: layout(
       "stack",

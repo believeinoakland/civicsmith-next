@@ -106,7 +106,7 @@ export const ACTION_SCREEN_WORDS = {
     en: "Nobody types a name in here: whoever is meant is entered in your team's record first, by their own name, and then chosen. Check the spelling. Nothing else is said of them.",
   },
   "screen.action.event-needed": { en: "Choose the event first." },
-  "screen.action.events-none": { en: "Your team's record holds no event of whoever this action goes to." },
+  "screen.action.events-none": { en: "You can see no event in the record of whoever this goes to." },
   "screen.action.events-show": { en: "Show their events" },
   "screen.action.events-show-means": {
     en: "Shows the events that your team's record holds of whoever this action goes to.",

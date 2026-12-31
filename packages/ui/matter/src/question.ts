@@ -22,7 +22,17 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { daysSaid, foundFor, naming, type Of, type Read, readingOf, waysShown, whyCodes } from "./answer-shown.ts";
+import {
+  daysSaid,
+  foundFor,
+  isOneWay,
+  naming,
+  type Of,
+  type Read,
+  readingOf,
+  waysShown,
+  whyCodes,
+} from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
 import { layFound, layingForm, layingPresses, layThis, mendingPress } from "./laying.ts";
 import { mayLay, questionPlace } from "./laying-seen.ts";
@@ -388,6 +398,7 @@ export function questionShown(of: Of): View {
     reading === null && asked === null ? null : paragraph(line(reading === null ? null : strong(reading), asked)),
     ...(read === null || read.reads !== "not_known" ? [] : whyNotKnown(of, read).map((one) => paragraph(one))),
     ...lawSays(of),
+    read?.reads === "not_known" && isOneWay(read) ? paragraph(said("screen.matter.would-read-sure")) : null,
     ...waysShown(read?.shown ?? []),
     read === null || read.missing.length === 0
       ? null

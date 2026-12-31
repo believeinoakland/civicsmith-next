@@ -68,6 +68,8 @@ export type Reads = {
   readonly question?: Answer<"readQuestion">;
   /** What a plan may be about, while a member chooses it. */
   readonly questions?: Answer<"questions">;
+  /** Those asked in its project, some of which it may not draw on yet. */
+  readonly askedThere?: Answer<"questions">;
   readonly determinations?: With<Listed>;
   /** What is looked for as an option is written. */
   readonly subjects?: Answer<"subjectsNamed">;
@@ -406,15 +408,26 @@ function askPlan(plan: string, memory: Memory) {
   };
 }
 
-/** What a plan may be about: the questions that its project draws on, or any where it has none, and the determinations. */
+/** The project among whose questions and acts a member chooses what a plan is about, `null` where the plan has none. */
+export const choosingIn = ({ address, memory }: Pick<PlanView, "address" | "memory">): string | null =>
+  isList(address) && address.subject !== null
+    ? isProject(address.subject)
+      ? address.subject
+      : null
+    : memory.project === ""
+      ? null
+      : memory.project;
+const askQuestions = (project: { readonly project: string; readonly how: "draws" | "asked_in" } | null) =>
+  look(OPS.questions, { states: ["open", "concluded"], about: null, project, after: null, limit: LISTED });
+/** What a plan may be about: the questions that its project draws on and those asked in it, since a plan may be opened
+ *  while the inquiry is still young, or any where it has no project; and the determinations. */
+// canon:k78vkr — The member opens a plan while the inquiry is still young, and sees what it rests on
 const askChoosing = (project: string | null, { choosing }: Memory) =>
   choosing === null
     ? {}
     : {
-        questions: look(OPS.questions, {
-          ...{ states: ["open", "concluded"] as const, about: null, after: null, limit: LISTED },
-          project: project === null ? null : { project, how: "draws" as const },
-        }),
+        questions: askQuestions(project === null ? null : { project, how: "draws" }),
+        ...(project !== null && { askedThere: askQuestions({ project, how: "asked_in" }) }),
         determinations: withThings(
           look(OPS.determinations, {
             ...{ project, event: null, office: null, norm: null, finding: null, outcome: null, reads: null },
@@ -462,7 +475,8 @@ function askWriting(writing: Writing | null) {
   };
 }
 
-/** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due. Those
+/** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due. What an
+ *  office only may do is no duty: nobody meets it or misses it. Of the times, those
  *  begun already are among them, since a phase may wait for an answer that is owed now: the days asked for are those on
  *  which something set the time running, up to a year ahead. */
 function askLaying(laying: Laying | null) {
@@ -476,7 +490,7 @@ function askLaying(laying: Laying | null) {
     ...(words !== "" && { offices: look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: LISTED }) }),
     ...(owes !== null && {
       duties: look(OPS.obligationsOf, {
-        ...{ entity: owes.id, as: "obligor", modalities: null, at: today, withdrawn: false },
+        ...{ entity: owes.id, as: "obligor", modalities: ["duty", "prohibition"], at: today, withdrawn: false },
         ...{ after: null, limit: LISTED },
       }),
     }),
@@ -497,10 +511,14 @@ export const asks = (address: PlanView["address"], memory: Memory): { readonly [
       about !== null &&
       isList(address) && {
         listed: refreshed(look(OPS.plans, { ...about, state: null, after: pageAt(memory.listedOn), limit: PAGE })),
-        ...(isQuestion(id) ? { question: look(OPS.readQuestion, { question: id }) } : askChoosing(id, memory)),
+        ...(isQuestion(id)
+          ? { question: look(OPS.readQuestion, { question: id }) }
+          : askChoosing(choosingIn({ address, memory }), memory)),
       }),
+    // Where the address names none, the program is asked for that all the same and says that there is no such one.
+    ...(id === null && { plan: withThings(look(OPS.readActionPlan, { plan: "" }), namedByPlan) }),
     ...(id !== null && !isList(address) && askPlan(id, memory)),
-    ...(id !== null && !isList(address) && askChoosing(memory.project === "" ? null : memory.project, memory)),
+    ...(id !== null && !isList(address) && askChoosing(choosingIn({ address, memory }), memory)),
     ...askWriting(memory.writing),
     ...askLaying(memory.laying),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };

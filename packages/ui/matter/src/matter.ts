@@ -53,6 +53,7 @@ import {
   sentences,
   small,
   space,
+  toProjects,
   valueIn,
 } from "./parts.ts";
 import { publishedForm } from "./published-form.ts";
@@ -210,6 +211,7 @@ const draw = (view: MatterView): View => {
       : reading.is === "waiting"
         ? said("screen.shell.loading")
         : undetermined(said("screen.money.unread")),
+    reading.is === "refused" ? toProjects() : null,
   );
 };
 
