@@ -2700,6 +2700,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...{ templates, norms, time, analysis, likeCases, obligations, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
+      answers: answering,
       sources,
       effects,
       texts: text,
