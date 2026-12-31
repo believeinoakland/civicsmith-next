@@ -3375,6 +3375,9 @@ importers:
       '@civicsmith/found-html-capture':
         specifier: workspace:*
         version: link:../../found/html-capture
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
@@ -10958,6 +10961,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
@@ -11043,9 +11049,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/found-passages':
-        specifier: workspace:*
-        version: link:../../found/passages
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures

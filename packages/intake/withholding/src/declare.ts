@@ -1,4 +1,5 @@
 // What the package declares: itself, and its ops with the parsers their arguments enter by.
+import { readExtent } from "@civicsmith/found-passages";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
@@ -13,6 +14,7 @@ import { type CorpusScope, type PackageDeclaration, parsePackageName } from "@ci
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import {
+  accept,
   bytesIn,
   type Check,
   either,
@@ -25,6 +27,7 @@ import {
   parser,
   REMOVAL_CLASSES,
   record,
+  refuse,
   removal,
   text,
   word,
@@ -115,6 +118,28 @@ const documents: Check = (value) =>
 const projects: Check = list(text, 0, Number.POSITIVE_INFINITY);
 const removals: Check = (value) => list(removal, 1, REMOVALS_MAX)(value) && bytesIn(value) <= REMOVALS_BYTES_MAX;
 const shownElsewhere = word("refuse", "allow");
+type Flags = ArgsOf<typeof C.flagForRedaction>;
+const flagsSent = parser<Flags>({ document: text, removals });
+/** Places to be flagged, each passage named by its place as `found/passages` reads it: a machine flags too, and what it
+ *  flags is told to whoever sees the document, so nothing of it may be words of its own but the reason. What is no place
+ *  is refused. Where a removal is, is asked of the redactor, which judges its places itself. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+function flagsRead(input: unknown): Outcome<Flags, "arguments_malformed"> {
+  const sent = flagsSent(input);
+  if (!sent.ok) return sent;
+  const read: C.Removal[] = [];
+  for (const one of sent.value.removals) {
+    const { place } = one;
+    if (place.at !== "extent") {
+      read.push(one);
+      continue;
+    }
+    const at = readExtent(place.extent);
+    if (!at.ok) return refuse("arguments_malformed");
+    read.push({ ...one, place: { ...place, extent: at.extent as unknown as JsonValue } });
+  }
+  return removals(read) ? accept({ ...sent.value, removals: read }) : refuse("arguments_malformed");
+}
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
@@ -132,7 +157,7 @@ export const PARSE = {
     projects,
     reason: text,
   }),
-  flagForRedaction: parser<ArgsOf<typeof C.flagForRedaction>>({ document: text, removals }),
+  flagForRedaction: flagsRead,
   redactionsOf: parser<ArgsOf<typeof C.redactionsOf>>({ document: text }),
   passOverCandidates: parser<ArgsOf<typeof C.passOverCandidates>>({
     document: text,

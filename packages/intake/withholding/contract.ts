@@ -828,8 +828,10 @@ export type Redactor = (
  *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
  *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
  *  `flagged` counts what is new. A machine may leave a reason empty, and a member never does: another is refused
- *  `words_malformed`. Admitted to a member's session and to the assistant. */
+ *  `words_malformed`. An `extent` is held as `readExtent` of `found/passages` reads it, and what it can't read is
+ *  refused. Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
 export const flagForRedaction: Op<
   { readonly document: string; readonly removals: readonly Removal[] },
   { readonly flagged: number },
