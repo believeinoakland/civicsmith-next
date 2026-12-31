@@ -134,8 +134,16 @@ function proposalAt(
   const resting = (one: Held, going: Going, isOpen: boolean): Going => {
     if (!isResting(one)) return going;
     const isTold = readingAll(shelf, ctx)(one);
+    // One closed since is listed to nobody, so nothing says that it bars the act.
     if (goes === null)
-      return { ...going, rests: { isTold, less: null, hide: (tx) => leaveClosed(tx, shelf, one, isOpen) } };
+      return {
+        ...going,
+        rests: {
+          isTold: isTold && (isOpen || one.aside !== null),
+          less: null,
+          hide: (tx) => leaveClosed(tx, shelf, one, isOpen),
+        },
+      };
     return { ...going, rests: { isTold, less: isOpen ? null : lessOf(ctx, shelf, one, going), hide: null } };
   };
   const held = heldProposal(shelf, id);
