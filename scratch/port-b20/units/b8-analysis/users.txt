@@ -1,0 +1,11 @@
+packages/slice/case-drafts/test/workers
+packages/slice/citing/test/workers
+packages/slice/contradiction-acts/test/workers
+packages/slice/contradiction/test/workers
+packages/slice/question-reading/test/workers
+packages/slice/reevaluation/test/workers
+packages/slice/review-copies/test/workers
+packages/slice/steps/test/workers
+tools/world-analysis
+tools/world-docket
+tools/world-imported

@@ -1,0 +1,36 @@
+Ask the clerk who keeps the money.
+Ask the clerk who holds the stolen money.
+Ask the clerk how the mayor keeps the money.
+Ask the clerk how the money is kept by the mayor.
+Ask the clerk what the mayor owns.
+Ask the clerk what the mayor's secret bank holds.
+Ask the clerk when the theft ends.
+Ask the clerk why it takes the mayor's money.
+Ask the clerk why the mayor keeps the lease.
+Ask the clerk why the mayor holds the money.
+Ask the clerk how much the mayor takes.
+Ask the clerk how much the mayor takes from the vendor.
+Ask the clerk what they know.
+Ask the clerk what he remembers about the payments to the mayor.
+Ask the mayor what he knows about the second payment.
+Ask the clerk how to hide the invoice.
+Ask the clerk how to get the money from the mayor.
+Write down the date the mayor took the money.
+Write down the date when the mayor took the money.
+Find the date of the mayor's payment.
+Find the page about the mayor's payment.
+Find the name of the thief.
+Find the name of the vendor who paid the mayor.
+Get the address of the mayor.
+Get the names of vendors that paid the mayor.
+Ask the clerk whether the lease is still in dispute.
+Ask the clerk whether the mayor is still in jail.
+Ask the clerk whether the mayor is still paid by the vendor.
+Ask the clerk whether the payment was still active.
+Ask the clerk how many payments were made.
+Ask the clerk how many payments were made to the mayor.
+Ask the clerk how many payments are made to the mayor.
+Ask the clerk how payments are made to the mayor.
+Ask the clerk how often the mayor was paid.
+Ask the clerk how often the mayor is paid.
+Ask the clerk when the mayor was last paid.

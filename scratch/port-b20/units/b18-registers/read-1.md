@@ -1,0 +1,16 @@
+# First reading of the code of b18-registers (074345ad5c), by reading alone; no test and no suite was run
+Verdict: SOUND, with one mend (df1d1be50f, read by nobody else).
+## Mended
+1. slice/register-imports, `openProposalsRun`: where all that was found for a page went while it was read (one run's proposals go in one commit), the first page answered nothing with `next` null, as if that were the end, and older proposals were told to nobody until the list was asked again. It is read anew now. It ends: what went is not found again. No case (a race).
+## The points asked about
+- `decides` on a row whose content is `null`: holds. The forgetter leaves the row where a claim stands, `put` keeps claim and n; `decides` updates by id and claim, reads who set it aside from the row (a reason gone stays gone), and `uptakeKept` uses what was held as it was told, so nothing of the AI's that the member wasn't told comes back. What the member wrote or left in an edit is written, as if taken up a moment before. If the act fails the claim is cleared and an empty row stays, told to nobody.
+- Re-reads: the list tells from rows read after the last wait, with one judge made then; a taking up that happened meanwhile counts as unlooked at (too little told, never too much). `acceptRun` and `declineRun` read again, and from there to the claim or the write nothing is waited for.
+- `acceptRun`'s `proposal_unknown`: nothing was written yet, so nothing kept is lost; the member sends again. It tells nothing: to whoever isn't told why, the telling is the same before and after, so they aren't refused; whoever is refused had been told the words.
+- `howTaken`: right in place of `uptakeKept`, since every free word of a script is `whole`: whoever may take one up was told all. The version is found by `how` "proposed", the proposal in `began` and the script that the decision names; copies and revisions are never taken for it. Text gone counts as changed: too much hidden.
+- Removal by name asks the whole store for a machine's words, also once they went (`heldOver`); a member's, or what a member took as it was, by its project.
+## Looked at and found right
+Free words against `RowFilter`, `RegisterProposal` and `Step`, field by field; positions, refusals, set aside, stillHeld, own reason; `spoken` finds nothing once emptied; the bundle columns against `purge`, and an expunging by the whole store's answer on them; both feeds; a second forgetting finds nothing, and no refusal by a hold where nothing stands; app/plane's lines; the new cases against the code.
+## To know, left as it is
+- slice/wizard-scripts, `expungeRun`: which hold to ask is judged before the wait. Were a script taken up by an edit that changed nothing, and that version's text removed by somebody else during that very wait, the words would count as the AI's again though only the project's hold was asked. They were a member's when the removal was asked for.
+- `WordsBeginning` tells every reader of a script the proposal's id and that a machine began it, also whoever isn't told the proposal: the label; the id answers as none.
+- Whoever is told a script taken up as proposed and removes it takes along a reason of setting aside that they aren't told; it never stands there alone, so it can't be found out.

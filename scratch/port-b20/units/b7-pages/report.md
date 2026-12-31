@@ -1,0 +1,2 @@
+Done: see pr.md. Left open on the six, for the main chain: n9f3syks1, nd2a8kndz, nsd1gjnzk (held-to.md: outside, reliance); np8e9q07x (a norm's list of questions, item 995); n1vmjrpa8 (against an office, item 995). Raised: n676jnt0t, slice/project-stances ProjectReading.
+Checked: `pnpm check` of the six changed ui packages and edge/words, passed (before main's comment-only and owed-page commit). package-keys and merged --dry-run clean.

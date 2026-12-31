@@ -1,0 +1,558 @@
+n6mknh08v  requirement  fz5105  Nothing the assistant sends becomes record state until a member acts  (done)
+  change cdg3r73sx: The assistant may ask for the capture of an address that stands in a held document it read in the run, unless that document is confidential (Bob, harvest map §6 item 374).
+    body before:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, never on one it composed.
+    body now:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, or in a document of the record that it read in the run and that isn't confidential, or on one that differs from such an address only by a date or a short number; never on any other it composed.
+  cited at: (nowhere in this package)
+
+nvnmmq1d4  requirement  e2accy  A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away  (done)
+  change chys7afna: Determinations: what its package implements beyond its two groups, and a team's own edition withdrawn or deleted beneath a determination. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+    title now:
+      A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, or when the source team withdraws or revises the accepted edition. Every action resting on it is marked meanwhile.
+    body now:
+      A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  cited at: packages/slice/action/contract.ts ((file)), packages/slice/action/src/items.ts ((file)), packages/slice/action/test/workers/carrying.cases.ts (Cases.a statement moves with the evidence and comes back with it, and is taken anew by a member alone), packages/slice/action/test/workers/told.cases.ts (Cases.whoever answers for an action under way is told while what it rests on doesn't stand)
+
+n07xh7bkc  requirement  23vax9  Three vocabularies kept distinct: an action's resolution, a correspondence outcome, an escalation's evaluation  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+    body before:
+      Three vocabularies are different things, and each is kept:
+      
+      - **An action's resolution:** complied, denied, escalated, withdrawn, completed.
+      - **A correspondence entry's outcome:** granted, denied, partial, reversed, affirmed, none stated (with the office's own wording quoted).
+      - **An escalation's evaluation of a response:** complied, partial, denied, none.
+    body now:
+      Three vocabularies are different things, and each is kept:
+      
+      - **An action's resolution:** complied, denied, escalated, withdrawn, completed.
+      - **A correspondence entry's outcome:** granted, denied, partial, reversed, affirmed, none stated (with the office's own wording quoted). A mark beside it says where the office answered that no such record exists; it is no outcome of its own.
+      - **An escalation's evaluation of a response:** complied, partial, denied, none.
+  cited at: (nowhere in this package)
+
+n3a3p5qf2  requirement  6v3f9w  Nothing named in a litigation hold is purged  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n5sgxpd49  requirement  p61btm  Action's records live in a team-wide scope, each naming its project, and who sees the project sees them  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+    body before:
+      Determinations, plans, escalations, actions, correspondence, clocks, holds and filings are stored in a team-wide scope, each naming the project it was made in as its focus, and are seen by those who may see that project's thinking. The template library is the team's. The joining condition for opening an escalation stands for now.
+    body now:
+      Determinations, plans, escalations, actions, correspondence, clocks, holds and filings are stored in a team-wide scope, each naming the project it was made in, if any, as its focus, and are seen by those who may see that project's thinking. An action made in no project is seen by every member. The template library is the team's. The joining condition for opening an escalation stands for now.
+  cited at: packages/slice/action/contract.ts ((file)), packages/slice/action/test/workers/stating.cases.ts (Cases.an act is for whoever takes part, and tells anybody else no more than they may know)
+
+n6h82x6vt  requirement  7vkb7r  Litigation hold  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+    body before:
+      A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach.
+      
+      **Acts:** Place the hold, with a reason; Release the hold, with a reason; Record pressure from elsewhere; Help me write this.
+    body now:
+      A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach. Where a legal threat needs none, a member says so with a reason, and nobody is asked again; a hold can still be placed later.
+      
+      **Acts:** Place the hold, with a reason; Say that no hold is needed, with a reason; Release the hold, with a reason; Record pressure from elsewhere; Help me write this.
+  cited at: (nowhere in this package)
+
+nex10vfhh  requirement  k785yd  The rest of an action's fixed vocabularies  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+    title before:
+      The rest of Action's fixed vocabularies are not gathered
+    title now:
+      The rest of an action's fixed vocabularies
+    kind before:
+      rule
+    kind now:
+      design
+    standing before:
+      open
+    standing now:
+      settled
+    body before:
+      The risk tiers have their names, and an action's states, links, outcomes and option categories have their lists. The rest of the fixed vocabularies of this construct are not in the sources read for it.
+    body now:
+      The risk tiers have their names, and an action's states, links, outcomes and option categories have their lists. The rest are:
+      
+      - **The stage of a records request, in what the team sends:** request, fee-waiver request, reconsideration.
+      - **The stage, in what comes back:** acknowledgment, fee estimate, fee-waiver decision, extension, production, denial, reconsideration decision.
+      - **How a claim fares in a reply to a request for comment:** new evidence, disputed without evidence, not addressed.
+      - **What the team promised a person:** embargo, anonymity, other.
+      - **The terms of a press action:** on the record, background, off the record; with the day it is held back until and the day it may be released, where there is one.
+      - **Whose a deadline is:** theirs, ours, undetermined.
+      - **How a date stands:** pending, possibly overdue, overdue, met, met late, waived, nothing owed, taken back, undetermined.
+  cited at: (nowhere in this package)
+
+nm1msd3yq  requirement  5qbxm3  A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/action/CLAUDE.md (package), packages/slice/action/contract.ts ((file))
+
+nq8rkbwhr  requirement  59z3wa  An action's states  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+    body before:
+      An action moves planned → active → awaiting response → resolved, or is abandoned. Resolved carries one of: complied, denied, escalated, withdrawn, completed. Abandoning needs a reason. Every dated clock entry names the statute, order or commitment the date comes from, and an overdue entry is marked overdue.
+    body now:
+      An action moves planned → active → awaiting response → resolved, or is abandoned. Resolved carries one of: complied, denied, escalated, withdrawn, completed. Abandoning needs a reason. An end that did not hold is reopened, with a reason, and the action is then active. Where the one thing sent is taken back, the action is planned again. Every dated clock entry names the statute, order or commitment the date comes from, and an entry whose date has passed reads overdue, which is worked out at each look and never stored.
+  cited at: packages/slice/action/contract.ts (MoveAsked), packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file)), packages/slice/action/src/changing.ts (moveActionRun), packages/slice/action/test/workers/changing.cases.ts (Cases.a member ends an action in one of its ways, and moves it back where the end did not hold), packages/slice/action/test/workers/letters.cases.ts (Cases.a receipt is of a sending, and an entry taken back counts for nothing)
+
+nr7y0w3y7  requirement  9k444v  Skeleton  (done)
+  change c0bntfdx6: Action: a way back from an end, the mark that no such record exists, saying that no hold is needed, an action made in no project, the vocabularies the contract lists, and links. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 372 (4).
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nns2q6zmy  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (done)
+  change cw3rns2g5: A planning run also starts within a member's act of recording a reply, where the owner of the account that pays has enabled that: the canon's own text on responses, on Bob's words of 9 October 2026 and the rule he approved whole on 11 October, both later than his words of 30 September on planning runs.
+    why before:
+      The member stays in front of every piece of work, and nothing is spent on the machine unless a member asks.
+    why now:
+      The member stays in front of every piece of work, and nothing is spent on the machine unless a member's act starts it.
+    body before:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started.
+    body now:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+  cited at: (nowhere in this package)
+
+n6mq7w026  requirement  n8zqgv  Work that has waited longer than one whole cadence of its own goes first  (done)
+  change cgetv2fqr: A captured file that was never scanned goes before every scan again, however late that one is, so weekly scans may slip without limit (docs/engineering/slices/port/file-safety-port.md, the text for harvest map §6, (c); decided under Bob's delegation, items 208 and 243).
+  change cdedm60sj: New files are scanned first, but a scan again that is four weeks late gets a share of each batch (Bob, harvest map §6 item 401).
+    body before:
+      Any work that has waited longer than one whole cadence of its own goes first. "Priority orders the work and never starves it."
+    body now:
+      Any work that has waited longer than one whole cadence of its own goes first. "Priority orders the work and never starves it."
+      
+      There is one exception. A captured file that has never been scanned goes before every scan again, since nobody can use it until then, while a file scanned before stays in use. That has a limit: once a scan again is four weeks past the day it was due, it gets a share of each batch, even while new files wait.
+  cited at: packages/slice/action/contract.ts (ActionConsumer), packages/slice/action/src/tying.ts (tie)
+
+nsm0mwyrk  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (done)
+  change cjk6bkqc6: The reason of the rule on who does the work a package asks for, brought to its text: a member's act starts every run. Found by the blind check of cw3rns2g5.
+    why before:
+      The member stays in front of every piece of work, and nothing is spent on the machine unless a member asks.
+    why now:
+      The member stays in front of every piece of work, and nothing is spent on the machine unless a member's act starts it.
+  cited at: (nowhere in this package)
+
+nht7bx378  requirement  372vkk  The three risk tiers and what Civicsmith prepares at each  (done)
+  change ce6249khm: The first drafts of the starter templates may be offered before anyone has reviewed them, labeled as needing competent review before filing, until a lawyer has reviewed them (Bob, harvest map §6 item 393).
+    body before:
+      - **Tier 1, File Freely:** actions where an incorrect filing creates no lasting legal harm; any individual can initiate them. Civicsmith prepares a filing from an approved template, included in the evidence package.
+      - **Tier 2, File with Caution:** actions where a procedural error could result in dismissal, typically without prejudice. A filing from an approved template, with an advisory note recommending legal review before filing; the counsel packet is offered.
+      - **Tier 3, Do Not File Without Competent Legal Counsel:** actions where a loss on the merits could create adverse precedent binding on future litigants. No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organizations. A counsel packet is prepared for counsel the team names. Counsel drafts and files.
+      
+      Examples of each tier are profile data, not product rules. Evidence packages, including which laws or policies appear to have been violated and the factual basis for that determination, are fully public. Civicsmith minimizes financial barriers to escalation but does not provide or manage funding.
+    body now:
+      - **Tier 1, File Freely:** actions where an incorrect filing creates no lasting legal harm; any individual can initiate them. Civicsmith prepares a filing from a template, included in the evidence package.
+      - **Tier 2, File with Caution:** actions where a procedural error could result in dismissal, typically without prejudice. A filing from a template, with an advisory note recommending legal review before filing; the counsel packet is offered.
+      - **Tier 3, Do Not File Without Competent Legal Counsel:** actions where a loss on the merits could create adverse precedent binding on future litigants. No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organizations. A counsel packet is prepared for counsel the team names. Counsel drafts and files.
+      
+      Examples of each tier are profile data, not product rules. Evidence packages, including what the evidence shows of which laws or policies were not followed, with the facts beneath it, are fully public. Civicsmith minimizes financial barriers to escalation but does not provide or manage funding.
+  cited at: (nowhere in this package)
+
+nrprgxjmn  requirement  6v3f9w  Nothing named in a litigation hold is purged  (done)
+  change c78x78vhc: A case's draft keeps no history in ordinary use; while a litigation hold covers the case, the draft as it stands and each saved version after it are kept until the hold is released (Bob, harvest map §6 item 418).
+    body before:
+      Nothing named in a litigation hold is purged: a whole-store purge is refused while any hold is in place, and a single-bundle purge is refused for material in a held project, an action under a standing hold, or a bundle whose project cannot be determined; if the hold cannot be asked, the purge is refused. A purge is not an expunging, whose own rule under a hold is apart.
+    body now:
+      Nothing named in a litigation hold is purged: a whole-store purge is refused while any hold is in place, and a single-bundle purge is refused for material in a held project, an action under a standing hold, or a bundle whose project cannot be determined; if the hold cannot be asked, the purge is refused. A purge is not an expunging, whose own rule under a hold is apart.
+      
+      A case's draft keeps no history in ordinary use: words written over are gone. Once a hold covers the case, the draft as it stands is kept, and so is each saved version after it, until the hold is released.
+  cited at: (nowhere in this package)
+
+n4ztgp6z0  requirement  fz5105  Nothing the assistant sends becomes record state until a member acts  (done)
+  change ce20hxhjm: The 23 rules every AI is told are approved. With them: a person's professional and financial involvement is looked into as any other party's, within the member's question and with no limit for persons alone; and the assistant may ask for an address that differs from a found one only by a date or a short number (Bob, harvest map §6 item 461).
+    body before:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, or in a document of the record that it read in the run and that isn't confidential, never on one it composed.
+    body now:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, or in a document of the record that it read in the run and that isn't confidential, or on one that differs from such an address only by a date or a short number; never on any other it composed.
+  cited at: (nowhere in this package)
+
+nzpr2d8jd  flaw  holdCheck  (done)
+  from: report by a11-notices 2026-12-24T23:16:14.185Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C1).
+      
+      What goes wrong: What belongs to no project escapes every litigation hold: of a follow, a question, a plan or a standing request of no project it answers that no hold covers it, so a confidential expunging goes through. This holds for the expungings of slice/following and slice/operations too, which ask it and need no change of their own.
+      
+      What it breaks: 5qbxm3: what belongs to no document, project, action or case counts as covered while any hold stands.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C1.
+
+ndrs78cyg  flaw  releaseHold  (done)
+  from: report by a11-notices 2026-12-24T23:16:14.518Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C6).
+      
+      What goes wrong: Any member who may see what a hold is on may release it for good, somebody who was let in only to look (`registerOpened`) included.
+      
+      What it breaks: The contract's own promise of `registerOpened`, that it opens no act. zvg7vw speaks of whoever can see the thing, by the project's own sight.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C6.
+
+nk3xv3mer  flaw  remindMe  (done)
+  from: report by a11-notices 2026-12-24T23:16:14.904Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C7).
+      
+      What goes wrong: A reminder whose date was met after it came can't be ended: its To-do leaves by this act, which refuses `clock_settled`.
+      
+      What it breaks: Its own promise that it answers a reminder that came.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C7.
+
+n5w9a03y0  flaw  startActions  (done)
+  from: report by a11-notices 2026-12-24T23:16:15.226Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C9).
+      
+      What goes wrong: Nothing tells capture that an entry rests on a document that is about to be limited: the package offers no reader of what rests on it.
+      
+      What it breaks: 72kdx3.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C9.
+
+nn8yq0343  flaw  takeBackEntry  (done)
+  from: report by a11-notices 2026-12-24T23:16:15.550Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C11).
+      
+      What goes wrong: A reply recorded by mistake stays the product of a step after it is taken back: slice/steps ties it for good and is not told.
+      
+      What it breaks: Its own promise that the entry "counts for nothing from then on".
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C11.
+
+nrc1mh7ag  flaw  RemovedUnderHold  (done)
+  from: report by a11-notices 2026-12-24T23:44:43.866Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C3).
+      
+      What goes wrong: It says in which project something was removed under a hold, and not what the hold was asked of, so whose hold it was can't be found and its placer can't be told.
+      
+      What it breaks: 5qbxm3.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: Wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/action-build.md, section 5, C3.
+
+n90awym4h  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (done)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+  change cq5v1vj7c: Harvest map §6 item 753 (Bob, 25 December 2026, "As recommended." on qs50tj6m6): words that may name who gave the team something are locked with the source part of a complete copy.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file)), packages/slice/action/src/tying.ts ((file))
+
+n0kawkytq  contract  kernel/authority.expungeWords, WordsItem, authorityWordsExpungedUnderHold  (done)
+  from: report by ci 2026-12-25T03:00:26.262Z
+      In the contract of xr1qja:
+      Its author says who must act, and how (merge fcc789f06224): `kernel/authority` `expungeWords`, `WordsItem`, `authorityWordsExpungedUnderHold` -> `slice/action`: the feed names a project always, and what was written about a member is told by `memberWordsExpungedUnderHold` of `kernel/members`, a second feed, which names none and has a position of its own type; read both.
+      
+      authorityWordsExpungedUnderHold, changed.
+      Before:
+      /** Takes authority's hold, a position to read after (`null` for the start) and a limit, of which at most 200 count, and * returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in order, each * once however many words it took, for the package that keeps the holds, which alone can tell the hold's placer and the * administrators: the project, `null` for words about a member; the ground, by whom and when; and never which words. * `next` is the position to read the next page after (the one given, when none is returned). Internal: it applies no * sight. */ export const authorityWordsExpungedUnderHold: ( root: AuthorityRoot, after: WordsExpungedPosition | null, limit: number, ) => { readonly expunged: readonly { readonly position: WordsExpungedPosition; readonly project: Id<string> | null; readonly ground: ExpungeGround["ground"]; readonly by: Actor; readonly at: Instant; readonly hold: "in_place" | "unknown"; }[]; readonly next: WordsExpungedPosition | null; };
+      After:
+      /** Takes authority's hold, a position to read after (`null` for the start) and a limit, of which at most 200 count, * and returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in * order, each once however many words it took, for the package that keeps the holds, which alone can tell the hold's * placer and the administrators: the project, the ground, by whom and when; and never which words. `next` is the * position to read the next page after (the one given, when none is returned). Internal: it applies no sight. */ export const authorityWordsExpungedUnderHold: ( root: AuthorityRoot, after: WordsExpungedPosition | null, limit: number, ) => { readonly expunged: readonly { readonly position: WordsExpungedPosition; readonly project: Id<string>; readonly ground: ExpungeGround["ground"]; readonly by: Actor; readonly at: Instant; readonly hold: "in_place" | "unknown"; }[]; readonly next: WordsExpungedPosition | null; };
+      
+      expungeWords, changed.
+      Before:
+      /** Takes the words to expunge and a ground, and removes them for good through `kernel/store`, leaving a tombstone, the * act they stood beside, who did it and when (rule: words beside an act). A vote whose reason went still counts. Where * the stake a project declares now goes, it declares none, and the watcher of stakes is told. An owner's reason for * closing a project is a word of its history's entry. * * Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of * open votes to an owner, and a member's to an administrator. It asks for the member's password. Under a litigation * hold, or while it can't be told whether one stands, the confidential ground is refused and the other three go on: a * hold on the project, or any hold in the team for words about a member. A lawful demand is only of a kind an active * profile lists. An export already taken is beyond reach. Rung: terminal; it can never be undone. */ export const expungeWords: Op< { readonly item: WordsItem; readonly ground: ExpungeGround }, { readonly expunged: true }, | ArgumentsMalformed | NotASession | CapabilityMissing | ProjectAbsent | NotAnOwner | NotAnAdministrator | MemberAbsent | NothingToExpunge | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown, "authored" >;
+      After:
+      /** Takes the words to expunge and a ground, and removes them for good through `kernel/store`, leaving a tombstone, the * act they stood beside, who did it and when (rule: words beside an act). A vote whose reason went still counts. * Where the stake a project declares now goes, it declares none, and the watcher of stakes is told. An owner's reason * for closing a project is a word of its history's entry. * * Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of * open votes to an owner. It asks for the member's password. Under a litigation hold on the project, or while it * can't be told whether one stands, the confidential ground is refused and the other three go on. A lawful demand is * only of a kind an active profile lists. An export already taken is beyond reach. Rung: terminal; it can never be * undone. */ export const expungeWords: Op< { readonly item: WordsItem; readonly ground: ExpungeGround }, { readonly expunged: true }, | ArgumentsMalformed | NotASession | CapabilityMissing | ProjectAbsent | NotAnOwner | NothingToExpunge | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown, "authored" >;
+      
+      WordsItem, changed.
+      Before:
+      /** Which words to expunge: those an answer named, of a project; the reasons of every open vote on an owner of a project, * or on one who may become an owner, which no answer gives; or of a member, the reasons for each change of their status * and for each vote to remove them as an administrator, which leave only in an administrators' export. */ export type WordsItem = | { readonly project: ProjectId; readonly words: WordsId } | { readonly project: ProjectId; readonly votesOn: Actor } | { readonly member: Actor };
+      After:
+      /** Which words to expunge: those an answer named, of a project; or the reasons of every open vote on an owner of a * project, or on one who may become an owner, which no answer gives. Those written about a member are * `expungeMemberWords`' of `kernel/members`. */ export type WordsItem = { readonly project: ProjectId; readonly words: WordsId } | { readonly project: ProjectId; readonly votesOn: Actor };
+
+nmqkbtvdv  requirement  8tgk19  That a hold covers what prompted it, and the notices about it, is not built  (done)
+  change cfc11wdxt: Harvest map §6 item 598 (a) (Bob, 25 December 2026, "As recommended." on qnyhe57s7): a litigation hold also covers what prompted it, and the notices about it.
+  new entry:
+    title:
+      That a hold covers what prompted it, and the notices about it, is not built
+    kind:
+      rule
+    standing:
+      open
+    status:
+      retired
+    body:
+      That a litigation hold also covers what prompted it, with its document, and the notices recorded as sent about it, is ruled and not built. No code keeps litigation holds yet.
+  cited at: (nowhere in this package)
+
+nneeqyyyj  requirement  zvg7vw  Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way  (done)
+  change cfc11wdxt: Harvest map §6 item 598 (a) (Bob, 25 December 2026, "As recommended." on qnyhe57s7): a litigation hold also covers what prompted it, and the notices about it.
+  change ca9d50ss7: Harvest map §6 item 761 (Bob, 25 December 2026, "As recommended." to eight questions that sessions had decided while he was away): what was decided is now said in the canon.
+    body before:
+      Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material.
+    body now:
+      Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material. Every hold covers what prompted it as well, with its document, such as a lawyer's letter that nobody had filed under the action, or a filing on a case's public docket; and the notices recorded as sent about the hold. Where a reply recorded in an action prompted it, that whole action is covered.
+  cited at: (nowhere in this package)
+
+na19nd85d  contract  substrate/calendar.DueAsk  (done)
+  from: report by ci 2026-12-25T05:49:59.490Z
+      In the contract of q31m4r:
+      Its author says who must act, and how (merge b55dd8e0133a): `substrate/calendar` `DueAsk` -> `slice/action`: `ClockBasis` now takes in a day that a law or an order states itself (`basis` `rule` with `statedBy` `law`, the day as its `anchor`, and `cites`), and one that a report recommends or a contract states (`basis` `commitment` with `statedBy` `report` or `contract`). Two comments are untrue of these: that of `ClockBasis`, that a rule comes by its key in a profile alone and a commitment is a body's own; and that of `ClockAsked`, "The date is never given for a rule: it is worked out", which holds only of a rule named by its key, a day that a law or an order states being given as its `anchor`. Mend both, and say in the contract what `stateClock` asks before it takes a day as law's, as `substrate/obligations` does, since calendar takes the asker's word and a contract's date is law's only where a law or an order makes it so (`008vds`); that a records request's date still names its law (`LawMissing`); and that `ClockShown.lawSets` is the due date's own `lawSet`.
+      
+      DueAsk, changed.
+      Before:
+      /** What a due date is counted from, by its basis kind: a rule (the profiles' or another's, by its key in the * jurisdiction's deadlines, from an anchor that is a date or an event's when, on an office's calendar or at a venue, * or `null` for the jurisdiction's own calendar); the body's own stated date with its citation; the team's own date; * or a lead before an event, with why. */ export type DueAsk = | { readonly basis: "rule"; readonly rule: string; readonly anchor: { readonly at: When } | { readonly event: EventId }; readonly office: EntityId | Venue | null; } | { readonly basis: "commitment"; readonly date: When; readonly cites: CitedPassage } | { readonly basis: "window"; readonly date: When } | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };
+      After:
+      /** What a due date is counted from, by its basis kind: a rule (the profiles' or another's, by its key in the * jurisdiction's deadlines, from an anchor that is a date or an event's when, on an office's calendar or at a venue, * or `null` for the jurisdiction's own calendar); a day that a law or an order states itself (`statedBy` is `law`), * which is a rule's too, its `anchor` being that very day, from which nothing is counted, with its citation; the body's * own stated date with its citation; a day that a report recommends (`statedBy` is `report`) or a contract states * (`contract`), told as the report's or the contract's and set by no law, with its citation; the team's own date; or a * lead before an event, with why. * * That what is cited is a law, an order, a report or a contract is the asker's word: calendar holds no source of a * duty, and whoever holds the duty judges it. */ export type DueAsk = | { readonly basis: "rule"; readonly rule: string; readonly anchor: { readonly at: When } | { readonly event: EventId }; readonly office: EntityId | Venue | null; } | { readonly basis: "rule"; readonly statedBy: "law"; readonly anchor: { readonly at: When }; readonly cites: CitedPassage; } | { readonly basis: "commitment"; readonly date: When; readonly cites: CitedPassage } | { readonly basis: "commitment"; readonly statedBy: "report" | "contract"; readonly date: When; readonly cites: CitedPassage; } | { readonly basis: "window"; readonly date: When } | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };
+
+n4gx8yyyv  requirement  w16ang  `slice/action`: what the team does toward others, and its correspondence  (done)
+  change cn509yswz: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 679 (a session, under Bob's delegation). The family of actions, by its contracts on paper (pull request #644): slice/action-keeping, slice/litigation-holds and slice/action-dates have an entry of their own, slice/action says what it keeps, and the entries that the one package implements are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 679 rest on open questions (qp7mzrje5 and qg9sc2vbh); zvg7vw and 0ww3af aren't touched.
+    title before:
+      `slice/action`: a team's actions and their correspondence
+    title now:
+      `slice/action`: what the team does toward others, and its correspondence
+    body before:
+      A team's actions: whom each is addressed to, what is sent and received, the clocks it runs under, reminders, risk tiers, responses, pressure, litigation holds, and what stays inside the team. It registers its own feed items.
+    body now:
+      What a member does with an action: starting it, saying whom it is addressed to and what it rests on, its laws and its risk tier; changing and moving it; recording what was sent, what came back and what never came; laying out a reply and marking it as pressure; and what the team promised. It tells members when what an action rests on moved. The action itself is kept by `slice/action-keeping`; its dates and its page are `slice/action-dates`', and litigation holds `slice/litigation-holds`'.
+  cited at: packages/slice/action/CLAUDE.md (package)
+
+n61jez5a2  requirement  9k444v  Skeleton  (done)
+  change cn509yswz: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 679 (a session, under Bob's delegation). The family of actions, by its contracts on paper (pull request #644): slice/action-keeping, slice/litigation-holds and slice/action-dates have an entry of their own, slice/action says what it keeps, and the entries that the one package implements are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 679 rest on open questions (qp7mzrje5 and qg9sc2vbh); zvg7vw and 0ww3af aren't touched.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ns0b56ay7  requirement  5z7c5j  What Civicsmith never judges: significance, scores and policy  (done)
+  change cn509yswz: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 679 (a session, under Bob's delegation). The family of actions, by its contracts on paper (pull request #644): slice/action-keeping, slice/litigation-holds and slice/action-dates have an entry of their own, slice/action says what it keeps, and the entries that the one package implements are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 679 rest on open questions (qp7mzrje5 and qg9sc2vbh); zvg7vw and 0ww3af aren't touched.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nxh8f5q1m  requirement  6v3f9w  Nothing named in a litigation hold is purged  (done)
+  change cn509yswz: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 679 (a session, under Bob's delegation). The family of actions, by its contracts on paper (pull request #644): slice/action-keeping, slice/litigation-holds and slice/action-dates have an entry of their own, slice/action says what it keeps, and the entries that the one package implements are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 679 rest on open questions (qp7mzrje5 and qg9sc2vbh); zvg7vw and 0ww3af aren't touched.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n6bf59vwn  requirement  62dj9f  Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context  (done)
+  change cxv5x4vhv: Harvest map §6 item 686 (a session, under Bob's delegation, items 208 and 243): the contract of slice/escalation on paper (pull request #659), brought into line with item 598 (b) (Bob, 25 December 2026). What triggers a stage, what a member says who ends an escalation after a new judgment, and what of one is public. jd70fs isn't touched, nor is it said that a published end tells which ending it was: they wait for Bob's answers to q4s27xpmw and q0qa8n273.
+  change cffcsr0q2: Harvest map §6 item 763 (b) (Bob, 25 December 2026, "As recommended." on q0qa8n273): what a published case tells when an escalation ended because there was no breach.
+    standing before:
+      provisional
+    standing now:
+      settled
+    body before:
+      An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+    body now:
+      An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of "no breach" it says that the evidence now shows none, with both dates; who ended the escalation, and their reason, stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+  cited at: (nowhere in this package)
+
+nbce22kt2  requirement  e2accy  A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away  (done)
+  change cm2v4td8e: Harvest map §6 item 717 (Bob, 25 December 2026, "As recommended." on q6nvarze9): a judgment that an act broke a rule which turns out not to have applied reads undetermined until a member looks again.
+  change c0ab0cdy6: Harvest map §6 item 763 (a) (Bob, 25 December 2026, "As recommended." on qngg4eeww): a judgment that the office complied reads undetermined too where its rule turns out not to have been in force, or was changed twice. What q6nvarze9 settled was applied before (item 717).
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+    title now:
+      A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, or when the team's own edition it rests on is withdrawn or deleted. Every action resting on it is marked meanwhile.
+    body now:
+      A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  cited at: packages/slice/action/contract.ts ((file)), packages/slice/action/src/items.ts ((file)), packages/slice/action/test/workers/carrying.cases.ts (Cases.a statement moves with the evidence and comes back with it, and is taken anew by a member alone), packages/slice/action/test/workers/told.cases.ts (Cases.whoever answers for an action under way is told while what it rests on doesn't stand)
+
+n1yjq9ns7  requirement  153d8a  The recalibration consumer never manufactures a measurement  (done)
+  change c47ydqbw4: Harvest map §6 item 769 (f) (Bob, 25 December 2026, "As recommended." on q8vg3sxr5): to whom an owed measurement is shown.
+    body before:
+      The recalibration consumer never manufactures a measurement. When its cadence elapses and nothing was measured, it marks the measurement owed and says so.
+    body now:
+      The recalibration consumer never manufactures a measurement. When its cadence elapses and nothing was measured, it marks the measurement owed. That is shown where the measurements are listed, with since when it is owed, and nobody is sent a notice of it.
+  cited at: (nowhere in this package)
+
+nsjpgk2qe  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There are two exceptions, each for cause. A document that a court orders destroyed, or that is unlawful to possess, is destroyed in the published edition, and the edition stays. An edition is deleted where a court order names the whole edition and requires that it be deleted.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+    body now:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  cited at: packages/slice/action/contract.ts (WordsCopied)
+
+n2sknbf4z  contract  found/jurisdictions.Profile  (done)
+  from: report by ci 2026-12-26T18:17:33.220Z
+      In the contract of xcvweq:
+      Its author says who must act, and how (merge e333a4cdcf91): `found/jurisdictions` `Profile` -> `slice/action`: a kind's venue is shown for an office only where the venue's `bodies` have that office's level, or it states none; a law offered for an action is one that binds the office's level, by the law's `binds`. Where the office's level isn't known, say so with both, and offer neither as the office's.
+      
+      Profile, changed.
+      Before:
+      /** * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a * profile `validate` has passed has the sections' shape; this type promises the identity alone. */ export interface Profile { readonly id: ProfileId; readonly name: string; readonly covers: readonly string[]; readonly test?: boolean; readonly [section: string]: JsonValue | undefined; }
+      After:
+      /** * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a * profile `validate` has passed has the sections' shape; this type promises the identity alone. * * Whose body a fact is for is said by level: `federal`, `state`, `county`, `city` or `district`. A records law says whom * it binds in `binds`, `{levels, text, citation, status, basis}`, `text` telling it to a reader with what the law leaves * out; the venue of a kind of action, with its receipt rule, cutoff and hours, and a deadline say it in `bodies`, a * list of levels. Of a body of another level they tell nothing; and where the level of the body isn't known, they hold * only if they are for every body that the kind's records laws bind. Else what holds is undetermined, unless another * entry says it. A profile whose kind names a records law always says all of this for it, that law's `binds` included. * An entry that says nothing, there being no such law or the profiles of a view disagreeing, doesn't tell whose it is. * * No two records laws of a kind bind no body in common, its venue and deadlines are for no body that none of them binds, * and a deadline that is a law's `response` is for none that law doesn't bind: `validate` refuses it (`laws_apart`), and * where it comes of combining profiles, the view withholds the kind's `laws`. So a request to a federal agency is a kind * of its own, `federal_records_request` in the profile of Oakland and Alameda. A kind is a records request if it is * `records_request` or its `shape` says `records_request`, never by its word alone; it goes by the laws, stages, * deadlines, guide and templates of its own entry. * * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`, * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from * the receipt and the one counted from the last day it may start. */ export interface Profile { readonly id: ProfileId; readonly name: string; readonly covers: readonly string[]; readonly test?: boolean; readonly [section: string]: JsonValue | undefined; }
+
+n4fh9ga3g  flaw  EntryShown  (done)
+  from: report by fl23-d 2026-12-26T18:49:55.459Z
+      Found by fl23-d (26 December 2026), as `slice/filings` was brought into step with `xr88q9` and `ej45e4` (Bob, `q8f71a654`, harvest map §6 item 905).
+      
+      What goes wrong: the entry of a sending names the document that holds the bytes sent (`held: { document }`). Where Civicsmith filled a passage of another document into the letter and that one is expunged, the document sent has to give way to a copy without the passage (asked of `intake/withholding` by a notice of the same day). The entry has no way to name that copy in its place: it would go on naming a document that is gone, and the action would show no letter for a sending that happened.
+      
+      What it breaks: `ej45e4` ("They are kept as they were sent, but for a passage that Civicsmith filled in from a document since expunged"), `xr88q9`.
+      
+      What is needed, once `intake/withholding` says how a document gives way: that the entry then names the copy, in the same commit, and says that a passage was removed from what was sent, and the day. If the copy keeps the document's id, only the second is needed.
+      
+      How sure: read in the contracts of `slice/action` and `intake/withholding`; no run was made.
+
+nbjyfk3hv  requirement  8tgk19  That a hold covers what prompted it, and the notices about it, is not built  (done)
+  change cffwea3f8: Harvest map §6 item 924 (a session, under Bob's delegation): slice/litigation-holds has its code on main (pull request #931, merged 26 December 2026), so what stood as ruled and not built, that a litigation hold also covers what prompted it, with its document, and the notices recorded as sent about it (item 598 (a), Bob, 25 December 2026), is built. The entry that said so is retired; the rule itself, zvg7vw, stands as worded. Technical (items 208 and 243).
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+ncg7qyzzt  contract  substrate/obligations.TriggerItem, TriggerSource, registerTriggerSource  (done)
+  from: report by ci 2026-12-26T21:19:14.019Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge 52934c9f1f26): `substrate/obligations` `TriggerItem`, `TriggerSource`, `registerTriggerSource` -> `slice/action`: name in `documents` what an item's day or label was read from. The field may be left out where there is none.
+      
+      TriggerItem, changed.
+      Before:
+      /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when * placed nowhere), its label and, where the source states one, the grade of how that date was established. */ export type TriggerItem = { readonly ref: Id<string>; readonly when: AsJson<DateTime> | null; readonly label: string | null; readonly grade?: Grade; };
+      After:
+      /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when * placed nowhere), its label and, where the source states one, the grade of how that date was established. `documents` * names each document that the date or the label was read from, left out only where there is none: a change recorded with * them goes once one of these is expunged. */ export type TriggerItem = { readonly ref: Id<string>; readonly when: AsJson<DateTime> | null; readonly label: string | null; readonly grade?: Grade; readonly documents?: readonly Id<string>[]; };
+
+nbc3z53wx  flaw  suggestOffices  (done)
+  from: report by vm:9446 2026-12-27T01:38:01.135Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/action takes `linesConcerning` for whom to address. It doesn't hand that note on.
+      
+      What a member would wrongly read: A list of addressees short of one, unsaid.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: `removed` with the offices suggested. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+n576e1czc  contract  intake/withholding.asItCame  (done)
+  from: report by ci 2026-12-27T04:02:38.034Z
+      In the contract of h3rj9m:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `intake/withholding` `asItCame` -> `slice/action`: the entry of a sending goes on naming the same document. Say on it, by `asItCame`, that a passage was removed from what was sent, each day, and the digest of what was sent (`n4fh9ga3g`).
+
+nsngvhd4c  contract  substrate/organisations.linesOf, HolderAt, LinesConcerning  (done)
+  from: report by ci 2026-12-27T04:02:45.570Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `linesOf`, `HolderAt`, `LinesConcerning` -> `slice/escalation`, `slice/action`, `slice/action-keeping`: "nobody held it" may carry `removed`, where the event that bounded a line went; hand it on with what is built on it.
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      LinesConcerning, changed.
+      Before:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+      After:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+
+n48thkevc  contract  substrate/organisations.LinesConcerning, HolderAt, linesOf  (done)
+  from: report by ci 2026-12-27T04:02:53.306Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `LinesConcerning`, `HolderAt`, `linesOf` -> `slice/escalation`, `slice/action`, `slice/action-keeping`: where who holds an office, or a line, is a premise, hand `removed` on with what is built on it.
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      LinesConcerning, changed.
+      Before:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+      After:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+
+njrpvzf9v  requirement  pqeqn9  A determination may rest on findings of a held case, and says so  (done)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again and a member re-evaluates it. When the case is published, the determination re-pins to the published edition.
+    body now:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition.
+  cited at: packages/slice/action/src/stated.ts (wouldDisclose)
+
+nmtptsx1w  requirement  e2accy  A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away  (done)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+    title now:
+      A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when a norm it names is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did. Every action resting on it is marked meanwhile.
+    body now:
+      A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  cited at: packages/slice/action/contract.ts ((file)), packages/slice/action/src/items.ts ((file)), packages/slice/action/test/workers/carrying.cases.ts (Cases.a statement moves with the evidence and comes back with it, and is taken anew by a member alone), packages/slice/action/test/workers/told.cases.ts (Cases.whoever answers for an action under way is told while what it rests on doesn't stand)
+
+n58w9e95y  contract  slice/determinations.DeterminationHeld, determinationOf, determinationWhole  (done)
+  from: report by ci 2026-12-27T06:00:52.830Z
+      In the contract of sevvc7:
+      Its author says who must act, and how (merge 4c199ad3294f): `slice/determinations` `DeterminationHeld`, `determinationOf`, `determinationWhole` -> `slice/action`, `slice/action-dates`, `slice/action-keeping`, `slice/escalation`: whoever is shown a breach to act on is told what went of the norm and of the act's day, in that member's own sight; none of it is kept, sealed or sent.
+
+nvcc2y41q  requirement  e75rf0  An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it  (done)
+  change c81dtamw6: Harvest map §6 item 1015 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): the entry of the new package slice/filing-templates, and what a letter carries of Civicsmith's statement: in an escalation, to whom, to the public, and in recognition of an act undone.
+    title before:
+      An action asserting a breach is addressed to an office, and one about a person's statutory duty to the office that enforces it
+    title now:
+      An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
+    body before:
+      An action asserting a breach is addressed to an office. An action about a person's statutory duty is addressed to the office that enforces it.
+    body now:
+      An action that carries Civicsmith's statement that a rule was not followed is addressed to an office. An action about a person's statutory duty is addressed to the office that enforces it.
+  cited at: packages/slice/action/contract.ts (BreachNeedsOffice), packages/slice/action/src/basis.ts (claimRefused), packages/slice/action/test/workers/carrying.cases.ts (Cases.an action carries what the evidence shows now, of its own project's determination, to an office)
+
+n8acnsjfh  requirement  gvzb94  An action uses five kinds of link, from a closed list  (done)
+  change chyvjw268: Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with pull request 1111: what harm comes to once the evidence shows no breach, whose document shows an act undone, and what a link of cure starts from. That an act undone is a cure at all stays with Bob (qxq2d4wdk).
+    body before:
+      An action uses five kinds of link, from a closed list:
+      
+      - **Basis:** from an action, to the inquiry, determination or information it rests on or advances.
+      - **Responds to:** from a reply, to the action.
+      - **References:** from a finding of non-response, to the action.
+      - **Arose from:** from a matter or project, to the response it arose from. Read both ways.
+      - **Cures:** from a later act, to the determination it cures.
+    body now:
+      An action uses five kinds of link, from a closed list:
+      
+      - **Basis:** from an action, to the inquiry, determination or information it rests on or advances.
+      - **Responds to:** from a reply, to the action.
+      - **References:** from a finding of non-response, to the action.
+      - **Arose from:** from a matter or project, to the response it arose from. Read both ways.
+      - **Cures:** from what put a breach right, a later act or the office's own document that shows the act undone, to the determination of the breach.
+  cited at: packages/slice/action/contract.ts (BasisAsked), packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts (ClaimUnknown), packages/slice/action/contract.ts ((file)), packages/slice/action/src/replies.ts (laidOut)
+
+npst57x0g  requirement  m8t6ry  What the team's record holds on a question counts, whether or not a member cited it  (done)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      No outcome is stated before every question that matters is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and only a member who may see that thing is told why; an outcome that reads the same without it is stated.
+    body now:
+      No outcome is stated before every question that matters to the part of the norm it speaks of is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and gives as the reason that the team holds something it can't publish. Only a member who may see that thing is told what it is. An outcome that reads the same without it is stated.
+  cited at: packages/slice/action/contract.ts (StatementRefused), packages/slice/action/src/basis.ts (statesOf), packages/slice/action/test/workers/carrying.cases.ts (Cases.no statement is put on an action that rests on what may not stand outside the team)

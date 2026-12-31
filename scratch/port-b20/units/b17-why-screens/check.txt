@@ -1,0 +1,64 @@
+(node:421) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b17-why-screens
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words packages/ui/projects packages/ui/question packages/ui/document packages/ui/ai packages/ui/subjects
+
+ran and passed: packages/ui/question/test/concluding.test.ts
+ran and passed: packages/ui/question/test/evidence.test.ts
+✔ a reading is decided on by where it stands, and a suggested one is taken up or set aside alone (17.627738ms)
+✔ what was set aside stands in its own place with the act of its kind, and once taken up since without it (26.063786ms)
+✔ a suggested reading is asked for by its proposal's id, and a version of the same name by its name (1.061661ms)
+✔ a suggested reading is accepted beside what it cites alone, and what couldn't be read of suggestions is said (4.246748ms)
+✖ where more is open or listed than one asking answers, there is a way to the rest and back (3.393845ms)
+✔ a suggestion that only a hidden project sees is opened to the team knowingly, once taking it up was refused (1.069296ms)
+✔ a reading nobody has said the structure of shows no strength, and none is written from one (1.677035ms)
+✔ a project stands on an accepted reading while it is open, and on no other (5.215984ms)
+✔ what was rejected or put out of sight is counted, and listed once asked for (1.756896ms)
+✔ a hunch says that it is one and whose, and only its holder rewords it or takes it back (4.410017ms)
+✔ what was suggested stands apart as nobody's, and one taken up says where it came from (2.402031ms)
+✔ side by side, what nobody weighed has its row, and a member says how it bears (1.694289ms)
+✔ that nothing relies on it is said only where everything was read (2.714222ms)
+✔ what two projects concluded that can't both hold carries the mark where the two stand together (13.627727ms)
+✔ what each case froze stands under that case, beside what it is worth today (1.462826ms)
+✔ what moved is closed by a recorded look, and what could not be read is said to be so (2.348687ms)
+✔ a project that concluded looks again for itself, also where what moved is withheld (3.044549ms)
+✔ a step is started, taken over, ended or set aside by where it stands, and judged once somebody began it (3.414508ms)
+✔ where a step does the work already, it is offered in place of another (2.253441ms)
+✔ only an owner of the project it was opened from asks for a check (1.76169ms)
+✔ what a court can reach stands over each act on readings, hunches and steps that is marked as told (14.916005ms)
+✔ a cause to look again says what went of it, once where the team and the project both have it (2.643881ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 21
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 587.575885
+
+✖ failing tests:
+
+test at test/thinking.test.ts:195:1
+✖ where more is open or listed than one asking answers, there is a way to the rest and back (3.393845ms)
+  TypeError: Cannot read properties of undefined (reading 'trim')
+      at explained (file:///home/user/sm-b17-why-screens/packages/ui/shell/src/kit/words.ts:11:27)
+      at proposedRow (file:///home/user/sm-b17-why-screens/packages/ui/question/src/doing.ts:474:7)
+      at file:///home/user/sm-b17-why-screens/packages/ui/question/src/doing.ts:626:53
+      at Array.map (<anonymous>)
+      at doing (file:///home/user/sm-b17-why-screens/packages/ui/question/src/doing.ts:626:40)
+      at read (file:///home/user/sm-b17-why-screens/packages/ui/question/src/question.ts:100:5)
+      at file:///home/user/sm-b17-why-screens/packages/ui/question/src/question.ts:167:27
+      at state (file:///home/user/sm-b17-why-screens/packages/ui/shell/src/kit/states.ts:96:45)
+      at drawn (file:///home/user/sm-b17-why-screens/packages/ui/question/src/question.ts:167:5)
+      at Object.draw (file:///home/user/sm-b17-why-screens/packages/ui/question/src/question.ts:201:9)
+FAILED: packages/ui/question/test/thinking.test.ts
+ran and passed: packages/ui/question/test/question.test.ts
+FAILED: 209 tasks in 1.0 minutes
+  191 had passed before (167 from the shared cache, 24 from this machine's)
+  18 ran, 0 failed
+  slowest: @civicsmith/edge-words#test 57 s, @civicsmith/ui-projects#test 17 s, @civicsmith/ui-document#test 14 s, @civicsmith/ui-ai#test 13 s, @civicsmith/ui-subjects#test 11 s
+  38 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/ui-question#test
+  the whole output: .turbo/check-1798609649107.log
+ ELIFECYCLE  Command failed with exit code 1.

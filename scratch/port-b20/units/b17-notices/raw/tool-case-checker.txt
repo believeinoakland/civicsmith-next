@@ -1,0 +1,80 @@
+nfz6j3zec  requirement  kss8r6  A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here.
+    body now:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here, with the sources its numbers rest on.
+  cited at: packages/tool/case-checker/contract.ts (Unconfirmed), packages/tool/case-checker/src/calculations.ts (byWorkbook), packages/tool/case-checker/test/calculations.test.ts (a workbook's cells are compared by value with their sources, and its formulas said not to be run)
+
+nt4p05vxz  requirement  v9cwcd  A calculation that differs or is tied to no source isn't published, disclosed or not  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    title before:
+      Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+    title now:
+      A calculation that differs or is tied to no source isn't published, disclosed or not
+    body before:
+      Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such. This check belongs to publication.
+    body now:
+      A case isn't published with a calculation in it that differs when it is worked out again, or that is tied to no source, whether or not a finding rests on it and whether or not that is disclosed. The owners correct it, tie it to its source or leave it out. A workbook that Civicsmith can't recompute is another matter: nothing shows it wrong, and the case says that it wasn't recomputed. This check belongs to publication.
+  cited at: packages/tool/case-checker/contract.ts (Difference), packages/tool/case-checker/contract.ts (Unconfirmed), packages/tool/case-checker/src/calculations.ts (againstStated), packages/tool/case-checker/test/calculations.test.ts (a recipe the case itself says differs lowers its own result and not its finding's)
+
+n34ngspv6  requirement  bas156  Published case  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+    body before:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+    body now:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Each opinion marked as its author's, and never to be taken for what the evidence shows.
+      - The evidence left out that points the other way, named, or only that something was left out.
+      - Each suggestion against a claim that was set aside, as a suggestion and never as evidence, with the reason where one was given; or only that something was set aside, where naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule (not built yet).
+      - With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.
+      - The reason, where no outcome is stated of a rule.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material, but for the suggestions set aside that the case names, or that a fence exists.
+      - Never tell that a suggestion was set aside that rests on something limited in the project.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+  cited at: packages/tool/case-checker/contract.ts (TimestampFault), packages/tool/case-checker/src/timestamps.ts (judgeToken), packages/tool/case-checker/test/check.test.ts (a timestamp on an unnamed source's document is held to the first day it came in, by its receipts or else its source's own hops)

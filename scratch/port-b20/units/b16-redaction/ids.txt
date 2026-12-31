@@ -1,0 +1,7 @@
+item 1264
+closes: n29t204p9 najfz6f92
+the flaw of the font measures was joined by the tool to n29t204p9, and is mended here
+stays open: nv8y23w3r (ui/case)
+branch: claude/sm-b16-redaction
+najfz6f92  flaw  redactFile  (open)
+n29t204p9  flaw  vdyj3p  (open)
