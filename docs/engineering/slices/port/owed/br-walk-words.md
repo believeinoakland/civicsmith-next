@@ -23,6 +23,9 @@ From the first internal walk: findings F16, F18, F19, D30, E10 and E22, and part
 - `substrate/time` `DayReader`, `registerDayReader` -> none: `app/plane` fills the slot here.
 - `substrate/time` `ownDaysOf`, `statedOrder` -> none: a day that its passage was found not to give is none of its document's own, as one marked stale; whoever asks them takes the answer as it comes.
 - `substrate/time` `TeamEvent`, `TeamDocument` -> none: `substrate/calendar` takes `isDayUnfound` here, and a day found not to be in its passage is none on which a document says it was published.
+- `substrate/calendar` `DeadlineTold` -> none: counted from an event's day that no paper gives, it tells no day and that this can't be told (`anchor_undated`); `slice/assistant` passes on what it answers.
+- `slice/plans` `PlanCheck` -> none: that a date passed, or falls before its phase, is undetermined where the date goes by such a day; `ui/matter` draws the two answers already.
+- `slice/counsel-packets` `PacketShown` -> none: a deadline counted from such a day is said with no day; `ui/action` draws one that isn't known already.
 - `substrate/time` * -> none: comments made shorter, which promise the same.
 - `substrate/norms` `InForceReason` -> `ui/subjects`: where `boundNotStated` has `lastKnown`, say that day (`screen.standard.last-known`). `ui/matter` does here.
 - `substrate/norms` `InForceReason`, `inForce`, `versionInForce`, `inForceTurns` -> none: on the one day a version is stated to start it is in force though no end is stated, and the day after is one on which it turns; whoever asks takes both as they come.
