@@ -1,3 +1,25 @@
+# br-undo: third reading (1 January 2027, for Port #43); governs over all below
+Commits b1ed77a185, 3e36dbb229, 07df4bd0ab on 5abe424530, pushed. No test has run. Types, biome, parse.mjs clean; time's contract 99,489 bytes.
+
+**Done of the points below:** links.ts, `forget` and the case read; point 3 built (`cause`); the small one (`eventPutRight.parted`) closed; nxcq6f9rx closes as met.
+
+**Found on paper in the joinings upon joinings, and mended:**
+1. C split into C and B; B joined to A, then A and C joined; B parted: C's own statements (kind, status) that rest on B's attestation went to B. `partStated` now leaves what another joining listed.
+2. While B is joined to A, a source's row says something lies within B, or that B lies within something: after the parting that was A's. `keepNamed` (import.ts) and `ownerOf` (links.ts) keep it as B's.
+3. With the cause asked, one who never saw B would have been told that B's day moved (from A's to none). `among` (`Readers`) keeps that from whoever sees nothing of B; the like at a joining for who came to be read in the kept one.
+
+**Only its writer has read:** the three commits above: links.ts (`ownerOf`, `keepNamed`), parting.ts (`partStated`, `seen_by`), took-part.ts (`among`), moves-seen.ts, and in parted.cases.ts `toldOf` and three new cases.
+
+**Left, small:**
+- A source's row that says, while A and B are joined, that one of the two lies within the other is passed over (an event never lies within itself); the next unmarked import after the parting sets it.
+- The comments of kernel/record-declared and slice/reevaluation on `participant_corrected`: not widened, as it would make their suites due.
+- Arch: point 5 below.
+
+**Older cases:** those of determinations and success-records that join events or correct a participant were read: none sets off both causes over one event at one instant, so no expectation changes. time's sight and gave-way ask without the cause, as before.
+**Places (1397):** the unit's new cases send no made-up `ref`; nothing to mend. The older cases were on main when 1397 passed `ci`.
+
+**Suites due:** substrate/time, substrate/calendar, substrate/judgments, edge/words, substrate/analysis, slice/determinations, slice/success-records, and by the record as reckoned before: ui/action, ui/ai, ui/case, ui/document, ui/find, ui/matter, ui/projects, ui/subjects (not reckoned anew). First the files of once.txt.
+
 # br-undo: read through by a second reader (1 January 2027; mended in 5abe424530)
 
 **Newest, over all below.** The whole diff is read. Mended: `src/links.ts` is new and takes the place of `partLinks` in parting.ts; `src/pieces.ts`, `forget` in parting.ts, one more case in parted.cases.ts ("what an event states of another is its own again, in its order ..."). **Only its writer has read links.ts, `forget` and that case: read them once before the runs.** Still no test run. Points 1 is done; 2 to 6 stand, with these answers:

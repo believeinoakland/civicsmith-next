@@ -86,7 +86,7 @@ Notice `n19fj7v6z` is met whole; parts of `n4shwp5br`, `n5nfnn1eh` and `n8rh445t
 
 **What a member notices.**
 - Where Find is narrowed to a theme, its test stands beside its name, so that two of one name can be told apart.
-- A passage of a CSV file is called "Cells A1:C3", no longer "csv!A1:C3". Cells of a workbook keep their sheet's name.
+- A passage of a CSV file is called "Cells A1:C3", or "Cell B2" for one. Cells of a workbook keep their sheet's name.
 - Explore connections, opened on a payment, a rule, a duty or a question that isn't there or is hidden, says that there is none that the member can see. It said "From a payment ..." before.
 - A sweep that was stopped says again who had ratified it last, and when, beside when it was stopped and why.
 
