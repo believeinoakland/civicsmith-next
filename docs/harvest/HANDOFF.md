@@ -39,17 +39,17 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 | Branch | What | Head |
 |---|---|---|
 | claude/br-1392-a | Who gave a paper, an office too, reaches the case; nothing of a withheld giver does | 75e5c96f73, final |
-| claude/br-1392-b | What a case and its page say wrongly of evidence, editions and an undoing; a prepared text under a hold | 099c3545f6, its last two commits being read |
+| claude/br-1392-b | What a case and its page say wrongly of evidence, editions and an undoing; a prepared text under a hold | 781e0debc8, final |
 | claude/br-1392-c | Two people of one name told apart, by one judge (`ui/apart`) | 0e013b42ab, final |
 | claude/br-1392-d | Cover names: locked in a complete copy, left out of a reduced one, given anew (holds c) | 7c5e52f4db, final |
 | claude/br-1392-e | Words that call somebody corrupt or a liar (`2acn4m`, `qck0b90w8`) | 215523ae80, final |
 | claude/br-1392-f | The docket: numbers and homes left readable, a deletion told truly, a threat that hid a duty | a5fa2d184b, final |
 
-**STATE-JOIN**
+**They are joined: claude/br-1392, 98098932e5,** with `main` 0e89bc206f in it; the types of the whole repository are green and no suite has run on it. Somebody reads the joiner's own lines (`units/br-1392/join-lines.md`) at the handover and may add a commit: read the head again. Port B #26 has the name.
 
-1. **Join them** on claude/br-1392 by `units/br-1392/task-join.md`: b, a, d (with c), c, e, f, then the two patches, the lander's lines and the 15 citations of `84qp3v` (new title); no suite runs. It writes `body.md`, `ids.txt` and `join-lines.md`, whose lines somebody else reads.
+1. **The pages:** `body.md` (the pull request's text), `ids.txt` (31 notices that close whole), each folder's `left.md` in `units/br-1392/`. To raise still: that Matter doesn't say whether a newer edition holds the finding (`slice/determinations`; the text in `b/left.md`).
 2. **Port #46's first job, on the joined head:** `nc0e1h7t1`, weight 1: the file of a letter and of a counsel packet names a document by its first name or address, an unnamed person's too. Its judge stands (`Attribution.called`, intake/sources); cause and way in the notice and `br-1392/a/read-4.md`. By reading, every other place where a file that leaves the team names a document is held against the same judge: a case's list, the docket, a request's attachments, a team's copy, the name under which a file is saved. Room in the two full contracts (`intake/sources`, `slice/filings`) is made by shortening, not by splitting. `ui/action` is ours for it, by Port B's word; its claude/sm-b26-letters and sm-b26-names change `text-parts.ts` and `outgoing.ts`, so build it over those, or once they are joined. 1392 doesn't wait for it; if it misses, it is first in the landing after (Arch).
-3. **Name the head to Port B #26.** It joins claude/sm-b25-withdraw and its others (sm-b26-*) to it, and runs the ONE list of suites, ours among them; none runs here.
+3. **Port B #26 joins** claude/sm-b25-withdraw and its others (sm-b26-*) to it, and runs the ONE list of suites, ours among them; none runs here.
 4. **Just before the pull request opens, we write to Arch:** it folds `v0sc9r`'s new title first, and only then do its 11 citations change (`e/left.md`). Port B #26, which lands it, opens it, with our `body.md` in its text; Port #46 drives 1392 with it (Arch).
 5. **After the merge and Arch's fold** we close the notices of our `ids.txt`, Port B its own. **Not closed,** since parts remain: `nx139b0s0`, `ngzzwgsts`, `n8dcah9sm`, `n5q042jw6`, `ncxmcpcwh`, `n4v5zecds`, `n9kwmdb60`, `n3njz16vz`, `nm8gz75pf`, `neb56w8ns`, `n9apz4ndn`, `n6ba6t6mm`, `nt7b9fd44`, `npeghwa7q`, and what each `left.md` names.
 
