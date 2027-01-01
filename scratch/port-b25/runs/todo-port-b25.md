@@ -175,3 +175,5 @@
 - 05:18 flag (npq02qs0z): first worker stopped with paper; DECIDED one reader for flagOf + toldNow (reevaluation) + project-stances, closer keeps own note; new worker reads blind + builds. THEN two readers (who may learn of what). Joins the landing only if sound before the list starts
 - rows joiner going (worktree joint)
 - 05:25 withdraw: paper-read.md governs (6 commits). ARCH asked 3 (limited paper's exception; law in force again; join 1390 if ready before br-cover), PORT asked for ~10 lines (determinations, success-records). BUILD by the recommendations: builder A commits 1-3 (time), builder B commits 4+6; each read by two
+- 05:33 ARCH yes to all 3 on nb4fhdsha (exception named in contract; nothing tells Ann; may join 1390 if read by two before br-cover, not holding). PORT yes: we write its ~10 lines, Port reads them: TELL HEAD
+- 05:33 flag unit: OVERLAP with br-case-words (flagOf, reevaluation): Port's side whole; ours only project-stances + project-journal (+ time eventMovesOn). npq02qs0z closes with Port's branch. Withdraw builder told: cause in question-reading/reevaluation only after br-case-words joined

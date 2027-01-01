@@ -1,6 +1,6 @@
 What can't be told is said so, what waits leads on, and nothing is said to leave the team that stays (units 1 to 7 of the open notices)
 
-Eleven pieces of work that were built and read apart, joined, and three smaller mends. They rest on "a case that is told of what moved" (claude/br-case-holds).
+Twelve pieces of work that were built and read apart, joined, and three smaller mends. They rest on "a case that is told of what moved" (claude/br-case-holds).
 
 ## What a member sees
 - **A day that isn't in its paper** is told so beside a duty, in a proceeding's orders, in the lists of times of a plan and a question, at a plan's dates and in how an action's date was worked out, and is then nobody's: no law's, body's or contract's. An AI is told the same of a deadline.
@@ -29,6 +29,7 @@ Eleven pieces of work that were built and read apart, joined, and three smaller 
 - **A figure of money, or its year, that its passage doesn't have** is told as a member's wherever it stands: "This amount wasn't found in the words cited for it, as they were read. It is what a member entered." A result says how many such figures it counts; no duty is set running or cleared by one, and no payment is called late or in time by such a day. Nothing is refused, and no grade changes.
 - **Money trail asks for no answer that can't be given:** two figures of another kind, stage, currency or way of counting are never offered as one amount; a payment that no event dates says what is missing and leads to the Timeline; withdrawn figures are counted apart.
 - **The day a date is counted from** is told as the day given for the count, and no longer as the day on which the office received it.
+- **A table's recipe**, which no team is offered yet: nothing that an AI says beside it is dropped unseen. `"not": "true"` in a condition, "exclude" beside a recipe, "top": 5 in place of "most" or "count (each name once)" was carried out as if nothing had been said; each goes back now, with its name. A grouping that puts no rows together, or all of them into one group, is told beside what came out. Not one word told to an AI is another, the pins stay, and no AI was asked anything.
 
 ## Decided, as rulings, each with its tradeoff (sessions, under Bob's delegation of technical questions; none of it his words)
 
@@ -193,6 +194,42 @@ Two years alone in a cell name none surely (ruling 109). "nine thousand pounds" 
 
 **No mark, and told untruly by silence:** a figure that rests on one that wasn't found (ruling 115; a notice of its own); and figures set beside each other while a calculation waits for a choice (a notice of its own); a figure that Find lists, by its digits beside its document (a notice of its own). Another way in, not asked at all: a figure typed into a calculation with its passage (a notice of its own).
 
+### What an AI says beside a table's recipe, and its groups
+*In a condition or a limit*
+126. **The line goes by the field's name, and not by its text** (in place of ruling 15 of pull request 1437). A remark is `why`, `because`, `reason`, `reasoning`, `rationale`, `explanation`, `note`, `remark` or `comment`, some also in the plural, in any case and with spaces, "_" or "-", and holds words. Any other field that is `null` is dropped too, but for a `not`. Every other one sends the answer back. *Tradeoff:* a harmless field such as "heading": "Payee" goes back, and if the AI keeps giving it, no recipe comes out.
+127. **"description" and "meaning" are no remarks there:** beside a "read" they may say what to look for. *Tradeoff:* as above.
+128. **What a remark says isn't read.** *Tradeoff:* a "note" that takes its condition back isn't noticed.
+129. **A "not" that is false, or says "false", is dropped, and the condition beside it is taken** (settled by Arch #41, 1 January 2027). **Every other goes back, `true` and "true" alike.** On main `"not": false` sent the answer back; its meaning is plain. The program doesn't turn the condition round itself: "between" and "read" have no opposite test, and "is not" with a "not" can be meant either way. *Tradeoff:* one asking more where the meaning was plain.
+130. **`most` beside one figure sends the recipe back.** Before, it was dropped, and "the sum of the five largest" came out as the sum of all rows. It narrows ruling 24 of pull request 1437: 1 is idle there only without a column's order. *Tradeoff:* a right total with an idle `most` costs an asking, and nothing comes out if the AI keeps it.
+
+*Beside a recipe* (`Job.unasked`, `src/unasked.ts`)
+131. **The job says what goes back, and the exchange with which words:** those of `not_offered`, with the field's name and what stood there, as `You gave '"top": 5', and this can only have one of the answers named below.` Given again without it, the answer stands; given with it again, it stays a flaw and no recipe comes out. *Tradeoff:* an AI that only leaves the field out is taken at its word: it was told.
+132. **It goes back at the part that its name tells, or else at the parts left out, or else at `always`, and with it those that may have to change too:** `most` with `sort` and `order`, `result` with `group`, `take` with `of`, where these have nothing in them, and `any` with `always`. They are taken together or not at all, since one of them alone would clash with what stood. *Tradeoff:* more parts are answered again than may be needed. Of a name that isn't known, such as "offset", `always` may be the wrong part.
+133. **Nothing goes back for** what is empty, `null` or "none"; a remark or a reason by its name, whatever it holds; "summary", "description", "thinking", "confidence", "title", "question", "answer", "table" or "id", unless it holds an object; `false` under a name that tells its part; what the part itself has too, a number in figures or as text; a remark in words by its name on one part, as "group_note"; and anything beside a line that no column tells it. *Tradeoff:* any other harmless name costs an asking, and what a listed one says isn't read. Arch's count over the stored answers shows whether the list lacks one.
+134. **A remark on a choice goes back unless it only says the choice again:** the column chosen (beside `take` that of `of`), also with "by" or "per"; for `take` what F1 says of it, as "list (every row)", "count (number of rows)" or "sum (total of Paid)"; and at `sort` the way that `order` has, as "largest first". Where the two contradict each other, both go back: `take` with `of` for "sum (of Total)" or "sum (of B)" beside another column, and `sort` with `order` for "C (largest first)" beside "up". On "none" and "result" nothing goes back but a way that `order` hasn't, as "none (largest first)", and on `order` only the other way: "up (largest first)". *Tradeoff:* what else a remark on "none", "result" or `order` says isn't noticed: "down (the two largest)" gives all, and "none (one per Vendor)" gives one figure. A right remark in any other words costs an asking, as "C (Paid, largest first)" does. One of a single word, as in "A (Who)", went back before and still does: the check that reads it as a possible "no" isn't loosened.
+135. **What belongs to a part that the message didn't ask for is told at the first that it did,** so that nothing passes unseen in a later reply. *Tradeoff:* the AI can then only leave it out.
+136. **Of a reply without any usable answer nothing is handed over;** of one reply at most ten such things are told, each in at most 300 signs. Another of the job's own parts, given again unasked, is none.
+137. **A field out of which answers were taken is a wrapping, as "recipe" or "conditions", and goes back only where its name turns them round:** "not", "exclude", "except", "unless", "without" and the like. It goes back at the parts that stood in it. Before, "not": {"always": […]} with no `always` beside it kept the opposite rows. The exchange says of each field whether it is one. An "or" around "always" goes back at "any" and "always" too: of its conditions one is enough, and they would all have had to hold. *Tradeoff:* another name that turns them round isn't noticed.
+138. **In the four other jobs, and where names are read, all stays as it was:** nothing is filled in there.
+
+*Groups, and what is looked for*
+139. **`grouping` has two numbers, the rows kept and the groups they make,** where that is one group, or nearly every cell of the column differs in the whole table. It is no fault in `parts.group`, since the question may ask for just that. It is counted from the rows kept once all names are read, so it is true however the tries ended. *Tradeoff:* a reader can't tell whether the AI was asked about it.
+140. **A grouping that only shows itself once names are read isn't sent back:** that needs a third list of questions, or the stronger AI of item 1378. *Tradeoff:* the member is told, and the AI isn't.
+141. **What an AI is to look for in a column (`looksFor`) may be 600 signs long,** and not 300: a right reply had 319 and was sent back (asked for by Arch, item 1390). Any other line of an answer stays at 300. *Tradeoff:* the asking about the names carries the longer text.
+
+## Every part that decides which rows, groups or figures of a table come out
+Lines of `src/conditions.ts` (C) and `src/table-recipe.ts` (T). "Back" is `not_offered`, or a part left out, which is asked for again.
+
+| Part | Wrong type or unknown name | A misspelt or added field |
+|---|---|---|
+| a condition's `column`, `test` | C:253 back where no text, C:257 where no such column or test | C:110 back; C:112 where one is given twice |
+| its `value` | C:266 (given where none belongs), C:272, C:279, C:283, C:287, C:293 back | the same |
+| `always`, `any` | anything that is no list of conditions is read as a condition and goes back at C:251 to C:253; C:332 and C:345 too many, or an empty group; a flat list under `any` is unclear | an object around the conditions: C:110 |
+| `result` (the limit) | C:472, C:474 back | C:110 back, a `column` or `of` in it too |
+| `most` | C:495 back; back beside one figure, but for 1 without a column's order | has no fields |
+| `group`, `of`, `take`, `sort`, `order` | the exchange's `choice`: back unless it is one of those offered | a remark on it: `src/unasked.ts` |
+| a field beside the recipe, or a part under another name | | `src/unasked.ts`: back with its name |
+
 ## Why nothing leaves, later either
 - **A copy held already:** src/hand-over.ts, `beginOwnBrowser`, writes one ticket and what the member's browser presents, and asks nobody. `takeHandOver` only reads and spends the ticket. No web archive is asked for such a copy, which came neither fetched by Civicsmith nor imported (`savable`, intake/attestations src/saves.ts). What files it is a second press, as before; its stamp is ruling 52.
 - **Counts:** `sendCounts` (slice/ai-use src/counts.ts) is the one place that sends them, and returns where they aren't shared. Days that ended and weren't sent go neither then nor after sharing begins again, since only calls after the new beginning are counted (`chosen.at`).
@@ -228,7 +265,8 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 - Two migrations, each a column that may be empty: `day_missing` on `clock` of `slice/action-dates`, and `in_text` on `fact` of `substrate/money`.
 - Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,964, `substrate/money` 99,869, `slice/plans` 99,814, `substrate/time` 99,787, `slice/determinations` 99,737, `substrate/obligations` 99,323. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
 - `substrate/money` was brought from 100,910 bytes to 99,869: its type imports are taken by file, and of `recordFact`'s text two parts of a sentence went that stand at `AccountingPeriod`: by whose fiscal year a label is placed, and that a fact whose year can't be read is held, with why.
-- Nobody must act: docs/engineering/slices/port/owed/ b24-copy, b24-figures, b24-joined, b24-late, b24-leads, b24-picture, b24-time, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
+- Nobody must act: docs/engineering/slices/port/owed/ b24-copy, b24-figures, b24-joined, b24-late, b24-leads, b24-picture, b24-rows, b24-time, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
+- `found/ai-exchange`: `Job.unasked` and `Version.unasked`, both optional; one clause more in `not_offered`. `found/ai-jobs`: `TableRecipe.grouping`. `edge/words`: three sentences, `screen.recipe.groups-each`, `-nearly`, `-one`. `table_recipe` is version 4, since what goes back is another; `EXCHANGE_VERSION` stays "1", since a job without the new function is read, told and judged as before.
 
 ## Asked of Arch: the folds in the canon
 1. `s9p9w3`, first paragraph: in place of "Of a date of an action or of a plan's option it isn't kept, but asked anew each time the date is read.": "**Of a date of an action or of a plan's option it is asked anew each time the date is read; that the passage didn't give the day as the date was stated is kept with it, and holds while the paper is held and it can't be told.**"
@@ -248,8 +286,9 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 15. Beside `s9p9w3`, with 1 and 2: "A member's own reading of a day, found in the words cited, is a single reading, C. One not found there, or where that can't be told, is undetermined and says which."
 16. `s9p9w3`, second paragraph: the whole of "(Not built yet for figures, for a day on the page of a proceeding, and for a plan's dates on the plan's own pages.)" goes: all three are built here.
 17. `s9p9w3`, at the end of its last paragraph, with 2: "**No duty is set running or cleared, and nobody is told to be late or in time, by an amount or a day of a figure that wasn't found either, and no machine sets two sources against each other by it.**" `qqjv86` and `gf8az9` stay.
+18. `b7szx9`, after "and the last two stand": "and the member is told so beside what came out, also where names had to be read first". `bgsqf1` and `24z7dk` say what the rest does.
 
-Folds 1 to 17 come before the notices are closed, since a fold raises notices anew.
+Folds 1 to 18 come before the notices are closed, since a fold raises notices anew.
 
 For Arch to settle, weight 3: whether a second member's word that the page does print a figure should lift "not found" (the tradeoff of ruling 107).
 
@@ -269,6 +308,7 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - nygr4g9e9, whole once the notices on a case's words and on its calculations are raised, since a case isn't in this change.
 - nsexq9g6s: what was left of its part 2, and 1-3, 1-5 and 1-6 of the second walk; whole once the notice is raised that a figure already recorded can't be tied to an event from there.
 - ngzzwgsts: whoever began to hold an office, F20 and F21.
+- n7mc6ajsm: 1 by rulings 126 to 130, 2 by 139, 3 by 139 and 140. n03h4g9vq: 1, 2 and 3 by rulings 131 to 137.
 
 **Met in part, and staying open:** njtpakgw0 (waits for the screen that joins and parts events; until then the fold of ruling 11 doesn't tell of events joined or parted).
 
@@ -294,9 +334,11 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - `slice/contradiction-acts` test/workers/world.ts: a case may give a reader (`figures`).
 - `ui/subjects` test/money-compared.test.ts: two figures of another stage read `never-one`, and `told_apart` no more.
 - The cases that read the sentence of `screen.timeline.unmarked` go by its key and stand.
+- `found/ai-jobs` recipe-asked.test.ts and names-read.test.ts: the version is "4"; the whole result has `grouping: null`. conditions.test.ts: 600 signs are kept, and 601 go back.
+- `edge/words` recipe-words.test.ts: `grouping: null` in the made-up result, and a new case for the three sentences, since that file holds every sentence of a recipe.
 
 ## Joined
-Two conflicts: the comment of `OptionDate`, and the list of word files in `edge/words` screens.ts, where both files stand now. New for joined events: `obligations/test/workers/joined.cases.ts` and `time/test/workers/ids-seen.cases.ts`. Every new case is in a small file of its own, or stands in the small `places` files. Needless runs, over all units: 5.
+Three conflicts: the comment of `OptionDate`, the list of word files in `edge/words` screens.ts, where both files stand now, and the line on that list in its CLAUDE.md. New for joined events: `obligations/test/workers/joined.cases.ts` and `time/test/workers/ids-seen.cases.ts`. Every new case is in a small file of its own, or stands in the small `places` files. Needless runs, over all units: 5.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
