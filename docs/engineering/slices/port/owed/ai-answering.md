@@ -32,7 +32,7 @@ All 45 misses of `gpt-6-luna` and `claude-haiku-5-5` in the [map](../../../ai-ma
 | Searches, picks pages, numbers their sentences | Names the sentences that answer, and those without which one would be misread | Concludes |
 | Sets in words, title, page and the paper's day | Says how far they answer: all, some, none | Says which thing they meant |
 | Counts the days between two days | Names those that give one thing differently | Opens the page, asks on |
-| Notes what was read and what wasn't, and ends | Once, if something is left: other words to search by | |
+| Notes what was read and what wasn't, and ends | Before the first search, and once more if something is left: other words to search by | |
 
 - **The AI writes no answer.** *Tradeoff:* papers' sentences read less smoothly than an answer in words.
 - **A word of the question that fits two things.** The AI isn't asked about it: asked for second readings, Luna found one in each of ten claims that had none ([§17](ai-exchange-design.md)). Nor is the member asked beforehand: for tables that would have been needless in 55 of 354 right answers ([item 1370](../../../../harvest/rulings/1370.md)). Instead, where the pages found give the same contract, number or name another day or amount, the program says so under the answer, in three lines at most, and the member picks. *Tradeoff:* a needless line at times, and one may be overlooked.
@@ -40,12 +40,13 @@ All 45 misses of `gpt-6-luna` and `claude-haiku-5-5` in the [map](../../../ai-ma
 
 ## 3. The searching
 
-1. **If everything the member may see, within what they asked over, fits one message** (28 documents, 64,000 characters, as in `found/ai-jobs`), all of it goes in and nothing is searched.
+1. **If everything the member may see, within what they asked over, fits one message** (28 documents, 96,000 characters, fewer beside a very long question), all of it goes in, nothing is searched, and no words are asked for.
 2. **Otherwise the program takes from the question** its numbers, names, quoted words, days (however written), and its other words by their beginnings. Each rare one is searched by itself, then any of them, nearest first, as `slice/find` can.
    **A bound to work around** (read in the code, 1 January 2027): of passages, one look goes through the 2,000 indexed last that match (`LOOK_THINGS`), and only these are put by nearness (`lookInPassages`). Where more match, an older page that fits better isn't among the first. So the rarest come first; a search that says it was cut (`own_bound`) is narrowed by a second word of the question before its hits are used; and if it is still cut, the answer says so under "Not read".
 3. **One step on:** a contract's or case's number that stands in a sentence with the name asked about is searched too, as the AIs did by hand.
+   **An AI's words beside them** (item 1415): before the first search the AI is asked once for other words, of the whole question. The pages by the member's own words fill the first 64,000 characters. Only then the AI's words are searched, with what looks are left, and their pages, put in order by the member's words and the AI's together, take what is left of the 96,000. Up to eight papers more than the 28 may come by them, and none takes the place of a paper by the member's own words. What they don't use goes back to the member's. So an unfit word takes nothing away. Where the asking brings nothing, the search goes on without it.
 4. **Each page comes with the one before and after it,** since a letter's table may stand overleaf, until the message is full.
-5. **If something is left open,** the AI is asked once for other words (§4), and then once more about new pages alone: those that they bring, and those found before that didn't fit. Then it ends.
+5. **If something is left open,** the AI is asked once more for other words (§4), of which none is searched twice, and then about new pages alone: those that they bring, and those found before that didn't fit. Then it ends.
 
 **What it misses:** a thing told in words that neither the question nor the AI has; an answer two steps away; a clash with a page that didn't fit; pages without read text. So the answer never says "not in the record", but **"not in what was read"**, with the pages read, the words searched, and how many pages weren't read.
 
@@ -92,7 +93,7 @@ Answer with one JSON object and nothing else: {"words": the words, with commas b
 
 With "none": "Nothing that answers this stands in the 24 pages read", and under it three sentences that the program finds nearest by their words, said to be just that.
 
-Days are counted only where the question asks about time and the sentences named have exactly two days.
+Days are counted only where the question asks for a length of time, or whether something was in time, and the sentences named have exactly two days.
 
 ## 6. Questions whose keys no mind decides
 
@@ -126,6 +127,8 @@ Means of 10 stored questions each:
 | All in one message, 61,900 characters (`ask_long`) | 1 | 16,200 / 25,000 | 630 / 1,160 |
 | **New, an ordinary question\*** | 1 | up to some 18,000 / 28,000 | about 100 |
 | **New, something left open\*** | 3 | up to twice that | about 250 |
+
+The two last lines are of a record that fits one message. Since item 1415 a larger one takes one short asking more, for other words before the first search: 2 and 4. A message of 96,000 characters is some 25,000 / 39,000 tokens, reckoned from `ask_long`.
 
 **It saves waiting and words written, not tokens sent:** a simple fact in a large record costs more than today. A full message cost Luna $0.0023 and Haiku $0.0031. A member's real run costs more than these tests (some forty tools, a step to plan); how much, nobody has measured.
 

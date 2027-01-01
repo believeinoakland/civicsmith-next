@@ -24,14 +24,18 @@ const WORD = `\\b(?:${[...IN_WORDS.keys(), ...LARGE.keys()].join("|")})\\b`;
  *  two words are joined in one way alone, so that a long run of them is gone through without trying every way anew. */
 const WORDS = `${WORD}(?:(?:[ -]|(?<=\\b(?:${SCALE}))(?:, (?:and )?| and ))${WORD})*`;
 const FIGURE = "\\d[\\d,]*(?:\\.\\d+)?";
-/** An amount of money: behind a sign, before "dollars", or in thousands with nothing behind it that it may count. */
-const MONEY = [
+/** An amount of money as it says itself: behind a sign, or before "dollars". */
+const SAID_AS_MONEY = [
   new RegExp(`\\$ ?(?<figure>${FIGURE})(?: (?<scale>${SCALE})\\b)?`, "gi"),
   new RegExp(`(?<![\\d.,$/])(?<figure>${FIGURE})(?: (?<scale>${SCALE}))? dollars\\b`, "gi"),
   new RegExp(
     `(?<words>${WORDS})(?: and (?<part>\\d{1,2}|no)/100)? dollars\\b(?: and (?<cents>${FIGURE}|${WORDS}) cents?\\b)?`,
     "gi",
   ),
+];
+/** The same, or a figure in thousands with nothing behind it that it may count, which may be another thing than money. */
+const MONEY = [
+  ...SAID_AS_MONEY,
   /(?<![\p{L}\p{N}$.,/-])(?<figure>\d{1,3}(?:,\d{3})+(?:\.\d+)?)(?![\p{L}\p{N}%/-]|[.,]\d| ?[%(]| \p{Ll})/gu,
 ];
 const PERCENT = [new RegExp(`(?<![\\d.,])(?:(?<figure>${FIGURE})|(?<words>${WORDS})) ?(?:%|per ?cent\\b)`, "gi")];
@@ -64,6 +68,9 @@ const amountsBy = (patterns: readonly RegExp[], line: string): ReadonlySet<numbe
       }),
     ),
   );
+
+/** The different amounts that a line says are money, each by its value in hundredths, however it is written. */
+export const moneyIn = (line: string): ReadonlySet<number> => amountsBy(SAID_AS_MONEY, line);
 
 /** Whether a line has two different amounts of one kind, or two different days. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word

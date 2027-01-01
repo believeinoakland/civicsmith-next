@@ -30,10 +30,11 @@ const HELD_BACK = [
 const SEARCHED: AnswerSearched = {
   answers: "all",
   notAnswered: [],
-  differ: [0, 7],
+  differ: [[0, 7]],
   notes: [{ at: 0, why: "asks" }],
   counted: null,
   mayBeMore: false,
+  ...{ days: [], withoutDay: 1, also: [] },
   words: [{ says: "bond", byAi: false }],
   read: { pages: 5, papers: 2 },
   notRead: {
@@ -52,8 +53,8 @@ test("a paper's own sentences stay as they were set, but for those of a paper th
   const left = resultWithout(RESULT, [MINUTES], [], "no_longer_seen");
   assert.ok(left.is === "answer");
   assert.deepEqual(left.sentences, HELD_BACK);
-  // Each number told of the letter too.
-  assert.deepEqual(left.searched, { withheld: true });
+  // Each number told of the letter too; what a sentence is that stays, did not.
+  assert.deepEqual(left.searched, { withheld: true, notes: [{ at: 0, why: "asks" }] });
   assert.deepEqual(left.withheld, ["no_longer_seen"]);
   // Judged again, it is judged alike.
   assert.deepEqual(resultWithout(left, [MINUTES], [], "no_longer_seen"), left);

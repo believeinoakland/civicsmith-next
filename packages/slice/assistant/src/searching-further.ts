@@ -1,21 +1,17 @@
 // The second look for a question's pages: by other words that an AI gave for what nothing was found on, and among the pages that
 // the first search found and had no room for. It hands over new pages alone, and says of each word whether it was searched.
-import { soughtAs, soughtIn } from "./question-words.ts";
+import { soughtAs, soughtInBoth } from "./question-words.ts";
 import {
-  askOf,
   fills,
   type Hit,
   inOrder,
   keyOf,
-  LISTED,
-  type Listed,
   type Looks,
-  listedIn,
   Message,
   type PaperRead,
-  queryOf,
   type Room,
   readerOf,
+  searchedByAi,
 } from "./searching.ts";
 
 /** What a first search left: the pages that it found and didn't read, the nearest first, and the keys of those that were read. */
@@ -36,7 +32,8 @@ export type Further = {
   readonly isUnread: boolean;
 };
 
-/** Looks once more, as long as `mayLook` says that the run may: a word that has no look left isn't searched, and is no bound met. */
+/** Looks once more, as long as `mayLook` says that the run may: a word that has no look left isn't searched, and is no bound met.
+ *  `former` is the question before this one, with which it was searched at first, and `had` an AI's words that were searched then. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export async function searchedFurther<Within>(
   question: string,
@@ -46,23 +43,13 @@ export async function searchedFurther<Within>(
   looks: Looks<Within>,
   room: Room,
   mayLook: () => boolean,
+  former: string | null = null,
+  had: readonly string[] = [],
 ): Promise<Further> {
-  const sought = soughtIn(question);
+  const sought = soughtInBoth(question, former);
   const titles = new Map(left.unread.map(({ document, title }) => [document, title]));
-  const lists: Listed[] = [];
-  const met = { isCut: false, isUnread: false };
-  for (const says of words) {
-    const one = soughtAs(says);
-    // What the question has itself was searched.
-    if (one === null || sought.some(({ query }) => query === one.query)) continue;
-    const query = queryOf([one], sought);
-    const ask = query === null || !mayLook() ? null : { ...askOf(query, within), tally: false as const };
-    const told = ask === null ? null : await looks.search({ ask, after: null, limit: LISTED });
-    const listed = told?.ok === true ? listedIn(told.value, titles) : null;
-    met.isCut ||= listed === null || listed.isCut;
-    met.isUnread ||= told?.ok === true && told.value.unread;
-    if (listed !== null) lists.push({ one, isFromPage: false, ...listed });
-  }
+  const searched = { sought, had: had.flatMap((says) => soughtAs(says) ?? []) };
+  const { lists, isCut, isUnread } = await searchedByAi({ words, mayLook }, searched, within, looks, titles, false);
   const read = new Set(left.read);
   const pages = new Map<string, Hit>();
   for (const hit of [...inOrder(lists.filter(({ hits }) => hits.length > 0)).map((one) => one.hit), ...left.unread])
@@ -74,6 +61,6 @@ export async function searchedFurther<Within>(
     words: lists.map(({ one }) => one.says),
     unread: [...pages.values()].filter((hit) => !message.has(hit)),
     isMore: lists.some(({ isMore }) => isMore),
-    ...met,
+    ...{ isCut, isUnread },
   };
 }

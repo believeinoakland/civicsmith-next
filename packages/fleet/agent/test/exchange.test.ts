@@ -34,5 +34,5 @@ test("an exchange has a figure for every bound, and none for the open web or for
   assert.deepEqual(Object.keys(most).sort(), [...BOUNDS].sort());
   for (const bound of BOUNDS) assert.ok(usual[bound] <= most[bound], bound);
   assert.deepEqual([most.web, most.captures, most.proposals], [0, 0, 0]);
-  assert.deepEqual([usual.looks, usual.pages, usual.calls], [100, 150, 20]);
+  assert.deepEqual([usual.looks, usual.pages, usual.calls], [140, 200, 20]);
 });

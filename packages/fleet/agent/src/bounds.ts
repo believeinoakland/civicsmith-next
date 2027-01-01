@@ -57,5 +57,5 @@ export const PART_BOUNDS: { readonly [P in AiPart]: { readonly usual: Bounds; re
 /** Time, tokens and bytes are those of `ask`. The program looks for itself, so it may look further; it asks the open web
  *  for nothing, and proposes nothing. */
 export const EXCHANGE_BOUNDS: { readonly usual: Bounds; readonly most: Bounds } = deepFreeze(
-  of([10, 1, 20, 400, 40, 100, 150, 0, 0, 0], [60, 1, 40, 2000, 200, 200, 300, 0, 0, 0]),
+  of([10, 1, 20, 400, 40, 140, 200, 0, 0, 0], [60, 1, 40, 2000, 200, 200, 300, 0, 0, 0]),
 );

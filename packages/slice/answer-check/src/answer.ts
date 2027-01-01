@@ -170,15 +170,24 @@ export function checkAnswer(
   is: RunResult["is"],
   answer: JsonValue,
   against: CheckedAgainst,
-): Outcome<{ readonly result: RunResult; readonly failed: readonly Failed[] }, AnswerUnreadable> {
+): Outcome<
+  {
+    readonly result: RunResult;
+    readonly failed: readonly Failed[];
+    readonly why: readonly (SentenceWithheld | null)[];
+  },
+  AnswerUnreadable
+> {
   if (!fits(answer, FORMS[is])) return { ok: false, code: "answer_unreadable" };
   const readings = new Readings(against.read, against.asked);
   const failed: Failed[] = [];
+  const why: (SentenceWithheld | null)[] = [];
   const given = <K extends RunResult["is"]>(_: K): Given[K] => answer as unknown as Given[K];
 
   const sentences = (all: readonly AnswerSentence[], beside: string | null): AnswerSentence[] =>
     all.flatMap((one) => {
       const judged = judgeSentence(one, beside, readings, against.accuses);
+      why.push(judged.failed?.why ?? null);
       if (judged.failed === null) return [judged.sentence];
       failed.push(judged.failed);
       return [];
@@ -256,6 +265,7 @@ export function checkAnswer(
         suggests: [...suggests].map(([address, why]) => ({ address, why })),
       },
       failed,
+      why,
     },
   };
 }

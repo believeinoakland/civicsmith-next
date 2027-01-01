@@ -35,7 +35,7 @@ import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
 import { choosesAgain, comes, type Entered, ends, enters, hasNoRoom, stillAt } from "./entering.ts";
-import { givesOut, messageOf, prepares } from "./exchange.ts";
+import { asksAhead, givesOut, messageOf, prepares } from "./exchange.ts";
 import { wayOf } from "./jobs.ts";
 import { move } from "./moves.ts";
 import { directed } from "./openings.ts";
@@ -428,8 +428,9 @@ async function told(
   if (entered === null || counted === null) return HALT;
   const what = call.trouble?.what;
   // The statement to an account may be refused and the work not. And what passed the check goes out, though its AI
-  // declines to mend the rest.
-  const isDeclined = call.ended === "refused" && call.opening === null && entered.run.work.stepName !== "mend";
+  // declines to mend the rest, and a question is searched though it declines to give other words first.
+  const isNeeded = entered.run.work.stepName !== "mend" && !asksAhead(state, entered.run);
+  const isDeclined = call.ended === "refused" && call.opening === null && isNeeded;
   const why = what === "too_long" || what === "form_refused" ? what : isDeclined ? "declined" : null;
   if (why === null) return { go: true };
   await comes(state, entered.ctx, held, step, { end: { why } });

@@ -18,8 +18,10 @@
 // member and the AI may both see, and tells a result only to somebody who may see everything that it speaks of.
 
 import type { CodeName, Job, Outcome } from "@civicsmith/found-ai-exchange";
+import { alsoBeside as alsoBesideImpl } from "./src/also-beside.ts";
 import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { carriedOut as carriedOutImpl } from "./src/carried-again.ts";
+import { dayInWords as dayInWordsImpl } from "./src/days.ts";
 import { daysToGoBy as daysToGoByImpl } from "./src/days-gone-by.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { answerFromRecord as answerFromRecordImpl } from "./src/from-record.ts";
@@ -545,21 +547,24 @@ export const carriedOut: (
 
 /** Some of a paper, page by page, in the paper's own order. `id` and `address` are the caller's own, which an AI is never told, and
  *  `page` is the number that a page has in its paper, from 1, or `null` where it has none. `day` is the paper's own as the record
- *  states it, or `null` where it states none: a day on which it came in or was changed is no such day. An AI is told the title, the
+ *  states it, as `dayInWords` writes it, or `null` where it states none: a day on which it came in or was changed is no such day.
+ *  `isMeetingDay`: it is that of a meeting, and the paper's own isn't known; it is then told as such. An AI is told the title, the
  *  day and the numbers of the pages shown, and which pages between two of them it isn't shown: the caller gives numbers only where the
  *  member may know of the pages between. */
 export type RecordPaper = {
   readonly id: string;
   readonly title: string;
   readonly day: string | null;
+  readonly isMeetingDay?: boolean;
   readonly pages: readonly { readonly address: string; readonly page: number | null; readonly text: string }[];
 };
+/** A day, given as YYYY-MM-DD, as an AI is told it: "14 March 2051", so that none is read month first or day first. */
+export const dayInWords: (day: string) => string = dayInWordsImpl;
 /** A sentence, a heading or a table's row of a page, in the page's own words. */
 export type PaperSentence = { readonly paper: string; readonly address: string; readonly text: string };
-/** The same with the other places where it stands word for word, of those that were named. */
-export type AnswerSentence = PaperSentence & {
-  readonly copies: readonly { readonly paper: string; readonly address: string }[];
-};
+/** The same with the other places where it stands word for word, each in its own page's letters: in an answer, of those that were
+ *  named. */
+export type AnswerSentence = PaperSentence & { readonly copies: readonly PaperSentence[] };
 /** What came of a question, in the papers' own sentences. */
 export type AnswerFromRecord = Part & {
   /** How far the sentences answer, by the pages that were shown, and never by the whole record: every part of the question, some of
@@ -568,23 +573,39 @@ export type AnswerFromRecord = Part & {
   readonly answers: "all" | "some" | "none" | null;
   /** Those that answer, and those without which one would be misread: first those named before, and then in the papers' order. */
   readonly sentences: readonly AnswerSentence[];
-  /** The places in `sentences` of those that give one thing differently. One alone gives it in two ways itself. */
-  readonly differ: readonly number[];
+  /** Sets of places in `sentences`, one for each reply that named any: of those in one set at least two can't both be right, and not
+   *  each need differ from each other. One alone in its set gives a thing in two ways itself. */
+  readonly differ: readonly (readonly number[])[];
+  /** The places in `sentences` of those that an AI says another one there replaces or says too. Nothing proves it: they stand as the
+   *  others do, and a member is told that an AI set them apart. None is in `differ`, and never all are here. A result that an older
+   *  release gave has none. */
+  readonly apart?: readonly number[];
   /** With "some", the question's own words that nothing answers. Empty where the AI gave words that don't stand in it. */
   readonly notAnswered: readonly string[];
-  /** The days from one day to another, counted by the program: only where the question asks about time and is answered, whole or in
-   *  part, nothing differs, the sentences have exactly these two days, and none stands under the number of another contract or case.
-   *  With "some" it says nothing of what is left open, which may be this count or another thing. */
+  /** The days from one day to another, counted by the program: only where the question asks for a length of time, or whether something
+   *  was in time, late, due or within a term, and is answered, whole or in part, nothing differs, the sentences have exactly these two
+   *  days, and none stands under the number of another contract or case. With "some" it says nothing of what is left open, which may
+   *  be this count or another thing. */
   readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
   /** Whether the question asks for what no number of pages settles, as "which", "every" and "the latest" do. */
   readonly mayBeMore: boolean;
+};
+/** What the same member asked just before, and what they were shown for it, in the papers' own words. A question may lean on it, as
+ *  by "it". */
+export type FormerQuestion = {
+  readonly question: string;
+  readonly quotes: readonly { readonly paper: string; readonly text: string }[];
 };
 /** Which sentences of these pages answer a member's question. The AI writes no answer: it names lines by their numbers, and the
  *  program sets their words. It is one message and is never cut: what doesn't fit is refused.
  *
  *  `before`: what the same question came to on other pages. Its sentences are shown first, so that they can be named again or beside
  *  a new one that differs; each one's paper is among `papers`, with no page where it has no new one. The result is then that of
- *  both: what either named stands, and how far it all answers is the second's. */
+ *  both: what either named stands, and how far it all answers is the second's.
+ *
+ *  `former`: the question before this one, where there is one. An AI is told its words and, by their numbers, those lines of this very
+ *  message that were shown for it, in the order of `quotes`, which is to be the order shown; a quote that is no line here is told to
+ *  nobody. Only the new question is answered: nothing of a result goes by the former one. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const answerFromRecord: (
   handed: Handed,
@@ -592,6 +613,7 @@ export const answerFromRecord: (
     readonly question: string;
     readonly papers: readonly RecordPaper[];
     readonly before: AnswerFromRecord | null;
+    readonly former?: FormerQuestion | null;
   },
 ) => Made<AnswerFromRecord> = answerFromRecordImpl;
 
@@ -600,14 +622,36 @@ export const answerFromRecord: (
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export const withNext: (page: string, sentence: string) => string | null = withNextImpl;
 
-/** Words for a second search, eight at most. They are the AI's own, and are marked as such where a member is shown by what was
- *  searched. One with a figure that the question doesn't have isn't among them. */
+/** What else the pages have under the number of a contract or case that an answer stands under: another amount, where the question
+ *  asks for one, or another day, where it asks about time. `named` are the answer's sentences and `shown` all words that a member
+ *  reads with them. A line counts only where it has the number itself, and no other contract's, and an amount or a day that nothing
+ *  shown has; an amount is one behind "$" or before "dollars". It may be for something else, and says nothing against the answer.
+ *  Each text comes once, with every place where it stands, and the lines in the papers' order. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+export const alsoBeside: (
+  question: string,
+  answer: { readonly named: readonly PaperSentence[]; readonly shown: readonly string[] },
+  papers: readonly RecordPaper[],
+) => readonly {
+  readonly number: string;
+  readonly of: "amount" | "day";
+  readonly sentences: readonly AnswerSentence[];
+}[] = alsoBesideImpl;
+
+/** Words to search by besides the member's own, eight at most. They are the AI's own, and are marked as such where a member is shown by what was
+ *  searched. One with a figure that no question has isn't among them. */
 export type OtherWords = Part & { readonly words: readonly AiWords[] };
 /** Which other words an office's papers might have for what was asked. `notAnswered` is the part left open, as `AnswerFromRecord`
- *  has it; where it is empty, the whole question is. */
+ *  has it; where it is empty, the whole question is, and with `null` nothing was searched yet. `former` is the question before this one, which it may lean on.
+ *  `searched` are the words that were searched already, those first that matter most: the AI is told 25 at most, and none that is long. */
 export const otherWords: (
   handed: Handed,
-  input: { readonly question: string; readonly notAnswered: readonly string[] },
+  input: {
+    readonly question: string;
+    readonly notAnswered: readonly string[] | null;
+    readonly former?: string | null;
+    readonly searched?: readonly string[];
+  },
 ) => Made<OtherWords> = otherWordsImpl;
 
 /** The numbers that contracts and cases go by in a text, each once and as it stands there: letters with figures, or figures

@@ -16,6 +16,7 @@
     { "path": "../../kernel/ops" },
     { "path": "../../kernel/work" },
     { "path": "../guides" },
-    { "path": "../project-journal" }
+    { "path": "../project-journal" },
+    { "path": "../../substrate/time" }
   ]
 }
