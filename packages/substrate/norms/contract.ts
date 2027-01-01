@@ -1130,6 +1130,17 @@ export const normDocuments: (
   norm: NormId,
 ) => Outcome<readonly DocumentId[], NormUnknown> = reads.normDocuments;
 
+/** Takes norms, and relations and overrides of norms, by their ids, and answers at once the events that each names, by the
+ *  ids that they were kept by, each with when that was recorded, for who asks `knownBy` of `substrate/time` who knew the
+ *  event then: a norm's start, end and enactment, the event at which a relation takes effect, and that until which an
+ *  override holds; of one never held, and of any other fact, none. Internal: it applies no sight, and no id of it is named
+ *  to anybody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const normEvents: (
+  norms: Norms,
+  of: readonly (NormId | FactId)[],
+) => readonly { readonly event: EventId; readonly at: Instant }[] = reads.normEvents;
+
 /** Returns what tells of a document where a text kept inside the team lies in it, or `null` where there is no such text at
  *  all. Of a document from which none was declared it tells `null`; of any other it gives a test of a place in it:
  *  `true` for one that lies in such a text or touches it, or that nothing tells apart from it, as a part beside the body
