@@ -27,7 +27,7 @@
 // | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on, and never where its day is unfound |
 // | `nothing_owed` | what it depended on was canceled |
 // | `source_ended` | the law it rests on, or the portion of it, ended before it fell due (rule: a date whose law ended), and its day is not unfound |
-// | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read; or its day wasn't found in the words cited for it (`isDueUnfound`), and its first day has passed, or its law ended before that |
+// | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read; or its day wasn't found in the words cited for it, or these are gone (`isDueUnfound`), and its first day has passed, or its law ended before that |
 // | `overdue` | the latest day it may fall on has passed |
 // | `possibly_overdue` | the earliest has passed, and the latest hasn't |
 // | `pending` | otherwise |
@@ -37,8 +37,10 @@
 // has ended none is told; reopened, one that passed meanwhile is told, once.
 //
 // Rule: a day that isn't in the words cited for it. Whether the passage that a date cites gives its day, or any paper the
-// day of the event it goes by, is asked at each read and kept nowhere. Where it is found that none does, the day stays, as a
-// member entered it, and is marked; and nobody is told that it passed. Where that can't be told, nothing changes.
+// day of the event it goes by, is asked at each read and kept nowhere. Where it is found that none does, or the
+// record holds the paper that the date cites no more, so that nobody can look, the day stays, as a member entered it, and
+// is marked; and nobody is told that it passed. That holds too of a day that the paper gave while it was held. Where that
+// can't be told of a paper still held, nothing changes.
 //
 // Rule: a date whose law ended. It is owed no more once that law's last day in force has passed, where the first day it may
 // fall on comes after that; `ended` says which norm, which portion where that alone ended, and what day. What fell due by
@@ -451,9 +453,9 @@ export const judgeClockBasis: (
 > = judgeClockBasisImpl;
 
 /** Takes the handle, the call's context and a basis, and answers at once whether its day was found missing from the words
- *  cited for it (rule: a day that isn't in the words cited for it): `false` too where that can't be told, and of a basis
- *  that cites nothing and goes by no event. A passage is judged whether or not the call may see it, which the caller
- *  asks first. */
+ *  cited for it, or the paper that it cites is gone (rule: a day that isn't in the words cited for it): `false` too where
+ *  that can't be told of a paper still held, and of a basis that cites nothing and goes by no event. A passage is judged
+ *  whether or not the call may see it, which the caller asks first. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const isDateUnfound: (dates: ActionDates, ctx: CallContext, basis: ClockBasis) => boolean = isDateUnfoundImpl;
 
@@ -531,11 +533,11 @@ export type DateSourceEnded = { readonly norm: NormId; readonly portion?: Portio
  *  who tells of a date); who stated it and whether the machine or a rule proposed it; the day the caller asked to be
  *  reminded, theirs alone, or `null`; and whether anything of it is withheld from the call. Where that is the passage
  *  its basis cites, `basis` is `null`, and `due` gives the day, which a member stated, with a citation of `null`; where
- *  it is the event the date goes by, or that passage was found not to give the day, `due` is `null` as well, and the date,
- *  unless it is settled, reads `undetermined`: the two are answered alike.
+ *  it is the event the date goes by, or that passage was found not to give the day or is gone, `due` is `null`
+ *  as well, and the date, unless it is settled, reads `undetermined`: the two are answered alike.
  *
  *  `isDueUnfound` is there, beside a day, where that day, or the event's that it is counted from, wasn't found in the words
- *  cited for it (rule: a day that isn't in the words cited for it): `ended` is then `null`, and so is
+ *  cited for it, or these are gone (rule: a day that isn't in the words cited for it): `ended` is then `null`, and so is
  *  `step` until the date is met.
  *
  *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter, or a document, removed since, and
@@ -668,7 +670,7 @@ export const remindMe: Op<
  *  the instant it was made. Each says in its own words what it is due by: the law, with its citation; the body's own
  *  commitment; what a report recommends or a contract states, never as the law's; what it must come before; the
  *  team's own window; or the day the other side stated, never as the law's. One whose day wasn't found in the words cited
- *  for it says that, and a passage's own day then as nobody's. One counted in business days says
+ *  for it, or these are gone, says that, and a passage's own day then as nobody's. One counted in business days says
  *  whether a member confirmed the calendar. An uncertain one stands over every day it may fall on, and says that it
  *  is uncertain and why, as where the law lets its time start later than the receipt it is counted from. It is a file
  *  the member saves: there is no address to subscribe to. */
