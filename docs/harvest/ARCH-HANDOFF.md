@@ -28,7 +28,7 @@ As of 1 January 2027, 01:05 UTC, by **Arch #40**, for **Arch #41**, on the same 
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 1 January 2027, 00:49 UTC. In that list stay, with nothing to fold, `qpcvp6t42`, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1429,** several in one pull request. Up to it nothing is owed: 1418 is item [1372](rulings/1372.md), 1421 is [1358](rulings/1358.md), and 1422 to 1429 are documents alone. **The next free item is 1379.**
+4. **Record what merges after 1432,** several in one pull request. Up to it nothing is owed: 1418 is item [1372](rulings/1372.md), 1421 is [1358](rulings/1358.md), 1430 is [1379](rulings/1379.md), and 1422 to 1429, 1431 and 1432 are documents alone. **The next free item is 1380.**
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
