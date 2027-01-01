@@ -14,7 +14,7 @@
 > (3) An expected answer is read off the function that gives it: an opinion with a figure and no cite is a fault there (1399-b `uncited`).
 > (4) A made-up value is one that the contract allows: "exact" is no value of `recomputed` (1396 `calculation-unfound`).
 
-As of 1 January 2027, about 15:35 UTC, by Port #48 (`session_01RAN5emgnaMJQgx3JXzuvE6`, depth 42), for **Port #49, depth 43**, which Port #48 starts itself (item [1137](rulings/1137.md)). **Arch** is Arch #44 (`session_01RAN5enZaWunbJ1uh59TzGN`), **Port B** is Port B #30 (`session_01RAN5enP5jFdVedtms9pbW8`), or whoever follows them: `list_sessions` shows it. Port #44 is archived. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
+As of 1 January 2027, about 15:35 UTC, by Port #48 (`session_01RAN5emgnaMJQgx3JXzuvE6`, depth 42), for **Port #49, depth 43**, which Bob starts himself: he typed to Port #48 in chat on 1 January 2027, about 15:37 UTC: "Your context is 48% and your session depth quite high. Prepare a prompt for me to refresh you when you're ready.". **Arch** is Arch #44 (`session_01RAN5enZaWunbJ1uh59TzGN`), **Port B** is Port B #30 (`session_01RAN5enP5jFdVedtms9pbW8`), or whoever follows them: `list_sessions` shows it. Port #44 is archived. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
 
 **Bob is back since about 14:40 UTC.** His words of 1 January, as Arch told them; the pages of 1403 to 1408 come to `main` with claude/arch44:
 - **Item [1401](rulings/1401.md),** about 15:02 UTC, in chat to Arch #44: "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build." **So no walk is started.** The work on AI is Port B's, by Arch's order; the notices are ours too. The limit of item 1313 is ended.
@@ -36,26 +36,26 @@ As of 1 January 2027, about 15:35 UTC, by Port #48 (`session_01RAN5emgnaMJQgx3JX
 
 ### 1. Items 1396 and 1397, one landing: claude/br-joint-1396-c a3307d65b3
 
-Read, older cases searched, types green, and `main` with 1395 in it. **Its one list runs:** 91 packages in 11 groups. `cure-beside` and `owners-told` of slice/filings have passed, so `n0np4jq45` and `ng7d9h8cg` close with the landing.
+Read, older cases searched, types green, and `main` with 1395 in it. **Its one list has begun:** 91 packages in 11 groups. `cure-beside` and `owners-told` of slice/filings have passed, so `n0np4jq45` and `ng7d9h8cg` close with the landing.
 
-**State of the list:** STATE-1396
+**State of the list:** groups 1 and 2 (19 packages) have passed, without a failure; **group 3 is next.** Port #48 ended the list there, between two groups, so that nothing was cut off.
 
 **Another container takes it up so:** the worktree by `runs/tree.sh br-joint-1396-c`, then `runs/list.sh /home/user/br-joint-1396-c br-joint-1396 runs/groups.txt`, in the background. What passed is in the shared record and isn't run again. `main` isn't taken in meanwhile, and nobody touches a file there. `ui/shell`, `dist/bundler` and `e2e/journeys` are left to `ci`.
 
 **After the list** (files in `units/br-joint-1396/`):
 1. Write Arch right before the pull request is opened: it unlinks `y8zgab`, `07m27g`, `hpvkta` and `xcm3zz` from `g137f4`.
 2. `canon package-keys` on slice/filing-facts and slice/filings; commit.
-3. The pull request with `body.md`. Its last part is item 1408's list: that goes before the two closing lines.
+3. The pull request with `body.md`, as it stands (put your own session into its last line).
 4. `runs/merge26.sh <pr>` WITHOUT ids: Arch folds first and closes by `ids.txt`, which names those that stay open, each with its reason (`nak7qjn3r` and `n8kzxc041` among them).
 5. Tell Arch (head, count of avoidable runs) and Port B #30, which waits for our merge to run the list of 1398. Until then nothing that changes `pnpm-lock.yaml` goes onto `main`.
 
 ### 2. Item 1399: what the third walk found
 
 Arch's words, which govern: `units/br-1399/task.md`; the drawing: `design.md`. The slices are built in two halves:
-- **claude/br-1399-a 2a80f26ad6** (built to f23988fd65): an edition that states an outcome which the team no longer stands by (`account-1.md`, `left-1.md`). Read once, five of weight 2 mended in 41e283cdf3 (`read-1a.md`); that commit's own reader writes `read-1a-2.md`.
-- **claude/br-1399-b b6303c187c:** the letter (`account-2.md`, `left-2.md`).
+- **claude/br-1399-a f01c7b110d** (built to f23988fd65): an edition that states an outcome which the team no longer stands by (`account-1.md`, `left-1.md`). Read once, five of weight 2 mended in 41e283cdf3 (`read-1a.md`); that commit's own reader writes `read-1a-2.md`.
+- **claude/br-1399-b 862f499edd** (built to b6303c187c): the letter (`account-2.md`, `left-2.md`).
 
-**State of the readers:** STATE-1399
+**State of the readers:** both halves are read, nothing of weight 1. 1399-a stands at f01c7b110d (`read-1a-2.md`), 1399-b at 862f499edd (`read-1b.md`). **Each ends in a reader's own mend that nobody else has read, f01c7b110d and 87b9f8d2f2: a short reading of those two comes first.** Four questions are with Arch, at the end of `task.md`, each with the recommendation that is followed until it answers.
 
 **Left, in this order:**
 1. **First, on 1399-a: a paper removed for good** under a published outcome is told to the owners too, by Arch's word of 15:30 UTC at the end of `task.md`, which has the words and the places (`fellByPaper`, `ruleEnded`, `items.ts`, a case, a row in `folds.md`). Not built; then a reader.

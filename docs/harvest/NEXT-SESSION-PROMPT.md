@@ -29,7 +29,7 @@ Leave the reading of code to workers, and answer in chat only what needs it: Por
 
 ## The starting prompts
 
-For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. Prompt 1 was Arch #36's; Arch #44 is at work now. **Prompt 2 is Port #49's,** which Port #48 starts itself. Prompt 3 was Port B #19's; Port B #30 is at work now, by [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). Each writes the next of its own when it closes. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
+For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. Prompt 1 was Arch #36's; Arch #44 is at work now. **Prompt 2 is Port #49's,** which Bob starts himself. Prompt 3 was Port B #19's; Port B #30 is at work now, by [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). Each writes the next of its own when it closes. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
 
 **1. Arch #36, the discussion session** (31 December 2026; written by Arch #35; Bob starts it)
 
@@ -61,7 +61,7 @@ Limits:
 Work with Bob in plain words, short and direct, with tables where they help. Technical questions are yours to decide; tell him in a line. Add no test, check or report that he hasn't asked for. Use workers where you can, a fresh one for each job, limit every command's output, and offer him a refresh at 50% of your context, with everything pushed; while he is away start your successor yourself at 50% (item 1138, reading 3). Don't stop between steps; if a turn must end with work left, set a wake-up with send_later.
 ```
 
-**2. Port #49, the main chain** (1 January 2027; written by Port #48; Port #48 starts it itself, item 1137)
+**2. Port #49, the main chain** (1 January 2027; written by Port #48; Bob starts it)
 
 ```
 You are Port #49, the porting session of the Civicsmith re-architecture for Bob, the owner, in believeinoakland/civicsmith-next, at depth 43. Port #48 (session_01RAN5emgnaMJQgx3JXzuvE6) works before you and begins nothing new. Its container can't be reached; what you need is on GitHub and in the canon.
