@@ -260,6 +260,35 @@ const isBelowHundred = (value: string): boolean => {
   return read === null || HUNDRED === null || compareDecimals(read, HUNDRED) < 0;
 };
 
+/** How many of a unit of time the next one or a greater one has: seconds, minutes, hours, days, weeks, months, years. */
+const TIMES = [5, 7, 12, 24, 30, 52, 60, 365, 3600];
+/** A number that a word follows, as the unit it counts; or what a clock has after it. */
+const COUNTS = /^(?:[^\S\n]|-)?\p{L}|^:\d/u;
+/** Whether the numbers of a text may say a figure in another unit, since which unit any has isn't read: a length of time in
+ *  a smaller or a greater one ("1 hour" of 60 minutes), or in two ("6:30", "1 hour 30 minutes"); and a share as a part of
+ *  a whole ("9 of 10" of 90%). */
+function mayBeConverted(
+  text: string,
+  numbers: readonly Numbered[],
+  isOneSaid: boolean,
+  isShare: boolean,
+  [low, high]: readonly [string, string],
+): boolean {
+  const near = isShare ? 1 : 1e-6;
+  const isIt = (one: number): boolean => one > Number(low) - near && one < Number(high) + near;
+  const all = numbers.map(({ value, end }) => ({ is: Number(value), counts: COUNTS.test(text.slice(end, end + 2)) }));
+  if (isShare) return all.some(({ is }, at) => isIt((100 * is) / (all[at + 1]?.is ?? 0)));
+  return TIMES.some(
+    (by) =>
+      (isOneSaid && isIt(by)) ||
+      all.some(({ is, counts }, at) => {
+        const next = all[at + 1]?.is;
+        if (!counts) return false;
+        return isIt(is * by) || isIt(is / by) || (next !== undefined && (isIt(is * by + next) || isIt(is + next / by)));
+      }),
+  );
+}
+
 /** Whether a text has the amount of a figure, in any form in which a source may print one. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: View): boolean | null {
@@ -313,6 +342,15 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
   };
   const digits = text.replace(/\D/gu, "");
   const together = mayBeWhole(text);
+  // A figure typed in alone has no unit, and is held against the numbers as they stand.
+  const hasUnit = figure.currency === undefined && figure.unit !== undefined;
+  const isCountedTime = standing(hasUnit ? matchers.periods(text) : []);
+  /** Whether a unit of time stands there without a number, as "an hour". */
+  const isOneSaid =
+    hasUnit &&
+    [...text.matchAll(ofWords(words.time_units))].some(
+      ({ index, 0: word }) => !isCountedTime({ start: index, end: index + word.length }),
+    );
 
   const found = endsOf(figure).map((end): boolean | null => {
     const { value, sign, currency } = end;
@@ -331,7 +369,8 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
         ({ value }) => mayState(value, around) || (isShare && mayState(shifted(value, 2), around)),
       ) ||
       together.some((one) => mayState(one, around)) ||
-      (isCounted && isBelowHundred(value));
+      (hasUnit && mayBeConverted(text, numbers, isOneSaid, isShare, around)) ||
+      (isCounted && (isBelowHundred(value) || (hasUnit && !isShare)));
     return !mayStandThere && isSure() ? false : null;
   });
   return found.includes(false) ? false : found.includes(null) ? null : true;
