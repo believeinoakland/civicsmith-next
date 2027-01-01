@@ -23,7 +23,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { dateShown, gapless, inLine, wordFor } from "./parts.ts";
+import { dateShown, dayDoubt, gapless, inLine, wordFor } from "./parts.ts";
 import { recordedBy } from "./standard-page.ts";
 
 export type DueTold = AsJson<DueDate>;
@@ -236,6 +236,18 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
   return together(undetermined(said(why)), gapless, ...days);
 }
 
+/** What is said beside the day on which one time falls due: that the words cited for it weren't found to give it, or that
+ *  this can't be told; or else that they weren't found to give a day it is counted from. Nothing where no day is told, nor
+ *  where the reason beside its state says so already; but that may speak of another day than one of which it can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const doubtOnDue = (
+  { due, reason, isDueUnfound }: Pick<Occurrence, "due" | "reason" | "isDueUnfound">,
+  dueInText: boolean | null | undefined,
+): ViewPart =>
+  !("due" in due) || (reason === "due_day_not_found" && dueInText !== null)
+    ? null
+    : (dayDoubt(dueInText) ?? (isDueUnfound === undefined ? null : said("screen.due-date.day-not-found")));
+
 /** What sets it, in words: only a rule is a deadline the law sets; and a stated day is told as whose it
  *  is, by the words for `StatedBy` alone. */
 // canon:fgdedr — Only a rule may be called a deadline the law sets
@@ -373,6 +385,18 @@ export const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "r
   answer === "undetermined"
     ? undetermined(said(whyUntold(reason)))
     : said(codeWord("norms.in-force-answer.answer", answer));
+/** Beside a time that is late, that it isn't known whether what the duty rests on was in force on the day that counts,
+ *  with why, and, where it can be named, the rule that may have taken its place; nothing where that is known, or where the
+ *  time is not late. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const doubtOnForce = (at: Occurrence["state"], read: InForceRead, named?: OtherRule): View | null =>
+  (at === "overdue" || at === "met_late") && "answer" in read && read.answer.answer === "undetermined"
+    ? inLine(
+        said("screen.due-date.force-beside"),
+        said(whyUntold(read.answer.reason)),
+        ...(named === undefined ? [] : displacedBy(read).map(named)),
+      )
+    : null;
 /** Why it can't be told whether it was in force: that it began or ended is stated nowhere, that it was moved to another
  *  place in the code or changed in part, that another rule may have taken its place, that what enacted it was taken back,
  *  or something else. */

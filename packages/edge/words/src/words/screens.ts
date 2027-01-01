@@ -14,6 +14,7 @@ import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
+import { TWICE_SCREEN_WORDS } from "./twice-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -8503,7 +8504,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.proceeding.new-name-needed": { en: "Write what it is called first." },
   "screen.proceeding.new-says": { en: "Look at the list above first, so that no proceeding is entered twice." },
-  "screen.proceeding.no-court": { en: "Its court and number aren't entered yet. Open it to enter them." },
+  "screen.proceeding.no-court": {
+    en: "No court and number are listed for it. Either none are entered yet, or it was withdrawn as entered twice. Open it to see.",
+  },
   "screen.proceeding.no-day": { en: "No day it is due was found, up to ten years from now" },
   "screen.proceeding.no-decisions": { en: "No decision or order made in it is held yet." },
   "screen.proceeding.not-one": { en: "This is no proceeding." },
@@ -14363,6 +14366,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof PLAN_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
+    | keyof typeof TWICE_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
@@ -14377,6 +14381,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
+  typeof TWICE_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
@@ -14387,6 +14392,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...PLAN_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
+  ...TWICE_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

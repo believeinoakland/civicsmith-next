@@ -1,15 +1,17 @@
 // What the page of one event has that no other timeline has: who took part in it, each with putting that right; what it is
-// linked to, each link with what it rests on and its withdrawal; and saying what became of it.
+// linked to, each link with what it rests on and its withdrawal; saying what became of it; and what was put right.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CascadeReach, Event, Participant, RelationRead } from "@civicsmith/substrate-time";
 import {
   act,
   called,
+  fold,
   form,
   layout,
   type Missing,
   moment,
+  type Phrase,
   press,
   row,
   said,
@@ -20,6 +22,7 @@ import {
   type View,
   type ViewPart,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import { chooseWhom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
@@ -63,39 +66,64 @@ const instead = ({ memory, remember, readings }: TimelineView, { id, entity }: P
     ),
   );
 
-/** One that took part, in which part and by what, with the way to put it right. */
-function partRow(view: TimelineView, { attestations }: Event, names: Names, part: Participant): View {
+/** Saying that somebody took no part, once the member has read who will see their reason. */
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+const noPart = ({ memory, remember }: TimelineView, { id }: Participant): View =>
+  form(
+    note("screen.timeline.who-none-says"),
+    layout(
+      "acts",
+      act(OPS.withdrawParticipant, {
+        key: id,
+        tone: "primary",
+        args: ({ reason }) => ({ participant: id, reason }),
+        then: ({ written: { cascade } }) => remember({ ...recorded(memory), form: "", unmarked: isUnmarked(cascade) }),
+      }),
+    ),
+  );
+
+/** In which part somebody is named, and who. */
+const partSaid = (names: Names, { role, entity, vote }: Participant): View =>
+  together(
+    said(codeWord("time.role", role)),
+    called(": "),
+    entityNamed(names, entity),
+    vote === null ? null : called(` (${vote})`),
+  );
+
+/** One that took part, in which part and by what, with the two ways to put it right. */
+function partRow(view: TimelineView, { attestations, participants }: Event, names: Names, part: Participant): View {
   const { memory, remember } = view;
   const source = attestations.find(({ id }) => id === part.attestation);
-  const isOpen = memory.form === "instead" && memory.participant === part.id;
+  const isOpen = (name: "instead" | "no-part"): boolean => memory.form === name && memory.participant === part.id;
+  const way = (name: "instead" | "no-part", label: Phrase, op: { readonly name: string }): View =>
+    press({
+      key: `${name}-${part.id}`,
+      label: isOpen(name) ? "screen.timeline.close-form" : label,
+      means: isOpen(name) ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
+      tone: "quiet",
+      ...(!isOpen(name) && { opens: [op] }),
+      does: () =>
+        remember({ ...recorded(memory), ...(isOpen(name) ? { form: "" } : { form: name, participant: part.id }) }),
+    });
   return row({
     key: part.id,
     mark: withIcon("subject"),
-    words: together(
-      said(codeWord("time.role", part.role)),
-      called(": "),
-      entityNamed(names, part.entity),
-      part.vote === null ? null : called(` (${part.vote})`),
-    ),
+    words: partSaid(names, part),
     ...(source !== undefined && { end: gradeOf(source.grade) }),
     beneath: [
       source === undefined ? null : inLine(restsOn(source, names), ...doubtsOf(source)),
+      // Each source states it for itself, so that putting one right leaves the other as it was.
+      participants.some(({ id, entity, role }) => id !== part.id && entity === part.entity && role === part.role)
+        ? said("screen.timeline.who-twice")
+        : null,
       layout(
         "acts",
-        press({
-          key: `instead-${part.id}`,
-          label: isOpen ? "screen.timeline.close-form" : "screen.timeline.who-correct",
-          means: isOpen ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
-          tone: "quiet",
-          ...(!isOpen && { opens: [OPS.correctParticipant] }),
-          does: () =>
-            remember({
-              ...recorded(memory),
-              ...(isOpen ? { form: "" } : { form: "instead", participant: part.id }),
-            }),
-        }),
+        way("instead", "screen.timeline.who-correct", OPS.correctParticipant),
+        way("no-part", "screen.timeline.who-no-part", OPS.withdrawParticipant),
       ),
-      isOpen ? instead(view, part) : null,
+      isOpen("instead") ? instead(view, part) : null,
+      isOpen("no-part") ? noPart(view, part) : null,
     ],
   });
 }
@@ -158,6 +186,60 @@ export function ownOn(view: TimelineView): ViewPart {
           ),
         ),
     became(view),
+    rightOn(view),
+  );
+}
+
+// ---- what was put right ----
+
+/** Who was named before and isn't now: as it stood and by which source, who it is instead, and who changed it, when and
+ *  why. Nothing stands here where nothing was put right, as far as the member sees. */
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function rightOn({ readings }: TimelineView): ViewPart {
+  const right = atTimes(readings.right);
+  if (right === undefined) return null;
+  if (right.is !== "read")
+    return note(right.is === "waiting" ? "screen.shell.loading" : "screen.timeline.right-unread");
+  const {
+    given: { participants },
+    names,
+  } = right.value;
+  if (participants.length === 0) return null;
+  const own = atTimes(readings.own);
+  const stands = own?.is === "read" ? own.value : null;
+  return fold(
+    "right",
+    "screen.timeline.right",
+    layout(
+      "sheet",
+      ...participants.map(({ was, now, by, at, reason }) => {
+        const source = stands?.given.attestations.find(({ id }) => id === was.attestation);
+        return row({
+          key: was.id,
+          mark: withIcon("subject"),
+          words: partSaid(names, was),
+          beneath: [
+            source === undefined || stands === null
+              ? null
+              : together(said("screen.timeline.right-by-source"), gapless, restsOn(source, stands.names)),
+            now !== null
+              ? together(said("screen.timeline.right-instead"), gapless, partSaid(names, now))
+              : // Told as said, of that part alone: they may stand in another, by another source, or have been added again.
+                // Where its source changed it, nobody has said so.
+                reason === null
+                ? null
+                : said("screen.timeline.right-none"),
+            reason === null
+              ? inLine(said("screen.timeline.right-row"), moment(at))
+              : inLine(
+                  together(said({ key: "screen.timeline.right-by", values: { member: by } }), gapless, moment(at)),
+                  written(reason),
+                ),
+          ],
+        });
+      }),
+    ),
   );
 }
 

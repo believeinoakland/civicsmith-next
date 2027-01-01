@@ -7,6 +7,7 @@ import type {
   CitationsJudged,
   JudgmentForm,
   ProceedingFacet,
+  ProceedingPutRight,
   ProceedingRead,
   StandingAnswer,
 } from "@civicsmith/substrate-judgments";
@@ -25,10 +26,10 @@ import type { Relations } from "./standard-page.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
-export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
+export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct" | "stands";
 /** `maker` made the report that recommends a duty; `actingFor` and `enforcer` are asked where whoever owes one may be
- *  outside government. */
-export type WhomKey = "forum" | "party" | "obligor" | "maker" | "actingFor" | "enforcer";
+ *  outside government; `stands` is the one that stays of two that are one case. */
+export type WhomKey = "forum" | "party" | "obligor" | "maker" | "actingFor" | "enforcer" | "stands";
 export type DutyFrom = "court" | "recommendation";
 export type Law = Pick<Norm, "id" | "citation">;
 /** What an office reported of a duty stands among it, as `Quoting` has it. */
@@ -83,6 +84,8 @@ export type Reads = {
   readonly kinds?: KindsRead;
   readonly entity?: Entity;
   readonly read?: Named<ProceedingRead>;
+  /** Whether it was withdrawn as entered twice, and which others were withdrawn for it. */
+  readonly right?: Named<ProceedingPutRight>;
   readonly line?: Timeline;
   /** The time zone of the team's place, asked for once a duty is to be held by a day. */
   readonly zone?: string | null;
@@ -112,6 +115,7 @@ export const BEGUN: Memory = {
     maker: NOWHERE,
     actingFor: NOWHERE,
     enforcer: NOWHERE,
+    stands: NOWHERE,
   },
   kind: null,
   from: "",
@@ -141,6 +145,7 @@ const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }
   register: [OPS.followSubject],
   order: [OPS.declareObligation],
   link: [OPS.linkJudgment],
+  stands: [OPS.withdrawProceeding],
 };
 /** Opens a form, or closes the one that stands open. */
 export const opens = ({ memory, remember }: ProceedingView, name: FormName, label: Phrase): View =>

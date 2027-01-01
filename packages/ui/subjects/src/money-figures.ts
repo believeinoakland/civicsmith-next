@@ -9,6 +9,7 @@ import {
   type Column,
   called,
   facts,
+  fold,
   type Given,
   layout,
   link,
@@ -20,6 +21,7 @@ import {
   type Reading,
   type RemovedFrom,
   said,
+  screenAddress,
   state,
   strong,
   subsection,
@@ -407,6 +409,44 @@ const wentOf = ({ fact, adjustments = [], stands }: Row): readonly RemovedFrom[]
       ]),
 ];
 
+const ADD = ["app", "add", ":subject"];
+const DOCUMENT = ["app", "document", ":subject", ":within"];
+const PROJECT = ["app", "project", ":subject"];
+const REQUEST_RECORDS = ["app", "request-records", ":subject"];
+/** What a member who isn't sure of a figure can do next, each where it is done: the office's own copy of the document, or
+ *  its record; and a check or a hunch, both in a question that cites the passage. Whoever sees
+ *  a figure read from a passage sees its document too (`substrate/money`). One drawn from another figure or a table's row
+ *  names no document here to lead to. The project is the trail's own, where the member may see it. */
+// canon:ctghwy — Money trail
+export function nextSteps({ readings }: MoneyView, { source, withdrawn }: MoneyFact): ViewPart {
+  if (!("passage" in source) || withdrawn !== null) return null;
+  const set = atTimes(readings.set);
+  const project = set?.is === "read" ? set.value.given.focus : null;
+  return fold(
+    "sure",
+    "screen.money.sure",
+    together(
+      note("screen.money.own-copy-says"),
+      layout(
+        "links",
+        link(screenAddress(ADD, { subject: project }), said("screen.money.own-copy")),
+        link(screenAddress(REQUEST_RECORDS, { subject: project }), said("screen.start-action.request-records")),
+      ),
+      note("screen.money.in-question-says"),
+      layout(
+        "links",
+        link(
+          screenAddress(DOCUMENT, { subject: source.passage.document, within: project }),
+          said("screen.money.to-document"),
+        ),
+        project === null
+          ? link("/app/projects", said("screen.projects.title"))
+          : link(screenAddress(PROJECT, { subject: project }), said("screen.money.in-question")),
+      ),
+    ),
+  );
+}
+
 /** What opens beneath a figure. */
 // canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
 function panel(view: MoneyView, set: string | null, row: Row): View {
@@ -471,6 +511,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
         : act(OPS.withdrawMoneyFact, { tone: "quiet", args: ({ reason }) => ({ fact: fact.id, reason }) }),
     ),
     set === null ? null : settingAsideIn(view, row),
+    nextSteps(view, fact),
     layout(
       "links",
       ...[fact.payer, fact.payee].flatMap((party) => {

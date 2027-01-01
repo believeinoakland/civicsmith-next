@@ -35,7 +35,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { wentOf } from "./due-date.ts";
-import { dueInLine, endedSaid } from "./due-working.ts";
+import { doubtOnDue, doubtOnForce, dueInLine, endedSaid } from "./due-working.ts";
 import { failingTold, isFailing, notRunTold } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
@@ -55,6 +55,7 @@ import {
   gapless,
   gradeOf,
   inLine,
+  labelSaid,
   type Named,
   named,
   namesFrom,
@@ -74,7 +75,17 @@ import {
   UNTOLD,
   wordFor,
 } from "./parts.ts";
-import { aCopy, aLink, anOrder, aParty, aRegister, kindsOf, newProceeding, registering } from "./proceeding-forms.ts";
+import {
+  aCopy,
+  aLink,
+  anOrder,
+  aParty,
+  aRegister,
+  enteredTwice,
+  kindsOf,
+  newProceeding,
+  registering,
+} from "./proceeding-forms.ts";
 import { askKinds, kindSaid } from "./proceeding-kinds.ts";
 import {
   BEGUN,
@@ -392,17 +403,14 @@ function ordersOn(view: ProceedingView, id: string): View {
           ? note("screen.proceeding.orders-none")
           : layout(
               "sheet",
-              ...obligations.map(({ obligation, obligor, modality, occurrences, unread }) => {
+              ...obligations.map(({ obligation, obligor, modality, dueInText, occurrences, unread }) => {
                 const act = acts.find((one) => one.id === obligation)?.name?.act;
                 const whose = owed.find((one) => one.id === obligor);
                 // The op tells those that have come: the next one still to come is asked for beside it.
                 const later = more[aheadKey(obligation)];
                 const ahead = later?.is === "read" && "ahead" in later.value ? later.value.ahead : null;
                 const next = ahead?.occurrences.find(({ key }) => !occurrences.some((one) => one.key === key));
-                const due = [
-                  ...occurrences,
-                  ...(next === undefined ? [] : [{ ...next, sourceEnded: next.derivation.sourceEnded }]),
-                ];
+                const due = [...occurrences, ...(next === undefined ? [] : [{ ...next, ...next.derivation }])];
                 return row({
                   key: obligation,
                   mark: withIcon("todo"),
@@ -419,14 +427,18 @@ function ordersOn(view: ProceedingView, id: string): View {
                       : whose.label === null || whose.kind === null
                         ? said("screen.subject.no-name")
                         : entityThing({ id: obligor, label: whose.label, kind: whose.kind }),
-                    ...due.map(({ key, due: by, state: at, sourceEnded }) =>
-                      together(
-                        dueInLine(by),
-                        called(" · "),
-                        said(codeWord("obligations", at)),
-                        ...(sourceEnded === undefined ? [] : [called(" · "), endedSaid(sourceEnded)]),
-                        called(" · "),
-                        link(dueDateOf(obligation, key), said("screen.proceeding.worked-out")),
+                    // canon:8ghvb1 — Undetermined is a first-class answer
+                    ...due.map((one) =>
+                      inLine(
+                        dueInLine(one.due),
+                        together(
+                          said(codeWord("obligations", one.state)),
+                          one.reason === null ? null : together(gapless, said(codeWord("obligations", one.reason))),
+                        ),
+                        doubtOnDue(one, dueInText),
+                        doubtOnForce(one.state, one.sourceInForce),
+                        endedSaid(one.sourceEnded),
+                        link(dueDateOf(obligation, one.key), said("screen.proceeding.worked-out")),
                       ),
                     ),
                     modality === "power"
@@ -447,10 +459,7 @@ function ordersOn(view: ProceedingView, id: string): View {
                     due.some(({ state: at }) => at === "overdue") ? noticed() : null,
                     removedSaid(
                       [
-                        ...occurrences.flatMap(({ triggerRemoved, matchRemoved }) => [
-                          ...triggerRemoved,
-                          ...matchRemoved,
-                        ]),
+                        ...occurrences.flatMap((one) => wentOf({ ...one, derivation: one })),
                         ...(ahead === null
                           ? []
                           : [...ahead.removed, ...[...ahead.occurrences, ...ahead.undated].flatMap(wentOf)]),
@@ -476,7 +485,8 @@ function ordersOn(view: ProceedingView, id: string): View {
   );
 }
 
-/** Every proceeding entered, those whose court and number are still to come among them, and entering another. */
+/** Every proceeding entered, and entering another: among them those whose court and number are still to come, and those
+ *  withdrawn as entered twice, of which the registry doesn't tell. */
 const listed = (view: ProceedingView): View => {
   const { readings, memory, remember } = view;
   const facets = atTimes(readings.facets);
@@ -524,6 +534,42 @@ const isAbsent = (view: ProceedingView): boolean => {
   const read = atTimes(view.readings.read);
   return read?.is === "refused" && read.refusal.code === "proceeding_absent";
 };
+
+const isWithdrawn = ({ readings }: ProceedingView): boolean => {
+  const right = atTimes(readings.right);
+  return right?.is === "read" && right.value.given.withdrawn !== null;
+};
+/** That it was withdrawn as entered twice, by whom, when, why and in favor of which; and which others were for it. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function twiceTold({ readings }: ProceedingView): ViewPart {
+  const right = atTimes(readings.right);
+  if (right === undefined) return null;
+  if (right.is !== "read")
+    return note(right.is === "waiting" ? "screen.shell.loading" : "screen.proceeding.put-right-unread");
+  const {
+    given: { withdrawn, also },
+    names,
+  } = right.value;
+  const named = (id: string): View => link(proceedingAt(id), labelSaid(names, id));
+  return together(
+    withdrawn === null
+      ? null
+      : layout(
+          "box",
+          inLine(
+            together(
+              said({ key: "screen.proceeding.withdrawn-by", values: { member: withdrawn.by } }),
+              gapless,
+              moment(withdrawn.at),
+            ),
+            written(withdrawn.reason),
+          ),
+          layout("note", said("screen.proceeding.stands-instead"), gapless, named(withdrawn.stands)),
+          note("screen.proceeding.stands-again"),
+        ),
+    also.length === 0 ? null : layout("note", said("screen.proceeding.also"), gapless, inLine(...also.map(named))),
+  );
+}
 
 // canon:ss9p66 — Proceeding
 export const proceeding: Screen<Reads, Memory> = {
@@ -575,6 +621,9 @@ export const proceeding: Screen<Reads, Memory> = {
                 ],
               };
             }),
+            right: named(look(OPS.proceedingPutRight, { proceeding: subject }), ({ withdrawn, also }) => ({
+              entities: [...also, ...(withdrawn === null ? [] : [withdrawn.stands])],
+            })),
             [`about-${subject}`]: askEventsOf(subject),
             ...(form === "order" && { zone: placeZone(now), statuses: askStatuses() }),
             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
@@ -699,6 +748,7 @@ export const proceeding: Screen<Reads, Memory> = {
             ? section("screen.proceeding.register", registering(view, id, null))
             : state(read ?? { is: "waiting" }, (whole) =>
                 together(
+                  twiceTold(view),
                   removedSaid(whole.given.facet.removed, view.liking.language),
                   whole.given.facet.caption === null
                     ? null
@@ -720,7 +770,14 @@ export const proceeding: Screen<Reads, Memory> = {
                   memory.form === "correct"
                     ? section("screen.proceeding.correct", registering(view, id, whole.given.facet))
                     : null,
-                  layout("acts", opens(view, "correct", "screen.proceeding.correct")),
+                  memory.form === "stands" && !isWithdrawn(view)
+                    ? section("screen.proceeding.twice", enteredTwice(view, id))
+                    : null,
+                  layout(
+                    "acts",
+                    opens(view, "correct", "screen.proceeding.correct"),
+                    isWithdrawn(view) ? null : opens(view, "stands", "screen.proceeding.twice"),
+                  ),
                 ),
               ),
     );
