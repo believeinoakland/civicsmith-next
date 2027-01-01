@@ -1338,7 +1338,8 @@ export type SecondCheck = {
  *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
  *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included.
  *
- *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
+ *  `results` are the cells its results stand in, as the file holds them (`WorkbookForCase`), `null` where kept from the
+ *  call; `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1353,6 +1354,7 @@ export type Workbook = {
   readonly lint: readonly LintFinding[];
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
+  readonly results: WorkbookForCase["results"] | null;
   readonly grade: GradeFacts;
   readonly membersOnly?: true;
 };

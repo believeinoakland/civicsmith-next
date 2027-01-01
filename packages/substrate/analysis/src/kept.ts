@@ -150,8 +150,9 @@ export function calculationTold(state: AnalysisState, ctx: CallContext, held: Ca
 }
 
 /** A workbook as a call is told it: without what stands in the cells of a table, or is printed at a passage, kept from the
- *  call, where a binding to it differs; and where any text of the workbook's own document is kept, with no cell named or
- *  read of it but those that members bound. */
+ *  call, where a binding to it differs, and without the cells its results stand in, since one may be a copy of such a cell;
+ *  and where any text of the workbook's own document is kept, with no cell named or read of it but those that members
+ *  bound. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function workbookTold(state: AnalysisState, ctx: CallContext, held: Workbook, document: string): Workbook {
   const isOwnKept = state.keptFrom(ctx)(document) !== null;
@@ -170,7 +171,7 @@ export function workbookTold(state: AnalysisState, ctx: CallContext, held: Workb
   const comparisons: readonly BindingComparison[] = held.comparisons.map((one) =>
     isOwnKept || ofKept.has(one.binding) ? { ...one, differing: [] } : one,
   );
-  if (!isOwnKept) return { ...held, bindings, comparisons, membersOnly: true };
+  if (!isOwnKept) return { ...held, bindings, comparisons, results: null, membersOnly: true };
   const recomputes = held.recomputes.map((one) => ({ ...one, differing: [], cannotCompute: [], volatile: [] }));
-  return { ...held, bindings, comparisons, recomputes, lint: [], membersOnly: true };
+  return { ...held, bindings, comparisons, recomputes, lint: [], results: null, membersOnly: true };
 }

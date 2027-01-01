@@ -1081,6 +1081,7 @@ export async function readWorkbookRun(
       by: text(row.author) as SecondCheck["by"],
       at: text(row.made_at) as Instant,
     })),
+    results: resultsOf(envelope, boundCells(bindings.filter((one) => one.withdrawn === null))),
     grade: gradeOf(state, ctx, envelope, bindings, text(held.calc.author)),
   };
   return accept(workbookTold(state, ctx, read, text(held.book.document)));
