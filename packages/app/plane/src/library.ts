@@ -21,7 +21,7 @@ const DIGESTS: Readonly<Record<string, string>> = {
   "team-identity": "70bd52317898a0a2e1be1c4e9e003a0171bf09e46f75112c19958fa68e3b962b",
   invite: "f8a637a85c131e647ccad7d9c2fbf92072c8b4ed99ff65db6bc5a6533eb8ecfb",
   "connect-ai": "efaa699a89e30eeecd5f2499b911d96bed6e96cd40e988cba02d000bf3ee2cad",
-  ties: "a84ef3f92b001305cd236474301c0bb999132cb2b1ad60a62f28a25a779c7b93",
+  ties: "04916bf97d8fbde8471d3ead12a03d52a05b89640ba6debd2a593b4962008f26",
   "start-send": "eb5ebd248bb1c280a5c619395b03ef2ccc903c7f9c5025432aea2197986e370e",
   comment: "3a8f64ded535c9f4b75266543364efe92b861cee4c089373283d61f8592a6af3",
   demand: "90d124009f79b58ab444791d35baf7a093ce6fd0a7f35c99d63b7def056ff02a",

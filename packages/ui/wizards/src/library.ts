@@ -405,7 +405,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:888nz8 — List your employer, relatives, and businesses you have an interest in
-      step("ties", "declare_tie", "screen.wizards.ties-1-what", "screen.wizards.ties-1-why"),
+      step("ties", null, "screen.wizards.ties-1-what", "screen.wizards.ties-1-why"),
       // canon:6479vs — Only you and the administrators can see this
       step("ties", null, "screen.wizards.ties-2-what", "screen.wizards.ties-2-why"),
       // canon:7c0q7d — For each tie, choose how a published case discloses it when the case concerns them
