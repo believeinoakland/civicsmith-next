@@ -44,6 +44,8 @@ export type Read<Value extends JsonValue> = Omit<OwnRead, "value"> & { readonly 
 
 /** More conditions in one answer are none, nor is a longer text of what to look for. */
 const MOST_CONDITIONS = 40;
+const LONGEST_SOUGHT = 600;
+/** The longest line of an answer, and what is shown of one that goes back. */
 export const LONGEST_WORDS = 300;
 
 /** Other ways to write a test, in small letters and with one space between words. */
@@ -67,8 +69,9 @@ const testOf = (said: string): Test | null => {
 
 type Fields = { readonly [name: string]: JsonValue };
 const isList = (value: JsonValue): value is readonly JsonValue[] => Array.isArray(value);
-const isFields = (value: JsonValue): value is Fields => typeof value === "object" && value !== null && !isList(value);
-const isNone = (value: JsonValue): boolean =>
+export const isFields = (value: JsonValue): value is Fields =>
+  typeof value === "object" && value !== null && !isList(value);
+export const isNone = (value: JsonValue): boolean =>
   value === null || (typeof value === "string" && /^(?:|none|null)$/i.test(value.trim()));
 /** What an AI gave, as it is told it again, or the beginning of what is long. */
 function written(given: JsonValue): string {
@@ -81,8 +84,20 @@ export const notOffered = (given: JsonValue): Read<never> => ({
 const read = <Value extends JsonValue>(value: Value, ...repairs: readonly FormRepair[]): Read<Value> => ({
   ...{ value, repairs, findings: [] },
 });
-/** The fields of a condition or a limit by their names, each given once. A remark beside them is dropped; anything else beside
- *  them, as "not": true, may turn them round. */
+/** The names by which a field says of itself that it is a remark or a reason. One named "description" or "meaning" isn't among
+ *  them: it may say what to look for. */
+const REMARK = /^(?:why|because|reasons?|reasoning|rationale|explanations?|notes?|remarks?|comments?)$/;
+/** `own`: a field's name in small letters, without spaces. */
+export const isRemark = (own: string): boolean => REMARK.test(own);
+/** Whether a field that nobody asked for changes nothing: one without a value, a remark in words, or a "not" that says "false". */
+function changesNothing(name: string, value: JsonValue): boolean {
+  const own = name.toLowerCase().replace(/[\s_-]+/g, "");
+  if (own === "not") return value === false || (typeof value === "string" && value.trim().toLowerCase() === "false");
+  return value === null || (isRemark(own) && typeof value === "string");
+}
+/** The fields of a condition or a limit by their names, each given once. What changes nothing beside them is dropped. Any other
+ *  field with a value may turn them round, as "not": "true" does, or be one of them misspelled: then there are none. */
+// canon:bgsqf1 — An AI's reply is taken in any form whose meaning is plain, and nothing in it is guessed
 function fieldsIn(
   given: Fields,
   names: readonly string[],
@@ -92,7 +107,7 @@ function fieldsIn(
   for (const [name, value] of Object.entries(given)) {
     const own = names.find((one) => one === name.toLowerCase().trim());
     if (own === undefined) {
-      if (value !== null && typeof value !== "string") return null;
+      if (!changesNothing(name, value)) return null;
       repairs.push("field_dropped");
     } else if (found.has(own)) return null;
     else {
@@ -269,7 +284,7 @@ export class Conditions {
       if (isList(value)) repairs.push("list_as_one");
     }
     if (test === "read") {
-      if (typeof list[0] !== "string" || [...first].length > LONGEST_WORDS) return notOffered(given);
+      if (typeof list[0] !== "string" || [...first].length > LONGEST_SOUGHT) return notOffered(given);
       const looksFor = inLine(first);
       if (looksFor !== first) repairs.push("spelling");
       return column.isFiguresAlone() ? atFault(made(looksFor)) : made(looksFor);
