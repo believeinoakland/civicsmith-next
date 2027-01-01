@@ -1,0 +1,133 @@
+b7szx9  design · settled   Six jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, evidence for and against a claim, and a question answered from the record
+  in: Common ground › The parties › The assistant › How Civicsmith asks an AI to write or judge (9mfang): What passes between Civicsmith and an AI over a piece of writing or judging: what the program does and what is left to the AI, how an answer is read and coded, when it goes back, when it ends, and which jobs are asked so. How the assistant looks through the record with its tools isn't part of it.
+  | - **What a rule lays down beside what the record shows was done,** point by point. For each point a member sees "agrees", "differs" or "the record doesn't tell", with the sentence of the rule, the sentence of the record and the days counted. It is a comparison and no finding. The AI is asked for every sentence of the rule and of the record that its label rests on, and a member sees all that it names: where an exception decides, the exception and what shows that the case is one of it; what was done may stand beside them. There the AI may still give a count of days whose sentence it didn't name; its answer then goes back once, since code can't tell when an exception decides. "Agrees" or "differs" isn't shown where no sentence of the rule, or none of the record, stands for it. Documents that nobody read are named. The points left open are asked about once more, apart from the rest and as if for the first time, with the sentences nearest to it. A point that the record doesn't tell of comes with the sentence of the rule, or with a word that none was named.
+  | - **Whether something else in the record could account for what a claim rests on.** A member sees the sentences of the documents that point to another account, or "nothing found", and either way what was looked in. There may be one other account or several, each with its sentences. "Nothing found" is said only where every document handed in was read, at least one of them beside those that the claim rests on. The documents that weren't read are named. What the AI says of it in its own words stands beside them only where the check of its words lets it stand. The AI searches the record for it as in any run. Each part has the claim and all that it rests on. Papers that share a rare number or name go together.
+  | - **What changed between two editions of a text.** A member sees each sentence as same, moved, worded otherwise, gone or new. The program itself finds every sentence that stands in both. Equal sentences are paired one to one by their place, and of two that changed places with each other both are moved. Where the words settle everything, no AI is asked. Of each sentence of the first edition that the second hasn't word for word, the AI says which sentence of the second stands for it, and what a reader would now do or believe otherwise. That line is the AI's proposal and stands beside both sentences. It isn't shown where it has a figure or a day that neither of them has. Beside it a member sees the words that differ. Whatever the AI says, the program marks there a number, a day, "not" and its like, "may", "shall" or "must", and "and" or "or". A sentence for which none is said to stand is asked about once more by itself, beside the likest one that nobody named, where that shares half of its words or more; 20 such at most. What the program doesn't settle is asked about in parts where it doesn't fit one message, each sentence with those near it and those of the other edition that are like it. What clashes between parts, or is said to be gone and new without having been shown together, is asked about once more. A sentence of which it can't be said whether it is gone or new is named as not compared. Of a very long sentence every place that differs is shown beside each piece of it that the place touches. An edition without words is named, and nothing is said of what changed.
+  | - **Working from a table.** The AI is told the table's title and what each column holds, and not the rows: the heading, what kind of cells they are, how many are empty and how many differ, and some or all of them, since a heading may not fit. It proposes the conditions by which rows are kept, and what is done with them, or says what no column tells; then nothing is worked out. The program carries that out, and works out every figure. What came out isn't shown to the AI. Four things that the program finds in the cells go back once: a sum of a column without a number, a first or last by a column without a day, groups by a column of which nearly every cell differs, and rows that all fall into one group. Given again, the first two aren't proposed, and the last two stand, and the member is told so beside what came out. That all rows fall into one group isn't sent back where names have to be read first, and the member is told of it all the same. Where a name has to be read to tell whether its row is kept, an AI is asked about each different name once, and only where the other conditions leave a row that hangs on it. As long as one of these has no answer, or where there are too many to ask about, nothing comes out. Rows that share the first or the last day all come out, and that no row answers the question is an answer too. A recipe that has a fault, or that the program can't carry out, isn't proposed. A member sees the proposed recipe and the table it works on. Lines that only add up others are left out beforehand, and that is said. Where the number in a row that was counted is the sum of other rows, some or all of which were counted too, that is stated as the fact it is. Beside what came out they see which rows were passed over because a cell is empty or the program couldn't read it, and the cells of each column of days that the recipe goes by. Where something may be missing, what came out isn't told as the whole. What the same recipe gives by every other column of days the program works out too.
+  | - **Evidence for and against a claim.** The AI names, for each paper, the sentences that bear the claim out and those that go against it, and the program makes the label from them: for, against, both or neither. A paper without words isn't asked about and has no label. Nor has one where the AI named sentences for a side and none of them exists. Only what a paper itself says counts, and not what it lets one suppose. The program adds up figures of one kind that stand together in a paper, and shows the sum. The papers given as both are asked about once more, apart from the rest, but for one whose two sides come from different pieces of it; where that hangs on a word that can be read in two ways, the plainest meaning decides, and the member sees the word with both meanings. A paper longer than a part is read in pieces, cut before a heading where there is one, and has its label from all of them. "Both" stands with sentences of both sides, though a piece has no answer.
+  | - **Answering a question from the record.** A member gets the papers' own sentences that answer it, each with its paper, page and day, and no answer in an AI's words. The program searches, and hands over in one message as many of the pages that it found as fit. The AI says which sentences answer, and whether they give all of what was asked, some or none of it. Where a part is left open or no page was found, and there is more to look in, an AI is asked once for other words to search by, which a member sees marked as the AI's own, and the question is asked once more of the new pages. The program counts the days between two days, and says how many pages were read, of how many papers, and what it knows of those that weren't. "Nothing" is said only of what was read. (Built for Civicsmith's own tests alone; no team is offered it. Not built yet: requests that aren't questions, such as one for a letter; a question that follows an earlier one; a line that says where the papers have another amount or day with the same contract's number; and the page and the day beside a sentence.)
+  | 
+  | A rule beside the record, a table's recipe, and each paper for or against a claim come as proposals; another account, two editions and a question come as the answer of a run. A member takes, changes or leaves each of them. But for a question, what doesn't fit one message is asked in parts, up to 40, beyond which it is refused, and a member is told which papers were read together. "Nothing found", "gone" and "new" are said only where every part of the first asking came back. A table, a rule with its record, and a claim with what it rests on are refused beyond their limits, and the member is told which limit and how much there is. Every other job is asked in the way used before, until it has been tried through the exchange.
+  | 
+  | No team's run asks for these jobs yet. In Civicsmith's own tests a run asks for the last of them, and the assistant's panel can show what comes of it. No run asks for the others, and no screen shows what comes of them. (Not built yet.)
+
+5w9vtw  rule · settled   A document's own date and the happening it may attest are never held as one thing
+  in: The dimensions › Time and events › Dated facts and events (2e7j64): A document's own dates and the happenings they may attest are two things, never one: the dated fact, the event, and the attestations that join them.
+  | A document's own date and the happening it may attest are never held as one thing.
+
+7z23py  rule · settled   Transcripts are internal notes, never in the record
+  in: Common ground › The parties › The assistant › How a run starts, is bounded and resumes (7xqse6): A run is the unit in which the machine works; bounding and recording it is how its work can be trusted and checked. Who starts a run, what it records, how its bounds and steps work, how it resumes, and what is kept of a conversation.
+  why: A conversation is working talk, not evidence.
+  | Transcripts are internal notes: kept on the member's device for 30 days or until the project publishes, whichever comes first, never in the record. The team's Civicsmith holds what a run needs only until the member's device has taken the answer, and never more than a day after the run ends, unless a litigation hold covers the run's project and no device has taken it. Deletion on devices stops while a hold covers the project, and a device that cannot check for one deletes nothing. When a member marks an answer right or wrong, the team's Civicsmith keeps only that verdict and the cause of the error, never the question or the answer.
+
+8vc2p7  rule · settled   Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  in: The work › Finding › Visibility of search and of looks (7njwwk): Every search statement carries one gate built from the viewer, so what a viewer may not see is neither shown nor disclosed by a count, an order or an absence. The same fence applies to the log of looks.
+  | Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+  | 
+  | Where two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a determination, with how its norms read and what Civicsmith states of the act; with what was laid before a norm's questions; with the date of an action; with what a success is about; with a comparison that an AI proposed; with the source of what fills a letter or a packet; and with an event of the timeline that a draft cites. Each of these names the event to a reader only by an id that they knew it by. (Not built yet: the Timeline itself names an event that was joined to another by the id that stands.) So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.
+
+d5kpaf  rule · settled   An expunging leaves a tombstone, never the content
+  in: Common ground › The record › Expunging (hh252g): How a record is removed, and what remains of it.
+  why: The fact and authority of a removal must stay visible even though the material is gone.
+  | An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.
+  | 
+  | Whoever could see a document that was removed for good is told so at its address, and in a question that cites a passage of it: who removed it, when, and on which kind of ground. They aren't told the reason, the order or a hold there. To anybody else it reads as an id that never was. A passage taken back from a question before, and a question about the document itself, don't say that it was removed.
+  | 
+  | Suggestions that name something since gone, which nobody is shown, can be removed all at once: those for a draft of a case or for an action, and a project's comparisons of an act with a rule. What was removed doesn't come back though the thing does.
+
+ehs7m7  rule · settled   A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+  in: Common ground › The parties › The assistant › An AI credential's reach and its runs (12hc13): The machine looks and the member concludes; an AI credential acts for the principal it was minted for, a member or the team, and within the sight of the one it acts for. What an AI credential may see, who drives a run, and what a run's context is.
+  | A member who starts a run over a project, and leaves the project or is taken off it before they have collected the answer, still gets the answer, without anything in it that rests on the project's documents. Where it can't be told whether a sentence rests on them, the sentence is left out. The member is told that part of the answer was left out, and why, and never what it said.
+
+ej0xnp  step · settled   The assistant answers only from what the team holds
+  in: Experience › Journeys and wizards › Journeys: daily work, the assistant and acting › Working with the assistant (xd0ppz): Asking the assistant to find, read, answer and check, and deciding what to keep.  **Who:** a member who can reach the assistant; the assistant.  **Front door:** Once the member can reach the assistant (“Connecting your own AI account”), opening the panel and asking in plain words. A member who skips connecting, where the team offers no API key, uses Civicsmith without the assistant: every journey stays open, with the assistant's steps left out.  **Wizard:** The assistant walks wizards; it has none of its own
+  | The assistant answers only from what the team holds. Where nothing is held, it says so, says where it looked, and offers what would find it. Of a search that came back empty its AI may say only that nothing was found on the thing looked for, by the name of that thing's own entry, and never that the team holds nothing: a text may be unread, limited to another project, or kept from AI or for members alone. Of a name without an entry of its own it can't say even that yet. Nor in answer to a plain question, since such a run has no look of that kind. Beneath such a sentence always stands what wasn't counted. About laws it gives legal information, not legal advice.
+
+f49wsh  rule · settled   A dated fact is drawn out only for a capture a member cites or requests
+  in: The dimensions › Time and events › Dated facts and events › Dated facts (vwb0ck): What a document states about its own dates, the closed list of kinds, and when a dated fact is drawn out.
+  | A dated fact is drawn out only for a capture a member cites or requests. It is seen by whoever may see the document. What it was drawn for is told only to a caller who may see that citation or request.
+
+hjk254  rule · settled   The assistant never reads material under a keep-away limit
+  in: Common ground › The parties › The assistant › What the assistant may never do (z0zmbm): Each of these is an act only a member can stand behind, or a reach the machine must not have. The acts reserved to members and the reaches denied to the machine: concluding, accepting, writing a reason, choosing the question, capturing, traveling on a member's token, inferring cause, looking beyond the member's question, reading kept-away material.
+  why: A team or project that keeps material from AI must be able to rely on it.
+  | The assistant never reads material under a keep-away limit.
+
+kpwtmx  rule · settled   The program does all that code can do, and an AI is asked only to read, judge and word
+  in: How Civicsmith asks an AI to write or judge
+  why: Many of the faults that code could find in AIs' answers were slips in copying, which a program doesn't make.
+  | Before an AI is asked, the program collects the documents that the member may see and numbers their sentences. It compares texts word for word, counts days, and notes what a document states of itself, such as its case numbers. Such a note says only what the document holds, and stands beside the document's own words, never in their place.
+  | 
+  | The AI reads and judges, and points at a sentence by its number. The program then sets in the sentence's own words, so an AI copies no quote.
+  | 
+  | The question, and what each possible answer means, stands before the documents, and the question again after them. How a job is worded to an AI isn't one of the approved rules.
+
+m3nb22  rule · settled   A count is a disclosure
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: Creating or changing a hidden project must leave an outsider's answers unchanged.
+  | A count is a disclosure. Every count, ranking, page limit and tally served to a member is taken through that member's own sight, so creating or changing a hidden project leaves an outsider's answers unchanged. One thing is told whole: that a budget the whole team shares is spent, to whoever asks to use it, and never what spent it.
+
+weerrh  rule · settled   A run is bounded, and its bounds are recorded as allowed and consumed
+  in: How a run starts, is bounded and resumes
+  why: A member must see what a run was allowed and why it stopped.
+  | A run is bounded, and the bounds are recorded as allowed and consumed. When a bound stops a run, the log says which and where.
+
+xydv97  rule · settled   Each member chooses their language; a missing translation falls back to English word by word, never blank
+  in: Experience › Words › Words in every language, and translation (4jrz5y): Where the interface's words live, how a member reads them in their own language, how a team adds or improves a translation, and what is never translated in place of the original.
+  | Each member chooses their language. Screens show in it wherever a translation exists and in English otherwise, word by word, never blank.
+
+24z7dk  rule · settled   Only what the program can prove wrong and can't put right goes back to an AI
+  in: How Civicsmith asks an AI to write or judge
+  why: Told of a mere doubt, an AI gives up right answers far oftener than it mends wrong ones.
+  | The program puts right what it can prove and mend. Only what it can prove but not mend goes back: a sentence that doesn't exist, two answers that clash, a figure that its source doesn't have. What goes back says what stands, names the one fault with both things that clash, and asks for the smallest change. The AI may keep its answer by naming the sentence that shows it.
+  | 
+  | A doubt that the program can't prove changes nothing, sends nothing back and isn't shown to a member.
+  | 
+  | So a wrong judgment that breaks no rule of form, such as an exception overlooked, isn't caught. What protects the member is that each point stands beside the sentences it rests on, and that every document looked at is listed.
+
+jyarfw  screen · settled   The assistant panel
+  in: Experience › Screens › Dock frame (5xx2kz): Screens of the dock frame, beside the work it serves: the assistant panel, and what it shows when the AI cannot go on. A wizard's guide docks in the same place.
+  | Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+  | 
+  | **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+  | 
+  | **It must show:**
+  | - What it understood, before anything is created.
+  | - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+  | - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+  | - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+  | - 'The assistant did this, at <member>'s request'.
+  | - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+  | - That the capability is unavailable, when no credential resolves; never silently degraded.
+  | - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+  | - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+  | - A wizard step highlights the real control; the member performs every act on the real surface.
+  | 
+  | **It must never show or do:**
+  | - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+  | - Never write the member's reason; show the reasoning, never the sentence.
+  | - Never choose the question or set project defaults silently.
+  | - Never appear to conclude, accept, attest or grade by assertion.
+  | - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+  | - Never float over the work; never fill in or press a control for the member.
+
+bgsqf1  rule · settled   An AI's reply is taken in any form whose meaning is plain, and nothing in it is guessed
+  in: How Civicsmith asks an AI to write or judge
+  | The program takes a reply in any form that can be read in only one way: with words around it, with a field more or an empty one less, or with a choice spelled in another way. Where two readings are possible, or a sentence or a choice is named that there isn't, it doesn't guess: that part goes back. It never puts right a figure, a day or a name that the source doesn't have.
+  | 
+  | Each thing put right so is counted by its kind.
+
+nxra50  rule · settled   An exchange with an AI has four stages: a good first try, sending back, another AI, and the member last
+  in: How Civicsmith asks an AI to write or judge
+  why: Each stage costs more than the one before it, and a member's attention costs the most.
+  | An exchange goes through four stages, in this order, and ends at the first at which the answer meets the requirements:
+  | 
+  | 1. **The first try is made as good as it can be,** by how the record's data is put before the AI.
+  | 2. **What fell short goes back,** and each new answer is coded with the others. There are at most six tries in all, and fewer where further tries bring nothing better.
+  | 3. **Another AI is asked,** where that is justified, the team has one whose privacy checks allow the material, and it did better at that job in Civicsmith's tests. Most teams have one account, in which one model is cheap and the others cost much more. So the cheap one does most of the work, and a stronger one is asked only where the program sees that something may be wrong, within the limit that the team has set. Not built yet, and never tried.
+  | 4. **The member gets what there is:** all that is good, and beside it each part that falls short, with what is wrong and its source.
+  | 
+  | The best version of each part is kept throughout. Code decides when a stage ends, never the AI.
+  | 
+  | A member gets involved only where the stronger AI can't settle it either, or the team's limit or account allows none. What is then asked of them is one question, two or three answers in everyday words, each with an example from their own papers and what comes out with it, and "Show me both". It is to be a choice that a 9th grader can make rightly. (Not built yet.)
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
