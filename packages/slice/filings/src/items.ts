@@ -1,5 +1,5 @@
-// What members are told: that a text they approved was not recorded as sent. What owners are told is `owners-told.ts`'. An item is derived at each reading, for
-// the member who approved the text alone, and only while they see it.
+// What members are told: that a text they approved was not recorded as sent. An item is derived at each reading, for the
+// member who approved the text alone, and only while they see it. What owners are told is `owners-told.ts`'.
 
 import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
