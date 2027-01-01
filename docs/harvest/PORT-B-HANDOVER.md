@@ -32,7 +32,7 @@ Unit 7 with Port's claude/br-looking and claude/br-save-once, one landing, ours.
 In this order:
 
 1. **Wait for Port's landing of 1396 and 1397 as one,** on top of 1395. Then take `main` in, before any run. Against claude/br-rest-after as it stood at 14:48 UTC three files of `edge/words` conflict (`CLAUDE.md`, `screens.ts`, `unmet-types.ts`). Somebody else reads how they were settled.
-2. **Part C,** by `b29-shell/paper.md` section 6 and `paper-read.md`: `ui/action`, `ui/matter`, `ui/case`, which Port leaves to this landing. The ticks by more than a name; the six places that look at `again` (`paper-read.md` names them); `once` for `ui/case` ceremony-key.ts:264 and review-sharing.ts:108. Of `ui/published` three lines, once Port agrees: docket.ts:343 (`once`), parts.ts:210 and :220 (days).
+2. **Part C,** by `b29-shell/paper.md` section 6 and `paper-read.md`: `ui/action`, `ui/matter`, `ui/case`, which Port leaves to this landing. The ticks by more than a name; the six places that look at `again` (`paper-read.md` names them); `once` for `ui/case` ceremony-key.ts:264 and review-sharing.ts:108. Of `ui/published` three lines, as Port agreed: docket.ts:343 (`once`), parts.ts:210 and :220 (days).
 3. **B's rest** (`b29-shell/left-b.md`): `ui/home` (the tick, F29, F5) and `ui/document` keeping.ts (`reason: "own"`).
 4. Both read by somebody else, with the joining commits and 93dcba6693. Then `pnpm install`, types over all, biome, `package-keys --check`, `canon merged --dry-run`.
 5. **The one list,** made anew from the diff as `b28-joint/list.md` says, held against "To run" in `left-a.md`, `left-b.md` and `left-d.md`; each suite once, `ui/shell` in `ci` alone. Nothing in the tree is edited while it runs.
@@ -54,7 +54,7 @@ The order is Arch's and stands in [`notices-order.md`](../engineering/slices/por
 8. **9a and 9b,** after unit 9's part A: the driver of the exchange in `slice/assistant`: `b21-assistant/paper-read.md` §1 to §6, changed by `b22-parts/paper-read.md` §5 and by items 1373, 1374 and 1375. Look at [`ai-answering.md`](../engineering/slices/port/owed/ai-answering.md) first; its searching step is Arch's worker's (item 1382).
 9. **Notices taken along only when their package changes anyway:** `nzj0zw0pn`, `nfsry6s34`; `nqg5j491f`, `nqwevzw4t`, `nczggf51m`, with the steps to the stronger AI and the member; `nwjk5fnrp`, with answering. The tests' world (raised on `xy6e31`) with the next change of that world.
 
-**With Port:** the buttons that can never work, `importedCase` of `ui/case` (six) and `matter` of `ui/matter` (`end_escalation`). Ask whether its landing mended them; part C opens both packages.
+**With Port:** the buttons that can never work, `importedCase` of `ui/case` (six) and `matter` of `ui/matter` (`end_escalation`). Port #48 has mended all seven on claude/br-rest-after; both notices close with 1396.
 
 **Waiting, with its reason:** an action linked to its case (`OWED.md`); `nhgvqx727`, `nyb9fd0xk`, `nr48trbre` (acts for three of the five jobs, item 1369); `nj1rr41cy` part A; `n8tz6fynh`; `claude/sm-b20-drafts`, with the case's landing. Bob's answer to `q5zt1jg71` holds nothing up.
 
@@ -73,7 +73,7 @@ The order is Arch's and stands in [`notices-order.md`](../engineering/slices/por
 ## Learned here
 
 **By #29**
-- **One question asked of every drawn act, "is its reason asked as its op demands?",** found eight buttons that could never work, seven of them Port's.
+- **One question asked of every drawn act, "is its reason asked as its op demands?",** found eight buttons that could never work, seven of them Port's (mended on claude/br-rest-after, with 1396).
 - **An old case that wrote a table's row by hand failed for a new column:** search the tests for raw INSERT into every table that changed.
 - **Two `canon` commands at once, and more so many, overload the canon's database:** one after the other.
 - **Web pages that a worker saves beside its paper are published by save.sh:** keep them in `S/keep-out`.
