@@ -14,7 +14,7 @@ import { determinationKept, lineOf } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { markOf } from "./reading.ts";
 import { without } from "./shown.ts";
-import { eventNow, officeNow } from "./spelling.ts";
+import { eventNow, isActWithdrawn, officeNow } from "./spelling.ts";
 import { standingOf } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -67,6 +67,7 @@ export const determinationSight: typeof C.determinationSight = (handle, ctx, id)
     mayTell: ({ norm, portion }, that) => {
       // The whole record's own context is shown everything, and to nobody.
       if (ctx.class === "scheduler") return true;
+      if (isActWithdrawn(state, ctx, kept.event)) return false;
       if (!eyes.sees(eventNow(state, kept.event)) || !eyes.sees(norm)) return false;
       const one = [{ norm: norm as NormId, portion: portion as PortionPath | null }];
       const [read = null] = readFor(state, ctx, kept, one);

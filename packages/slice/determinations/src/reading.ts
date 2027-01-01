@@ -38,7 +38,7 @@ import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
-import { eventNow, eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
+import { eventNow, eventTold, isActWithdrawn, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
@@ -195,7 +195,7 @@ function causeShown(
  *  record. What is gone for everybody, as after a purge, is in neither's read, and so is kept from nobody. */
 function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   const { state, ctx, gate } = eyes;
-  if (gate.reads === "opened") return true;
+  if (gate.reads === "opened" || isActWithdrawn(state, ctx, kept.event)) return true;
   const whole = wholeEyes(state, kept.project);
   const reads = readFor(state, ctx, kept, kept.norms);
   const wholes = readWhole(state, ctx, kept, kept.norms);

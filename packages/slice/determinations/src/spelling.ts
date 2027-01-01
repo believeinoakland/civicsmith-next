@@ -59,6 +59,12 @@ export const eventTold = (
   { state, ctx }: { readonly state: State; readonly ctx: CallContext },
   event: string,
 ): EventId => eventWithdrawn(state.given.time, ctx, event)[0]?.event ?? eventNow(state, event);
+/** Whether the event of an act was withdrawn for a call, as recorded by mistake, which sees nothing else of it. How the
+ *  act's norms read is withheld from that call then, the same whether or not a paper that it may not see still holds the
+ *  event. The whole record's own context is kept from nothing. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isActWithdrawn = ({ given }: State, ctx: CallContext, event: string): boolean =>
+  ctx.class !== "scheduler" && eventWithdrawn(given.time, ctx, event).length > 0;
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);
