@@ -15,3 +15,6 @@ Item 1415. `JOBS_OFFERED` stays empty, so every run of a team goes as before.
 - `slice/assistant` `ASSISTANT_LIMITS` -> none: `quotes` is new, and `ui/ai` keeps to it here.
 - `found/ai-jobs` `answerFromRecord`, `otherWords`, `FormerQuestion` -> none: `former` may be left out, `notAnswered` of `otherWords` may be `null` where nothing was searched yet, `searched` may be left out, and `slice/assistant` alone asks these jobs.
 - `fleet/agent` `EXCHANGE_BOUNDS` -> none: 140 looks and 200 pages are usual now, where 100 and 150 were; `slice/assistant` alone takes them, and its quote shows them.
+- `slice/answer-check` `AnswerSearched`, `RunResult` -> none: `differ` is a list of sets of places, `notes` has the code `next_shown`, and a sentence rests on every paper that has its words. `slice/assistant` gives them, `edge/words` words them and `ui/ai` shows them, all here.
+- `slice/answer-check` `checkAnswer` -> none: `why` is new beside `failed`, and `slice/assistant` alone reads it.
+- `found/ai-jobs` `AnswerFromRecord`, `AnswerSentence`, `alsoBeside` -> none: `differ` is a list of sets, each copy has its own page's words, and a line that is told beside an answer has its copies too. `slice/assistant` alone reads them.
