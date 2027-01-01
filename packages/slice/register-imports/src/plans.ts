@@ -3,7 +3,7 @@
 
 import { keepBrowser } from "@civicsmith/intake-fetch";
 import { heldDocuments } from "@civicsmith/intake-review";
-import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -24,7 +24,7 @@ import {
 import { entityOf, identifiersHeld } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { alikeKey, filesFor } from "./asking.ts";
-import { cameFrom, documentRefused, headingsOf, lookAtLeaving, saidOf, takeRows } from "./reading.ts";
+import { cameFrom, documentRefused, hasHeadingsApart, headingsOf, lookAtLeaving, saidOf, takeRows } from "./reading.ts";
 import {
   beginRun,
   endedIn,
@@ -192,9 +192,20 @@ type PlanAsked = {
   readonly project: string | null;
   readonly stated: readonly C.PartSettled[];
 };
+/** Whether an act may go on, by what it would ask: nothing, or the register's site, for the rows or, where its headings
+ *  stand at an address of their own, for those. It is asked before anything else is, and again in the transaction that
+ *  begins a run; the run goes by the register as it was read there, and ends where the register is another by then. */
+export type Stays<K extends string> = (from: C.ImportFrom, read: RegisterRead) => Refused<K> | null;
+/** Of an act whose weight says that it goes out. */
+export const mayAsk: Stays<never> = () => null;
+/** Of an act whose weight says that nothing leaves. */
+// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+export const hereAlone: Stays<C.SiteNeeded> = (from, read) =>
+  from.at === "source" || hasHeadingsApart(read) ? refuse("site_needed") : null;
+
 /** Why a register can't be planned, brought in or read again as asked; or what is asked, in its one form. It asks no
  *  source anything. */
-export function askedFor(
+export function askedFor<K extends string>(
   state: State,
   ctx: CallContext,
   asked: {
@@ -205,9 +216,12 @@ export function askedFor(
     readonly project: string | null;
     readonly stated: readonly C.PartSettled[];
   },
+  stays: Stays<K>,
 ) {
   const read = registerRead(state.given.list, asked.register);
   if (!read.ok) return read;
+  const goesOut = stays(asked.from, read.value);
+  if (goesOut !== null) return goesOut;
   const all = new Set(read.value.files.map(({ part }) => part));
   // All parts named are not every part: one added later would tell them apart.
   const parts = asked.parts === null ? null : [...new Set(asked.parts)].sort();
@@ -242,19 +256,26 @@ export function askedFor(
   });
 }
 
-export async function planRun(
+type PlanRefused = C.ImportRefused | "not_a_session" | "capability_missing" | "source_unread" | "arguments_malformed";
+export const planRun = (state: State, ctx: CallContext, args: PlanArgs): Answered<C.ImportPlan, PlanRefused> =>
+  plannedBy(state, ctx, args, mayAsk);
+export const planHeldRun = (
+  state: State,
+  ctx: CallContext,
+  { document, ...args }: Omit<PlanArgs, "from"> & { readonly document: string },
+): Answered<C.ImportPlan, PlanRefused | C.SiteNeeded> =>
+  plannedBy(state, ctx, { ...args, from: { at: "document", document } }, hereAlone);
+async function plannedBy<K extends string>(
   state: State,
   ctx: CallContext,
   { stated: given, ...rest }: PlanArgs,
-): Answered<
-  C.ImportPlan,
-  C.ImportRefused | "not_a_session" | "capability_missing" | "source_unread" | "arguments_malformed"
-> {
+  stays: Stays<K>,
+): Answered<C.ImportPlan, PlanRefused | K> {
   const asked = { ...rest, stated: placed(given) };
   const project = asked.for === "team" ? null : asked.for.project;
   const may = mayAct(state, ctx, project);
   if (!may.ok) return may;
-  const wanted = askedFor(state, ctx, { ...asked, project });
+  const wanted = askedFor(state, ctx, { ...asked, project }, stays);
   if (!wanted.ok) return wanted;
   const misplaced = await placeRefused(state, ctx, asked.stated);
   if (misplaced !== null) return misplaced;
@@ -280,7 +301,7 @@ export async function planRun(
   // All may have changed while the source was asked: the member's place in the project, the register, the document.
   const still = mayAct(state, ctx, project);
   if (!still.ok) return still;
-  const again = askedFor(state, ctx, { ...asked, project });
+  const again = askedFor(state, ctx, { ...asked, project }, stays);
   if (!again.ok) return again;
   // Of a register that is described otherwise by now, the plan says so as it is begun (`plan_stale`).
   const plan = `RPLAN-${state.drawn(32)}`;
