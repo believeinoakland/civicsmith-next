@@ -28,6 +28,8 @@ What the third internal walk found, and what its mending led to. Technical (item
 17. A question of the team's is found again where a member looks for one to draw on, to begin from or to cite: on a project, an action, a counsel packet, a question and in Explore connections.
 18. Where something is withheld, or an act's event was withdrawn, a refused escalation says both, and the way on for each.
 
+19. **An event that the owners left out of a case's timeline stays out once it is joined to another,** and is the one its owner meant once the two are parted. Two left out that are one now count once and are put back together; only who knew both is told both. A case that was prepared before such a joining says that it moved, where it stated two conflicts that are one now. An owner's acknowledgment of a conflict with something not shown names its event by a part of its own, so that a screen can name it to each reader; one given before stands. *An acknowledgment isn't carried over a joining: it is asked for again.*
+
 ### Faults that are on `main` today and end with this
 - An approved letter quotes a document that was removed for good, and its file stays on offer, with "Send it" (weight 2, accuses in the team's name).
 - An approval given again could never bring the file back: that something had moved went by the version, so it stayed so for good, and after a withdrawn event the To-do never ended.
@@ -78,16 +80,23 @@ Each row with which packages still owe something once this has landed, or nobody
 | `6mfsp9` | 15: no figure by such a column that the case calls material, where anything that it was counted in isn't known to have been public | ui/case: no way leads from that refusal to where a member says where anybody can get the list |
 | `ew2jnz` | 15: the owner is asked too where the column came in by a join or through another calculation | nobody |
 | `wg6dga` | `ToldBy` tells the columns of a declared table too, and whoever asks judges the heading | nobody |
+| `8vc2p7` | What an owner acknowledges of an event that something not shown tells otherwise names the event by its id as a part by itself, so that a screen can name it to each reader by the id they know. One acknowledged before, under a name with a blank, stands | app/plane: names it so at its door (item 1400). Nobody else |
+| `wg1gr8`, `8vc2p7` | An event that the owners left out of a case's timeline stays out once it is joined to another, and is the one that its owner meant once the two are parted (built with item 1395). Where both were left out they count as one, and are put back together; only who knew both is told both ids | Nobody |
+| `wg1gr8` | A sentence that cites two events which were joined since cites one place of the timeline, once | Nobody |
+| `w6sevv` | Where a finding rests on two connections whose events were joined since, the case states one conflict with a record not shown, not two | Nobody |
 
 Looked at for these: every place in code, tests and documents that cites one of the entries. Three sentences outside the code became untrue and are mended here: docs/engineering/slices/SUMMARY.md, "A published outcome that your team stands by no longer"; contracts/filings-build.md, table T3; contracts/filings.md, point 2.
 
 ### Must act
-Nobody: each changed contract's users are changed here, and their types are clean. What changed: `approveText`, `beforeApproving`, `Approval`, `OutgoingShown`, `SentenceShown`, `UnsentCode`, `OwnersToldCode` (slice/filings); `SentenceChecked`, `SentenceAsked`, `TextCite`, `AccountPoint`, `FilingFactsStart.renditions` (slice/filing-facts); `PacketShown` (slice/counsel-packets); `OutcomeOver` (slice/case-checks), `LateDisclosure`, `DocketOwesCode` (slice/docket-signing); `Wanted` (slice/case-check-forms); `determinationSight`, `everNamed` (slice/determinations); `ToldBy` (substrate/like-cases).
+Nobody: each changed contract's users are changed here, and their types are clean. What changed: `approveText`, `beforeApproving`, `Approval`, `OutgoingShown`, `SentenceShown`, `UnsentCode`, `OwnersToldCode` (slice/filings); `SentenceChecked`, `SentenceAsked`, `TextCite`, `AccountPoint`, `FilingFactsStart.renditions` (slice/filing-facts); `PacketShown` (slice/counsel-packets); `OutcomeOver`, `RuleUnshown`'s form of `conflict` and the notice `timeline_events` (`also`) (slice/case-checks, slice/case-check-forms), `LateDisclosure`, `DocketOwesCode` (slice/docket-signing); `Wanted` (slice/case-check-forms); `determinationSight`, `everNamed` (slice/determinations); `ToldBy` (substrate/like-cases).
 
 ### Notices
-Closed: `ny1vy48k6`, `nfngpj2vz`, `nb88s3kpf`, `nvmz6sak3`, `nr0pc0w4f`, `nen1zyz6p`, `n47f38m6b`, `nhdkqectd`, `nwfsbj2rd`, `nqdaq85y4`.
-In part, and they stay open: `nbn2tmtjf` (its first part, an event joined to another), `n5ck463gh` (of B-6: three small things), `n4v5zecds` (A-7 and its older parts), `nz0gy96na` (each sum reads "A figure of money"), `nak7qjn3r` (its last two), `n2r9zd00w` (its second report).
+Closed: `ny1vy48k6`, `nfngpj2vz`, `nb88s3kpf`, `nvmz6sak3`, `nr0pc0w4f`, `nen1zyz6p`, `n47f38m6b`, `nhdkqectd`, `nwfsbj2rd`, `nqdaq85y4`, `nz0gy96na` (its sums came with item 1398), `ndfph1hqe`, `n1sxj0yc2`.
+In part, and they stay open: `nbn2tmtjf` (its first part, an event joined to another), `n5ck463gh` (of B-6: three small things), `n4v5zecds` (A-7 and its older parts), `nak7qjn3r` (its last two), `n2r9zd00w` (its second report).
 Raised here and open: `nm1svmrq5`, before a first case is published; `ng6mjddhk` with `nrg1m2dr1`, before a real team's papers are in; `nd1payden`, before a screen joins events.
+
+### The runner of tests (tools/build-cache)
+`pnpm check` refused to run suites "because main has changed what these rest on" though main had changed nothing of theirs: the 40 suites that count `tools/world` whole got another hash in the merged copy, where that folder's own list was missing. Which lists count is now read from what the packages declare (`listsCounted`), there and where `pnpm once` looks a suite up. It makes its own suite due and no other. No canon entry changes.
 
 ### Runs
 Before the one list only files that a unit wrote or changed ran, each by itself. Needless runs so far: seven.
