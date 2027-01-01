@@ -69,13 +69,16 @@ export async function expungeRun(state: State, ctx: CallContext, { places, groun
   };
   const first = found();
   if ("ok" in first) return first;
-  const [project, ...more] = [...new Set(first.map((one) => one.project))];
-  // One answer covers one act, so of several projects it is asked of the whole team.
-  const over = project === undefined || more.length > 0 ? null : (project as Id<string>);
+  const projects = [...new Set(first.map((one) => one.project as Id<string>))];
+  const [project, ...more] = projects;
+  // One answer covers one act, so of several projects it is asked of the whole team, and a hold on any that the call sees
+  // covers it too.
+  const over = project === undefined || more.length > 0 ? null : project;
   const target = over === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: over } as const);
   // Whoever sees the published case may not see its project, and then no hold on that is told them.
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  const asking = { over: target, ground: ground.ground, unseen: over !== null && !sees(ctx, over) };
+  const unseen = over !== null && !sees(ctx, over);
+  const asking = { over: target, ground: ground.ground, about: projects.filter((one) => sees(ctx, one)), unseen };
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   return askHoldOf(state.given.store, asking, (hold) => {
     const now = found();

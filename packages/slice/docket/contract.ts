@@ -1257,8 +1257,8 @@ export const registerFilingExpunged: (
  *  from goes in that commit too (`registerFilingExpunged`). It reaches the team's record alone, never the public
  *  docket, and not the document, which `intake/withholding` expunges. It answers the inbox item that each filing was
  *  sent as, which may still hold the same words, and which `intake/inbox` expunges. Under a litigation hold the
- *  confidential ground waits, and the other three go on: under one that covers the document filed on, where all that
- *  goes was said on that one, and else under any in the team. It asks for the member's password. Rung: terminal, and
+ *  confidential ground waits, and the other three go on: under one that covers the document filed on, or any other
+ *  that the caller sees on which something that goes was said. It asks for the member's password. Rung: terminal, and
  *  never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
