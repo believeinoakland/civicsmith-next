@@ -20,6 +20,11 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.steps-says": {
     en: "A step for a question is decided on that question's page, and one for a project on the project's page. No page shows one that was asked for over the whole team's record yet. It stays held.",
   },
+  // Once above an answer, and beneath each sentence that it is true of, in the words that the first one quotes.
+  "screen.assistant.around-says": {
+    en: "Where “Read around it” stands beneath a sentence, what stands around it in its paper may change what it says.",
+  },
+  "screen.assistant.around-it": { en: "Read around it" },
   // Above a sentence that another one speaks of.
   "screen.assistant.sentence-place": { en: "Sentence {number}" },
   "screen.assistant.papers-differ": { en: "Sentence {number} here gives this differently." },

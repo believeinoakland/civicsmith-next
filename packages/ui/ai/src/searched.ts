@@ -27,6 +27,9 @@ export const saidWithNext = (all: readonly AnswerSentence[], notes: Notes["notes
     ),
   ]);
 
+/** From how many sentences on the word that what stands around them may change what they say is said once, above them all, and each
+ *  has only its mark. With two it would save next to nothing, and the mark would have to be looked up. */
+const SAID_ONCE = 3;
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
  *  a heading stands before its row. `all` are the same with all their words: what comes next in a paper and may change what the
@@ -45,7 +48,8 @@ export function papersShown(
     ...notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])),
     ...shown.flatMap((_, at) => othersOf(at).flat()),
   ]);
-  return shown.map((sentence, at) => {
+  const isOnce = notes.filter(({ why }) => why === "around").length >= SAID_ONCE;
+  const drawn = shown.map((sentence, at) => {
     const place = said({ key: "screen.assistant.sentence-place", values: { number: at + 1 } });
     const one = spokenOf.has(at) ? layout("stack", layout("small", place), sentence) : sentence;
     const beneath = [
@@ -53,6 +57,7 @@ export function papersShown(
       ...notes
         .filter((note) => note.at === at && note.why !== "with_next")
         .map((note) => {
+          if (isOnce && note.why === "around") return said("screen.assistant.around-it");
           const key = codeWord("answer-check.answer-searched.notes.why", note.why);
           return said(note.why === "next_shown" ? { key, values: { number: note.next + 1 } } : key);
         }),
@@ -69,6 +74,7 @@ export function papersShown(
         : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
     );
   });
+  return isOnce ? [layout("small", said("screen.assistant.around-says")), ...drawn] : drawn;
 }
 
 /** From which of the others a sentence differs. Of more than one nobody knows which: two of three may agree. */
