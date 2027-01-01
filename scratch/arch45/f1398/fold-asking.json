@@ -1,0 +1,73 @@
+{
+ "reason": "Harvest map §6 item 1398: whom a run worked for, help with a calculation that a member asks for, the words around a match, and who is told that a lent account left, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1398",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "5cnh6y",
+   "body": "A hidden project's run output is the project's thinking until something outside uses it; the bytes stay shared, only the run's attribution is withheld.\n\nWhile a question that a run raised stands in the AI's own words and no member has taken it up, a member who may see the run is told whom it worked for. After that nobody is told, since the question is then seen by others too, and a missing name would show them that it came from a hidden project.",
+   "note": "Whom a run worked for was told nowhere; it is told where it gives no hidden project away. Narrows item 1274. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "5cnh6y",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "edit",
+   "key": "72p2gr",
+   "body": "Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.\n\nThe members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers in the member's own words, help with a calculation, and options for a plan that began as a reply was recorded are the asker's alone. Anything else asked of the registers, such as which of their rows may be about the team's people or what a project might watch, goes as any other request does.",
+   "note": "Asking for help with a calculation no longer needs suggestions switched on. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "72p2gr",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "edit",
+   "key": "vq7txc",
+   "body": "Suggestions from the assistant that nobody asked for are off until a member switches them on for their own account. A member who asks for help with an analysis may start the assistant on it with theirs off; while it is off, what the assistant proposes for them is told to them alone. All of it comes only from material the member brought or chose.",
+   "note": "The switch governs what nobody asked for; a member with it off could not be helped with a calculation they asked about. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "vq7txc",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "edit",
+   "key": "r36beb",
+   "body": "Two reads are not a search of the whole record's text. \"Find in this\" finds, within one capture, one selection, a set of ids or a project's holdings, by kind: people, money, dates, requirements, events, a term. Each match is a citable address with who already recorded it and, where its text has more, the words around it; and \"Nothing here\" is said only when every capture was read for that kind and none matched. Browse lists what the viewer may see, newest first, with no words, narrowed to what is new, watched, flagged or awaiting review. Neither writes anything.",
+   "note": "A match is shown among the words around it; a whole column of a table, and a match that is all of its text, have none. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "r36beb",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "edit",
+   "key": "qbsdjh",
+   "body": "A member may open an API account of their own to any project they have joined. They set their own limit on what teammates' work may spend of it for that project, and can close it to the project at any time. Their own work there does not count against that limit; it is held to the limits they set on the account as a whole. They pay for their teammates' work on it, and are told so before they open it. It is off until they do. This is for API accounts alone: a member's personal subscription serves only that member.\n\nWhen a loan ends, or the lent account is removed, the project's owners are told that an account left its list, though not which. A member whose work there it paid for is told once the project has no account any more. Whoever ended it isn't told. Where one of the project's owners takes the account off the list, nobody is told.",
+   "note": "Who is told that a lent account left a project's list. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "qbsdjh",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  }
+ ],
+ "owes": {
+  "5cnh6y": [],
+  "72p2gr": [],
+  "vq7txc": [],
+  "r36beb": [],
+  "qbsdjh": []
+ }
+}

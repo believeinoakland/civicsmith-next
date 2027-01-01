@@ -1,0 +1,68 @@
+{
+ "reason": "Harvest map §6 items 1398 and 1404: three steps of two guides say what the page shows. Bob agreed to the words as recommended, in the viewer (qzxjyzpkm).",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1398",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "50mefr",
+   "title": "Choose the passage that matters by marking its words",
+   "body": "Choose the passage that matters by marking its words, then press “Mark to cite”.",
+   "note": "The page's button says “Mark to cite”; Bob agreed, item 1404. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "50mefr",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "source",
+   "key": "50mefr",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1404"
+  },
+  {
+   "op": "edit",
+   "key": "gc513k",
+   "title": "See the question's strength, and what would raise it",
+   "body": "See the question's strength, and what would raise it. It shows once somebody has said how what you cited belongs together. Opened from a project that has set a bar, it also shows how it stands to that bar.",
+   "note": "No strength shows before somebody has said how the evidence belongs together, and no bar without a project; Bob agreed, item 1404. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "gc513k",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "source",
+   "key": "gc513k",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1404"
+  },
+  {
+   "op": "edit",
+   "key": "q6hvce",
+   "title": "See what starting does: the window the law gives the body to correct its act, if your places' rules give one",
+   "body": "See what starting does: the window the law gives the body to correct its act, if your places' rules give one, and anything that would stop it.",
+   "note": "Some places' rules give no such window; Bob agreed, item 1404. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "q6hvce",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "source",
+   "key": "q6hvce",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1404"
+  }
+ ],
+ "owes": {
+  "50mefr": [],
+  "gc513k": [],
+  "q6hvce": []
+ }
+}

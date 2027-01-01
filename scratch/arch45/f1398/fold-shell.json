@@ -1,0 +1,52 @@
+{
+ "reason": "Harvest map §6 item 1398: which acts carry no mark, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1398",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "w872jp",
+   "body": "Only an act heavier than reversible shows a weight mark, with the rung's name as members read it (Reasoned, Terminal, Signed, Irreversible), on its button. A button without a mark does something the member can undo, or adds something to the record that ends nothing. An act that asks for a reason in one place and not in another shows Reasoned only where it asks.",
+   "note": "An act that only adds to the record had a mark though it ends nothing, and Reasoned stood on buttons that ask no reason. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "w872jp",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "edit",
+   "key": "21ce86",
+   "body": "The rungs, in order:\n\n| Rung | What it means |\n|---|---|\n| Reversible | The system offers an act that takes the result back, or the act adds something to the record and ends nothing |\n| Reasoned | A reason is required and never prefilled |\n| Terminal | Internal, and cannot be walked back: the target state has no way out |\n| Attested | Public, and requires the member's key. Cannot be undone silently. Members read it as \"Signed\" |\n| Irreversible | Publishing. What was published never stops answering, and correction always moves forward |",
+   "note": "An act that only adds to the record and that nobody takes back had no rung that fits it. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "21ce86",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  },
+  {
+   "op": "edit",
+   "key": "t6q5xx",
+   "body": "Friction is as low as it can be, and rises with the rung:\n\n| Rung | How it is performed |\n|---|---|\n| Reversible | Inline, in one step; undoable, unless it only adds to the record |\n| Reasoned | A reason field opens in place; the reason is required |\n| Terminal, attested | A full dialog stating what ends, or what cannot be silently undone, and who signs |\n| Irreversible | Only through the ceremony |\n\nWhatever its rung, an act that changes who administers the team, gives someone access, destroys something for good, releases a policy or publishes also asks for the member's password again.",
+   "note": "The same widening of Reversible as in the rungs themselves. (item 1398)"
+  },
+  {
+   "op": "source",
+   "key": "t6q5xx",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1398"
+  }
+ ],
+ "owes": {
+  "w872jp": [],
+  "21ce86": [
+   {
+    "package": "slice/determinations",
+    "asks": "Beginning a determination still weighs as reasoned though its screen asks no reason: give it the rung reversible."
+   }
+  ],
+  "t6q5xx": []
+ }
+}

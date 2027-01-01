@@ -1,0 +1,40 @@
+docs/engineering/slices/SUMMARY.md: nine places for item 1398, line numbers as on main 4b9eb462. Those of 1395 (if not in yet) and of 1396 with 1397 (S/f/f1396/summary.txt) go in first and move the lines, so find each place by its words; go from the last to the first. (The line of index.txt goes into HARVEST-MAP.md below that of 1397.)
+
+1. Line 28, "**Search.**"
+   After: "Asking for grade `>=B` means B and better *(your ruling)*."
+   add:   " "Find in this" shows each match among the words around it, and a date found there can be recorded without choosing a question. A determination is listed by its act, the day and the rules, not by its outcome. Of a search that is kept and couldn't look through everything, the page shows, at a press, what can't be looked through now *(sessions' decisions)*."
+
+2. Line 45, "- **Before joining and before publishing,**"
+   As a new line beneath it:
+   add:   "- **Leaving a page.** Where a page shows something only now, such as a new key or a link, that wasn't copied or saved, or where a member wrote words that weren't kept, one question is asked: stay, or leave anyway. Numbers, days, choices and files aren't counted. A closed tab is asked about by the browser alone, in its own words or not at all, and a lock or signing out never waits. Beside a signing key that this browser doesn't have, Your account says that it is lost if there is no file of it and no other browser has it *(sessions' decisions)*."
+
+3. Line 47, "**The assistant.**"
+   After: "Words that a member took up as proposed are theirs from then on *(a session's reading)*."
+   add:   " A question that the assistant raised says for which member it was at work, to those who may see that work, until somebody takes the question up; after that it is told to nobody *(a session's decision)*."
+
+4. Line 51, "When a member asks for work,"
+   After: "it spends nothing until they accept what it would take."
+   add:   " For help with a calculation they may do so with the assistant's suggestions switched off, since they asked; what comes of it is then theirs alone. Until another member takes the work, everybody reads that whoever asked has it *(sessions' decisions)*."
+   And after: "It is gone for good once something it names is removed for good *(a session's decision)*."
+   add:   " Who asked for that kind of work, and when, is kept *(a session's decision)*."
+
+5. Line 62, "- A personal subscription serves only its holder."
+   After: "with a limit on what teammates spend *(your ruling)*."
+   add:   " Whoever takes an account off a project's list isn't told of it. The project's owners are, and so is whoever worked there by it, once the project has no account of its own left *(a session's decision)*."
+
+6. Line 109, "- **The password is asked again**"
+   As a new line beneath it:
+   add:   "- **The mark on a button.** An act has no mark where another act takes it back, where it only adds to the record, or where its page asks no reason. So a button without a mark may be one that nobody takes back. "Terminal" means that no act takes it back, and that what it ends or removes doesn't return *(a session's decision)*.
+- **After an act.** Where reading the page again takes a moment, a line at its foot says so. A case or a letter isn't called ready, and nothing is said to be complete, until that is done *(a session's decision)*."
+
+7. Line 138, "- **People of one name.**"
+   Instead of: "A few places don't do it yet, such as the ticks that say which person is meant."
+   put:        "So it is with the ticks that say which person is meant. Where a passage was matched to the wrong person, they are told apart once the match is chosen. A few places don't do it yet: whom an objective aims at, what a question is about, the office somebody holds, what an event is tied to, and whose act met a duty."
+
+8. Line 142, "- **The guide "Say who your team is"**"
+   After: "and reads "An administrator does this." *(your ruling)*."
+   add:   " So it is with the guide to inviting a member *(a session's decision)*."
+
+9. Line 138 again, if item 1396's words stand there ("So it is with offices, where a member sets an act beside a rule ..."): put the words of place 7 after them, and leave theirs whole.
+
+Nothing of item 1404 (words in three guide steps), of the handle and dead link on joining, of setup without a place, of Watched addresses, nor of days in the team's zone: mends of what this page already promises or doesn't name.
