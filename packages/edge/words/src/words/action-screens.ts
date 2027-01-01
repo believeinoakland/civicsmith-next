@@ -1575,11 +1575,24 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.for-this-means": {
     en: "Chooses it below, as what the hold is for. Nothing is placed until you say on what, and why.",
   },
+  "screen.hold.dispute": { en: "What the dispute is about, in one sentence" },
+  "screen.hold.dispute-close": { en: "Close what the dispute is about" },
+  "screen.hold.dispute-close-means": { en: "Closes this. Nothing is changed." },
+  "screen.hold.dispute-help": {
+    en: "Everybody you name reads this sentence, with your name. They don't learn what the hold is on. Leave out what they may not know.",
+    protected: true,
+  },
+  "screen.hold.dispute-is": { en: "What the dispute is about:" },
+  "screen.hold.dispute-needed": { en: "Say in one sentence what the dispute is about first." },
+  "screen.hold.dispute-none": { en: "Nobody has said yet what this dispute is about, so nobody can be told of it." },
+  "screen.hold.dispute-open": { en: "What the dispute is about, and who was told" },
+  "screen.hold.dispute-open-means": {
+    en: "Shows the sentence and the members who read it. You can change it there, or tell more members.",
+  },
   "screen.hold.frees": {
     en: "Unless another hold keeps it, this can be removed again once the hold is released:",
     protected: true,
   },
-  "screen.hold.frees-inbox": { en: "Discarded items in the inbox can be cleared again too.", protected: true },
   "screen.hold.frees-none": {
     en: "Every hold you can see on the same things would still keep all that this one keeps.",
     protected: true,
@@ -1604,6 +1617,10 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.marks-before": { en: "What it was said to be before" },
   "screen.hold.none": { en: "You can see no litigation hold here." },
   "screen.hold.none-here": { en: "There is no hold here on this page of the list." },
+  "screen.hold.keep-civicsmith": {
+    en: "Keep this Civicsmith until the hold ends. A copy of your team doesn't carry what may be locked. Nobody can open a locked copy in Civicsmith, but it isn't encrypted: whoever holds the hosting account can read the storage.",
+    protected: true,
+  },
   "screen.hold.notice-says": {
     en: "A hold keeps what is inside Civicsmith. Members also have messages, notes and files outside it, and a notice tells them what to keep.",
   },
@@ -1658,6 +1675,15 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.release-not": { en: "Keep the hold" },
   "screen.hold.release-not-means": { en: "Closes this. The hold stands as it did." },
   "screen.hold.stands": { en: "On hold" },
+  "screen.hold.tell": { en: "Who is told of it" },
+  "screen.hold.tell-also": { en: "Others, by their handles" },
+  "screen.hold.tell-also-help": { en: "Your team has more members than the list shows. Put a comma between two." },
+  "screen.hold.tell-help": {
+    en: "Think of everybody who may have something about it. Whoever isn't told may remove what only they see.",
+    protected: true,
+  },
+  "screen.hold.tell-needed": { en: "Say who is told of it first, or that nobody else is." },
+  "screen.hold.tell-nobody": { en: "Nobody else" },
   "screen.hold.threats": { en: "Legal threats that wait for an answer" },
   "screen.hold.threats-means": {
     en: "Every legal threat that members marked or recorded and for which nobody has placed a hold or said that none is needed, wherever it came.",
@@ -1666,6 +1692,8 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.threats-none-here": { en: "None waits on this page of the list." },
   "screen.hold.title": { en: "Litigation hold" },
   "screen.hold.to-notice": { en: "Prepare the hold notice" },
+  "screen.hold.told": { en: "Who was told of it:" },
+  "screen.hold.told-nobody": { en: "Nobody was told of it." },
   "screen.hold.unseen": {
     en: "There may be a hold that you can't see, on something that isn't yours to see.",
     protected: true,
@@ -1673,7 +1701,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.unseen-by": { en: "Holds stand on things you can't see. Ask whoever placed them:" },
   "screen.hold.was-none": { en: "No pressure" },
   "screen.hold.while": {
-    en: "While a hold stands, what it covers can't be purged, removed as confidential or published at a set time, and discarded items in the inbox stay.",
+    en: "While a hold stands, what it covers can't be purged, removed as confidential or published at a set time. It isn't said here what else may be kept for it.",
   },
   "screen.hold.whole-team": { en: "The whole team" },
   "screen.hold.why": { en: "Why:" },

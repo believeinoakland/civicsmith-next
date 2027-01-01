@@ -29,8 +29,7 @@ const onAction = (readings: object = {}, memory: object = {}) =>
     readings: { ...COMMON, holds: holds(), threats: listed({}), pressure: listed({}), ...readings },
     memory,
   });
-const before = (more: object = {}) =>
-  yes({ given: { hold: HOLD, frees: ["actions"], freesInbox: false, ...more }, more: {} });
+const before = (more: object = {}) => yes({ given: { hold: HOLD, frees: ["actions"], ...more }, more: {} });
 
 // canon:7vkb7r — Litigation hold
 test("a legal threat that nobody answered can have a hold placed for it, or be said to need none", () => {

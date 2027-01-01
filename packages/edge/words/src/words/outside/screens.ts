@@ -558,6 +558,13 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.shell.needs-scripts": {
     en: "This page is drawn by a script, and your browser doesn't run it. Allow scripts for this address, then open the page again.",
   },
+  "screen.shell.bears": {
+    en: "You were asked to keep what you have about these. Does what you are removing bear on any of them?",
+    protected: true,
+  },
+  "screen.shell.bears-needed": { en: "Answer yes or no to each of these first." },
+  "screen.shell.bears-no": { en: "No" },
+  "screen.shell.bears-yes": { en: "Yes" },
   "screen.shell.no-answer": { en: "Your team's Civicsmith can't be reached now. It is asked again every 30 seconds." },
   "screen.shell.not-me": { en: "Not {member}? Sign in as someone else" },
   "screen.shell.not-public-means": {

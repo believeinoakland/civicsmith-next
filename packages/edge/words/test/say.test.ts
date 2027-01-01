@@ -145,6 +145,8 @@ test("no word uses an exclamation mark, the words Civicsmith avoids, or British 
     "export.fiscal_data_package",
     // A member's own word that they know who a source is, which a published case prints (canon:c9t9tb).
     "act.say_knows_source.does",
+    // Whoever places a hold is told what to leave out of the one sentence that others read.
+    "screen.hold.dispute-help",
   ];
   for (const { key, en } of words()) {
     for (const words of avoided) if (!named.includes(key)) assert.doesNotMatch(en, words, key);
@@ -411,6 +413,8 @@ test("a sentence of an item asks only for the values its package gives with that
     owner_objects: ["by", "edition"],
     hold_unsaid: ["by"],
     hold_told: ["by"],
+    asked_to_keep: ["about", "by", "since"],
+    dispute_over: ["about"],
     action_date_passed: ["day", "from", "citation"],
     action_dates_left: ["member", "dates"],
     action_source_ended: ["source", "portion", "day", "dates"],

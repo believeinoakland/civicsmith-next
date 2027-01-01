@@ -141,9 +141,9 @@ export const Cases = casesObject({
     assert.equal(await of("note"), "free");
     await release(w, second);
     assert.deepEqual((await codes(w, "cy")).toSorted(), [
-      ["asked_to_keep", "The lease of the pier."],
-      ["dispute_over", "The harbour dues."],
-      ["dispute_over", "The lease of the pier."],
+      ["asked_to_keep", "The lease of the pier"],
+      ["dispute_over", "The harbour dues"],
+      ["dispute_over", "The lease of the pier"],
     ]);
     assert.deepEqual(await codes(w, "dee"), []);
   },

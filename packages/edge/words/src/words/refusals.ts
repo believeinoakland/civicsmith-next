@@ -1087,8 +1087,12 @@ export const REFUSALS = {
   ],
   ground_incomplete: ["The ground names no order or demand, and this one needs it.", "Name the order or the demand."],
   hold_in_place: [
-    "A litigation hold covers this, or may cover it, so it can't be removed now.",
-    "It can be removed once no hold is in the way. Whoever placed one releases it when it is over.",
+    "A litigation hold covers this, so it can't be removed as given in confidence until the hold is released.",
+    "The hold stands on its action, case or project, where you can open it.",
+  ],
+  too_wide: [
+    "That is a project, an action, a case or a question, and too much to destroy by one word.",
+    "Give the id of the document, or of the one thing that may not be held.",
   ],
   hold_unknown: [
     "It can't be told just now whether a litigation hold covers this, and what a hold covers may not be removed.",

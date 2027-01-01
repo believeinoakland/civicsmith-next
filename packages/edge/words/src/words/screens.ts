@@ -1182,7 +1182,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.inbox.its-document": { en: "The document it became" },
   "screen.inbox.kept": {
-    en: "What is discarded stays here for seven days, and you can put it back until then. While a litigation hold is in place, nothing is cleared away.",
+    en: "What is discarded stays here for seven days, and you can put it back until then.",
   },
   "screen.inbox.lede": { en: "Material handed in through your team's page for it." },
   "screen.inbox.move": { en: "Move into the record" },

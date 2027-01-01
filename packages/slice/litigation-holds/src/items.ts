@@ -253,7 +253,10 @@ function disputes(state: State, ctx: CallContext): readonly Raised[] {
     if (dispute === null) return [];
     const { placed, released: ended } = held;
     const more = (code: "asked_to_keep" | "dispute_over") => {
-      const said = { code, values: { about: dispute, by: placed.by, since: since.slice(0, 10) } } as const;
+      const said = {
+        code, // The words put a full stop after the sentence themselves.
+        values: { about: dispute.trim().replace(/\.$/, ""), by: placed.by, since: since.slice(0, 10) },
+      } as const;
       const addressed = [{ to: "member", member: ctx.caller }] as const;
       return { case: null, summary: said, detail: said, addressed } as const;
     };
