@@ -309,13 +309,16 @@ function linksOf(decision: string, asked: Reading<JudgedAsked> | undefined): rea
           linkSaid(
             one.kind,
             one.from.norm === decision && one.from.path === null ? null : end(one.from),
-            one.to.norm === decision ? said("screen.proceeding.this-decision") : end(one.to),
+            one.to.norm === decision
+              ? inLine(said("screen.proceeding.this-decision"), provision(one.to.path))
+              : end(one.to),
           ),
           passageNamed(names, placed(one.cites, one.placeUndetermined)),
           recordedBy(one.by, one.at),
         ),
         gapless,
-        act(OPS.withdrawNormFact, asWithdrawal(one.id)),
+        // One between two decisions of the case stands beneath both, and each has an act of its own.
+        act(OPS.withdrawNormFact, { ...asWithdrawal(one.id), key: `${decision} ${one.id}` }),
       ),
     ),
     links.given.next === null ? null : link(standardAt(decision), said("screen.proceeding.links-more")),

@@ -154,6 +154,10 @@ test("a decision's links to rules stand under it at its case, each with its with
     one.of(OPS.withdrawNormFact).map(({ args }) => args({ reason: "why" })),
     [{ fact: "NRF-1", reason: "why" }],
   );
+  // Said of this decision by another, it keeps the part it is said of, and an act of its own.
+  const back = drawn(held({ ...applies, from: { norm: to, path: null }, to: { norm: from, path: applies.to.path } }));
+  assert.deepEqual([back.says("screen.proceeding.this-decision"), back.says("screen.standard.provision")], [1, 1]);
+  assert.equal(back.of(OPS.withdrawNormFact)[0]?.key, "STD-1 NRF-1");
   const counts = (links: Reading<unknown>) => [APPLIES, UNREAD].map((key) => drawn(links).says(key));
   assert.deepEqual(
     [counts(held()), counts({ is: "unreached" })],
