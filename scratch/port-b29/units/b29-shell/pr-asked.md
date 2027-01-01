@@ -1,7 +1,8 @@
 ## A raised question says at whose request (notice n6twwn2r3, reports 6 to 9)
 
 **What people see.**
-- On the question's page: "Raised by Civicsmith, at ann's request, January 1, 2027 at 12:44 AM", where it was "Raised by Civicsmith January 1, 2027 at 12:44 AM".
+- On the question's page: "Raised by Civicsmith, while it worked for ann, January 1, 2027 at 12:44 AM", where it was "Raised by Civicsmith January 1, 2027 at 12:44 AM".
+- It doesn't say "at ann's request": a run that explores on a member's own account is that member's, and nobody asked for it.
 - In the queue, under how it was found: "The assistant raised it while it worked for ann. No member has taken it up yet.", where it was "Undetermined, because how it was worked out is not told here".
 - Once a member takes the question up or words it otherwise, its owners publish it, or its words are removed for good: as before, for everybody.
 

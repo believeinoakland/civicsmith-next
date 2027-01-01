@@ -10,3 +10,13 @@ What the PROGRAM must do, settled by Arch (the numbers are of that page):
 - (20) "none" with sentences can't be held to; the job marks it isFirm.
 - (22) a paper's day stands in its title line where the record states it, never guessed.
 - (23) pages left out show as a line without a number, and no sentence is joined across the gap.
+
+## On the paper's five questions (Arch #44, 15:08 UTC). "Good drawing."
+1. As recommended: every ask without an earlier turn goes the new way, for tests alone. "Not a question that papers answer" isn't in the words now; it is added as a value of "answers" and tried before the offer, and the run then goes on the old way.
+2. Follow-ups: the old way, until a unit of their own that hands over the former question and the lines shown under it. Before the offer.
+3. The bounds: as recommended.
+4. "Another amount stands with ...": after this unit, before the offer.
+5. slice/run-states: yes, with the alias.
+The notice on found/ai-jobs (16) is raised already, by Arch. The words of ai-answering-faults.md section 3 are final for the first trial and were read blind since (pull request 1467). The questions are drawn on claude/arch44-answering, tools/answering-trial alone, by a worker of Arch's: nobody of Port B opens it. searching.ts and question-words.ts of slice/assistant are Port B's to take over and change.
+
+**Order for #30:** 1398 out; unit 9; 9a read blind and its first landing begun beside unit 9; then 1400.

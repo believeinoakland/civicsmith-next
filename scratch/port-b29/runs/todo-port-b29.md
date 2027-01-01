@@ -196,3 +196,6 @@
 - 15:06 ASKED BUILT 4a1b896344 (pr-asked.md, left-asked.md), NARROW READER going; then join into 1398 (on claude/sm-b29-rest).
 - 15:08 UNIT 9 A: CONTRACTS ONLY, 8e9cdea340 on claude/sm-b29-told (types green; part B can begin on them). Parts (2)-(6) NOT begun: b29-told/left-a.md. The builder's prompt asked: (2) who may learn of what, (3) the closed rule, each whole or not at all.
 - 15:08 9a DRAWN b29-drive/paper.md; its 5 questions sent to Arch (answers come to #30). TO BE READ BLIND by #30's worker before any code. Arch's point (16): a notice on found/ai-jobs, Arch was asked who raises it.
+- 15:09 ARCH'S ORDER FOR #30: 1398 out; unit 9; 9a read blind + first landing beside unit 9; then 1400 (NOT in 1398).
+- 15:09 ASKED READ, may be joined: 5658897116 (one sentence mended: 'while it worked for ann'; Arch told).
+- 15:09 PART C stopped cleanly: claude/sm-b29-rest 3a918419e7 (left-c.md: cases, two old-case searches, two canon gates, reader). Wide types running (typesrest.log). Seen, TO RAISE: ui/matter looking.ts "today" in UTC; ui/published cites.ts a day cut in UTC. askChosen IS raised. slice/case-checks never kept: turbo.json leaves out moved.cases.ts.
