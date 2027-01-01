@@ -152,9 +152,9 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const breaches = new Set<string>();
   const questions = new Set<string>();
   const stood = new Map<string, Marks>();
-  /** Keeps a thing by what may be told of it, and by what else of it changes what a case says. */
-  const stands = (thing: string, known: readonly unknown[], beside: readonly unknown[] = []): void =>
-    void stood.set(thing, [markOf([known, beside]), markOf(known)]);
+  /** Keeps a thing by what may be told of it, where anything may, and by what else of it changes what a case says. */
+  const stands = (thing: string, known: readonly unknown[], beside: readonly unknown[] = [], isTold = true): void =>
+    void stood.set(thing, [markOf([known, beside]), isTold ? markOf(known) : ""]);
   const unseen: unknown[] = [];
   /** Keeps what the case doesn't go by since an event was withdrawn, and for which determination that is. */
   const notes = (is: EventIs, determination: string | null, ...what: readonly string[]): void => {
@@ -256,8 +256,10 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     // Of an act undone a case gives the day and the words of its document, which a prepared case keeps.
     const undone = kind === "cure" ? undoingHeld(state, id) : null;
     const words = undone === null ? [] : [state.sealed("undone", JSON.stringify(undone))];
-    const marked = [gone, now?.of ?? null, now?.stands ?? null, same, shownBy, ...words];
-    stands(`outcome ${carried}`, marked, [now?.mark ?? null]);
+    const known = [gone, now?.of ?? null, now?.stands ?? null, same, shownBy, ...words];
+    // Where not all of the project could see the event that was withdrawn, whether it stands may be what that changed.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    stands(`outcome ${carried}`, known, [now?.mark ?? null], event === null);
   }
   const sameAs = new Map(all.map((one) => [one.determination as string, acts.get(actOf(one)) ?? null]));
   return {
@@ -291,7 +293,7 @@ function carriedGone(state: State, { what, at }: Row): Gone {
   return { of: String(what) as Id<string>, at: String(at) as Instant, act, isWhole: false };
 }
 /** What went of why an act fell short, of the causes that the case states: of each determination the one that stood as it was
- *  read, at `from`, by the acts that the feed names; an earlier or a later cause is nothing to the case, whose own text, which
+ *  read, at `from`, by the acts that the feed names; an earlier cause is nothing to the case, whose own text, which
  *  a hold may cover, would else go for good. `isEach`: whether that is known of each; `isOther` says of a change that it
  *  was of such another. Only what went while a hold stood, or could not be asked, is told with its act, and by that alone is
  *  anything locked. */
@@ -316,9 +318,19 @@ function causesGone(state: State, changes: readonly DeterminationsChanged[], fro
         (one.did === "made" || one.did === "cause") &&
         one.position <= (from ?? position),
     )?.causes?.[0] ?? null;
+  /** Whether a cause was said only after the position, which was taken before the case was composed: it may state that one,
+   *  as a copy does of which a cause was said meanwhile. */
+  const isSince = (act: string): boolean =>
+    from !== null &&
+    told.some(
+      ({ did, position, causes }) =>
+        did !== "cause_expunged" && position > from && causes?.some((its) => its === act) === true,
+    );
   const ofStated = (one: DeterminationsChanged): boolean | null => {
     const by = statedBy(one);
-    return by === null || one.causes === null ? null : one.causes.some((act) => act === by);
+    if (by === null || one.causes === null) return null;
+    if (one.causes.some((act) => act === by)) return true;
+    return one.causes.some(isSince) ? null : false;
   };
   const causes = changes
     .filter((one) => ofStated(one) === true)

@@ -1259,7 +1259,7 @@ function judgedWords({ doc, inOneLine: say }: Teller, { determination, norm }: J
   // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.
   const said = {
     item: determination + 1,
-    office: judged === undefined ? say("label.not_stated") : judged.act.office,
+    office: judged === undefined ? say("label.not_stated") : officeCalled(judged.act),
     what: judged === undefined ? say("label.not_stated") : judged.act.what,
     title: by?.title ?? say("label.not_stated"),
     norm: by?.norm ?? say("label.not_stated"),

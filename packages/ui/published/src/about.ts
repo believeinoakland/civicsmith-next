@@ -34,7 +34,7 @@ import { account, type Cited, citeCalled, documentCalled, findingCalled, numberO
 import type { Facts } from "./facts.ts";
 import { notInIt } from "./left-out.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
-import { isCuredAfter, isEarlier, partSaid, readAlone, ruleCalled, type Shown } from "./rules.ts";
+import { isCuredAfter, isEarlier, officeOf, partSaid, readAlone, ruleCalled, type Shown } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -601,7 +601,7 @@ export function restOf(facts: Some & Cited, printing: boolean, brought: Shown | 
           "box",
           paragraphLine(
             strong(called(act.what)),
-            called(act.office),
+            called(officeOf(act)),
             act.when === null ? said("screen.published.no-date") : worldTime(act.when),
             act.actedBy.length === 0 ? null : called(act.actedBy.join(", ")),
           ),

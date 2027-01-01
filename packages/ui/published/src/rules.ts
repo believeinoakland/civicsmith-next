@@ -732,7 +732,7 @@ export const isEarlier = ({ norms, rules }: CaseDetermination): boolean => rules
 
 /** The office of an act by its name and its published numbers, by which it is no other of that name. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-const officeOf = ({ office, named }: CaseDetermination["act"]): string =>
+export const officeOf = ({ office, named }: CaseDetermination["act"]): string =>
   thingCalled({ name: office, numbers: named.office.numbers });
 
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
