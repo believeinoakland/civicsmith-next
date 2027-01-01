@@ -1,6 +1,6 @@
-// What a member records of a proceeding: entering it from its caption, or correcting that; a party in its role; following
-// its register, or giving a copy of one that needs an account; what an order or a report requires, of whom and by when,
-// with what an office reported of it; and what a decision makes of a law or rule.
+// What a member records of a proceeding: entering it from its caption, or correcting that; that it was entered twice; a
+// party in its role; following its register, or giving a copy of one that needs an account; what an order or a report
+// requires, of whom and by when, with what an office reported of it; and what a decision makes of a law or rule.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { FollowSettings } from "@civicsmith/slice-follow-readings";
@@ -61,14 +61,21 @@ const sourceIn = ({ memory, remember, readings }: ProceedingView, label: Phrase)
 /** What may be looked for in each place, by what a duty comes of. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 export const kindsOf = (key: WhomKey, from: Memory["from"]): readonly EntityKind[] | null =>
-  key === "party" ? null : key === "obligor" && from === "court" ? [...FORUMS, "person"] : FORUMS;
-/** `clears` are the choices that no longer hold once this one is another. */
+  key === "party"
+    ? null
+    : key === "stands"
+      ? ["proceeding"]
+      : key === "obligor" && from === "court"
+        ? [...FORUMS, "person"]
+        : FORUMS;
+/** `clears` are the choices that no longer hold once this one is another; `but` is the one that is never offered. */
 const whomIn = (
   { memory, remember, readings }: ProceedingView,
   key: WhomKey,
   label: Phrase,
   help: Phrase,
   clears: readonly WhomKey[] = [],
+  but: string | null = null,
 ): View =>
   chooseWhom({
     key: `whom-${key}`,
@@ -81,7 +88,7 @@ const whomIn = (
       }),
     found: atTimes(readings[`whom-${key}`]),
     kinds: kindsOf(key, memory.from),
-    but: null,
+    but,
   });
 
 // ---- entering it ----
@@ -224,6 +231,28 @@ export function registering(view: ProceedingView, proceeding: string, facet: Pro
       facet === null
         ? act(OPS.registerProceeding, { ...options, label: "screen.proceeding.register" })
         : act(OPS.correctProceeding, options),
+    ),
+  );
+}
+
+/** Saying that the case is entered twice, and which of the two stays: this one is withdrawn in favor of that one. */
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+export function enteredTwice(view: ProceedingView, proceeding: string): View {
+  const { memory, remember } = view;
+  return form(
+    note("screen.proceeding.twice-says"),
+    whomIn(view, "stands", "screen.proceeding.twice-which", "screen.proceeding.twice-help", [], proceeding),
+    layout(
+      "acts",
+      act(OPS.withdrawProceeding, {
+        key: "stands",
+        tone: "primary",
+        args: ({ reason }) =>
+          memory.whom.stands.chosen === null
+            ? { missing: "screen.proceeding.twice-needed" }
+            : { proceeding, stands: memory.whom.stands.chosen.id, reason },
+        then: () => remember({ ...recorded(memory), form: "" }),
+      }),
     ),
   );
 }
