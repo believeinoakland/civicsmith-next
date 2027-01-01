@@ -543,10 +543,7 @@ export const Cases = casesObject({
       assert.deepEqual(item.case, { kind: "project", id: PROJECT_A });
       assert.deepEqual(item.addressed, [{ to: "member", member: "ann" }, { to: "administrators" }]);
       assert.deepEqual([item.kind.class, item.kind.setAside, item.kind.machineWork], ["noticed", false, true]);
-      const none = { educated_at: 0, credentialed_by: 0, owns_interest_in: 0, related_to: 0, associate_of: 0 };
-      const ofKinds = { holds: 1, belongs_to: 1, acts_for: 0, ...none };
-      const values = { member: "ann", entity: "Paving Co", ...ofKinds, ties: 2, told: 0 };
-      assert.deepEqual(item.detail, { code: "tie_and_project", values });
+      assert.deepEqual(item.detail, { code: "ties_untold", values: { member: "ann", ties: 2, told: 0 } });
       const rests = (facts: readonly string[]) => [
         ...[first, second].map((id) => ({ kind: "line", id })),
         { kind: "member", id: "ann" },

@@ -5,6 +5,7 @@
 ## What a builder takes
 
 1. Both askings to the letter, but for one sentence that the second round showed to be wanted, **not sent to any AI yet:** after "One short line that tells what it is now and what it was" goes: "Say “now” and “before”, and use neither P1, P2 nor a mark." Half of Luna's lines named our own marks, which a member doesn't know.
+   **In a part of a larger matter,** also not sent yet, the second sentence reads: "Only a part of each is shown: some of the sentences that do not stand word for word in the other edition, each with the sentence before it and the one after it. Other sentences may differ too; they are asked about apart." And "If none does" becomes "If none of those shown does".
 2. **The second asking** goes out for a sentence called "none" that shares at least half of its words with a sentence of the second edition that stands for nothing: the two alone, in a new message, and nothing is said of the first. It fired once for each model and was answered "none", rightly.
 3. **The words that differ are always shown** to the member, the program's own. A number, a day, "not", "may", "shall" or "must", "and" or "or" that differs is marked there, also where the AI's line doesn't speak of it: two of the three lines that fell short left out just that.
 4. What a line says is the AI's proposal. Both sentences stand beside it.
