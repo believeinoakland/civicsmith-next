@@ -29,7 +29,7 @@ import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { type ExpungeAsked, parseExpunge } from "./parsing.ts";
 import { restsFor } from "./read.ts";
-import { inSession, type Run, runAt, runFor } from "./runs.ts";
+import { inSession, isShared, type Run, runAt, runFor } from "./runs.ts";
 import { requestOf, runIn, State } from "./state.ts";
 import { ANSWER, CAPTURE, DRAFT, EXPUNGED, FIND, FIND_WORDS, RUN, UNWATCHED, WORDS } from "./tables.ts";
 import { accept, asText, lineOf, orNothing, refuse } from "./values.ts";
@@ -43,17 +43,17 @@ const WHOLE = { form: "whole" } as const;
 export const holdOver = ({ project }: Pick<Run, "project">): HoldFound["over"] =>
   project === null ? WHOLE : { form: "bundle", bundle: project };
 /** What is asked of a run's rows as its member removes what they named: the words of one over no project are theirs
- *  alone. Of one over a project that they see no more the whole team is asked, so that no hold on that is told them. */
+ *  alone, unless it is shared. Of one over a project that they see no more the whole team is asked, so that no hold on that is told them. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 const askingOf = (
-  run: Pick<Run, "project" | "member">,
+  run: Run,
   { ground, by }: Act,
   { sight: { projects } }: Pick<CallContext, "sight">,
   named: string,
 ): HoldAsking => ({
   over: run.project === null || projects === "all" || projects.includes(run.project) ? holdOver(run) : WHOLE,
   ground: ground.ground,
-  ...(run.project === null && run.member === by ? { own: { member: by, thing: named } } : {}),
+  ...(run.project === null && run.member === by && !isShared(run) ? { own: { member: by, thing: named } } : {}),
 });
 type Act = Pick<ExpungingWith, "ground" | "by">;
 
@@ -318,13 +318,14 @@ async function removesAll(
   state: State,
   ctx: CallContext,
   what: ExpungeAsked["what"],
-  { n, run: id, project, member }: Run,
+  of: Run,
   { ground, by }: Act,
   reason: string,
 ): Promise<Outcome<NotRemoved | null, NotRemoved>> {
   const { store } = state.given;
+  const { n, run: id } = of;
   const named = "run" in what ? what.run : what.find;
-  const asking = askingOf({ project, member }, { ground, by }, ctx, named);
+  const asking = askingOf(of, { ground, by }, ctx, named);
   const removed = await askHoldOf(store, asking, (hold) =>
     state.transact(ctx, (tx): Outcome<boolean, NotRemoved> => {
       const now = judge(state, ctx, what);

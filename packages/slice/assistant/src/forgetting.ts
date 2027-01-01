@@ -11,7 +11,7 @@ import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kern
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import { type CascadePosition, cascadesSetOff, originalsOf } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Actor, askHold, askHoldOf, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, askHoldOf, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { resultWithout, wordsWithout } from "@civicsmith/slice-answer-check";
 import { type ExpungingWith, forgetWebOf, showDocument } from "@civicsmith/slice-run-web";
 import { leftOver, letGo } from "./answers.ts";
@@ -19,7 +19,7 @@ import { holdOver, type Kept, keepExpunged, removes, removesTurns, removesWeb } 
 import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { aiMayHave, answersOver, type Rests, readingsOf, restsOf, runsOver, webGoneOf } from "./read.ts";
-import { answersOf, type Run, runAt } from "./runs.ts";
+import { answersOf, isShared, type Run, runAt } from "./runs.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { ANSWER, DRAFT, FIND, FIND_WORDS, KEPT, PROPOSAL, RESTS, RUN, WORDS, WORK } from "./tables.ts";
 import { accept, asText, must, orNothing, readBack, written } from "./values.ts";
@@ -72,11 +72,13 @@ async function forgets(state: State, { n, answer }: Due): Promise<void> {
       letGo(state, tx, run, answer, "forgotten");
       return accept(true);
     });
-  // A run belongs to what it is over, so one over no project is under no hold.
-  if (run.project === null) goes();
+  // A run belongs to what it is over, so one over no project is under no hold; but a locked copy stays of one that others
+  // saw, once a judge of locks is registered.
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  if (run.project === null && !isShared(run)) goes();
   else
-    await askHold(state.given.store, { form: "bundle", bundle: run.project }, (hold) =>
-      hold.stands === false
+    await askHoldOf(state.given.store, { over: holdOver(run) }, (hold, isJudged) =>
+      hold.stands === false || (run.project === null && !isJudged)
         ? goes()
         : state.transact(null, (tx) => {
             runIn(tx, sql`UPDATE ${ANSWER} SET held = ${state.instant()} WHERE n = ${n} AND answer = ${answer}`);
