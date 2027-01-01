@@ -39,4 +39,7 @@ test("a statement that waits for an event that was withdrawn says so, where it s
   assert.ok((keysIn(shown) as readonly string[]).includes("filings.statement-placed.stands.cure_withdrawn"));
   const blank = blankIn({}, { name: "statement", value: null, why: "cure_withdrawn" });
   assert.ok((keysIn(blank) as readonly string[]).includes("filings.cure_withdrawn"));
+  // Where a document stands in the way, the blank says so as the statement does, with what the member can do.
+  const none = blankIn({}, { name: "statement", value: null, why: "undetermined" });
+  assert.deepEqual(keysIn(none), ["filings.statement-placed.stands.gone"]);
 });

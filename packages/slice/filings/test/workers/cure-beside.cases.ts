@@ -13,7 +13,7 @@ import { timeOf } from "@civicsmith/world/substrate-time";
 import { followedLater, type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { beforeApproving, beforePreparing, rulesToldOtherwise, statementOutside } from "../../contract.ts";
-import { carrying, statementsOpened } from "./cited.ts";
+import { carrying, foundOf, statementsOpened } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, revise } from "./saying.ts";
 import { filingsOf, opened, words, world } from "./world.ts";
 
@@ -113,6 +113,14 @@ export const Cases = casesObject({
     assert.ok(beside.includes("another act of the office") && !beside.includes("undid"), beside);
     assert.ok(beside.includes("2026-09-10") && beside.includes("the rule was followed."), beside);
     assert.ok(beside.includes("Not looked at: "), beside);
+    // That day is the later act's: a sentence of fact says it by what was determined of that act, and not of the breach.
+    const said = [["The lease was let on September 10, 2026.", "fact"]] as const;
+    const [[ofBreach], [ofLater]] = [
+      await foundOf(w, one.office, [{ determination: one.determination }], said),
+      await foundOf(w, one.office, [{ determination: later }], said),
+    ] as const;
+    assert.ok(ofBreach !== undefined && ofBreach !== null && ofBreach.length > 0, "by the breach");
+    assert.deepEqual(ofLater, []);
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

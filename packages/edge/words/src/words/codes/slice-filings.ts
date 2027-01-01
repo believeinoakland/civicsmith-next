@@ -113,7 +113,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
 export const filingsStatementPlacedStands = vocabulary<Codes<At<Filings.StatementPlaced, "stands">>>()({
   stands: "Civicsmith still states this.",
   moved: "Civicsmith would say this otherwise now, or the action carries other statements.",
-  gone: "Civicsmith can state nothing here now.",
+  gone: "Civicsmith can state nothing here now. Either the evidence shows no outcome now, or another than the action carries; or a document that it rests on, or one that shows what put the act right, may not be told of outside your team, since it is limited to a project, or nobody said who gave it. That is put right on the document's own page. Of a letter that wasn't sent yet you can also take the statement off the action, and send the facts without it.",
   cure_withdrawn:
     "What was linked as putting this right goes by an event that was withdrawn as recorded by mistake. So Civicsmith states nothing of it here until a member brings that event back, or ends the link on the page of the act, in Matter.",
   no_case:

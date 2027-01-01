@@ -134,13 +134,13 @@
 // | contradicted | its words rewritten, or that cite taken away; no way of stating or resolving it | as it then reads |
 //
 // What a member asked bears out no statement of fact: the question of a finding or a calculation, a calculation's terms,
-// what a determination leaves open (`membersWords` of `Evidence`). No point of an account gives a harm's amount that
+// what a determination leaves open, or tells of what put its breach right (`membersWords` of `Evidence`). No point of an account gives a harm's amount that
 // wasn't found in the words cited for it, or rests on such a one.
 //
 // Rule: how a blank is filled. By the member's own words, else from the record, the profile or the team, in one pass: a
 // blank within a value is never filled. The venue is that of whom the action speaks to (`kindForOffice` of
-// `slice/action`); one that the profile can't know, or that can't be told to be the one, is `undetermined`. Everybody who sees the action reads the text, so the record fills one by itself
-// only from what each of them may see: what its action says itself, a determination of that action's project, and what
+// `slice/action`); one that the profile can't know, or that can't be told to be the one, is `undetermined`. The record fills one by itself
+// only from what whoever sees the action may see: what its action says itself, a determination of that action's project, and what
 // is open to the team (`openToAll` of `slice/project-stances`) or limited to that project. Of anything else it is
 // `not_for_all`, also where that can't be told, and a member may write it in. A text keeps its words with the blanks in
 // them and each value apart, with what wrote it; so where words of an action are expunged that filled one, that blank
@@ -1084,7 +1084,7 @@ export type RuleOtherwise = {
   readonly putRight: boolean;
 };
 /** Takes a text, and answers every code by which approving its latest version would be refused now, with the sentences
- *  and the blanks each is about, in the order and by the very judge by which `approveText` refuses; and `otherwise`, each
+ *  and the blanks each is about, in the order and by the judge by which `approveText` refuses; and `otherwise`, each
  *  rule it speaks of whose standing on the act's day, or a day it gives the act, something tells otherwise, or whose breach a cure put right, that the caller may see, and not everyone in
  *  the project of the determination. It refuses nothing, is recorded nowhere, and is told by the caller's own sight to one
  *  who may approve the text and sees that project in full: to anybody else, and of what they may not see, it is empty. */

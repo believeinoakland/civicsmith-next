@@ -52,6 +52,8 @@ export type StatedNow = Of & {
   readonly reads: OutcomeKind;
   readonly part: Statement["from"]["list"]["part"];
   readonly says: string;
+  /** The end of it that tells what put the breach right, by the word of whoever linked that; empty where nothing did. */
+  readonly beside: string;
   readonly documents: readonly Id<string>[];
   readonly pieces: readonly PieceNamed[];
   readonly gives: readonly Id<string>[];
@@ -104,15 +106,17 @@ export function statedTo(state: State, ctx: CallContext, of: Of): StatedNow | No
   if (mine === null) return { none: "not_stated", inTheWay: [] };
   const cured = mine.reads === "not_followed" ? curesOutside(actions, ctx, of) : { cures: [] };
   if ("none" in cured) return cured;
-  const beside = cured.cures.map((one) => cureSaid(state, one, of));
+  const each = cured.cures.map((one) => cureSaid(state, one, of));
   // What put the breach right can't be worded as it stands, and the breach isn't stated without it.
-  if (beside.includes(null)) return { none: "not_stated", inTheWay: [] };
-  const all = [mine, ...beside.flatMap((one) => one ?? [])];
-  const once = <T>(each: readonly T[]): readonly T[] => [...new Set(each)];
+  if (each.includes(null)) return { none: "not_stated", inTheWay: [] };
+  const cures = each.flatMap((one) => one ?? []);
+  const all = [mine, ...cures];
+  const once = <T>(many: readonly T[]): readonly T[] => [...new Set(many)];
   const pieces = all.flatMap((one) => one.pieces);
   return {
     ...{ determination: of.determination, norm: of.norm, portion: of.portion, reads: mine.reads, part: mine.part },
     says: spelled(`Civicsmith states what the evidence shows: ${all.map(({ says }) => says).join(" ")}`),
+    beside: spelled(cures.map(({ says }) => says).join(" ")),
     documents: once(all.flatMap(({ documents }) => documents)).toSorted(),
     pieces: [...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values()],
     gives: once(all.flatMap(({ gives }) => gives)).toSorted(),

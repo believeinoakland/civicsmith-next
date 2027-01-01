@@ -252,7 +252,9 @@ export function blankIn(around: Around, blank: Blank): View {
     return blank.why === "withheld"
       ? gap("withheld")
       : blank.why === "undetermined"
-        ? undetermined(said("screen.send.blank-untold"))
+        ? blank.name === "statement"
+          ? said(codeWord("filings.statement-placed.stands", "gone"))
+          : undetermined(said("screen.send.blank-untold"))
         : "at" in blank && blank.at !== null
           ? together(said(codeWord("filings", blank.why)), space, moment(blank.at))
           : said(codeWord("filings", blank.why));
