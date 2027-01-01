@@ -346,6 +346,8 @@ class Filling {
         const events = idsWithin(one.basis, EVENT_ID);
         const whys = events.flatMap((event) => this.keptEvent(event) ?? []);
         if (whys.length > 0) return joined(whys);
+        // A letter would give it to whom it is sent as a day that stands.
+        if (one.isDueUnfound === true) return "undetermined";
         const day = dayOf(dueOf(one));
         if (day === null) return "undetermined";
         return through(

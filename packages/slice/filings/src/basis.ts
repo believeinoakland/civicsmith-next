@@ -28,10 +28,14 @@ function unworded(value: unknown): unknown {
 }
 const digestOf = (value: unknown): string => sha256(canonicalJson(asJson(unworded(value))));
 
-/** What a date states: when it is due, whose it is, and whether it still runs. That a day passed moves nothing. */
-const dateSays = ({ due, owedBy, stands }: ClockHeld) => ({
-  ...{ due, owedBy },
-  stands: stands === "possibly_overdue" || stands === "overdue" ? "pending" : stands,
+/** What a date states: when it is due, whose it is, whether it still runs, and that its day was found missing from the
+ *  words cited for it, where it was. That a day passed moves nothing. */
+const dateSays = ({ due, owedBy, stands, isDueUnfound }: ClockHeld) => ({
+  ...{ due, owedBy, ...(isDueUnfound === true ? { isDueUnfound } : {}) },
+  stands:
+    stands === "possibly_overdue" || stands === "overdue" || (stands === "undetermined" && isDueUnfound === true)
+      ? "pending"
+      : stands,
 });
 /** What a determination says, and whether it stands. */
 function judged(state: State, id: string) {
