@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
+  expunged,
   field,
   fold,
   form,
@@ -29,6 +30,7 @@ import {
   together,
   toKeep,
   type View,
+  written,
 } from "@civicsmith/ui-shell";
 import { asksForRecords } from "./action-recording.ts";
 import { labelsHere } from "./action-says.ts";
@@ -62,7 +64,7 @@ import {
   rulesOtherwise,
   sentenceRead,
 } from "./text-parts.ts";
-import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
+import { type Approval, fieldKey, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 import { apartOffered } from "./told-apart.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -120,7 +122,74 @@ const askedHere = (view: TextView, action: Action, { purpose }: Text): View | nu
         small(said("screen.send.asked-here-read")),
       );
 
-/** Approving the latest version, by the member who will send it. */
+// ---- what stays though nothing that it cites has it ----
+
+type Stay = NonNullable<ReturnType<typeof judgingOf>>["stays"][number];
+/** The field in which its approver says why a sentence stays, named by the sentence and by what is missing of it, so that
+ *  no reason stands under another once the list changes. */
+const stayField = (text: Text, { sentence, missing: lacks }: Stay): string =>
+  `stays-${fieldKey(text)}-${encodeURIComponent(`${sentence} ${lacks}`)}`;
+/** Each sentence of fact with something that is in nothing it cites, one by one: the sentence, what is missing, and why it
+ *  stays, in the words of whoever approves, or as they said it before of the very same. */
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
+const staying = (text: Text, stays: readonly Stay[]): View | null =>
+  stays.length === 0
+    ? null
+    : layout(
+        "stack",
+        strong(said("screen.send.stays")),
+        small(said("screen.send.stays-say")),
+        layout(
+          "sheet",
+          ...stays.map((one, nth) =>
+            row({
+              key: `stay-${nth}`,
+              words: sentenceRead(one.sentence, text.blanks),
+              beneath: small(said("screen.send.stays-lacks"), space, quotedHere(one.missing)),
+              says:
+                one.said === null
+                  ? field({
+                      name: stayField(text, one),
+                      label: "screen.send.stays-why",
+                      takes: "lines",
+                      most: 2_000,
+                      ownWords: true,
+                    })
+                  : small(said("screen.send.stays-said"), space, wordsOf(one.said)),
+            }),
+          ),
+        ),
+      );
+const quotedHere = (words: string): View => together(called("“"), written(words), called("”"));
+/** That some sentences of fact cite nothing, of which the member isn't asked. */
+const uncitedSaid = (text: Text, stays: readonly Stay[]): View | null =>
+  text.sentences.some(
+    ({ words, as, cites }) => as === "fact" && cites.length === 0 && stays.every(({ sentence }) => sentence !== words),
+  )
+    ? small(said("screen.send.uncited"))
+    : null;
+/** What was said so with an approval, for whoever reads this page; nothing of it is in the file. */
+const stayed = ({ stays }: Approval, text: Text): View | null =>
+  stays.length === 0
+    ? null
+    : layout(
+        "stack",
+        strong(said("screen.send.stayed")),
+        layout(
+          "sheet",
+          ...stays.map(({ sentence, missing: lacks, why, at }, nth) =>
+            row({
+              key: `stayed-${nth}`,
+              words: sentence === null ? expunged : sentenceRead(sentence, text.blanks),
+              beneath: lacks === null ? null : small(said("screen.send.stays-lacks"), space, quotedHere(lacks)),
+              says: small(said("screen.send.stayed-why"), space, wordsOf(why), called(" · "), moment(at)),
+            }),
+          ),
+        ),
+      );
+
+/** Approving the latest version, by the member who will send it; and once more, where something that it rests on changed
+ *  since they did, or words of the file that they approved are gone. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function approving(view: TextView, action: Action, text: Text): View | null {
@@ -128,8 +197,9 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
   if (text.sent !== null) return null;
   if (text.version !== text.latest) return null;
   const mine = standingOf(text).find(({ by }) => String(by) === me?.member);
+  const counts = text.approvedBy.some((by) => String(by) === me?.member);
   const otherwise = otherwiseTold(view);
-  if (mine !== undefined && !text.basisMoved)
+  if (mine !== undefined && counts && !mine.moved)
     return otherwise === null ? null : section("screen.send.approvals-otherwise", otherwise);
   const before = courtBefore(readings.court, OPS.approveText.name);
   const isChanged = memory.changing || Object.keys(memory.marks).length > 0;
@@ -139,28 +209,40 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
       "stack",
       note(said("screen.send.approve-says")),
       text.approvedBy.length === 0 || mine !== undefined ? null : small(said("screen.send.approve-too")),
-      text.basisMoved ? layout("box", said("screen.send.moved")) : null,
+      mine?.moved === true
+        ? layout("box", said("screen.send.look-again"))
+        : text.basisMoved
+          ? layout("box", said("screen.send.moved"))
+          : null,
       otherwise,
       isChanged
         ? small(said("screen.send.approve-keep-first"))
-        : state(asked(maybe(valueOf(shownText(view))?.more.judging)), ({ refusedFor }) =>
+        : state(asked(maybe(valueOf(shownText(view))?.more.judging)), ({ refusedFor, stays }) =>
             refusedFor.length > 0
               ? together(
                   strong(said("screen.send.cannot-approve")),
                   ...refusedFor.map((one) => refused(view, action, text, one)),
                 )
               : form(
-                  small(said(asNow(shownText(view), "screen.send.nothing-stops"))),
+                  stays.length > 0 ? null : small(said(asNow(shownText(view), "screen.send.nothing-stops"))),
+                  staying(text, stays),
+                  uncitedSaid(text, stays),
                   askedHere(view, action, text),
                   creditField(view, action.project !== null, "screen.send.credit", "screen.send.credit-help"),
                   before.note,
                   act(OPS.approveText, {
                     tone: "primary",
                     args: (given) => {
+                      const why = (one: Stay): string => given.typed(stayField(text, one)).trim();
+                      const owed = stays.filter((one) => one.said === null);
+                      if (owed.some((one) => why(one) === "")) return missing("screen.send.stays-needed");
                       const credit = creditGiven(view, given);
                       return credit === null
                         ? missing("screen.send.credit-needed")
-                        : { text: String(text.text), seen: text.seen, credit };
+                        : {
+                            ...{ text: String(text.text), seen: text.seen, credit },
+                            stays: owed.map((one) => ({ sentence: one.sentence, why: worded(why(one)) })),
+                          };
                     },
                     ...before.after,
                     then: () => remember({ ...TURNED, text: String(text.text) }),
@@ -210,7 +292,8 @@ const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
  *  none is given to take away. */
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
 type Leaving = { readonly isRequest: boolean; readonly isCounsels: boolean };
-/** One approval: whose, when, the stamp as it is written, and the file to send while the text wasn't sent. */
+/** One approval: whose, when, the stamp as it is written, why sentences stayed, and the file to send while the text wasn't
+ *  sent; but none where something the text rests on changed since, until it is approved once more. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, isCounsels }: Leaving): View {
   const { me, readings } = view;
@@ -247,24 +330,28 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
             "screen.send.fingerprint",
             layout("stack", small(said("screen.send.fingerprint-says")), identifier(String(one.fingerprint))),
           ),
+      stayed(one, text),
       leftOf(view, one),
       one.text !== null && stands && !isCounsels && isCoverUntold(one) ? note(said("screen.letter.cover-file")) : null,
+      // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
       file === null || !stands || isCounsels
         ? null
-        : fold(
-            `file-${one.approval}`,
-            "screen.send.file",
-            layout(
-              "stack",
-              note(said("screen.send.file-says")),
-              toCome !== undefined
-                ? state(toCome, () => null)
-                : together(
-                    leftOutHere(view, documentsNamed(one)),
-                    toKeep({ text: file, file: `letter-${one.version}.txt` }),
-                  ),
+        : one.moved
+          ? note(said("screen.send.file-again"))
+          : fold(
+              `file-${one.approval}`,
+              "screen.send.file",
+              layout(
+                "stack",
+                note(said("screen.send.file-says")),
+                toCome !== undefined
+                  ? state(toCome, () => null)
+                  : together(
+                      leftOutHere(view, documentsNamed(one)),
+                      toKeep({ text: file, file: `letter-${one.version}.txt` }),
+                    ),
+              ),
             ),
-          ),
       !isMine || !stands || text.sent !== null
         ? null
         : together(

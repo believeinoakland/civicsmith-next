@@ -79,13 +79,14 @@ const LETTER: Text = {
   asApproved: null,
   passageElsewhere: [],
   basisMoved: false,
+  movedBy: null,
   withheld: false,
   seen: as("s"),
 };
 
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 test("nor that nothing stops a letter from being approved, and approving it stays offered", () => {
-  const judging: Answer<"beforeApproving"> = { refusedFor: [], otherwise: [] };
+  const judging: Answer<"beforeApproving"> = { refusedFor: [], stays: [], otherwise: [] };
   const read = yes({ given: { text: LETTER }, more: { judging: yes(judging) } });
   const approving = (text: Reading<never>) => {
     const { says, acts } = drawn(startAndSend, {
