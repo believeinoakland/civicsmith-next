@@ -136,3 +136,11 @@
 - 13:28 Types over all GREEN at bfe1d6dd69 (229). 1394's notices closed: RAISED breach-effects undoingOf (tellsOwn) + analysis InputRef (three kinds without a way). ARCH sorts the 333 notices of 1394's folds: leave them alone. Left to raise after 1395: left-f1.md (a)-(c).
 - 13:30 PORT #48 asks #29: push the joint with main in BEFORE the list and name the head; also join-screen's final head. In the prompt. Page lands by bg.sh 1462.
 - 13:31 #29 STARTED: session_01RAN5en3Cer3S7AAxNCyXrW. Arch #43 + Port #48 told. Page lands by 1462. #28 STOPS.
+
+# PORT B #29 (from here down)
+- 13:40 main (1394) taken into the joint: f9cab7992; join-screen 063806372. Both pushed, named to Port #48. Biome, keys, dry run clean. Types over all running (S/types.log); READER of the merge going. Then the list.
+- 13:45 Drawers: b29-shell (unit 7), b29-force (standsOn / forceBehind, before the joining screen).
+- 13:36 AGREED (Port #48, Arch #43): unit 7 + claude/br-looking (d164e66d28) + claude/br-save-once (c77c874056) = ONE landing by Port B, ITEM 1398, after 1396 and 1397 (1397 divides slice/filings, opens ui/home and ui/action too). Their left.md: units/br-looking, units/br-save-once on claude/p48-scratch. Ticks in ui/action, ui/matter, ui/case: ours, on a branch of our own on 1396's SETTLED head, which Port names before its list. Joining screen lands only with our standsOn mend: NAME PORT ITS HEAD.
+- To Arch at 1395's merge: PR, time, head, what in src changed since bfe1d6dd69, needless runs (13 told). nc53f0kxn nwvsrkcmr ng2fvq4dh close with it; njstsv6a8 closed already.
+- 13:42 Merge READ (sound; one old case mended 736a78829). TYPES GREEN 229/0. JOINT HEAD 736a788298 pushed. LIST part 1 running (15 substrate, all that don't rest on analysis): S/list1.log, tree sm-b28-joint, EDIT NOTHING THERE.
+- 13:42 ASKED ARCH: countsUnfound in the list of calculations (a: tell it in the list; an AI reads that list too). Waits for it: analysis, slice, top of the list. Mend goes in tree sm-b29-list.
