@@ -5,7 +5,7 @@ import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DefinitionRead, Instance, ProgressionNamed } from "@civicsmith/substrate-calendar";
-import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
+import type { EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type { DatedFact, Event, RelationRead, Sequence, Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,
@@ -22,7 +22,7 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import { type Found, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -220,8 +220,8 @@ export type Reads = {
   readonly behind?: Named<Event>;
   readonly zone?: string | null;
   readonly source?: SearchAnswer;
-  readonly whom?: Page<Entity>;
-  readonly another?: Page<Entity>;
+  readonly whom?: Found;
+  readonly another?: Found;
 } & { readonly [K in `about-${string}`]?: EventsRead } & { readonly [K in `dated-${string}`]?: DatedRead };
 export type TimelineView = ScreenView<Reads, Memory>;
 

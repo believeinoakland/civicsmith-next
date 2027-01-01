@@ -7028,8 +7028,8 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.person.testify-needed": { en: "Write how you know first." },
   "screen.person.this": { en: "this" },
-  "screen.person.tie-act": { en: "Declare the tie" },
-  "screen.person.tie-add": { en: "Declare a tie" },
+  "screen.person.tie-act": { en: "State a connection" },
+  "screen.person.tie-add": { en: "State a connection" },
   "screen.person.tie-kind": { en: "The tie" },
   "screen.person.tie-kind-help": {
     en: "A member of a body or group; standing in for somebody, acting in their name; or a record that may be partly the same. Never more than the tie itself.",
@@ -7042,9 +7042,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.tie-why": { en: "Why you say so" },
   "screen.person.tie-why-needed": { en: "Write why you say so first." },
   "screen.person.tie-with": { en: "With" },
-  "screen.person.ties": { en: "Ties a member declared" },
+  "screen.person.ties": { en: "Connections that a member states" },
   "screen.person.ties-none": {
-    en: "None yet. A tie that no document states goes here, with why, and where it is said.",
+    en: "None yet. A connection that no document states goes here, with why, and where it is said. Everybody on your team reads it.",
   },
   "screen.person.title": { en: "Person or organization" },
   "screen.person.what": { en: "What kind of fact" },

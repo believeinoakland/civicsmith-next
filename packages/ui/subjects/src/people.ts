@@ -29,7 +29,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { adding } from "./adding.ts";
-import { chooseWhom, type Looking, lookForWhom, NOWHERE, type Whom } from "./choosing.ts";
+import { chooseWhom, type Found, type Looking, lookForWhom, NOWHERE, type Whom } from "./choosing.ts";
 import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import { AT, after, atTimes, ELSEWHERE, gapless, note, pager, type Turned } from "./parts.ts";
@@ -73,8 +73,8 @@ type Memory = {
 type Reads = {
   readonly list: { readonly rows: readonly Row[]; readonly next: string | null };
   readonly holding?: HeldPosts;
-  readonly bodies?: Page<Entity>;
-  readonly near?: Page<Entity>;
+  readonly bodies?: Found;
+  readonly near?: Found;
   /** The places by their names, where an office may be listed. */
   readonly places?: readonly HeldPlace[];
 };
@@ -207,9 +207,9 @@ export const people: Screen<Reads, Memory> = {
   asks: ({ subject }, memory, _me, _beside, now) => ({
     list: rowsFor(listed(shownNow(memory, subject), memory), now),
     ...(listsOffices(shownNow(memory, subject), memory) && { places: askPlaces() }),
-    ...(memory.body.words !== "" && { bodies: lookForWhom(memory.body.words, SHOWN.organizations[1]) }),
+    ...(memory.body.words !== "" && { bodies: lookForWhom(memory.body.words, SHOWN.organizations[1], now) }),
     ...(memory.body.chosen !== null && { holding: askHolders(memory.body.chosen.id, now) }),
-    ...(memory.near !== "" && { near: lookForWhom(memory.near, null) }),
+    ...(memory.near !== "" && { near: lookForWhom(memory.near, null, now) }),
   }),
   draw: (view) => {
     const { memory, remember, address, readings, go } = view;

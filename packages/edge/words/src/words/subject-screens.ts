@@ -38,6 +38,26 @@ export const SUBJECT_SCREEN_WORDS = {
     en: "It was entered as a public body. Nobody has recorded more, where you can see it.",
   },
   "screen.person.sector-record": { en: "Record what kind it is" },
+  "screen.person.tie-yours": { en: "A tie of your own to them goes on Your ties" },
+  "screen.subject.added-on": { en: "added" },
+  "screen.subject.who-waiting": { en: "who they are today is still being read" },
+  "screen.proceeding.near": {
+    en: "These cases have a name like it. Open one to see whether it is the same, so that no case is entered twice.",
+  },
+  "screen.proceeding.near-none": {
+    en: "No case that you can see has a name with “{words}” in it. One entered under another name isn't found by this.",
+  },
+  "screen.proceeding.near-unread": {
+    en: "Whether a case has a name like it already could not be read just now. Look at the list above before you enter it.",
+  },
+  "screen.proceeding.same-number": {
+    en: "Your record holds this number at this court already. Open it to see whether it is the same case, or go on if yours is another.",
+  },
+  "screen.proceeding.same-cut": { en: "Not all cases of this court were looked through." },
+  "screen.proceeding.same-unread": {
+    en: "Whether your record holds a case of this court with this number could not be read just now.",
+  },
+  "screen.proceeding.parties-wrong": { en: "A party entered wrongly is withdrawn on that party's own page." },
   "screen.timeline.cause-by-document": {
     en: "A cause is recorded only where a document states it, never on a member's own word.",
   },

@@ -15,7 +15,7 @@ import type { Norm } from "@civicsmith/substrate-norms";
 import type { Arising, ObligationName, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Timeline } from "@civicsmith/substrate-time";
 import { type Phrase, press, type RemovedFrom, type ScreenView, type View } from "@civicsmith/ui-shell";
-import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import { type Found, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import type { PlacesRead } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
@@ -44,6 +44,10 @@ export type Memory = Quoting & {
   readonly from: DutyFrom | "";
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
+  /** The name typed for a case to be entered, and the number typed for one to be registered with the court it stands at
+   *  already, once typing pauses: what the record holds of either is shown before another is entered. */
+  readonly near: string;
+  readonly numbered: { readonly number: string; readonly forum: string | null };
   /** The pages turned to: of the list, and of a proceeding's registers and its decisions. */
   readonly turned: Turned;
   readonly turnedFollows: Turned;
@@ -70,6 +74,9 @@ export type OrdersAsked =
   | { readonly labels: readonly Label[] };
 export type Reads = {
   readonly list?: Page<Entity>;
+  readonly near?: Found;
+  /** The cases of the court chosen, once a number was typed. */
+  readonly sameCourt?: Named<Page<ProceedingFacet>>;
   /** The court and number of those that have them. */
   readonly facets?: Page<ProceedingFacet>;
   /** The kinds the team's places list. */
@@ -88,7 +95,7 @@ export type Reads = {
   readonly reported?: SearchAnswer;
   readonly laws?: Page<Law>;
   readonly law?: NormRead;
-} & PlacesRead & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
+} & PlacesRead & { readonly [K in WhomKey as `whom-${K}`]?: Found } & {
     readonly [K in `about-${string}`]?: EventsRead;
   };
 export type ProceedingView = ScreenView<Reads, Memory>;
@@ -110,6 +117,8 @@ export const BEGUN: Memory = {
   from: "",
   ...NONE_QUOTED,
   law: NOWHERE,
+  near: "",
+  numbered: { number: "", forum: null },
   turned: [],
   turnedFollows: [],
   turnedDecisions: [],

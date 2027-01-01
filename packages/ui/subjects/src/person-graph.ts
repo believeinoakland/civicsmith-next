@@ -17,7 +17,9 @@ import {
   said,
   section,
   state,
+  taken,
   together,
+  undetermined,
   type View,
 } from "@civicsmith/ui-shell";
 import type { FactLabels } from "./money-page.ts";
@@ -32,19 +34,20 @@ import {
   type Names,
   namedWith,
   note,
+  only,
   UNTOLD,
   wentIn,
   wordFor,
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
 import type { Memory, Part } from "./person-page.ts";
+import { askStated, type Hop, joined, type Stated, statedIds, type Told } from "./person-stated.ts";
 
 /** How far a picture reaches. */
 const STEPS = 2;
 /** The most things in one picture, those joined to its center by the fewest steps first. */
 const THINGS = 40;
 
-type Hop = Walked["paths"][number]["hops"][number];
 /** The steps a picture shows, each once, with as many things as it may hold. */
 function stepsShown(center: string, { paths }: Walked): { readonly steps: readonly Hop[]; readonly cut: boolean } {
   const things = new Set([center]);
@@ -78,9 +81,11 @@ export const centerOf = ({ trail }: Memory, entity: string): string => trail.at(
 
 /** Asks what is joined to the center as things stand, and what each of it is called, the trail's things among it. */
 export type GraphRead = Named<Walked> & {
-  /** What each figure of money that a step is of is called, where there is any. */
-  readonly beside?: readonly Reading<FactLabels>[];
+  /** What each figure of money that a step is of is called, and the passages attached to what was declared, where there
+   *  is any of either. */
+  readonly beside?: readonly Reading<Beside>[];
 };
+type Beside = { readonly labels: FactLabels } | { readonly stated: Stated };
 export function askGraph(entity: string, memory: Memory, now: () => number): Ask<GraphRead> {
   const center = centerOf(memory, entity);
   return namedWith(
@@ -94,11 +99,15 @@ export function askGraph(entity: string, memory: Memory, now: () => number): Ask
       ];
       return { entities: all.filter(isEntity), documents: all.filter(isDocument), events: all.filter(isEvent) };
     },
-    (walked) => {
-      const ids = stepsShown(center, walked)
-        .steps.filter(isMoney)
-        .map(({ id }) => id as string);
-      return ids.length === 0 ? [] : [look(OPS.factLabelsOf, { ids: [...new Set(ids)] })];
+    (walked): readonly Ask<Beside>[] => {
+      const { steps } = stepsShown(center, walked);
+      const [money, declared] = [steps.filter(isMoney).map(({ id }) => id as string), statedIds(steps)];
+      return [
+        ...(money.length === 0
+          ? []
+          : [taken(look(OPS.factLabelsOf, { ids: [...new Set(money)] }), (labels): Beside => ({ labels }))]),
+        ...(declared.length === 0 ? [] : [taken(askStated(declared), (stated): Beside => ({ stated }))]),
+      ];
     },
   );
 }
@@ -115,7 +124,7 @@ const KINDS: Readonly<Record<EntityKind, GraphThing["is"]>> = {
   source: "document",
   ordinance: "document",
   contract: "document",
-  proceeding: "event",
+  proceeding: "other",
   parcel: "other",
 };
 
@@ -192,9 +201,11 @@ const OWED: Readonly<Record<string, WordKey>> = {
 type Drawn = { readonly kind: Connection["kind"]; readonly word: WordKey; readonly more?: WordKey | null };
 /** How a step is drawn. A line's kind carries its family before it, and a post its capacity after it. What none of the
  *  kit's kinds is true of is drawn as another step, with its own word. */
-function drawnAs({ owner, kind, presented }: Hop): Drawn {
+function drawnAs({ hop: { owner, kind, presented }, states, untold }: Told): Drawn {
   const name = kind.slice(kind.indexOf("_") + 1);
   const word = (vocabulary: string, code: string): WordKey => wordFor(vocabulary, code) ?? "screen.explore.step-other";
+  // What a passage states that was declared, by the kind declared, whichever of the two the walk gave.
+  if (states?.kind) return { kind: "source", word: word("entities", states.kind) };
   const drawn = ((): Drawn => {
     switch (owner.slice(OWNER.length)) {
       case "substrate-organisations":
@@ -233,11 +244,14 @@ function drawnAs({ owner, kind, presented }: Hop): Drawn {
         return { kind: "other", word: OWED[kind] ?? "screen.explore.step-other" };
     }
   })();
-  return presented.presented === "graded" ? drawn : { ...drawn, kind: "lead" };
+  // Of what was declared it isn't known, until that is read, whether anything shows it.
+  return presented.presented === "graded" ? drawn : { ...drawn, kind: untold === undefined ? "lead" : "other" };
 }
 
-function connection(hop: Hop, labels: Reading<FactLabels>): Connection {
-  const { kind, word, more = null } = drawnAs(hop);
+function connection(told: Told, labels: Reading<FactLabels>): Connection {
+  const { hop, states, untold } = told;
+  const { kind, word, more = null } = drawnAs(told);
+  const source = states?.sources[0];
   const [from, to] = hop.forward ? [hop.leaves, hop.reaches] : [hop.reaches, hop.leaves];
   const { presented } = hop;
   return {
@@ -249,14 +263,23 @@ function connection(hop: Hop, labels: Reading<FactLabels>): Connection {
     // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
     // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
     grade:
-      presented.presented === "graded"
-        ? presented.grade.letter
-        : presented.presented === "declared"
-          ? presented.letter
-          : null,
+      source !== undefined
+        ? source.grade.letter
+        : presented.presented === "graded"
+          ? presented.grade.letter
+          : presented.presented === "declared"
+            ? presented.letter
+            : null,
     card: [
       more === null ? null : said(more),
-      presented.presented === "declared" ? said("screen.explore.declared-means") : null,
+      source === undefined ? null : said("screen.explore.stated"),
+      presented.presented === "declared" && source === undefined
+        ? untold === undefined
+          ? said("screen.explore.declared-means")
+          : untold === "waiting"
+            ? said("screen.shell.loading")
+            : undetermined(said("screen.explore.stated-unread"))
+        : null,
       presented.presented === "hunch" ? said("screen.explore.hunch-means") : null,
       hop.cites.length === 0 ? null : said({ key: "screen.person.graph-cites", values: { count: hop.cites.length } }),
       hop.undetermined ? said("screen.person.graph-undated") : null,
@@ -275,8 +298,11 @@ export function connectionsOn({ entity, more, view: { memory, remember, liking }
     together(
       wentIn(more.graph, ({ given }) => given.removed, liking.language),
       state(more.graph, ({ given, names, beside = [] }) => {
-        const labels: Reading<FactLabels> = beside[0] ?? { is: "waiting" };
         const { steps, cut } = stepsShown(center, given);
+        // In the order asked: the figures first, where there are any.
+        const [money, declared] = steps.some(isMoney) ? beside : [undefined, beside[0]];
+        const labels = only(money, (one) => ("labels" in one ? one.labels : null));
+        const stated = only(declared, (one) => ("stated" in one ? one.stated : null));
         // A center too common to walk, or a look that was cut, says nothing of what is there.
         const missed = cut || given.truncated !== null || given.hubs.some(({ node }) => node === center);
         if (steps.length === 0 && memory.trail.length === 0)
@@ -292,7 +318,7 @@ export function connectionsOn({ entity, more, view: { memory, remember, liking }
           graph({
             trail: memory.trail.length === 0 ? [entity.id] : (memory.trail as [string, ...string[]]),
             things: [...things].map((id) => thingAt(names, id, stopped.has(id))),
-            steps: steps.map((hop) => connection(hop, labels)),
+            steps: joined(steps, stated).map((told) => connection(told, labels)),
             choose: (trail) => remember({ trail }),
           }),
           missed ? note("screen.person.graph-cut") : null,

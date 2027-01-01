@@ -233,8 +233,8 @@ export const timeline: Screen<Reads, Memory> = {
         datesWent: look(OPS.datesRemoved, { document: source.chosen.passage.document }),
       }),
       ...(whom.words !== "" &&
-        whom.chosen === null && { whom: lookForWhom(whom.words, things.length === 0 ? memory.kinds : null) }),
-      ...(another.words !== "" && another.chosen === null && { another: lookForWhom(another.words, null) }),
+        whom.chosen === null && { whom: lookForWhom(whom.words, things.length === 0 ? memory.kinds : null, now) }),
+      ...(another.words !== "" && another.chosen === null && { another: lookForWhom(another.words, null, now) }),
     } as ReturnType<Screen<Reads, Memory>["asks"]>;
   },
   draw: (view) => {

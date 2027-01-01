@@ -84,7 +84,7 @@ type Owned = Pick<
     | "withdrawIdentityClaim"
     | "withdrawPersonFact"
   > &
-  Pick<typeof ties, "deriveThrough"> &
+  Pick<typeof ties, "deriveThrough" | "stepSources"> &
   Pick<
     typeof time,
     | "addParticipant"
@@ -420,6 +420,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   stateNoneOfAct: opRef("state_none_of_office_act"),
   stateOfAct: opRef("state_of_office_act"),
   stateStanding: opRef("state_money_standing"),
+  stepSources: opRef("step_sources"),
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
