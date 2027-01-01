@@ -174,9 +174,9 @@ export class Walker {
   get now(): Memory {
     return this.#now;
   }
-  /** Every wizard that can be started by whoever is signed in. */
+  /** Every wizard that can be started by whoever is signed in, as they stand now. */
   #offered(): readonly Wizard[] {
-    const me = this.#panel?.me ?? null;
+    const me = this.#desk?.me() ?? null;
     return [...OWN, ...this.#now.team].filter((one) => one.begins !== null && offeredTo(me, one));
   }
   /** The wizard of an id that can be started, or `null`. */

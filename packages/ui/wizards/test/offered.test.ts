@@ -79,4 +79,12 @@ test("the guide starts it for an administrator alone, and marks its page for nob
       [1, "team-identity"],
     ],
   );
+
+  // Whoever is made an administrator, or is one no longer, needs no page opened again for it.
+  const { walker, signsIn, becomes } = walking();
+  signsIn(MEMBER);
+  becomes(ADMINISTRATOR);
+  assert.notEqual(walker.find("team-identity"), null);
+  becomes(MEMBER);
+  assert.equal(walker.find("team-identity"), null);
 });

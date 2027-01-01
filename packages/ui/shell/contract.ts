@@ -1568,7 +1568,8 @@ export type About = Pick<Address, "subject" | "within">;
  *  of an act on the screen, once, or `again` when the member asks, which opens the folds it stands in and brings them to
  *  it. Where the act is not on the page and a button that opens it is (`opens` of `PressOptions`), that one is rung in its
  *  place until the act is there. `ring` answers whether either is on the page now: where neither is yet, it is rung once
- *  it is, while the member stays there. */
+ *  it is, while the member stays there. `me` answers the member as they stand now, `null` with nobody signed in: an act of
+ *  theirs or of somebody else's may make them an administrator, or no longer one, while the page is open. */
 // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
 // canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
 export type GuideDesk = {
@@ -1577,6 +1578,7 @@ export type GuideDesk = {
   readonly show: (shown: boolean) => void;
   readonly open: (screen: string, about?: Partial<About>) => void;
   readonly ring: (op: string | null, again?: boolean) => boolean;
+  readonly me: () => MemberFacts | null;
 };
 /** Which wizards walk through a screen, by its id: `through` returns the name of each, none where there is none, and
  *  `offer` is called when the member presses the mark beside the screen's heading, "Show me how". */

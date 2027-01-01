@@ -5,7 +5,7 @@ Item 1354 and `ne0ck4bea`; of `nbmr4bwz5` all but the callers in `ui/subjects`. 
 ## Must act
 
 - `ui/shell` `PressOptions` -> none: `opens` may be left out, and a page without it is as it was. The forms of `ui/subjects` that a guide looks for (the timeline, a case, money and a calculation) name their acts under `nbmr4bwz5`, which stays open for them.
-- `ui/shell` `GuideDesk` -> none: a comment alone, on what `ring` counts as being there.
+- `ui/shell` `GuideDesk` -> none: it gains `me`, and what `ring` counts as being there is said; `ui/wizards`, the one package that uses it, is changed here.
 
 ## Owed by others
 

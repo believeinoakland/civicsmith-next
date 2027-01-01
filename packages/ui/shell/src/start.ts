@@ -244,6 +244,7 @@ class Running {
         if (screen !== undefined) this.go(screenAddress(screen.at, about));
       },
       ring: (op, again = false) => this.#ringed(op, again),
+      me: () => this.#me,
     });
     // The page the interface was opened at stood before the guide began.
     this.#tellScreen();
