@@ -94,7 +94,7 @@ type Owned = Pick<
   Pick<typeof normBinding, "readNorm"> &
   Pick<typeof norms, "declareNorm"> &
   Pick<typeof obligations, "readObligation"> &
-  Pick<typeof people, "recordPersonFact"> &
+  Pick<typeof people, "personFactsOf" | "recordPersonFact"> &
   Pick<typeof ties, "attachStepSource" | "readTheme" | "stepSources" | "themes" | "withdrawStepSource"> &
   Pick<typeof time, "readEvent" | "recordDatedFacts"> &
   Pick<typeof traverse, "explore" | "verifyChain">;
@@ -142,6 +142,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   mySelections: opRef("my_selections"),
   nameRegister: opRef("name_register"),
   openQuestion: opRef("open_question"),
+  personFactsOf: opRef("person_facts_of"),
   planImport: opRef("plan_register_import"),
   prefillFilter: opRef("prefill_register_filter"),
   projectStanding: opRef("project_standing"),
