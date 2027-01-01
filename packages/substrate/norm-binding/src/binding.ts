@@ -23,7 +23,6 @@ import {
   roleKinds,
   takenBack,
 } from "@civicsmith/substrate-norms";
-import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actSaid, holdsOn, isCounted, laterEditions, stillHolds } from "./adoption-ends.ts";
 import { type Walked, walked } from "./bodies-above.ts";
@@ -496,6 +495,7 @@ export function bindingTurnsOn(
       ...[id, ...laws].flatMap((one) => takenBack(state.given.norms, ctx, one)),
     ];
     const reversals = [...new Map(undone.map((one) => [`${one.relation} ${one.next ?? ""}`, one])).values()];
+    const known = (events: readonly string[]) => events.map((one) => state.knownAs(ctx, one));
     const saying = [...impositions.map(imposedBy), ...acts, ...incorporating(state, ctx, id).map(takesIn)];
     const provisions = [
       ...new Map(
@@ -522,11 +522,11 @@ export function bindingTurnsOn(
       provisions,
       events: [
         ...new Set([
-          ...[...adoptions, ...others].flatMap(adoptionEvents),
+          ...known([...adoptions, ...others].flatMap(adoptionEvents)),
           ...undone.flatMap(({ event, next, until, link }) =>
             next === null || (until !== undefined && link === undefined) ? [event] : [],
           ),
-          ...reliances.map((row) => text(row.decision) as EventId),
+          ...known(reliances.map((row) => text(row.decision))),
         ]),
       ],
       reversals: reversals.map(({ relation, event, documents, next }) => ({ relation, event, documents, next })),

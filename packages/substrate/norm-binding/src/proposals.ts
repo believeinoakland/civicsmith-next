@@ -50,7 +50,7 @@ import type * as C from "../contract.ts";
 import { FORCES, NORMS_WORK_KIND, parseAcceptance, parseProposals, parseReadProposal } from "./declare.ts";
 import { recordAdoptionRun, recordImpositionRun } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { named, proposalHeld, proposalRow, proposalsSeen } from "./proposal-sight.ts";
+import { eventsKnown, named, proposalHeld, proposalRow, proposalsSeen } from "./proposal-sight.ts";
 import { textRefused } from "./refusals.ts";
 import {
   CITATION_MAX,
@@ -336,6 +336,8 @@ function proposalJudged(
   const names = named(proposal, parts.value);
   // Held with an event its proposer can't see, or that nobody holds, it would be answered to nobody, them included.
   if (!names.events.every((one) => state.isEvent(ctx, one))) return refuse("event_unknown");
+  const sent = canonical(eventsKnown(state, ctx, proposal, names.events));
+  const itsParts = canonical(eventsKnown(state, ctx, parts.value, names.events));
   return accept({
     cites: names.passages,
     write: (undetermined) => {
@@ -343,7 +345,11 @@ function proposalJudged(
       return state.transact(ctx, (tx) => {
         runIn(
           tx,
-          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.nowOf(names.passages.map(({ document }) => document))})`,
+          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${sent}, ${parts.value.length === 0 ? null : itsParts}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.nowOf(
+            names.passages.map(({ document }) => document),
+            ctx,
+            names.events,
+          )})`,
         );
         holdUndetermined(tx, id, undetermined);
         return accept({ proposal: id });
@@ -386,7 +392,7 @@ export async function acceptNormsProposalRun(
   if (Object.keys(content)[0] !== Object.keys(held)[0]) return refuse("arguments_malformed");
   const words = memberWords(content, held);
   if (!words.ok) return words;
-  const kept = uptakeKept(proposalHeld(state, text(row.id)), held, uptake.value);
+  const kept = uptakeKept(proposalHeld(state, ctx, text(row.id)), held, uptake.value);
   const taking: Taking = { id: text(row.id) as ProposalId, uptake: kept as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);

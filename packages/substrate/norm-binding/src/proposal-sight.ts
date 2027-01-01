@@ -45,12 +45,27 @@ export function named(
   return { norms: [i.norm, i.by.norm], passages: [i.cites], events: [] };
 }
 
+/** What was proposed, or a detail's parts, with each of these events named by the id by which the call knows it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventsKnown<T>(state: BindingState, ctx: CallContext, said: T, events: readonly string[]): T {
+  const known = new Map<unknown, string>(events.map((one) => [one, state.knownAs(ctx, one)]));
+  if ([...known].every(([one, as]) => one === as)) return said;
+  return JSON.parse(JSON.stringify(said), (_field, one: unknown) => known.get(one) ?? one) as T;
+}
+
+const partsOf = (row: Row): readonly DetailPart[] => (row.names === null ? [] : json(row.names));
+
+/** What a proposal's row proposes, as the call knows its events. */
+function proposedOf(state: BindingState, ctx: CallContext, row: Row): C.NormsProposal {
+  const proposal = json<C.NormsProposal>(row.proposal);
+  return eventsKnown(state, ctx, proposal, named(proposal, partsOf(row)).events);
+}
+
 /** What a proposal's row names, or `null` once a passage of it says no more what was read there as it was proposed. */
 export function namedStanding(state: BindingState, row: Row): ReturnType<typeof named> | null {
   // What it proposed cited a document that is expunged, or a file that gave way.
   if (row.proposal === "null") return null;
-  const parts = row.names === null ? [] : json<readonly DetailPart[]>(row.names);
-  const names = named(json<C.NormsProposal>(row.proposal), parts);
+  const names = named(json<C.NormsProposal>(row.proposal), partsOf(row));
   const at = text(row.made_at) as Instant;
   return names.passages.every((one) => state.stands(one, at)) ? names : null;
 }
@@ -67,7 +82,7 @@ function proposalSeen(state: BindingState, ctx: CallContext, row: Row): boolean 
     names !== null &&
     names.norms.every((norm) => state.sees(ctx, norm)) &&
     names.passages.every((one) => state.sees(ctx, one.document)) &&
-    names.events.every((one) => state.seesEvent(ctx, one))
+    names.events.every((one) => state.seesEvent(ctx, one, text(row.made_at) as Instant))
   );
 }
 
@@ -85,15 +100,18 @@ export function proposalsSeen(state: BindingState, ctx: CallContext): (row: Row)
         ? null
         : ({ by: row.aside_by, at: row.aside_at, reason: textOrNull(row.aside_reason) } as SetAside);
     const taken = row.uptake === null ? null : json<Uptake<JsonValue>>(row.uptake);
-    const one = told(made, { proposal: json<JsonValue>(row.proposal), aside }, taken);
+    const proposal = proposedOf(state, ctx, row) as unknown as JsonValue;
+    const one = told(made, { proposal, aside }, taken);
     return one === null ? null : { ...row, proposal: canonical(one.proposal), aside_reason: one.aside?.reason ?? null };
   };
 }
 
-/** What was proposed, as it is held of one that a call was told, whatever of it the call wasn't. */
-export function proposalHeld(state: BindingState, id: string): C.NormsProposal {
-  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${id}`);
-  return json(row?.proposal);
+/** What was proposed, as it is held of one that a call was told, whatever of it the call wasn't, its events by the ids by
+ *  which the call knows them. */
+export function proposalHeld(state: BindingState, ctx: CallContext, id: string): C.NormsProposal {
+  const [row] = state.rows(sql`SELECT proposal, names FROM ${PROPOSAL} WHERE id = ${id}`);
+  if (row === undefined) throw new TypeError("norm-binding: a proposal that was told isn't held");
+  return proposedOf(state, ctx, row);
 }
 
 /** The proposal's row, as the viewer may be told it, where one is held under the id and they may see it, else `null`:

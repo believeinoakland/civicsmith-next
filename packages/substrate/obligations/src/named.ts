@@ -2,13 +2,14 @@
 // it is looked for: by the reference recorded with the occurrence, or else among those the trigger gives.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
+import { eventIdsConcerning, eventIdsSeen, eventOf } from "@civicsmith/substrate-time";
 import type { ObligationId, OccurrenceTrigger, SourceUnread, TriggerItem } from "../contract.ts";
-import { keysKnown, ownIds } from "./event-keys.ts";
+import { keysKnown, matchRows, type Occurring, ownIds, rowsFor } from "./event-keys.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { lastNamed } from "./how-far.ts";
+import type { Corrects } from "./matches.ts";
 import {
   afterWithdrawal,
   dayOf,
@@ -23,7 +24,7 @@ import {
 import { entityIds, namesEntity } from "./rests.ts";
 import { addDays, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { TRANSITION } from "./tables.ts";
+import { MATCH, TRANSITION } from "./tables.ts";
 
 /** Every day there is: what a source is asked over for one item by its reference. */
 export const EVERY_DAY = { from: "0001-01-01", to: "9999-12-31" } as const;
@@ -222,4 +223,65 @@ function unlessAfter(state: ObligationsState, ctx: CallContext, held: Held, foun
     trigger !== null &&
     afterWithdrawal(state, ctx, fieldsOf(held), trigger, resting, textOrNull(held.row.withdrawn_at));
   return isAfter ? NONE : found;
+}
+
+/** What was matched to one occurrence by an instant, as the call may hear of it, the latest first (`rowsFor`). */
+type MatchedTo = { readonly rows: readonly Row[]; readonly corrects: Corrects };
+
+/** What was matched to each occurrence of an obligation that the call reads, each once, though it was kept under several
+ *  keys: of an event, by any id that it went by, and of an item, only where the trigger gives it to this call, since
+ *  whoever doesn't see what set the occurrence off isn't told that there was one. A date and a recurrence are hidden from
+ *  nobody who sees the obligation, so what was matched under one goes by its key. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+export function matchedTo(
+  state: ObligationsState,
+  ctx: CallContext,
+  held: Held,
+  asOf: string = state.now(),
+): readonly MatchedTo[] {
+  const obligation = text(held.row.id);
+  const all = state.rows(
+    sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND made_at <= ${asOf} ORDER BY seq DESC`,
+  );
+  if (all.length === 0) return [];
+  const kept = new Set(all.map(({ occurrence }) => text(occurrence)));
+  const isKept = (kind: OccurrenceTrigger["kind"]) => (ref: string) =>
+    kept.has(occurrenceKeyOf(obligation as ObligationId, kind, ref));
+  const of = (one: Occurring): MatchedTo => rowsFor(state, ctx, one, matchRows(state, one, asOf));
+  const gives = fieldsOf(held).trigger;
+  if (gives.kind === "event") {
+    const ids = eventIdsConcerning(state.time, ctx, gives.entity, gives.eventKind);
+    const isIts = isKept("event");
+    // Most are kept under the id that stands; the others' are asked for only where something is left.
+    const standing = ids.ok ? ids.value.filter(isIts) : [];
+    const joined =
+      !ids.ok || standing.length === kept.size
+        ? []
+        : ids.value.filter((id) => !isIts(id) && eventIdsSeen(state.time, ctx, id).some((one) => isIts(one.id)));
+    return [...standing, ...joined].flatMap((id) => {
+      const { trigger, resting } = ofEvent(state, ctx, held, id);
+      return trigger === null ? [] : [of({ obligation, trigger, resting })];
+    });
+  }
+  if (gives.kind === "source") {
+    const read = state.slots.triggers.get(gives.source)?.(ctx, {
+      ...{ obligation: obligation as ObligationId, ...EVERY_DAY, ref: null },
+    });
+    const refs = read?.ok ? [...new Set(read.value.map(({ ref }) => ref as string))] : [];
+    return refs
+      .filter(isKept("source"))
+      .map((ref) => of({ obligation, trigger: { kind: "source", ref }, resting: null }));
+  }
+  // What was matched while an event or an item set it off names one that the call may not see.
+  const isByDay = ({ version }: Row): boolean => {
+    const kind = held.versions.find((one) => one.version === Number(version))?.fields.trigger.kind;
+    return kind === "date" || kind === "recurrence";
+  };
+  const byKey = new Map<string, Row[]>();
+  for (const row of all.filter(isByDay)) {
+    const key = text(row.occurrence);
+    byKey.set(key, [...(byKey.get(key) ?? []), row]);
+  }
+  return [...byKey.values()].map((rows) => ({ rows, corrects: () => true }));
 }

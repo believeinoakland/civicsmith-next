@@ -20,17 +20,19 @@ import { type Row, type Statement, sql, type Transaction } from "@civicsmith/ker
 import { factOf, factsWent } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
-import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
+import { eventOf, eventsRemoved, knownBy } from "@civicsmith/substrate-time";
 import type { ObligationFields, ObligationId, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
 import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone, whyOfMachine } from "./held.ts";
 import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
-import { itemOf } from "./named.ts";
+import { governingOf } from "./matches.ts";
+import { itemOf, matchedTo } from "./named.ts";
+import { matchSeen } from "./occurrences.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, forceOf, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
-import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, SOURCE_SAID, TRANSITION, VERSION } from "./tables.ts";
+import { EXPUNGED, OBLIGATION, PROPOSAL, SOURCE_SAID, TRANSITION, VERSION } from "./tables.ts";
 import { toldIn } from "./whom.ts";
 
 /** The letters of which a file ever gave way and the documents expunged whole, as JSON, by which only what rests on them
@@ -46,10 +48,14 @@ const asIds = (ids: readonly string[]): readonly Id<string>[] => [...new Set(ids
 const sawDocument = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
   state.sees(ctx, id) || expungedSeen(state.record, ctx, id) !== null;
 /** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
- *  attestation of it still, or could as they went: it may have gone with the very file or document that is told of. */
+ *  attestation of it still, or could as they went: it may have gone with the very file or document that is told of. One
+ *  that was joined into another counts for whoever knew it by that id before: what was read of it is no part of the other.
+ *  A word that rests on no document counts while the event stands by it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 const sawEvent = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
-  eventOf(state.time, ctx, id).ok ||
-  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => sawDocument(state, ctx, one)));
+  knownBy(state.time, ctx, id, null).some((on) =>
+    on.length === 0 ? eventOf(state.time, ctx, id).ok : on.every((one) => sawDocument(state, ctx, one)),
+  );
 
 /** Whether the call sees what an id names: an event, a norm, a money fact or a matter's proceeding as its own package
  *  answers it, and all else by the record. */
@@ -74,7 +80,7 @@ function seesNeeded(state: ObligationsState, ctx: CallContext, id: Id<string>): 
   if (!id.startsWith("{")) return seesNamed(state, ctx, id);
   const one = json<Needed>(id);
   return "event" in one
-    ? eventSeen(state, ctx, one.event, one)
+    ? eventSeen(state, ctx, one.event, one) && knownBy(state.time, ctx, one.event as Id<string>, null).length > 0
     : itemOf(state, ctx, one.obligation, one.source, one.item).item !== null;
 }
 
@@ -218,8 +224,8 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
       : [...entityIds(state, ctx, trigger.entity)].flatMap((id) =>
           eventsRemoved(state.time, ctx, { concerning: id as Id<string>, kind: trigger.eventKind }, "other"),
         );
-  const meeting = state
-    .rows(sql`SELECT DISTINCT event, payment, made_at FROM ${MATCH} WHERE obligation = ${text(row.id)}`)
+  const meeting = matchedTo(state, ctx, held)
+    .flatMap(({ rows }) => rows)
     .flatMap((match) => matchedRemoved(state, ctx, match));
   const measuring = [...state.slots.evidence.values()].flatMap((source) => {
     const read = source(ctx, { obligation: text(row.id) as ObligationId, occurrence: null });
@@ -350,14 +356,18 @@ export function relationshipsRemoved(
   const isAsked = (...names: readonly RelationshipKindName[]) =>
     kinds === null || names.some((one) => kinds.includes(one));
   if (node.startsWith("DUT-")) {
-    if (seenHeld(state, ctx, node) === null) return [];
+    const held = seenHeld(state, ctx, node);
+    if (held === null) return [];
     const met = isAsked(metBy)
-      ? state.rows(
-          sql`SELECT event, made_at FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence AND n.taken_back IS NULL) AND NOT EXISTS (SELECT 1 FROM ${MATCH} t WHERE t.obligation = m.obligation AND t.taken_back = m.seq)`,
-        )
+      ? matchedTo(state, ctx, held).flatMap(({ rows, corrects }) => {
+          const governs = governingOf(rows, (one) => matchSeen(state, ctx, one), corrects);
+          // One taken back met it no more, so nothing of it is missed.
+          const back = new Set(rows.flatMap((row) => (row.taken_back === null ? [] : [Number(row.taken_back)])));
+          return governs.takenBack === null ? governs.read.filter(({ seq }) => !back.has(Number(seq))) : [];
+        })
       : [];
     return [
-      ...met.flatMap((row) => matchedRemoved(state, ctx, row)),
+      ...met.flatMap((row) => (row.event === null ? [] : matchedRemoved(state, ctx, row))),
       ...(isAsked(usedIn) ? usesRemoved(state, ctx, node) : []),
     ];
   }

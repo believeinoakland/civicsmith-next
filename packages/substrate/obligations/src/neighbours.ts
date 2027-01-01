@@ -16,13 +16,14 @@ import {
 } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventOf } from "@civicsmith/substrate-time";
 import { matchCame } from "./came.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { fieldsOf, goneNow, type Held, seenHeld, usesSeen } from "./held.ts";
 import { governingOf } from "./matches.ts";
+import { matchedTo } from "./named.ts";
 import { matchSeen } from "./occurrences.ts";
 import { accept } from "./outcome.ts";
 import { canonical, secondOf, text } from "./shapes.ts";
@@ -130,17 +131,14 @@ function derived(
   };
 }
 
-/** The events a member's governing matches meet an obligation's occurrences with, as known at the instant, each by the
- *  id it stands under, with who made the match: one that has surely happened by then, or that has no day. */
-function metBy(state: ObligationsState, ctx: CallContext, obligation: string, asOf: string): Map<string, string> {
-  const byOccurrence = new Map<string, Row[]>();
-  for (const row of state.rows(
-    sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND made_at <= ${asOf} ORDER BY seq`,
-  ))
-    byOccurrence.set(text(row.occurrence), [row, ...(byOccurrence.get(text(row.occurrence)) ?? [])]);
+/** The events a member's governing matches meet the occurrences with that the call reads of an obligation, as known at the
+ *  instant, each by the id it stands under, with who made the match: one that has surely happened by then, or that has no
+ *  day. Whoever sees such an event, and not what set its occurrence off, is told of no line. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function metBy(state: ObligationsState, ctx: CallContext, held: Held, asOf: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const rows of byOccurrence.values()) {
-    const { match } = governingOf(rows, (one) => matchSeen(state, ctx, one));
+  for (const { rows, corrects } of matchedTo(state, ctx, held, asOf)) {
+    const { match } = governingOf(rows, (one) => matchSeen(state, ctx, one), corrects);
     const isMet = match !== null && match.event !== null && matchCame(state, ctx, match, asOf) === "yes";
     const event = isMet ? eventOf(state.time, ctx, match.event) : null;
     if (event?.ok === true && match !== null) out.set(event.value.id, match.by);
@@ -174,7 +172,7 @@ function relationshipsAt(
     const kind = fields.modality === "power" ? "holdsPower" : "owes";
     out.push(adopted(state, kind, held, fields.obligor, id, stands.undetermined));
     if (fields.obligee !== null) out.push(adopted(state, "owedTo", held, id, fields.obligee, stands.undetermined));
-    for (const [event, by] of metBy(state, ctx, id, asOf)) out.push(derived(state, "metBy", id, event, asOf, by));
+    for (const [event, by] of metBy(state, ctx, held, asOf)) out.push(derived(state, "metBy", id, event, asOf, by));
     if (fields.modality === "power")
       for (const [event, by] of usedIn(state, ctx, id, asOf)) out.push(derived(state, "usedIn", id, event, asOf, by));
   };
@@ -236,8 +234,7 @@ export function rederiveOf(
   if (kind === null || ask.derivation.method !== (kind === "metBy" ? MET_BY : USED_IN)) return accept(null);
   const held = seenHeld(state, ctx, ask.from);
   if (held === null) return accept(null);
-  const events =
-    kind === "metBy" ? metBy(state, ctx, text(held.row.id), asOf) : usedIn(state, ctx, text(held.row.id), asOf);
+  const events = kind === "metBy" ? metBy(state, ctx, held, asOf) : usedIn(state, ctx, text(held.row.id), asOf);
   // One that names an event since merged into another is derived again by the id that one stands under.
   const event = eventOf(state.time, ctx, ask.to);
   const by = event.ok ? events.get(event.value.id) : undefined;

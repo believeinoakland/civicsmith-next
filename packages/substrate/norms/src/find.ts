@@ -104,7 +104,7 @@ function wholeSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   if (state.normRow(ctx, row.id) === null) return false;
   if (row.held_state === "text" && !textReadable(state, ctx, text(row.kind), json(row.detail))) return false;
   if (!restsOn(state, row).every((one) => state.sees(ctx, one.document))) return false;
-  return eventsOf(state, row).every((one) => state.seesEvent(ctx, one));
+  return eventsOf(state, row).every((one) => state.seesEvent(ctx, one, madeAt(row)));
 }
 
 /** The norms after a place that the call may see whole, in the order they were declared, one at a time, read in
@@ -308,11 +308,12 @@ type Recorded = {
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function factWholeSeen(state: NormsState, ctx: CallContext, id: string): boolean {
-  if (factSeen(state, ctx, id) === null) return false;
+  const fact = factSeen(state, ctx, id);
+  if (fact === null) return false;
   const names = namesOf(state, id);
   return (
     namedPassages(names).every((one) => state.sees(ctx, one.document)) &&
-    namedEvents(names).every((one) => state.seesEvent(ctx, one))
+    namedEvents(names).every((one) => state.seesEvent(ctx, one, madeAt(fact.row)))
   );
 }
 
