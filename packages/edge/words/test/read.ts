@@ -579,6 +579,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   fact_withdrawn: ["substrate/money", "substrate/norms"],
   focus_refused: ["substrate/datasets", "substrate/obligations"],
   gate_malformed: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
+  handed_by_member: ["intake/sources", "slice/norm-answers"],
   hold_released: ["intake/file-safety", "slice/litigation-holds"],
   hypotheses_unreadable: [
     "substrate/datasets",
@@ -614,7 +615,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   lists_unsaid: ["slice/case-evidence", "slice/renditions"],
   matter_unknown: ["slice/plans", "slice/watches"],
   mark_unknown: ["slice/renditions"],
-  member_not_active: ["kernel/credentials", "slice/litigation-holds"],
+  member_not_active: ["kernel/credentials", "slice/litigation-holds", "substrate/people"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],

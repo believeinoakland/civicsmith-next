@@ -39,7 +39,7 @@ const discard = (w: World, ...items: readonly string[]) =>
 const dropped = (w: World) => w.wait(2 * HOUR);
 
 export const Cases = casesObject({
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   // canon:18rb1g — The marker that says a piece of work is complete is written last
   "what was discarded is cleared seven days on with its file, its words and its contact": async (state, env) => {
     const w = await world(state, env);

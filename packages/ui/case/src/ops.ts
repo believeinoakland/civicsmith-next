@@ -39,7 +39,7 @@ import type * as time from "@civicsmith/substrate-time";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "heldDocument"> &
-  Pick<typeof inbox, "discardItems" | "inboxItem"> &
+  Pick<typeof inbox, "discardItems" | "inboxItem" | "messagesNaming"> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "ownProjects" | "participants" | "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
@@ -308,6 +308,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   listCases: opRef("list_cases"),
   markPhoto: opRef("mark_photo"),
   markPressure: opRef("mark_pressure"),
+  messagesNaming: opRef("messages_naming"),
   milestones: opRef("milestones"),
   namesOfNorms: opRef("names_of_norms"),
   numbersSaid: opRef("numbers_said"),

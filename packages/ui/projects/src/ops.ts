@@ -152,12 +152,12 @@ type Owned = Pick<typeof actionDates, "actions"> &
   > &
   Pick<typeof publicRead, "listCases" | "readTeamPage"> &
   Pick<typeof reading, "questions" | "readQuestion"> &
-  Pick<typeof stepsOf, "openStepProposals" | "steps"> &
+  Pick<typeof stepsOf, "acceptStep" | "alikeSteps" | "declineStep" | "openStepProposals" | "steps"> &
   Pick<
     typeof understanding,
     "askOfNoticed" | "decideNoticed" | "notes" | "noticedFindings" | "openHypothesisProposals"
   > &
-  Pick<typeof entities, "labelsOf" | "readEntity"> &
+  Pick<typeof entities, "labelsOf"> &
   Pick<typeof citing, "adoptNewerCopy" | "keepCited" | "newerCopiesNoticed" | "openSuggestedVersions"> &
   Pick<typeof content, "readContent"> &
   Pick<typeof calendar, "readProgression"> &
@@ -180,7 +180,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
   Pick<typeof norms, "proposals"> &
   Pick<typeof obligations, "openObligationsProposals"> &
   Pick<typeof officeActs, "openOfficeActsProposals"> &
-  Pick<typeof organisations, "disclosedTies" | "linesOf" | "openOrganisationsProposals"> &
+  Pick<typeof organisations, "disclosedTies" | "openOrganisationsProposals"> &
   Pick<
     typeof ties,
     | "acceptThemeProposal"
@@ -195,10 +195,12 @@ type Owned = Pick<typeof actionDates, "actions"> &
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   actions: opRef("actions"),
+  acceptStep: opRef("accept_step"),
   acceptThemeProposal: opRef("accept_theme_proposal"),
   accounts: opRef("accounts"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
   agreeOwner: opRef("agree_owner"),
+  alikeSteps: opRef("alike_steps"),
   answerRequest: opRef("answer_request"),
   askOfNoticed: opRef("ask_of_noticed"),
   askToLeave: opRef("ask_to_leave"),
@@ -218,6 +220,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareKindsOfWork: opRef("declare_kinds_of_work"),
   declareStake: opRef("declare_stake"),
   declareTheme: opRef("declare_theme"),
+  declineStep: opRef("decline_step"),
   departFromAspiration: opRef("depart_from_aspiration"),
   directory: opRef("directory"),
   disclosedTies: opRef("disclosed_ties"),
@@ -246,12 +249,10 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   keepInterview: opRef("keep_interview"),
   keepReport: opRef("keep_report"),
   labelsOf: opRef("labels_of"),
-  readEntity: opRef("read_entity"),
   leaveAsOwner: opRef("leave_as_owner"),
   linkObjective: opRef("link_objective"),
   limitedDocuments: opRef("limited_documents"),
   listCases: opRef("list_cases"),
-  linesOf: opRef("lines_of_entity"),
   lookedAtFlag: opRef("looked_at_flag"),
   memberFacts: opRef("member_facts"),
   membersByHandle: opRef("members_by_handle"),

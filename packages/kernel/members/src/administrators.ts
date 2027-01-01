@@ -23,7 +23,7 @@ import * as H from "./handles.ts";
 import { awaitNewcomer, INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
 import { exec, Members } from "./state.ts";
-import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
+import { ADDITIONS, CANDIDATES, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
 import { WORKING } from "./values.ts";
 
 type Candidate = MemberCandidate | InviteeCandidate;
@@ -33,7 +33,10 @@ function openAddition(auth: Members, candidate: Candidate): string | null {
   const row =
     "member" in candidate
       ? auth.one(sql`SELECT addition FROM ${ADDITIONS} WHERE member = ${candidate.member} AND state = 'open'`)
-      : auth.one(sql`SELECT addition FROM ${ADDITIONS} WHERE cover = ${candidate.cover} AND state = 'open'`);
+      : auth.one(
+          sql`SELECT a.addition FROM ${ADDITIONS} AS a JOIN ${CANDIDATES} AS c ON c.addition = a.addition
+            WHERE c.cover = ${candidate.cover} AND a.state = 'open'`,
+        );
   return row === null ? null : String(row.addition);
 }
 
@@ -60,10 +63,12 @@ function additionFor(auth: Members, tx: Transaction, candidate: Candidate, by: A
   const addition = auth.entry();
   exec(
     tx,
-    sql`INSERT INTO ${ADDITIONS} (addition, member, cover, proposed_by, state, made_at) VALUES (${addition},
-      ${"member" in candidate ? candidate.member : null}, ${"cover" in candidate ? candidate.cover : null}, ${by},
-      'open', ${auth.now()})`,
+    sql`INSERT INTO ${ADDITIONS} (addition, member, proposed_by, state, made_at) VALUES (${addition},
+      ${"member" in candidate ? candidate.member : null}, ${by}, 'open', ${auth.now()})`,
   );
+  // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+  if ("cover" in candidate)
+    exec(tx, sql`INSERT INTO ${CANDIDATES} (addition, cover) VALUES (${addition}, ${candidate.cover})`);
   return addition;
 }
 
@@ -143,8 +148,11 @@ function openBallots(auth: Members): readonly AdministratorBallot[] {
   const administrators = auth.administrators();
   const isActive = activeIn(auth);
   const proposed = auth
-    .rows(sql`SELECT * FROM ${ADDITIONS} WHERE state = 'open' ORDER BY made_at, addition`)
-    .filter((row) => row.member === null || auth.member(String(row.member))?.active === true)
+    .rows(
+      sql`SELECT a.addition, a.member, a.proposed_by, a.made_at, c.cover FROM ${ADDITIONS} AS a
+        LEFT JOIN ${CANDIDATES} AS c ON c.addition = a.addition WHERE a.state = 'open' ORDER BY a.made_at, a.addition`,
+    )
+    .filter((row) => (row.member === null ? row.cover !== null : auth.member(String(row.member))?.active === true))
     .map(
       (row): AdministratorBallot => ({
         kind: "administrator_proposed",

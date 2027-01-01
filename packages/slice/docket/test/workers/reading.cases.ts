@@ -18,6 +18,8 @@ import { type World, world } from "./world.ts";
 
 const WORDS = { words: "A neighbor writes that the lease was never put to a vote.", drafted: null };
 const none = { is: "none" } as const;
+/** Where a letter came from, which is said of one that somebody gave: its address may be theirs. */
+const SENT = { origin: "A letter to the team" } as const;
 /** Files it, and answers what bars it. */
 async function bars(w: World, states: FilingStated, document: string | null): Promise<readonly string[]> {
   const { filing } = await w.file(states, w.on(document));
@@ -72,17 +74,15 @@ export const Cases = casesObject({
     assert.equal(covered.includes("home_to_cover"), false);
 
     const letter = await w.read(w.letter());
-    assert.deepEqual(await bars(w, w.states("response"), letter), []);
-    const telling = w.states("response", { namesPrivatePerson: true, homeDetails: "not_to_show" });
+    assert.deepEqual(await bars(w, w.states("response", SENT), letter), []);
+    const telling = w.states("response", { ...SENT, namesPrivatePerson: true, homeDetails: "not_to_show" });
     const tells = ["names_private_person", "tells_home_details"];
     assert.deepEqual(await bars(w, telling, await w.read(w.letter())), tells);
     const arrival = { came: "given", from: "a neighbor", where: null } as const;
     const nowhere = await w.read(w.letter(), { arrival });
     assert.deepEqual(await bars(w, w.states("response"), nowhere), ["origin_missing"]);
-    assert.deepEqual(
-      await bars(w, w.states("response", { origin: "A letter to the team" }), await w.read(w.letter())),
-      [],
-    );
+    // So does one whose address is that of a copy somebody gave, of whom nothing is said.
+    assert.deepEqual(await bars(w, w.states("response"), await w.read(w.letter())), ["origin_missing"]);
   },
 
   // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
@@ -135,7 +135,7 @@ export const Cases = casesObject({
     // Nobody has said who gave it, which bars what the team would add of it, and not what was sent to be shown.
     const text = w.letter();
     const letter = await w.read(text);
-    const { filing: response } = await w.file(w.states("response"), w.on(letter));
+    const { filing: response } = await w.file(w.states("response", SENT), w.on(letter));
     const { filing: disclosure } = await w.file(w.states("disclosure", { printed: none }), w.on(letter));
     assert.deepEqual((await w.shown(response)).bars, []);
     assert.ok((await w.shown(disclosure)).bars.includes("source_protected"));
@@ -160,7 +160,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const document = await w.read(w.letter());
-      const { filing } = await w.file(w.states("response"), w.on(document));
+      const { filing } = await w.file(w.states("response", SENT), w.on(document));
       const told = async () => {
         const { withdrawn, senderUntold, bars: barred, owed } = await w.shown(filing);
         return { withdrawn, senderUntold, barred, owed };

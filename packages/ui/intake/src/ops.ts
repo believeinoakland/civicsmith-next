@@ -117,6 +117,7 @@ type Owned = Pick<
     | "inbox"
     | "inboxItem"
     | "knocksTurnedAway"
+    | "messagesNaming"
     | "pullItem"
     | "returnItem"
     | "setGatekeeper"
@@ -164,6 +165,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldSuggestions: opRef("held_suggestions"),
   inbox: opRef("inbox"),
   inboxItem: opRef("inbox_item"),
+  messagesNaming: opRef("messages_naming"),
   knocksTurnedAway: opRef("knocks_turned_away"),
   labelsOf: opRef("labels_of"),
   linkSourceToPerson: opRef("link_source_to_person"),

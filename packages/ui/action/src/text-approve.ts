@@ -36,7 +36,7 @@ import type { Action } from "./action-seen.ts";
 import { creditField, creditGiven } from "./credit.ts";
 import { heldGiven, heldSaid, holdingFields } from "./holding.ts";
 import { OPS } from "./ops.ts";
-import { creditSaid, documentsNamed, fileText, lineShown, printed, stamped } from "./outgoing.ts";
+import { creditSaid, documentsNamed, fileText, isCoverUntold, lineShown, printed, stamped } from "./outgoing.ts";
 import {
   AT,
   asked,
@@ -239,6 +239,7 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
             layout("stack", small(said("screen.send.fingerprint-says")), identifier(String(one.fingerprint))),
           ),
       leftOf(view, one),
+      one.text !== null && stands && !isCounsels && isCoverUntold(one) ? note(said("screen.letter.cover-file")) : null,
       file === null || !stands || isCounsels
         ? null
         : fold(

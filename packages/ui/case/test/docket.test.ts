@@ -32,7 +32,16 @@ const states = {
 const filing = (some: object = {}) => ({
   ...{ filing: "DFIL-1", kind: "response", case: CASE, edition: 2, states, removed: null, kept: null, lookWith: [] },
   ...{ document: "DOC-1", item: null, grade: "B" },
-  ...{ archived: null, found: "member", by: "dev", at: AT, stands: { is: "to_place" }, bars: [], withdrawn: null },
+  ...{
+    archived: null,
+    found: "member",
+    by: "dev",
+    at: AT,
+    stands: { is: "to_place" },
+    bars: [],
+    contacts: null,
+    withdrawn: null,
+  },
   ...{
     senderUntold: false,
     withdrawnOnce: false,
@@ -258,7 +267,7 @@ test("a deletion is signed only once what it does and doesn't reach is told", ()
   assert.ok(!whole("owner", { prepared }, memory).acts.includes("delete_for_cause"));
   const deletion = yes({
     document: {
-      from: [{ edition: 2, material: SHA, findings: [QUESTION], ownWords: "readable" }],
+      from: [{ edition: 2, material: SHA, findings: [QUESTION], rules: [], ownWords: "readable", titled: true }],
       ...{ otherForms: [], neverWhole: true },
     },
     ...{ goes: 1, stays: [], held: ["DOC-1"], underHold: null, elsewhere: true, host: true, seen: "seen" },

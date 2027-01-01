@@ -25,6 +25,17 @@
 // being placed on that docket stops, to be signed again; but what a stopped call left of an act that never waits, or
 // of any entry that is public already, is finished first, by the next such act or by `docket-placing`.
 //
+// Rule: words that accuse. What the team writes for an entry, in a disclosure, an outcome, the summary of a reaction or a
+// reason, stands in public for good, and never says that somebody broke or followed a rule, nor calls a person or an
+// office corrupt, a liar or the like: it says what happened. It is judged by `accusingUnlessGiven` of
+// `found/rule-questions`, as the entry is prepared and each time it is composed again until it is public, and refused
+// (`WordsAccuse`); in quotation marks too, since no document's text is at hand here to tell whether it has the words: the
+// document itself goes with the entry. Names, places and what others sent aren't judged, nor what is quoted of an edition.
+// The reason of a deletion isn't either: nothing may hold up taking away what is unlawful to hold, and the reason may say
+// that it is.
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
+//
 // Rule: how a placing stands. One state at a time; only an owner of the case's project signs one, and `placings` shows
 // each to members. Whether what it brings may go out is asked of `mayPublish` as it is prepared, as it is signed,
 // before each part of its file and in the turn that places it, and what was kept of an earlier answer counts for
@@ -46,7 +57,9 @@
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
 // filing and the document by their ids; and as facts (`RefusalFact` of `kernel/ops`) what has none: the edition or the
 // entry by its number (`edition`, `entry`), with its case where that is another's (`case`); a file or a fingerprint
-// (`file`); the field that is wrong (`field`), and a text's length and its bound (`size`, `bound`); and every bar
+// (`file`); the field that is wrong (`field`), a text's length and its bound (`size`, `bound`), and each of its words
+// that accuses (`forbidden_word`); the words of each thing in an owner's own document of which somebody has still to say
+// why it is no person's address or number (`contact`); and every bar
 // (`bar`). What `slice/public-docket`, `slice/publication` and `slice/docket` told of their own refusal is passed on
 // whole, but for a document or a filing the caller may not see, which is then only said to be one.
 //
@@ -133,6 +146,7 @@ import type { DraftMark } from "@civicsmith/kernel-work";
 import type { Contents, Survival } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
 import type {
+  ContactOwned,
   DayMalformed,
   DemandKindReader,
   DemandKindUnlisted,
@@ -487,7 +501,9 @@ export type EditionsNamed = number | { readonly through: number };
  *    here;
  *  - `disclosure`: something the case would have had to disclose, in the owner's words, with their mark where they
  *    began as a machine's draft; the document it rests on, with what it prints of anyone's home (`HomeDetailsPrinted`),
- *    or `null`; and what it answers in `docketOwes`, or `null`;
+ *    or `null`, and, left out until something is said, why each thing a machine found in it that reads as a street
+ *    address or a telephone number is no person's (`looked`), which is published nowhere; and what it answers in
+ *    `docketOwes`, or `null`;
  *  - `standing_granted` and `standing_withdrawn`;
  *  - `take_back`: an earlier entry taken back. What it listed or answered is owed again where the docket owed it. It may
  *    be one that a copy put back lacks, once its numbers were compared and within what was found (rule: what a copy put
@@ -517,6 +533,7 @@ export type ListingAsked =
         readonly document: string;
         readonly origin: string | null;
         readonly printed: HomeDetailsPrinted | null;
+        readonly looked?: readonly ContactOwned[];
       } | null;
       readonly answers:
         | { readonly finding: string; readonly candidate: string | null }
@@ -613,6 +630,13 @@ export type EntryTooLong = "entry_too_long";
 /** Another placing on that docket still goes on. Said of a listing alone (rule: what never waits). */
 export type PlacingGoesOn = "placing_goes_on";
 
+/** What the team wrote for the entry says that somebody broke or followed a rule, or calls a person or an office corrupt,
+ *  a liar or the like (rule: words that accuse); facts name the text (`field`) and each such words in it
+ *  (`forbidden_word`). What stands in a filing is changed there, as it is restated. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
+export type WordsAccuse = "words_accuse";
+
 /** Why an entry cannot be prepared: what the owner states, or what stands on the docket. */
 export type PrepareRefused =
   | CaseUnknown
@@ -630,7 +654,8 @@ export type PrepareRefused =
   | EntryTooLong
   | PlacingGoesOn
   | DayMalformed
-  | TextMalformed;
+  | TextMalformed
+  | WordsAccuse;
 
 /** What an owner is told of the copy an entry carries, which `slice/docket` chooses (`mayPublish`). What others sent to
  *  the docket goes as they sent it. Of what a statement made elsewhere rests on, and of a document the team adds
@@ -896,8 +921,12 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
 
 /** What an owner is told before a deletion:
  *  - `document`: for a document, each edition it goes from, by number, the fingerprint that one states of it, and the
- *    findings there that rest on it, whose conclusions are not changed; and whether that edition's own signed words
- *    still quote it or say what it held: `readable`, or `none` found. Those words stay in the signed text. Then each
+ *    findings there that rest on it, whose conclusions are not changed; `rules`, those of which an outcome stated there
+ *    was worked out from it, each as the text cites it, once however many acts it is set beside: the outcome stays as it was
+ *    signed, without its ground; whether that edition's own signed words still quote it, cite it or say what it held,
+ *    in any part of the text, which is `readable`, or `untold`, where none does by its fingerprint and words that
+ *    somebody wrote of it can't be told; and `titled`, whether its title stands there. Those words stay in the signed
+ *    text. Then each
  *    other fingerprint it stands under (`OtherForm`); and `neverWhole`, always `true`: none of these editions can ever
  *    again be checked whole. It is `null` for anything else;
  *  - `goes`: how many files the team's copy would no longer hold;
@@ -929,7 +958,9 @@ export type DeletionTold = {
       readonly edition: number;
       readonly material: Sha256Hex;
       readonly findings: readonly Id<"INQ">[];
-      readonly ownWords: "readable" | "none";
+      readonly rules: readonly { readonly citedAs: string; readonly portion: string | null }[];
+      readonly ownWords: "readable" | "untold";
+      readonly titled: boolean;
     }[];
     readonly otherForms: readonly OtherForm[];
     readonly neverWhole: true;

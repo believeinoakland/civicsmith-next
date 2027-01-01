@@ -40,6 +40,7 @@ export type PartMemory = {
   readonly came: Readonly<Record<string, Came | undefined>>;
 };
 type Part = ScreenView<PartReads, PartMemory>;
+type Me = NonNullable<Part["me"]>;
 
 const passphrase = (
   name: string,
@@ -54,7 +55,7 @@ const passphrase = (
   });
 
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-function choosing(member: string, { copy, until, chosen }: Choice, now: number): View {
+function choosing({ member, administrator }: Me, { copy, until, chosen }: Choice, now: number): View {
   // A copy is still told of until its parts are made, and nobody chooses for it any more.
   if (Date.parse(until) <= now)
     return subsection(
@@ -69,6 +70,8 @@ function choosing(member: string, { copy, until, chosen }: Choice, now: number):
       paragraph(said("screen.team.part-choose-by"), space, due({ at: until }, chosen === null ? "ahead" : "met")),
       chosen === null ? null : done("screen.team.part-chosen", moment(chosen), said("screen.team.part-chosen-again")),
       layout("note", said("screen.team.part-locks")),
+      // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+      administrator ? layout("note", said("screen.team.part-locks-covers")) : null,
       layout("note", said("screen.team.part-lost")),
       layout("note", said("screen.team.part-stays")),
       layout("note", said("screen.team.part-nobody")),
@@ -189,7 +192,7 @@ export function yourPart(view: Part): View | null {
     "screen.team.part",
     layout(
       "stack",
-      unasked ? null : state(choices, (all) => together(...all.map((one) => choosing(me.member, one, view.now())))),
+      unasked ? null : state(choices, (all) => together(...all.map((one) => choosing(me, one, view.now())))),
       unkept ? null : state(parts, (all) => together(...toOpen(all).map((one) => opening(view, me.member, one)))),
     ),
   );

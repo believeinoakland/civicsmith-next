@@ -140,9 +140,15 @@ export async function caseReadinessRun(state: State, ctx: CallContext, asked: { 
   const caseOf = ({ stands }: DraftListed) => (stands.as === "new_case" ? null : stands.case);
   const published = casesOf(state, project).map((one) => one.case);
   const readinessIs = (draft: C.CaseReadiness["draft"], of: C.CaseReadiness["case"]): C.CaseReadiness => {
-    const editions = of === null ? 0 : editionsOf(state.given.publication, of).length;
+    const its = of === null ? [] : editionsOf(state.given.publication, of);
+    const editions = its.length;
+    const withdrawn = its.flatMap(({ edition, standing }) => (standing.withdrawn ? [edition] : []));
     const { internal, external } = state.evaluations?.(ctx, project, { draft, case: of }) ?? NOT_YET;
-    return { draft, case: of, readiness: readinessOf(editions, { internal, external }), internal, external, editions };
+    const readiness = readinessOf(editions, { internal, external });
+    return {
+      ...{ draft, case: of, readiness, internal, external, editions },
+      ...(withdrawn.length > 0 && { withdrawn }),
+    };
   };
   const all = [
     ...published.map((one) => readinessIs(written?.find((draft) => caseOf(draft) === one)?.draft ?? null, one)),

@@ -122,10 +122,13 @@ const THEIR_ATTRIBUTIONS = {
   cover: "screen.members.tie-as-cover",
   name: "screen.members.tie-as-name",
 } as const satisfies Record<NonNullable<Line["attribution"]>, Phrase>;
-const attributionField = (name: string, label: Phrase): View =>
+/** The choice of it. Whoever may choose their cover reads there that it can be worked out whose it is, and the tie with it. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+const attributionField = ({ me }: Pick<Ties, "me">, name: string, label: Phrase): View =>
   field({
     name,
     label,
+    ...(me?.cover != null && { help: "screen.letter.cover-compared" as const }),
     takes: { one: Object.entries(ATTRIBUTIONS).map(([value, words]) => ({ value, words: said(words) })) },
     choices: "plain",
   });
@@ -186,6 +189,8 @@ const whyAsked: View = fold(
         said("screen.ties.sees-inside"),
         said("screen.ties.sees-outside"),
         said("screen.ties.sees-court"),
+        // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+        said("screen.ties.sees-copy"),
         said("screen.ties.sees-change"),
       ]),
     ),
@@ -375,7 +380,7 @@ function adding(view: Ties): View {
           takes: "line",
           ownWords: true,
         }),
-        attributionField(attribution, "screen.ties.disclosed"),
+        attributionField(view, attribution, "screen.ties.disclosed"),
         layout("note", said("screen.ties.disclosed-says")),
         act(OPS.declareTie, {
           label: "screen.ties.add-act",
@@ -443,7 +448,7 @@ function meeting(view: Ties): View | null {
                       layout(
                         "stack",
                         layout("note", said("screen.ties.tell-says")),
-                        attributionField(name, "screen.ties.tell-as"),
+                        attributionField(view, name, "screen.ties.tell-as"),
                         act(OPS.discloseTie, {
                           key: name,
                           args: ({ chosen }) => {

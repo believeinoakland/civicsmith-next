@@ -386,6 +386,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.in": "In",
   "refusal.fact.act": "Act",
   "refusal.fact.bar": "What keeps it back",
+  "refusal.fact.contact": "Reads as an address or a phone number",
   "refusal.fact.case": "Case",
   "refusal.fact.edition": "Edition",
   "refusal.fact.entry": "Entry of the docket",

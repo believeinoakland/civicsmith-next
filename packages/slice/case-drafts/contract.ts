@@ -887,7 +887,9 @@ export type ChangedBy = { readonly member: Actor } | { readonly recipient: Reade
 
 /** A draft as it is listed: which edition it would be, its title or `null`, who started it and when, its author, who is
  *  the member who last changed its words, its last change, whether it is set aside, and how many readers have a live
- *  link (`CopyKeeper.links`). */
+ *  link (`CopyKeeper.links`). `withdrawn` is there of one whose edition is published and was withdrawn since, as its
+ *  docket has it (`editionStanding` of `slice/public-docket`), and of no other. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:k291yh — Joined participants can list a project's drafts, under the same fence as reading one
 // canon:8rgn3f — A review copy's author does not move with its date
 export type DraftListed = {
@@ -900,6 +902,7 @@ export type DraftListed = {
   readonly lastChange: LastChange;
   readonly aside: boolean;
   readonly readers: number;
+  readonly withdrawn?: true;
 };
 
 /** Takes a project, a position (or `null`) and a limit, and answers its drafts, the last changed first, those set aside

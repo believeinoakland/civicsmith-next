@@ -1437,15 +1437,13 @@ export const cutArrivals: (
 
 // ---- for the packages above ----
 
-/** One arrival of a document, whether it brought the document in or was a second sighting: its id, the same in a
- *  team's copy put back; when, no two arrivals of one document having the same instant; the member who brought it or
- *  whom the fetch presented as, and of a redacted copy whoever made it, which need not be who approved it, `null` where
- *  no member stood behind it; how it came, `cited` being a source with no bytes, and `with_page`, `unpacked` and
- *  `redacted` one made from the document that `from` names, the page, the archive or the original, as is a
- *  `register_part` where the record holds the register's file it was kept from; `null` for the rest; of a
- *  file cut from an archive, whether that archive was the team's own redacted copy; whether it came signed in, `null`
- *  where untold; and its own address, as it is kept now, `null` for none and of a `register_part`, and
- *  whether it was cut back.
+/** One arrival of a document, its first or a later sighting: its id, the same in a copy put back; when, no two of one
+ *  document having the same instant; `stated`, the instant of the receipt that states it, `null` for none; the member who brought it or whom the fetch presented as, and of a redacted
+ *  copy whoever made it, `null` where no member was behind it; how it came, `cited` being a source with no bytes, and
+ *  `with_page`, `unpacked` and `redacted` one made from the document that `from` names, as is a `register_part` where
+ *  the record holds the register's file it was kept from; `null` for the rest; of a file cut from an archive, whether
+ *  that was the team's own redacted copy; whether it came signed in, `null` where untold; its file's name; and its own
+ *  address as kept now, `null` for none and of a `register_part`, and whether it was cut back.
  *
  *  `fromCopy` is `null` for every arrival but one `unpacked`. An archive counts as the team's own copy where its first
  *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
@@ -1462,6 +1460,7 @@ export const cutArrivals: (
 export type Arrived = {
   readonly arrival: ArrivalId;
   readonly at: Instant;
+  readonly stated: Instant | null;
   readonly by: Actor | null;
   readonly came:
     | "fetched"
@@ -1478,6 +1477,7 @@ export type Arrived = {
   readonly from: InformationId | null;
   readonly fromCopy: boolean | null;
   readonly signedIn: boolean | null;
+  readonly name: string | null;
   readonly address: string | null;
   readonly addressCut: boolean;
 };

@@ -9,7 +9,7 @@ import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, tellsWords, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
-import { hadOn } from "./laid.ts";
+import { hadOn, ownDay } from "./laid.ts";
 import { accuses, acted, isDay, keepAct } from "./laying.ts";
 import type { Named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
@@ -36,13 +36,14 @@ function handedNow(state: State, { handed }: Pick<Rows, "handed">, document: str
   return { said, from: String(words.words), agreed: agreed ?? null };
 }
 /** How a paper reached the team by its members' words, as the outcome is worked out by it; `null` where they say nothing.
- *  Outside the team a word that nobody agreed to is none, nor is one of a paper whose source isn't named. */
+ *  Outside the team a word that nobody agreed to is none, nor is one that may tell of somebody who isn't named. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export function handedHad(state: State, rows: Rows, document: string): DocumentLaid["had"] | null {
   const now = handedNow(state, rows, document);
   if (now === null || now.said.on === null) return null;
-  if (state.mayGo !== null && (now.agreed === null || state.given.isSourceUnnamed(idOf(document)))) return null;
+  if (state.mayGo !== null && (now.agreed === null || !state.given.offices.mayTell(idOf(document), now.from)))
+    return null;
   return { handed: { from: now.from, on: now.said.on, agreed: now.agreed !== null } };
 }
 /** Whether a question takes what its record's keeper wrote only as had from the body itself. */
@@ -83,7 +84,7 @@ export function handedShown(
   const now = handedNow(state, rows, slot.document);
   const { ctx, gate } = eyes;
   const isOwn = ctx.class === "interface" && ctx.session !== null && !ctx.away && state.given.contribute(ctx);
-  const closed = state.given.isSourceUnnamed(idOf(slot.document))
+  const closed = state.given.isSourceUnnamed(ctx, idOf(slot.document))
     ? ("source_unnamed" as const)
     : state.given.activeMembers().length < 2
       ? ("team_of_one" as const)
@@ -101,6 +102,7 @@ export function handedShown(
         ? null
         : { ...given(now.said), from: wordsOf(state, eyes, now.said.act), on: now.said.on },
     agreed: now === null || now.agreed === null ? null : given(now.agreed),
+    known: state.given.offices.given(ctx, idOf(slot.document)),
     maySay: isOpen && (now === null || isTheirs(state, ctx, now.said)),
     mayAgree: isOpen && now !== null && now.agreed === null && givenBy(state, now.said) !== ctx.caller,
     mayTakeBack: may ? words.filter((one) => isTheirs(state, ctx, one)).map(({ act }) => act as C.AnswerActId) : [],
@@ -132,8 +134,17 @@ function askedOf(
   const isTold = toldOf(state, eyes, [document]).has(document) && countsHere(state, null, pair.project, document);
   if (!isLaid || !isTold) return refuse("handed_not_asked");
   if (isFetched(state, document)) return refuse("handed_fetched", about);
-  return state.given.isSourceUnnamed(idOf(document)) ? refuse("handed_source_unnamed", about) : accept(working);
+  return state.given.isSourceUnnamed(eyes.ctx, idOf(document))
+    ? refuse("handed_source_unnamed", about)
+    : accept(working);
 }
+/** Whether a day lies before the one that the paper gives as its own, wherever it is laid: nobody hands over what isn't
+ *  written yet. */
+const isBeforePaper = (state: State, { rows, list }: WorkedOut, document: string, on: string): boolean =>
+  rows.laid
+    .filter(({ gaveWay }) => gaveWay === null)
+    .flatMap(({ slots }) => slots.filter((slot) => slot.document === document))
+    .some((slot) => on < (ownDay(state, list, slot) ?? ""));
 /** Keeps one word on a paper, of the file as it is held now. */
 function keepWord(
   state: State,
@@ -188,7 +199,7 @@ export async function runSayHanded(state: State, ctx: CallContext, asked: SayHan
   if (!text.ok) return text;
   const { words } = text.value;
   if (/[\r\n\t\u2028\u2029]/u.test(words)) return refuse("text_malformed", atField("from"));
-  return onPaper(
+  const done = await onPaper(
     state,
     ctx,
     asked,
@@ -216,7 +227,8 @@ export async function runSayHanded(state: State, ctx: CallContext, asked: SayHan
       const accusing = accuses(state, working.value, "from", words, []);
       if (accusing !== null) return refuse("words_accuse", accusing);
       const last = hadOn(state, list, document);
-      if (!isDay(on) || last === null || on > last) return refuse("handed_day_refused", atField("on"));
+      if (!isDay(on) || last === null || on > last || isBeforePaper(state, working.value, document, on))
+        return refuse("handed_day_refused", atField("on"));
       const act = keepAct(state, tx, at, "say_handed", null);
       runIn(tx, sql`INSERT INTO ${WORDS} (act, project, words) VALUES (${act}, ${at.pair.project}, ${words})`);
       for (const one of rows.handed.filter((row) => row.document === document && row.over === null))
@@ -225,6 +237,15 @@ export async function runSayHanded(state: State, ctx: CallContext, asked: SayHan
       return accept(true);
     },
   );
+  if (!done.ok) return done;
+  // It is kept in another scope, so after this act's transaction. Cut off between the two, the word stands, and the
+  // document's page asks who gave it still.
+  const document = idOf(asked.document);
+  const before = state.given.offices.given(ctx, document);
+  state.given.offices.give(ctx, document, { office: words.trim(), why: `${words.trim()}, ${asked.on}` });
+  if (state.given.offices.given(ctx, document) === before) return done;
+  const at = acted(state, ctx, asked);
+  return at.ok ? accept({ norm: normShown(state, at.value.eyes, at.value.pair) }) : done;
 }
 
 export type OfHandedAsked = C.ActAndNorm & { readonly document: string; readonly word: string };

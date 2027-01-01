@@ -150,9 +150,9 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   falsifier_stated:
     "The record doesn't hold what would show this finding to be wrong, nor that anyone accepted that nothing was named. It has to be said, or said again.",
   cited_again:
-    "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it.",
+    "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it. If the document it cites was removed for good, cite something else, or take the finding out.",
   calculation_stated: "The case can't give this calculation yet.",
-  readable: "This part can't be read just now.",
+  readable: "This part can't be stated as things stand.",
   factual_only:
     "The draft holds a sentence that no published case may carry: a comment, a story, or one framed by a bias.",
   team_address: "The team has no public address yet, which every case gives.",

@@ -5,7 +5,7 @@ import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-gramm
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
-import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
+import type { ContactSaid, HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { takenBackBy } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./declare.ts";
@@ -249,6 +249,7 @@ export type StatedWords = {
   readonly says?: string;
   readonly drafted?: Extract<C.FilingStated, { kind: "outcome" }>["drafted"];
   readonly printed?: HomeDetailsPrinted | null;
+  readonly looked?: readonly ContactSaid[];
 };
 
 /** Parts what is stated in two: what outlives an expunging, and the words that go with one. */
@@ -258,14 +259,15 @@ export function parted(states: C.FilingStated): {
   readonly words: StatedWords;
 } {
   const { edition, reason } = states;
+  const looked = states.kind === "reaction" || states.looked === undefined ? {} : { looked: states.looked };
   if (states.kind === "outcome") {
     const { outcome, on, says, drafted, origin, printed } = states;
-    const words = { reason, outcome, on, says, drafted, origin, printed };
+    const words = { reason, outcome, on, says, drafted, origin, printed, ...looked };
     return { kept: { edition, who: null, received: null, goesOn: null, contests: null }, words };
   }
   if (states.kind === "disclosure") {
     const { says, drafted, origin, printed } = states;
-    const words = { reason, says, drafted, origin, printed };
+    const words = { reason, says, drafted, origin, printed, ...looked };
     return { kept: { edition, who: null, received: null, goesOn: null, contests: null }, words };
   }
   const { from, received, origin, contests, namesPrivatePerson, where } = states;
@@ -277,6 +279,7 @@ export function parted(states: C.FilingStated): {
       ...(from.who === "holder" ? { grant: from.grant } : {}),
       origin,
       namesPrivatePerson,
+      ...looked,
       ...(where.on === "both" ? { note: where.note } : {}),
       ...(states.kind === "response" ? { inPlaceOf: states.inPlaceOf } : {}),
       ...(states.kind === "reaction" ? { summary: states.summary } : { homeDetails: states.homeDetails }),

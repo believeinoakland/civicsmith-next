@@ -1,7 +1,7 @@
 // The contract of `intake/sources`: who a source is, what they consent to and what may be told of them. These are the
 // most dangerous facts a team holds. So every op here admits a member's own session alone, but for the one a person
 // with no account reaches (`answerAsSource`); no op admits the assistant or the operator's token; of what other
-// packages call only `restsOf`, `withdrawnOf` and `isShownGenuine`, which tell of no source, answer for one; no read
+// packages call only `restsOf`, `officeGiven`, `withdrawnOf` and `isShownGenuine`, which tell of no source, do; no read
 // tells a detail of a source beside other things, but only by itself, to the members named for it, each time written
 // down, unless consent or the public record opens it; and what is refused never says why where that would tell of a
 // source. It lives in the corpus, in tables no other package reads.
@@ -16,7 +16,7 @@
 // withdrawals and statements of who gave what that there were is here, and nothing says that there were any.
 // `intake/capture`'s arrivals are there, under the names they had. So each that a person gave, a knock pulled from the
 // inbox too, reads as `unstated` until a member states who gave it anew (`recordGiver`) or a part that says it is
-// opened. A package that kept there that something was withdrawn may not take `none` or `unstated` as its having ended.
+// opened, whatever its receipt says an office or nobody gave, since that may have been put right. A package that kept there that something was withdrawn may not take `none` or `unstated` as its having ended.
 // Paid marks travel in every copy; so does that a document was shown genuine, by what, by whom and when. The words
 // that say how leave locked too, in the part of each member who may see the document.
 //
@@ -99,7 +99,7 @@ import type {
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { Provenance } from "@civicsmith/kernel-provenance";
+import type { GivenAs, Provenance } from "@civicsmith/kernel-provenance";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -122,7 +122,11 @@ import {
   withdrawnOf as withdrawnOfImpl,
 } from "./src/arrivals.ts";
 import {
+  addressTold as addressToldImpl,
   attributionOf as attributionOfImpl,
+  isSourceUnnamed as isSourceUnnamedImpl,
+  mayTellHanded as mayTellHandedImpl,
+  officeGiven as officeGivenImpl,
   restsOf as restsOfImpl,
   sameGiver as sameGiverImpl,
   withdrawalsWaiting as withdrawalsWaitingImpl,
@@ -155,6 +159,7 @@ import {
 } from "./src/declare.ts";
 import { DETAIL_MAX as DETAIL_MAXImpl } from "./src/disclose.ts";
 import { isShownGenuine as isShownGenuineImpl } from "./src/genuine.ts";
+import { giveOffice as giveOfficeImpl } from "./src/givers.ts";
 import { sourcesLocked as sourcesLockedImpl } from "./src/locked.ts";
 import { WITHDRAWAL_ITEMS as WITHDRAWAL_ITEMSImpl } from "./src/notices.ts";
 import { paidReader as paidReaderImpl, SERVICE_MAX as SERVICE_MAXImpl } from "./src/paid.ts";
@@ -387,11 +392,16 @@ export const sourceReader: (sources: Sources) => (ctx: CallContext, source: Id<s
 export type NotGiven = "not_given";
 /** Another member brought this arrival in, and is still on the team. */
 export type NotTheBringer = "not_the_bringer";
+/** An office is named by the handle of a member: who brought something in never gave it. */
+// canon:hpw9ba — The capturing member is never recorded as the source
+export type HandedByMember = "handed_by_member";
 
 /** Takes a document, the instant of one arrival of it that was given to the member who brought it in, who gave it, and
  *  why the member says so, and records it: a source already held, since the same person gave both; a source not held
- *  before, unnamed until something is known; or that no person gave it, as when the member took it from a public
- *  counter. The same bytes may come more than once (`AlreadyHeld`), so each arrival has its own giver, and to state
+ *  before, unnamed until something is known; an office or a public body, by its name (`isOfficeName` of
+ *  `kernel/provenance`), which is no source and has no page here; or that nobody gave it, as when the member took it from
+ *  a public counter. Until it is stated here, an arrival reads as the member said when they brought it in
+ *  (`StatedGiver.gave` there), where that was an office or nobody. The same bytes may come more than once (`AlreadyHeld`), so each arrival has its own giver, and to state
  *  one's changes nothing of another's. One said to be published at an address as well may have been given by a person
  *  all the same.
  *
@@ -409,7 +419,7 @@ export const recordGiver: Op<
   {
     readonly document: string;
     readonly arrived: string;
-    readonly giver: { readonly source: string } | "someone_new" | "no_one";
+    readonly giver: { readonly source: string } | { readonly office: string } | "someone_new" | "no_one";
     readonly reason: string;
   },
   { readonly document: InformationId; readonly arrived: Instant; readonly source: SourceId | null },
@@ -420,21 +430,40 @@ export const recordGiver: Op<
   | ArrivalUnknown
   | NotGiven
   | NotTheBringer
+  | HandedByMember
   | SourceUnknown
   | WordsMalformed,
   "authored"
 > = recordGiverImpl;
 
-/** Who gave one arrival of a document: when it arrived; whether the caller brought it in, any other member's name being
- *  no part of the answer; whether a person gave it, no person did, or a member has still to say; and the source, `null`
- *  where no person gave it or none is stated. */
+/** What the member who brought an arrival in said of it then: whether an office, a person or nobody gave it, `null` where
+ *  they weren't asked; from whom or where it came; who had held it, `null` where
+ *  that says the same; and, of a record made or obtained in person, when, with what or where, and their word. Whoever
+ *  sees the document reads it. It may name whoever gave it, so nothing of it is told outside. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+// canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+export type ArrivalWrote = {
+  readonly gave: GivenAs | null;
+  readonly from: string | null;
+  readonly custody: string | null;
+  readonly made: { readonly at: Instant; readonly deviceOrSetting: string; readonly attestation: string } | null;
+};
+/** Who gave one arrival of a document: the document it is an arrival of, by which `recordGiver` knows it, which is the
+ *  archive or the original where the one asked of was made from another; when it arrived; whether the caller brought it
+ *  in, any other member's name being no part of the answer; whether a person gave it, an office did, nobody did, or a
+ *  member has still to say; the source, `null` where no person gave it or none is stated; the office's name, `null` for
+ *  none; and what was written of it, `null` where nothing was, and `not_carried` while it is in a part of a copy put
+ *  back that isn't opened. */
 // canon:d5fzkw — Source and disclosure
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 export type ArrivalGiver = {
+  readonly document: InformationId;
   readonly arrived: Instant;
   readonly own: boolean;
-  readonly gave: "person" | "no_one" | "unstated";
+  readonly gave: "person" | "office" | "no_one" | "unstated";
   readonly source: SourceId | null;
+  readonly office: string | null;
+  readonly wrote: ArrivalWrote | "not_carried" | null;
 };
 
 /** Takes a document, and answers who gave each arrival of it, the first first. A file cut from an archive, a part of a
@@ -454,12 +483,13 @@ export const sourcesOf: Op<
   "look"
 > = sourcesOfImpl;
 
-/** One statement of who gave an arrival of a document (`recordGiver`): which arrival; the source, `null` for no one;
- *  and who said so, when, and why. */
+/** One statement of who gave an arrival of a document (`recordGiver`): which arrival; the source, and the office, `null`
+ *  both for no one; and who said so, when, and why. */
 // canon:gd690k — A source is held as a dated, attributed history of disclosures
 export type GiverStated = {
   readonly arrived: Instant;
   readonly source: SourceId | null;
+  readonly office: string | null;
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: string;
@@ -998,12 +1028,25 @@ export const mayBeShown: Op<
 
 /** What a document stands on, for an audience, by all its arrivals:
  *  `no_source`, one of them at least came from no person: the record or the member's own browser fetched it, a member
- *  made it or states that no one gave it, it came with another team's case, or it is a citation that holds no bytes. A
- *  case cites it by that, and tells nothing of anyone who gave it as well;
+ *  made it or states that an office or nobody gave it, it came with another team's case, or it is a citation that holds
+ *  no bytes. A case cites it by that, and tells nothing of anyone who gave it as well;
  *  `named`, every arrival was given, and at least one of their sources may be named;
  *  `withheld`, every arrival was given and stated, and none of their sources may be named;
  *  `undetermined`, none may be named, and a member has still to say who gave one of them, or what it was made from is
  *  expunged and it can't be told who else gave that: it is to be treated as withheld.
+ *
+ *  Of two arrivals, whichever came first, with what `Attribution` then says (`timestamps`; `handed.office`):
+ *
+ *  | | an office | nobody | may be named | withheld | not said |
+ *  |---|---|---|---|---|---|
+ *  | an office | `no_source`; any; the first | `no_source`; any; the first's | `no_source`; any; it | `no_source`; since it came; it | `no_source`; since it came; it |
+ *  | nobody | | `no_source`; any; `null` | `no_source`; any; `null` | `no_source`; since it came; `null` | `no_source`; since it came; `null` |
+ *  | may be named | | | `named`; any | `named`; day's end | `named`; day's end |
+ *  | withheld | | | | `withheld`; day's end | `undetermined`; day's end |
+ *  | not said | | | | | `undetermined`; day's end |
+ *
+ *  So an office's having given the same bytes withholds a person no less than a fetch of them does. Two documents of one
+ *  office are no pair of `sameGiver`: whether they are independent is asked by who issued them.
  *
  *  It is judged on everything held, whatever the call may see, so that what is hidden from a caller is never read as no
  *  source. A file cut from an archive, a redacted copy, and the part kept of a register's file that the record holds,
@@ -1068,7 +1111,11 @@ export type TimestampsShown = "any" | "day_end" | { readonly since: Instant };
  *  where nobody has said that anything does. The member is told for that package to say to whoever prepares the case,
  *  who judges whether it is independent, as where it is the one who brought the document or knows its source; only
  *  `shown` is for the case. Whether evidence is independent is `sameGiver`'s to say. What a document's own words, its
- *  name, its note or its custody tell of a source, and what else in a case tells the hour, is not judged here. */
+ *  note or its custody tell of a source, and what else in a case tells the hour, is not judged here.
+ *
+ *  `called` is the file's name by the arrivals a case tells of: those from no person, else those of a source it names,
+ *  else any, and whoever signs then looks at it. Of a document on `no_source` alone it has the address so found too,
+ *  whether that was cut back, and whether the document, having none, was cut from an archive that has one. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type Attribution = {
@@ -1077,6 +1124,27 @@ export type Attribution = {
   readonly timestamps: TimestampsShown;
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   readonly genuine: { readonly shown: GenuineKept; readonly by: Actor } | null;
+  readonly handed: HandedIn | null;
+  readonly called: {
+    readonly name: string | null;
+    readonly address: string | null;
+    readonly addressCut: boolean;
+    readonly cutFromServed: boolean;
+  };
+};
+
+/** The arrival by which a case tells how a document on `no_source` reached the team, where a member brought it in, or the
+ *  first from a source it names: when; by whom; the office that gave it, `null` for none; and whether it came inside
+ *  another document, such as the archive it was cut from. `null` alone where nobody may be named, and where it came by itself
+ *  as well, as a fetch does, or through the inbox from nobody that is said. It is never the arrival of a person who isn't
+ *  named, and nothing tells that there was one. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export type HandedIn = {
+  readonly at: Instant;
+  readonly by: Actor | null;
+  readonly office: string | null;
+  readonly inside: boolean;
 };
 
 /** Takes the handle, the context of a member's session, a document and an audience, and returns what may be told of who
@@ -1106,6 +1174,43 @@ export const restsOf: (
   document: Id<string>,
   audience: Audience,
 ) => Outcome<Rests, DocumentUnknown> = restsOfImpl;
+
+/** Takes the handle, a context and a document, and returns whether, by the arrivals the call may see alone, a person gave
+ *  it whom the team may not name in public: one stated, though another arrival be still to be said; or of whom the
+ *  member said alone that a person did. `false` on `no_source`. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export const isSourceUnnamed: (sources: Sources, ctx: CallContext, document: Id<string>) => boolean =
+  isSourceUnnamedImpl;
+
+/** Whether a member's words on who handed a document over, and the day beside them, may be told outside the team: not
+ *  where somebody who isn't named gave it, or may have, as before a team's copy was put back, unless they name the
+ *  office by which a case tells of it. Internal: no sight. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export const mayTellHanded: (sources: Sources, document: Id<string>, from: string) => boolean = mayTellHandedImpl;
+
+/** The name of the office by whose arrival a case would tell how a document came (`Attribution.handed`); or `null`, as
+ *  where the call may not see the document or what it was made from. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export const officeGiven: (sources: Sources, ctx: CallContext, document: Id<string>) => string | null = officeGivenImpl;
+
+/** The address a case would give a document (`Attribution.called`), for a call of any class; `null` for none, and for
+ *  one it may not see. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export const addressTold: (sources: Sources, ctx: CallContext, document: Id<string>) => string | null = addressToldImpl;
+
+/** Takes the handle, the context of a member's own act, a document, an office and why the member says so, and records
+ *  that it gave the one arrival of that very document which they brought in and of which nothing is said yet, as
+ *  `recordGiver` does; and nothing where they said as they brought it in that a person gave it, where the words can't be
+ *  an office's, or where several such are still unsaid. The caller judges whether they may act. */
+// canon:d5fzkw — Source and disclosure
+// canon:hpw9ba — The capturing member is never recorded as the source
+export const giveOffice: (
+  sources: Sources,
+  ctx: CallContext,
+  document: Id<string>,
+  said: { readonly office: string; readonly why: string },
+) => void = giveOfficeImpl;
 
 /** Takes the handle and documents, and returns each two of them behind which stands one source, or two that a standing
  *  entry says are one person or who presented the same secret (`Sender.same`), so that neither is independent evidence

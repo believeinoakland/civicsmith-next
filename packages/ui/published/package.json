@@ -20,6 +20,7 @@
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-facts": "workspace:*",
+    "@civicsmith/slice-case-words": "workspace:*",
     "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",

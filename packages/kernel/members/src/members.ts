@@ -34,7 +34,9 @@ import { mustBeSeen, pausesOf } from "./pauses.ts";
 import { add, capabilitiesOf, digestOf, exec, type MemberRow, Members, workingIn } from "./state.ts";
 import {
   ADDITIONS,
+  CANDIDATES,
   CLAIM,
+  COVERS,
   EXPERTISE,
   HOSTING,
   INVITATIONS,
@@ -97,7 +99,9 @@ export function awaitNewcomer(auth: Members, tx: Transaction, by: Actor): void {
       tx,
       sql`UPDATE ${ADDITIONS} SET state = 'open', closed_at = NULL, invitation = NULL
         WHERE invitation = ${String(invitation)} AND NOT EXISTS (SELECT 1 FROM ${ADDITIONS} AS other
-          WHERE other.cover = ${ADDITIONS}.cover AND other.state = 'open')`,
+          JOIN ${CANDIDATES} AS theirs ON theirs.addition = other.addition
+          JOIN ${CANDIDATES} AS its ON its.cover = theirs.cover
+          WHERE its.addition = ${ADDITIONS}.addition AND other.state = 'open')`,
     );
 }
 
@@ -158,7 +162,8 @@ export function recordEvent(
 
 type NewMember = {
   readonly member: Actor;
-  readonly cover: string;
+  /** `null` for the founder, who goes by their own handle. */
+  readonly cover: string | null;
   readonly administrator: boolean;
   readonly founder: boolean;
   readonly capabilities: readonly WorkingCapability[];
@@ -170,10 +175,11 @@ function writeMember(auth: Members, tx: Transaction, made: NewMember): void {
   exec(
     tx,
     sql`INSERT INTO ${MEMBERS} (member, active, cover, administrator, founder, capabilities, invited_by, through,
-      joined_at) VALUES (${made.member}, 1, ${made.cover}, ${made.administrator ? 1 : 0},
+      joined_at) VALUES (${made.member}, 1, '', ${made.administrator ? 1 : 0},
       ${made.founder ? 1 : 0}, ${JSON.stringify(made.administrator ? WORKING : made.capabilities)}, ${made.invitedBy},
       ${made.through}, ${auth.now()})`,
   );
+  if (made.cover !== null) exec(tx, sql`INSERT INTO ${COVERS} (member, cover) VALUES (${made.member}, ${made.cover})`);
   recordEvent(auth, tx, made.member, made.founder ? "claimed" : "enrolled", made.member);
 }
 
@@ -435,6 +441,12 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
               through: live.through,
             });
             if (live.administrator) {
+              // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+              exec(
+                tx,
+                sql`DELETE FROM ${CANDIDATES} WHERE addition IN (SELECT a.addition FROM ${ADDITIONS} AS a
+                  WHERE a.invitation = ${live.invitation})`,
+              );
               recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
               awaitNewcomer(auth, tx, member);
             }
@@ -474,7 +486,7 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
           exec(tx, sql`UPDATE ${CLAIM} SET spent = 1`);
           writeMember(auth, tx, {
             member,
-            cover: member,
+            cover: null,
             administrator: true,
             founder: true,
             capabilities: WORKING,

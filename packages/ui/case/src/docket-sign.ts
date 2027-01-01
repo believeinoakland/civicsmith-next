@@ -19,6 +19,7 @@ import {
   type Phrase,
   paragraph,
   press,
+  type RefusalCame,
   refusal,
   row,
   said,
@@ -64,6 +65,7 @@ import {
   valueIn,
   way,
 } from "./parts.ts";
+import { ruleCalled } from "./rules-stated.ts";
 
 const NAMESPACE: typeof NS_DOCKET = "bio-docket";
 type Prepared = Answer<"prepareEntry">;
@@ -192,11 +194,15 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
     contacts.found.length === 0 ? null : said("screen.docket.told-contacts"),
     ...contacts.found.map((one) => line(called(one.words), said(codeWord("docket-signing", one.is)))),
     contacts.readsStreets ? null : said("screen.docket.told-no-streets"),
-    copy === null ? null : said("screen.docket.told-copy"),
+    copy === null ? null : said("screen.docket.told-copy-look"),
     copy?.signedIn ? said("screen.docket.told-signed-in") : null,
-    copy?.supplied ? said("screen.docket.told-supplied") : null,
+    // What was made from it has none of what the file itself may hold hidden, as the next line says.
+    copy?.supplied
+      ? said(copy.cleaned === null ? "screen.docket.told-supplied" : "screen.docket.told-supplied-copy")
+      : null,
     copy == null || copy.cleaned === null ? null : said(codeWord("public-docket", copy.cleaned)),
     copy?.cleaned === "cleaned_copy" ? said("screen.case.cleaned-without") : null,
+    copy?.cleaned === "cleaned_copy" ? said("screen.case.cleaned-may-hold") : null,
     copy?.publicBy == null
       ? null
       : sentences(
@@ -241,14 +247,25 @@ const ofDeletion = (view: DocketView, { document, goes, stays, held, underHold }
                 beneath: line(
                   identifier(one.material),
                   said(codeWord("docket-signing.deletion-told.own-words", one.ownWords)),
+                  one.titled ? said("screen.docket.delete-title") : null,
                 ),
-                says:
+                says: together(
+                  one.rules.length === 0
+                    ? null
+                    : sentences(
+                        said("screen.docket.delete-rules"),
+                        joined(
+                          one.rules.map(({ citedAs, portion }) => ruleCalled(citedAs, portion)),
+                          "; ",
+                        ),
+                      ),
                   one.findings.length === 0
                     ? small(said("screen.docket.delete-no-finding"))
                     : sentences(
                         said("screen.docket.delete-findings"),
                         joined(one.findings.map((id) => findingNamed(view, id))),
                       ),
+                ),
               }),
             ),
           ),
@@ -418,6 +435,41 @@ function lettingIn(view: DocketView, { asked: what }: Doing): View | null {
       );
 }
 
+/** Saying of each thing in an owner's own document that reads as an address or a phone number why it is no person's,
+ *  after which the entry is prepared again. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+function contactsAsked(view: DocketView, { at, asked: what }: Doing, { facts = [] }: RefusalCame): View | null {
+  const words = facts.flatMap(({ name, value }) => (name === "contact" && typeof value === "string" ? [value] : []));
+  if (words.length === 0 || what.place !== "disclosure" || what.document === null) return null;
+  const { document } = what;
+  const nameOf = (place: number): string => `${formOf(view, at)}-contact-${place}`;
+  return form(
+    ...words.map((one, place) =>
+      layout(
+        "stack",
+        strong(called(one)),
+        field({
+          ...{ name: nameOf(place), label: "screen.docket.contacts-why", takes: "lines" },
+          ...{ ownWords: true, most: REASON_MOST },
+        }),
+      ),
+    ),
+    layout(
+      "acts",
+      press({
+        key: `contacts-${at}`,
+        label: "screen.docket.contacts-say",
+        means: "screen.docket.prepare-means",
+        does: ({ typed }) => {
+          const more = words.map((one, place) => ({ words: one, why: typed(nameOf(place)).trim() }));
+          const looked = [...(document.looked ?? []), ...more.filter(({ why }) => why !== "")];
+          view.remember(begun(at, { ...what, document: { ...document, looked } }));
+        },
+      }),
+    ),
+  );
+}
+
 /** The entry as it would be published, once it is prepared; or why it can't be. */
 function ready(view: DocketView, doing: Doing): View {
   const read = asked(view.readings.prepared);
@@ -451,6 +503,7 @@ function ready(view: DocketView, doing: Doing): View {
       "box",
       refusal({ refusal: read.refusal, op: read.op }),
       read.refusal.code === UNLAWFUL ? lettingIn(view, doing) : null,
+      contactsAsked(view, doing, read.refusal),
       again,
     );
   if (read.is !== "read") return layout("box", unreadSaid(read), layout("acts", leave));

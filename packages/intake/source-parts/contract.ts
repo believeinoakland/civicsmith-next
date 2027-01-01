@@ -1,7 +1,7 @@
-// The contract of `intake/source-parts`: the source part of a team's copy. It has what is held of sources locked, and
-// the words that may name whoever gave the team something, each member's part under a passphrase of their own, for a
-// complete copy; and in a Civicsmith where a copy was put back it keeps each part closed until its member opens it,
-// then or later. It knows no source: what a member may see of one, and what becomes of it when it is put back, is
+// The contract of `intake/source-parts`: the source part of a team's copy. It has what is held of sources locked,
+// the words that may name whoever gave the team something, and which cover name is whose, each member's part under a
+// passphrase of their own, for a complete copy; and in a Civicsmith where a copy was put back it keeps each part closed
+// until its member opens it, then or later. It knows no source: what a member may see of one, and what becomes of it when it is put back, is
 // asked of the packages that hold it (`OwnerLocked` of `kernel/store`). How a copy is asked for, signed and carried is
 // `slice/export`'s, and how it is put back `slice/restore`'s. It lives in the corpus.
 //
@@ -10,8 +10,9 @@
 // log, an error, an item, a table or an answer.
 
 // Rule: a member's part. It holds what that member could see, as the parts were made, of all that leaves locked, as
-// each owner answers it for them: what is held of any source, and the words that may name whoever gave the team
-// something, which everybody who sees their document reads. It says nothing of what it leaves out. It holds one thing
+// each owner answers it for them: what is held of any source; the words that may name whoever gave the team something,
+// which everybody who sees their document reads; and, an administrator's alone, which cover name is whose. It says
+// nothing of what it leaves out. It holds one thing
 // besides: the keys by which the secrets of the sources in it are known, so that they can answer where the copy is put
 // back. All parts of a copy are made together, in one turn, of what was held at one instant: one for each member
 // active then who had chosen a passphrase, and for each of the others one that is filled with chance and locked by a

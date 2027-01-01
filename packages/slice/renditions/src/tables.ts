@@ -119,6 +119,8 @@ export const COVERED = table(
       (t) => [sql`DELETE FROM ${t} WHERE format IN ('xlsx', 'ods')`],
       // A line of a PDF's copy that had lost an address was still spaced by it, and nobody was told: so likewise.
       (t) => [sql`DELETE FROM ${t} WHERE format = 'pdf'`],
+      // Where something covered can still be read: `NULL` in a copy made before, of which it isn't known.
+      (t) => [sql`ALTER TABLE ${t} ADD COLUMN still_shown TEXT`],
     ],
   },
   (t) => [

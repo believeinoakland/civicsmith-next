@@ -73,6 +73,17 @@ export const cureSaid = (things: Things, { by, part }: Pick<Cure, "by" | "part">
         pieceShown(things, plain(by.undone)),
       );
 
+/** Why a cure counts no more. One of an act of which nothing is stated, since what it rests on fell, says that, and not that the
+ *  evidence shows otherwise. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+function whyNoMore({ judged: { standing } }: Known, because: Cure["because"]): readonly View[] {
+  if (because === null) return [];
+  const fell = because === "breach_reads_otherwise" && standing.is === "undetermined" ? standing.because : [];
+  return fell.length > 0
+    ? fell.map((code) => said(codeWord("determinations", code)))
+    : [said(codeWord("determinations.cure-shown.because", because))];
+}
+
 /** One cure: that it counts no more, and why, before all else, where so it is; which it is, and by whom it was linked; with
  *  the way to end the link. */
 export function cureShown(view: MatterView, known: Known, one: Rule, cure: Cure, takesPart: boolean): View {
@@ -88,10 +99,7 @@ export function cureShown(view: MatterView, known: Known, one: Rule, cure: Cure,
         )
       : stands
         ? null
-        : small(
-            strong(said("screen.matter.cure-stands-no-more")),
-            because === null ? null : said(codeWord("determinations.cure-shown.because", because)),
-          ),
+        : small(strong(said("screen.matter.cure-stands-no-more")), ...whyNoMore(known, because)),
     cureSaid(things, cure),
     small(
       together(said("screen.matter.linked-by"), space, byWhom(String(linkedBy), at)),

@@ -42,7 +42,7 @@ test("of every covered copy of a PDF it is said that where a line ends can still
   const says = (format: CoveredCopy["format"], followed: CoveredCopy["followed"]) => {
     const copy: Omit<CoveredCopy, "digest"> = {
       ...{ bytes: 9, format, covered: ["home_address"], followed },
-      ...{ leftOut: [], unsought: [], unread: [] },
+      ...{ leftOut: [], unsought: [], unread: [], stillShown: [] },
     };
     const home = yes({ ...shown, publicBy: null, copy: { ...copy, digest: "a".repeat(64) } });
     const { keys } = at({ standing: standing("owner"), check: beside(checked({ wants: [want] })), home }, { looking });

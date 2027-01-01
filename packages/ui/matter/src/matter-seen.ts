@@ -17,7 +17,7 @@ import {
 import { type Attaching, type AttachRead, askAttaching, type Beside, besideIn } from "./acting-seen.ts";
 import { askSeeking, type Seeking } from "./choosing-seen.ts";
 import { askOpen, type Open, type OpenReads } from "./laying-seen.ts";
-import { askMaking, type Making, type MakingReads, type Picked } from "./making-seen.ts";
+import { askMaking, askRests, type Making, type MakingReads, type Picked } from "./making-seen.ts";
 import type { Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, isEscalation, NEW, valueIn, type Whole } from "./parts.ts";
@@ -96,8 +96,9 @@ export type Memory = {
   /** How each rule read as the page was opened, and after each act of the member's own, by its key; `null` while that
    *  isn't known. */
   readonly opened: Opened | null;
-  /** Whether a determination looked at again is to rest on other findings, `null` until the member says. */
-  readonly others: boolean | null;
+  /** Of a determination looked at again that is to rest on other findings, the project they are chosen in; `false` for the
+   *  same ones, and `null` until the member says. */
+  readonly others: string | false | null;
   readonly ground: Ground;
 };
 export type MatterView = ScreenView<Reads, Memory>;
@@ -243,6 +244,7 @@ export const asks = (
     ...(memory.making?.event != null && {
       askedWork: askAsked({ kind: "event", id: memory.making.event.id }, memory.askedWork),
     }),
+    ...(typeof memory.others === "string" && askRests(memory.others)),
     ...askMaking(address, memory.making),
     ...askOpen(memory, now),
     ...askAttaching(memory.attaching),

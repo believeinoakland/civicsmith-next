@@ -134,7 +134,7 @@ import type {
 } from "@civicsmith/slice-case-drafts";
 import type { Credit, HowTheyKnow, Material } from "@civicsmith/slice-case-facts";
 import type { CheckFault, DocumentCheck, RecordCheck, StatedCheck } from "@civicsmith/slice-case-judging";
-import type { Inquiries } from "@civicsmith/slice-inquiry";
+import type { Inquiries, QuestionChanged } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { EditionRefusal, Publication } from "@civicsmith/slice-publication";
@@ -214,10 +214,13 @@ export const reviewCopiesRebuild: (copies: ReviewCopies) => OwnerRebuild = revie
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindReader = () => readonly string[];
 
-/** The cover the roster has of a member, or `null` for none. Whoever holds it tells it to its own member alone, or states
- *  it where that member chose to be credited by it. */
+/** The cover the roster has of a member, or `null` for none; given an instant, the one they had then, and `null` where
+ *  theirs was given to them later. Whoever holds it tells it to its own member alone, or states it where that member chose
+ *  to be credited by it. What is kept of such a choice is the instant and never the cover, or a copy of the team's record
+ *  would show the two together. */
 // canon:31kwke — Attribution level
-export type CoverReader = (member: Actor) => string | null;
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export type CoverReader = (member: Actor, at?: Instant) => string | null;
 
 /** What review-copies is given at startup: the handle of `slice/case-drafts`; its store handle, which names no project
  *  yet; its holds on ops, the scheduler, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of withholding, which
@@ -264,7 +267,8 @@ export type RegistrationRefused = "registration_refused";
  *  a finding it states has moved. When a document was removed from the record, or what may be told of who gave one
  *  changed, it asks `DraftComposer.stands` of each copy held and clears what no longer stands. When a question changed
  *  (`slice/inquiry`'s `questionsChangedAfter`) after the evidence stating its finding began to be composed, it notes
- *  that finding on the copy (`Drawn.moved`) and changes nothing else. Where `stands` fails to tell, the copy keeps that
+ *  that finding on the copy (`Drawn.moved`), where all who read the copy may be told so (`DraftComposer.moved`), and
+ *  changes nothing else. Where `stands` fails to tell, the copy keeps that
  *  it is to be asked again, and is, an hour later and until it tells. The consumer keeps its position in the three
  *  feeds, moves it only as the copies are dealt with, takes a bounded batch a firing, and wants no wake while no feed
  *  has moved and nothing is to be asked again. Whether a copy may still be shown is judged when it is read too, so that
@@ -404,7 +408,9 @@ export type CopyEvidence = {
  *  stands for is not shown either.
  *
  *  `moved` names the findings of the evidence, by the keys it gives them, whose questions changed since it began to be
- *  composed, as the consumer last found; whoever reads the copy is told, and an editor draws it again.
+ *  composed, as the consumer last found; whoever reads the copy is told, and an editor draws it again. What only another
+ *  project may see changes nothing that a copy states, so nobody is told by it that something moved
+ *  (`DraftComposer.moved`).
  *
  *  `not_drawn`: it could not be composed when last tried, is being composed, was drawn for another edition, or no
  *  composer is registered. `no_longer_shown`: something it rested on was removed, or its source may no longer be shown
@@ -1144,6 +1150,9 @@ export type Composed = {
 /** It could not be composed as the record stands; or it is larger than a case document may be. */
 export type ComposeRefused = "not_composed" | "composed_too_large";
 
+/** What changed of a question, as the feed of `slice/inquiry` tells it (`questionsChangedAfter`). */
+export type QuestionMoved = Pick<QuestionChanged, "question" | "what" | "at">;
+
 /** What `slice/case-checks` gives.
  *  - `compose` takes a member's context and a draft, and returns what a publication of it would state and refuse, by
  *    the checks a preparation runs and in their own codes, all of them and not the first alone. It writes nothing.
@@ -1167,6 +1176,10 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *    outside: a finding or a leg by all it rests on. What was removed, destroyed or taken out of use, limited to
  *    projects this one is not among, or is of a source who withdrew, may not. So a sentence that may repeat it is
  *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw.
+ *  - `moved` takes a project, when a copy of a draft of it began to be composed, and what changed of the question of a finding that
+ *    the copy states, and answers whether all who read the copy may be told that it moved, by the project's own sight:
+ *    not where it came of what only another project may see. It asks no caller and waits for nothing. `false` where it
+ *    cannot tell, and so is a throw.
  *  - `names` takes the persons a draft tells of, and returns every name, the record's others too, of those whom it tells
  *    of by title alone, by which the draft's words are covered. The evidence that `compose` gives has none of them in
  *    what the case says itself, nor in a member's signed account. It asks no caller; where it throws, no reader outside is shown the draft's words. */
@@ -1178,12 +1191,14 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type DraftComposer = {
   readonly compose: (ctx: CallContext, draft: DraftWhole) => Promise<Outcome<Composed, ComposeRefused>>;
   readonly stands: (rests: JsonValue) => boolean;
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly gone: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly moved: (project: Id<string>, since: Instant, change: QuestionMoved) => boolean;
   readonly names: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[];
 };
 

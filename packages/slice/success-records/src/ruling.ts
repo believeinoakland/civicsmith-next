@@ -46,6 +46,8 @@ export type Ruled = {
   readonly unnamed: readonly D[];
   /** Every document asked about. */
   readonly asked: ReadonlySet<D>;
+  /** Those of them that hold the rule's own words. */
+  readonly wordsIn: readonly D[];
   /** What lacks for an outcome, by all that counts in the project. */
   readonly lacks: Lacks;
   /** Whether the reason that the case gives for no outcome could point to a source, and its owners are warned of it. */
@@ -241,9 +243,14 @@ function handedUnnamed({ answers }: NormShown, statement: Statement | null, can:
   const stands = answers
     .flatMap(({ laid }) => laid)
     .filter(({ is, handed }) => is === "stands" && handed?.agreed != null);
-  const lacking = stands
-    .filter(({ handed }) => handed?.closed === "source_unnamed")
-    .flatMap(({ documents }) => documents.flatMap(({ document }) => document ?? []));
+  // Whoever may not see what the paper was made from is told nothing of it there, and learns it of the case alone.
+  const lacking = stands.flatMap(({ documents, handed }) =>
+    documents.flatMap(({ document }) =>
+      document !== null && (handed?.closed === "source_unnamed" || can.listed(document)?.isUnnamed === true)
+        ? [document]
+        : [],
+    ),
+  );
   const used = (statement?.from.answers ?? [])
     .flatMap(({ keeper }) => keeper)
     .flatMap(({ of }) =>
@@ -279,7 +286,18 @@ export function ruled(
       ...{ words: given?.words ?? null, heldIn: given?.heldIn ?? [], inForce, binding },
     };
   };
-  const plain = { of, norm, asked, lacks, isWarned: false, waits: false, statement: null, reads: null } as const;
+  const wordsIn = wordsOf(state, norm.norm, norm.portion);
+  const plain = {
+    of,
+    norm,
+    asked,
+    wordsIn,
+    lacks,
+    isWarned: false,
+    waits: false,
+    statement: null,
+    reads: null,
+  } as const;
   const nothing = { ...plain, brings: [], holdBack: [], unnamed: [] };
   const unstated = (more: Partial<Ruled> = {}): Ruled => {
     const none = whyUntold(norm, lacks, more.waits === true);

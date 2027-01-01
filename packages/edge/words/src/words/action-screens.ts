@@ -1139,7 +1139,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.sentences": { en: "Sentence by sentence" },
   "screen.send.sentences-says": {
-    en: "Each sentence is set beside what it cites. One stops the letter where it says something other than what it cites, or says in your team's own words whether a rule was followed.",
+    en: "Each sentence is set beside what it cites. One stops the letter where it says something other than what it cites, or says in your team's own words whether a rule was followed, or that somebody lied, is guilty or the like.",
   },
   "screen.send.show-it": { en: "Show it" },
   "screen.send.show-it-means": {
@@ -1838,11 +1838,13 @@ export const ACTION_SCREEN_WORDS = {
     en: "A request asks for records and says nothing of whether a rule was followed. Once it is started, what Civicsmith states can be put on it on the action's page.",
   },
   "screen.send.go-states": { en: "Open the action, to see what Civicsmith states in it" },
-  "screen.send.accuses": { en: "Your team's own words can't say whether somebody followed a rule. These do:" },
-  "screen.send.accuses-instead": {
-    en: "No version with these words can be approved. Say what happened and what shows it instead, or quote a document that says it. What Civicsmith states stands in the letter in a paragraph of its own.",
+  "screen.send.accuses": {
+    en: "Your team's own words can't say whether somebody followed a rule, nor call anybody a liar, guilty or the like. These do:",
   },
-  "screen.send.accuses-untold": { en: "Whether its words say that somebody broke a rule can't be told:" },
+  "screen.send.accuses-instead": {
+    en: "No version with these words can be approved. Say what happened and what shows it instead, or quote a document that says it. What Civicsmith states of a rule stands in the letter in a paragraph of its own.",
+  },
+  "screen.send.accuses-untold": { en: "Whether its words accuse somebody can't be told:" },
   "screen.send.states-means": {
     en: "These paragraphs are Civicsmith's own words. They stand whole or not at all, and nobody on your team can change them.",
   },

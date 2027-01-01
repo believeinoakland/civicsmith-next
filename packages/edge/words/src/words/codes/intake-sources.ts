@@ -11,6 +11,7 @@ type Met = Codes<
   | Sources.SourceAttribute
   | At<Sources.Revealing, "how">
   | At<Sources.ArrivalGiver, "gave">
+  | At<Sources.ArrivalGiver, "wrote">
   | At<Sources.Revealed, "kind">
   | At<Sources.EvidenceRead, "cites">
   | At<Sources.ConsentEntry, "of">
@@ -37,10 +38,12 @@ export const sources = vocabulary<Met, Record<never, never>, { inbox: readonly [
     third_party: "Somebody else told it",
     hostile: "Somebody hostile to them claims it",
     person: "A person gave it.",
+    office: "An office or a public body gave it.",
     no_one: "Nobody gave it.",
     unstated: "It isn't said who gave it.",
     not_seen: "It cites something you can't see.",
     gone: "What it cites is gone.",
+    not_carried: "What was written of it isn't in this copy of your team's record.",
   },
   { inbox: ["everything", "team", "public"] },
 );

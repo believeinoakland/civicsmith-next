@@ -61,7 +61,8 @@ type ItemKinds = readonly ItemKind<string>[];
  *  most once for each package. `resting` are the packages the world gave `startCaptureFamily` by that name: the reader
  *  of what rests on a document is registered under each name of `CONTRADICTION_FAMILY_RESTING` that is among them. An
  *  amount in these worlds is read from a passage and never from a table's row, so the starter itself says that no table
- *  is bound and that none was declared from any document. */
+ *  is bound and that none was declared from any document; and no answer in them shares a cover name, so it says that
+ *  nobody has one. */
 export type ContradictionFamilyGiven = {
   readonly holds: (of: OfTheFamily) => {
     readonly store: PackageStore;
@@ -118,6 +119,7 @@ export function startContradictionFamily(given: ContradictionFamilyGiven): Contr
       ...rest,
       bindings: () => ({ ok: true, value: null }),
       tables: () => [],
+      cover: () => null,
       ...holds(CONTRADICTION_PACKAGE),
       record: recordOf(CONTRADICTION_PACKAGE),
       dimension: dimensionOf(CONTRADICTION_PACKAGE),

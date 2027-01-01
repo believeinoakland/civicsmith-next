@@ -2,7 +2,7 @@
 // of one of the few forms below, whose meaning is settled. A word of time that is in none isn't a known word
 // (`known.ts`, "kept"), and forms that stand together otherwise than is told here leave the days untold: a writing passed
 // over costs one question, and one that counted for more than it says would state a falsehood about an office.
-import type { Day } from "../contract.ts";
+import type { Day, QuestionRead } from "../contract.ts";
 import { before, nextDay, reach } from "./days.ts";
 import { type Stretch, THING } from "./known.ts";
 
@@ -131,6 +131,7 @@ export function formsIn(text: string, found: readonly DayThere[], dated: Day | "
 
 type Sentence = { readonly text: string; readonly days: readonly DayThere[] };
 type Why = "other_day" | "day_unsettled";
+type Lacks = NonNullable<QuestionRead["gave"][number]["lacks"]>;
 /** The days of which a sentence says what it says: all to the writing's own where it has no form; else those of one
  *  bound, or of spans that nothing but "and", "or" or a comma parts, and none past a day that stands "as of". */
 function daysSaid(text: string, forms: readonly Form[], dated: Day): readonly Days[] | Why {
@@ -152,25 +153,41 @@ function daysSaid(text: string, forms: readonly Form[], dated: Day): readonly Da
 export const isUntold = (sentences: readonly Sentence[]): boolean =>
   sentences.some(({ text, days }) => formsIn(text, days, "").some((f) => f.is === "untold"));
 
+/** The days that such a writing doesn't speak of, where it lacks them at one end alone: before its first or after its last. */
+function lacking(said: readonly Days[], first: Day | null, last: Day): Lacks | undefined {
+  const { from, to } = said.reduce((all, one) => ({
+    from: one.from < all.from ? one.from : all.from,
+    to: one.to > all.to ? one.to : all.to,
+  }));
+  if (to === "" || !reach(said, from, to)) return undefined;
+  if (first === null ? from === "" : from <= first)
+    return to < last && (first === null || nextDay(to) >= first)
+      ? { from: nextDay(to), to: last, last: true }
+      : undefined;
+  return first !== null && from <= last && to >= last
+    ? { from: first, to: prior(from) as Day, last: false }
+    : undefined;
+}
+
 /** Whether a keeper's writing says for every day from the first looked at (`null` where that isn't known) to the last that
  *  the thing wasn't done. Sentences that say so (`says`) in the same words but for their days are taken together; others
  *  may speak of another act, so each must hold all the days; and a day in a sentence that doesn't say so itself may be of
- *  anything, as a contract's term. */
+ *  anything, as a contract's term. `lacks` are the days it surely doesn't speak of, where they are its first or its last. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function keptFor(
   sentences: readonly Sentence[],
   says: (sentence: string) => boolean,
   { dated, first, last }: { readonly dated: Day; readonly first: Day | null; readonly last: Day },
-): "every_day" | "first_unknown" | Why {
+): { readonly is: "every_day" | "first_unknown" | Why; readonly lacks?: Lacks } {
   const alike = new Map<string, Days[]>();
   for (const { text, days } of sentences) {
     const forms = formsIn(text, days, dated).filter((f) => f.is !== "own");
     if (!says(text)) {
-      if (forms.length > 0) return "day_unsettled";
+      if (forms.length > 0) return { is: "day_unsettled" };
       continue;
     }
     const said = daysSaid(text, forms, dated);
-    if (typeof said === "string") return said;
+    if (typeof said === "string") return { is: said };
     const rest = forms.reduceRight((t, f) => `${t.slice(0, f.start)} ${t.slice(f.end)}`, text);
     const words = rest
       .toLowerCase()
@@ -179,8 +196,11 @@ export function keptFor(
     alike.set(words, [...(alike.get(words) ?? []), ...said]);
   }
   const all = [...alike.values()];
-  if (all.length === 0) return "day_unsettled";
-  if (all.every((of) => reach(of, first ?? "", last))) return "every_day";
-  if (first === null && all.flat().some((d) => d.from !== "")) return "first_unknown";
-  return all.length > 1 ? "day_unsettled" : "other_day";
+  const [only, ...more] = all;
+  if (only === undefined) return { is: "day_unsettled" };
+  if (all.every((of) => reach(of, first ?? "", last))) return { is: "every_day" };
+  if (first === null && all.flat().some((d) => d.from !== "")) return { is: "first_unknown" };
+  if (more.length > 0) return { is: "day_unsettled" };
+  const lacks = lacking(only, first, last);
+  return { is: "other_day", ...(lacks !== undefined && { lacks }) };
 }

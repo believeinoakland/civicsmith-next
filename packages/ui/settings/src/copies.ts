@@ -378,6 +378,10 @@ export const copies = (view: Copies): View => {
   return together(
     layout("note", said("screen.team.copies-says")),
     layout("note", said("screen.team.copy-lacks")),
+    // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+    layout("note", said("screen.team.copy-lacks-covers")),
+    // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+    layout("note", said("screen.team.copy-lacks-own")),
     subsection(
       "screen.team.copy-complete",
       state(asked(readings.complete), (complete) =>

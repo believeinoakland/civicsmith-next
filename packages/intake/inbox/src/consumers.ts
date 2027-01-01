@@ -79,7 +79,7 @@ async function followGone(state: InboxState): Promise<boolean> {
 }
 
 /** Clears what was discarded long enough ago, unless none can be asked about a hold; while one stands a locked copy stays. */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 async function clearDiscards(state: InboxState): Promise<boolean> {
   const now = state.now();

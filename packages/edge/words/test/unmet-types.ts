@@ -940,6 +940,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "DocumentLive",
       "DocumentUnheld",
       "ExpungingUnauthored",
+      "GivenAs",
       "GiverNotCarried",
       "HomeHeld",
       "HomeUnresolved",
@@ -1275,7 +1276,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-words": {
     names: ["WordsFormat"],
-    quote: ["FixedLabel", "FixedWordKey", "SectionKey"],
+    quote: ["FixedLabel", "FixedWordKey", "NotCounted", "SectionKey"],
   },
   "slice/case-drafts": {
     starting: ["CopyKeeperRegistered", "DraftHoldsRegistered", "RegistrationRefused"],

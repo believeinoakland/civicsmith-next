@@ -8,6 +8,7 @@ import { type Evidencing, evidenceMovedAfter } from "@civicsmith/slice-case-evid
 import {
   heldFindings,
   heldMovedAfter,
+  heldNow,
   heldStateOf,
   type Preparing,
   preparationsWorkedAfter,
@@ -65,6 +66,7 @@ export const preparationsWorked = (
 export const heldCasesOf = (preparing: Preparing): HeldCases => ({
   findings: (ctx, project, question) => heldFindings(preparing, ctx, project, question),
   stands: (project, preparation) => heldStateOf(preparing, project, preparation),
+  now: (project, pinned) => heldNow(preparing, project, pinned),
   movedAfter: (project, after, limit) =>
     heldMovedAfter(preparing, project, after as Parameters<typeof heldMovedAfter>[2], limit),
 });

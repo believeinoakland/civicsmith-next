@@ -32,12 +32,13 @@ import {
   isChecked,
   isObservation,
   isOpenTo,
+  materialHere,
   projectOf,
   questionByKey,
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, biasOf, courtOver, documentAmong, line, small, unreadSaid, valueIn, way } from "./parts.ts";
-import { rulesHere } from "./rules-seen.ts";
+import { asked, biasOf, courtOver, documentAmong, isOwner, line, small, unreadSaid, valueIn, way } from "./parts.ts";
+import { actNoticed, chosenRules, isOfRules, rulesHere } from "./rules-seen.ts";
 import { actInCase, actNamed, ruleCalled, ruleNamed } from "./rules-stated.ts";
 
 /** Under which heading of this page each thing is mended that is mended here. */
@@ -189,12 +190,29 @@ export function faultRow(
   });
 }
 
+/** The way to the page of a document of which it isn't said how it reached the team, where that is said; for an owner to
+ *  whom the evidence names it. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+function sayingWhoGave(view: CaseView, fault: Fault): View | null {
+  if (fault.check !== "custody_incomplete" || !isOwner(view)) return null;
+  const id = materialHere(view, fault.material)?.document ?? null;
+  return id === null || isObservation(id)
+    ? null
+    : small(
+        thing({
+          ...{ kind: "document", id, name: said("screen.case.say-who-gave") },
+          card: [said("screen.intake.document-card")],
+        }),
+      );
+}
+
 /** Where on Case a fault is mended, and what is done about it there. */
 function faultHere(view: CaseView, draft: Draft, fault: Fault): View {
   const here = fault.part !== null ? PARTS[fault.part] : (HERE[fault.check] ?? null);
   return layout(
     "stack",
     here === null ? null : small(under(here)),
+    sayingWhoGave(view, fault),
     fault.check === "conclusion_contradicted" ? small(said("screen.case.contradicted-where")) : null,
     faultMended(view, draft, fault),
   );
@@ -249,6 +267,13 @@ export function needs(view: CaseView, draft: Draft): View {
     ...(checked?.faults ?? drawn?.missing ?? []).map((one, at) => faultRow(view, one, at, faultHere(view, draft, one))),
   ];
   const isWhole = checked !== undefined ? checked.ready : drawn?.judged === "whole" && !drawn.more;
+  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+  const waits = (checked?.notices ?? []).flatMap((one) =>
+    one.notice === "waits_for_publication" && isOfRules(one) ? [actNoticed(one)] : [],
+  );
+  const nothing = chosenRules(draft).some(({ determination }) => waits.includes(determination))
+    ? "screen.case.needs-nothing-rule-waits"
+    : "screen.case.needs-nothing";
   return section(
     "screen.case.needs",
     layout(
@@ -261,7 +286,7 @@ export function needs(view: CaseView, draft: Draft): View {
       read.is !== "read"
         ? null
         : rows.length === 0
-          ? layout("note", said(isWhole ? "screen.case.needs-nothing" : "screen.case.needs-untold"))
+          ? layout("note", said(isWhole ? nothing : "screen.case.needs-untold"))
           : null,
       rows.length > 0 && drawn?.judged === "undetermined" ? small(said("screen.case.needs-untold")) : null,
       drawn?.more === true ? small(said("screen.case.needs-more")) : null,

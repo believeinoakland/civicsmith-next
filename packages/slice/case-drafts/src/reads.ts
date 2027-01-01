@@ -1,6 +1,6 @@
 // Reading a project's drafts: the list, and one draft as it is written.
 import { sql } from "@civicsmith/kernel-store";
-import { removedFrom } from "@civicsmith/slice-publication";
+import { editionsOf, removedFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { changeOf, type Draft, draftOf, entered, reach } from "./drafts.ts";
 import { keepsVersions } from "./keeping.ts";
@@ -26,8 +26,16 @@ function listed(shelf: Shelf, draft: Draft, title: string | null): C.DraftListed
     lastChange,
     aside: draft.isAside,
     readers,
+    ...(isWithdrawn(shelf, draft) && { withdrawn: true }),
   };
 }
+/** Whether the edition that a draft became was withdrawn since. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+const isWithdrawn = ({ state }: Shelf, { stands }: Draft): boolean =>
+  stands.as === "published" &&
+  editionsOf(state.given.publication, stands.case).some(
+    ({ edition, standing }) => edition === stands.edition && standing.withdrawn,
+  );
 
 // canon:k291yh — Joined participants can list a project's drafts, under the same fence as reading one
 export const listRun: RunOf<typeof C.drafts> = async (state, ctx, args) => {

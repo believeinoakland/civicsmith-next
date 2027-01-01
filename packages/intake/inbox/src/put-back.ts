@@ -161,16 +161,20 @@ const isItem = (row: Row): boolean =>
 const FILED = ["document", "arrived", "arrival", "filed_by", "held_already"] as const;
 
 const isContent = (row: Row): boolean =>
-  holds(row, {
-    item: idIn(INBOX_ID),
-    capture: none(digest),
-    bytes: none(count),
-    name: none(text),
-    media_type: none(text),
-    words: none(text),
-    contact: none(text),
-    stayed: flag,
-  }) && (row.capture === null) === (row.bytes === null);
+  holds(
+    row,
+    {
+      item: idIn(INBOX_ID),
+      capture: none(digest),
+      bytes: none(count),
+      name: none(text),
+      media_type: none(text),
+      words: none(text),
+      contact: none(text),
+      stayed: flag,
+    },
+    { names: none(text) },
+  ) && (row.capture === null) === (row.bytes === null);
 
 const isRemoval = (row: Row): boolean =>
   text(row.item)
@@ -412,7 +416,7 @@ function putContent(putting: Putting, one: Row): boolean {
   if (here.expunged !== null) return true;
   runIn(
     tx,
-    sql`INSERT INTO ${CONTENT} (item, capture, bytes, name, media_type, words, contact, waits, stayed) VALUES (${item}, ${one.capture ?? null}, ${one.bytes ?? null}, ${one.name ?? null}, ${one.media_type ?? null}, ${one.words ?? null}, ${one.contact ?? null}, 0, ${one.stayed ?? 0}) ON CONFLICT (item) DO NOTHING`,
+    sql`INSERT INTO ${CONTENT} (item, capture, bytes, name, media_type, words, contact, waits, stayed, names) VALUES (${item}, ${one.capture ?? null}, ${one.bytes ?? null}, ${one.name ?? null}, ${one.media_type ?? null}, ${one.words ?? null}, ${one.contact ?? null}, 0, ${one.stayed ?? 0}, ${one.names ?? null}) ON CONFLICT (item) DO NOTHING`,
   );
   return true;
 }

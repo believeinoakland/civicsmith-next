@@ -119,23 +119,27 @@ const outside = {
   where,
 };
 const homeDetails = oneOf("none", "not_to_show");
+type Fields = Parameters<typeof record>[0];
+/** What is said of things that a machine found in the document may be left out, and is then said of none. */
+const withLooked = (fields: Fields): Check =>
+  anyOf(record(fields), record({ ...fields, looked: listOf(record({ key: text, why: text })) }));
 /** What a filing states, by its kind: what each field is, and no more. */
 export const states = anyOf(
-  record({
+  withLooked({
     ...outside,
     kind: oneOf("response"),
     from: anyOf(from.subject, from.holder, from.other),
     inPlaceOf: orNull(text),
     homeDetails,
   }),
-  record({ ...outside, kind: oneOf("statement"), from: anyOf(from.subject, from.holder), homeDetails }),
+  withLooked({ ...outside, kind: oneOf("statement"), from: anyOf(from.subject, from.holder), homeDetails }),
   record({
     ...outside,
     kind: oneOf("reaction"),
     from: from.other,
     summary: orNull(record({ words: text, drafted })),
   }),
-  record({
+  withLooked({
     ...everyone,
     kind: oneOf("outcome"),
     outcome: oneOf("success", "harm_addressed", "cure"),
@@ -145,7 +149,7 @@ export const states = anyOf(
     origin: orNull(text),
     printed,
   }),
-  record({ ...everyone, kind: oneOf("disclosure"), says: text, drafted, origin: orNull(text), printed }),
+  withLooked({ ...everyone, kind: oneOf("disclosure"), says: text, drafted, origin: orNull(text), printed }),
 );
 const came = orNull(anyOf(oneOf("not_told"), record({ of: text, at: text })));
 

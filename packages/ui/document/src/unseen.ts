@@ -125,7 +125,11 @@ export function betweenProjects(
                     beneath: [
                       from === project ? said("screen.contradiction.your-project") : projectNamed(from, standings),
                       by === null ? null : called(by),
-                      cover === null ? null : said({ key: "screen.contradiction.under-cover", values: { cover } }),
+                      cover === null
+                        ? null
+                        : cover.name === null
+                          ? said("screen.letter.cover-not-shown")
+                          : said({ key: "screen.contradiction.under-cover", values: { cover: cover.name } }),
                       reach === null ? null : said({ key: "screen.contradiction.reach-at", values: { reach } }),
                       moment(at),
                     ],
@@ -156,6 +160,7 @@ export function betweenProjects(
               : field({
                   name: "share",
                   label: "screen.contradiction.share",
+                  help: "screen.letter.cover-compared",
                   takes: { any: [{ value: "cover", words: said("screen.contradiction.share-cover") }] },
                   choices: "plain",
                 }),

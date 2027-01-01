@@ -20,6 +20,7 @@ import {
   said,
   section,
   strong,
+  thing,
   together,
   type View,
   type ViewPart,
@@ -27,6 +28,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { movedSince } from "./case-writing.ts";
+import { contactsShown, withLooked } from "./docket-contacts.ts";
 import { filingStands } from "./docket-filed.ts";
 import {
   caseIdOf,
@@ -61,6 +63,7 @@ import {
   small,
   space,
   told,
+  valueIn,
   way,
 } from "./parts.ts";
 import { groundOf, removing } from "./removing.ts";
@@ -83,8 +86,30 @@ const isOpen = ({ stands }: Filing): boolean => stands.is === "to_place" || stan
 
 const yes = (is: boolean): View => said(is ? "screen.docket.yes" : "screen.docket.no");
 
+/** The messages in the inbox that name the number its sender has of a response, until it is listed or a withdrawal of it
+ *  stands: any of them may take it back. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function messagesSaid(view: DocketView, { kind, stands, withdrawn }: Filing): View | null {
+  const isListed = "entry" in stands && stands.takenBackBy === null;
+  if (kind !== "response" || isListed || withdrawn !== null) return null;
+  const named = valueIn(asked(view.readings.filingNamed))?.each[0];
+  if (named === undefined || named.is === "waiting") return null;
+  const messages = valueIn(named)?.messages ?? [];
+  if (messages.length === 0) return named.is === "read" ? null : note("screen.docket.messages-unread");
+  return layout(
+    "note",
+    said("screen.docket.messages-name"),
+    list(
+      messages.map((id) =>
+        thing({ kind: "inbox_item", id, name: said("screen.docket.message"), card: [said("screen.inbox.card")] }),
+      ),
+    ),
+  );
+}
+
 /** What a filing states, field by field. */
-function says(states: FilingStated): View {
+function says(states: FilingStated, { item }: Filing): View {
   const outside = "from" in states ? states : null;
   const ours = "says" in states ? states : null;
   const all: (readonly [Parameters<typeof said>[0], ViewPart] | null)[] = [
@@ -116,7 +141,7 @@ function says(states: FilingStated): View {
       "screen.docket.origin-is",
       outside?.origin != null || ours?.origin != null
         ? called(outside?.origin ?? ours?.origin ?? "")
-        : said("screen.docket.origin-none"),
+        : said(item === null || states.kind === "reaction" ? "screen.docket.origin-none" : "screen.docket.origin-sent"),
     ],
     outside === null ? null : ["screen.docket.contests", yes(outside.contests)],
     outside === null ? null : ["screen.docket.names-private", yes(outside.namesPrivatePerson)],
@@ -176,6 +201,8 @@ function looksWanted(view: DocketView, one: Filing): View | null {
 export function filingShown(view: DocketView, one: Filing): View {
   const states = statedIn(one);
   const documents = documentsBeside(asked(view.readings.filing));
+  // What was found in one that is listed already, or declined, keeps nothing back: it stands with the finds alone.
+  const bars = one.bars.filter((bar) => isOpen(one) || (bar !== "contact_unsaid" && bar !== "contacts_not_looked"));
   return together(
     layout(
       "box",
@@ -194,6 +221,7 @@ export function filingShown(view: DocketView, one: Filing): View {
       one.withdrawn === null ? null : small(said("screen.docket.sender-withdrew"), space, day(one.withdrawn)),
       one.senderUntold ? note("screen.docket.sender-untold") : null,
       one.withdrawnOnce ? note("screen.docket.withdrawn-once") : null,
+      messagesSaid(view, one),
     ),
     section(
       "screen.docket.document",
@@ -215,14 +243,15 @@ export function filingShown(view: DocketView, one: Filing): View {
     section(
       "screen.docket.stated",
       states !== null
-        ? says(states)
+        ? says(states, one)
         : layout("stack", one.removed === null ? gap("withheld") : removedSaid(one), keptSaid(one)),
     ),
-    one.bars.length === 0
+    bars.length === 0
       ? null
-      : section("screen.docket.bars", list(one.bars.map((bar) => said(codeWord("docket", bar)))), {
+      : section("screen.docket.bars", list(bars.map((bar) => said(codeWord("docket", bar)))), {
           means: "screen.docket.bars-means",
         }),
+    contactsShown(view, one, isOpen(one) && mayFile(view)),
     looksWanted(view, one),
     one.pressure === null
       ? null
@@ -398,7 +427,7 @@ function restating(view: DocketView, one: Filing, { form: at, begins, edition, s
           const its = takesCopy ? orNull(given.typed(copy)) : null;
           if (its === null && wantsCopy(one)) return missing("screen.docket.copy-needed");
           return {
-            ...{ filing: one.filing, seen, states: next, why: given.typed(why).trim() },
+            ...{ filing: one.filing, seen, states: withLooked(next, statedIn(one)), why: given.typed(why).trim() },
             copy: its,
           } as unknown as Taken<"restateFiling">;
         },

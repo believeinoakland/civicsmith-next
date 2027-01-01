@@ -85,7 +85,10 @@ import {
   startSourceParts,
 } from "@civicsmith/intake-source-parts";
 import {
-  restsOf,
+  giveOffice,
+  isSourceUnnamed,
+  mayTellHanded,
+  officeGiven,
   SOURCES_PACKAGE,
   sourceReader,
   sourcesLocked,
@@ -180,6 +183,7 @@ import {
   activeMemberReader,
   activeMembersReader,
   administratorBallotsReader,
+  COVER_GIVEN_ITEMS,
   contributeReader,
   coverReader,
   custodyReader,
@@ -188,9 +192,12 @@ import {
   MEMBERS_PACKAGE,
   memberContributesReader,
   memberSinceReader,
+  membersLocked,
+  membersRebuild,
   registerAccessItems,
   registerAdministratorEndedItems,
   registerConfidentialReader,
+  registerCoverGivenItems,
   registerDemandKinds,
   registerDepartureWatcher,
   registerFoundingAct,
@@ -1049,9 +1056,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPlaceItems(instance, itemsOf(INSTANCE_PACKAGE, PLACE_ITEMS)));
-  const memberItems = itemsOf(MEMBERS_PACKAGE, [...ACCESS_ITEMS, ...ADMINISTRATOR_ENDED_ITEMS]);
+  const memberItems = itemsOf(MEMBERS_PACKAGE, [...ACCESS_ITEMS, ...ADMINISTRATOR_ENDED_ITEMS, ...COVER_GIVEN_ITEMS]);
   kept(registerAccessItems(members, memberItems));
   kept(registerAdministratorEndedItems(members, memberItems));
+  kept(registerCoverGivenItems(members, memberItems));
   kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
 
   // ---- what is given to many ----
@@ -1644,7 +1652,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       locks: partLocks(randomness),
     }),
   );
-  // What a part holds is put back in this order, so that each finds what it rests on; the last three rest on
+  // What a part holds is put back in this order, so that each finds what it rests on; the last four rest on
   // nothing locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
   for (const owner of [
@@ -1654,6 +1662,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     captureLocked(capturing),
     reviewLocked(reviewing),
     provenanceLocked(provenance),
+    membersLocked(members),
   ])
     kept(registerLockedOwner(parts, owner));
   const checks = kept(
@@ -2374,6 +2383,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const heldCases: HeldCases = {
     findings: later(() => heldNow()?.findings),
     stands: later(() => heldNow()?.stands),
+    now: later(() => heldNow()?.now),
     movedAfter: later(() => heldNow()?.movedAfter),
   };
   const answering = kept(
@@ -2399,9 +2409,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
       writes: () => writesSoFar(bound.store),
       activeMembers: activeMembersReader(members),
-      isSourceUnnamed: (document) => {
-        const stands = restsOf(sources, common.whole(), document, "public");
-        return stands.ok && stands.value === "withheld";
+      isSourceUnnamed: (ctx, document) => isSourceUnnamed(sources, ctx, document),
+      offices: {
+        given: (ctx, document) => officeGiven(sources, ctx, document),
+        mayTell: (document, from) => mayTellHanded(sources, document, from),
+        give: (ctx, document, said) => giveOffice(sources, ctx, document, said),
       },
     }),
   );
@@ -3174,6 +3186,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     scopes: bound.scopes,
     everyProject,
     randomness,
+    members,
     provenance,
     time,
     organisations,
@@ -3321,9 +3334,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     settlesAttempts: async (): Promise<void> => {
       if (waiting.due() !== null) await arm(attempts);
     },
-    /** What the installation itself does: the founder's one-time password and the profiles, each once. */
+    /** What the installation itself does: the founder's one-time password and the profiles, each once; and the covers
+     *  that an earlier release kept in the members' rows are moved to where no copy carries them open. */
+    // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
     // canon:ghdev7 — The founder claims it with the one-time password and chooses their own password
     install: (): void => {
+      membersRebuild(members).rebuild(null);
       if (env.CLAIM !== undefined) {
         const done = installClaim(members, env.CLAIM);
         if (!done.ok && done.code !== "claim_spent") kept(done);

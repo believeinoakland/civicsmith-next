@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { CaseReadiness } from "@civicsmith/slice-projects";
 import {
   called,
+  changed,
   type LadderStep,
   ladder,
   layout,
@@ -56,6 +57,19 @@ const waysTo = (view: ProjectView, { draft, case: of }: CaseReadiness): View | n
       );
 };
 
+/** That each published edition of a case was withdrawn, or which of them were; nothing where none was. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+export const withdrawnOf = (one: CaseReadiness): View | null => {
+  const numbers = one.withdrawn ?? [];
+  if (numbers.length === 0) return null;
+  if (isWithdrawn(one)) return changed("screen.project.case-withdrawn");
+  const each = numbers.map((edition) => said({ key: "screen.published.edition", values: { edition } }));
+  return sentences(changed("screen.project.case-withdrawn-some"), line(...each));
+};
+/** Whether a case was published and each edition of it withdrawn. */
+export const isWithdrawn = ({ editions, withdrawn = [] }: CaseReadiness): boolean =>
+  editions > 0 && withdrawn.length === editions;
+
 /** The rungs of one case. A published one is distributed, whatever is being written for its next edition. */
 // canon:dcwvjr — A work product's readiness
 const rungs = ({ draft, internal, external, editions }: CaseReadiness): View =>
@@ -97,7 +111,7 @@ export const cases = (view: ProjectView): View =>
                   key: `${one.draft}-${one.case}`,
                   mark: withIcon(one.case === null ? "document" : "signed"),
                   words: strong(named(view, one)),
-                  beneath: said(codeWord("projects", one.readiness)),
+                  beneath: line(said(codeWord("projects", one.readiness)), withdrawnOf(one)),
                   says: together(rungs(one), waysTo(view, one)),
                 }),
               ),

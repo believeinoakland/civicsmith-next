@@ -47,9 +47,9 @@
 // case states it is told neither that it stands nor that it doesn't, nor given the approved file while the text isn't sent. It is the one form built in which a text says that a rule was not followed; a proposed determination
 // that a member agreed to would stand under a word of its own (`OutgoingFile.statements`), held to a case alike.
 //
-// Rule: words that accuse. No version is approved in which the team's own words say that somebody violated, broke or
-// failed to follow a rule, or that they followed one (`accusingUnlessGiven` of `found/rule-questions`, by the team's own
-// place, whatever language the text is said to be in), as fact, opinion or question; or give themselves out as
+// Rule: words that accuse. No version is approved in which the team's own words say that somebody broke or followed a
+// rule, in fact, opinion or question, or call them a liar or the like (`accusingUnlessGiven` of `found/rule-questions`,
+// by the team's own place, whatever language the text is said to be in); or give themselves out as
 // Civicsmith's statement: "Civicsmith", and within three words "states", "says", "shows", "finds", "determines" or
 // "concludes", in any tense, quoted or not. Only the evidence decides whether a rule was followed, and only Civicsmith
 // states what it shows. The words are the team's own but for that statement, in its blank; a sentence of the starter version they were taken from,
@@ -177,10 +177,10 @@
 // Rule: whose words, and whether they are gone. What a member wrote is held once, by the act that wrote it, and is
 // expunged with that act: a version with its words, its fills and the reasons in its marks; an approval's
 // file. Expunged words read `null`, and never as none given. What went on stays: the versions, who approved and when,
-// the stamp, that it was sent, and the digests of the version that is sent, by which `compareCopy` tells it. Of any other
+// the stamp, that it was sent, and the sent version's digests, by which `compareCopy` tells it. Of any other
 // each digest of what went reads `null`, and what is kept in its place only this copy can read, by a secret that leaves
-// with a team's copy alone: so once a sending is recorded a copy is still compared, and a partner's signature taken. Another package's words stand in an approved file alone, whose stamp needs
-// them, and a project's stake in that stamp; as they are expunged where they are held, they go here too.
+// with a team's copy alone: so once a sending is recorded a copy is still compared, and a partner's signature taken. Another package's words stand in an approved file alone,
+// and a project's stake in its stamp; expunged where they are held, they go here too.
 //
 // Rule: one spelling. Words are kept in Unicode's composed form with `\n` at line ends, and a fingerprint is of those
 // bytes in UTF-8. A sentence is its words with the blanks filled, trimmed. A phrase is matched as whole words in any
@@ -877,14 +877,13 @@ export type FileLeft = Omit<OutgoingFile, "format" | "words"> & {
   readonly words: readonly (string | PassageRemoved)[];
 };
 /** A member's approval of one version: who, when, how they are credited; what they approved; `text`, the canonical JSON
- *  of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and its stakes as
- *  they stood, the project's `expunged` once it was; the fingerprint of the words alone, the same in every copy that
+ *  of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and stakes
+ *  then, the project's `expunged` once it was, a cover's `name` for its member alone, else `null`; the fingerprint of the words alone, the same in every copy that
  *  has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; and when and why it was taken back, or
  *  `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words
  *  the file prints, or, where only a document's passage was removed, in part, `left` being the rest; or `withheld`,
  *  whole, from a call that may not see all they hold; or `statement_moved`, while the text is not sent and a statement in
- *  it doesn't stand, `withheld` in its place to a call that may not know that. Whoever makes the page puts `text` in the file too, so that the
- *  stamp can be checked. */
+ *  it doesn't stand, `withheld` in its place to a call that may not know that. The page puts `text` in the file too, by which the stamp is checked. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
@@ -899,7 +898,8 @@ export type Approval = {
   readonly text: string | null;
   readonly gone: "expunged" | "withheld" | "statement_moved" | null;
   readonly left: FileLeft | null;
-  readonly stamp: Omit<InBandStamp, "matterStake" | "sha256"> & {
+  readonly stamp: Omit<InBandStamp, "author" | "matterStake" | "sha256"> & {
+    readonly author: Credit | { readonly level: "cover"; readonly name: null };
     readonly sha256: Sha256Hex | null;
     readonly matterStake: InBandStamp["matterStake"] | "expunged";
   };
@@ -1033,7 +1033,7 @@ export type SentenceContradictedHeld = "sentence_contradicted_held";
 /** A sentence pointed out, by a list, the record or a proposal, is not resolved, or not for a reason that came since;
  *  facts give each (`sentence`). */
 export type SentenceUnresolved = "sentence_unresolved";
-/** The team's own words say whether somebody followed a rule, or give themselves out as Civicsmith's (rule: words that
+/** The team's own words accuse, or give themselves out as Civicsmith's (rule: words that
  *  accuse); facts give each sentence, and each stake printed, whole (`sentence`). The member says what happened and what
  *  shows it instead, or quotes a document that says it. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
@@ -1445,8 +1445,8 @@ export const disclosuresFor: (
   rests: readonly RestsOnHeld[],
 ) => { readonly discloses: readonly FaceDisclosure[]; readonly withheld: boolean } = disclosuresForImpl;
 /** Takes the handle, a member's session, the project what leaves is of, or `null`, its bytes and how the caller is
- *  credited, and returns its stamp, with the project's bar and stake as they stand, a project that declares none said
- *  to have none; or refuses. It answers at once. Everything the family sends or hands out is stamped by this alone. */
+ *  credited, and returns its stamp, with the project's bar and stake as they stand, `null` for
+ *  none; or refuses. It answers at once. Everything the family sends or hands out is stamped by this alone. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
