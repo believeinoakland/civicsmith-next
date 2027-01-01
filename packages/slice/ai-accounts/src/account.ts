@@ -237,24 +237,26 @@ export const openedTo = (state: AiState, to: C.AccountOwner): readonly Account[]
 
 // ---- an owner's list ----
 
+/** One of others' that no longer stands on a list: what tells this leaving from another, the account, `null` once nothing
+ *  is held of it, and whoever had it leave. */
+type Left = { readonly left: string; readonly held: Account | null; readonly by: string | null };
 type OwnersList = {
   readonly accounts: readonly Account[];
-  /** Rows of others' accounts that no longer stand on it, as what tells one leaving from another. */
-  readonly left: readonly string[];
+  readonly left: readonly Left[];
 };
 
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export function ownersList(state: AiState, owner: C.AccountOwner): OwnersList {
   const key = keyOf(owner);
   const accounts: Account[] = [];
-  const left: string[] = [];
+  const left: Left[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${LISTED} WHERE owner = ${key} ORDER BY place, account`)) {
     const held = heldAccount(state, String(row.account));
     const since = held === null ? null : openSince(state, held, owner);
     const isOwn = held !== null && sameOwner(held.owner, owner) && held.removed === null;
     if (held !== null && (isOwn || (since !== null && Date.parse(String(row.added_at)) >= Date.parse(since))))
       accounts.push(held);
-    else left.push(sha256(`${key} ${row.account} ${row.added_at}`));
+    else left.push({ left: sha256(`${key} ${row.account} ${row.added_at}`), held, by: textOrNull(row.left_by) });
   }
   return { accounts, left };
 }
@@ -264,6 +266,14 @@ export function addable(state: AiState, owner: C.AccountOwner): readonly Account
   const listed = new Set(ownersList(state, owner).accounts.map((held) => held.account));
   return openedTo(state, owner).filter((held) => !listed.has(held.account));
 }
+
+/** Keeps who had an account leave the lists of other owners: every one, those of one kind of owner, or one project's. One
+ *  that had left before keeps whoever it was. */
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+export const putLeft = (put: Put, account: string, by: Actor, from: string = "%"): void =>
+  put(
+    sql`UPDATE ${LISTED} SET left_by = ${by} WHERE account = ${account} AND left_by IS NULL AND owner LIKE ${from} AND owner <> (SELECT owner FROM ${ACCOUNT} WHERE account = ${account})`,
+  );
 
 export const orderOf = (state: AiState, owner: C.AccountOwner): C.AccountOrder => ({
   owner,
@@ -277,7 +287,7 @@ export function putLast(state: AiState, put: Put, owner: C.AccountOwner, account
   const isOrdered = state.row(sql`SELECT 1 AS held FROM ${ORDER_RULE} WHERE owner = ${key}`) !== null;
   put(
     sql`INSERT INTO ${LISTED} (owner, account, place, added_at) VALUES (${key}, ${account}, (SELECT COALESCE(MAX(place), 0) + 1 FROM ${LISTED} WHERE owner = ${key}), ${state.now()})
-      ON CONFLICT (owner, account) DO UPDATE SET place = excluded.place, added_at = excluded.added_at`,
+      ON CONFLICT (owner, account) DO UPDATE SET place = excluded.place, added_at = excluded.added_at, left_by = NULL`,
   );
   if (owner.kind === "team" && !isOrdered)
     put(

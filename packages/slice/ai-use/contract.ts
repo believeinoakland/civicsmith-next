@@ -294,7 +294,9 @@ export type AttentionItem = Branded<string, "AttentionItem">;
  *  objected when told how the account is used, while use goes on, though the account was connected again or removed
  *  since; that an account which is on pays for looking through limited documents (`AccountUses.limited_look`), once an AI
  *  it serves was tested for that; an AI or a plan that lapsed or ends on a day, among those an account of theirs serves; another model that
- *  answered than the one listed; a term that takes effect soon; an opened account that left a list of theirs; an
+ *  answered than the one listed; a term that takes effect soon; an opened account that left a list of theirs, but to
+ *  whoever had it leave; that a project they work in and don't own has no account any more, where one of another's
+ *  that it lost had paid for their work there (`project_without`); an
  *  account removed with the team's own AI it served; what Civicsmith made at the gateway for an AI since removed, and
  *  could not take away; or a team test finished. Of an account that left a list neither which it was nor why or when is
  *  said, so a project that was hidden is not given away. */
@@ -373,6 +375,7 @@ export type AiAttention =
     }
   | { readonly about: "term"; readonly item: AttentionItem; readonly plan: AiPlanId; readonly term: PlanTerm }
   | { readonly about: "left_list"; readonly item: AttentionItem; readonly list: AccountOwner }
+  | { readonly about: "project_without"; readonly item: AttentionItem; readonly project: ProjectId }
   | {
       readonly about: "account_removed";
       readonly item: AttentionItem;

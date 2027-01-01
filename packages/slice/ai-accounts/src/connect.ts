@@ -15,7 +15,7 @@ import { type Actor, acquireClaim, type Row, releaseClaim, sql } from "@civicsmi
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
-import { type Account, federatedAs, liveAccount, type Presents, putAccount, putPresents } from "./account.ts";
+import { type Account, federatedAs, liveAccount, type Presents, putAccount, putLeft, putPresents } from "./account.ts";
 import { catalogNow } from "./catalog.ts";
 import { instantOf } from "./instants.ts";
 import { dropLoansOf, endUnlendable, isLent } from "./loans.ts";
@@ -725,6 +725,7 @@ export function putRemoved(state: AiState, put: Put, held: Account, by: Actor, o
     sql`DELETE FROM ${LISTED} WHERE account = ${held.account} AND owner = (SELECT owner FROM ${ACCOUNT} WHERE account = ${held.account})`,
   );
   dropLoansOf(put, held.account);
+  putLeft(put, held.account, by);
   putChange(state, put, held.owner, by, "removed", held.account, { name: held.name, plan: held.plan });
 }
 

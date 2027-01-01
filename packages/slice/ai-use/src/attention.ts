@@ -3,7 +3,7 @@
 import type { NotASession } from "@civicsmith/kernel-authority";
 import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Accounts from "@civicsmith/slice-ai-accounts";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
@@ -16,7 +16,7 @@ import { accept, refuse } from "./outcome.ts";
 import { isSession } from "./owners.ts";
 import type { Running } from "./running.ts";
 import type { UseState } from "./state.ts";
-import { AI_CALL, SEEN } from "./tables.ts";
+import { AI_CALL, SEEN, USE_HOLD } from "./tables.ts";
 import { hasEnded, LOOK } from "./words.ts";
 
 /** How long before a term takes effect it is told. */
@@ -121,7 +121,24 @@ function* ofList(
 }
 
 /** What waits by what the accounts say of themselves, each thing told once by its name. */
-function asTold(one: Accounts.AccountWaits): C.AiAttention {
+function asTold(state: UseState, { caller }: CallContext, one: Accounts.AccountWaits): readonly C.AiAttention[] {
+  if (one.about === "project_without") {
+    // Only who worked there by an account that no longer pays is told, and neither which one nor by whose act.
+    // canon:m8v6tg — A refusal never names a project the caller cannot see
+    const { about, project, served } = one;
+    const worked = served.filter(({ account }) => hasWorkedBy(state, caller, project, account));
+    return worked.length === 0
+      ? []
+      : [{ about, item: itemOf([about, ...worked.map(({ left }) => left).sort()]), project }];
+  }
+  return [toldAs(one)];
+}
+/** Whether a member's own work in a project was paid by an account. */
+const hasWorkedBy = (state: Running, member: Actor, project: string, account: string): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${USE_HOLD} h WHERE h.project = ${project} AND h.account = ${account} AND h.member = ${member} AND EXISTS (SELECT 1 FROM ${AI_CALL} c WHERE c.hold = h.hold) LIMIT 1`,
+  ) !== null;
+function toldAs(one: Exclude<Accounts.AccountWaits, { readonly about: "project_without" }>): C.AiAttention {
   switch (one.about) {
     // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
     case "objection": {
@@ -194,7 +211,7 @@ export async function toSettle(state: UseState, ctx: CallContext) {
   const catalog = state.catalog.now();
   const all = [
     ...accounts.flatMap((held) => [...toExplore(state, days, held)]),
-    ...waits.map(asTold),
+    ...waits.flatMap((one) => asTold(state, ctx, one)),
     ...(ctx.sight.administers ? catalog.atGateway.flatMap(gatewayName) : []),
   ];
   return { waits: once(all), accounts, catalog };
@@ -209,7 +226,7 @@ async function allFor(state: UseState, ctx: CallContext): Promise<readonly C.AiA
   const accounts = owned.flatMap((one) => one.accounts);
   const all: C.AiAttention[] = [
     ...accounts.flatMap((held) => [...toExplore(state, days, held), ...ofUse(held), ...ofLooks(state, held)]),
-    ...waits.map(asTold),
+    ...waits.flatMap((one) => asTold(state, ctx, one)),
     ...ofList(state, catalog, accounts),
   ];
   if (ctx.sight.administers) all.push(...ofTeam(state, catalog));

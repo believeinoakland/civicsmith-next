@@ -1327,8 +1327,10 @@ export type AccountToPay = {
 
 /** What of an owner's accounts waits for them, or is told them once, by what this package holds: an account to connect
  *  again, one with no credit, or one whose warning changed, since when; one stopped; an AI's objection, by the
- *  connecting it was made to; an account of others' that left their list, by a name that says nothing of it; and one
- *  removed with a team's own AI. */
+ *  connecting it was made to; an account of others' that left their list, by a name that says nothing of it, but to
+ *  whoever had it leave; and one removed with a team's own AI. And of a project that the caller has joined and doesn't
+ *  own: that it has no account any more, with each of another member's or project's that left its list (`served`), by
+ *  which `slice/ai-use` tells those alone who worked by one, and names none. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 // canon:m8v6tg — A refusal never names a project the caller cannot see
@@ -1354,6 +1356,11 @@ export type AccountWaits =
       readonly toldOfLooks: boolean;
     }
   | { readonly about: "left_list"; readonly left: string; readonly list: AccountOwner }
+  | {
+      readonly about: "project_without";
+      readonly project: ProjectId;
+      readonly served: readonly { readonly account: AiAccountId; readonly left: string }[];
+    }
   | { readonly about: "account_removed"; readonly removed: RemovedAccount; readonly aiName: string };
 
 /** What a member's own page shows of accounts: the AI they prefer; the ranking they set, `null` for none; their own
