@@ -44,3 +44,14 @@ slice/case-facts 99,998, slice/filings 99,988, slice/determinations 99,947 bytes
 
 ## Not in the task, on packages opened here
 On slice/action-dates and slice/escalation stand n14tcd6vb, n0djnswpy and np25bcfay, requirements of 1392, not looked at. `canon package-keys` names fleet/agent, found/ai-gate and found/register-files, which we didn't change.
+
+## After b6804f9ba9: natqnx4sn, three comments, nd1p0d39q (6df03b97e2, 644a9c59ac, and the letter's cases after them)
+**To be read by another worker:** all three commits. slice/case-judging src/asking.ts first (`besideAsked`).
+**Decided:** `Evidence.asked` (slice/case-document) names what is only asked among `membersWords`. `besideAsked` cuts out of a sentence what it says that the team asked or looked for, to the end of that clause; the whole is held with what was asked, the rest without it. Where it can't be told, all is stated. Passive, denied, "ask the court to find that", "asked why", "the project sought": not borne out.
+**The letter had the same way in,** by the same function: slice/filings src/evidence.ts now names what is only asked, for a fact and for what the team itself did. An opinion and a question stay free (`wh5t51`).
+**Suites due beyond the lists above:** slice/case-drafts and slice/review-copies by their own files now (comments alone; due by a changed contract already). The others changed are in the first list. ui/case, slice/docket-signing, edge/words changed again.
+**Ran:** slice/case-judging test/asking.test.ts by `once`, once, green (runs/asking.txt); nothing it rests on changed since. None avoidable.
+**Changed by reading, run by nobody:** slice/filings figure-unfound and bears-out cases; slice/docket-signing deleting.cases.ts; ui/case docket.test.ts.
+**Types:** green for the changed packages, and of those above for slice/case-checks, success-records, counsel-packets, public-read. The other packages above weren't checked again: a field more that may be left out, and one less that ui/case alone used. parse.mjs and biome clean; package-keys clean.
+**Contracts:** slice/determinations 99,985 bytes, slice/filings unchanged.
+**Seen and left, for the coordinator to judge:** the two ways in body.md's last point, by which what a *search* asked may still bear out a statement ("Acme never paid $90,000", citing that search). Decided so earlier and said in the specification; no notice raised.

@@ -22,6 +22,7 @@ Joined: br-outcome-says, br-case-public, br-docket-says, br-goes-out, br-letter-
 
 ## What a case says in public is borne out
 13. **A count is held like any other number.** A claim, the title and the publisher's words on a contradiction may state no number, however small and in digits or in words, that stands only among the figures of a calculation over a figure not found. A number in a name that the case lists counts nothing. *A true count can be refused by coincidence; the ways out stand on the page.*
+13a. **What was only asked bears out nothing that the team states.** An open question, a rule's list, a calculation's question and what a search asked show only what a sentence says that the team asked or looked for ("We asked whether 12 boats left"), or asks again as a question; "We state that 12 boats left" gets nothing from them. In a sentence that does both, each part is held by itself. So in a case, in a letter and in the outside checker, by one function. In a letter an opinion stays free, as `wh5t51` has it; what the team itself did doesn't. *A true sentence in other words ("We asked why ...", "We were asked ...", a list after "and") can be refused; the page says the ways out: cite what answers it, ask it as a question, or say that the team asked whether it is so.*
 14. A side of a contradiction of which the case gives no words is marked so, and the docket knows it again by its place.
 
 ## What a docket says and brings
@@ -40,6 +41,8 @@ Joined: br-outcome-says, br-case-public, br-docket-says, br-goes-out, br-letter-
 
 ## A hold's page
 23. It says which documents it covers, and that one which the whole team sees can still be removed, with a locked copy. Its forms begin empty again, and no form stands for what can't be seen.
+
+24. **As something is deleted from a published case for cause, nothing tells whether a litigation hold stands,** neither the page nor a refusal. The page says always the one sentence that a locked copy may stay. Whoever placed a hold is told, as before.
 
 ## For the folds
 Lines as on claude/br-rest-after.
@@ -60,8 +63,10 @@ Lines as on claude/br-rest-after.
 | `t1ys5v` | 11: "though not whether it has the finding" is no longer so | slice/determinations src/findings.ts:147 |
 | `cyhzyr` | 3, 10, 11, 12 | ui/matter src/making.ts:95, src/matter.ts:145, :147, src/published-form.ts:29, src/cures.ts:175 |
 | `e2accy`, `z5zsfd` | 11 | slice/determinations src/findings.ts:147 |
-| `s9p9w3` | 13, in its third paragraph | slice/case-judging src/untold.ts:137; slice/case-document src/evidence.ts:492 |
-| `1a89rd` or `kz6rn4` | 14 | slice/case-document contract.ts:690 |
+| `s9p9w3` | 13, in its third paragraph | slice/case-judging src/untold.ts:137; slice/case-document src/evidence.ts:508 |
+| `x4f8n3` | 13a, in its last paragraph: a calculation's question and what a search asked too, and the sentence that says that the team asked | slice/case-judging src/asking.ts, src/sentences.ts; slice/case-document contract.ts:151; tool/case-checker src/specification.ts |
+| `33kt9c` | 13a, if it says what a letter's sentence may rest on | slice/filings src/evidence.ts |
+| `1a89rd` or `kz6rn4` | 14 | slice/case-document contract.ts:694 |
 | `39yen6` | 15 | slice/docket-signing contract.ts:772; slice/docket-inbox contract.ts:457 |
 | `8z96g9` | 16 | slice/public-docket contract.ts:576, src/placing.ts:42 |
 | `vkn739` | 17: what it says of a document that no machine can read holds for one that an owner brings, before they sign | slice/docket contract.ts:1063; slice/docket-signing contract.ts:699 |
@@ -71,10 +76,11 @@ Lines as on claude/br-rest-after.
 | `wzpvt6` | 21, the photo | slice/renditions contract.ts:420 |
 | `3m9ae9` | a name over two cells of a delimited file is told by both | found/redaction src/text.ts:574 |
 | `5qbxm3` | 22, its last sentence | slice/success-records src/moved.ts:301; slice/determinations contract.ts:1414 |
+| `5qbxm3` | 24, where it has the one constant sentence | slice/docket-signing contract.ts; ui/case src/docket-sign.ts |
 | `7vkb7r`, `zvg7vw` | 23 | ui/action src/hold-placing.ts:101, src/hold-told.ts:33, src/hold.ts:150 |
 
 ## Must act
-Nobody. Each changed contract's users are changed here, and the types of every package are green. Contracts: docs/engineering/slices/port/owed/br-case-public.md names those of its half; besides, `LateDisclosureCode`, `OutcomeOver`, `RuleMoved` (slice/case-checks, slice/case-check-forms); `MayPublish.unread` (slice/docket), `CarriedCopyTold.unread` (slice/docket-signing); `DeterminationsChanged.causes` (slice/determinations); `thingCalled` (slice/case-facts).
+Nobody. Each changed contract's users are changed here, and the types of every package are green. Contracts: docs/engineering/slices/port/owed/br-case-public.md names those of its half; besides, `LateDisclosureCode`, `OutcomeOver`, `RuleMoved` (slice/case-checks, slice/case-check-forms); `MayPublish.unread` (slice/docket), `CarriedCopyTold.unread` (slice/docket-signing); `DeterminationsChanged.causes` (slice/determinations); `thingCalled` (slice/case-facts); `Evidence.asked` (slice/case-document); `DeletionTold.underHold` is gone (slice/docket-signing), used by ui/case alone.
 
 ## What the code does NOT do
 - On an act's page in Matter the document isn't given along to the office's timeline. For that one clause `ncxmcpcwh` stays open; the rest of it is met.
@@ -90,3 +96,4 @@ Nobody. Each changed contract's users are changed here, and the types of every p
 - A message that gives a number is found only in what a sender typed or in a plain text.
 - No case or entry waits until somebody ticks the list of what a copy holds; the list doesn't tell who a name is. A PDF's descriptions for people who can't see the page are still left out whole.
 - slice/action-dates: nothing was built for `n5m1n1cf0`. Its one source, slice/escalation, gives no member's words, so nothing it gives is ever removed (`escalationActs`, slice/escalation contract.ts). A reason that is removed there for good never stood in a case, and a document, a row or a cause that the case itself gives is told of by its own feed, whose way its text goes. The lines that Port B was told of would have been used by nobody.
+- In the statement on what was searched, a sentence that cites a search may still give what that search asked, in any words; and anywhere a sentence on a search that has "not", "no" or "never" in it is read as one that says that the search came to nothing (slice/case-judging src/checks.ts `evidenceIn`, src/sentences.ts `cameToNothing`). Both were so before.

@@ -8,3 +8,6 @@
 - 13:36 Item 1398 = unit 7 + br-looking + br-save-once, landed by Port B after 1396 and 1397 (Arch agreed). claude/br-after-1395 joined, c2f46bccd; its writer waits for a slot: units/br-rest-after/task-after-1395.md.
 - 13:39 Three notices read (n14tcd6vb met; np25bcfay, n0djnswpy to the writer). 1394: all closed but n8kzxc041, which closes with 1396. STARTED the writer of after-1395 on br-after-1395. 1395's list runs (736a788298). Next slot: Walker B.
 - 13:41 1397 head 8b99446693 (reading 2 of 79de2afcf1 clean; office's numbers in stateRule + determination's page; neither commit read by another yet). Finding 1 to Arch. STARTED Walker B. Next slot: reader of 62370522c7 + 8b99446693.
+- 13:41 Arch: 1397's clause folded at its landing; the paper beside an act's number into 1397 if small. NEXT SLOT: units/br-split-filings/task-read-3.md. THEN a reader of natqnx4sn + nd1p0d39q (br-rest-after).
+- 13:44 From Port B #29: determinations changed.ts:384 opened + hearsLine (+ two small, w3) given to the writer of after-1395. standsOn mend goes into 1395 if read in time; then the screen may land with 1396.
+- 13:46 br-rest-after 726db20980 (natqnx4sn, also in letters; nd1p0d39q; 3 comments). STARTED its reader (also: 'never paid' borne out by a search). NEXT SLOT: br-split-filings/task-read-3.md.
