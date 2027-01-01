@@ -5,7 +5,7 @@ import type { RelationshipId } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId, Page } from "@civicsmith/substrate-entities";
 import type {
   Event,
@@ -14,6 +14,7 @@ import type {
   EventsConcerning,
   EventWindow,
   Participant,
+  RelationRead,
   Sequence,
   Timeline,
   TimelineItem,
@@ -23,14 +24,17 @@ import {
   parseEventArgs,
   parseEventForAct,
   parseEventsFor,
+  parseRelationsOfEvents,
   parseSequence,
   parseStatementsOf,
   parseTimeline,
 } from "./declare.ts";
 import {
+  attestationOf,
   attestationSeen,
   entityHeld,
   eventIdOf,
+  eventSeen,
   eventsWithin,
   eventView,
   givesNoDate,
@@ -43,10 +47,11 @@ import {
   standing,
 } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
+import { relationOf } from "./relations.ts";
 import { atRemoved, listRemoved, oneEach, sentRemoved } from "./removed.ts";
 import { idText, json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ALIAS, ATTESTATION, DATED_FACT, EVENT, RELATION } from "./tables.ts";
+import { ALIAS, ATTESTATION, DATED_FACT, EVENT, IN_TEXT, RELATION, STALE } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -132,6 +137,39 @@ export async function readEventRun(
 ): Answer<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   const args = parseEventArgs(given);
   return args.ok ? eventFor(state, ctx, args.value.event) : args;
+}
+
+/** The standing relations at any of the events named, each once and in the order recorded, where the call may see both its
+ *  events and the attestation it rests on. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function relationsOfEventsRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<readonly RelationRead[], "arguments_malformed"> {
+  const args = parseRelationsOfEvents(given);
+  if (!args.ok) return args;
+  const { events } = args.value;
+  if (events.length === 0 || events.length > PAGE_MAX) return refuse("arguments_malformed");
+  const asked = JSON.stringify([...new Set(events.flatMap((id) => standing(state, id) ?? []))]);
+  const rows = state
+    .rows(
+      sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text, r.id AS relation, r.from_event, r.to_event, r.author AS related_by, r.made_at AS related_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event IN (SELECT value FROM json_each(${asked})) OR r.to_event IN (SELECT value FROM json_each(${asked}))) ORDER BY r.seq`,
+    )
+    .filter((row) => attestationSeen(state, ctx, row));
+  const ends = new Set(rows.flatMap((row) => [text(row.from_event), text(row.to_event)]));
+  const seen = new Set([...ends].filter((id) => eventSeen(state, ctx, id)));
+  return accept(
+    rows
+      .filter((row) => seen.has(text(row.from_event)) && seen.has(text(row.to_event)))
+      .map((row) => ({
+        ...relationOf(state, ctx, null, text(row.relation)),
+        attestation: attestationOf(row, null),
+        by: text(row.related_by) as Actor,
+        at: text(row.related_at) as Instant,
+      })),
+  );
 }
 
 /** Events as the call may see them; a list refuses no one item, so an event whose held when is stale (its governing
