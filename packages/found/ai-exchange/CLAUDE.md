@@ -26,6 +26,7 @@ The driver's loop: `takenUp` or `begin`; `next`, whose message goes out; `take` 
 - **An answer isn't given up for "not settled".** That is a field beside the answers. An element to which the last reply gave none, and said that it is open, isn't asked again.
 - **The parts of an answer that no fault touches are kept by the program** (`Version.keeps`), so an AI that changes them as well isn't heard in that try, unless it is asked afresh.
 - **Any real sentence holds an answer against a clash** that the form doesn't settle: whether it bears on it, code can't tell. A figure needs a sentence that has it.
+- **Four things a job may settle itself:** how an answer is read that no shape here has (`own`); what a field left out can only be (`Job.leftOut`, never for a reply without any usable answer); that its question has its own form (`Job.hasForm`); and that a fault is told once (`Finding.isOnce`), by its exact words. A job without them is read, told and judged as before, so `EXCHANGE_VERSION` didn't change with them.
 - **Fewer sources are the way to ask more narrowly**, and a job that has none to leave out loses that way: no message goes out twice.
 
 ## Replies are hostile text
