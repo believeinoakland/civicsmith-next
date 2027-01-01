@@ -26,7 +26,7 @@ const FIGURE = "\\d[\\d,]*(?:\\.\\d+)?";
 /** An amount of money: behind a sign, before "dollars", or in thousands with nothing behind it that it may count. */
 const MONEY = [
   new RegExp(`\\$ ?(?<figure>${FIGURE})(?: (?<scale>${SCALE})\\b)?`, "gi"),
-  new RegExp(`(?<![\\d.,$])(?<figure>${FIGURE})(?: (?<scale>${SCALE}))? dollars\\b`, "gi"),
+  new RegExp(`(?<![\\d.,$/])(?<figure>${FIGURE})(?: (?<scale>${SCALE}))? dollars\\b`, "gi"),
   new RegExp(
     `(?<words>${WORDS})(?: and (?<part>\\d{1,2}|no)/100)? dollars\\b(?: and (?<cents>${FIGURE}|${WORDS}) cents?\\b)?`,
     "gi",
