@@ -96,7 +96,7 @@ export const redactionUnseen = vocabulary<
   styles: "Names of styles",
   defined_names: "Names of cells and ranges",
   tables: "Names of tables",
-  connections: "Names of connections to other data",
+  connections: "Names of connections to other files and databases",
   tags: "Tags",
   controls: "Names of form controls",
   shapes: "Names of shapes, slides and sections",
