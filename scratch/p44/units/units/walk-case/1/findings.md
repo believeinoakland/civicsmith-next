@@ -1,5 +1,7 @@
 # Walk 1, findings (copy `case`, b5c490602a, 1 January 2027)
 
+**WEIGHT 1: one.** 1-14 (Case: no paper that a member was handed can be published, and no screen says how; it stops a case). Gone round by a way that only the code showed. Nothing untrue was said of an office that the papers don't bear, no member was named in public, and nothing of Gil's was told.
+
 ## 1-1. Matter: a second certificate that says the same of one day less undoes the first, and can't be left out. Weight 2
 Who/where: Ann and Ben, Matter, "Did the Selectboard approve the contract … before it was signed?". The question read "No" by `certificate-2026-09-02.docx` ("No vote was taken.", dated 2 September). Then the clerk's fuller certificate, `clerks-certificate.pdf`: "From 1 May 2017 to 1 September 2026 no vote was taken.", dated 14 December, vouched for by both. The outcome fell from **Not followed** to **Undetermined**: "because it shows this for another day than the one asked for, or not for every day asked for, and it may have been done on a day it doesn't speak of". Nothing in the second paper speaks against the first. The same with a third, "No vote was taken before 1 September 2026."
 No way out is offered: "Leave this out" → "It says nothing of what is asked" → "Civicsmith looks for this in the document. If it is there, the document can't be left out for this reason"; the other two reasons ("another act", "isn't the kind") would be untrue. What works is a lever meant for something else: whoever said who gave the paper takes that back.
@@ -24,7 +26,7 @@ Ann, Case, "Put it in" → "Recorded by ann". Then, of the same rule at once: "T
 Whether a first edition should be able to is a matter of the canon (the plan of this walk took it for granted).
 
 ## 1-8. Case: words that don't stand in the rule are taken as its open words. Weight 3
-"promptly" was saved as open words of P.E.B.L. § 21, which has no such word; the label asks "Copy each piece as it stands in the rule". Nothing told Ann, while the rule isn't in the draft yet.
+"promptly" was saved as open words of P.E.B.L. § 21, which has no such word; the label asks "Copy each piece as it stands in the rule". Nothing told Ann at the field, nor under "What it still needs". Only in the ceremony, edition 2, is it refused before preparing: "words said to be open don't stand in the rule", without saying which.
 
 ## 1-9. Case: "Every check was made, and nothing is missing" stands for some seconds after a sentence was saved that the check then refuses ("The Harbour Master broke the law on contracts."). Weight 3
 Three seconds and more after Save the old verdict stands, with no word that it is being checked again, and the new sentence isn't there. The same lag as 1-6.
@@ -46,7 +48,25 @@ Beside it: for a file cut out of an archive the case names the file (`contract-2
 ## 1-13. Document: "A source with a page here" can never be recorded. Weight 2
 Ann, document's page, "Say more about this", the address copied from the source's own page ("https://team.example.org/app/source/SRC-2027-sxdlobgi7ox88hli"), then its path, then its id alone, on six documents: each time "Refused. There is no such source that you can see. Choose one of the sources offered." None is offered. The source is hers and stands. Cause, read: `packages/ui/document/src`, where `giver-page` is read: `/SRC-[0-9A-Za-z]+/` takes "SRC-2027" of an id that goes on after a second hyphen.
 
-## 1-14. Case: a file that a member added from their own machine holds every case back, "It isn't said how a document reached the team", with no way told. WEIGHT 1 or 2 (it stops the publishing of any handed-over paper)
+## 1-14. Case: a file that a member added from their own machine holds every case back, "It isn't said how a document reached the team", with no way told. WEIGHT 1 (it stops the publishing of any handed-over paper)
 Edition 2, "What it still needs", of five papers, `clerk-before.docx` among them, which Ann had added by the screen as "I was handed it", "from: the Town Clerk's office", "held since by: only me". No link and no "Mend this" stands beside it. Cause, read: the receipt of an upload keeps a hop whose holder is `null`, without what Add had asked for, and `slice/case-checks/src/materials.ts` `hopsStated` makes it "unrecorded", which `custody_incomplete` refuses; so it is for every upload of which "Nobody. It was taken from a public place." is said, and while nothing is said the case refuses it too (1-12).
 The one way found: "Somebody your team has no page for yet" makes a source's page; there "Record what became known" → "A name", "Everyone", "the Town Clerk's office", with an address where anyone can read it. Then the document passes. Once for each paper, with a page of its own each time, because of 1-13. No screen leads there.
 
+
+## 1-15. Public page: of two clerk's certificates it says "Nothing that answers the question was read there", which isn't so. Weight 2
+Edition 2, `/public/cases/CASE-2027-jdqtyohoqrnl0k3m`, "Asked: Did the Selectboard approve the contract …?": under `clerks-certificate.pdf` its words stand, "From 1 May 2017 to 1 September 2026 no vote was taken.", and below: "Nothing that answers the question was read there." The same under `clerk-before.docx`, "No vote was taken before 1 September 2026." What Matter says of both is the true reason: "It gives no answer, because this copy wasn't fetched from the public body's own site, and nobody has said who gave it to your team, and when." The public is told neither that nor that the two weren't counted; both stand as "Whoever keeps the record wrote it: the Town Clerk's certificate", just like the one that counts.
+
+## 1-16. Public page and review copy: the record not shown is told to disagree with how "a rule stood", when it disagrees with the act's day. Weight 2
+"A record not shown here disagrees with how this case says that a rule stood. The record, and who holds it, are not named." What disagrees is Gil's paper, which has the contract signed on another day; nothing says anything else of the rule. The signed text itself says it openly enough: "disagrees with what this case says of when this act was, or of how a rule stood that it is judged by". The short sentence on the page drops the first half, and so says something untrue of the bylaw. Nothing of the paper is told in either.
+
+## 1-17. Publish: after the agreeing and the objecting the page goes on asking, "You are asked to agree", for three seconds and more. Weight 4
+The act was recorded each time (Sol, both editions). As 1-6.
+
+## 1-18. The copy's log has `"threw":["renditions-copies"]` twice. Weight 3, cause not known
+The making of the cleaned copies threw; the three pages fetched from the town's site have a copy row with one try and nothing made. No screen said anything of it, and no step was stopped.
+
+## 1-19. The text that is signed has program's notes in a reader's sentence. Weight 4
+"read by [{"calibration":null,"cap":null,"container":"html","measured_by":null,"step":"layer","tier":null}]", on the page of the ceremony and under the public page's full text.
+
+## 1-20. Publish: what voided a prepared case is told as five causes joined by "or". Weight 4
+After Ben took his agreement back: "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or which acts of the record fit … has, or a release corrected its list of questions or its calendar." Right, but not which.
