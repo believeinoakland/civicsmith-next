@@ -1,0 +1,7 @@
+nc9n1wz34 built
+nefa6r4ma first part built; second part on paper §2
+n8dcah9sm paper §2
+nhxerzkbg paper §3
+ngzzwgsts paper §4
+ndv3ngsqk paper §1
+raised: nx139b0s0, a flaw on ui/published publishedCase ("csv" in ui/published and ui/case, Port's packages)
