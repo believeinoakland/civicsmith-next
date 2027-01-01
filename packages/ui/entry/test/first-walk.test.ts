@@ -17,18 +17,19 @@ const FOUNDER = {
 };
 const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
 
-/** How often a screen says a sentence, as it stands with what is given. */
-function drawn<R, M>(
+type Given = { readonly me?: object | null; readonly secret?: string | null; readonly memory?: object };
+/** A screen as it stands with what is given: how often it says a sentence, and all it is made of as text. */
+function shown<R, M>(
   screen: Screen<R, M>,
   readings: Readonly<Record<string, Reading<never>>>,
-  { me = null, secret = null }: { readonly me?: object | null; readonly secret?: string | null } = {},
+  { me = null, secret = null, memory }: Given = {},
 ) {
   const view = screen.draw({
     address: { subject: null, within: null, secret },
     beside: null,
     me,
     readings,
-    memory: screen.memory,
+    memory: { ...screen.memory, ...memory },
     remember: () => {},
     offers: () => true,
     go: () => {},
@@ -40,8 +41,11 @@ function drawn<R, M>(
     now: () => 0,
   } as unknown as ScreenView<R, M>);
   const keys = keysIn(view) as readonly string[];
-  return (key: string) => keys.filter((one) => one === key).length;
+  return { says: (key: string) => keys.filter((one) => one === key).length, text: JSON.stringify(view) };
 }
+/** How often it says a sentence, alone. */
+const drawn = <R, M>(screen: Screen<R, M>, readings: Readonly<Record<string, Reading<never>>>, given?: Given) =>
+  shown(screen, readings, given).says;
 
 // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
 test("a handle that can't be used is told so, and not as something that could not be read", () => {
@@ -92,4 +96,42 @@ test("a sign-in tells a phone, a tablet or a computer by what the browser says, 
   assert.equal(on("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), "computer");
   assert.equal(on("Mozilla/5.0 (X11; Linux x86_64)"), "computer");
   assert.equal(on("Node.js/24"), null);
+});
+
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+test("whoever began to hold an office, with no end stated, is named with since when, and is not told to hold it", () => {
+  const line = (id: string, from: string, since: unknown) => ({
+    id,
+    from: { entity: from },
+    valid: { valid: { from: since, to: null, precision: "day" } },
+  });
+  const held = (...begun: readonly object[]) => {
+    const office = { id: "ENT-9", label: "Harbor Master", kind: "office" };
+    const stand = { office: "ENT-9", seeded: null, latest: null, readAs: null };
+    const labels = [
+      { id: "ENT-1", label: "Tobias Fenn", kind: "person" },
+      { id: "ENT-2", label: "Ada Moss", kind: "person" },
+    ];
+    const holding = { holder: null, undetermined: "end_unstated", begun, lines: [], removed: [] };
+    const readings = {
+      offices: yes({ given: { items: [office], next: null }, each: [yes({ given: [stand], each: [] })] }),
+      holding: yes({ given: holding, each: [yes(labels)] }),
+    };
+    const memory = { asked: { office: "ENT-9", day: "2026-10-04", zone: "UTC" } };
+    return shown(setup, readings, { me: FOUNDER, memory });
+  };
+  const one = held(line("LIN-1", "ENT-1", "2024-04-01"));
+  assert.ok(one.text.includes("Tobias Fenn") && one.text.includes('"2024-04-01"'));
+  assert.deepEqual(
+    ["recorded-holder", "since", "holder-end-untold"].map((key) => one.says(`screen.subject.${key}`)),
+    [1, 1, 1],
+  );
+  assert.equal(one.says("screen.places.held-by"), 0);
+  // One began about a month, the other by an event whose day isn't known.
+  const two = held(line("LIN-1", "ENT-1", "2024-04~"), line("LIN-2", "ENT-2", { event: "EVT-1", at: null }));
+  assert.ok(two.text.includes("Ada Moss") && two.text.includes('"2024-04"'));
+  assert.deepEqual(
+    ["since", "date-about", "holders-end-untold"].map((key) => two.says(`screen.subject.${key}`)),
+    [1, 1, 1],
+  );
 });

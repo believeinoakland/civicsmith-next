@@ -8869,7 +8869,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
-  "screen.standard.began": { en: "It began" },
   "screen.standard.benchmark-declared": {
     en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
   },
