@@ -1,4 +1,8 @@
 // What a sentence says that the team asked, looked for or didn't find, told apart from what else it states.
+//
+// What the judge doesn't see: a noun or an adjective that takes a thing as so. `We looked for proof of Ana's theft of
+// $90,000` passes on a search for the $90,000, since of any sentence only the figures, dates, names and quotations are
+// held to what it cites, and no other word.
 
 import { dashesApart, plain, QUOTATION } from "./stated.ts";
 
@@ -22,6 +26,8 @@ const WHOLE = "(?<!\\p{L})";
 const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\p{L}*";
 const WITHIN = `(?<=${WHOLE}${MONTH}\\.? \\d{1,2}(?:st|nd|rd|th)?),\\s\\d{4}(?!\\p{Nd})`;
 const SHORTENED = `${WHOLE}(?:(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|nos?)(?=\\.\\s\\p{Nd})|(?:mr|mrs|ms|dr)(?=\\.\\s\\p{L}))`;
+/** What ends a company's name ends no clause: `Acme, Inc. paid`. Two signs stand for its comma and its full stop. */
+const COMPANY = /(,?)( (?:Inc|Corp|Co|Ltd|LLC|LLP|PLC)(?![\p{L}\p{Nd}]))(\.(?= \p{Ll}))?/gu;
 const MARK = `(?!${WITHIN})(?:[;!?]|[,:](?!\\p{Nd})|(?<!\\p{Nd})[,:]|(?<!${SHORTENED})\\.(?=\\s|$))|[()\\[\\]]|\\s[-+=/|*•·→]\\s`;
 const GOES_ON = "and|but|yet|so|nor|as|because|since|although|though|while|whereas";
 const LEARNED = "(?:after|before|by|on|upon) (?:finding|learning|seeing|hearing|showing|proving|establishing)";
@@ -30,22 +36,30 @@ const RELATIVE = "that|which|who|whom|whose|what|where|how|why";
 // After `for the lease` such a word states something too, and after `whether` it is a part of what was asked.
 const TELLS_OF_IT = `${GOES_ON}|${RELATIVE}|when|after|before|until|once|unless|given|despite`;
 const endAt = (words: string): RegExp => new RegExp(`${MARK}|${WHOLE}(?:${words})${NO_LETTER}|$`, "iu");
-const END_OF_QUESTION = endAt(`${GOES_ON}|given|despite|knowing|having|${LEARNED}`);
+// `Whether anybody knew that 12 boats left` takes it as so, which no list of verbs would tell.
+const END_OF_QUESTION = endAt(`${GOES_ON}|that|who|whom|whose|which|given|despite|knowing|having|${LEARNED}`);
 const END_OF_THING = endAt(TELLS_OF_IT);
 
-const HOW = "(?:(?:\\p{L}+ly|also|again|already|first|just|later|now|only|still|then) )*";
+// `Only` is among the first of them, and named twice would be read in every way there is.
+const HOW = "(?:(?:\\p{L}+ly|also|again|already|first|just|later|now|still|then) )*";
 const MEMBERS = "(?:members?|owners?)";
-const CLAUSE = `(?:^|[-.,;:!?)] |${WHOLE}(?:and|but|so|then|yet) )`;
+const ON_A_DAY = `(?:in|on|since) (?:${MONTH}\\.?(?: \\d{1,2})?(?:,? \\d{4})?|\\d{4}),? `;
+const CLAUSE = `(?:^|[-.,;:!?)] |${WHOLE}(?:and|but|so|then|yet) )(?:${ON_A_DAY})?`;
 // It begins its clause, since `the lease we asked for cost $90,000` states what the lease cost; and nothing stands between
 // it and its verb that denies it or says that the team was asked.
 const ASKED = new RegExp(
-  `${CLAUSE}${HOW}(?:(?:an?|one|the|another) (?:team )?${MEMBERS} of )?(?<who>${TEAM})(?:(?:'s)? ${MEMBERS})? ${HOW}(?<helps>(?:do|does|did|will|have|has|had) ${HOW})?(?<verb>(?<asks>${ASKS})|(?<seeks>${SEEKS})|(?<looks>${LOOKS}))${NO_LETTER}`,
+  `${CLAUSE}${HOW}(?:(?:an?|one|the|another) (?:team )?${MEMBERS} of )?(?<who>${TEAM})(?:(?:'s)? ${MEMBERS})?(?:'(?:ve|re|ll|d))? ${HOW}(?<helps>(?:do|does|did|will|have|has|had|been|am|are|is|was|were) ${HOW}){0,2}(?<verb>(?<asks>${ASKS}|asking|searching)|(?<seeks>${SEEKS}|requesting|seeking)|(?<looks>${LOOKS}|looking))${NO_LETTER}`,
   "giu",
 );
 // Of any other, such as `the project`, `sought $90,000` may be said of somebody else's, and `the edition asked for` of what
 // was asked for; so only what it asks with `whether` or in quotation marks is taken as asked.
 const WE = /^we$/iu;
 const ASKS_ITSELF = /^(?:we|(?:the|this|our) (?:team|search))$/iu;
+/** That the team was asked says nothing of what it asked: after a form of `be`, only `asking` does. */
+const WAS_ASKED = new RegExp(
+  `${WHOLE}(?:been|am|are|is|was|were|'re) ${HOW}(?:ask|search|request|sought|look|seek|want)(?!\\p{L}*ing)`,
+  "iu",
+);
 /** `Its team` is whoever's the sentence spoke of before. */
 const ANOTHERS = /^its /iu;
 /** Words that after any but `we` may name a thing: `the team request for $90,000 was paid`. */
@@ -54,7 +68,7 @@ const MAY_NAME = /^(?:ask|look|search(?:es)?|requests?)$/iu;
 const whom = (most: number): string =>
   `(?: (?!(?:${TELLS_OF_IT})${NO_LETTER}|\\p{L}*(?:ing|ed|aid|ble)${NO_LETTER})[\\p{L}\\p{Nd}'-]+){0,${most}}`;
 const WHOM = whom(5);
-const WHETHER = new RegExp(`^${whom(10)} (?:whether|if)${NO_LETTER}`, "iu");
+const IF = new RegExp(`^${whom(10)} if${NO_LETTER}`, "iu");
 const WHETHER_TOO = new RegExp(`^(?:,? (?:and|or)|and|or|,) whether${NO_LETTER}`, "iu");
 const QUOTED = new RegExp(`^${WHOM}[,:]? +\uE000(\\d+)\uE001`, "iu");
 const NOT_OF_IT = "(?! (?:which|whom|whose))";
@@ -84,11 +98,24 @@ function isTaken(thing: string): boolean {
   return from >= 0 && SAYS_OF_IT.test(thing.slice(from));
 }
 
-const HAS_IT =
-  "(?:\\p{L}+ ){0,3}(?<!(?:not|never|nor|nobody|one) )(?:found|got|received|won|obtained|recovered|saw|has|have|had) (?:it|them|him|her|both|all|one|some|these|those)";
-/** What answers at once what was asked, and so states it: `, and they did`, `. It was.`, `and found them`. */
-const ANSWERED = new RegExp(
-  `^(?: ?[-.,;:!?()])* ?(?:(?:and|but|so|as|because|since|then|yet|though|although|which|while|indeed|in fact),? )*(?:(?:they|it|he|she|this|that|these|those|which|all|both|some|one|most) ${HOW}(?:do|does|did|is|are|was|were|has|have|had)(?:n't| not| so| indeed)?|so (?:it|they|he|she) (?:did|is|was|were|has|had)|yes|no|true|the answer (?:is|was) (?:yes|no)|${HAS_IT})(?= ?[-.,;:!?()]| (?:and|but|because|since|so|as)${NO_LETTER}|$)`,
+// What points back at what was asked. It answers it, unless its clause denies or leaves open, or asks again.
+const POINTS_BACK = new RegExp(
+  `${WHOLE}(?:(?:they|them|it|which|yes)${NO_LETTER}|(?:he|she|him|her|this|that|these|those|all|both|some|one|most|so|true|such)(?= ?$| (?:do|does|did|is|are|was|were|has|have|had)${NO_LETTER}))`,
+  "iu",
+);
+const LEAVES_OPEN = new RegExp(
+  `${WHOLE}(?:not|no|never|nobody|none|nothing|neither|nor|cannot|failed|unable|whether|open|unknown|unclear|unanswered|asked|asking|looked|looking|searched|searching|sought|requested)${NO_LETTER}|n't${NO_LETTER}`,
+  "iu",
+);
+/** Whoever was asked may be told of: `and it referred us to the port`. */
+const TO_US = /^ ?(?:(?:so|then|because|as|since) )?(?:it|they|he|she) (?:\p{L}+ )?\p{L}+ us(?!\p{L})/iu;
+const answers = (clause: string): boolean => POINTS_BACK.test(clause.replace(TO_US, "")) && !LEAVES_OPEN.test(clause);
+const CLAUSES = new RegExp(`[-.,;:!?()]|${WHOLE}(?:and|but)${NO_LETTER}|$`, "giu");
+
+// `No record that the county paid`: the clause says what wasn't found, and takes nothing as so; `no reason that it paid`
+// does.
+const THAT_IT_IS = new RegExp(
+  `^(?: (?!(?:${NAMES_IT})(?!\\p{L}))\\p{L}+){0,3}?(?:(?:^| (?:record|evidence|proof|signs?|indication|mention|trace|word)) that| whether| (?:showing|saying|stating)(?: that| whether)?)${NO_LETTER}`,
   "iu",
 );
 
@@ -101,10 +128,15 @@ type Stretch = readonly [start: number, end: number];
 class Read {
   readonly words: string;
   readonly #quotations: string[] = [];
+  /** Where the last clause that answers something begins, or -1. */
+  #lastAnswer: number | null = null;
 
   constructor(text: string) {
     const apart = text.replace(QUOTATION, (one) => ` \uE000${this.#quotations.push(one) - 1}\uE001 `);
-    this.words = plain(dashesApart(apart.replace(/[\n\v\f\r\u0085\u2028\u2029]+/g, " ; ")));
+    this.words = plain(dashesApart(apart.replace(/[\n\v\f\r\u0085\u2028\u2029]+/g, " ; "))).replace(
+      COMPANY,
+      (_, comma: string, kind: string, stop = "") => `${comma && "\uE002"}${kind}${stop && "\uE003"}`,
+    );
   }
 
   quotation(place: string | undefined): string {
@@ -126,57 +158,101 @@ class Read {
     }
     return [...kept, this.words.slice(from)]
       .join(" , ")
+      .replaceAll("\uE002", ",")
+      .replaceAll("\uE003", ".")
       .replace(/\uE000(\d+)\uE001/g, (_, place: string) => this.quotation(place));
   }
 
-  /** Whether the words after a place answer at once what was asked before it. */
+  /** Whether the words after a place answer what was asked before it: `, and they did`, `. The clerk confirmed it.`. */
   isAnswered(end: number): boolean {
-    return ANSWERED.test(this.words.slice(end));
+    this.#lastAnswer ??= this.#answeredLast();
+    if (this.#lastAnswer >= end) return true;
+    const rest = this.words.slice(end);
+    return answers(rest.slice(0, rest.search(CLAUSES)));
+  }
+
+  #answeredLast(): number {
+    let [from, last] = [0, -1];
+    for (const { 0: mark, index } of this.words.matchAll(CLAUSES)) {
+      if (answers(this.words.slice(from, index))) last = from;
+      from = index + mark.length;
+    }
+    return last;
   }
 }
+
+// Nobody takes as so what they say `whether` of, so there any words of the team's do: `we don't know whether`, `we wrote to
+// the clerk to ask whether`. It is open, too, where nobody is named.
+const OPEN = "(?:open|unknown|unclear|undecided|unanswered|not (?:known|clear|shown|settled|told))";
+const SAYS_WHETHER = new RegExp(
+  `${CLAUSE}(?:it (?:is|was|remains) ${HOW}${OPEN} |(?:the|this|our|one|an?) (?:open )?question (?:is|was|remains|asks) |${HOW}(?:(?:an?|one|the|another) (?:team )?${MEMBERS} of )?(?<who>${TEAM})(?!\\p{L})(?<how>[^.;:!?()\uE000]{0,300}?) )whether${NO_LETTER}`,
+  "giu",
+);
+const DID_NOT_ASK = new RegExp(
+  `(?:${WHOLE}(?:not|never)|n't) ${HOW}(?:\\p{L}+ ){0,2}?(?:ask|search|request|sought|seek|look|inquir)`,
+  "iu",
+);
+
+/** `We state that Ana lied about whether` says something of Ana, and not that the team asked. */
+const STATES = new RegExp(
+  `${WHOLE}(?:that|who|whom|whose|which|as|because|since|although|though|while|whereas)${NO_LETTER}`,
+  "iu",
+);
 
 /** The stretches of a sentence that say what the team asked or looked for. */
 function askedIn(read: Read): readonly Stretch[] {
   const { words } = read;
   const found: Stretch[] = [];
+  const take = (mine: readonly Stretch[], end: number): void => {
+    if (!read.isAnswered(end)) found.push(...mine);
+  };
+  /** Takes the question that begins at a place, and each that follows at once. */
+  const takeFrom = (first: number): void => {
+    const mine: Stretch[] = [];
+    let end = first;
+    for (let start: number | null = first; start !== null; ) {
+      end = read.endOf(start, END_OF_QUESTION);
+      if (end > start) mine.push([start, end]);
+      const too = WHETHER_TOO.exec(words.slice(end));
+      start = too === null ? null : end + too[0].length;
+    }
+    take(mine, end);
+  };
+  for (const { 0: said, index, groups = {} } of words.matchAll(SAYS_WHETHER)) {
+    const { who = "", how = "" } = groups;
+    if (![DID_NOT_ASK, WAS_ASKED, STATES].some((one) => one.test(how)) && !ANOTHERS.test(who))
+      takeFrom(index + said.length);
+  }
   for (const { 0: said, index, groups = {} } of words.matchAll(ASKED)) {
     const verb = index + said.length;
     const { who = "", helps, verb: how = "" } = groups;
-    if (verb <= (found.at(-1)?.[1] ?? 0) || ANOTHERS.test(who)) continue;
+    if (ANOTHERS.test(who) || WAS_ASKED.test(said)) continue;
     if (!WE.test(who) && helps === undefined && MAY_NAME.test(how)) continue;
     const after = words.slice(verb);
-    const mine: Stretch[] = [];
-    let end = verb;
     const quoted = QUOTED.exec(after);
     if (quoted !== null && /\?[^\p{L}\p{Nd}]*$/u.test(read.quotation(quoted[1]))) {
-      end = verb + quoted[0].length;
-      mine.push([end - `\uE000${quoted[1]}\uE001`.length, end]);
-    } else {
-      const way = (["asks", "seeks", "looks"] as const).find((one) => groups[one] !== undefined) ?? "asks";
-      const thing = ASKS_ITSELF.test(who) ? FOR[way].exec(after) : null;
-      const whether = WHETHER.exec(after);
-      let start: number | null = null;
-      if (whether !== null) start = verb + whether[0].length;
-      else if (thing !== null) {
-        const from = verb + thing[0].length;
-        end = read.endOf(from, END_OF_THING);
-        const within = words.slice(from, end).search(/(?<!\p{L})whether(?!\p{L})/iu);
-        if (within >= 0) start = from + within;
-        else if (
-          end > from &&
-          !isTaken(words.slice(from, end)) &&
-          !IS_RELATIVE.test(words.slice(end).replace(/^, /, ""))
-        )
-          mine.push([from, end]);
-      }
-      while (start !== null) {
-        end = read.endOf(start, END_OF_QUESTION);
-        if (end > start) mine.push([start, end]);
-        const too = WHETHER_TOO.exec(words.slice(end));
-        start = too === null ? null : end + too[0].length;
-      }
+      const end = verb + quoted[0].length;
+      take([[end - `\uE000${quoted[1]}\uE001`.length, end]], end);
+      continue;
     }
-    if (!read.isAnswered(end)) found.push(...mine);
+    const conditional = IF.exec(after);
+    if (conditional !== null) {
+      takeFrom(verb + conditional[0].length);
+      continue;
+    }
+    const way = (["asks", "seeks", "looks"] as const).find((one) => groups[one] !== undefined) ?? "asks";
+    const thing = ASKS_ITSELF.test(who) ? FOR[way].exec(after) : null;
+    if (thing === null) continue;
+    const from = verb + thing[0].length;
+    const clause = THAT_IT_IS.exec(words.slice(from));
+    if (clause !== null) {
+      takeFrom(from + clause[0].length);
+      continue;
+    }
+    const end = read.endOf(from, END_OF_THING);
+    const sought = words.slice(from, end);
+    const isTakenSo = isTaken(sought) || IS_RELATIVE.test(words.slice(end).replace(/^, /, ""));
+    if (end > from && !isTakenSo && !/(?<!\p{L})whether(?!\p{L})/iu.test(sought)) take([[from, end]], end);
   }
   return found;
 }
@@ -207,19 +283,15 @@ const WAS_NOT_FOUND = new RegExp(
   `${CLAUSE}(?:(?<none>${NOTHING}(?:${SOUGHT})?) (?:was|were|is|are|(?:has|have|had) been|could be|can be)|(?<sought>${SOUGHT})(?: (?:was|were|is|are|could|can|has|have|had)(?:n't| not| never)| cannot)(?: been| be)?) ${HOW}(?:found|located)${AS_FOUND}`,
   "giu",
 );
-const FINDS_NONE = `(?:(?:(?:can|could) )?find|finds|found|located|returned|returns?) ${NOTHING}|(?:(?:do|does|did|could|can)(?:n't| not)|cannot) ${HOW}(?:find|locate)|(?:(?:has|have|had)(?:n't| not| never)|never) (?:yet )?(?:found|located)`;
+const FINDS_NONE = `(?:(?:(?:can|could) )?find|finds|(?:(?:has|have|had) ${HOW})?(?:found|located|returned|saw|seen)|returns?) ${NOTHING}|(?:(?:do|does|did|could|can)(?:n't| not)|cannot) ${HOW}(?:find|locate|see)|(?:(?:has|have|had)(?:n't| not| never)|never) (?:yet )?(?:found|located|seen)|(?:failed|(?:was|were|is|are|been) (?:unable|not able)|(?:(?:has|have|had)(?:n't| not)|not) been able) to (?:find|locate)`;
+/** `The archive was searched for a lease`, by whoever: the search is what the sentence rests on. */
+const WAS_SEARCHED = `(?:was|were|has been|have been) ${HOW}searched(?: again)? for`;
 const HOLDS_NONE = `(?:show(?:s|ed)?|holds?|held|names?|named|lists?|listed|contain(?:s|ed)?|mention(?:s|ed)?|gives?|gave|has|have|had) ${NOTHING}|(?:do|does|did)(?:n't| not) ${HOW}(?:show|hold|name|list|contain|mention|give|have)`;
 // `We searched the archive and found no lease` names who found none only before.
 const FOUND_NOTHING = new RegExp(
-  `(?:${CLAUSE}${HOW}(?:${LOOKED_IN})(?<about> (?:of|for|in|on|through) ${SOUGHT})? ${HOW}(?:${FINDS_NONE}|${HOLDS_NONE})|(?<=${WHOLE}(?:${WHO_SOUGHT}) ${HOW}(?:${ASKING})${NO_LETTER}[^.;:!?]{0,200}(?:and|but) )${HOW}(?:${FINDS_NONE}))${NO_LETTER}`,
+  `(?:${CLAUSE}${HOW}(?:${LOOKED_IN})(?:'(?:ve|d))?(?<about> (?:of|for|in|on|through) ${SOUGHT})? ${HOW}(?:${FINDS_NONE}|${HOLDS_NONE}|${WAS_SEARCHED})|(?<=${WHOLE}(?:${WHO_SOUGHT}) ${HOW}(?:${ASKING})${NO_LETTER}[^.;:!?]{0,200}(?:and|but) )${HOW}(?:${FINDS_NONE}))${NO_LETTER}`,
   "giu",
 );
-// `No record that the county paid`: the clause says what wasn't found, and takes nothing as so.
-const THAT_IT_IS = new RegExp(
-  `^(?: (?!(?:${NAMES_IT})(?!\\p{L}))\\p{L}+){0,3}? (?:that|whether|showing|saying|stating)${NO_LETTER}`,
-  "iu",
-);
-
 /** The stretches of a sentence that say what a search didn't find. */
 // canon:e67qcz — Absence is recorded
 // canon:q6he54 — An absence is never generalized without an authority for the generalization

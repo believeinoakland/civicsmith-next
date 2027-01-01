@@ -34,6 +34,13 @@ test("what was only asked bears out what a sentence says that the team asked or 
     "The calculation asks whether 12 boats left.",
     "We asked the clerk: “Was $90,000 paid on May 3, 2026?”",
     "We asked whether 12 boats left; nobody answered.",
+    "We've been asking whether 12 boats left.",
+    "We do not know whether 12 boats left.",
+    "It remains open whether 12 boats left.",
+    "We asked how the boats left, and whether there were 12 boats.",
+    "We looked for evidence that $90,000 was paid.",
+    "We asked the port whether 12 boats left, and it referred us to the clerk.",
+    "We asked whether 12 boats left, and looked for them.",
   ])
     assert.deepEqual(on(text), [], text);
   for (const text of ["Did 12 boats leave, and was $90,000 paid?", "Did John A. Smith pay it?"])
@@ -67,6 +74,10 @@ test("and nothing that the sentence states, whoever it names and whatever it ask
     ["We looked for the 12 boats and found them.", "12"],
     ["We asked whether 12 boats left\n$90,000 was paid.", "$90,000"],
     ["Its team asked whether 12 boats left.", "12"],
+    ["We asked whether $90,000 was paid, and the clerk confirmed it.", "$90,000"],
+    ["We asked whether $90,000 was paid, which the clerk confirmed.", "$90,000"],
+    ["We asked whether anybody noticed that 12 boats left.", "12"],
+    ["We state that the clerk lied about whether $90,000 was paid.", "$90,000"],
   ] as const)
     assert.deepEqual(on(text), [["sentence_fact_not_cited", word]], text);
   for (const text of [
@@ -94,6 +105,14 @@ test("what a member wrote beside a question still bears out what the team says, 
   const alone = { membersWords: both.asked, asked: both.asked };
   assert.deepEqual(over("We say that no boat left.", alone), ["sentence_unsupported"]);
   assert.deepEqual(over("We asked whether any boat left.", alone), []);
+  // The full stop of a company's name ends nothing, and one before a new sentence does; the day of asking needs its proof.
+  const ofAcme = { membersWords: ["Did Acme, Inc. pay $90,000?"], asked: ["Did Acme, Inc. pay $90,000?"] };
+  assert.deepEqual(over("We asked whether Acme, Inc. paid $90,000.", ofAcme), []);
+  assert.deepEqual(over("We asked whether we paid Acme, Inc. The clerk took $90,000.", ofAcme), [
+    "sentence_fact_not_cited",
+  ]);
+  const onDay = { ...ofAcme, texts: ["May 3, 2026"] };
+  assert.deepEqual(over("On May 3, 2026 we asked whether $90,000 was paid.", onDay), []);
 });
 
 // canon:e67qcz — Absence is recorded
@@ -116,12 +135,18 @@ test("what a search asked bears out that it was looked for or not found, and nev
     "Acme's payment of $90,000 was not found.",
     "We searched for a payment to Acme in 2019 and found nothing.",
     "We searched the archive and found no payment of $90,000.",
+    "We have found no payment of $90,000.",
+    "We were unable to find a payment of $90,000.",
+    "The archive was searched for a payment of $90,000, and nothing was found.",
   ])
     assert.deepEqual(of(text), [], text);
   for (const [text, word] of [
     ["Acme never paid $90,000.", "$90,000"],
     ["No payment of $90,000 was made.", "$90,000"],
     ["The county has no 2019 lease.", "2019"],
+    ["There is no record of a payment of $90,000.", "$90,000"],
+    ["The archive shows no reason that $90,000 was paid.", "$90,000"],
+    ["We found no payment of $90,000 in the archive, and the clerk hid it.", "$90,000"],
     ["We did not find the $90,000 Acme paid.", "$90,000"],
     ["Nothing was found, and Acme paid $90,000.", "$90,000"],
     ["Acme was not found guilty of taking $90,000.", "$90,000"],

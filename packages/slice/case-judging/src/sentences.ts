@@ -370,7 +370,8 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     const isSilent = ({ texts, membersWords, asked = [] }: Evidence): boolean =>
       texts.length === 0 &&
       membersWords !== undefined &&
-      !(isTheirs && (beside !== null || asked.length === 0 || membersWords.some((one) => !asked.includes(one))));
+      !(asked.length > 0 && beside !== null) &&
+      !(isTheirs && (asked.length === 0 || membersWords.some((one) => !asked.includes(one))));
     for (const cite of sentence.cites) {
       const found = reading(cite);
       if (found === null) {
