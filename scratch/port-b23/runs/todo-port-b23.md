@@ -36,3 +36,6 @@
 - X pushed 1f156c08bd; T1 BUILDER going (sm-b23-jobs-t from X)
 - PORT #42 STOPPED; PORT #43 follows (Bob starts it; find it by list_sessions). Tell #43 when money is on main: claude/br-rest-joint (923a8e56ef, holds money d0d2e10cce) waits for that alone
 - 1430 = money + reads + ngr6pbg2n, in ci, lands by itself. subjects-1 BUILT 3a2511e6a3, 0 needless; READER 1 going -> b23-subjects1/read-1.md. AFTER it: subjects-2 BUILDER (F, G drawn, M, N, O 7, P; ui/question relies.ts:118; OWED.md: an action linked to its case), tie-item (substrate/organisations)
+- 1418 = item 1372, folded. ITEM 1373 (Bob; arch-answers.md, 4th heading): governs T3/T4's choice of another column of days (design §30, claude/arch40-1371). TO MEND when ui/wizards is touched: the stale title comments of f41m5x, 3cerzt, d7qnty in src/library.ts (subjects-2 or the next ui unit)
+- ITEM 1374 replaces 1373 for T3/T4: only the line of the day column gone by; another column's other result is handed over as a sign of doubt with both results (arch-answers.md, 5th heading). Bears on 9a/9b: the driver asks the strong model of the same account, then the member
+- T1 BUILT 465e5e1a2d (704+317), 0 needless. T2 after E1. tie-item BUILDER going (sm-b23-tie on money's head)

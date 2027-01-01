@@ -14,3 +14,12 @@
 - Text "kept rows that all fall into one group": as it stands.
 - The texts "a sum of a column that isn't numbers" and "a first or last by a column that isn't days" END with "Give another column." alone: the same answer again can't be carried out, so it mustn't be offered. (Coordinator: so see too that the exchange's own sentence "If your answer is right as it stands, give it again ..." doesn't follow these two, if the exchange can leave it out for a fault that is firm; if it can't without a change, say so in pr and ask.)
 - (a) to (e), what was told to know: agreed. None was sent to an AI yet; marked so.
+
+# Arch #40, 01:31 UTC: item 1373 (docs/harvest/rulings/1373.md, the design's §30; on claude/arch40-1371, soon on main). Bears on T3 and T4 (paper-read.md §3.6). GOVERNS there.
+Most teams have ONE account with ONE cheap model; an expensive one comes in only where the program sees a sign of a mistake, within the team's limit. A choice put to a member must be one that a 9th grader makes rightly: one question, two or three answers in everyday words, each with an example cell and what comes out with it, and "Show me both"; no "column" or "recipe". So where another column of days gives another result, it is offered UNDER the result in that form, by §30. No comparing of two makers' models is built (the "leave room" of point 3 above falls away).
+
+# Arch #40, 01:34 UTC: item 1374. REPLACES the heading just above, and point 2 of the second heading.
+Bob put the expensive model before the member (item 1374). So under a table's result build ONLY the line that says which column of days it went by, with its span. Where another column of days gives another result, the job HANDS THAT OVER as a sign of doubt, with both results, in what it answers to its caller; nothing of it is offered or named to the member now. Who takes it up (the strong model of the same account, then the member's choice) is the driver's in slice/assistant, later. No choice for the member is built.
+
+# The coordinator, 01:40 UTC, carrying out Arch's "it mustn't be offered"
+T2 makes the one line in found/ai-exchange (`backOf`, src/rounds.ts): after a fault that is both `isOnce` and `isFirm`, "If your answer is right as it stands, give it again ..." isn't said. No job has such a fault today, so EXCHANGE_VERSION stays "1". The two texts ending "Give another column." are such faults; the two others are `isOnce` alone. Told to Arch.
