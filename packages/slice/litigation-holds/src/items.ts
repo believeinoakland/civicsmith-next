@@ -11,6 +11,7 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
+import { actionOf } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import {
   askedToKeep,
@@ -21,7 +22,7 @@ import {
   sayNoHoldNeeded,
   tellOfHold,
 } from "./declare.ts";
-import { type HeldHold, holdsHeld, idOf } from "./held.ts";
+import { type HeldHold, holdsHeld, idOf, type Origin } from "./held.ts";
 import { isUnsaid, pressureStanding } from "./pressure.ts";
 import { putBackAt } from "./readings.ts";
 import { removalsTold } from "./removed.ts";
@@ -127,7 +128,7 @@ const threats = (state: State, ctx: CallContext): readonly Raised[] =>
         ...LEFT,
         kind: UNSAID,
         key: thing.id,
-        subject: { ...thing, title: null },
+        subject: { ...thing, title: placeCalled(state, ctx, origin, project) },
         case: caseOf(ctx, project),
         summary: said,
         detail: said,
@@ -151,18 +152,43 @@ const refOf = ({ hold }: HeldHold) => ({ kind: "litigation_hold", id: hold });
 const caseOf = (ctx: CallContext, project: Id<string> | null) =>
   project !== null && mayName(ctx, project) ? ({ kind: "project", id: project } as const) : null;
 
+const actionCalled = (state: State, ctx: CallContext, action: string): string | null => {
+  const read = actionOf(state.given.actions, ctx, action);
+  return (read.ok ? read.value.name.words : null)?.trim() || null;
+};
+/** What a hold on it is called by, or a threat that came there, as the call may read it: an action's name or a published
+ *  case's title; `null` for anything else. */
+function placeCalled(state: State, ctx: CallContext, on: C.HoldOn | Origin, project: Id<string> | null): string | null {
+  if ("action" in on) return actionCalled(state, ctx, on.action);
+  return "case" in on && project !== null ? (state.given.cases(ctx, project, on.case)?.title ?? null) : null;
+}
+/** What an item says of a hold it is about: by what it is called, and what kind of thing it is on. Of one that the call may
+ *  not see it says neither, and nothing of its project. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+function aboutHold(state: State, ctx: CallContext, hold: HeldHold) {
+  const { on, project } = hold;
+  const isSeen = onAllowed(state, ctx, on, "look");
+  const is = "case" in on ? "case" : "entry" in on ? "entry" : "action" in on ? "action" : "project";
+  return {
+    subject: { ...refOf(hold), title: isSeen ? placeCalled(state, ctx, on, project) : null },
+    case: isSeen ? caseOf(ctx, project) : null,
+    values: isSeen ? { on: is } : {},
+  } as const;
+}
+
 function released(state: State, ctx: CallContext, holds: readonly HeldHold[]): readonly Raised[] {
   return holds.flatMap((hold) => {
     if (hold.released === null || !isTold(ctx, [hold]) || !onAllowed(state, ctx, hold.on, "look")) return [];
     const { by, at } = hold.released;
-    const said = { code: "hold_released", values: { by } } as const;
+    const { values, ...about } = aboutHold(state, ctx, hold);
+    const said = { code: "hold_released", values: { by, ...values } } as const;
     const key = `released/${hold.hold}`;
     const item: Item<C.HoldToldCode> = {
       ...LEFT,
       kind: TOLD,
       key,
-      subject: { ...refOf(hold), title: null },
-      case: caseOf(ctx, hold.project),
+      ...about,
       summary: said,
       detail: said,
       basis: { rests: [refOf(hold)], derivation: null },
@@ -190,17 +216,20 @@ function removals(state: State, ctx: CallContext, all: readonly HeldHold[]): rea
     const key = `removed/${tieOf(state, id)}`;
     const [first] = seen;
     const thing = first === undefined ? { kind: "removal", id: key } : refOf(first);
+    const { values, ...about } =
+      first === undefined
+        ? { subject: { ...thing, title: null }, case: null, values: {} }
+        : aboutHold(state, ctx, first);
     const said =
       by === null
-        ? ({ code: "removed_by_unsaid", values: {} } as const)
-        : ({ code: isLocked ? "locked_under_hold" : "removed_under_hold", values: { by } } as const);
+        ? ({ code: "removed_by_unsaid", values } as const)
+        : ({ code: isLocked ? "locked_under_hold" : "removed_under_hold", values: { by, ...values } } as const);
     const item: Item<C.HoldToldCode> = {
       ...LEFT,
       kind: TOLD,
       key,
-      subject: { ...thing, title: null },
-      instances: (seen.length > 1 ? seen : []).map((hold) => ({ ...refOf(hold), title: null })),
-      case: null,
+      ...about,
+      instances: (seen.length > 1 ? seen : []).map((hold) => aboutHold(state, ctx, hold).subject),
       summary: said,
       detail: said,
       basis: { rests: [thing], derivation: null },
@@ -214,20 +243,20 @@ function removals(state: State, ctx: CallContext, all: readonly HeldHold[]): rea
   });
 }
 
-/** An item about one hold that stands. */
+/** An item about one hold; `more` says all of it that whoever may not see the hold isn't told. */
 const ofHold = <K extends string>(
   state: State,
   ctx: CallContext,
   { kind, key, hold, code, at }: { kind: Item<K>["kind"]; key: string; hold: HeldHold; code: K; at: Instant },
   more: Partial<Item<K>>,
 ): Raised => {
-  const said = { code, values: {} } as const;
+  const { values, ...about } = aboutHold(state, ctx, hold);
+  const said = { code, values } as const;
   const item: Item<K> = {
     ...LEFT,
     kind,
     key,
-    subject: { ...refOf(hold), title: null },
-    case: caseOf(ctx, hold.project),
+    ...about,
     summary: said,
     detail: said,
     basis: { rests: [refOf(hold)], derivation: null },
@@ -279,7 +308,8 @@ function disputes(state: State, ctx: CallContext, isOver: boolean): readonly Rai
         values: { about: dispute.trim().replace(/\.$/, ""), by: placed.by, since: since.slice(0, 10) },
       } as const;
       const addressed = [{ to: "member", member: ctx.caller }] as const;
-      return { case: null, summary: said, detail: said, addressed } as const;
+      const subject = { ...refOf(held), title: null };
+      return { subject, case: null, summary: said, detail: said, addressed } as const;
     };
     return ended === null
       ? [

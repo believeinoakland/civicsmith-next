@@ -31,9 +31,9 @@ import { eventApartKept } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
-import { nameTold } from "./person-facts.ts";
+import { nameTold, originTold } from "./person-facts.ts";
 import type { Pins } from "./pins.ts";
-import { addressGiven, asCarried, standsCarried } from "./quoted.ts";
+import { asCarried, standsCarried } from "./quoted.ts";
 import {
   ASKED_ON,
   BINDING_NOW,
@@ -53,7 +53,7 @@ import {
   UNTOLD_HERE,
   WITHDRAWN,
 } from "./said.ts";
-import { ownSightOfRules } from "./seen.ts";
+import { ownSightOfRules, seesMaterial } from "./seen.ts";
 import type { State } from "./state.ts";
 import { accessOf, passagesOnly } from "./unfree.ts";
 import { asJson } from "./values.ts";
@@ -476,7 +476,8 @@ function derivedPinned(
   const { state, project, rests } = making;
   const mark = derivedMark(state, project, { target, ended, by });
   const apart = target.kind === "occurrence" ? dutyApart(state, project, { ...target, by, due }, dayOf(making)) : null;
-  rests.derived.push({ question, leg, target, ended, mark, by, apart });
+  const isBeyond = target.kind !== "occurrence" && connectionOf(state, project, target).of !== "project";
+  rests.derived.push({ question, leg, target, ended, mark, by, apart, ...(isBeyond && { beyond: true }) });
 }
 /** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is
  *  derived no more, rests on other documents, or its duty or its event reads otherwise, all by what is open to all the
@@ -512,9 +513,7 @@ export function derivedMark(
     const its = by === null ? [] : [set && [set.status, set.putOff, set.when, ...dayUnfound(set)], due];
     return marked([dutyStands(obligation), over, ...its]);
   }
-  // One that the project's own papers don't have rests on a paper of the case that not all the project may see.
-  const mine = connectionBehind(given.evidencing, own, project, target);
-  const read = mine.ok ? mine : connectionBehind(given.evidencing, whole, project, target);
+  const { read } = connectionOf(state, project, target);
   if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;
   if (read.value.is === "named_alike") {
     const { removed: _, ...stands } = read.value;
@@ -525,6 +524,32 @@ export function derivedMark(
   const unfound = event === null ? [] : dayUnfound(event);
   return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns, ...unfound]]);
 }
+/** A connection as the project's own papers have it, or else as the whole record does: then it rests on a paper of the
+ *  case that not all the project may see. */
+function connectionOf(state: State, project: Id<string>, target: Of<"derived_connection">) {
+  const { evidencing, whole } = state.given;
+  const mine = connectionBehind(evidencing, ownSightOfRules(state, project), project, target);
+  if (mine.ok) return { of: "project", read: mine } as const;
+  return { of: "record", read: connectionBehind(evidencing, whole(), project, target) } as const;
+}
+/** Whether all who read a case may be told that a derived thing of it moved. What the project's own papers don't have is
+ *  marked by the whole record, so that a further paper may have moved it which neither the case carries nor all the
+ *  project may see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function derivedMoveTold(
+  state: State,
+  { pins, draft: { project } }: { readonly pins: Pins; readonly draft: { readonly project: Id<string> } },
+  { target, beyond }: Pick<Pins["derived"][number], "target" | "beyond">,
+): boolean {
+  if (target.kind === "occurrence") return true;
+  const { of, read } = connectionOf(state, project, target);
+  if (of === "project") return true;
+  // Of one that is none any more, nobody knows by what, where the project never had it by itself.
+  if (!read.ok) return beyond !== true;
+  const own = ownSightOfRules(state, project);
+  const carried = new Set<string>(pins.materials.map(({ material }) => material));
+  return read.value.documents.every((one) => carried.has(one) || seesMaterial(state, own, one));
+}
 /** What a case calls a document in a sentence: its title, where the case may say that; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */
 export async function titleOf(making: Making, document: Id<string>): Promise<string | null> {
@@ -532,6 +557,6 @@ export async function titleOf(making: Making, document: Id<string>): Promise<str
   const read = await call(making.state.given.ops, making.ctx, heldDocument, { document });
   if (one === null || !read.ok) return null;
   const { address } = one.source.called;
-  const at = address !== null ? addressGiven(one, address) : null;
+  const at = address !== null ? originTold(making, one, address) : null;
   return nameTold(making, one) ?? at ?? one.stated;
 }

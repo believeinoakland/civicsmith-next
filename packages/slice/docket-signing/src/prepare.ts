@@ -3,7 +3,7 @@
 // (`gather`); then the entry is composed (`compose`), which waits for nothing, asks everything afresh and can be asked
 // again in the turn that places it; and last the owner is told what it does (`tell`).
 
-import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { contactFinder, contactsInName } from "@civicsmith/found-jurisdictions";
 import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import { docketStatement } from "@civicsmith/found-signatures";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
@@ -40,6 +40,7 @@ import {
   type EntryRef,
   type EntryRefusal,
   entriesLacking,
+  FILED_AS_CONTESTING,
   foreseeEntry,
   nextDocketEntry,
   type OriginalAt,
@@ -51,7 +52,7 @@ import {
   writeDocketEntry,
 } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionAsSigned, editionsOf, publishedEdition } from "@civicsmith/slice-publication";
-import { isWebAddress } from "@civicsmith/slice-renditions";
+import { addressKept, isCalledOpenly, isWebAddress } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { entriesOf } from "./entries.ts";
 import { pointsToOriginal } from "./originals.ts";
@@ -281,6 +282,9 @@ export const isToPlace = ({ stands }: FilingNow, own: C.PlacingId | null): boole
   (stands.is === "placing" && stands.placing === own) ||
   ("takenBackBy" in stands && stands.takenBackBy !== null);
 
+/** What an entry says where the filing contests its edition, in the format's own words; nothing where it doesn't. */
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+const contesting = ({ contests }: { readonly contests: boolean }) => (contests ? { filedAs: FILED_AS_CONTESTING } : {});
 /** What a filing's entry says, whole, by its kind. The public shelf is its kind's. */
 // canon:cn9keg — The docket has three shelves
 // canon:3r4djs — How responses are found and placed after publication
@@ -294,12 +298,13 @@ function filingWhole(filing: FilingNow, captured: EntryCapture | null): OfOneEdi
   switch (states.kind) {
     case "response": {
       const { from, received } = states;
-      return { kind: "response", shelf: "listed", from, received, captured: copy() as CapturedAsSent };
+      const captured = copy() as CapturedAsSent;
+      return { kind: "response", shelf: "listed", from, received, captured, ...contesting(states) };
     }
     case "statement": {
       const { from, received } = states;
       const carried = copy() as Extract<EntryBody, { kind: "statement" }>["captured"];
-      return { kind: "statement", shelf: "listed", from, received, captured: carried };
+      return { kind: "statement", shelf: "listed", from, received, captured: carried, ...contesting(states) };
     }
     case "reaction": {
       const { from, received, summary } = states;
@@ -314,6 +319,28 @@ function filingWhole(filing: FilingNow, captured: EntryCapture | null): OfOneEdi
     case "disclosure":
       return { kind: "disclosure", shelf: "listed", says: states.says, captured };
   }
+}
+
+/** What an entry states of a document that it brings, without what of its web address, or of that of its copy in a public
+ *  archive, which holds the same, a street address or a telephone number stands in: where neither the record nor a member
+ *  has it that anybody can get it there. Where the document came from in words of somebody's own (`origin`) stays, and the
+ *  owner is told (`contactsIn`). */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+function withAddresses(
+  state: State,
+  captured: EntryCapture | null,
+  document: string | null,
+  own: string | null,
+): EntryCapture | null {
+  if (captured === null || document === null) return captured;
+  const { origin, archived, original } = captured;
+  const { view } = state.given.jurisdiction();
+  const { in: look } = contactFinder(view, "name");
+  const holds = (text: string): boolean => contactsInName(view, text, look).length > 0;
+  const said = original !== undefined && "address" in original ? original.address : null;
+  const isOpen = origin === said || isCalledOpenly(state.given.renditions, document as Id<string>, origin);
+  const kept = (address: string): string => (!isOpen && holds(address) ? addressKept(address, holds) : address);
+  return { ...captured, origin: own === null ? kept(origin) : origin, archived: archived && kept(archived) };
 }
 
 /** A filing as one of its three entries says it, or why there is none. */
@@ -341,8 +368,10 @@ function ofFiling(
   }
   const shown = published(state, ctx, filing.case, brings);
   if (!shown.ok) return shown;
-  if (asked.place === "filing")
-    return accept({ said: { edition, body: filingWhole(filing, shown.value.captured) }, shown: shown.value });
+  if (asked.place === "filing") {
+    const captured = withAddresses(state, shown.value.captured, shown.value.brings, states?.origin ?? null);
+    return accept({ said: { edition, body: filingWhole(filing, captured) }, shown: shown.value });
+  }
   if (asked.place === "receipt") {
     if (states === null || !("from" in states)) throw new TypeError("docket-signing: a receipt of what nobody sent");
     const { from, received } = states;
@@ -428,7 +457,7 @@ function ofTheOwners(
     }
     const shown = brings === null ? null : published(state, ctx, of, brings);
     if (shown !== null && !shown.ok) return shown;
-    const captured = shown?.value.captured ?? null;
+    const captured = withAddresses(state, shown?.value.captured ?? null, shown?.value.brings ?? null, origin);
     const body = { kind: "disclosure", shelf: "listed", says: says.value, captured } as const;
     return accept({ said: { edition: asked.edition, body }, shown: shown?.value ?? null });
   }
@@ -644,10 +673,17 @@ const originalIn = (body: EntryBody): readonly OriginalAt[] =>
 /** Where an entry's words read as a telephone number or a street address, whosever it is. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function contactsIn(state: State, body: EntryBody): C.EntryTold["contacts"] {
-  const finder = contactFinder(state.given.jurisdiction().view);
-  const found = wordsIn(body).flatMap(([where, words]) =>
-    finder.in(words).map(({ is, from, to }) => ({ is, in: where, words: words.slice(from, to) })),
-  );
+  const { view } = state.given.jurisdiction();
+  const [finder, ofNames] = [contactFinder(view), contactFinder(view, "name")];
+  const found = wordsIn(body).flatMap(([where, words]) => {
+    // Where a document came from, or can be got, may be an address whose words no blanks part.
+    const isAddress = where === "origin" || where === "original";
+    const look = (text: string) =>
+      (isAddress ? ofNames : finder)
+        .in(text)
+        .map(({ is, from, to }) => ({ is, in: where, words: text.slice(from, to) }));
+    return isAddress ? contactsInName(view, words, look) : look(words);
+  });
   return { found, readsStreets: finder.readsStreets };
 }
 /** The persons whom the team's own words in an entry may name, whoever of the team wrote them. */

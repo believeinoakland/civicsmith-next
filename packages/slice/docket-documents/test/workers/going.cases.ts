@@ -38,7 +38,9 @@ export const Cases = casesObject({
       const { sha256: digest, bytes } = sent;
       assert.equal(brings, sent.document);
       assert.match(String(whole.grade), /^[A-D]$/);
-      const stated = { sha256: digest, sealed: false, copy: null, origin: "A letter", archived: null, carried: true };
+      const plain = { sha256: digest, sealed: false, copy: null, origin: "A letter", archived: null, carried: true };
+      // What kind of file it is stands there as its own bytes say it, whatever it was called.
+      const stated = { ...plain, kind: "txt" };
       assert.deepEqual(whole, { ...stated, grade: whole.grade });
       assert.deepEqual(its, { sha256: digest, bytes, signedIn: false, supplied: true, publicBy: null });
 

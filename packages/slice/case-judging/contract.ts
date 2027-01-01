@@ -63,14 +63,15 @@ import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 /** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence; or it
  *  cites nothing but what members wrote (`Evidence.membersWords`), and doesn't say that it is of what the team says,
- *  sought or left out. The member ties it to evidence or removes it. */
+ *  sought or left out, or that a member entered the amount it gives. The member ties it to evidence or removes it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type SentenceUnsupported = "sentence_unsupported";
 /** A quotation, a date or time of day, a figure or a name the sentence states is in nothing it cites, nor, for a name,
  *  among the names any sentence may use; `said` is the first, looked for in that order. Three things are not told and
  *  so never named: a name of one ordinary capitalized word that opens a sentence; a small count written in words; and a
- *  day of the week. An amount is also borne out by the same number with no unit beside it, and a percentage by a value
+ *  day of the week. The number of a thing before a month ("Resolution 14 of December 2026") is a figure, and the month
+ *  with its year a date: in a sentence and in what it cites alike it gives no day (`numberNamer` of `found/recognisers`). An amount is also borne out by the same number with no unit beside it, and a percentage by a value
  *  that stands alone as a whole text, in the same number or as a share of one. A figure is held with its sign; one that
  *  stands alone in parentheses, or beside which a word of a closed list of English ones says that it fell or is lacking,
  *  as in `fell by 5%`, is borne out by the same figure with a minus sign or without. A word not on the list says
@@ -96,7 +97,8 @@ export type SentenceFault = {
 
 /** Takes sentences and what they are checked against, and returns every fault. An opinion, a question or the team's
  *  own reason need cite nothing. It is still held to every figure, date and quotation it states, to every name, and
- *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. A sentence
+ *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. But a question
+ *  that ends in its mark may ask again what was asked in a thing it cites (`Evidence.membersWords`). A sentence
  *  with no fault states nothing the cited evidence lacks; it is not thereby shown to be true or well argued. It
  *  reads English. Never throws. */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
@@ -754,8 +756,9 @@ export type StatedCheck =
   | "words_accuse";
 
 /** One fault: the check; the determination and the rule by their places, the question by its key and the document, each
- *  `null` where it is none's; and of words that accuse, the path of their text in the document and the words, else
- *  `null`. */
+ *  `null` where it is none's; of words that accuse, the path of their text in the document and the words; and of
+ *  `rule_words_differ`, where it is a piece set beside what was done or said to be open that doesn't stand in the rule,
+ *  that piece, one fault for each; else `null`. */
 export type StatedFault = {
   readonly check: StatedCheck;
   readonly determination: number | null;
@@ -881,7 +884,10 @@ export type HourToldBy =
  *  sentence, the contradiction whose words are at fault, and the exclusion, of which `wordsToCheck` alone tells, each
  *  `null` where it is not that, and all of them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
- *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. */
+ *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. `said`, of
+ *  `sentence_fact_not_cited` alone and else left out: the words of the sentence, or of the outcome or the determination,
+ *  that are in nothing it cites (`SentenceFault.said`). They are the case's own, and it is told of what the case gives and
+ *  of nothing else that a team holds; but whoever is shown a case with words covered isn't told them. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;
@@ -896,6 +902,7 @@ export type CheckFault = {
   readonly exclusion: number | null;
   readonly contradiction: number | null;
   readonly hour: HourToldBy | null;
+  readonly said?: string;
 };
 
 /** Takes a case document and returns every fault its document checks find, in the order `CHECKS` lists them; none is a
@@ -903,7 +910,8 @@ export type CheckFault = {
  *  below the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences` over
  *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. So are the words of an
  *  outcome, and of what a determination says was asked, was done, was the cause and came of it, by all that shows them,
- *  the names the act gives among those they may use. What the case does not carry shows no outcome, cause or effect;
+ *  the names the act gives among those they may use; of an act undone, by the words that show it and by the day that its
+ *  document gives. What the case does not carry shows no outcome, cause or effect;
  *  where it shows what was asked or done, only that the words contradict nothing is judged, and the rest needs the
  *  record. In a statement of the case about itself, what a member wrote shows what the statement is of: a search for
  *  the scope, an exclusion for what was left out, a bias statement for the acknowledgment, and the edition before for

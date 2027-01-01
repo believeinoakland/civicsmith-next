@@ -55,7 +55,7 @@ import { type DueTold, dayTold, dueInLine } from "./due.ts";
 import { cameSaid } from "./hold-shown.ts";
 import { heldSaid } from "./holding.ts";
 import type { Answer } from "./ops.ts";
-import { lineShown, printed } from "./outgoing.ts";
+import { lineShown, namesLeftOut, printed } from "./outgoing.ts";
 import {
   AT,
   asDrafted,
@@ -75,7 +75,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { tierSaid } from "./shown.ts";
-import { blankIn, blankSaid, exhibitsBeside, prose, rulesOtherwise } from "./text-parts.ts";
+import { blankIn, blankSaid, exhibitsBeside, leftOutSaid, prose, rulesOtherwise } from "./text-parts.ts";
 import { gradesOf } from "./worth.ts";
 
 /** What a packet is marked as, which every part of it carries, and every file. */
@@ -555,6 +555,7 @@ function file(view: CounselView, packet: Packet, holds: Holds, more: More): View
               layout(
                 "stack",
                 note(said("screen.brief-counsel.file-says")),
+                leftOutSaid(namesLeftOut(more), (id) => documentIn(more, id)),
                 toKeep({ text: packetFile(given, packet, holds, more), file: `${packet.packet}-${version}.txt` }),
               ),
             ),

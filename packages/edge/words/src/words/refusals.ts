@@ -431,7 +431,7 @@ export const REFUSALS = {
     "Ask that member to limit it, or leave it out.",
   ],
   copy_not_fitting: [
-    "This is not a redacted copy that this may rest on. What somebody sent or said is filed as they gave it, and a copy takes a document's place only if it was made from that document and everyone who sees the one may see the other.",
+    "This is not a redacted copy that this may rest on. What somebody sent or said is filed as they gave it, and a copy takes a document's place only if it was made from that document, or from the same original, and everyone who sees the one may see the other.",
     "Choose the document itself, or another copy.",
   ],
   copy_not_in_use: [
@@ -1837,7 +1837,7 @@ export const REFUSALS = {
     "Name the office, or the role of whoever gave it.",
   ],
   handed_day_refused: [
-    "That is no day, or it is earlier than the paper's own day, or later than the day on which this copy came in.",
+    "The day on which your team is said to have got this paper can't be right: it is no day of the calendar, or comes before the paper's own day, or after the day on which this copy came in.",
     "Give the day on which the office handed the paper over.",
   ],
   handed_changed: [

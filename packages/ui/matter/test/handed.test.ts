@@ -16,6 +16,7 @@ const NOTHING = {
   said: null,
   agreed: null,
   known: null,
+  cannotBe: null,
   maySay: false,
   mayAgree: false,
   mayTakeBack: [],
@@ -96,4 +97,21 @@ test("in a team of one, and of a source that isn't named, the page says why nobo
     assert.ok(!acts.some((one) => one.endsWith("_handed")));
     assert.ok(!says("screen.matter.say-handed"));
   }
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a word whose day can't be says so beneath it, with the paper's own day where the reader is told that", () => {
+  const given = (why: string, day: string | null) => matterOf({ ...NOTHING, said: SAID, cannotBe: { why, day } });
+  const [before, kept, after] = [
+    given("before_its_day", "2026-03-12"),
+    given("before_its_day", null),
+    given("after_it_came", null),
+  ];
+  for (const one of [before, kept]) assert.ok(one.says("screen.matter.handed-before"));
+  assert.deepEqual(
+    [before, kept, after].map(({ says }) => says("screen.matter.handed-own-day")),
+    [true, false, false],
+  );
+  assert.ok(after.says("screen.matter.handed-after") && !after.says("screen.matter.handed-before"));
+  assert.ok(!matterOf({ ...NOTHING, said: SAID }).says("screen.matter.handed-before"));
 });

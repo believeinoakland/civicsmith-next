@@ -42,6 +42,7 @@ Export classes: links, what was said and expungings are exported; the digests of
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/keeper.ts`                               | What `slice/case-drafts` asks by its slot                                                      |
 | `src/reach.ts`                                | Who may act: an act's needs, and its standing check, which asks the same                       |
+| `src/locked.ts`                               | The evidence once something that it quotes was removed: it goes the same way                   |
 | `src/drawing.ts`, `consumer.ts`, `resting.ts` | The evidence: drawn, taken away, judged at each read, cleared; which copies rest on a document |
 | `src/copy.ts`, `cover.ts`, `parts.ts`         | The copy as each reader is shown it, what is missing, what is covered, and its file            |
 | `src/links.ts`, `grants.ts`, `rebuild.ts`     | Links: which are live and what ended each; made, ended and listed; ended in a copy put back    |

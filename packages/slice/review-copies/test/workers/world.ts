@@ -1003,6 +1003,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const composing: Composing = {
     hidden: new Set(),
     barred: new Set(),
+    went: null,
     stands: true,
     evidence: {},
     wait: null,

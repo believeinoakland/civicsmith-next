@@ -92,9 +92,14 @@ const drawnRow = (shelf: Shelf, draft: string): Row | null =>
 /** How often the evidence of a draft's copy was taken away. */
 export const takenAway = (shelf: Shelf, draft: string): number => Number(drawnRow(shelf, draft)?.epoch ?? 0);
 
+/** The name of the words of a draft's evidence by how often it was taken away before: 0 for one drawn before its words had
+ *  a name of their own. */
+export const wordsName = (draft: string, epoch: number): string => `${draft} ${epoch}`;
+const namesOf = (shelf: Shelf, draft: string): readonly string[] =>
+  [takenAway(shelf, draft), 0].map((epoch) => wordsName(draft, epoch));
 /** Removes what evidence a draft's copy holds: its words, and the findings it states. */
 function clear(tx: Transaction, shelf: Shelf, draft: string): void {
-  putText(tx, shelf, DRAWN_WORDS, draft, null);
+  for (const name of namesOf(shelf, draft)) putText(tx, shelf, DRAWN_WORDS, name, null);
   runIn(tx, sql`DELETE FROM ${DRAWN_FINDING} WHERE project = ${shelf.project} AND draft = ${draft}`);
 }
 
@@ -161,7 +166,7 @@ export async function draw(shelf: Shelf, ctx: CallContext, id: C.DraftWhole["dra
       sql`UPDATE ${DRAWN} SET state = ${state}, stood = ${editionKey(held.stands)}, sight = ${ctx.caller}, at = ${shelf.state.instant()}, began = ${beganAt}, gone = ${began.gone}, told = ${began.told}, asked = ${began.asked}, again = NULL WHERE project = ${shelf.project} AND draft = ${id}`,
     );
     if (state !== "drawn" || made === null || made === "too_large") return false;
-    putText(tx, shelf, DRAWN_WORDS, id, text);
+    putText(tx, shelf, DRAWN_WORDS, wordsName(id, count), text);
     for (const { key, inquiry } of made.evidence.facts.chain ?? [])
       runIn(
         tx,
@@ -272,6 +277,13 @@ export function standingEvidence(shelf: Shelf, { draft, stands }: Standing): Evi
   };
 }
 export function keptOf(shelf: Shelf, draft: string): Kept | null {
-  const text = getText(shelf, DRAWN_WORDS, draft);
-  return text === null ? null : json<Kept>(text);
+  return drawingHeld(shelf, draft)?.kept ?? null;
+}
+/** The same with the name of its words. */
+export function drawingHeld(shelf: Shelf, draft: string): { readonly name: string; readonly kept: Kept } | null {
+  for (const name of namesOf(shelf, draft)) {
+    const text = getText(shelf, DRAWN_WORDS, name);
+    if (text !== null) return { name, kept: json<Kept>(text) };
+  }
+  return null;
 }

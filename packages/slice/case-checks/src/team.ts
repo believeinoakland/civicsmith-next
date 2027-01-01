@@ -10,10 +10,11 @@ import type { DraftPerson } from "@civicsmith/slice-case-drafts";
 import { barOf } from "@civicsmith/slice-project-stances";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { nextEdition, whereStands } from "@civicsmith/slice-publication";
-import { privateSite } from "@civicsmith/slice-renditions";
+import { isCalledOpenly, privateSite } from "@civicsmith/slice-renditions";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
+import { addressFree } from "./person-facts.ts";
 import type { State } from "./state.ts";
 import { personTold } from "./told-as.ts";
 import { asJson } from "./values.ts";
@@ -141,7 +142,10 @@ async function publicly(making: Making, document: Id<string>): Promise<string | 
   const isServed = receipts.some(({ fetched }) => fetched) && receipts.every(({ source }) => source === null);
   // A private link opens it to whoever is given the link alone, and the case doesn't show it.
   const { address } = read.value;
-  return isServed && address !== null && privateSite(address) === null ? address : null;
+  if (!isServed || address === null || privateSite(address) !== null) return null;
+  // Nor is one in which a street address stands, where it wasn't public there, as with a page that somebody signed in to.
+  const isOpen = isCalledOpenly(given.renditions, document, address) || addressFree(making, address) === address;
+  return isOpen ? address : null;
 }
 
 /** How a person that a draft names stands there, with how they are told of, their basis and cites, by which a change of either is known. */

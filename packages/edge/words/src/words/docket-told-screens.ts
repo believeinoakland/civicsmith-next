@@ -40,6 +40,14 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
   "screen.docket.contacts-needed": {
     en: "Say of at least one why it is no person's. Where it is a person's, cover it in a redacted copy instead, or say that the document tells of somebody's home.",
   },
+  // The entry an owner is asked to sign, in the words of its public page, above its exact text.
+  "screen.docket.entry-read": { en: "What the entry says" },
+  "screen.docket.entry-read-says": {
+    en: "Anybody will read it so on the public docket, with the way to its file where the entry carries one.",
+  },
+  "screen.docket.listed-back": {
+    en: "A later entry took its entry back, so an owner decides on it again.",
+  },
   "screen.docket.origin-from": { en: "Where it came from" },
   "screen.docket.origin-from-help": {
     en: "As the public docket is to say it. Leave it empty if your team took the document from an address, or if you are filing the very message by which somebody sent it to this docket: the docket says that by itself. Of a reaction that somebody sent you, give the address where anyone can read it. Anything else can't be listed until you write it.",

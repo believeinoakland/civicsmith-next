@@ -3,6 +3,7 @@
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type * as C from "../contract.ts";
 import type { FreeWords, MadeBy, RunReads, SetAside, Uptake, WorkHold } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 
@@ -96,3 +97,10 @@ export function proposalsTold(
     return { ...told, aside: { ...held.aside, reason: null } };
   };
 }
+
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const askedToForget: typeof C.askedToForget = ({ ground, follows }, over = { form: "whole" }) => ({
+  over,
+  ground: ground.ground,
+  ...(follows === undefined ? {} : { follows }),
+});

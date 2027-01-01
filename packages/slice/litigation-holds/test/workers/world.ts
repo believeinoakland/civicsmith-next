@@ -268,7 +268,7 @@ const started = starter("slice-litigation-holds", (w) => {
           (one) => one.case === of,
         );
         if (isPublished === undefined) return preparedCaseSeen(preparing, ctx, project, of);
-        return { case: of as Id<"CASE">, project: project as Id<string> };
+        return { case: of as Id<"CASE">, project: project as Id<string>, title: isPublished.title };
       },
       contribute: authority.contribute,
       stances: stancesOf(w),

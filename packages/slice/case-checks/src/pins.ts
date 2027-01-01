@@ -135,7 +135,9 @@ export type Pins = {
   /** Each connection and each occurrence that a leg names, whether the law or order of that had ended first, and the mark
    *  by which it stood (`derivedMark`), `null` where that couldn't be told. And of an occurrence what set it running, as
    *  the project's own papers have it, and the mark of what something not open to all the project then told
-   *  otherwise of it (`dutyApart`); `null` for a connection, and where a case of the form before doesn't say. */
+   *  otherwise of it (`dutyApart`); `null` for a connection, and where a case of the form before doesn't say. And of a
+   *  connection whether the project's own papers didn't have it (`beyond`), so that it rests on a paper of the case that not
+   *  all the project may see. */
   readonly derived: readonly {
     readonly question: string;
     readonly leg: number;
@@ -144,6 +146,7 @@ export type Pins = {
     readonly mark: Sha256Hex | null;
     readonly by: SetRunning | null;
     readonly apart: Sha256Hex | null;
+    readonly beyond?: true;
   }[];
   /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
    *  for an office that an administrator corrected. */

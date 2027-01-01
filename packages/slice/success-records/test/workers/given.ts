@@ -101,6 +101,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
       return { words: words.join("\n"), heldIn };
     },
     whyNot: (one) => (hidden.has(one) ? "not_told" : kept.has(one) ? "limited_to_projects" : null),
+    whyUncarried: (one) => (hidden.has(one) ? "not_told" : kept.has(one) ? "limited_to_projects" : null),
     shownBy: (all) =>
       all.map((one) => {
         if ("piece" in one && brought.has(one.piece.document))

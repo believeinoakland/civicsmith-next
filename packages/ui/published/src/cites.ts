@@ -45,11 +45,29 @@ export const materialOf = ({ materials }: Pick<Cited, "materials">, sha256: stri
 export const fileOf = ({ travels: held, sha256 }: Material): string | null =>
   held.as === "whole" ? fileAt(sha256) : "copy" in held ? fileAt(held.copy) : null;
 
-/** What a document of the case is called: its title, or that it has none. */
+/** What a case calls a document that it states: its title; where it has none, as a page fetched from a site, the address
+ *  that the case gives of it, and the day on which the team took it in, where its custody tells that; else that it has no
+ *  title. Of an unnamed source's paper a case states no address, so nothing more is told of one. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export function materialTitle({ title, origin, custody }: Titled): string | Exclude<Phrase, string> {
+  if (title !== null) return title;
+  if (!origin) return { key: "screen.published.untitled" };
+  const last = custody.at(-1);
+  const at = last === undefined ? null : "at" in last ? last.at : last.day;
+  return at === null
+    ? origin
+    : { key: "screen.published.by-address", values: { address: origin, day: at.slice(0, 10) } };
+}
+export type Titled = Pick<Material, "title" | "origin" | "custody">;
+/** The same, drawn. */
+export function materialCalled(held: Titled): View {
+  const title = materialTitle(held);
+  return typeof title === "string" ? called(title) : said(title);
+}
+/** What a document of the case is called where another part of the page speaks of it. */
 export function documentCalled(facts: Pick<Cited, "materials">, sha256: string | null): View {
   const held = materialOf(facts, sha256);
-  if (held === null) return said("screen.published.a-document");
-  return held.title === null ? said("screen.published.untitled") : called(held.title);
+  return held === null ? said("screen.published.a-document") : materialCalled(held);
 }
 /** What a finding is called where another part of the page speaks of it. */
 export function findingCalled(facts: Pick<Cited, "findings" | "chain">, key: string | null): View {

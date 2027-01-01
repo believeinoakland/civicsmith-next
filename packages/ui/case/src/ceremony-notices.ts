@@ -20,6 +20,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { calculationNamed, placeSaid } from "./case-needs.ts";
+import { outcomeCalled, outWhy } from "./case-outcomes.ts";
 import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
 import { endedSaid, isOfLeftOut } from "./ceremony-left-out.ts";
 import { type CeremonyView, checkedIn, materialNamed, noticesIn, theirsIn } from "./ceremony-seen.ts";
@@ -80,7 +81,8 @@ function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice:
     const name = checkedIn(view)?.concerns.find(({ entity }) => entity === what.timelineOf)?.name;
     return name === undefined ? identifier(what.timelineOf) : called(name);
   }
-  return identifier("event" in what ? what.event : "determination" in what ? what.determination : what.carried);
+  if ("carried" in what) return outcomeCalled(view, String(what.carried));
+  return identifier("event" in what ? what.event : what.determination);
 }
 
 const broughtBy = (view: CeremonyView) =>
@@ -231,10 +233,12 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
         ),
       );
     case "outcome_left_out":
-      return small(line(identifier(one.carried), said(codeWord("case-checks", one.why))));
+      return layout("stack", small(outcomeCalled(view, one.carried)), outWhy(view, one, one.determination));
     // One of a determination stands with the rules (`isOfRules`), as does what showed one no more.
     case "waits_for_publication":
-      return "carried" in one.what ? small(identifier(one.what.carried)) : null;
+      return "carried" in one.what ? small(outcomeCalled(view, String(one.what.carried))) : null;
+    case "shown_no_more":
+      return "carried" in one.of ? small(outcomeCalled(view, one.of.carried)) : null;
     case "rests_on_what_is_left":
       return layout("stack", small(leftOf(view, one.what)), wentFrom(view, one.removed));
     case "method_note":

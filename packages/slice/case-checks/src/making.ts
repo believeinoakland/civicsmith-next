@@ -172,6 +172,8 @@ export class Making {
   /** The names in a register's rows that may be a person's, and the documents fetched signed in, by the document. */
   readonly rowNames = new Map<string, readonly string[]>();
   readonly signedIn = new Set<string>();
+  /** The documents whose copy waits for a member to vouch for it, and may be vouched for now. */
+  readonly unvouched = new Set<string>();
   /** What this call is told went of what the case rests on, for the owner alone: neither the case nor a pin has it. */
   readonly left = new Map<string, { readonly what: RestsOnLeft; readonly removed: readonly RemovedNote[] }>();
   readonly #drafted = new Map<string, MachineDraft>();

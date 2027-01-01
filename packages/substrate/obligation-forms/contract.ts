@@ -388,7 +388,8 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  can't be told whether what it was matched to had happened (`Match`); it was due, or was met, by a day that the passage
  *  cited for it was found not to give, its own (`DueInText`) or that of the event it is counted from or that met it
  *  (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it, nor, its source having
- *  ended, that this was before it was due; the order of the
+ *  ended, that this was before it was due; it was due, and an amount of the payment that it was matched to was found not
+ *  to be in the passage that it comes from (`substrate/money`'s `MoneyFact.inText`); the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; it was due, and a
  *  calculation made for it doesn't say whether that was enough; or it was due, and what the call saw was withdrawn
  *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, or by which its
@@ -406,6 +407,7 @@ export type UndeterminedReason =
   | "match_unsure"
   | "event_withdrawn"
   | "due_day_not_found"
+  | "paid_amount_not_found"
   | "order_unsettled"
   | "source_unread"
   | "measure_not_judged";
@@ -435,7 +437,9 @@ export type DueRead = AsJson<DueDate>;
  *
  *  A payment has happened only where every one of its money facts stands, not withdrawn, and is of what was actually paid
  *  or collected: of a figure that was proposed or adopted, or of money encumbered, incurred or assessed, it can't be told.
- *  One dated by its accounting period alone counts from the first day of that.
+ *  One dated by its accounting period alone counts from the first day of that. Where an amount of it, or of the fact that it
+ *  was read from, was found not to be in its passage, the occurrence is pending until it is due, and undetermined after
+ *  (`paid_amount_not_found`), unless measured evidence meets it in time.
  *
  *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
  *  canceled, else by its own accounting period; and by no date where one that it concerns before such an event, or with no
