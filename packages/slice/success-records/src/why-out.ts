@@ -24,6 +24,16 @@ const STANDS_NOT: Readonly<Partial<Record<string, OutcomeOut["why"]>>> = {
   not_the_office: "not_the_office",
   document_gone: "passage_gone",
 };
+/** Whether an event that a cure or a harm goes by was withdrawn for the call, as recorded by mistake. */
+function isWithdrawnFor({ given: { effects } }: State, ctx: CallContext, { kind, id }: Carried["of"]): boolean {
+  if (kind === "success") return false;
+  if (kind === "cure") {
+    const cure = cureOf(effects, ctx, id);
+    return cure.ok && cure.value.because === "event_withdrawn";
+  }
+  const part = consequenceOf(effects, ctx, id);
+  return part.ok && part.value.stirred.includes("event_withdrawn");
+}
 /** Why an outcome carried holds no more. `gathered` has what shows each success. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -35,6 +45,8 @@ export function whyOver(
 ): OutcomeOut {
   const { effects, whole } = state.given;
   if (writtenIn(state, carried)("says")?.gone === "expunged") return outFor("words_removed");
+  // Told first, and alike whatever a paper out of the call's sight still holds of that event.
+  if (isWithdrawnFor(state, ctx, of)) return outFor("event_withdrawn");
   // What showed it was removed for good (`removed` tells of it), so that nothing is left to read or to link anew.
   if (isShownNoMore(state, of)) return outFor("over");
   if (of.kind === "success") {

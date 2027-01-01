@@ -755,7 +755,8 @@ export type RuleUnstated =
  *    (`newer_success`), or only the team's own acts show it (`own_acts_alone`); the cure was ended (`cure_ended`), the rule
  *    doesn't read as broken any more (`breach_no_more`), the later act as having followed it (`later_act_otherwise`), the
  *    days don't tell the order (`order_untold`), or the document isn't told as the office's own (`not_the_office`); the
- *    harm, or what was said of it, was said anew (`harm_replaced`, `statement_replaced`); or none of these (`over`).
+ *    harm, or what was said of it, was said anew (`harm_replaced`, `statement_replaced`); an event that it goes by was
+ *    withdrawn, as recorded by mistake (`event_withdrawn`); or none of these (`over`).
  *  - No case could show the act undone by what was linked: its passage can't be read as it was linked (`passage_gone`), is
  *    the whole document (`marked_whole`) or longer than a case gives (`words_too_long`), or a machine read it and nobody
  *    checked (`words_unchecked`); or the document's day can't be told (`day_untold`), is no whole day (`day_not_whole`), or
@@ -775,7 +776,14 @@ export type RuleUnstated =
 export type OutcomeOut = {
   readonly why:
     | ("over" | "words_removed" | "newer_success" | "own_acts_alone" | "cure_ended" | "breach_no_more")
-    | ("later_act_otherwise" | "order_untold" | "not_the_office" | "harm_replaced" | "statement_replaced")
+    | (
+        | "later_act_otherwise"
+        | "order_untold"
+        | "not_the_office"
+        | "harm_replaced"
+        | "statement_replaced"
+        | "event_withdrawn"
+      )
     | ("passage_gone" | "marked_whole" | "words_too_long" | "words_unchecked")
     | ("day_untold" | "day_not_whole" | "day_line_long" | "day_not_in_line" | "act_day_untold" | "not_later")
     | ("rule_not_chosen" | "later_not_chosen" | "breach_unstated" | "later_unstated" | "later_in_part")

@@ -167,8 +167,20 @@ export function cureLaid(state: State, { kind, id }: Subject): readonly Evidence
   const norms = later.norms.filter((one) => one.norm === norm && one.portion === portion);
   return actShownBy(state, { ...later, act: { ...later.act, shownBy: [] }, norms }).map((piece) => ({ piece }));
 }
-/** Why an outcome is none to publish, by the sight of the whole record, or `null` where it is one: `carryOutcome`
- *  refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it any more that is
+/** Whether a cure or a harm holds to a call as far as the events go that it could see: where one was withdrawn for it, as
+ *  recorded by mistake, neither does, whether or not a paper out of its sight still holds that event, since an answer that
+ *  differed by it would tell of the paper. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }: Subject): boolean {
+  if (kind === "cure") {
+    const cure = cureOf(effects, ctx, id);
+    return !cure.ok || cure.value.stands;
+  }
+  const part = consequenceOf(effects, ctx, id);
+  return !part.ok || !part.value.stirred.includes("event_withdrawn");
+}
+/** Why an outcome is none to publish, by the sight of the whole record but for what `holdsFor` says, or `null` where it is
+ *  one: `carryOutcome` refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it any more that is
  *  told by no item. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
@@ -188,7 +200,8 @@ export function outcomeRefused(
   const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
   const same = now !== null && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
   const isShown = outcomeShownBy(state, of).length > 0;
-  return same && (now.stands ?? standsOnHeld(state, of)) && isShown ? null : refuse("nothing_to_carry");
+  const holds = same && (now.stands ?? standsOnHeld(state, of)) && isShown && holdsFor(state, ctx, of);
+  return holds ? null : refuse("nothing_to_carry");
 }
 /** Why a cure stands no more, where it is for the later act alone; `null` where it stands. */
 const OF_THE_ACT: ReadonlySet<CureShown["because"]> = new Set(["act_reads_otherwise", null] as const);

@@ -65,6 +65,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
       "because what is recorded of this harm was revised since. Take this back, and carry what is said of the revised record.",
     statement_replaced:
       "because it was said anew since whether this harm was put right. Take this back, and carry the newest statement, if that says that it was.",
+    event_withdrawn:
+      "because an event that it goes by was withdrawn, as recorded by mistake. The event's page says who withdrew it, when and why, and there you can bring it back.",
     passage_gone:
       "because the passage that shows it can't be read in the document as it was linked. End that link, link the passage anew, and carry this again.",
     marked_whole:

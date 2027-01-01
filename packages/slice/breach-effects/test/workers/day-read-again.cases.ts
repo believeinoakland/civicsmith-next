@@ -65,7 +65,7 @@ export const Cases = casesObject({
   },
 
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-  "a cure linked before tells the day by the reading that came since, once the first doesn't serve any more": async (
+  "a cure linked before gives the day by the line that was read since, whether or not the first still serves": async (
     state,
     env,
   ) => {
@@ -79,8 +79,10 @@ export const Cases = casesObject({
     const fact = await letter.readAgain();
     const attestation = { datedFact: fact.id, passage: fact.passage };
     await w.done("ann", attest, { event: letter.event, attestation } as never);
+    const line = () => undoingOf(breachEffectsOf(w), cure)?.dated.extent;
+    assert.deepEqual([onOf(), line()], [ON, paragraph(1)]);
     await w.done("ann", markDatedFactsStale, { document: letter.document, facts: [letter.first] });
-    assert.equal(onOf(), ON);
+    assert.deepEqual([onOf(), line()], [ON, paragraph(1)]);
   },
 
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
