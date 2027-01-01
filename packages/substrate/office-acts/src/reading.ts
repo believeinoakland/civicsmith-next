@@ -44,8 +44,9 @@ export type Sight = {
   /** Whether the call sees the document, and what was read of it at that instant still stands. */
   readonly shows: (document: string, at: Instant) => boolean;
   /** Whether the call knew an event by the id that something kept of it at that instant names it by, before any joining or
-   *  by then; of an event that none was joined into, whoever sees it did. Nothing is asked where no event is named. */
-  readonly knew: (event: unknown, at: Instant) => boolean;
+   *  by then; of an event that none was joined into, whoever sees it did; told `as` of the event of an act, only what is of that
+   *  one to the call. Nothing is asked where no event is named. */
+  readonly knew: (event: unknown, at: Instant, as?: EventId | null) => boolean;
   /** The id that the call knows an event by. */
   readonly called: (event: EventId) => EventId;
   /** Whether a passage lies in a text kept inside the team. */
@@ -79,12 +80,12 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
     shows: (document, at) =>
       once(seen, document, () => state.document(ctx, document) !== null) &&
       once(standing, `${document} ${at}`, () => state.stands(document, at)),
-    knew: (named, at) => {
+    knew: (named, at, as) => {
       if (named === null) return true;
       const event = text(named) as Id<string>;
       return (
         once(alone, event, () => isAlone(time, ctx, event)) ||
-        once(known, `${event} ${at}`, () => knownBy(time, ctx, event, at).length > 0)
+        once(known, `${event} ${at} ${as}`, () => knownBy(time, ctx, event, at, as ?? event).length > 0)
       );
     },
     called: (event) => eventKnownAs(time, ctx, event),
@@ -127,11 +128,13 @@ export function rowsOf(state: ActsState, acts: readonly Act[]): (act: Act) => re
 
 const inOrder = (rows: readonly Row[]): readonly Row[] => [...rows].sort((a, b) => Number(a.seq) - Number(b.seq));
 
-/** Whether a row counts for the call: it still says something, the call knew the event by the id it was said of, and sees
+const eventIn = (held: C.ActHeld): EventId | null => ("office" in held ? held.event : held.startedBy);
+
+/** Whether a row of an act counts for the call: it still says something, the call knew the event by the id it was said of, and sees
  *  what it was read in. */
-export const isShown = (sight: Sight, row: Row): boolean =>
+export const isShown = (sight: Sight, row: Row, held: C.ActHeld): boolean =>
   row.says !== null &&
-  sight.knew(row.event, text(row.at) as Instant) &&
+  sight.knew(row.event, text(row.at) as Instant, eventIn(held)) &&
   sight.shows(text(row.document), text(row.at) as Instant);
 
 /** A row as the call reads it. */
@@ -201,7 +204,7 @@ function ofTheAct(state: ActsState, ctx: CallContext, held: C.ActHeld, rows: rea
 /** What was said of an act, as the call may see it. */
 function actRead(state: ActsState, ctx: CallContext, sight: Sight, act: Act, rows: readonly Row[]): C.ActRead {
   const { held, kind } = act;
-  const shown = rows.filter((row) => isShown(sight, row));
+  const shown = rows.filter((row) => isShown(sight, row, held));
   const stands = shown.filter((row) => row.withdrawn_at === null);
   const standing = ofTheAct(state, ctx, held, stands).map((row) => saidFrom(ctx, sight, held, row));
   const withdrawn = shown
@@ -229,7 +232,7 @@ function actRead(state: ActsState, ctx: CallContext, sight: Sight, act: Act, row
       state,
       ctx,
       held,
-      rows.filter((row) => sight.knew(row.event, text(row.at) as Instant)),
+      rows.filter((row) => sight.knew(row.event, text(row.at) as Instant, eventIn(held))),
     ),
   };
 }

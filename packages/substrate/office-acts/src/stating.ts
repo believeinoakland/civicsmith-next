@@ -29,7 +29,8 @@ export function partBarred({ held, kind }: Act, part: C.ActPart): C.PartNotOfOcc
 function saidThere(state: ActsState, ctx: CallContext, act: Act, part: C.ActPart, document: string): readonly Row[] {
   const sight = sightOf(state, ctx);
   return rowsOf(state, [act])(act).filter(
-    (row) => row.part === part && row.document === document && row.withdrawn_at === null && isShown(sight, row),
+    (row) =>
+      row.part === part && row.document === document && row.withdrawn_at === null && isShown(sight, row, act.held),
   );
 }
 
@@ -186,14 +187,15 @@ export async function withdrawRun(
   const statement = args.value.statement as C.StatementId;
   const find = () => state.rows(sql`SELECT * FROM ${SAID} WHERE id = ${statement}`)[0];
   const held = find();
-  if (held === undefined || (await isThere(state, ctx, heldOf(held))) === null) return refuse("statement_unknown");
+  const act = held === undefined ? null : await isThere(state, ctx, heldOf(held));
+  if (act === null) return refuse("statement_unknown");
   return state.transact<
     { readonly statement: C.StatementId; readonly withdrawn: C.Withdrawal },
     C.StatementUnknown | C.StatementWithdrawn,
     OffendingItems
   >(ctx, (tx) => {
     const row = find();
-    if (row === undefined || !isShown(sightOf(state, ctx), row)) return refuse("statement_unknown");
+    if (row === undefined || !isShown(sightOf(state, ctx), row, act.held)) return refuse("statement_unknown");
     if (row.withdrawn_at !== null) return refuse("statement_withdrawn");
     const withdrawn: C.Withdrawal = { by: ctx.caller, at: state.now(), reason: reason.value };
     runIn(

@@ -1,9 +1,10 @@
 // Parting two events that were joined by mistake: each has again what was its own as they were joined, by the pieces kept
 // then (`PIECE`), and what came since stays with the kept one but for what the member says is the other's.
-import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CascadeReach, Event, EventId } from "../contract.ts";
+import { wentBy } from "./apart.ts";
 import { idsOfEvent, setOff } from "./cascade.ts";
 import { parsePart } from "./declare.ts";
 import { inTransaction, logChange } from "./event-acts.ts";
@@ -91,7 +92,7 @@ type Parting = Pick<Joining, "absorbed" | "into" | "stands" | "log"> & {
 };
 
 function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Parting): CascadeReach {
-  const { absorbed, stands, attestations, named, reason } = parting;
+  const { absorbed, stands, log, attestations, named, reason } = parting;
   settleFirst(state, tx, ctx, stands);
   const was = dateHeld(state, tx, stands);
   const list = canonicalJson(attestations);
@@ -128,9 +129,16 @@ function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Part
   rebuildWhen(state, tx, absorbed);
   const [keptBy, partedBy] = [idsOfEvent(tx, stands), idsOfEvent(tx, absorbed)];
   // Two acts of one day move no date, and what was judged of one by the papers of both is to be looked at again. Nothing
-  // changed for whoever could see none of what moved.
+  // changed for whoever could see none of what moved, or none of what stays; nor by what was withdrawn or gone as the two
+  // were joined, since by that nobody read them as one.
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  const readers = readersAmong(attestations.map((id) => documentsOnce(state, id, tx)));
+  const readersOf = (event: EventId) =>
+    readersAmong(
+      runIn(tx, sql`SELECT id, made_at, withdrawn_at FROM ${ATTESTATION} WHERE event = ${event} ORDER BY seq`)
+        .filter((row) => !wentBy(state, row, text(log.made_at) as Instant))
+        .map(({ id }) => documentsOnce(state, text(id), tx)),
+    );
+  const readers = { ...readersOf(absorbed), among: readersOf(stands).by };
   const partedMoved = movedEvent(partedBy, movedSince(state, tx, ctx, was, dateHeld(state, tx, absorbed)));
   return setOff(state, tx, ctx, [
     ...movedEvent(keptBy, movedSince(state, tx, ctx, was, dateHeld(state, tx, stands))),

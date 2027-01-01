@@ -1171,7 +1171,9 @@ export const eventIdsSeen: (
  *  did, those that the attestation rests on. It knew it before any joining, or by the instant given (`null`: before any
  *  joining alone). Where there is none, the call is told nothing of what was kept. It goes by what the call saw once, a
  *  paper withdrawn or gone among it, a purged one by whom it was limited to as time last kept that, so whether the call
- *  sees the event now is asked beside it. Internal. */
+ *  sees the event now is asked beside it. With `as`, what was kept by `id` is asked of as told of the event that the call
+ *  reads by that one: none of what was kept before the two were joined, where they are two to it still (`eventWithdrawn`).
+ *  Whoever gathers by all the ids of an event asks so. Internal. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const knownBy: (
@@ -1179,6 +1181,7 @@ export const knownBy: (
   ctx: CallContext,
   id: Id<string>,
   at: Instant | null,
+  as?: Id<string>,
 ) => readonly (readonly Id<string>[])[] = reads.knownBy;
 
 /** As `knownBy`, for the same attestations in the same order, each with the instant at which it was withdrawn (`null`
@@ -1190,6 +1193,7 @@ export const knownByEach: (
   ctx: CallContext,
   id: Id<string>,
   at: Instant | null,
+  as?: Id<string>,
 ) => readonly { readonly documents: readonly Id<string>[]; readonly withdrawn: Instant | null }[] = reads.knownByEach;
 
 /** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
