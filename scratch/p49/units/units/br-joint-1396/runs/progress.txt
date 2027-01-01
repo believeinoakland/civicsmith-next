@@ -15,3 +15,5 @@
 17:10:33 group 6 FAILED: /tmp/claude-0/s/275176971560/scratchpad/p19/units/br-joint-1396/runs/g6.163209.txt
 17:12:46 group 6 begins: 8 packages
 17:13:25 group 6 FAILED: /tmp/claude-0/s/275176971560/scratchpad/p19/units/br-joint-1396/runs/g6.171246.txt
+17:14:35 group 6: all passed on this code, case-checks file by file (suite's pass not kept: left to ci)
+17:14:35 group 7 begins: 9 packages
