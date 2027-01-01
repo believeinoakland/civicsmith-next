@@ -2,7 +2,7 @@
 // take a call answer under that call's own sight, of a project the gate lets it read; those that take none are for the
 // order of work and for what the system does by itself, and whoever holds one tells it to nobody who may not see the
 // project.
-import { compareInstants, type Id, parseId } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { TeamText } from "@civicsmith/slice-find";
@@ -12,6 +12,7 @@ import { gate } from "@civicsmith/slice-project-stances";
 import { hasPublished } from "@civicsmith/slice-publication";
 import { ENTITY_ID, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, factsConcerning, MONEY_FACT_ID, type MoneyFactId } from "@civicsmith/substrate-money";
+import { EVENT_ID, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PROJECT_WORK_ID, WORK_TYPE } from "./declare.ts";
 import { bundleOf, lastOn, objectiveIn } from "./documents.ts";
@@ -260,9 +261,13 @@ export const measurements: typeof C.measurements =
         sql`SELECT bundle, at, read_from FROM ${MEASURED} WHERE project = ${project} ORDER BY n`,
       );
       // canon:m3nb22 — A count is a disclosure
-      const isSeen = rows.map(({ read_from }) => {
+      // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+      const isSeen = rows.map(({ at, read_from }) => {
         const from = JSON.parse(String(read_from)) as readonly Id<string>[] | null;
-        return from !== null && from.every((id) => ["seen", "gone"].includes(eyes.value.of(id)));
+        // An event joined into one that the reader sees was none that they knew when this was read.
+        const isKnown = (id: Id<string>): boolean =>
+          !parseId(EVENT_ID, id).ok || knownBy(state.given.time, ctx, id, String(at) as Instant).length > 0;
+        return from !== null && from.every((id) => ["seen", "gone"].includes(eyes.value.of(id)) && isKnown(id));
       });
       rows.forEach(({ bundle, at: measured }, i) => {
         const at = String(measured) as Measured["at"];

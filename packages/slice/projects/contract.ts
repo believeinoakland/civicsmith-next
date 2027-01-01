@@ -155,6 +155,7 @@ import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { Summable } from "@civicsmith/substrate-money-sums";
 import type { ProjectConcernsReader } from "@civicsmith/substrate-organisations";
 import type { Ties } from "@civicsmith/substrate-ties";
+import type { Time } from "@civicsmith/substrate-time";
 import {
   caseReadiness as caseReadinessImpl,
   closeProject as closeProjectImpl,
@@ -284,6 +285,7 @@ export type ProjectsStart = {
   readonly calendar: Calendar;
   readonly money: Money;
   readonly ties: Ties;
+  readonly time: Time;
   readonly contribute: ContributeReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
@@ -879,7 +881,8 @@ export type NeedUnknown = "need_unknown";
  *  those the caller may see (`Instance.weakest` of `substrate/calendar`); and the amount it comes to with the facts it
  *  was added up from, or why it cannot be. `unfound`, there only where there is one: those of `from` whose amount, or
  *  year or day, wasn't found in the words cited (`FigureInText` of `substrate/money`). The total then rests on what
- *  members entered, and neither meets the need nor puts the instance outside it. Where its amounts may not be added together, `apart` has what `summable`
+ *  members entered, and neither meets the need nor puts the instance outside it. Where a sum would leave one out by a
+ *  year or day that wasn't found, whether it belongs to it can't be told (`period_undetermined`). Where its amounts may not be added together, `apart` has what `summable`
  *  of `substrate/money-sums` answers of those the caller may see: each axis that differs with the values found, the facts
  *  whose periods overlap, and a longer period over which they could be added, which a member asks for by the days of the
  *  need; it is `null` where nothing refuses the sum and it only can't be told. `removed` is what the caller is told went,
