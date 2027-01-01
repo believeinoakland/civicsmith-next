@@ -449,6 +449,11 @@ export function markOf(
   });
   return state.sealed("mark", canonicalJson(reads as unknown as JsonValue)) as C.DeterminationMark;
 }
+/** Whether everybody who reads in its project may be told how each norm of a determination reads: where not, what moved of
+ *  it may be what only another project holds. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isToldToAll = (state: State, kept: DeterminationKept): boolean =>
+  heldFor(state, kept, kept.norms, state.within).every((one) => one?.toldToAll === true);
 
 // ---- for a call ----
 

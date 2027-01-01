@@ -1292,10 +1292,10 @@ export const figureNow: (
  *  out (`AnswersMark` of `slice/norm-answers`). */
 export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes a project and questions, and returns at once the determinations made there that rest on a finding on one of
- *  them, whichever case published it, and whose place none took, with the act it is of, the event and the office as they
- *  read today, by which two of one act are known; and how each stands and its mark, both `null` for one on a held finding
- *  not yet known to be published, of which nothing else is asked, since that case may ask this in turn. The mark is
- *  made as it is read. Internal: it applies no sight. */
+ *  them, whichever case published it, and whose place none took, with the event and the office as they read today, by
+ *  which two of one act are known; and how each stands and its mark, `null` for one on a held finding not yet known to be
+ *  published, of which nothing else is asked, since that case may ask this in turn. Either is made as it is read;
+ *  `toldToAll` is whether each of its norms is (`NormHeld`). Internal: it applies no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const determinationsOnFindings: (
   determinations: Determinations,
@@ -1308,6 +1308,7 @@ export const determinationsOnFindings: (
   readonly office: EntityId;
   readonly standing: Standing | null;
   readonly mark: DeterminationMark | null;
+  readonly toldToAll: boolean;
 }[] = above.determinationsOnFindings;
 /** Takes acts, each with a project, an office, a norm and its portion or `null`, and returns at once of each every
  *  determination made in that project that names all four and whose place none took, in the order they were made, with
