@@ -17,7 +17,7 @@ import {
 import type { Finding, Holds, Matter, More } from "./counsel-seen.ts";
 import { questionOf } from "./counsel-seen.ts";
 import { documentNamed } from "./holding.ts";
-import type { Bit } from "./outgoing.ts";
+import { type Bit, outsideNamed, outsideToCome } from "./outgoing.ts";
 import { isUnread, joined, maybe, subjectNamed, valueOf } from "./parts.ts";
 
 const labelIn = (labels: More["labels"], id: string): string | null =>
@@ -141,10 +141,7 @@ export const inFile = (
     return valueOf(reading)?.words ?? unnamed(id, reading);
   };
   const entity = (id: string): string => labelIn(more.labels, id) ?? unnamed(id, more.labels);
-  const document = (id: string): string => {
-    const held = valueOf(more[`document:${id}`]);
-    return held?.name?.trim() || held?.address || held?.uncaptured || unnamed(id, more[`document:${id}`]);
-  };
+  const document = (id: string): string => outsideNamed(more, id) ?? unnamed(id, outsideToCome(more, id));
   const determination = (id: string): readonly Bit[] => {
     const reading = more[`determination:${id}`];
     const told = valueOf(reading);

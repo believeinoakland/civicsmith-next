@@ -85,6 +85,7 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     | "askForFilings"
     | "beforeApproving"
     | "beforePreparing"
+    | "calledOutside"
     | "compareCopy"
     | "holdNotice"
     | "openFilingsProposals"
@@ -153,6 +154,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   beforeReply: opRef("before_reply"),
   beforeStarting: opRef("before_starting"),
   beforeStartingOption: opRef("before_starting_option"),
+  calledOutside: opRef("called_outside"),
   changeAction: opRef("change_action"),
   changeWithReason: opRef("change_with_reason"),
   clocks: opRef("clocks"),

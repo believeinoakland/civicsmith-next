@@ -228,6 +228,9 @@ export const PARSE = {
     ...{ text, of: text, fingerprint: text, held: either(fields({ document: text }), fields({ account: wording })) },
   }),
   holdNotice: parser<ArgsOf<typeof C.holdNotice>>({ hold: text, words: orNull(wording), language: text, credit }),
+  calledOutside: parser<ArgsOf<typeof C.calledOutside>>({
+    documents: (value) => listOf(text)(value) && (value as unknown[]).length <= FILINGS_PAGE_MAX,
+  }),
   checkOwnWords: parser<ArgsOf<typeof C.checkOwnWords>>({
     ...{ project: text, words: text, marks: listOf(fields(ofSentence)), language: text },
   }),
@@ -302,6 +305,8 @@ export const recordTextSent: typeof C.recordTextSent = act("record_text_sent", P
 export const recordSignatory: typeof C.recordSignatory = act("record_signatory", PARSE.recordSignatory, "reversible");
 /** A copy that somebody shows is a member's to look into, so no model is told of it. */
 export const compareCopy: typeof C.compareCopy = look("compare_copy", PARSE.compareCopy, null);
+/** It is asked for a file that a member takes away to send, so no model is told of it. */
+export const calledOutside: typeof C.calledOutside = look("called_outside", PARSE.calledOutside, null);
 /** A member puts it together and sends it, so no model is told of it. */
 export const holdNotice: typeof C.holdNotice = look("hold_notice", PARSE.holdNotice, null);
 
