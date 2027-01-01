@@ -1,0 +1,95 @@
+07:07:39 kernel/instance once claimed-team passed
+07:07:46 kernel/members once founding-act passed
+07:07:58 slice/norm-answers once ended passed
+07:08:16 slice/norm-answers once imposed passed
+07:09:04 slice/norm-answers once between FAILED 1
+07:09:04 stopped
+07:11:20 slice/norm-answers once between passed
+07:12:14 slice/norm-answers once moved passed
+07:12:34 slice/determinations once between passed
+07:12:53 slice/determinations once parts passed
+07:13:14 slice/success-records once ended passed
+07:13:35 slice/success-records once between passed
+07:14:03 slice/success-records once parts passed
+07:15:12 slice/action-keeping once claims passed
+07:15:38 slice/action once relied passed
+07:16:10 slice/action once stating passed
+07:16:57 slice/action once carrying passed
+07:17:29 slice/action once changing passed
+07:17:54 slice/action once above passed
+07:18:34 slice/action-dates once proposed passed
+07:19:29 slice/action-dates once readers passed
+07:20:35 slice/escalation once attaching passed
+07:22:24 slice/escalation once stages passed
+07:23:33 slice/filings once given passed
+07:23:41 ui/wizards once recording passed
+07:23:48 ui/wizards once wizards passed
+07:23:58 ui/action once whose passed
+07:24:10 ui/matter once plan-kept passed
+07:24:20 ui/matter once plan-laid passed
+07:24:30 ui/matter once plan passed
+07:24:45 ui/matter once matter passed
+07:25:02 ui/projects once projects passed
+07:25:15 app/plane once library passed
+07:25:39 app/plane once claimed-team passed
+07:28:40 app/plane once program passed
+07:29:18 app/plane once assistant passed
+07:29:18 kernel/instance begins
+07:29:52 kernel/instance check passed
+07:29:52 kernel/members begins
+07:30:27 kernel/members check passed
+07:30:27 slice/norm-answers begins
+07:33:06 slice/norm-answers check passed
+07:33:06 slice/determinations begins
+07:36:15 slice/determinations check passed
+07:36:15 slice/success-records begins
+07:36:15 ui/assets begins
+07:42:04 slice/success-records begins
+07:42:04 ui/assets begins
+07:46:41 slice/success-records check passed
+07:47:24 ui/assets check passed
+07:47:24 slice/action-keeping begins
+07:49:20 slice/action-keeping check passed
+07:49:20 slice/action begins
+07:50:51 slice/action check passed
+07:50:51 slice/litigation-holds begins
+07:51:52 slice/litigation-holds check passed
+07:51:52 slice/action-dates begins
+07:54:05 slice/action-dates check passed
+07:54:05 slice/escalation begins
+08:00:15 slice/escalation check passed
+08:00:15 slice/filings begins
+08:07:40 slice/filings check passed
+08:07:40 slice/plans begins
+08:07:40 slice/counsel-packets begins
+08:08:05 slice/plans check FAILED 1
+08:08:26 slice/counsel-packets check FAILED 1
+08:08:26 stopped
+08:09:16 slice/plans begins
+08:23:43 slice/plans check passed
+08:23:43 slice/plan-replies begins
+08:31:19 slice/plan-replies check passed
+08:31:19 slice/counsel-packets begins
+08:34:25 slice/counsel-packets check passed
+08:34:25 edge/words begins
+08:35:24 edge/words check FAILED 1
+08:35:24 stopped
+08:37:29 edge/words begins
+08:38:28 edge/words check passed
+08:38:28 ui/wizards begins
+08:38:55 ui/wizards check passed
+08:38:55 ui/action begins
+08:39:27 ui/action check passed
+08:39:27 ui/matter begins
+08:39:27 ui/projects begins
+08:39:56 ui/matter check passed
+08:40:18 ui/projects check passed
+08:40:18 ui/settings begins
+08:41:05 ui/settings check passed
+08:41:05 ui/home begins
+08:41:05 app/plane begins
+08:41:34 ui/home check passed
+08:41:34 ui/interface begins
+08:42:05 ui/interface check passed
+08:44:48 app/plane check passed
+08:44:48 ended

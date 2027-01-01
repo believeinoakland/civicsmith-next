@@ -1,0 +1,45 @@
+(node:1126) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/between.test.ts
+
+▶ between.cases.ts
+  ✔ of an act known to a year, a rule displaced from April to June isn't known to have stood, nor one that stood then alone (8263.676006ms)
+  ✖ a law of the list that was displaced for some months of the act's year isn't known to have stood (5332.934554ms)
+  ✔ an override displaces a rule for an office that the overriding norm binds, and for no other (3291.504852ms)
+  ✔ an order that an office was outside of, and adopted only two months before it ended, displaced the rule for a while (3223.475286ms)
+  ✔ a portion's own repeal is told beside an earlier one of which the day stands in a paper of another project (3558.121779ms)
+  ✔ that an order was repealed by the act's day isn't known where a paper of another project alone gives the day (2920.143089ms)
+  ✔ nor is it where such a paper alone gives the day of the end that the order states itself (2673.933376ms)
+  ✔ nor where such a paper alone gives the day from which a later version took the order's place (3126.909714ms)
+  ✔ a version held in a paper of another project takes no other's place, nor is one ended by a day that such a paper gives (2898.001ms)
+✖ between.cases.ts (39403.7128ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39839.04469
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a law of the list that was displaced for some months of the act's year isn't known to have stood (5332.934554ms)
+  Error [AssertionError]: record_policy_override refused with {"ok":false,"code":"not_a_policy"}
+      at ../../../tools/world/src/world.ts:509:46
+      at test/workers/between.cases.ts:49:3
+      at test/workers/between.cases.ts:124:21
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/norm-answers/test/between.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

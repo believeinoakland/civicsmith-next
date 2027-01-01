@@ -1,0 +1,1 @@
+say((await ann2.page.evaluate("(()=>{const m=[...document.querySelectorAll('main *')].filter(x=>x.innerText?.includes('no vote was taken')&&x.innerText.length<800).pop();let p=m;for(let i=0;i<2;i++)p=p.parentElement;return p.outerHTML.slice(0,2000)})()")));

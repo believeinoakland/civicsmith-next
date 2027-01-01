@@ -1,0 +1,20 @@
+(node:15329) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-signed
+> node --no-warnings tools/build-cache/src/cli.ts once test/kind.test.ts
+
+▶ kind.cases.ts
+  ✔ what kind of file goes is told by its bytes alone, and neither its name nor what its sender called it is told (1897.546185ms)
+  ✔ of a photo the kind is that of the copy which goes, and of a reaction, of which nothing goes, none is told (1672.886018ms)
+  ✔ a file that holds macros or is a template is told as that, and one that may be of several kinds as none (12.181046ms)
+✔ kind.cases.ts (5355.925666ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5718.100812
+ran and passed: packages/slice/docket-documents/test/kind.test.ts

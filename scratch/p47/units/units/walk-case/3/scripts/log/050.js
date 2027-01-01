@@ -1,0 +1,1 @@
+const b=await who("ben"); say(await b.page.evaluate("[...document.querySelectorAll(\"main img,main canvas,main iframe\")].map(x=>x.outerHTML.slice(0,200)).join(\"\\n\")||\"no picture\"")); await open(b,"Can anybody get this photo"); await cut(b,"Can anybody get this","Save your look",1200); await fields(b,"Can anybody",400);

@@ -1,0 +1,57 @@
+# Port #36, hours UTC, 30 December 2026
+- 06:05 TAKEN OVER from Port #35. 1304 (the joint) open, ci running since 06:02.
+- 06:07 JOINT: ded2c8f24, a78325f65 and both merges read by Port #36, sound. merge26 on 1304 runs.
+- 06:09 STARTED four workers: joint 36 (reads, +nzaxfgg19, STOPS before runs), joiner (ui-wizards, then br-claim-out), 1268, 12b part 3. All take origin/claude/ui-action a041d1865 in.
+- 06:14 JOINED: ui-wizards bf36c2f36 (merge ab0ebe140), br-claim-out 1c8b070a6. STARTED: blind reader of both.
+- 06:19 JOINT 36 at 3687a9aff: merge 29630e607 and 3687a9aff (nzaxfgg19) read by Port #36, sound. RUNS STARTED (step E, S/p19/units/br-joint-36/runs-2). ids-final.txt 78.
+- 06:20 1268 WRITTEN 589720121 (2aedd7f31 unread, merges). STARTED: blind reader. Runs after 1304 is on main.
+- 06:24 1304 ON MAIN 8d38fa494, all its notices closed; Arch, Port B told; six readings told to Bob. ui-wizards read, clean. br-claim-out 1a1c8179b read (28e46ebfb, 1a1c8179b to be read by me). STARTED: joint 37 (claude/br-joint-37 = br-claim-out + br-every-day + main), ONE pull request for 1262 1263 1268 1270; stops before runs.
+- 06:24 28e46ebfb and 1a1c8179b read by Port #36: sound. 1270 is READ TO THE END.
+- 06:29 JOINT 37 BUILT f2cb48f76 (clean merges), waits for 1268's reader, then runs.
+- 06:29 STARTED: the installer's design on paper (S/p19/units/installer/design.md).
+- 06:30 1268 second reading: two serious mends in slice/norm-answers (c067453ff, f32a96138). STARTED: third reader of that package. Then joint 37 takes it in and runs.
+- 06:32 12b WRITTEN WHOLE aae9d17b7. STARTED: blind reader 1 (parts 1, 2a). Then reader 2 (2b and 3).
+- 06:35 PORT B 1305 ON MAIN (1252, 1254). Comments 'a frozen table of acts' alone in determinations, case-checks, filings: also events a member picked (ofActs): mend when next opened. norm-binding's days being built.
+- 06:38 INSTALLER ON PAPER (units/installer/design.md: 9 units, 6a beside 2; section 4 = owed by others, probe's credential with another kernel change). QUESTION FOR BOB qjgj4ejj1 (who makes the keyholder's lasting key; recommend 2). STARTED: naabq7n28 (claude/br-record-team), then the installer's unit 1 (claude/br-installer).
+- 06:41 12b reader 1 done (c00ce599f a word of the FORMAT: tell Arch; 0f6276634). STARTED: reader 2.
+- 06:45 ARCH: I'm at 29%: keep reports short; handover at 42%, close by 50%. 1275, 1276 are Port B's.
+- 06:48 1268 third reading: six more leaks of one kind (79b7295eb). STARTED: fourth reader, asked for ONE place that judges what counts. Joint 37 waits for it.
+- 06:51 12b read twice, mended (7505f3811). STARTED: worker reads 7505f3811, then designs and builds 13 part A on claude/br-13 (on br-12b). For Bob with 12b: a duty may be 'shown by' a document that the case gives only by fingerprint or passages. 12b's landing after joint 36.
+- 06:53 WRITTEN: br-record-team 68fc5dd01, br-installer 2e377fbec (installer unit 1). STARTED: reader of both (first: units/br-record-team/READ.md), who then builds installer unit 2. For Arch: gb4xz2 describes a credential binding that is gone. br-record-team is to land WITH joint 37.
+- 06:58 JOINT 36: case-checks judging failed: a finding counts only once a member checked a passage's text against the page (attestText), or a calculation or photo supports it: KEPT, remedy in the owner's words, TELL BOB as a reading.
+- 07:01 1268 fourth reader: ONE place judges what counts (52455e377). Joint 37's lander RESUMED: reads it as the fifth, joins it, main and br-record-team, then RUNS and opens the pull request.
+- 07:01 PORT B: 1266 step 2, 1272 on claude/sm-b17-portions, land after ours. For us, slice/norm-answers: (1) turnsOf by portionRelation (given to joint 37); AFTER its branch: (2) displacing heeds the override's new optional 'own' (doubtful isn't sure), (3) a rule judged whole asked with asRule of substrate/norms. NEXT, before the walk: 1275, 1276: BindingTurnsOn.laws will name the portion: norm-answers, case-checks, success-records or determinations take it up; form comes first.
+- 07:07 1268 READ TO THE END: 8ed4f676c (portionRelation in turnsOf, isUndated) read by Port #36, sound. br-record-team read (dd56874b8, one line of a paper). JOINT 37 at a54b1916c+, RUNS BEGUN.
+- 07:07 AGREED WITH PORT B: it makes displacing/own and asRule in slice/norm-answers itself, on claude/sm-b17-portions, after joint 37 is on main. TELL IT THEN. Its joint claude/sm-b17-joint opens soon.
+- 07:09 INSTALLER unit 2 built da8bfcb90, contract mended 5feb7c795. STARTED: reader of both, who builds units 3 (and 4).
+- 07:15 PORT B's joint = 1308, lands first (we don't ask it to wait). Raised for us, only before a real AI: n7942f30c ng6dx70pb n0sfgaq6d.
+- 07:16 13 part A WRITTEN 84331b13f (claude/br-13 on br-12b; 12b's d48f5056d). DECIDED: 12b and 13 (A, B) LAND TOGETHER from claude/br-13. STARTED: reader of d48f5056d and A, who builds B. To tell Bob with 13: every case is confirmed, even without an opinion; an outside reader's comment that says a rule was broken or followed stays out; facts that read as a view are shown too.
+- 07:17 PORT B 1275/1276 form: BindingTurnsOn.laws keeps type (+ adopting acts), NEW provisions: {norm, path|null}[]; days cover their turns. Built on claude/sm-b17-ends, landed by Port B #18 (it mends determinations src/norms.ts itself). FOR US AFTER: provisions beside laws in slice/norm-answers, determinations, success-records, case-checks (pins). Good place: our next opening of them.
+- 07:22 JOINT 36: b8e355df33, 68dbb97ed read by Port #36, sound. One flaw to be raised by its lander (harm put right on another case's finding: evidence_unreached), for 12b/13's landing. Runs go on from success-records.
+- 07:23 INSTALLER unit 3 built f16fa85bb. STARTED: reader of c6e3340f2 and it, who builds unit 4.
+- 07:34 12b+13(A,B) at 1abb71490 claude/br-13. STARTED: its reader and later lander (+ CarriedInCase flaw). To tell Bob: an event linked to its subject only by testimony or a paper outside the case is no longer told in it. ASK ARCH for 13's number.
+- 07:34 NUMBERS: 1278 = unit 13, 1279 = the installer; next free 1280. ARCH wants with each merge one line and the count of AVOIDABLE TEST RUNS in it; gb4xz2: name what replaced the binding in the installer's body.
+- 07:36 1308 (Port B's joint) ON MAIN 358fb4b6a; joint 37 takes it in at its next boundary, checks whether n98e54kzd closes with it.
+- 07:42 JOINT 37 at 7d6bdf434: 34 once files, 4 checks passed; runner goes on (runs/progress.txt); its lander is RESUMED when it ends. n98e54kzd MET with 1308 (in ids-final). To tell Bob: a rule of which a small part was repealed reads undetermined until the act is judged by the exact part.
+- 07:42 I'm at 37% (get_session shows it). STARTED: 14b on claude/br-14b (on br-13). BEGIN NOTHING NEW FROM 42%. 6457dca82 read by me, sound.
+- 07:43 INSTALLER unit 4 built 0e426fa2b. STARTED: reader of 02a8da26b, opens the PR of units 1-4 (units/br-installer/PR.md), then builds unit 5 on claude/br-installer-5.
+- 07:52 12b+13 READ TO THE END at f376a5633 (a0d53d7f3, 6f912c66b read by me, sound). Its lander (idle) RUNS once joint 36's runs are over (runner: runs/run-br-13-run.mjs), PR after 36 is on main. nypft64td (CarriedInCase) stays open, design in units/br-13/left.md. n0p9zqa7s, nme2dn68p open.
+- 08:04 14b WRITTEN cf244842c. STARTED: its blind reader. DECIDED: 12b, 13, 14b land TOGETHER from claude/br-14b, runs after joint 36 and 14b's reading. To tell Bob (14b): a second owner's page shows the prepared case, not the draft; of a tie of their own they are only reminded; a set-aside suggestion is shown with all it rests on. ASK ARCH for 14b's number.
+- 08:05 1311 (installer units 1-4): 606de2d6a read by me; merged? see next line. 48 tests passed at first run, no avoidable run.
+- 08:05 1311 MERGED (installer units 1-4), Arch told. Unit 5 is being built on claude/br-installer-5.
+- 08:05 1282 = unit 14b; next free 1283.
+- 08:12 INSTALLER unit 5 built 5640f0586 (claude/br-installer-5). STARTED: its reader, opens the PR (units/br-installer/PR-5.md), then builds 6a on claude/br-installer-6. OWED before any real install: the two credentials (kernel caller class, look copy_claimed, app/plane, dist/bundler), OWED.md, dist.md row 1.
+- 08:15 14b read: two serious mends (5e539916f), head 24e97f3b1. STARTED: br-13's lander reads 5e539916f, then lands 12b+13+14b from claude/br-14b (runner run-br-14b-run.mjs, units/br-14b/{left,body}.md, ids-final.txt 47) AT MY WORD, after joint 36's runs.
+- 08:21 14b READ TO THE END: f34060b63 read by me, sound. 12b+13+14b READY TO RUN from claude/br-14b f34060b63 with a FRESH lander, after joint 36's runs (now at filings).
+- 08:36 INSTALLER unit 5 = PR 1312 (531bea642 to be read: units/br-installer/READ-5.md; then merge26); 6a built 20ba41af4 (claude/br-installer-6), no PR yet. STARTED: reader of both. LEFT for the next: 6b, 7, 8.
+- 08:42 JOINT 36 = PR 1313, a0e06c9df ba10d659b 7e041101a read by me, sound; merge26 runs (runs/merge-1313.log), 78 ids. AVOIDABLE RUNS in it: 22 test files. STARTED: fresh lander of 12b+13+14b. JOINT 37 nearly through its list.
+- 08:42 8efd3f5fb (removal, last mend) read by me, sound: 1312 merges after 1313 (runs/merge-1312.log). 43%: BEGIN NOTHING NEW. STARTED: handover drafter (claude/p36-handoff).
+- 08:46 JOINT 37 = PR 1314, merges after 1313 (runs/merge-1314.log, 26 ids). SECOND RUNS in it: 29 test files, 26 since I had main (1308) taken in between the once files and the checks: MY ORDER. LESSON: main is taken in before a list begins, never in the middle; if it must be, no once file runs before it.
+- 08:48 6a read and mended: claude/br-installer-6 60d0c2752; UNREAD by another: 07b66250f, 60d0c2752. No PR (after 1312): PORT #37. (The 'unknown' push at 08:45 was our saveloop.)
+- 08:48 HANDOVER DRAFTED claude/p36-handoff fdc44f327 (worktree /home/user/p36-handoff); fill its [..] rows once 1313, 1314, 1312 are in; then merge, start Port #37.
+- 08:54 1313 ON MAIN (joint 36), 76 closed, Arch told. 12b+13+14b in their runs.
+- 08:54 ARCH: at the handover's head: main taken in once, before the first run, never mid-list (done). Hand 12b/13/14b over in their state at 50%, no more run begun.
+- 08:59 1314: ci failed in ui/shell session.test (its helper asks a page that reloads itself): mended in test/chromium.ts, read by a worker; main with 1313 in; ci runs again; merge26 -> runs/merge-1314b.log; 1312 after it.
+- 09:17 1314 ON MAIN (joint 37), 26 closed; Arch, Port B told. 1312 next.
+- 09:18 14b LANDER STOPPED at f2e5019fd: 9 of 15 passed; next slice/case-preparation, by --behind-main (gate). UNREAD: 2bacc5c15 bea1d5b6a 779caba04 f2e5019fd, merge 41de990a2. PORT #37 goes on.
+- 09:23 1312 ON MAIN (installer unit 5). HANDOVER 1315 merged. Port #36 STOPS; Port #37 follows.

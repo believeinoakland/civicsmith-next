@@ -1,0 +1,1 @@
+const b=await who("ben"); await b.go("/app/docket/DFIL-2027-yrln77ijuo52hu6w"); await cut(b,"The whole docket","THE DOCUMENT",500); await fields(b,"letter-wilf",500);await cut(b,"WHAT YOU CAN",null,900); const q=await who("ann"); await cut(q,"The whole docket","THE DOCUMENT",500);

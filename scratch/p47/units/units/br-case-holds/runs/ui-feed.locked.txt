@@ -1,0 +1,18 @@
+(node:19484) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/locked.test.ts
+
+▶ locked.cases.ts
+  ✔ the words of a request that stays with whoever asked are asked of as theirs alone, and of one that others are told of they aren't (548.798548ms)
+✔ locked.cases.ts (1957.685504ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2338.728598
+ran and passed: packages/ui/feed/test/locked.test.ts

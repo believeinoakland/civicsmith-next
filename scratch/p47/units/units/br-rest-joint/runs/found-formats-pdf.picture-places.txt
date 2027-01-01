@@ -1,0 +1,17 @@
+(node:24688) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/picture-places.test.ts
+
+✔ a page's one picture is told with its matrix and what of it is seen, and not where either can't be told (17.707118ms)
+✔ nothing is told of a picture that may be hidden or covered (19.095385ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 317.258551
+ran and passed: packages/found/formats-pdf/test/picture-places.test.ts

@@ -1,0 +1,1 @@
+const h=await who("ann"); await h.go("/app/queue"); const b=h.page.locator("main").getByRole("button",{name:"Start the assistant on it"}); say("n",await b.count()); await act(h,b.last(),null,{as:"start on item",peek:1,n:1500}); await h.page.waitForTimeout(5000); await h.quiet(); await main(h,"DID THE SELECT",1800); await h.shot("k1-queue");

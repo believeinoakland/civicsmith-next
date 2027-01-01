@@ -1,0 +1,22 @@
+(node:28603) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/outside.test.ts
+
+✔ the team's own hosts are its address, the host it claimed and those it lists, and unknown with no address (1.294992ms)
+✔ a request of the program's own follows no redirect, and one with no answer says why (77.938207ms)
+✔ a redacted copy is made of the bytes read, without what was removed, or is refused with where it still shows (45.502409ms)
+✔ an error every program gives is a cell's value, one of this engine's own is a cell not computed, and a doubt is told (1.283244ms)
+✔ the engine that answered is named with its agreement as measured, on a refusal too, and none where none answered (0.459024ms)
+✔ a part that does not answer is reported so, whichever way it fails, and one not installed is not reported (8.587988ms)
+✔ the interface and the front page are reported at the build their own files state, and at none where they state none (1.528361ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 985.640576
+ran and passed: packages/app/plane/test/outside.test.ts

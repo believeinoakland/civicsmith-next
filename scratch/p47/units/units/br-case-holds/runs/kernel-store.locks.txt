@@ -1,0 +1,22 @@
+(node:26128) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/locks.test.ts
+
+▶ locks.cases.ts
+  ✔ each row that a commit changes, replaces or removes is copied as it was, whatever the way; and nothing with no hold (55.667948ms)
+  ✔ a ground told only after rows went by a plain statement leaves no copy where it destroys, and one where it doesn't (29.669643ms)
+  ✔ a file destroyed as unlawful takes in the same commit what was locked with it, and not what only shares a part (23.520151ms)
+  ✔ a project's store is asked as its project, what follows does as the first did, and a tombstone doesn't tell (34.113148ms)
+  ✔ the one reader named is given what is locked from an instant on, but no value of a table that never leaves (25.947894ms)
+✔ locks.cases.ts (625.97889ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1065.670037
+ran and passed: packages/kernel/store/test/locks.test.ts

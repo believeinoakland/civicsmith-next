@@ -1,0 +1,39 @@
+(node:11517) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/preparing-filings.test.ts test/placing-filings.test.ts
+
+▶ placing-filings.cases.ts
+  ✔ a filing says what became of its entry, from its signing on, and may be placed again once that is taken back (4255.159122ms)
+▶ preparing-filings.cases.ts
+  ✔ a response goes whole as it was sent, and is no receipt where it says nothing that is held back (4541.389996ms)
+  ✔ a response that names a private person goes as a receipt alone, which tells nothing of it (2710.298327ms)
+  ✔ a receipt, and the entry that a response was withdrawn, are said of their filings (3511.802825ms)
+  ✔ a response with a whole standard that is sold in it goes as a receipt alone, once a member has looked (2979.793492ms)
+  ✔ a document goes by a member's word that anybody can get it only where whoever signed was told of that word (3581.265909ms)
+  ✔ an owner is told of a person whom a member's words in a filing name (3065.646495ms)
+  ✔ expunging a filing stops its entry while that isn't public, and leaves none of its words here (3122.234197ms)
+✔ placing-filings.cases.ts (18389.371455ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18892.50541
+  ✔ a document of the owner's own waits until somebody has looked for a home in it (2445.940667ms)
+ran and passed: packages/slice/docket-signing/test/placing-filings.test.ts
+  ✔ an owner is told where an entry's address would show what its copy leaves out (3731.570047ms)
+  ✔ a document deleted from a case as unlawful to hold is not brought again (2368.326087ms)
+✔ preparing-filings.cases.ts (25582.859064ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26055.52868
+ran and passed: packages/slice/docket-signing/test/preparing-filings.test.ts

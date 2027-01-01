@@ -1,0 +1,3 @@
+intake/sources:test/given-by-office.test.ts exit 0
+slice/case-checks:test/how-it-came.test.ts exit 0
+ui/intake:test/who-gave.test.ts exit 0

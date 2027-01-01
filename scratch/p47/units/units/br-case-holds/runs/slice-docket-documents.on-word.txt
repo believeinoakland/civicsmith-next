@@ -1,0 +1,19 @@
+(node:18394) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/on-word.test.ts
+
+▶ on-word.cases.ts
+  ✔ a member's word that anybody can get a document lets no home address go: it waits until one is covered or none is in it (3381.27391ms)
+  ✔ a photo that a mark calls public goes with its marked address covered, and opens no link but the one that was named (1785.444212ms)
+✔ on-word.cases.ts (7778.276333ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8260.15121
+ran and passed: packages/slice/docket-documents/test/on-word.test.ts

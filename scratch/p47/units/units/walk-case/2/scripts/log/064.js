@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Vouch for this copy/); await slow(ann,800); const c=ann.page.locator("main button[data-confirms]:visible"); say("confirm",await c.count()); await cut(ann,"Nobody else has","READ IT",900); if(await c.count()){ await c.first().click(); await slow(ann,2500);} await cut(ann,"WHERE IT STANDS","READ IT",900); 

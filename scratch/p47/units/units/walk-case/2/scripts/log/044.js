@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C3); await slow(ann,2500); await cut(ann,"DECLARED BIAS |","What this bias",700); await cut(ann,"WHAT HAS CHANGED |","Ask for a draft",400); await st(ann,"What has changed","The Harbour Master canceled the contract on 14 December 2026.","Fact"); await cut(ann,"WHAT HAS CHANGED |","WHAT IT HAS",1500); await ann.shot("5-case-changed");

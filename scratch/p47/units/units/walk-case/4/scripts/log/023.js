@@ -1,0 +1,1 @@
+const g=await who("gil"); await vis(g,/^Record a new wizard/); await see(g,"08-rec",{most:1800,noP:1}); say(flat(await g.page.evaluate("document.body.innerText")).slice(-900)); await fields(g,null,1500);

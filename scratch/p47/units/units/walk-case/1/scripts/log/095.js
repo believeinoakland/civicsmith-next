@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.page.screenshot({path:"/home/user/walk-case-data/shots/case/18-loading.png"}); await ann.go(M); await vis(ann,/^Set it out anew/); await slow(ann,2000); await main(ann,"",2500); await fields(ann,"Set it out",1200);

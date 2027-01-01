@@ -1,0 +1,48 @@
+(node:5646) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/send.test.ts
+
+✔ what Civicsmith states in a letter stands beside what it states now, and words that accuse have no way of standing (42.718124ms)
+✔ where counsel files, nothing is prepared, approved or given to send, and what went before can still be recorded (2.729601ms)
+✖ a letter made from a starter template that no lawyer reviewed says so first, and can be approved all the same (10.943601ms)
+✔ a blank left open says what it is of and why, and keeps the letter from being approved (1.258526ms)
+✔ whoever approved it takes the file away and records that they sent it, and nobody else does (1.501216ms)
+✔ where something it rests on moved since, that is said, and the member may approve it anew or keep it anew (0.767764ms)
+✔ one that was sent says what the document sent shows, and is changed, approved and sent no more (1.182079ms)
+✔ an option of a plan says what its action will say, asks why it goes first, and can be started (1.575723ms)
+✔ what was said of a sentence goes on only while the words have it, and a reason that came since is looked at again (0.927626ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 794.541686
+
+✖ failing tests:
+
+test at test/send.test.ts:116:1
+✖ a letter made from a starter template that no lawyer reviewed says so first, and can be approved all the same (10.943601ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(keys.indexOf("filings.starter"         ) >= 0)
+  
+      at TestContext.<anonymous> (file:///home/user/ui-action/packages/ui/action/test/send.test.ts:119:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+FAILED: packages/ui/action/test/send.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

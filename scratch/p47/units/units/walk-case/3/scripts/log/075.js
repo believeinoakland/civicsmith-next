@@ -1,0 +1,1 @@
+const q=await who("ann"); await dsign(q); const o=await some("out"); await o.go(PD); await cut(o,"Entry 6","Ellery Watch",500); await o.press("Entry 4"); await main(o,"Entry 4 of",250); await q.go(AD); await cut(q,"ON THE PUBLIC","WHAT THE PUBLIC",1500); await fields(q,"Edition 2",1200); await cut(q,"WHO MAY HAVE",null,900)

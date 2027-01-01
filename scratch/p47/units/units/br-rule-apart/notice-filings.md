@@ -1,0 +1,7 @@
+A letter or a filing says in Civicsmith's own statement that an office didn't follow a rule, or that it did, while a paper that not everyone in the project may see says otherwise of the rule, and nobody is told. `statedTo` (src/statement.ts) puts the statement whole into the text ("Civicsmith states what the evidence shows: ..."). It is worked out by what counts in the project alone. So where only another project's paper shows that the rule was overridden, that another version had taken its place, that the vote on it was reversed, or that the office is outside it, the letter goes to an authority as though nothing did.
+
+A case says in its place that a record not shown is in conflict, and its owners are warned before signing (item 1304, `rulesApartStated` of `slice/case-checks`). "Not followed" goes out only where a published case states it, and that case has the sentence; but the letter doesn't repeat it, and whoever approves the letter isn't told. "Followed" and "asked nothing" need no case.
+
+To mend: `beforeApproving` tells a member, by their own sight alone, that something they may see says otherwise of the rule. A member who can't see it is told nothing, and the letter says nothing, since a sentence about a hidden record could point to a source. If the letter itself should say it, that is for Bob to decide. The comparison is `stoodTo`, `isOtherwise` and `turnsOf` in src/rule-apart.ts of `slice/case-checks`, which this package can't reach: it would move to `slice/norm-answers`, for both.
+
+Found by reading the code, not by a run.
