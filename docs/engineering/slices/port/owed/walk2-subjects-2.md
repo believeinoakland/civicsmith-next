@@ -8,4 +8,3 @@ Built in `ui/subjects`, `edge/words`, `ui/question` and `ui/wizards`. No contrac
 - `substrate/judgments`: a case registered twice can't be withdrawn. Entering a case names those with a like name, and registering one names those of the same court and number.
 - `slice/action`, then `slice/action-keeping`, `ui/action` and `ui/subjects`: the team's own action linked to a case (`t2x4cy`). Until then the case's lane "What we did" stays empty.
 - `slice/find`, or the packages that hold the questions and projects: how many of each name somebody, and a filter of People by project (`3j471j`).
-- `ui/document` and `ui/find`: a theme is offered by its name alone where a document is placed in one and where Find is narrowed by one; two may have one name.

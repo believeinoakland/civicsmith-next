@@ -10,7 +10,3 @@ The mends of the first internal walk in `ui/matter`, `ui/projects`, `ui/settings
 - `intake/text` `linesOf`, `passageText` -> none: comments alone. A rectangle of a PDF's page reads as the lines in it where their places are known, and as the page elsewhere, as before.
 - `kernel/credentials` `signIn`, `SignedIn` -> none: the kind of device may be left out, and is `null` where nobody said it; `ui/entry` says it and `ui/settings` and `ui/home` show it, in the same pull request.
 - `kernel/credentials` `BrowserItemCode` -> none: three sentences more, with their words in the same pull request.
-
-## Owed by others
-
-- `ui/question`: a theme is offered by its name alone (`src/relies.ts`), so that two of one name can't be told apart (`n4shwp5br`).
