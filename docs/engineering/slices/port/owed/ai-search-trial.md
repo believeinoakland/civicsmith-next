@@ -18,7 +18,7 @@
 - **The real papers are the Federal Election Commission's:** budgets, financial and yearly reports, its inspector general's reports, audits, a few meeting papers. The sites of Oakland and of California's laws refused the program (403), and that wasn't worked around. So no council minutes are among them.
 - Their text was taken by `pdftotext` and laid into plain PDFs, which the product's own reader then read. Pages without text, mostly scans, were left out.
 - A third of the invented papers came in before the real ones, a third among them, a third after. A question was asked as an AI's run asks, so a search lists 50 pages.
-- **Each question was asked once at each size,** and nothing was altered in between.
+- **Each question was asked once at each size,** and the step wasn't altered in between. A first run in the smaller record was ended by the runtime before it wrote any result, since its searches weren't apart as requests are; that was put right in the harness alone. The harness was tried before on eight questions of another seed, four at a time.
 
 ## 2. What was handed over
 
