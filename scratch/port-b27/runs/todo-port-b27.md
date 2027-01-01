@@ -56,3 +56,9 @@
 - 10:27 PART 2 ENDED (list-2.log). Part 3 runs.
 - 10:28 PART 2: 52 packages, 2 failed: team-copy (mended) and slice/success-records whole.cases.ts:242 (faults not []; expectation of 1392-a a12106d1c never run): a worker finds the cause, in /home/user/sm-b27-old-rest (ff'd to e829451b89 first), mends and runs that package once. Then: joint ff to it, part 3's passes stand if its packages didn't change.
 - 10:29 PORT #47 = session_01RAN5emGL9hx77ukTfR1aCj follows #46: tell IT when 1392 is on main (its list on claude/br-next d3f02b3039 begins then) AND who follows me.
+- 10:36 UNIT 1 BUILT 2206991590 (claude/sm-b27-dayless), READER going (b27-dayless/read.md).
+- 10:37 PART 3 ENDED, see list-3.log
+- 10:38 PART 3: ui/action, team-copy PASSED; slice/filings 7 cases failed, ONE cause: test/workers/kept.ts approved() makes a stamp without author, cast as never. WORKER mends in /home/user/sm-b26-joint, walks the rest, runs it once (needless no. 8 of ours). Then merge claude/sm-b27-old-rest's success-records mend into the joint -> PR. Port #47 told.
+- 10:40 UNIT 1 SOUND 03d8442d3 (its reader's commit read by me); on the page. Waits for units 3 + 5.
+- 10:40 SUCCESS-RECORDS PASSED, 64e09c3e2 on claude/sm-b27-old-rest (a test alone: the tests' world has no reader of sealed documents' fingerprints, app/plane has). Merge it into the joint when the filings worker has ended. NEW NOTE for a later change of tools/world: give slice-publication.ts digestsOfDocuments.
+- 10:40 pr.md whole. TO LAND: filings green -> merge claude/sm-b27-old-rest into claude/sm-b26-joint, biome, push, 'bash open-1392.sh joint' (head claude/sm-b26-joint), 'bash bg.sh <pr>' without ids.

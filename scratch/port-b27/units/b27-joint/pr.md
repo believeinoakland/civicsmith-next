@@ -270,11 +270,11 @@ Whoever withdraws an event does it by what they see of it. Before, a harm or a c
 **Raised on the way, open:** `nt4h5t8z2`, `nh7r4h4vq`, `na46ng2d3`, `ngmcxzp3d`, `n2b587d4h`, `n8ggec39y`, `nfg5my6xm`, `ngg1kns3a`, `nqt8arjt3`, `neeqy4a3f`, `n2r9zd00w` (`slice/determinations`), `nm6bf6dz9` (`slice/action-keeping`), `nk597bfwe` (`slice/filings`: whether a letter that cites a determination of a withdrawn act can be approved; by reading it may be met by ruling 97, which nothing has shown yet). The links from Case to an edition lead nowhere yet, and nobody is told when a cure that an edition states has ended since.
 
 ## What was run
-@RUN@
+The types of every package that rests on what changed, then the suites of the 80 changed packages, once each, the lower tiers first (`ui/shell` by `ci` alone). Three suites failed the first time, each by an old case or a made-up value of the tests and none by the code: `tool/team-copy` (lines counted by position), `slice/success-records` (an expectation never run: the tests' world has no reader of a sealed document's fingerprint) and `slice/filings` (a made-up stamp with no author). Each was mended and its suite run again. Seven more old cases were mended by reading, before anything ran
 
 Mended before the run, by the search of old cases: cases of `kernel/authority` (put-back), `intake/sources` (through-inbox) and `slice/determinations` (judging), and four lists of `edge/words`, with `give_cover` now among the protected acts.
 
-Needless runs: @NEEDLESS@.
+Needless runs: sixteen: nine in Port B's half, the three failures above among them, and seven in Port's.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
