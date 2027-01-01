@@ -46,12 +46,12 @@ export type Lists = {
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_money_fact: {
     purpose:
-      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a document from which something was removed that stood beside the fact or said how settled it is, and the day: say so. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `ties` are what members said of the events it belongs to, never what the source says; where dayWithdrawn is given, no event tells its day: say that the day isn't known, and not why.",
+      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a document from which something was removed that stood beside the fact or said how settled it is, and the day: say so. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one. `ties` are what members said of the events it belongs to, never what the source says; where dayWithdrawn is given, no event tells its day: say that the day isn't known, and not why.",
     args: oneFact,
   },
   money_of: {
     purpose:
-      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
+      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
     args: record("Whose facts.", {
       entity: text("The entity's id."),
       period: orNull(period("The period they fall in; null for every one.")),
@@ -73,7 +73,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   money_fact_labels: {
     purpose:
-      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
+      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
     args: record("The facts.", {
       ids: list("Ids of any kind; one that names no fact is answered null.", fact, { most: 500 }),
     }),

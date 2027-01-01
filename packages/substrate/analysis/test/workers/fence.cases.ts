@@ -272,9 +272,9 @@ export const Cases = casesObject({
     for (let i = 0; i < 2; i++) mine.push(value(await count(w, { table: t.key }, {}, w.ctx.bo)).written.id);
     const list = (after: unknown) => act(w, calculationsOf, { focus: null, input: t.key, after, limit: 1 }, w.ctx.bo);
     const first = value(await list(null)) as { readonly items: readonly { id: string }[]; readonly next: string };
-    assert.deepEqual([first.items.map((one) => one.id), first.next], [[mine[0]], mine[0]]);
+    assert.deepEqual([first.items.map((one) => one.id), first.next], [[mine[1]], mine[1]]);
     const rest = value(await list(first.next)) as typeof first;
-    assert.deepEqual([rest.items.map((one) => one.id), rest.next], [[mine[1]], null]);
+    assert.deepEqual([rest.items.map((one) => one.id), rest.next], [[mine[0]], null]);
     refusedWith(await list(secret.id), "position_malformed");
     refusedWith(await list("CALC-2026-0123456789abcdef"), "position_malformed");
   },

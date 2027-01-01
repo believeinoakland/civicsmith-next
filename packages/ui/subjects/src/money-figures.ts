@@ -514,7 +514,8 @@ export function nextSteps({ readings }: MoneyView, { source, withdrawn }: MoneyF
 // canon:8ghvb1 — Undetermined is a first-class answer
 function foundOrNot({ fact }: Row): readonly ViewPart[] {
   const { inText, period, withdrawn } = fact;
-  if (inText === undefined) return [];
+  // One read from another figure cites no words: of its year, what the words of that one lack.
+  if (inText === undefined) return "undetermined" in period ? [yearDoubt(fact)] : [];
   return [
     inText.amount === null ? undetermined(said("screen.money.amount-untold")) : null,
     "undetermined" in period ? yearDoubt(fact) : null,

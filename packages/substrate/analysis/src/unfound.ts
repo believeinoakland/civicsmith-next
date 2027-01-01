@@ -1,4 +1,4 @@
-// Whether a calculation counts a figure whose own passage was found not to have its amount, or its year or day, so that
+// Whether a calculation counts a figure whose passage was found not to have its amount, or its year or day, so that
 // it says nothing of whether a duty was met (`occurrenceEvidence`).
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
@@ -6,15 +6,14 @@ import { inputsHeld } from "./inputs.ts";
 import { factsCounted } from "./kept.ts";
 import type { AnalysisState } from "./state.ts";
 
-/** Whether a money fact, or the fact that it was read from, has an amount or a period that its passage was found not to
- *  have. */
+/** Whether a money fact, or the fact that it was read from in the end, has an amount or a period that its passage was found
+ *  not to have. */
 function isUnfound(state: AnalysisState, ctx: CallContext, id: MoneyFactId): boolean {
   const fact = factOf(state.money, ctx, id, "all");
   if (!fact.ok) return false;
-  const { inText, source } = fact.value;
-  return (
-    inText?.amount === false || inText?.period === false || ("fact" in source && isUnfound(state, ctx, source.fact))
-  );
+  const { inText, beneath } = fact.value;
+  const found = inText ?? beneath;
+  return found?.amount === false || found?.period === false;
 }
 
 /** Whether a calculation that the call sees whole counts such a figure, itself or through a calculation it takes as an

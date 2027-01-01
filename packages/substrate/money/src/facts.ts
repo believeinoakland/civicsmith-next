@@ -111,13 +111,17 @@ export const factSeen = (state: MoneyState, ctx: CallContext, row: Row, stands?:
 export const tablePassage = (state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null =>
   boundOf(state, ctx, row)?.passage ?? null;
 
-/** What a fact rests on in the end, its own source or the one at the root of the facts it cites: a passage, or the row of
- *  the fact read from a table; `null` where it isn't reached. */
-function rootOf(state: MoneyState, row: Row): { readonly passage: CitedPassage } | { readonly ofTable: Row } | null {
+/** What a fact rests on in the end, its own source or the one at the root of the facts it cites: a passage, with the row
+ *  of the fact that cites it, or the row of the fact read from a table; `null` where it isn't reached. */
+function rootOf(
+  state: MoneyState,
+  row: Row,
+): { readonly passage: CitedPassage; readonly row: Row } | { readonly ofTable: Row } | null {
   let at: Row | null = row;
   for (let depth = 0; at !== null && depth < SOURCE_DEPTH_MAX; depth++) {
     const source = json<FactSource>(at.source);
-    if ("passage" in source) return { passage: { document: source.passage.document, extent: source.passage.extent } };
+    if ("passage" in source)
+      return { passage: { document: source.passage.document, extent: source.passage.extent }, row: at };
     if (!("fact" in source)) return { ofTable: at };
     at = factRow(state, source.fact);
   }
@@ -130,6 +134,18 @@ export function passageUnder(state: MoneyState, ctx: CallContext, row: Row): Cit
   const root = rootOf(state, row);
   if (root === null) return null;
   return "passage" in root ? root.passage : tablePassage(state, ctx, root.ofTable);
+}
+
+/** What was found of a fact in the words it cites, for what tells the fact; and of one read from another, what was found
+ *  of the one that it rests on in the end, by a name of its own, since this one cites no words. A fact follows the sight
+ *  of what it was read from, so whoever sees the one may read the other. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export function foundOf(state: MoneyState, row: Row): Pick<MoneyFact, "inText" | "beneath"> {
+  if (!("fact" in json<FactSource>(row.source))) return inTextOf(row);
+  const root = rootOf(state, row);
+  if (root === null || "ofTable" in root) return {};
+  const { inText } = inTextOf(root.row);
+  return inText === undefined ? {} : { beneath: inText };
 }
 
 /** A fact's row held and seen by the call, with its period read afresh (`rowNow`), or `null`. */
@@ -435,7 +451,7 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: 
     concerns: seen,
     ...(isDayWithdrawn && { dayWithdrawn: true }),
     source: json<FactSource>(row.source),
-    ...inTextOf(row),
+    ...foundOf(state, row),
     method: text(row.method) as MoneyFact["method"],
     grade: gradeOf(state, ctx, row),
     attestations: attestationsOf(state, id),
