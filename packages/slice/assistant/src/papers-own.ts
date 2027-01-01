@@ -61,14 +61,31 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     shown.set(key, one);
   }
   const sentences = [...shown.values()];
+  /** Where among these what comes next to one is a sentence itself, of the same page. */
+  const nextAt = ({ text, both, places: its }: Shown, at: number): number | null => {
+    const next = inLine(both?.slice(text.length) ?? "");
+    const found = sentences.findIndex(
+      (one, n) =>
+        n !== at &&
+        inLine(one.text) === next &&
+        one.places.some((place) => its.some((other) => isOnOnePage(place, other))),
+    );
+    return found === -1 ? null : found;
+  };
   return {
-    sentences: sentences.map(({ text, both, places: its }) => quoting(its, both ?? text)),
-    notes: sentences.flatMap(({ text, isHeld, both }, at): AnswerSearched["notes"] => {
+    sentences: sentences.map((one, at) =>
+      quoting(one.places, nextAt(one, at) === null ? (one.both ?? one.text) : one.text),
+    ),
+    notes: sentences.flatMap((one, at): AnswerSearched["notes"] => {
+      const { text, isHeld, both } = one;
       // What the next line may take back isn't shown as one answer with it: this says where the one ends. Of one held back that
       // stands alone there is one word on why, and that it asks something or is a row says that already.
       const own = noteOf(text) ?? (isHeld && both === null ? "around" : null);
       const notes: AnswerSearched["notes"] = own === null ? [] : [{ at, why: own }];
-      return both === null ? notes : [...notes, { at, why: "with_next", ends: text.length }];
+      if (both === null) return notes;
+      // Where the next line stands here itself, in whatever place, it isn't set beneath this one too, and this one says which it is.
+      const next = nextAt(one, at);
+      return [...notes, next === null ? { at, why: "with_next", ends: text.length } : { at, why: "next_shown", next }];
     }),
     placesOf: (of: number): readonly number[] => sentences.flatMap((one, at) => (one.of === of ? [at] : [])),
     isAll: named.every((_, of) => sentences.some((one) => one.of === of)),

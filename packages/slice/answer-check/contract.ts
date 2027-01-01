@@ -174,7 +174,9 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *  - `differ`: the places, among the sentences, of those that give one thing differently. `notes`: of a sentence that
  *    may be taken for more than it is, that it asks something, that it is a row of a table, or that what stands around it in its
  *    paper may turn it (`around`). `with_next`: it stands with what comes next in its paper, since that may turn it; `ends` is
- *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is.
+ *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is. `next_shown`:
+ *    what comes next may turn it, and is one of these sentences itself, at the place `next`, which may be any but its own. Whoever
+ *    shows it says so beneath it, with that place.
  *  - `counted`: days that the program counted between two that the sentences give. `mayBeMore`: the question asks for
  *    what no number of pages settles, as "which" and "the latest" do.
  *  - `days`: of the papers of these sentences, each with the one day that the record gives for it, as the AI was told it, by
@@ -202,6 +204,7 @@ export type AnswerSearched = {
   readonly notes: readonly (
     | { readonly at: number; readonly why: "asks" | "table_row" | "around" }
     | { readonly at: number; readonly why: "with_next"; readonly ends: number }
+    | { readonly at: number; readonly why: "next_shown"; readonly next: number }
   )[];
   readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
   readonly mayBeMore: boolean;
@@ -242,7 +245,8 @@ export type AnswerSearched = {
  *    `resultWithout` knows that nothing but where they stand is to be judged. Each rests on every paper and page that has its
  *    words, and stands as long as one of these may be read; the others aren't named. `withheld` is what is left of it for whoever
  *    may see no more all that the run read, since each number would tell of the rest: the notes alone, of the sentences that
- *    are left, at their places among these. Each is made of its own sentence's pages, is true of each, and tells of nothing else.
+ *    are left, at their places among these. Each is made of its own sentence's pages, is true of each, and tells of nothing else: one whose next
+ *    line went has `around` in place of `next_shown`.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
  *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in

@@ -38,3 +38,31 @@ test("a sentence of several papers stands as long as one of them may be read, an
   assert.ok(none.is === "answer");
   assert.deepEqual(none.sentences, []);
 });
+
+test("a sentence keeps the place of what comes next to it, and has one word on why where that went with its paper", () => {
+  const [sold, back] = ["The lot was sold.", "It was taken back."];
+  const papers = ["DOC-older", "DOC-newer"].map((name) => document(name, `${sold} ${back}`));
+  const letter = document("DOC-letter", "The sale is off.");
+  const of = (text: string, ...names: readonly string[]): AnswerSentence =>
+    says("quote", text, ...names.map((name) => words(name, text)));
+  const result: RunResult = {
+    ...RESULT,
+    sentences: [
+      of("The sale is off.", "DOC-letter"),
+      of(sold, "DOC-older", "DOC-newer"),
+      // It was named in the newer paper alone.
+      of(back, "DOC-newer"),
+    ],
+    searched: { withheld: true, notes: [{ at: 1, why: "next_shown", next: 2 }] },
+  };
+  const notesFor = (...names: readonly string[]) => {
+    const readable = [letter, ...papers].filter(({ own }) => names.some((name) => name === own?.document));
+    const left = resultWithout(result, readable, [], "no_longer_seen");
+    return left.is === "answer" ? left.searched?.notes : null;
+  };
+  assert.deepEqual(notesFor("DOC-letter", "DOC-newer"), [{ at: 1, why: "next_shown", next: 2 }]);
+  // Without the letter both stand one place further up.
+  assert.deepEqual(notesFor("DOC-newer"), [{ at: 0, why: "next_shown", next: 1 }]);
+  assert.deepEqual(notesFor("DOC-letter", "DOC-older"), [{ at: 1, why: "around" }]);
+  assert.deepEqual(notesFor("DOC-letter"), []);
+});

@@ -41,6 +41,7 @@ export const answerCheckAnswerSearchedNotesWhy = vocabulary<Codes<At<AnswerCheck
   around: "What stands around this in the paper may change what it says. Read it there.",
   // Behind it stands what comes next.
   with_next: "What comes next in the paper may change what this says:",
+  next_shown: "What comes next in the paper may change what this says. It stands here too, as sentence {number}.",
 });
 /** What else stands under the number of a contract or case that an answer stands under. It never says that a price rose, that two
  *  days clash, or that one of them is wrong. */

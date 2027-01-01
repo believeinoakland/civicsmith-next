@@ -20,6 +20,8 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.steps-says": {
     en: "A step for a question is decided on that question's page, and one for a project on the project's page. No page shows one that was asked for over the whole team's record yet. It stays held.",
   },
+  // Above a sentence that another one speaks of.
+  "screen.assistant.sentence-place": { en: "Sentence {number}" },
   "screen.assistant.papers-differ": { en: "Another sentence here gives this differently." },
   "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },

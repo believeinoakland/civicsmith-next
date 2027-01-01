@@ -110,9 +110,15 @@ export function resultWithout(
       const placeOf = (at: number): number | null =>
         (still[at] ?? null) === null ? null : still.slice(0, at).filter((one) => one !== null).length;
       // A note is of its own sentence's page, and the same for each paper that has it, so it tells nothing of what goes.
-      const notes = (result.searched?.notes ?? []).flatMap((note) => {
+      const all = result.searched?.notes ?? [];
+      const notes = all.flatMap((note): typeof all => {
         const at = placeOf(note.at);
-        return at === null ? [] : [{ ...note, at }];
+        if (at === null) return [];
+        if (note.why !== "next_shown") return [{ ...note, at }];
+        const next = placeOf(note.next);
+        if (next !== null) return [{ ...note, at, next }];
+        // The line that may change it stood there by another paper alone. One that asks something, or is a row, has its word.
+        return all.some((other) => other.at === note.at && other !== note) ? [] : [{ at, why: "around" }];
       });
       return {
         ...both,

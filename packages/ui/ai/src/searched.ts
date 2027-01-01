@@ -17,22 +17,39 @@ export const namedAlone = (all: readonly AnswerSentence[], notes: Notes["notes"]
     return end === null ? one : { ...one, words: one.words.slice(0, end) };
   });
 
+/** What the sentences say one after another, for whoever reads them without these notes: one that the next line in its paper may
+ *  change has that line behind it, wherever else it stands. */
+export const saidWithNext = (all: readonly AnswerSentence[], notes: Notes["notes"]): readonly string[] =>
+  all.flatMap(({ words: own }, at) => [
+    own,
+    ...notes.flatMap((note) =>
+      note.why === "next_shown" && note.at === at && note.next !== at + 1 ? [all[note.next]?.words ?? ""] : [],
+    ),
+  ]);
+
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
  *  a heading stands before its row. `all` are the same with all their words: what comes next in a paper and may change what the
- *  sentence says stands right beneath it, always, and for what it is. */
+ *  sentence says stands right beneath it, always, and for what it is, or is told by its place where it is one of them. A sentence
+ *  that another one speaks of has its place above it. */
 export function papersShown(
   shown: readonly View[],
   all: readonly AnswerSentence[],
   { differ, notes }: Notes,
 ): readonly View[] {
   const differs = said(differ.length === 1 ? "screen.assistant.paper-differs" : "screen.assistant.papers-differ");
-  return shown.map((one, at) => {
+  const spokenOf = new Set(notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])));
+  return shown.map((sentence, at) => {
+    const place = said({ key: "screen.assistant.sentence-place", values: { number: at + 1 } });
+    const one = spokenOf.has(at) ? layout("stack", layout("small", place), sentence) : sentence;
     const beneath = [
       ...(differ.includes(at) ? [differs] : []),
       ...notes
         .filter((note) => note.at === at && note.why !== "with_next")
-        .map(({ why }) => said(codeWord("answer-check.answer-searched.notes.why", why))),
+        .map((note) => {
+          const key = codeWord("answer-check.answer-searched.notes.why", note.why);
+          return said(note.why === "next_shown" ? { key, values: { number: note.next + 1 } } : key);
+        }),
     ];
     const end = endOf(at, notes);
     const next = end === null ? null : (all[at]?.words.slice(end).trim() ?? null);

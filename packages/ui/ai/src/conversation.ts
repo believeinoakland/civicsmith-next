@@ -54,7 +54,7 @@ import {
 } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
-import { namedAlone, papersShown, searchedShown } from "./searched.ts";
+import { namedAlone, papersShown, saidWithNext, searchedShown } from "./searched.ts";
 import { type StatedRead, statedShown } from "./stated.ts";
 import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
 
@@ -211,7 +211,9 @@ export const MOST = { before: 200_000, words: 20_000, quotes: 20 } as const sati
 function wordsOf(result: Result | null): string {
   switch (result?.is) {
     case "answer":
-      return [...result.sentences.map(({ words }) => words), result.asksBack ?? ""].filter(Boolean).join(" ");
+      return [...saidWithNext(result.sentences, result.searched?.notes ?? []), result.asksBack ?? ""]
+        .filter(Boolean)
+        .join(" ");
     case "note":
       return result.sentences.map(({ words }) => words).join(" ");
     case "draft":
