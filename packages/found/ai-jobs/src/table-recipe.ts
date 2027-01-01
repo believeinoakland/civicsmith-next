@@ -88,11 +88,15 @@ const textOf = (values: Values, id: Id): string | undefined => {
   const value = values.get(id);
   return typeof value === "string" ? value : undefined;
 };
-/** Whether the first few mean nothing, since there is only one: a figure, or the first or last, which have a group each. */
+/** Whether the first few mean nothing, since there is only one: a figure, or the first or last, which have a group each. Beside a
+ *  figure and the order of a column it may be the figure of the topmost row that is meant. */
 const isIdle = (values: Values): boolean => {
   const [take, group, sort] = [textOf(values, "take"), textOf(values, "group"), textOf(values, "sort")];
   const isEnd = take === "first" || take === "last";
-  return values.get("most") === 1 && (isEnd ? group === "none" || sort === "none" : isOneFigure(take, group));
+  const isOrdered = sort !== undefined && sort !== "none" && sort !== "result";
+  return (
+    values.get("most") === 1 && (isEnd ? group === "none" || sort === "none" : isOneFigure(take, group) && !isOrdered)
+  );
 };
 const isOneFigure = (take?: string, group?: string): boolean =>
   (take === "sum" || take === "count") && group === "none";
@@ -239,7 +243,11 @@ export function tableRecipe(
       if (take !== null && !isMeasured) clash("result", "take", "result");
       else if (group === "none") clash("result", "group", "result");
     }
-    if (isGiven(values.get("most")) && sort === "none" && !isIdle(values)) clash("most", "sort", "most");
+    if (isGiven(values.get("most")) && !isIdle(values)) {
+      // One figure is of all rows kept: that of the first few rows alone no recipe gives.
+      if (isOneFigure(take ?? undefined, group)) clash("most", "take", "most");
+      else if (sort === "none") clash("most", "sort", "most");
+    }
     // Each name stands once, so that no other column can put them into groups or in order.
     if (take === "names") {
       if (!isOfColumn) return found;
@@ -268,7 +276,7 @@ export function tableRecipe(
       ...{ ...kept, take, of, limit: limit.value },
       group: take === "names" && group === of ? "none" : group,
       ...(isOne ? { sort: "none", order: "none" } : { sort, order }),
-      most: isOne || isIdle(values) ? "none" : most.value,
+      most: isIdle(values) ? "none" : most.value,
     };
   }
 
