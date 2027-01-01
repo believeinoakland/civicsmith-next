@@ -30,8 +30,12 @@ const ADDED = "screen.subject.added-on";
 test("the person a source is said to be is told from another of the name, before it is said and after", () => {
   const found: Found = { items: [person(FENN), person(OTHER)], next: null, who: { [FENN]: UNREAD, [OTHER]: UNREAD } };
   assert.equal(at({ people: yes(found) }, { sought: "fenn" }).count(ADDED), 2);
+  assert.deepEqual(
+    [null, ""].map((sought) => at({}, { sought }).count("screen.find.look-words-needed")),
+    [0, 1],
+  );
 
-  const link = { link: "PRK-1", sight: ["ana", "bne"], notActive: ["bne"], by: "bo", at: AT, reads: [] };
+  const link = { link: "PRK-1", sight: ["ana", "bne"], cannotRead: ["bne"], by: "bo", at: AT, reads: [] };
   const who = { source: "SRC-1", person: FENN, evidence: "They told me.", sight: ["ana", "bne"], by: "bo", at: AT };
   const labels = [{ id: FENN, label: "Tobias Fenn", kind: "person" }];
   const said = (told: Reading<never>) =>
@@ -43,7 +47,7 @@ test("the person a source is said to be is told from another of the name, before
   const [told, unread] = [said(yes(chosen)), said(UNREAD)];
   assert.equal(told.count(ADDED), 1);
   assert.deepEqual([unread.count(ADDED), unread.count("screen.apart.others-unread")], [0, 1]);
-  assert.equal(told.count("screen.apart.readers-not-active"), 1);
+  assert.equal(told.count("screen.apart.readers-cannot"), 1);
 });
 
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone

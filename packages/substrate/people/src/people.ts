@@ -252,9 +252,18 @@ export function replaceLink(tx: Transaction, version: string): void {
   runIn(tx, sql`DELETE FROM ${SOURCE_LINK} WHERE version = ${version}`);
 }
 
+/** Whether whoever holds a handle now was a member when a source link was made. Links were made once with handles that
+ *  nobody held, and anyone may join under such a one: whoever does isn't who was named. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+// canon:a6c3f3 — A member chooses a handle, unique across the copy
+function wasMember(state: PeopleState, row: Row, member: Actor): boolean {
+  const since = state.memberSince(member);
+  return since !== null && Date.parse(since) <= Date.parse(text(row.made_at));
+}
 /** Whether a source link, as held, names the member among those who may read it. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-export const namesReader = (row: Row, member: Actor): boolean => json<Actor[]>(row.sight).includes(member);
+export const namesReader = (state: PeopleState, row: Row, member: Actor): boolean =>
+  json<Actor[]>(row.sight).includes(member) && wasMember(state, row, member);
 
 /** A source link as held. */
 function linkOf(row: Row): SourceLink {
@@ -362,8 +371,8 @@ const READINGS_TOLD = 50;
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 function heldLink(state: PeopleState, caller: Actor, row: Row): SourceLinkHeld {
   const named = state
-    .rows(sql`SELECT version, sight FROM ${SOURCE_LINK_REPLACED} WHERE link = ${text(row.link)}`)
-    .filter((one) => namesReader(one, caller));
+    .rows(sql`SELECT version, sight, made_at FROM ${SOURCE_LINK_REPLACED} WHERE link = ${text(row.link)}`)
+    .filter((one) => namesReader(state, one, caller));
   const versions = new Set([row, ...named].map((one) => text(one.version)));
   const reads = state
     .rows(sql`SELECT version, by_member, at FROM ${SOURCE_LINK_READ} WHERE link = ${text(row.link)} ORDER BY at DESC`)
@@ -371,8 +380,8 @@ function heldLink(state: PeopleState, caller: Actor, row: Row): SourceLinkHeld {
     .slice(0, READINGS_TOLD)
     .map((one) => ({ by: text(one.by_member) as Actor, at: text(one.at) as Instant }));
   const { sight, by, at } = linkOf(row);
-  const notActive = sight.filter((member) => !state.activeMember(member));
-  return { link: text(row.version) as Id<string>, sight, notActive, by, at, reads };
+  const cannotRead = sight.filter((member) => !state.activeMember(member) || !wasMember(state, row, member));
+  return { link: text(row.version) as Id<string>, sight, cannotRead, by, at, reads };
 }
 
 /** Tells a reader of a link whom it joins and what shows it, once that they were told is written down in the same
@@ -389,7 +398,7 @@ export async function readSourceLinkRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   return inTransaction(state, ctx, (tx) => {
     const [row] = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE version = ${args.value.link}`);
-    if (row === undefined || !namesReader(row, ctx.caller)) return refuse("source_link_unknown");
+    if (row === undefined || !namesReader(state, row, ctx.caller)) return refuse("source_link_unknown");
     const read = must(allocate(tx, ROW_ID, state.year(), null), "a reading's id");
     runIn(
       tx,
@@ -417,5 +426,7 @@ export async function sourceLinksOfRun(
     source !== null
       ? state.rows(sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} ORDER BY person`)
       : state.rows(sql`SELECT * FROM ${SOURCE_LINK} WHERE person = ${person} ORDER BY source`);
-  return accept(rows.filter((row) => namesReader(row, ctx.caller)).map((row) => heldLink(state, ctx.caller, row)));
+  return accept(
+    rows.filter((row) => namesReader(state, row, ctx.caller)).map((row) => heldLink(state, ctx.caller, row)),
+  );
 }

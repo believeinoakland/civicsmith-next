@@ -7,11 +7,14 @@ import {
   type Ask,
   type Choice,
   called,
+  field,
+  layout,
   linkBeside,
   look,
   type Reading,
   said,
   screenAddress,
+  together,
   type View,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
@@ -47,7 +50,7 @@ export function apartAmong(ids: readonly string[], each: readonly Reading<AboutR
 
 /** Those found, to choose from, each with what tells it from another found of its name. */
 // canon:b2hfhj — There is one entity per person across every role and every source
-export const offeredIn = (found: Found): readonly Choice[] => {
+const offeredIn = (found: Found): readonly Choice[] => {
   const alike = apartIn(found);
   return found.items.map(({ id, label, kind }) => {
     const apart = alike.get(id);
@@ -57,6 +60,29 @@ export const offeredIn = (found: Found): readonly Choice[] => {
     };
   });
 };
+/** The choice of one of them, and that there may be more, another of the same name among them. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const offering = (
+  found: Found,
+  name: string,
+  choose: (one: { readonly id: string; readonly name: string }) => void,
+): View =>
+  together(
+    field({
+      name,
+      label: "screen.ties.whom-which",
+      takes: { one: offeredIn(found) },
+      choices: "plain",
+      atOnce: {
+        stands: "",
+        choose: (id) => {
+          const one = found.items.find((item) => item.id === id);
+          if (one !== undefined) choose({ id: one.id, name: one.label });
+        },
+      },
+    }),
+    found.next === null ? null : layout("small", said("screen.subject.choose-more")),
+  );
 /** One who is being chosen in a form, by name: it leads to their page beside this one, where what was filled in waits. */
 export const chosenNamed = ({ id, name }: { readonly id: string; readonly name: string }): View =>
   linkBeside(screenAddress(["app", "person", ":subject"], { subject: id }), called(name));

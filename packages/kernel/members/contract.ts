@@ -128,6 +128,7 @@ import {
   founderReader as founderReaderImpl,
   lastDepartureReader as lastDepartureReaderImpl,
   memberContributesReader as memberContributesReaderImpl,
+  memberSinceReader as memberSinceReaderImpl,
 } from "./src/readers.ts";
 import {
   installClaim as installClaimImpl,
@@ -443,6 +444,17 @@ export type LastDepartureReader = (member: Actor) => Instant | null;
 /** Takes this package's hold, and returns the reader of a member's latest deactivation. */
 // canon:szpcqh — A member is never deleted
 export const lastDepartureReader: (root: MembersRoot) => LastDepartureReader = lastDepartureReaderImpl;
+
+/** Answers the instant a member joined the team, which no leaving or return changes, or `null` for a handle no member
+ *  holds. It asks no caller: whoever keeps a list of those who may read something by their handles lets in by it nobody
+ *  who took a handle only after the list was made, since anyone may choose one that nobody holds. */
+// canon:a6c3f3 — A member chooses a handle, unique across the copy
+// canon:szpcqh — A member is never deleted
+export type MemberSinceReader = (member: Actor) => Instant | null;
+
+/** Takes this package's hold, and returns the reader of since when somebody is a member. */
+// canon:a6c3f3 — A member chooses a handle, unique across the copy
+export const memberSinceReader: (root: MembersRoot) => MemberSinceReader = memberSinceReaderImpl;
 
 // ---- what pauses when a member is deactivated ----
 

@@ -8,6 +8,7 @@ import {
   declareIdKind,
   type Heading,
   type Id,
+  type Instant,
   type JsonValue,
   type ObjectTypeName,
   sha256,
@@ -277,6 +278,7 @@ export async function fullWorld(
       jurisdiction: () => current,
       clock,
       activeMember: () => true,
+      memberSince: () => "2000-01-01T00:00:00.000Z" as Instant,
       linkKey: "a key removed links are marked under, of these cases",
     }),
   );

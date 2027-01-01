@@ -10,8 +10,8 @@ import type { ScreenWord } from "./outside/screens.ts";
 export const PEOPLE_SCREEN_WORDS = {
   "screen.apart.given-unread": { en: "something whose name could not be read" },
   "screen.apart.others-unread": { en: "whether somebody else has this name could not be read just now" },
-  "screen.apart.readers-not-active": {
-    en: "Nobody active on your team has this handle: {members}. Say again who this person is, and name who should read it.",
+  "screen.apart.readers-cannot": {
+    en: "This can't be read by {members}: nobody active on your team has that handle, or they joined only after this was said. Say again who this person is, and name who should read it.",
     protected: true,
   },
 } as const satisfies Record<string, ScreenWord>;
