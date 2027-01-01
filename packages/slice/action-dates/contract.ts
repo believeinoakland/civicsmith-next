@@ -817,7 +817,7 @@ export const actionsAtAGlance: Op<
  *  what was done to the dates, in one row of time. That a machine's proposal was expunged is told to whoever sees the
  *  project its run was over and may see all that the run had read, and to whoever did it; to whoever had said why they
  *  set it aside, without the reason; and to nobody else. That a date passed is told to who may see, or saw as it went,
- *  what gave its day then. Its litigation holds tell their own (`litigationHolds`). */
+ *  what gave its day then, here and by a mark (`markableActions`). Its litigation holds tell their own (`litigationHolds`). */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionAct = {
   readonly act: string;

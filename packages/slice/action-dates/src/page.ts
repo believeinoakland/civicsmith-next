@@ -21,7 +21,7 @@ import { PAGE_MAX } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { removalTo } from "./gone.ts";
 import { clockById } from "./held.ts";
-import { isPassingTold } from "./passed.ts";
+import { isLineTold } from "./passed.ts";
 import { clockHeld, clockShown } from "./shown.ts";
 import { placeAfter, positionAt, type State } from "./state.ts";
 import { DEED, PROPOSAL } from "./tables.ts";
@@ -228,12 +228,8 @@ function datesDone(
     )
     .flatMap((row) => {
       const told = telling(row);
+      if (told === null || !isLineTold(eyes, row)) return [];
       const on = textOf(row.clock) as C.ClockId | null;
-      if (told === null) return [];
-      if (row.did === "date_passed") {
-        const date = on === null ? null : clockById(state, on);
-        if (date === null || !isPassingTold(eyes, date, row)) return [];
-      }
       const at = { action: action as ActionId, project: eyes.action(action)?.project ?? null };
       const [act, slot] = [String(row.act), textOf(row.wrote)];
       return [

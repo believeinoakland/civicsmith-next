@@ -8,9 +8,9 @@ import { DAY, TIPS, type Who } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { ACTION_DATES_PACKAGE, type ActionAct, actionHistory } from "../../contract.ts";
+import { ACTION_DATES_PACKAGE, type ActionAct, actionHistory, markableActions } from "../../contract.ts";
 import { cited, passagesOf, promised } from "./passages.ts";
-import { day, opened, stated, world } from "./world.ts";
+import { datesOf, day, opened, stated, world } from "./world.ts";
 
 type World = ReturnType<typeof world>;
 const history = async (w: World, action: string, who: Who, limit = 50): Promise<readonly ActionAct[]> => {
@@ -76,6 +76,12 @@ export const Cases = casesObject({
       const id = `action-date-1:${clock} 2026-12-28`;
       assert.deepEqual(await items(w, "ann"), [[id, "2026-12-28", line?.at]]);
       assert.deepEqual(await items(w, "cy"), [own]);
+      // Nor does a mark on the action tell of it.
+      const { changes } = markableActions(datesOf(w));
+      const since = (await history(w, action, "cy")).find(({ did }) => did === "date_stated")?.at;
+      assert.ok(since !== undefined);
+      assert.deepEqual(changes(await w.as("cy"), action, since), []);
+      assert.deepEqual(changes(await w.as("ann"), action, since), [{ at: line?.at, what: "parts_changed" }]);
       // Neither a page nor an act's place among the others tells of the line.
       await stated(w, action, { basis: { basis: "window", date: day("2027-01-20") } });
       const all = await history(w, action, "cy", 1);
