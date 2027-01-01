@@ -197,6 +197,14 @@ function heldFor(tx: Transaction, attestation: string, { entity, role }: Stated,
   return held.filter((one) => one.entity === entity && !alike.some((other) => other.entity === one.stated));
 }
 
+/** Whether a member withdrew somebody whom the row names in a role, and nobody stands for them there: with the vote it
+ *  states, where it names them with several. */
+const isWithdrawn = (tx: Transaction, attestation: string, { entity, role, vote }: Stated, isOnce: boolean): boolean =>
+  runIn(
+    tx,
+    sql`SELECT vote FROM ${PARTICIPANT} WHERE attestation = ${attestation} AND role = ${role} AND stated = ${entity} AND replaced_by = ''`,
+  ).some((one) => isOnce || one.vote === vote);
+
 /** Brings the participants held for somebody the row names once to the vote it states: one is corrected, unless one has
  *  that vote already, and any other of the same entity gives way to it, so that nobody is left voting twice. Where a
  *  member resolved some of them to somebody else, those are left as they are beside one that was not. */
@@ -226,7 +234,7 @@ function bringVote(
 
 /** Brings a participant the row states into the event: its vote corrected where the row stated another before; put
  *  in the place of the one the row stated before in a role only one holds; or, where the event holds nobody so,
- *  added. Answers what a cascade is set off over where one was corrected. A row that states one entity in a role
+ *  added, unless a member withdrew them as having taken no part. Answers what a cascade is set off over where one was corrected. A row that states one entity in a role
  *  with two votes says nothing of which is the later, so each is held. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -241,9 +249,12 @@ function bringParticipant(
 ): readonly Moved[] {
   const { entity, role, vote } = part;
   const alike = stated.filter((one) => one.role === role);
-  if (alike.every((one) => one.entity !== entity || one.vote === vote)) {
+  const isOnce = alike.every((one) => one.entity !== entity || one.vote === vote);
+  const isOut = isWithdrawn(tx, own.attestation, part, isOnce);
+  if (isOnce) {
     const held = heldFor(tx, own.attestation, part, alike);
     if (held.length > 0) return bringVote(state, tx, ctx, held, part);
+    if (isOut) return [];
     if (HELD_BY_ONE.includes(role) && alike.length === 1) {
       const before = runIn(
         tx,
@@ -260,7 +271,7 @@ function bringParticipant(
     tx,
     sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.event = ${own.event} AND (p.entity = ${entity} OR (p.stated = ${entity} AND p.attestation = ${own.attestation})) AND p.role = ${role} AND p.vote IS ${vote} AND p.replaced_by IS NULL`,
   ).some((row) => attestationSeen(open, ctx, row));
-  if (!isPresent)
+  if (!isPresent && !isOut)
     holdParticipant(state, tx, ctx, { event: own.event, entity, role, attestation: own.attestation, vote });
   return [];
 }

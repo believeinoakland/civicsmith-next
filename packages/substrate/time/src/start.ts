@@ -30,6 +30,7 @@ import {
   setWhereRun,
   splitEventRun,
   withdrawEventRelationRun,
+  withdrawParticipantRun,
 } from "./event-acts.ts";
 import { holdEventFoundRun } from "./event-found.ts";
 import {
@@ -46,7 +47,9 @@ import { whenExpunged } from "./expunged.ts";
 import { importSourceRowsRun } from "./import.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
+import { partEventsRun } from "./parting.ts";
 import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun, setAsideTimeProposalRun } from "./proposals.ts";
+import { eventPutRightRun } from "./put-right.ts";
 import { whenRebuild } from "./rebuild.ts";
 import { relationshipsRemoved } from "./removed.ts";
 import { RECORD_TYPES, searchOf } from "./searched.ts";
@@ -120,7 +123,10 @@ export function startTime(
     provide(D.setStatus, setStatusRun),
     provide(D.addParticipant, addParticipantRun),
     provide(D.correctParticipant, correctParticipantRun),
+    provide(D.withdrawParticipant, withdrawParticipantRun),
     provide(D.mergeEvents, mergeEventsRun),
+    provide(D.partEvents, partEventsRun),
+    provide(D.eventPutRight, eventPutRightRun),
     provide(D.splitEvent, splitEventRun),
     provide(D.relateEvents, relateEventsRun),
     provide(D.withdrawEventRelation, withdrawEventRelationRun),

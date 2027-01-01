@@ -374,8 +374,23 @@ export const correctParticipant: typeof C.correctParticipant = authoredOp(
   parseCorrectParticipant,
 );
 
+export const parseWithdrawParticipant = parser<Args<typeof C.withdrawParticipant>>({
+  participant: "text",
+  reason: "text",
+});
+export const withdrawParticipant: typeof C.withdrawParticipant = authoredOp(
+  "withdraw_participant",
+  parseWithdrawParticipant,
+);
+
 export const parseMerge = parser<Args<typeof C.mergeEvents>>({ keep: "text", absorb: "text", reason: "text" });
 export const mergeEvents: typeof C.mergeEvents = authoredOp("merge_events", parseMerge);
+
+export const parsePart = parser<Args<typeof C.partEvents>>({ event: "text", theirs: "texts", reason: "text" });
+export const partEvents: typeof C.partEvents = authoredOp("part_events", parsePart);
+
+export const parsePutRight = parser<Args<typeof C.eventPutRight>>({ event: "text" });
+export const eventPutRight: typeof C.eventPutRight = lookOp("event_put_right", parsePutRight, ["interface"]);
 
 export const parseSplit = parser<Args<typeof C.splitEvent>>({ event: "text", attestations: "texts", reason: "text" });
 export const splitEvent: typeof C.splitEvent = authoredOp("split_event", parseSplit);

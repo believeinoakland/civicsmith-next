@@ -22,6 +22,8 @@ export type Readers = {
   readonly basis: Basis | null;
   readonly gone?: readonly string[];
 };
+/** Those as they are kept, with the cause where that is not a moved date. */
+type Kept = Readers & { readonly cause?: "participant_corrected" };
 
 export const NOBODY: Readers = { by: [], basis: null };
 
@@ -30,6 +32,14 @@ export function readersBy(by: readonly (readonly string[])[], basis: Basis): Rea
   if (by.some((one) => one.length === 0)) return { by: [[]], basis: null };
   return { by: [...new Map(by.map((one) => [canonicalJson(one), one])).values()], basis };
 }
+
+/** Whoever sees all the documents of any one of these. */
+export const readersAmong = (by: readonly (readonly string[])[]): Readers => ({
+  by: by.some((one) => one.length === 0)
+    ? [[]]
+    : [...new Map(by.map((one) => [canonicalJson(one), one] as const)).values()],
+  basis: null,
+});
 
 /** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where nobody sees
  *  it: the record holds one of them no more, or it was read in a file that gave way. */
@@ -50,7 +60,7 @@ export function keepReaders(
   tx: Transaction,
   source: string,
   between: { readonly since: Instant; readonly until: Instant },
-  readers: Readers,
+  readers: Kept,
 ): void {
   runIn(
     tx,
@@ -67,11 +77,13 @@ export const documentSeen = (state: TimeState, ctx: CallContext, document: strin
 
 type Change = { readonly source: Id<string>; readonly at: Instant };
 /** Whom each cascade over the source at the instant is told to, as it was kept. */
-const keptOf = (state: TimeState, { source, at }: Change): readonly Readers[] =>
+const keptOf = (state: TimeState, { source, at }: Change): readonly Kept[] =>
   state
     .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
-    .map(({ readers }) => json<Readers>(readers));
+    .map(({ readers }) => json<Kept>(readers));
 
+/** Where an act set off both causes over one source, which of the two is asked of can't be told, so each is told only to
+ *  whoever both are told to: one whom a day moved for by a paper that another may not see is never told to that other. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventMovesSeen(
   time: Time,
@@ -92,7 +104,12 @@ export function eventMovesSeen(
       basis.rests[one]?.[side]?.every((document) => sees(basis.documents[document] ?? "")) ?? false;
     return movedForReader(basis, seen("was"), seen("now"));
   };
-  return changes.map((change) => (keptOf(state, change).some(tells) ? "seen" : "withheld"));
+  return changes.map((change) => {
+    const kept = keptOf(state, change);
+    const byCause = [kept.filter(({ cause }) => cause === undefined), kept.filter(({ cause }) => cause !== undefined)];
+    const set = byCause.filter((some) => some.length > 0);
+    return set.length > 0 && set.every((some) => some.some(tells)) ? "seen" : "withheld";
+  });
 }
 
 /** Of several at one instant it answers what is so of all alike, else none, since which of them is asked of can't be

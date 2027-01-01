@@ -36,6 +36,7 @@ import {
   parseSetStatus,
   parseSetWhere,
   parseSplit,
+  parseWithdrawParticipant,
   parseWithdrawRelation,
   RELATION_ID,
   RELATION_KINDS,
@@ -71,6 +72,7 @@ import {
 import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
 import { readersOf } from "./moves-seen.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { keepPieces } from "./pieces.ts";
 import { tellRelation } from "./relation-feed.ts";
 import { relationOf } from "./relations.ts";
 import { idText, isObject, LIST_MAX, memberReason, memberText, text, textOrNull } from "./shapes.ts";
@@ -83,11 +85,13 @@ import {
   CONCERN,
   EVENT,
   PARTICIPANT,
+  PIECE,
   RELATION,
   STATED,
   WHEN,
   WITHIN,
 } from "./tables.ts";
+import { cameToRead } from "./took-part.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
 /** An event as an act that may have moved its date answers it. */
@@ -576,15 +580,15 @@ export function attestParticipant(
   return must(held, "a participant taken up");
 }
 
-/** Marks a participant replaced by another, with who did it, when and why; `null` for why where the source's own later row
- *  did. Answers what a cascade is set off over. */
+/** Marks a participant replaced by another, or by nobody (`''`), with who did it, when and why; `null` for why where the
+ *  source's own later row did. Answers what a cascade is set off over. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export function giveWay(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
   old: Row,
-  to: ParticipantId,
+  to: ParticipantId | "",
   reason: string | null,
 ): Moved {
   runIn(
@@ -657,6 +661,34 @@ export async function correctParticipantRun(
   });
 }
 
+/** Withdraws somebody who took no part: the participant stays, marked with who, when and why, and counts for nothing from
+ *  then on. What rests on it, or on its event, is told as of a correction. */
+// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+export async function withdrawParticipantRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly participant: Participant; readonly cascade: CascadeReach },
+  "arguments_malformed" | "not_a_member" | "part_unknown" | "text_malformed"
+> {
+  const args = parseWithdrawParticipant(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const [old] = state.rows(
+    sql`SELECT * FROM ${PARTICIPANT} WHERE id = ${args.value.participant} AND replaced_by IS NULL`,
+  );
+  const event = old === undefined ? null : seenStanding(state, ctx, old.event);
+  if (old === undefined || event === null || !attestationOfEventSeen(state, ctx, event, old.attestation))
+    return refuse("part_unknown");
+  const reason = memberReason(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
+  return inTransaction(state, ctx, (tx) => {
+    const cascade = setOff(state, tx, ctx, [giveWay(state, tx, ctx, old, "", reason)]);
+    return accept({ participant: participantOf(old), cascade });
+  });
+}
+
 // ---- merge and split ----
 
 /** Merges the absorbed event into the kept one: its attestations, participants, choices, concerns, relations and
@@ -664,7 +696,9 @@ export async function correctParticipantRun(
  *  though the kept event holds the same from another. The kept event's governing attestation stays governing, as each
  *  call sees it, and so do its kind, status and where, and the larger event it is held within; what the absorbed one was
  *  held within comes behind it. Nothing is left that has the kept event lie within itself or concern itself. Where a date moves, for the kept
- *  event or for what rested on the absorbed one's, the cascade is set off. */
+ *  event or for what rested on the absorbed one's, or either comes to be read with somebody who took part in the other,
+ *  the cascade is set off. What is taken from the absorbed event is kept piece by piece, so that the two can be parted
+ *  again (`partEventsRun`). */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function mergeEventsRun(
@@ -690,6 +724,11 @@ export async function mergeEventsRun(
     const [kept, absorbed] = [dateHeld(tx, keep), dateHeld(tx, absorb)];
     // Each date is told by the ids that gave it until now.
     const [keptBy, absorbedBy] = [idsOfEvent(tx, keep), idsOfEvent(tx, absorb)];
+    const gained = [
+      ...cameToRead(state, tx, ctx, keptBy, { own: keep, others: absorb }),
+      ...cameToRead(state, tx, ctx, absorbedBy, { own: absorb, others: keep }),
+    ];
+    keepPieces(tx, keep, absorb);
     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
     // it still does.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -703,8 +742,11 @@ export async function mergeEventsRun(
     runIn(tx, sql`UPDATE ${CHOICE} SET event = ${keep} WHERE event = ${absorb}`);
     // The kept event's statements are numbered after the absorbed one's, so that its kind, status and where stay
     // as they were.
-    for (const { seq } of runIn(tx, sql`SELECT seq FROM ${STATED} WHERE event = ${keep} ORDER BY seq`))
-      runIn(tx, sql`UPDATE ${STATED} SET seq = ${nextSeq(tx, STATED)} WHERE seq = ${Number(seq)}`);
+    for (const { seq } of runIn(tx, sql`SELECT seq FROM ${STATED} WHERE event = ${keep} ORDER BY seq`)) {
+      const next = nextSeq(tx, STATED);
+      runIn(tx, sql`UPDATE ${STATED} SET seq = ${next} WHERE seq = ${Number(seq)}`);
+      runIn(tx, sql`UPDATE ${PIECE} SET n = ${next} WHERE what IN ('stated', 'stated_kept') AND n = ${Number(seq)}`);
+    }
     runIn(tx, sql`UPDATE ${STATED} SET event = ${keep} WHERE event = ${absorb}`);
     // canon:p80hn5 — A fact from a public document follows that document's visibility
     runIn(
@@ -754,6 +796,7 @@ export async function mergeEventsRun(
     const facts = [
       ...movedEvent(keptBy, movedSince(state, tx, ctx, kept, merged)),
       ...movedEvent(absorbedBy, movedSince(state, tx, ctx, absorbed, merged)),
+      ...gained,
     ];
     return accept(facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts));
   });
@@ -761,8 +804,8 @@ export async function mergeEventsRun(
 }
 
 /** Splits an event: the attestations named, and the participants and choices resting on them, move to a new event of
- *  the same kind, status, place and concerns; both whens are rebuilt; where the kept event's date moves, the cascade
- *  is set off. */
+ *  the same kind, status, place and concerns; both whens are rebuilt; where the kept event's date moves, or somebody is read in it
+ *  no more, the cascade is set off. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export async function splitEventRun(
   state: TimeState,
@@ -797,7 +840,7 @@ export async function splitEventRun(
   if (reason === null) return refuse("text_malformed");
   const list = canonicalJson(moving);
   const done = inTransaction(state, ctx, (tx) => {
-    const { done: id, cascade } = telling(state, tx, ctx, event, () => {
+    const split = (): EventId => {
       const id = newEventId(state, tx);
       const now = state.now();
       runIn(
@@ -827,7 +870,10 @@ export async function splitEventRun(
       rebuildWhen(state, tx, event);
       rebuildWhen(state, tx, id);
       return id;
-    });
+    };
+    const { done: id, cascade } = telling(state, tx, ctx, event, split, (other) =>
+      cameToRead(state, tx, ctx, idsOfEvent(tx, event), { own: event, others: other }),
+    );
     return accept({ id, cascade });
   });
   if (!done.ok) return done;
