@@ -3,7 +3,8 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { NS_DOCKET } from "@civicsmith/found-signatures";
-import type { MaterialUnlawful } from "@civicsmith/slice-public-docket";
+import type { DocketEntry, MaterialUnlawful } from "@civicsmith/slice-public-docket";
+import { entryToCome } from "@civicsmith/ui-published";
 import {
   act,
   called,
@@ -54,6 +55,7 @@ import {
   formOf,
   joined,
   line,
+  materialCalled,
   member,
   note,
   publicCase,
@@ -220,11 +222,11 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
 
 /** The beginning of a fingerprint, enough to tell a case's documents apart by where it is only read. */
 export const shortOf = (sha256: string): string => sha256.slice(0, 12);
-/** A document of an edition by the title that states it, as the edition it is deleted from was read. */
+/** A document of an edition by what that calls it, as the edition it is deleted from was read. */
 const materialNamed = (view: DocketView, sha256: string): View => {
   const page = valueIn(asked(view.readings.deleteFrom));
-  const title = page === null ? null : factsOf(page).materials.find((one) => one.sha256 === sha256)?.title;
-  return title == null ? said("screen.document.a-document") : called(title);
+  const held = page === null ? undefined : factsOf(page).materials.find((one) => one.sha256 === sha256);
+  return held === undefined ? said("screen.document.a-document") : materialCalled(held);
 };
 
 /** What a deletion would do, and what it doesn't reach. */
@@ -470,6 +472,8 @@ function contactsAsked(view: DocketView, { at, asked: what }: Doing, { facts = [
   );
 }
 
+/** What a prepared entry states: its text is the plain JSON of it (`writeDocketEntry` of `slice/public-docket`). */
+const entryIn = ({ text }: Pick<Prepared, "text">): DocketEntry => JSON.parse(text) as DocketEntry;
 /** The entry as it would be published, once it is prepared; or why it can't be. */
 function ready(view: DocketView, doing: Doing): View {
   const read = asked(view.readings.prepared);
@@ -510,6 +514,11 @@ function ready(view: DocketView, doing: Doing): View {
   const deletion = deletes ? valueIn(shown) : null;
   return layout(
     "box",
+    subsection(
+      "screen.docket.entry-read",
+      entryToCome(entryIn(read.value)),
+      small(said("screen.docket.entry-read-says")),
+    ),
     subsection("screen.docket.entry-text", whole(read.value.text), small(said("screen.docket.entry-text-says"))),
     subsection("screen.docket.entry-signs", whole(read.value.statement), small(said("screen.docket.entry-signs-says"))),
     subsection("screen.docket.before-signing", list(toldOf(view, read.value))),

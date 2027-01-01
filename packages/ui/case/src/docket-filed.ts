@@ -121,11 +121,13 @@ function filedRow(view: DocketView, one: Shown): View {
     words: line(
       received === null ? null : strong(day(received)),
       strong(link(filingAt(one.filing), filingNamed(one))),
-      said(codeWord("docket", one.kind)),
+      // One from nobody is called by its kind already.
+      fromIn(states) === null ? null : said(codeWord("docket", one.kind)),
       editionSaid(one.edition),
     ),
     beneath: line(filingStands(caseIdOf(view), one), ...marks(one)),
     says: together(
+      states !== null && "says" in states ? written(states.says) : null,
       one.document === null ? null : small(documentAmong(documentsBeside(asked(view.readings.filed)), one.document)),
       small(
         said(codeWord("docket", one.found)),

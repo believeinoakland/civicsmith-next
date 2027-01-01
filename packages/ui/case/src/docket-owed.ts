@@ -57,6 +57,7 @@ import {
   isUnread,
   joined,
   line,
+  materialCalled,
   missing,
   note,
   orNull,
@@ -532,13 +533,10 @@ export function deleting(view: DocketView): View | null {
                         name: `${at}-document-${memory.deleting}`,
                         label: "screen.docket.delete-document",
                         takes: {
-                          one: materials.map(({ sha256, title }) => ({
-                            value: sha256 as string,
+                          one: materials.map((one) => ({
+                            value: one.sha256 as string,
                             // Two may have one title or none, and nothing takes a deletion back.
-                            words: line(
-                              title === null ? said("screen.document.a-document") : called(title),
-                              called(shortOf(sha256)),
-                            ),
+                            words: line(materialCalled(one), called(shortOf(one.sha256))),
                           })),
                         },
                         choices: "menu",
