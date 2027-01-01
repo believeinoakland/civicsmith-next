@@ -11,7 +11,7 @@ import {
   headingLabel as headingLabelImpl,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
 } from "./src/contacts.ts";
-import { detailFinder as detailFinderImpl } from "./src/details.ts";
+import { detailFinder as detailFinderImpl, outgoingContactFinder as outgoingContactFinderImpl } from "./src/details.ts";
 import { telephoneHeadings as telephoneHeadingsImpl } from "./src/heading-lines.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
@@ -992,6 +992,14 @@ export type ContactFinder = {
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactFinder: (view: View, of?: "name") => ContactFinder = contactFinderImpl;
+
+/** Takes a view, and returns what finds, in a text of a document that is to leave the team, all that `contactFinder`
+ *  finds and, as `detailFinder` does but for a number that a line's end and blanks part, what is written with signs that
+ *  show nothing, by the bytes of an address of the web or in signs of full width; each told by where it stands in the
+ *  text as it is written. What takes words in goes by `contactFinder`: whatever is found there is left out of the record
+ *  or refused, and more isn't to be. Never throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const outgoingContactFinder: (view: View) => ContactFinder = outgoingContactFinderImpl;
 
 /** A stretch of a text that may tell where somebody lives or how they are reached. */
 export type DetailPlace = {

@@ -1,6 +1,6 @@
 // What of somebody may stand in a text that leaves the team: a street address, a telephone number or an e-mail address,
 // but for an e-mail address of an office or an organization that the view itself names.
-import type { DetailPlace, View } from "../contract.ts";
+import type { ContactFinder, ContactPlace, DetailPlace, View } from "../contract.ts";
 import { isObj, isStr, type Raw } from "./checks.ts";
 import { contactFinder } from "./contacts.ts";
 
@@ -18,6 +18,7 @@ const LAID_OUT = "[\\u2010\\u2011\\ufe63\\u2024\\ufe52\\ufe6b\\uff01-\\uff5e]";
 const OTHERS = new RegExp(`${HIDDEN}|${ESCAPED}|${LAID_OUT}`, "gu");
 /** The same, and a line's end with the blanks about it, which parts a number's digits or a street's words as one sign. */
 const OTHERS_AND_ENDS = new RegExp(`${OTHERS.source}|[^\\S\\n]{1,9}\\n[^\\S\\n]{0,9}|\\n[^\\S\\n]{1,9}`, "gu");
+const HAS_ESCAPED = new RegExp(ESCAPED, "u");
 const IS_HIDDEN = new RegExp(`^${HIDDEN}$`, "u");
 
 /** The sign of the keyboard that another stands for, or the letter itself that an address of the web writes by its bytes;
@@ -32,6 +33,8 @@ function plainSign(other: string, hidden: string): string {
       sign = "ÿ";
     }
   if (IS_HIDDEN.test(sign)) return hidden;
+  // A half is a house number's, and no figures more: "412½ Elm Street".
+  if (/\p{No}/u.test(sign)) return sign;
   return sign.includes("\n") ? "\n" : sign.normalize("NFKC").replace(/\u2010/g, "-");
 }
 
@@ -77,6 +80,10 @@ function plainText(written: string, others: RegExp, hidden: string): Plain {
 
 // ---- an e-mail address ----
 
+/** A blank of no width that parts words as one that shows does: after a whole domain, or after a telephone number. One
+ *  anywhere else may be a layout's, within an address. */
+const PARTS =
+  /\u200b(?:(?<=\.\p{Ll}{2,62}\u200b)(?=\p{Lu})(?![\p{L}\p{N}.+_-]{0,64}@)|(?<=\d{3}[\s.-]?\d{4}\u200b)(?=\p{L}))/gu;
 /** What an address's name ends with, read back from its sign, and how far back that is read. */
 const NAME = /[\p{L}\p{N}%](?:[\p{L}\p{M}\p{N}.+_'’~%-]*[\p{L}\p{M}\p{N}.+_-])?$/u;
 const NAME_MOST = 64;
@@ -133,7 +140,7 @@ const asGiven = (address: string): string =>
 /** Where a text has e-mail addresses, in order and apart, each with the address as it is written by itself. */
 function emailsIn(whole: string, isOfName: boolean): readonly (Stretch & { readonly address: string })[] {
   if (!/[@%\uff20\ufe6b]/.test(whole)) return [];
-  const { text, written } = plainText(whole, OTHERS, "");
+  const { text, written } = plainText(whole.replace(PARTS, " "), OTHERS, "");
   const found: (Stretch & { readonly address: string })[] = [];
   let past = 0;
   for (const { index } of text.matchAll(/@/g)) {
@@ -179,13 +186,21 @@ function ownJudge(view: View): (address: string) => boolean {
 // ---- all that is found ----
 
 /** The telephone numbers and street addresses of a text by its plain signs, in order and apart. What shows nothing may
- *  stand between two numbers or words, or within one, so a text that has any is read both ways. */
-function contactsIn(whole: string, look: (text: string) => readonly DetailPlace[]): readonly DetailPlace[] {
-  const [within, between] = [plainText(whole, OTHERS_AND_ENDS, ""), plainText(whole, OTHERS_AND_ENDS, " ")];
-  const found = (within.text === between.text ? [within] : [within, between])
+ *  stand between two numbers or words, or within one, so a text that has any is read both ways. One with what looks like
+ *  an address of the web is read as it is written too, since "100%412 Elm Street" has none. */
+function contactsIn(whole: string, look: ContactFinder["in"], others: RegExp): readonly ContactPlace[] {
+  if (!/[\d\uff10-\uff19]/.test(whole)) return [];
+  const within = plainText(whole, others, "");
+  const between = within.text === whole ? within : plainText(whole, others, " ");
+  const asItIs: Plain = { text: whole, written: (stretch) => stretch };
+  const found = [
+    within,
+    ...(between.text === within.text ? [] : [between]),
+    ...(HAS_ESCAPED.test(whole) ? [asItIs] : []),
+  ]
     .flatMap(({ text, written }) => look(text).map((one) => ({ is: one.is, ...written(one) })))
     .sort((a, b) => a.from - b.from);
-  const apart: DetailPlace[] = [];
+  const apart: ContactPlace[] = [];
   for (const one of found) {
     const last = apart.at(-1);
     if (last === undefined || one.from >= last.to) apart.push(one);
@@ -195,12 +210,18 @@ function contactsIn(whole: string, look: (text: string) => readonly DetailPlace[
 }
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function outgoingContactFinder(view: View): ContactFinder {
+  const { readsStreets, in: look } = contactFinder(view);
+  return { readsStreets, in: (text) => contactsIn(text, look, OTHERS) };
+}
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function detailFinder(view: View, of?: "name"): (text: string) => readonly DetailPlace[] {
   const contacts = contactFinder(view, of);
   const isOwn = ownJudge(view);
   return (text) => {
     const emails = emailsIn(text, of === "name");
-    const contact = contactsIn(text, contacts.in);
+    const contact = contactsIn(text, contacts.in, OTHERS_AND_ENDS);
     if (emails.length === 0) return contact;
     // Figures within an address are of it, and go by whose that is; what only reaches into one is of itself up to there.
     let next = 0;

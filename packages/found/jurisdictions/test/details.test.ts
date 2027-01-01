@@ -1,7 +1,15 @@
 // What of somebody is found in a text that leaves the team, and whose e-mail address is passed over.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { combine, contactFinder, contactsInName, detailFinder, get, profileId } from "../contract.ts";
+import {
+  combine,
+  contactFinder,
+  contactsInName,
+  detailFinder,
+  get,
+  outgoingContactFinder,
+  profileId,
+} from "../contract.ts";
 
 const id = profileId("test-port-ellery");
 const profile = id === null ? null : get(id);
@@ -21,6 +29,10 @@ test("an e-mail address is found beside a street and a telephone number, each as
   ]);
   assert.deepEqual(foundIn("Write to 5105550134@mail.example."), [["email", "5105550134@mail.example"]]);
   assert.deepEqual(foundIn("510-555-0134\u2013harbour.ward@port-ellery.example"), [["phone", "510-555-0134"]]);
+  // A blank of no width is the only thing between the two.
+  assert.deepEqual(foundIn("510-555-0134\u200bharbour.ward@port-ellery.example"), [["phone", "510-555-0134"]]);
+  assert.deepEqual(foundIn("harbour.ward@port-ellery.example\u200bThe board met."), []);
+  assert.deepEqual(foundIn("jane@mail.example\u200bThe board met."), [["email", "jane@mail.example"]]);
   assert.deepEqual(foundIn("mailto:jane@mail.example?subject=pier"), [["email", "jane@mail.example"]]);
   for (const none of ["the 5 members @ noon", "logo@2x.png", "https://social.example/@jane.doe", "tool@1.2.3", "a@b"])
     assert.deepEqual(foundIn(none), [], none);
@@ -56,6 +68,25 @@ test("a street and a telephone number are found over signs that show nothing, a 
     assert.deepEqual(foundIn(`From ${one}, she said.`), [["street_address", one]], one);
   for (const one of ["510-\u202c555-0134", "510-555-01\u00ad34", "510-\r\n555-0134", "510%2D555%2D0134"])
     assert.deepEqual(foundIn(`Call ${one}, she said.`), [["phone", one]], one);
+  assert.deepEqual(foundIn("From 412%C2%BD Elm Street, she said."), [["street_address", "412%C2%BD Elm Street"]]);
+  // By chance what stands before the number reads as the bytes of a letter.
+  assert.deepEqual(foundIn("From 100%412 Elm Street, she said."), [["street_address", "412 Elm Street"]]);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+test("a document that leaves is looked through over signs that show nothing, and what is taken in as before", () => {
+  const outgoing = outgoingContactFinder(view);
+  assert.equal(outgoing.readsStreets, true);
+  for (const one of ["412 Elm Street", "412 El\u00adm Street", "412\u200bElm Street", "510-\u202c555-0134"]) {
+    const text = `Ask ${one}, she said.`;
+    assert.deepEqual(
+      outgoing.in(text).map(({ from, to }) => text.slice(from, to)),
+      [one],
+      one,
+    );
+  }
+  // More found there would be left out of the record for good.
+  assert.deepEqual(contactFinder(view).in("Ask 412 El\u00adm Street, she said."), []);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

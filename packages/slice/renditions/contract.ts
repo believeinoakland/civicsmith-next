@@ -976,7 +976,7 @@ export const copyHolds: Op<
  *  nothing here can take it out by itself: it was read by a machine in a picture, whose words have no place there, or
  *  stands in a web page's menus or footer. A member then marks the area, or relies on other material.
  *
- *  It is whatever `found/jurisdictions`' `contactFinder` finds, which says nothing of whose it is: an office's is found
+ *  It is whatever `found/jurisdictions`' `outgoingContactFinder` finds, which says nothing of whose it is: an office's is found
  *  as a person's is, and so is the street of a matter that an agenda or a staff report prints; only a member can tell.
  *  This is of what a published case covers, and takes no street out of the lists of what a document names, which keep
  *  them (`intake/interpretation`). A telephone number is found by its country's code, by its shape, its digits run
