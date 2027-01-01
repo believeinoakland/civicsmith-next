@@ -7,11 +7,13 @@ import {
   type Ask,
   act,
   called,
+  day,
   field,
   fold,
   foundIn,
   layout,
   look,
+  moment,
   type Phrase,
   press,
   type Reading,
@@ -23,6 +25,7 @@ import {
   together,
   undetermined,
   type View,
+  type ViewPart,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
 import {
@@ -146,13 +149,18 @@ export const askSubjects = (looked: Looking, name: string): Ask<Subjects> | null
     : look(OPS.subjectsNamed, { words: looked.words, kinds: null, after: null, limit: ASKED });
 
 type Holder = { readonly given: Answer<"holderAt">; readonly each: readonly Reading<Labels>[] };
+/** Whoever an answer names as holding an office, or as having begun to. */
+const namedAs = (given: Answer<"holderAt">): readonly string[] =>
+  given.holder !== null
+    ? [String(given.holder)]
+    : "begun" in given
+      ? given.begun.flatMap(({ from }) => ("entity" in from ? [String(from.entity)] : []))
+      : [];
 /** Who holds an office today, by the day at the team's place. */
 export type HolderRead = Bundle<Answer<"teamZone">, { readonly holder: Holder }>;
 export const askHolder = (office: string, now: () => number): Ask<HolderRead> =>
   bundled(look(OPS.teamZone, {}), ({ zone }) => ({
-    holder: labelledEach(look(OPS.holderAt, { office, at: dayAt(now(), zone) }), ({ holder }) =>
-      holder === null ? [] : [String(holder)],
-    ),
+    holder: labelledEach(look(OPS.holderAt, { office, at: dayAt(now(), zone) }), namedAs),
   }));
 export const holderIn = (reading: Reading<HolderRead | undefined> | undefined): Reading<Holder> | undefined =>
   reading?.is === "read" ? reading.value?.more.holder : reading;
@@ -162,8 +170,47 @@ export type Office = {
   readonly holder: Reading<Answer<"holderAt">> | undefined;
   readonly labels: Reading<Answer<"labelsOf">> | undefined;
 };
-/** How an office stands in the record: whether anybody confirmed it, that it is really another, and who holds it today, by
- *  what is left where something of that went. */
+type Begun = Extract<Answer<"holderAt">, { readonly begun: unknown }>["begun"][number];
+const DOUBTS = {
+  "~": "screen.subject.date-about",
+  "?": "screen.subject.date-perhaps",
+  "%": "screen.subject.date-perhaps-about",
+} as const;
+/** Since when somebody is recorded as holding an office, as closely as the source gives it; nothing where no day is
+ *  known, as of an event that has none. */
+function since({ valid: { valid } }: Begun): ViewPart {
+  const { from } = valid;
+  const at = from === null || typeof from === "string" ? from : (from.value ?? from.at ?? null);
+  const date = at === null || typeof at === "string" ? at : at.value;
+  if (date === null) return null;
+  const [, on, doubt] = /^(\d{4}(?:-(?:0[1-9]|1[0-2])(?:-\d{2})?)?)(?:-XX)*([~?%])?$/.exec(date) ?? [];
+  return together(
+    space,
+    said("screen.subject.since"),
+    space,
+    doubt === undefined ? null : [said(DOUBTS[doubt as keyof typeof DOUBTS]), space],
+    on !== undefined ? day(on) : /T.*Z$/.test(date) ? moment(date) : called(date),
+  );
+}
+/** Whoever began to hold an office, where no end of it is stated: by name, with since when, and always with it that
+ *  whether they still hold it isn't known. Nobody is named so as holding it. */
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+const begunToHold = (begun: readonly Begun[], labels: Office["labels"]): View =>
+  line(
+    together(
+      said("screen.subject.recorded-holder"),
+      space,
+      ...begun.flatMap((one, nth) => [
+        nth === 0 ? null : called(", "),
+        "entity" in one.from ? subjectNamed(labels, String(one.from.entity)) : said("screen.subject.no-name"),
+        since(one),
+      ]),
+    ),
+    undetermined(said(begun.length === 1 ? "screen.subject.holder-end-untold" : "screen.subject.holders-end-untold")),
+  );
+
+/** How an office stands in the record: whether anybody confirmed it, that it is really another, and who holds it today, or
+ *  who began to, by what is left where something of that went. */
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
 export function officeStands(view: InLanguage, { stands, holder, labels }: Office): View {
   const one = valueOf(stands)?.[0];
@@ -182,9 +229,11 @@ export function officeStands(view: InLanguage, { stands, holder, labels }: Offic
         ? null
         : holds.holder !== null
           ? together(said("screen.action.held-by"), space, subjectNamed(labels, String(holds.holder)))
-          : holds.undetermined === "no_line_covers"
-            ? said("screen.action.holder-none")
-            : undetermined(said("screen.action.holder-untold")),
+          : "begun" in holds
+            ? begunToHold(holds.begun, labels)
+            : holds.undetermined === "no_line_covers"
+              ? said("screen.action.holder-none")
+              : undetermined(said("screen.action.holder-untold")),
   );
   return together(told, wentFrom(view, holds?.removed ?? []));
 }
