@@ -1,0 +1,74 @@
+# The money mends of the first internal walk: what a figure says, and what nobody has said of it
+
+**One pull request, never parted: what `followFlow` and the exploration answer (n5mvxefq5) goes with ui/subjects' and the screens' texts.** Alone, it would draw a price that was only committed or adopted as "Paid" between a government and a company.
+
+- **nyx6y9cwn.** Two readings are told as two amounts only where a member said so. Otherwise they are undetermined, with the reason: they may be one, or what is recorded of them tells them apart.
+- **n66rw123c.** Committed against paid names the figures committed on the contract that go with no award of it. A check that noticed something says the two sums it set side by side and which is higher.
+- **n5mvxefq5.** A flow is answered on its day whatever the milliseconds of the moment asked, from its day on as undetermined, and not before it. A period that can't be read is undetermined, never "outside".
+- **nzwzerbs6.** A fiscal year is read as the paper prints it ("Year 2026/27", "2026/27", "FY2026/27", "2026-27"). A label that names none is refused with the names that the years near it go by there.
+- **nbarsswsf.** An office whose holder began and has no stated end is answered with that reason and those lines. No holder is named as certain.
+- **nvrp32m5c.** The refusal of a sum over different stages speaks of no spending, on the page and in the checking program.
+- **n6djvgkq5**, the part of it here: "because the sample is larger than what it is drawn from".
+
+### The screens (ui/subjects, and its words)
+
+- **nzd3yqekz.** A rule is in force "from April 1, 2026 until November 9, 2026", an end that isn't stated said to be so; "Choose a day first." where none was chosen. An order's or an agency's decision is no longer said to bind the body that made it: a decision binds those it names, with the way to its case. A standard binds nobody by being issued. What a decision says of a rule stands on the pages of both, with its passage, grade, reason and withdrawal.
+- **n6djvgkq5.** A table says which column holds each row's day. A total or a count over it is then held to the dates it is worked out for, and names what it leaves out. Beside every result stands what of it lies beyond its dates, has no known day, or wasn't looked at (`heldTo`), older results and lists too. A column's two roles are told before and by name. A share's method shows a percent.
+- **n5mvxefq5, its words.** A step of money is "A figure of money", and in the picture of a person's connections its amount, stage and period. The sides of a figure are "From whom" and "To whom", for a commitment has paid nobody: on the Money trail, in "Find in this", in the columns of a table, in the refusals, and in what a member's declared tie is matched with. The key of every picture no longer says of a double line that money moved.
+- **nyx6y9cwn, on the page.** "One amount, told more than once" and "separate amounts" in place of one payment or two. Of two set side by side the reason stands why nobody can say which they are, and both acts are offered. What they differ in reads "Committed; against no money moved: this is a plan", and a day as a day.
+- **n66rw123c, on the page.** Both sums by name, then one sentence, "By the figures counted here, more was paid than was committed at its award and by changes to it.", in place of the program's notation; the same for a signed amount and for changes. Each figure committed on the contract that no award goes with is listed beneath by itself, with its stage and period, never added up, and with how to have it counted. "The event it comes from" offers the events of what the figure is about, of who paid and of who was paid, each once; one list that can't be read is said, and "none" only where all were read.
+- **nsexq9g6s.** "Bring in a figure you hold" takes a document too: every figure read in it that the member may see, also one that names nobody, each to be included, left out or opened, with from whom and to whom. The list by whose money it is tells the period and the source. Where two figures or two events still read alike, each has its number beside it and a way to its own page, before either is chosen; so too in the choice of the figure that another one changes, which now tells the period. A typed reading's letter says why it is C and what makes it B. The picture has one line for each pair and direction; several figures on it are counted, listed one by one on its card with from whom and to whom, with the weakest grade or none, and never added up.
+- **nbarsswsf, on the page.** "Recorded as holding it: Tobias Fenn since April 1, 2024 · Undetermined, because no end is stated, so it isn't known whether they still hold it", for one and for several, on People and on both pages of an office. Every other reason now follows "Who holds it:" (part 2 of na6e261gz, which stays open for the rest).
+
+- **Words and days not found in the cited text** (what the record now tells as `inText`, `dueInText`, `lastKnown`) are marked where they stand: the words a power or a duty was entered by, with who entered them and when; a due day, beside its passage and beside the day, so that it never stands as the law's own without that; a dated event, a person's event, and each date offered for one; an act's reason and decision in a table of acts. Where a source states no end, the last day on which a rule is known to be in force is said. Nothing is marked where the text has it, or where there is no paper. The page of a proceeding can't mark a day yet, since what it reads doesn't answer this; each day there leads to the page that does (a notice on substrate/obligations).
+
+## Rulings (sessions', none of them Bob's words)
+
+1. **Two figures are two only by a member's word.** Tradeoff: two payments that are plainly two read as undetermined until somebody says so. No sum changes: sums never read this.
+2. **"One amount, told more than once" and "separate amounts" stand for a payment, a commitment and a plan alike.** Tradeoff: longer than "payment", and true of all three.
+3. **What is committed on a contract and goes with no award is named and not counted** (g2kmmr stands). One that the member may not see is left out in silence and withholds nothing, since no sum reads it. Tradeoff: to count it the member reads the figure in again with its award.
+4. **These are listed as figures, each by itself, also where two state one amount.** Tradeoff: a list may name one amount twice; it is never added up.
+5. **The two sums stand beside the derivation, which stays**, since what a detector keeps shares its form. Only "lower" and "higher" are possible, since equal sums are never noticed.
+6. **A flow is followed from its first day on, marked undetermined after its period.** Tradeoff: the mark says less than is known; a mark for "past" would change kernel/dimension and every owner. A body with more than 1,000 flows up to the day asked is now told as too common to walk, where before only those of the day counted.
+7. **A label with two years names the year that begins in the first and ends in the second; one with a single year only where the place names its years by one.** Around it stands nothing, the body's own words ("FY"), or a form that the place's profile holds. Tradeoff: "FY2027" is refused where years are written FY2026-27, with the names that fit.
+8. **A cell of a table that may as well be a month ("2011/12") is no fiscal year**, though a member who types it as one is believed. Who said it is told by how the fact was read (`table_binding`). Tradeoff: a table that writes its years so is refused row by row, unless the place's own name for the year is written so.
+9. **An open line is a reason of its own only where it is all that is open.** Where another line covers the day, or one has no stated start, the answer stays `line_undetermined`. Tradeoff: nobody is named in those cases.
+
+10. **A total or a count is held to its dates unless the member chooses otherwise**, where its table says each row's day. Tradeoff: how figures are made one has to be chosen for a total. Worked out again for other dates, it follows them.
+11. **A result that reaches beyond its dates is told and not refused.** Tradeoff: another way in can still store one. Of a result made from another calculation it is said that nobody looked whether what lies beneath is within the dates, unless that one was held to days within them: then nothing is said of it, even where it is stated for longer. The dates it is stated for hold nothing.
+12. **A share isn't held to its dates**, since its part is chosen from its whole; the form and the result say so.
+13. **The page of a decision doesn't list the parties of its case under "Whom it binds"**: an order may name one of three. Tradeoff: one press more.
+
+14. **To have a figure counted, its award is chosen; the form's help says so.** Tradeoff: a longer help beside a field that may be left out.
+15. **A line between two is told by how many figures it has, not by an amount.** Tradeoff: the amounts are a press away. A figure whose two sides are one and the same is no line, and the note that there are more figures than the picture shows now covers it.
+16. **The figures of a document are listed by amount, kind, stage, sides and period, without their passages**, which each figure's own page has. Two that read alike are told by their numbers. Tradeoff: only those of one page of the list are held against each other.
+17. **A check speaks of "the figures counted here", and of an award "that you can see"**, the same for every member. A member who may not see an award or an amount would else read that the team recorded less than it did. Tradeoff: nobody is told that something is kept from them, only that the sentence is of what they see.
+18. **The words of the Money trail stand in a file of their own**, `packages/edge/words/src/words/money-screens.ts`: with these words the one list of `screens.ts` went past what the compiler writes down (TS7056). They are moved as they stand.
+
+It holds pull request 1418 (claude/sm-b22-replies), which lands first. Nothing stored changes here and there is no migration. A label held before as undetermined that now names a year is placed at the next read, with nothing written.
+
+## Where the code asked for something else than the paper
+
+- `SumsCompared.relation` has no "equal".
+- `untied` drops a figure that either side **reads**, not only one that counts: else a figure whose states wait for a choice would be named a second time as tied to no award.
+- The place's forms of a fiscal year stand in the profile's `vocabulary` (the new case found it).
+- `DrawTooLarge` was listed as met by nobody; it has words now and left that list.
+
+## Old cases brought up to date
+
+- money-sums `sums.cases.ts`: every pair from one document is `told_apart`, not `two`; one of two documents gains its `why`. `checks.cases.ts`: the one noticed answer compared whole gains `compared`.
+- money `flows.cases.ts`: after its day a payment is there, undetermined; the walk that reaches nothing is asked before the day, not after it.
+- organisations `structure.cases.ts`: an open end answers `end_unstated`.
+- ui/subjects `subjects.test.ts`: duties and powers have who entered them, `inText` and `versions`, and dated facts `inText`; the form of a table with a column of days begins with its dates and not with the natural resolution, which the case now chooses; the answer for a day in force is told by another word; a pair compared has its `why`; a check that noticed something has its `compared`; a share stands twice on its page, as the result and as its step in the method.
+
+New cases stand in files of their own: money `years`, `flow-days`; money-sums `told`; organisations `open-end`; ui/subjects `decided`, `calculation-held`, `money-steps`, `money-compared`, `money-found`, `holders`, `marks`.
+
+## The screens that change
+
+ui/subjects: Standard, Calculation (a table, working out, a result, the lists of results), Money trail (the pair, the checks, reading a figure, bringing one in, the picture), Person (the picture of connections; who holds an office; an event's day), People, Power, Due date, Timeline (an event's day; choosing a date). ui/find (its exploration, and the form for a figure), ui/home, and the key of every picture by words alone.
+
+## Notices
+
+Met in full: nyx6y9cwn, n66rw123c, n5mvxefq5, nzwzerbs6, nvrp32m5c, nzd3yqekz, nbarsswsf and n6djvgkq5, each beside a notice for what of it lies in another package or stays to be built: ui/find, ui/document, ui/shell, ui/settings, ui/entry, ui/action, ui/matter, substrate/datasets, slice/case-document. What a proceeding's page lacks is raised on substrate/obligations. **nsexq9g6s** is met but for the three acts that the canon gives the Money trail ("Get the city's own copy", "Ask a member who knows budgets", "Keep my reading as a hunch"), and stays open for them: they were added to that notice itself. ngr6pbg2n stays open: which relation a source belongs to is told by substrate/ties alone, and the joining is ui/find's, in a unit of its own.
+
+No canon text is asked for. What an AI is told of its tools (`model-uses.ts`) is changed nowhere, since that is held; that `follow_flow` still says "payment by payment" there is raised as a notice, and no AI is asked anything now. The assistant's look at who holds an office does answer the new reason, as the op does.

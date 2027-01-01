@@ -1,0 +1,3 @@
+Weight 2. Read in the code at main 36f66183b0, not run. `notInText` of a contradiction's side is set from `inText` alone (src/shown.ts, `sideDisclosed`). Since item 1395 substrate/money also tells `beneath`: of a figure read from another one, whether the one at its root was found in the words cited for it. In a contradiction that a member set by hand, such a side is shown as if nothing were to be known of it. (One paired by Civicsmith can't arise so: slice/contradiction-acts asks `beneath`.)
+
+Should: the side says so too, and by a sentence of its own, since the one that stands (`screen.published.side-amount-entered`, `contradiction.not_in_text` of slice/case-document) says it of this figure. What a case kept as it disclosed it stays as it was.

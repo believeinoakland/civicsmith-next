@@ -1,0 +1,3 @@
+On ui/action `action`, kind flaw. Weight 3. The part of nbarsswsf (first internal walk, A11 and G18) that lies here; it goes with G18 in nnxmg3vdk.
+`HolderAt` of `substrate/organisation-forms` answers `undetermined: "end_unstated"` with `begun`, the lines that began by the day and state no end. src/choosing.ts:177-179 says `screen.action.holder-untold` of it and names nobody.
+Should: name each person of `begun` with the day their line began, and say that no end of it is stated, so that whether they still hold the office isn't known. The letter still goes to the office, and nobody is chosen for the member.

@@ -1,0 +1,6 @@
+Norms, whom they bind, uses and calculations go by the id each knew an event by, and what is kept as two are joined is its maker's
+
+substrate/time has `keptAt`, and tells what went of a statement about a hidden event only at the id that it named.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAN5enP5jFdVedtms9pbW8

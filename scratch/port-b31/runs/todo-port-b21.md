@@ -1,0 +1,66 @@
+# Port B #21, begun 31 December 2026, 20:05 UTC (main d7a88c96c)
+- ARCH is now #39: session_01RAN5eorBB2rWE1yLod85f6 (from 21:10 UTC; told of everything up to here)
+- PORT is now #41: session_01RAN5emKvT8Q7vMy4fiw4ew (walks from 20:48 UTC on a fixed commit of claude/walk-here; no suite runs there). Name each landing and its screens to it.
+- READY by check.sh. Bob's saved rules are loaded. Arch #38 (session_01RAN5enBp51PUcpZwEeX536) and Port #40 (session_01RAN5en3V25993cSKvoeRtB) told. Port's landing runs its list (14 of 25 at 19:53), lands by itself (land-one.sh), then starts Port #41.
+- Order by Arch #37 (19:13): claude/sm-b20-lasting first, then claude/sm-b20-kept.
+- 20:1x Port's landing 9889eb09c + main taken into sm-b20-lasting (90c94d5cf) and sm-b20-kept (d948895d7); types of both running (types-lasting.log, types-kept.log). Then lasting's list lowest first: fleet/keyholder, slice/ai-catalog, ai-accounts, ai-use, edge/words, ui/ai. No push to main before Port's landing.
+- n8qqnrppr step A + nvm8dm6fc: BUILDER going on claude/sm-b21-places (from sm-b20-kept d948895d7) -> p19/b21-places/
+- nm3f4yw4a: small BUILDER going on claude/sm-b21-standard (same base) -> p19/b21-standard/
+- lasting: types 112 ok; new files green at first run; six suites running (lasting-check.log); page owed/sm-b20-lasting.md (who must act) + dist/installer turbo.json declares its reads (its pass was never kept: a needless run in every ci) by me: READER going -> b20-lasting/read-5.md. pr.md there; open with open20.sh lasting AFTER Port's landing
+- nm3f4yw4a BUILT 10edf12cb (0 needless runs); READER going -> b21-standard/read-1.md; suite ui/subjects once, in the joint
+- 20:15 ARCH #38: the hold of 1313 has ENDED for what the design settles (1327, 1329, 1330, 1332; 9mfang; checked on main). OURS on branches: found/ai-exchange (18vwa4), found/ai-jobs (0cznyk) from claude/arch38-exchange (no common history: files carried over); then slice/assistant, found/ai-gate, fleet/agent. Free with it: n8qqnrppr step B, n7dwgtf13, nbtmhyvq1. Limits: no AI asked; product tells the approved 24; no team offered (3axwg0); nothing lands before Port's landing; answers put right by the program are COUNTED APART (qgtb4y7hc open with Bob). Tell Arch at 42% of context.
+- exchange: DRAWER going -> p19/b21-exchange/paper.md, branch claude/sm-b21-exchange (from sm-b20-kept)
+- sm-b20-kept takes sm-b20-lasting in before its first run (lasting lands first)
+- lasting: keyholder, ai-catalog, ai-accounts, ai-use, ui/ai PASSED; edge/words red by one word ("doesn't know"), two more behind it found by a script (runs/words-all.mjs): mended; edge/words runs again. 1 avoidable run. sm-b20-kept has it merged in.
+- nm3f4yw4a READ: dca22af19 (read by me, sound). Suite ui/subjects once in the joint.
+- lasting READ TO THE END 5b2052916. Waits for edge/words' run and Port's landing. places builder told to stop at 399k; its left.md says what is left
+- exchange PAPER ready (b21-exchange/paper.md; 9 units, about 5,200 lines with tests); BLIND READER going -> b21-exchange/paper-read.md, governs
+- lasting: ALL SIX SUITES PASSED (edge/words second run green). kept: types ok (join), left-words files running, then 15 suites (kept-check.log). places: step A code whole 00e9c4bb3; FINISHER (cases of 5 packages + nvm8dm6fc) and READER 1 (reads only, 00e9c4bb3) going -> b21-places/read-1.md; then the finisher mends
+- exchange READ BLIND (paper-read.md governs): units 1-6 ready; 7+8 joined; 9 (assistant) own paper. BUILDER of found/ai-exchange (units 1+2) going on claude/sm-b21-exchange, contract pushed first; THEN writer of found/ai-jobs base (unit 3) on its own branch from it; then 4,5,6 side by side
+- places READER 1: NOT SOUND yet (read-1.md: F1 numbers in no field, F2 cellIn, F3 withholding redactRun, F4 pages comparing by ref: mended with it). Raised nnyvf4vgz (withholding, a flag's hidden field: ours, mend with it: a machine's held to the reading's names), nq8hwq8z2 (case-evidence: Port's). Port asked on ui/matter things.ts:491. NEXT, once the finisher has left the worktree: a TYPER of F1-F4 + nnyvf4vgz, then READER 2 (new).
+- 20:31 Arch #38: qgtb4y7hc ANSWERED by Bob in the viewer (item 1333, in 34rhd4 and tfved1): in jobs through the exchange an answer whose form the program put right counts as without fault, the count of those put right shown beside the result. For units 7+8 (gate); the exchange's contract already counts them apart, nothing changes there.
+- Port #40: YES to the one expression in ui/matter src/things.ts (F4); nq8hwq8z2 goes with the case, Port's. Port writes when its landing is merged; Port #41 follows it.
+- 20:3x KEPT: ALL 15 SUITES PASSED at the first run (f5a8de959). READY: lasting (5b2052916) and kept. When Port writes: main into lasting, push, open20.sh lasting, bg.sh <pr> $(cat p19/br-lasting-key/ids-final.txt); after MERGED: main into kept, open20.sh kept, bg.sh <pr> (no ids). Needless runs so far: 1 (edge/words)
+- places FINISHED 708d529e0 (with nvm8dm6fc, register-imports mended too); MENDER of F1-F4 + nnyvf4vgz going, joins sm-b21-standard + sm-b20-kept in; then READER 2 (new), then the list. Arch: use workers more, 30% at 35 min
+- exchange contract pushed 3d1f5d98f; WRITER of found/ai-jobs base + evidence for/against (unit 3) going on claude/sm-b21-jobs; then units 4 (rule + account), 5 (editions), 6 (table) side by side from its head
+- 20:46 PORT'S LANDING ON MAIN (1386, 063fbcade9); its code = what we ran on. LASTING = PR 1389, land-two.sh lands it, then opens and lands kept. After each: one line to Arch and Port (which screens change: lasting = ui/ai pages + setup words; kept = none visible)
+- 1389 RED once: the formatter's padding of two tables in packages' CLAUDE.md (my miss: run `biome ci --changed --since=origin/main` before EVERY pull request opens; land-two.sh does it now). No suite ran in it.
+- found/ai-exchange BUILT e315037c3 (0 needless); READER 1 going -> b21-exchange/read-exchange-1.md
+- 20:49 Arch: rule beside the record takes EVERY sentence the verdict rests on (design §20, item 1334): written at the end of b21-exchange/paper-read.md for unit 4's writer
+- places MENDED fa8b79e2a (F1-F4, nnyvf4vgz wider than foreseen, Standard + kept joined in); READER 2 going -> b21-places/read-2.md; then its one list by left.md
+- found/ai-jobs base + evidence BUILT 743355340 (0 needless). WRITERS going: unit 4 rule+account on claude/sm-b21-rule, unit 5 editions on claude/sm-b21-editions; unit 6 table: worktree claude/sm-b21-table ready, waits for a free slot; READER of the base + evidence waits too
+- exchange READER 1: mended 6f743c426c, 8c959b6dd8 (replies AGAINST were read as FOR). READER of those two + jobs base + evidence going (sm-b21-jobs) -> b21-exchange/read-jobs-1.md, base-changes.md. Unit 6 (table) takes the next free slot; its branch then merges sm-b21-jobs in
+- 1389 MERGED (lasting key), 8 closed; Arch + Port #41 told. land-two.sh goes on with kept
+- KEPT MERGED too (see land-*.log); nd3fwv4gz stays open. NEXT: places (reader 2 going), then the exchange's branches
+- places READ TO THE END (my reading of c8eae284f4, 75ca1795c0; nv39mc0m0 raised on found/redaction: PDF creator/Author, ours to look at). main in; ITS ONE LIST RUNS (types-places.log, places-check.log: 22 suites). Then open21.sh places, bg.sh <pr> nvm8dm6fc,nm3f4yw4a,nnyvf4vgz (n8qqnrppr stays open)
+- exchange dea73464ba, jobs 0425409d6d READ + mended; three writers told (base-changes.md). Before landing: ONE MORE reader of ai-exchange's reading of replies (two readings in a row found replies turned round), on the joined branch
+- unit 6 table WRITER going. nd3fwv4gz for following + filings: BUILDER going on claude/sm-b21-left -> p19/b21-left/
+- unit 5 editions BUILT 3991dc854; READER going -> b21-exchange/read-editions-1.md
+- unit 4 rule + account BUILT fdfc2dcaf7; READER going -> read-rule-1.md. FOR ARCH: the wording that asks for EVERY sentence was never tried on an AI (lines SENTENCES)
+- 21:15 Arch #39: Bob typed in chat to Arch #39 (31 December): "Additional rounds aren't justified until we've refined the sample questions to be non-biased." = item 1337: no AI is asked anything; go on building; JOBS_OFFERED empty. Every trial question had exactly one "both", one "open", one moved/gone/new: code and tests must take none and several as ordinary: told to the readers of editions and rule; the LAST reader checks evidence ("both") for it.
+- nd3fwv4gz following + filings BUILT 423f5e36d; READER 1 going (with filingsExpunged's missing stays) -> b21-left/read-1.md; suites following + filings once after
+- unit 4 READ + mended a57d5053a0 (days beside the wrong sentences, "no hearing within ten days" turned round). The LAST reader on the joined branch reads a57d5053a0 (mend, check, resultOf), the "about 25 days" limit, evidence for none/several "both", and ai-exchange's reading of replies.
+- unit 9 (slice/assistant + run-kinds): DRAWER going -> b21-assistant/paper.md; then a blind reader; build after units 7+8
+- unit 5 READ + mended 4a5c569663 (differ = every place; hidden second changes); the LAST reader on the join reads wordsApart, fewer, isAcross, and runsOf's cuts over 1,500 characters (sketch in read-editions-1.md). JOIN rule + editions + table into sm-b21-jobs once table is built (JobName, imports, edge/words lines, CLAUDE.md line in left-editions.md)
+- nv39mc0m0 (found/redaction: a PDF's creator covered can leave Author): BUILDER going on claude/sm-b21-hidden -> p19/b21-hidden/
+- unit 6 table BUILT f3109e45db; JOINER of all five into claude/sm-b21-jobs + reader of the table going -> b21-jobs/ (pr.md for one pull request); THEN the LAST reader (list above), then PR (open21.sh jobs)
+- left (following, filings) READ 4878314bdd; READER of 792b0ffb9b + mend of the same in slice/sweeps going -> b21-left/read-2.md; then pnpm check following filings sweeps, open21.sh left
+- unit 9 PAPER ready (9a run-kinds/answer-check/driver/editions 800 lines; 9b another account 250; 9c n7dwgtf13+nbtmhyvq1 150); only 2 of 5 jobs wired, 3 need acts that don't exist (notices to determinations, analysis-proposals, citing). BLIND READER going -> b21-assistant/paper-read.md, governs; it also writes unit F's contract part
+- nv39mc0m0 BUILT dc41e795b2; READER going (runs found/redaction once) -> b21-hidden/read-1.md; lands with sm-b21-left in one PR if both are ready
+- places: 22 SUITES PASSED at first run; PR 1397, bg.sh lands it
+- left READ TO THE END 358be98e3f (2fc75f720c, f3be6142d5 read by me); types + 3 suites running (left-check.log); then PR with ids nezh5pfq5. Arch told at 41%
+- 21:31 Arch #39: BEGIN NOTHING NEW. Land 1397, then left (nezh5pfq5), then the joined jobs after its last reader, nv39mc0m0 only if ready before 48%. Rest on branches + handover. One line to Arch as each is on main, with canon texts. Prompt for #22 by NEXT-SESSION-PROMPT.md, with item 1337.
+- unit 9 paper READ BLIND: 9c, F (gate + fleet/agent), 9a, 9b READY for #22; b21-assistant/paper-read.md governs, its §7 is F's contract and overrules b21-exchange/paper-read.md §6.1. 9c changes app/plane src/named.ts (shared: tell Port) and may go first. Arch told of the untrue lines in 1329/1330. NOTICES for the three missing acts being raised by a worker.
+- nv39mc0m0 READ TO THE END 439fc9da7 (36a4a46b35 read by me), suite green. Lands WITH left in one PR: after left's suites merge claude/sm-b21-hidden into sm-b21-left; text b21-left/pr-both.md; ids nezh5pfq5,nv39mc0m0
+- 1397 MERGED (places), 3 closed
+- 21:33 item 1338: another account: a reply without the AI's own sentence is whole (told to the joiner); gate scores what is left after answer-check, two editions its own gate form: #22
+- 21:34 Port #41: n577nt45d (no file can be added: begin_upload/put_upload_part have the rung reversible, ui/shell mayBeStep refuses): I said NO to building, YES to running its suites once read and pushed; #22 does it if I have stopped
+- left: the first run STOPPED before anything ran (1397 beneath); main + hidden merged in; land-left.sh runs types, 4 suites, PR, landing
+- NOTICES raised for the three missing acts (kind flaw, the tool knows no other; built after the walk's findings): nhgvqx727 slice/determinations proposeComparison (Port's), nyb9fd0xk substrate/analysis-proposals proposeToAnalysis, nr48trbre slice/citing citeLeg (must also count in suggestedAgainst/suggestionsAgainst/undecidedAgainst, q0306b)
+- step B's five reasons put on n8qqnrppr. FOR #22: readExtent's contract (found/passages) should say that a comment's number and its slide's may stand though no field holds them, with the next landing that touches that package
+- HANDOVER drafted: /home/user/sm-b21-handover (claude/sm-b21-handover) + runs/PROMPT-PORT-B22.md; [FILL]s left: hour, left PR, jobs PR, prompt step 4 + work A
+- JOBS JOINED 05b400e2e, sound after mends, suites green; LAST READER going -> b21-jobs/read-last.md; then open21.sh jobs + bg.sh <pr> (no ids)
+- JOBS READ TO THE END 312d446bcb (d5490dc07b, 0514db3ba2 read by me): PR 1401. LEFT + HIDDEN: suites green, PR 1400, landing
+- 1400 MERGED (nezh5pfq5, nv39mc0m0 closed)
+- 21:59 Arch: 1400 = item 1341, 1401 = item 1342; the gate takes the check as a function (in the page). Port: n577nt45d on main (1399); claude/br-walk-told needs suites at #22
+- 1401 MERGED. Handover PR 1402

@@ -1,0 +1,18 @@
+nw1p4hg6t  flaw  Drawn  (open)
+  from: report by vm:30918 2027-01-01T05:06:52.616Z
+      **That something which a hidden paper did to a finding tells whoever reads a review copy, and its owners, that the finding moved.** Weight 2.
+      
+      The consumer `review-copies` (`src/consumer.ts`, where it reads `questionsChangedAfter`) notes every entry on a finding that the copy states as `moved_at`, which `Drawn.moved` answers. The feed applies no sight: `basis`, `subjects` and `flagged` may come of an act on what only another project may see, and its contract says that it is for a package to look again by.
+      
+      Example: a paper limited to another project is put on the question of a finding, or moves the day of an event under it. The copy says that the evidence moved since it was drawn (`screen.case.drawn-moved`), to a reader outside the team too, and the owners get the item `findings_changed`. They look at the finding and find nothing.
+      
+      What it breaks: 8vc2p7, aqdamk.
+      
+      To mend: as `questionMoveTold` of `slice/case-checks` (`src/moved.ts`) does for a prepared case, by the project's own sight. `slice/review-copies` has neither the flag nor that sight, but the composer (`DraftComposer`) is `slice/case-checks`' own and could answer which findings of a copy's `rests` moved for all who read it.
+      
+      Older than claude/br-case-words, which mended the same for a prepared case. Found by reading the code, not by a run.
+
+n9apz4ndn  flaw  reviewCopies  (open)
+  from: report by vm:19429 2027-01-01T07:20:12.819Z
+      Weight 3. The same mistake as n2zjcwr20 (finding 4-11 of the case's walk).
+      The evidence drawn into a draft's review copy is destroyed, with no locked copy, once a document that it quotes was removed by a removal that only locks while a litigation hold stands. `clearGone` (src/drawing.ts) runs in the consumer's plain commit (`dealWith`, src/consumer.ts). By `5qbxm3` what is removed because a document was goes the way that the document went, as `slice/case-evidence` (src/consumer.ts) and `slice/case-preparation` (`goAsWent`) do by `askHoldOf(..., { follows })`. It is drawn by the program and can be drawn anew, but what a reader outside was shown can't be told afterwards. Its feed `gone` counts removals and names no document: `readOn` must give them, and `dealWith` becomes a commit within the asking. Found by reading, not seen on a screen.

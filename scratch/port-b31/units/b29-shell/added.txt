@@ -1,0 +1,368 @@
+  asAsked,
+  /** Whether that was found only once the act was under way, by what it does first: it can't be worked out anew. */
+  missedLate: boolean;
+  missedLate: false,
+  readonly settled: (also: AlsoAnswered | null, isLook: boolean) => void;
+  /** Before that, what an act that changed something took from the screen's fields, by their names. */
+  readonly took: (words: ReadonlyMap<string, string>) => void;
+  readonly reread: () => void;
+  /** Whether an act stands open with a reason that the member wrote. */
+  get holdsReason(): boolean {
+    return [...this.#standing].some(([key, at]) => at.open && at.reason.trim() !== "" && this.#drawn.has(key));
+  }
+
+    const lacking = [...this.#standing.values()].filter(({ missing }) => missing !== null);
+    for (const at of lacking) if (at.missedLate) at.missing = null;
+    if (
+      lacking.length > 0 ||
+      [...this.#drawn.values()].some(({ options, opens }) => !sameWords(opens, this.#forGood(options)))
+    )
+    const weighed = asAsked(offered, options.reason);
+    const op = opens.length === 0 ? weighed : neverUndoneHere(weighed);
+    // What is missing is said as it is now, so that the line goes, or says what is next, as the member gives it.
+    if (at !== undefined && at.missing !== null && !at.missedLate && !at.busy)
+      at.missing = this.#lacking(at, op, options);
+        return at.missing === null && "missing" in this.#argsOf(at, options)
+      if (at.missing !== null) this.#desk.redraw();
+  /** What the shell itself asks for an act and the member has not given; `null` where nothing. */
+  #owed(at: Standing, op: OpDescription, options: AnyActOptions): Phrase | null {
+    const asks = asksOf(op, options, at);
+    if (asks.reason && at.reason.trim() === "") return "screen.shell.reason-needed";
+    if (asks.password && at.password === "") return "screen.shell.password-needed";
+    return at.bearing !== null && !isAnswered(at.bearing) ? "screen.shell.bears-needed" : null;
+  }
+  /** That, or else what the screen says is missing. */
+  #lacking(at: Standing, op: OpDescription, options: AnyActOptions): Phrase | null {
+    const owed = this.#owed(at, op, options);
+    if (owed !== null) return owed;
+    const made = this.#argsOf(at, options);
+    return "missing" in made ? made.missing : null;
+  }
+
+  /** The arguments of an act, or what is missing; whether the reason the member gave was taken for them, and what was
+   *  taken from the screen's fields, by their names. */
+    | {
+        readonly args: unknown;
+        readonly given: Given;
+        readonly tookReason: () => boolean;
+        readonly words: ReadonlyMap<string, string>;
+      }
+    const words = new Map<string, string>();
+    const own = this.#desk.given({ reason, password });
+    const typed = (name: string): string => {
+      const is = own.typed(name);
+      words.set(name, is);
+      return is;
+    };
+    const given = Object.defineProperty({ ...own, typed }, "reason", {
+    return missing === null ? { args, given, tookReason: () => took, words } : { missing };
+        if (at.partly) this.#desk.reread();
+    at.missedLate = false;
+    at.missing = this.#owed(at, op, options);
+    if (options.every !== undefined) {
+      const every = options.every(made.args as never);
+      return this.#sendEach(key, at, op, options, every, made.words);
+    }
+        at.missedLate = true;
+        if (at.partly) this.#desk.reread();
+    const told = { op, by, whole, args, words: made.words, since: options.next === undefined ? since : null };
+    this.#came(key, at, told, options, came);
+    words: ReadonlyMap<string, string>,
+      return this.#came(key, at, { op, by: op, whole: true, args: last.args, words, refused, cut }, options, last.came);
+      words,
+      /** What was taken from the screen's fields, by their names. */
+      readonly words: ReadonlyMap<string, string>;
+      if (at.partly) this.#desk.reread();
+      if (at.partly) this.#desk.reread();
+    // Before the screen goes on, which may be to another page. A look keeps nothing of what it was given.
+    if (op.nature !== "look") this.#desk.took(words);
+    this.#desk.settled(also === null || since === null ? null : { ...also, since }, op.nature === "look");
+  /** What is said of the page being read again after the member did something; `null` while there is nothing to say. */
+  readonly reread: Phrase | null;
+  /** Whether a question stands over the page, which is then out of reach. */
+  readonly under: boolean;
+      inert: at.under,
+      reread(at),
+/** The line at the foot of the work by which a member knows that what stands there is being read again. It stands there
+ *  empty too, so that it is read out as it is filled. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const reread = (at: FrameState): Content =>
+  element("p", { class: "mk-reread", role: "status" }, at.reread === null ? [] : [sayIt(at.reread)], { key: "reread" });
+
+/** The question asked over the page of a member who leaves it while something on it would be lost. Nothing of that is in
+ *  it: only that there is such a thing. */
+export const leaveAsked = (given: {
+  readonly says: readonly Phrase[];
+  readonly stay: () => void;
+  readonly leave: () => void;
+}): Content =>
+  element(
+    "div",
+    { class: "mk-scrim" },
+    [
+      element(
+        "div",
+        { class: "cs-dialog", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "leave-says" },
+        [
+          element(
+            "div",
+            { id: "leave-says" },
+            given.says.map((one) => element("p", {}, [sayIt(one)])),
+          ),
+          element("div", { class: "mk-acts" }, [
+            button({ "data-tone": "primary", "data-first": true }, [sayIt("screen.shell.leave-stay")], given.stay),
+            button({}, [sayIt("screen.shell.leave-anyway")], given.leave),
+          ]),
+        ],
+      ),
+    ],
+    {
+      key: "leave-asked",
+      on: {
+        keydown: (event) => {
+          if ((event as KeyboardEvent).key === "Escape") given.stay();
+        },
+      },
+    },
+  );
+
+      { class: "cs-frame", "data-frame": "published", inert: at.under },
+        reread(at),
+    { class: "cs-frame mk-plain", "data-frame": at.frame, inert: at.under },
+      reread(at),
+/** What a drawing holds that may be lost as the member leaves: the texts shown only now; and the fields for words of the
+ *  member's own, each with what it began with. */
+type Losable = { readonly once: Set<string>; readonly words: Map<string, string> };
+const losable = (): Losable => ({ once: new Set(), words: new Map() });
+
+  /** What of this may be lost: as the page stands, and as it is being drawn. */
+  #stands = losable();
+  #drawn = losable();
+  /** The texts shown only now that the member has taken with them, for as long as they stand there. */
+  readonly #taken = new Set<string>();
+  /** What an answered act took from each field for words. */
+  readonly #kept = new Map<string, string>();
+  /** Begins a drawing of the screen. */
+  begin(): void {
+    this.#drawn = losable();
+  }
+
+  /** Whether a text stands here that is shown only now, which the member neither copied nor saved. */
+  get holdsOnce(): boolean {
+    return [...this.#stands.once].some((text) => !this.#taken.has(text));
+  }
+  /** Whether a field that stands here holds words that the member wrote and no answered act took. */
+  get holdsWords(): boolean {
+    return [...this.#stands.words].some(([name, starts]) => {
+      const now = this.#typed.get(name) ?? "";
+      return this.#theirs.has(name) && now.trim() !== "" && now !== starts && now !== this.#kept.get(name);
+    });
+  }
+  /** Notes what an answered act took, by the names of the fields; only of those for words, so never a password. */
+  took(words: ReadonlyMap<string, string>): void {
+    for (const [name, is] of words) if (this.#stands.words.has(name)) this.#kept.set(name, is);
+  }
+
+    this.#stands = this.#drawn;
+    for (const text of this.#taken) if (!this.#stands.once.has(text)) this.#taken.delete(text);
+    if (takes === "lines" || (takes === "line" && options.ownWords === true)) this.#drawn.words.set(name, starts ?? "");
+  keep({ text, file, shown, once }: ToKeep): Content {
+    if (once === true) this.#drawn.once.add(text);
+    const taken = (): void => {
+      if (this.#stands.once.has(text)) this.#taken.add(text);
+    };
+      if (copied) taken();
+      taken();
+ *  to be asked again; and, of a value from before the member's last act, whether it is being read again or could not be
+ *  (`again`). */
+type Asked = {
+  ask: HeldAsk;
+  same: string;
+  turn: number;
+  nth: number;
+  drawn: number;
+  came: Came | null;
+  owed: boolean;
+  again: "no" | "asked" | "missed";
+};
+/** What the member did, by which everything is read again: an act, a part of one that was then not done, or a look. */
+export type Did = "act" | "part" | "look";
+    readonly settled: (did: Did) => void;
+      took: (words) => this.given.took(words),
+      settled: (also, isLook) => {
+          at.acting.settled(isLook ? "look" : "act");
+      reread: () => at.acting.settled("part"),
+    this.given.begin();
+      asked = { ask, same, turn: 0, nth: 0, drawn: 0, came: null, owed: false, again: "no" };
+      : readingOf(
+          ask,
+          asked.came,
+          this.#at.offers() ?? new Map(),
+          (one) => this.#reading(`${EACH}${name} ${sameAs(held(one))}`, one),
+          asked.again !== "no",
+    if (came.is === "unreached" && asked.came?.is === "read") {
+      if (asked.again === "no") return;
+      asked.again = "missed";
+      return this.#at.redraw();
+    }
+    asked.again = "no";
+      asked.again = "no";
+  /** Whether anything drawn here is from before the member's last act: none is; some is being read again; or some of it
+   *  could not be. */
+  get again(): Asked["again"] {
+    const here = [...this.#asked.values()].filter(({ drawn }) => drawn >= this.#drawing - 1).map(({ again }) => again);
+    return here.includes("missed") ? "missed" : here.includes("asked") ? "asked" : "no";
+  }
+
+  /** Whether the member has written something here that no act has taken. */
+  get holdsWords(): boolean {
+    return this.given.holdsWords || this.acts.holdsReason;
+  }
+
+  /** Asks again: everything; what is kept fresh; or what was not answered. What is known stands until the answer comes,
+   *  marked where it is asked because the member did something (`isAct`). */
+  refresh(which: "all" | "live" | "unanswered", isAct = false): void {
+      else {
+        if (isAct && asked.came?.is === "read") asked.again = "asked";
+        void this.#ask(asked);
+      }
+      // Before what the step says, so that they stay where they are however long that is.
+      ...parts(says),
+/** Takes what came of an ask and returns it as a screen has it; `asking` reads each ask made of an answer. What came of it
+ *  before an act of the member's is marked (`isAgain`), and so is a whole of which any part is. */
+  isAgain = false,
+  if (ask.each === undefined) return { is: "read", value: given, ...(isAgain && { again: true }) };
+  const each = then(given as never).map(asking);
+  const again = isAgain || each.some((one) => one.is === "read" && one.again === true);
+  return { is: "read", value: made(through, { given, each }), ...(again && { again }) };
+import { calledOutside, type FrameState, framed, leaveAsked, lockedOver, type Panelled } from "./frame.ts";
+import { type Did, Instance, type Surroundings } from "./instance.ts";
+/** How long what is read again after an act may take before the page says so, in milliseconds. */
+const NOTICED = 400;
+  /** What the member did last by which the page is read again, and whether that has taken long enough to say so. */
+  #reread: { readonly did: Did; isLate: boolean } | null = null;
+  /** The question asked of a member who is leaving: what it says, how they leave, and where the keyboard was. */
+  #asking: { readonly says: readonly Phrase[]; readonly leave: () => void; readonly from: Element | null } | null =
+    null;
+  /** Whether the page is being left on the member's word or by the shell itself, so that nothing asks of it again. */
+  #isLeaving = false;
+        // First of all, whatever stands on the page: a secret is never left in an address.
+        this.#wentElsewhere();
+      },
+      { signal },
+    );
+    // The browser asks in its own words, of a reload, of closing and of what it opens by itself.
+    window.addEventListener(
+      "beforeunload",
+      (event) => {
+        if (!this.#isLeaving && this.#holdsAny) event.preventDefault();
+    // Whatever would be lost by it is waited for: whoever asked for this tries again.
+    if (!this.#ended && came.is !== "unreached" && isNeeded() && !this.#holdsAny) this.#window.location.reload();
+    this.#asking = null;
+    this.#asking = null;
+    if (address === this.#window.location.pathname || !this.#asks(() => this.#goes(address))) this.#goes(address);
+  }
+  #goes(address: string): void {
+      if (this.#linked) {
+        this.#isLeaving = true;
+        return location.assign(address);
+      }
+    if (this.#linked && address !== location.pathname) {
+      this.#isLeaving = true;
+      location.replace(address);
+    } else history.replaceState(null, "", address);
+  }
+
+  // ---- leaving what would be lost ----
+
+  /** What would be lost if the member left the screen before them: a text shown only now, or words of theirs. Of a page
+   *  that was taken away for safety, nothing is. */
+  get #holds(): readonly Phrase[] {
+    const here = this.#away === null ? this.#here : null;
+    return [
+      ...(here?.given.holdsOnce === true ? (["screen.shell.leave-once"] as const) : []),
+      ...(here?.holdsWords === true ? (["screen.shell.leave-typed"] as const) : []),
+    ];
+  }
+  /** The same where the whole page goes, and the dock's panels with it, which stay as a screen is left for another. */
+  get #holdsAny(): boolean {
+    const panels = this.#away === null ? [this.#panels.assistant, this.#panels.guide] : [];
+    return this.#holds.length > 0 || panels.some((one) => one !== null && (one.given.holdsOnce || one.holdsWords));
+  }
+  /** Asks a member whether to leave, where something would be lost, and answers whether they are asked. */
+  #asks(leave: () => void): boolean {
+    const says = this.#holds;
+    if (says.length === 0) return false;
+    this.#tips.close();
+    this.#menuOpen = false;
+    this.#asking = { says, leave, from: this.#asking?.from ?? this.#window.document.activeElement };
+    this.#redraw();
+    return true;
+  }
+  #stays(): void {
+    const from = this.#asking?.from;
+    this.#asking = null;
+    this.#drawNow();
+    if (from?.isConnected === true) (from as HTMLElement).focus({ preventScroll: true });
+  }
+  #leaves(): void {
+    const asking = this.#asking;
+    this.#asking = null;
+    this.#redraw();
+    asking?.leave();
+  }
+  /** The browser has gone to another address, back or forward or by a link pasted in. Where the member is asked first, the
+   *  page's own address is put back before the question, and the secret of the other is held by the question alone. */
+  #wentElsewhere(): void {
+    const { location, history } = this.#window;
+    const [secret, isElsewhere] = [this.#secret, location.pathname !== this.#path];
+    if (this.#isLeaving || (!isElsewhere && secret === null)) {
+      this.#isLeaving = false;
+      return this.#open();
+    }
+    const isAsked = this.#asks(() => {
+      this.#secret = secret;
+      if (!isElsewhere) return this.#open();
+      this.#isLeaving = true;
+      history.back();
+    });
+    if (!isAsked) return this.#open();
+    this.#secret = null;
+    if (isElsewhere) history.pushState(null, "", this.#path);
+        settled: (did) => {
+          if (did !== "look") this.#notes(did);
+          this.#refresh("all", did !== "look");
+    this.#asking = null;
+  #refresh(which: "all" | "live", isAct = false): void {
+    for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) one?.refresh(which, isAct);
+  /** Notes that the member did something, and says that the page is read again where that takes long. */
+  #notes(did: Did): void {
+    const reread = { did, isLate: false };
+    this.#reread = reread;
+    this.#later(() => {
+      reread.isLate = true;
+      this.#redraw();
+    }, NOTICED);
+  }
+  /** What is said at the foot of the page while what stands on it is from before that. */
+  #rereadSaid(): Phrase | null {
+    const again = this.#here?.again ?? "no";
+    if (this.#reread?.isLate !== true || again === "no") return null;
+    if (again === "missed") return "screen.shell.reread-part";
+    return this.#reread.did === "act" ? "screen.shell.reread-done" : "screen.shell.reread";
+  }
+      reread: this.#rereadSaid(),
+      under: this.#asking !== null,
+    const asking = this.#asking;
+      several(
+        framed(state, this.#window.innerWidth),
+        ...(asking === null
+          ? []
+          : [leaveAsked({ says: asking.says, stay: () => this.#stays(), leave: () => this.#leaves() })]),
+      ),
+/** An op as it weighs where its screen asks no reason (`none`): one that is asked for a reason elsewhere says here
+ *  neither that it asks one nor that it is heavier than an act that is undone. */
+// canon:w872jp — Only an act heavier than reversible shows a weight mark: Reasoned, Terminal, Signed or Irreversible
+export const asAsked = (op: OpDescription, reason: "own" | "asked" | "none" | undefined): OpDescription =>
+  reason === "none" && op.weight?.rung === "reasoned" ? { ...op, weight: { ...op.weight, rung: "reversible" } } : op;
+

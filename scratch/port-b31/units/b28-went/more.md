@@ -1,0 +1,2 @@
+# Added 11:17 UTC, from Arch #43: a third notice for this unit, nhxk6k9vk (weight not stated)
+substrate/obligations src/occurrences.ts:916-918: a duty whose measure rests on a withdrawn event is rightly undetermined, but gives the reason `measure_not_judged` and not `event_withdrawn`, as entry jxgqrg asks; substrate/analysis src/calculations.ts:914 hands on only `meets: null`. Whoever sees no more of the event than what was withdrawn reads the same either way. (Hold it against the code; the lines are Arch's.)
