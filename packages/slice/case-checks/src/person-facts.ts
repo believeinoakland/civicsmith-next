@@ -8,6 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
 import type { DraftFact } from "@civicsmith/slice-case-drafts";
+import { addressKept, isCalledOpenly } from "@civicsmith/slice-renditions";
 import { contactsOutside } from "@civicsmith/slice-review-copies";
 import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import type { Found } from "./checks.ts";
@@ -16,6 +17,7 @@ import { accountsOf, type Observed } from "./observed.ts";
 import { calculationIn } from "./once.ts";
 import { saidBy } from "./own-matter.ts";
 import { itsWords } from "./persons.ts";
+import { addressGiven, withoutLink } from "./quoted.ts";
 import { standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { textsOf } from "./texts.ts";
@@ -61,19 +63,41 @@ export function contactsTold(view: View, document: CaseDocument, offices: readon
     .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
     .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
 }
-/** The name of a document that wasn't public, or `null` where such a number or address stands in it, as it may in that of a
- *  file in an archive: no look covers anything in a name. */
+/** The name of a document that wasn't itself public, or `null` where such a number or address stands in it, as it may in that
+ *  of a file in an archive: no look covers anything in a name. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function nameFree(view: View, name: string, offices: readonly string[]): string | null {
-  return contactsInName(name, contactsOutside(view, offices)).length > 0 ? null : name;
+  return contactsInName(view, name, contactsOutside(view, offices)).length > 0 ? null : name;
 }
-/** What the case may call a document, by the name of its file as the arrival told of has it, `null` for none. */
+const freeIn = ({ state, asked }: Making, name: string): string | null =>
+  nameFree(state.given.jurisdiction().view, name, asked.draft.parts.offices.words ?? []);
+const isOpenly = ({ state }: Making, { material }: Stated, called: string): boolean =>
+  isCalledOpenly(state.given.renditions, material as Id<string>, called);
+/** What the case may call a document, by the name of its file as the arrival told of has it, `null` for none. That the
+ *  document was public says nothing of a name that somebody gave its file. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-export function nameTold({ state, asked }: Making, { covers, source }: Stated): string | null {
-  const { name } = source.called;
-  return name === null || covers.publicBy !== null
-    ? name
-    : nameFree(state.given.jurisdiction().view, name, asked.draft.parts.offices.words ?? []);
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function nameTold(making: Making, one: Stated): string | null {
+  const { name } = one.source.called;
+  return name === null || isOpenly(making, one, name) ? name : freeIn(making, name);
+}
+/** An address as the case may give it, of which nothing says that it is open to anybody: without what such a number or
+ *  address stands in. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function addressFree(making: Making, address: string): string {
+  const given = withoutLink(address);
+  return given !== address || freeIn(making, address) !== null
+    ? given
+    : addressKept(address, (text) => freeIn(making, text) === null);
+}
+/** The same of the address of a document: whole where it was public there, or a member says that anybody can get it there. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function originTold(making: Making, one: Stated, address: string): string {
+  const given = addressGiven(one, address);
+  const { publicBy } = one.covers;
+  const isSaid =
+    publicBy !== null && "where" in publicBy && "address" in publicBy.where && publicBy.where.address === address;
+  return given !== address || isSaid || isOpenly(making, one, address) ? given : addressFree(making, address);
 }
 /** Those that stand in what members observed, which the case carries whole and in their words: no look covers anything in it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

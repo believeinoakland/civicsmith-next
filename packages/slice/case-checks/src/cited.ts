@@ -31,9 +31,9 @@ import { eventApartKept } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
-import { nameTold } from "./person-facts.ts";
+import { nameTold, originTold } from "./person-facts.ts";
 import type { Pins } from "./pins.ts";
-import { addressGiven, asCarried, standsCarried } from "./quoted.ts";
+import { asCarried, standsCarried } from "./quoted.ts";
 import {
   ASKED_ON,
   BINDING_NOW,
@@ -532,6 +532,6 @@ export async function titleOf(making: Making, document: Id<string>): Promise<str
   const read = await call(making.state.given.ops, making.ctx, heldDocument, { document });
   if (one === null || !read.ok) return null;
   const { address } = one.source.called;
-  const at = address !== null ? addressGiven(one, address) : null;
+  const at = address !== null ? originTold(making, one, address) : null;
   return nameTold(making, one) ?? at ?? one.stated;
 }

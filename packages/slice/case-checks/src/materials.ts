@@ -22,8 +22,7 @@ import { extractOf, type FileTraveling } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { confirmedAs, isWithArchive } from "./confirming.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
-import { nameTold } from "./person-facts.ts";
-import { addressGiven, withoutLink } from "./quoted.ts";
+import { addressFree, nameTold, originTold } from "./person-facts.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -377,7 +376,7 @@ async function documentStated(
           ? { ...undetermined, day: dayOf(authority.at) }
           : { ...undetermined, asOf: making.moment(told.when(authority.at)) },
     source,
-    origin: address === null ? null : addressGiven(one, address),
+    origin: address === null ? null : originTold(making, one, address),
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
     ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
     // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.
@@ -529,7 +528,7 @@ async function namedStated(making: Making, one: Stated, receipt: Receipt) {
   if (!cited.ok || cited.value.address === null) return null;
   const { address } = cited.value;
   const its = making.stated(where.document);
-  const citation = its === null ? withoutLink(address) : addressGiven(its, address);
+  const citation = its === null ? addressFree(making, address) : originTold(making, its, address);
   return { named: name.value, basis: "already_public", citation } as const;
 }
 
