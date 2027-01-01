@@ -147,7 +147,7 @@ export const WIZARD_SCREEN_WORDS = {
     en: "A demand can lead to a court; knowing that before starting is part of choosing it.",
   },
   "screen.wizards.demand-2-what": {
-    en: "See what starting does: the window the law gives the body to correct its act, and anything that would stop it.",
+    en: "See what starting does: the window the law gives the body to correct its act, if your places' rules give one, and anything that would stop it.",
   },
   "screen.wizards.demand-2-why": { en: "A demand starts a legal clock. You see it before anything runs." },
   "screen.wizards.demand-3-what": { en: "Start the demand, addressed to the body by role." },
@@ -210,14 +210,16 @@ export const WIZARD_SCREEN_WORDS = {
   },
   "screen.wizards.first-question-3-what": { en: "Find or capture a document that bears on it." },
   "screen.wizards.first-question-3-why": { en: "Every answer rests on documents anyone could check." },
-  "screen.wizards.first-question-4-what": { en: "Point at the passage that matters." },
+  "screen.wizards.first-question-4-what": {
+    en: "Choose the passage that matters by marking its words, then press “Mark to cite”.",
+  },
   "screen.wizards.first-question-4-why": {
     en: "Citing a passage, not a whole document, shows exactly what you rely on.",
   },
   "screen.wizards.first-question-5-what": { en: "Say whether it supports the question or cuts against it." },
   "screen.wizards.first-question-5-why": { en: "Evidence against is kept as carefully as evidence for." },
   "screen.wizards.first-question-6-what": {
-    en: "See the question's strength against the project's bar, and what would raise it.",
+    en: "See the question's strength, and what would raise it. It shows once somebody has said how what you cited belongs together. Opened from a project that has set a bar, it also shows how it stands to that bar.",
   },
   "screen.wizards.first-question-6-why": {
     en: "Strength is two grades, never one score: how well the documents are held and how firmly they are linked.",

@@ -6,6 +6,7 @@
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
+import { AGAIN_SCREEN_WORDS } from "./again-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
 import { CALCULATION_LIST_SCREEN_WORDS } from "./calculation-list-screens.ts";
 import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
@@ -14402,6 +14403,7 @@ const INSIDE_SCREEN_WORDS = {
 } as const satisfies Record<string, ScreenWord> & {
   readonly [K in
     | keyof typeof ACTION_SCREEN_WORDS
+    | keyof typeof AGAIN_SCREEN_WORDS
     | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
@@ -14435,6 +14437,7 @@ const INSIDE_SCREEN_WORDS = {
  *  than the compiler writes down. */
 export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ACTION_SCREEN_WORDS &
+  typeof AGAIN_SCREEN_WORDS &
   typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
@@ -14464,6 +14467,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
   ...ACTION_SCREEN_WORDS,
+  ...AGAIN_SCREEN_WORDS,
   ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,

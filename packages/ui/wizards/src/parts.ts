@@ -5,7 +5,7 @@ import { actWords, findWord } from "@civicsmith/edge-words";
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { ScriptInUse, ScriptVersion } from "@civicsmith/slice-wizard-scripts";
 import { layout, type Phrase, said, screenAddress, type View, type ViewPart, written } from "@civicsmith/ui-shell";
-import { LIBRARY, type LibraryWizard } from "./library.ts";
+import { byAct, type Led, LIBRARY, type LibraryWizard } from "./library.ts";
 
 export const AT = ["app", "wizards", ":subject", ":within"] as const;
 /** The address of a wizard, or of one version of a team's; of all of them, for `null`. */
@@ -44,10 +44,12 @@ export const LIMITS = { name: 200, what: 300, why: 300 } as const;
 export const small = (...given: readonly ViewPart[]): View => layout("small", ...given);
 
 /** A step as it is shown: `what` and `why` are `null` where nobody has said them yet, and `draft` is what the wizard's
- *  maker offers as words of the member's. */
+ *  maker offers as words of the member's. `rings` are the buttons to ring, the first that is on the page; a team's step
+ *  names none but its act's, whichever of them, since a script has no place for more. */
 export type Step = {
   readonly screen: string;
   readonly act: string | null;
+  readonly rings: readonly Led[];
   readonly what: View | null;
   readonly why: View | null;
   readonly draft: string | null;
@@ -73,9 +75,10 @@ const ofLibrary = ({ wizard, name, starts, begins, administrators, steps }: Libr
   starts,
   begins,
   administrators: administrators === true,
-  steps: steps.map(({ screen, act, what, why, trip }) => ({
+  steps: steps.map(({ screen, act, rings, what, why, trip }) => ({
     screen,
     act,
+    rings,
     what: said(what),
     why: said(why),
     draft: null,
@@ -101,6 +104,7 @@ export const ofTeam = (
   steps: body.steps.map(({ screen, act, what, why, draft, trip }, at) => ({
     screen,
     act,
+    rings: byAct(act),
     what: what === null ? null : written(what),
     why: why === null ? null : written(why),
     draft,

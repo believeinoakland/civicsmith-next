@@ -13,13 +13,13 @@ test("a guide rings what opens an act while the act isn't there, then the act, a
   const tab = await opened("/app/leading");
   await tab.until(q(OPENS));
   await tab.until("window.guideDesk !== undefined");
-  assert.equal(await tab.run("guideDesk.ring('capture_address')"), false);
+  assert.equal(await tab.run("guideDesk.ring([{ op: 'capture_address' }])"), false);
   assert.equal(await tab.run(isThere(`${OPENS}.cs-target`)), false);
 
-  assert.equal(await tab.run("guideDesk.ring('undoable')"), true);
+  assert.equal(await tab.run("guideDesk.ring([{ op: 'undoable' }])"), true);
   assert.equal(await tab.run(isThere(`${OPENS}.cs-target`)), true);
   assert.equal(await tab.run(`document.activeElement === ${q(OPENS)}`), false);
-  assert.equal(await tab.run("guideDesk.ring('undoable', true)"), true);
+  assert.equal(await tab.run("guideDesk.ring([{ op: 'undoable' }], true)"), true);
   assert.equal(await tab.run(`document.activeElement === ${q(OPENS)}`), true);
 
   await tab.run(press(OPENS));

@@ -1000,8 +1000,8 @@ test("a guide is told which screen is drawn and which act was pressed, and rings
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("undoable")));
   await tab.until(q("[data-docks=assistant]"));
-  assert.equal(await tab.run("guideDesk.ring('capture_address')"), false);
-  assert.equal(await tab.run("guideDesk.show(true); guideDesk.ring('undoable')"), true);
+  assert.equal(await tab.run("guideDesk.ring([{ op: 'capture_address' }])"), false);
+  assert.equal(await tab.run("guideDesk.show(true); guideDesk.ring([{ op: 'undoable' }])"), true);
   await tab.until(shows("Panel guide", ".cs-dock"));
   // The assistant, opened meanwhile, stands before it, and once that is closed the guide is there again.
   await tab.run(press("[data-docks=assistant]"));
@@ -1010,7 +1010,7 @@ test("a guide is told which screen is drawn and which act was pressed, and rings
   await tab.until(shows("Panel guide", ".cs-dock"));
   await tab.until(q(`${button("undoable")}.cs-target`));
   assert.equal(await tab.run(`document.activeElement === ${q(button("undoable"))}`), false);
-  await tab.run("guideDesk.ring('undoable', true)");
+  await tab.run("guideDesk.ring([{ op: 'undoable' }], true)");
   assert.ok(await tab.run(`document.activeElement === ${q(button("undoable"))}`));
   await tab.run(press(button("undoable")));
   await tab.until(q(`${button("undoable")}[data-done]:not(.cs-target)`));

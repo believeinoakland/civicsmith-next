@@ -835,8 +835,7 @@ export type WireNature = Nature;
 
 declare const refTypes: unique symbol;
 /** An op as a screen names it: its name, and its types, taken from the owner's contract. The handle itself is not held,
- *  since with it the package's whole program would travel to the browser. So it is a name, where the coding standard
- *  asks for the handle; what holds the name to the op is `misnamed`. */
+ *  since with it the package's whole program would travel to the browser. */
 export type OpRef<A, T extends JsonValue, C extends string, N extends Nature> = Branded<
   {
     readonly name: string;
@@ -851,7 +850,7 @@ export type RefOf<O> =
     : never;
 
 /** Takes an op's name and returns its reference: `opRef<typeof search>("search")`, `search` imported as a type. That the
- *  name is the op's own cannot be checked as it compiles; each screen package checks it by `misnamed`. */
+ *  name is the op's own each screen package checks by `misnamed`. */
 export const opRef: <O>(name: string) => RefOf<O> = opRefImpl;
 
 /** Takes references and the ops they are of, under the same names, and returns those whose name is not their op's own.
@@ -919,11 +918,12 @@ export type RefusalCame = {
 };
 
 /** What a screen has of something it asked: nothing yet; its value; a refusal, with the op that refused; or that the
- *  program did not answer, when it is asked again by itself. While something is asked again its last value stands. */
+ *  program did not answer, when it is asked again by itself. While something is asked again its last value stands, marked
+ *  `again` where the member's act is why, of a part of it too: no verdict is drawn from it then. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export type Reading<T> =
   | { readonly is: "waiting" }
-  | { readonly is: "read"; readonly value: T }
+  | { readonly is: "read"; readonly value: T; readonly again?: true }
   | {
       readonly is: "refused";
       readonly refusal: RefusalCame;
@@ -1031,14 +1031,14 @@ export type FieldOptions = {
   readonly suggests?: readonly { readonly value: string; readonly words: View }[];
 };
 /** A field. What is in it, a file included, is kept through redraws and a lock, and goes when the member leaves the
- *  screen. A draft that comes once the member has written something is not put in its place. */
+ *  screen, after one question where words of theirs aren't kept. A draft that comes once the member has written something is not put in its place. */
 export const field: (options: FieldOptions) => View = fieldImpl;
 
 /** Fields and the act they are for: Enter in one of them presses the primary act among what is given. */
 export const form: (...given: readonly ViewPart[]) => View = formImpl;
 
 /** Takes a line to search by and what searches (an `act`, or a `press`, with the tone `primary`), and draws them beside
- *  each other. Enter in the line presses it. Its label is read out and not drawn, since the button says what it is for. */
+ *  each other. Enter in the line presses it. Its label is read out and not drawn. */
 export const searchBox: (options: Omit<FieldOptions, "takes" | "help">, go: View) => View = searchBoxImpl;
 
 /** A form by which the member's browser sends a secret, such as a key, straight to the program that keeps it, at an
@@ -1101,8 +1101,13 @@ export const tabs: (given: TabsShown) => View = tabsImpl;
 
 /** Text somebody is to take away with them: codes shown once, a receipt, a link to pass on, a file to put elsewhere. It is
  *  shown as it is, or not again where the screen says it better (`shown`), with a button that copies it and, where `file`
- *  names one, another that saves it. */
-export type ToKeep = { readonly text: string; readonly file?: string; readonly shown?: false };
+ *  names one, another that saves it. `once`: it can't be shown again, so who leaves before either is asked first. */
+export type ToKeep = {
+  readonly text: string;
+  readonly file?: string;
+  readonly shown?: false;
+  readonly once?: true;
+};
 /** Shows it. */
 export const toKeep: (given: ToKeep) => View = toKeepImpl;
 
@@ -1359,8 +1364,8 @@ export type Address = {
  *  link to set a new password; the one-time password with which a team is claimed; and a reader's link to a review copy,
  *  whose secret is `reviewSecret`'s. */
 export type HandedLink = "invitation" | "join_link" | "password_reset" | "claim" | "review_copy";
-/** Takes a kind of link and its secret, and returns the link's address beneath the team's own. The screens that make such
- *  links and those that open them both have it from here. */
+/** Takes a kind of link and its secret, and returns the link's address beneath the team's own, for the screens that make
+ *  such links and those that open them. */
 // canon:f726xp — A used or leaked invitation link reveals nothing
 export const handedAddress: (kind: HandedLink, secret: string) => string = handedAddressImpl;
 /** The address parts of the page each opens. */
@@ -1437,13 +1442,12 @@ export type Landmark = "account" | "team" | "more" | "about";
 export type PathStep = { readonly words: View; readonly to: string };
 
 /** What a member's own device keeps for them on one screen's behalf: no part of the record, such as what they and the
- *  assistant said. Nobody else who signs in on the device is shown it, and it stays once they sign out, in the
- *  browser's own store, shared by its tabs and as safe as the rest of the device. `all` answers everything kept, `null`
- *  where it can't be read. `keep` puts under a key what `made` gives for what stands there (`null` for nothing), in one
- *  transaction, and writes nothing where `made` gives back what stood. It answers what stands there then, and `null`
- *  where the device hasn't done it. `drop` takes something away, and answers whether the device has done it. `heard`
- *  calls back each time another tab has changed something here, until what it returns is called; a tab that the browser
- *  put to sleep may miss one. How long anything is kept is the screen's to say. */
+ *  assistant said. Nobody else who signs in there is shown it, and it stays once they sign out, in the browser's store,
+ *  shared by its tabs and as safe as the device. `all` answers everything kept, `null` where it can't be read. `keep`
+ *  puts under a key what `made` gives for what stands there (`null` for nothing), in one transaction, and writes nothing
+ *  where that is what stood; it answers what stands there then, `null` where the device hasn't done it. `drop` takes
+ *  something away, and answers whether it is done. `heard` calls back each time another tab has changed something, until
+ *  what it returns is called; a tab put to sleep may miss one. How long anything is kept is the screen's to say. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export type DeviceKept = {
   readonly all: () => Promise<readonly JsonValue[] | null>;
@@ -1452,13 +1456,12 @@ export type DeviceKept = {
   readonly heard: (does: () => void) => () => void;
 };
 
-/** What a screen is given beyond being drawn, for one that hears another window or watches something go on: the
- *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; what
- *  asks the program something, once; and the clock, in milliseconds. `tell` sends what a page says by itself and no
- *  member presses, such as that its member is there, and answers what came of it: only an op that could be a step after
- *  an act (`SendStep`); any other throws. `isBefore` says whether it stands before the member now: the page is shown
- *  and not locked, and of a panel, the dock is open at it. `kept` is what the device keeps for them, `null` on a shared
- *  one, and with nobody signed in. */
+/** What a screen is given beyond being drawn, for one that hears another window or watches something go on: the browser's
+ *  window; the member, `null` with nobody signed in; what changes its memory and draws it again; what asks the program
+ *  something, once; and the clock, in milliseconds. `tell` sends what a page says by itself, such as that its member is
+ *  there, and answers what came of it: only an op that could be a step after an act (`SendStep`); any other throws.
+ *  `isBefore` says whether it stands before the member now: the page is shown and not locked, and of a panel, the dock is
+ *  open at it. `kept` is what the device keeps for them, `null` on a shared one, and with nobody signed in. */
 export type ScreenDesk<M> = {
   readonly window: Window & typeof globalThis;
   readonly me: MemberFacts | null;
@@ -1558,21 +1561,22 @@ export const docked: (given: {
 
 /** What a screen is about, without the secret its address may carry. */
 export type About = Pick<Address, "subject" | "within">;
+/** The button of an act on the screen: its op's name and the act's `key`, without which any of that op is meant. */
+export type Rung = { readonly op: string; readonly key?: string };
 /** What a wizard's guide is told and may do. It is told which screen is drawn and what that is about, and each act
- *  pressed on it or in its own panel, never a value. It may show the dock; open a screen by its id; and ring the button
- *  of an act on the screen, once, or `again` when the member asks, which opens the folds it stands in and brings them
- *  to it; where a button that opens the act stands in its place (`opens` of `PressOptions`), that one until the act is
- *  there. `ring` answers whether either is on the page now: where neither is yet, it is rung once it is, while the
- *  member stays there. `me` answers the member as they stand now, `null` with nobody signed in, since what they are may
- *  change while the page is open. */
+ *  pressed there or in its own panel, with its `key`, never a value. It may show the dock; open a screen by its id; and
+ *  ring the first of some buttons that is there, once, or `again` when the member asks, which opens the folds it stands
+ *  in and brings them to it; or, until one is, a button that opens it (`opens` of `PressOptions`). `ring` answers
+ *  whether any is on the page now: else it is rung once it is, while the member stays there. `me` answers the member as
+ *  they stand now, `null` with nobody signed in. */
 // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
 // canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
 export type GuideDesk = {
   readonly onScreen: (told: (screen: string, about: About) => void) => void;
-  readonly onAct: (told: (op: string, answered: boolean) => void) => void;
+  readonly onAct: (told: (op: string, answered: boolean, key?: string) => void) => void;
   readonly show: (shown: boolean) => void;
   readonly open: (screen: string, about?: Partial<About>) => void;
-  readonly ring: (op: string | null, again?: boolean) => boolean;
+  readonly ring: (rungs: readonly Rung[] | null, again?: boolean) => boolean;
   readonly me: () => MemberFacts | null;
 };
 /** Which wizards walk through a screen, by its id: `through` returns the name of each, none where there is none, and
@@ -1588,11 +1592,10 @@ export type Guide = {
 
 // ---- the whole ----
 
-/** What the frame says of the team: its name, `null` where it has none; the short name it is known by where an address is
- *  shown, `null` where that can't be told; and the address of its logo, `null` without one. The name stands in words
- *  beside a logo. For a team with no name the short name stands in its place at the head of the public and setup pages,
- *  and in what the page states to Civicsmith's browser tool (`TEAM_MARK` of `tool/browser-capture`); the working frame
- *  says that the team has no name yet. */
+/** What the frame says of the team: its name and its logo's address, each `null` where it has none; and the short name by
+ *  which an address shows it, `null` where that can't be told. The name stands in words beside a logo. Without one the
+ *  short name stands in its place at the head of the public and setup pages, and in what the page states to Civicsmith's
+ *  browser tool (`TEAM_MARK` of `tool/browser-capture`); the working frame says that there is no name yet. */
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
 // canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
 export type TeamShown = {
@@ -1608,9 +1611,9 @@ export type OpenItems = { readonly count: number; readonly whole: boolean };
 
 /** What the interface is put together from: every screen; the assistant's panel and the wizard's guide, each `null`
  *  where there is none; and what the frame shows on every screen: the team; its zone, `null` where it has stated none;
- *  how many items are open for the member, `null` where nothing counts them (a count that can't be had is said as one
- *  that lacks everything); whether this is a test Civicsmith, `null` where nothing says; and a language's words, `null`
- *  where only English is held. Where these are only what somebody not signed in needs, `rest` brings in what comes
+ *  how many items are open for the member, `null` where nothing counts them (one that can't be had is said as lacking
+ *  everything); whether this is a test Civicsmith, `null` where nothing says; and a language's words, `null` where only
+ *  English is held. Where these are only what somebody not signed in needs, `rest` brings in what comes
  *  next, these among them, with a `rest` of its own until all are here. */
 export type InterfaceParts = {
   readonly screens: readonly AnyScreen[];
@@ -1630,15 +1633,13 @@ export type Browser = { readonly window: Window & typeof globalThis; readonly no
 export type Interface = { readonly go: (address: string) => void; readonly end: () => void };
 
 /** Takes the browser and the parts, and starts the interface in the page `pageHtml` wrote. Two screens with one id, one
- *  place, one landmark or one kind they open, or that one address could open with nothing to choose between them, are a
- *  defect, and throw. Of two an address could open, the one with more words of its own is meant: `question/new` before
+ *  place, one landmark or one kind they open, or that one address could open with nothing to choose between them, throw. Of two an address could open, the one with more words of its own is meant: `question/new` before
  *  `question/:subject`.
  *
- *  **What comes later.** Where the parts have a `rest` and no screen yet for an address, the page says that it is
- *  loading. All of it is there before anything of a signed-in member's is drawn. No word is ever shown as its key, or
- *  left out; a refusal whose words can't be had is said by its code until they can, and nothing typed is lost. What
- *  can't be had is said to be unread, and asked for again; where that fails again though the program answers, the page
- *  is loaded anew.
+ *  **What comes later.** With a `rest` and no screen yet for an address, the page says that it is loading. All is there
+ *  before anything of a signed-in member's is drawn. No word is shown as its key, or left out; a refusal whose words
+ *  can't be had is said by its code until they can, and nothing typed is lost. What can't be had is said to be unread,
+ *  and asked for again; where that fails again though the program answers, the page is loaded anew.
  *
  *  **Who is signed in** is asked of the program and never of the member. With nobody signed in, an address of the
  *  working frame leads to `/`, and back once somebody is. While the program can't say, the page says so and asks again.

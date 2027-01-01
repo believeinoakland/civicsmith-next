@@ -17,6 +17,7 @@ import type {
   PressOptions,
   Reading,
   RefusalCame,
+  Rung,
   SignsIn,
   TeamShown,
 } from "../contract.ts";
@@ -152,12 +153,13 @@ class Running {
   #assistantFirst = false;
   #guideBegun = false;
   #menuOpen = false;
-  #ring: { readonly op: string; readonly again: boolean } | null = null;
-  /** Whether the page last made holds the act that is rung, and whether what opens it is rung in its place. */
-  #isActThere = false;
-  #ringsOpener = false;
+  #ring: { readonly rungs: readonly Rung[]; readonly again: boolean } | null = null;
+  /** Which of the acts that may be rung the page last made holds, by their place among them, and the one of them that is
+   *  rung; `null` where what opens one is rung in its place. */
+  readonly #actsThere = new Set<number>();
+  #rungAt: number | null = 0;
   #onScreen: (screen: string, about: About) => void = () => {};
-  #onAct: (op: string, answered: boolean) => void = () => {};
+  #onAct: (op: string, answered: boolean, key?: string) => void = () => {};
   #words: Translated | null = null;
   /** Why who is here is not known: the program was not reached, or could not say. */
   #unknown: Unread | null = null;
@@ -243,7 +245,7 @@ class Running {
         const screen = this.#map.screens.find((one) => one.id === id);
         if (screen !== undefined) this.go(screenAddress(screen.at, about));
       },
-      ring: (op, again = false) => this.#ringed(op, again),
+      ring: (rungs, again = false) => this.#ringed(rungs, again),
       me: () => this.#me,
     });
     // The page the interface was opened at stood before the guide began.
@@ -779,10 +781,10 @@ class Running {
         moment: (moment) => this.#moment(moment),
         signedIn: (device, opens) => void this.#signedIn(device, opens),
         signedOut: () => void this.#hasLeft("signed_out"),
-        pressed: (op, answered) => {
-          if (answered && this.#ring?.op === op) this.#ring = null;
+        pressed: (op, answered, key) => {
+          if (answered && this.#ring?.rungs.some((one) => isRungBy(one, op, key)) === true) this.#ring = null;
           // An act that ends after its page was left is no act of the page that stands there now, nor is the assistant's.
-          if (made === this.#here || made === this.#panels.guide) this.#onAct(op, answered);
+          if (made === this.#here || made === this.#panels.guide) this.#onAct(op, answered, key);
         },
         sound: (kind) => this.#sound(kind),
         later: (run, after) => this.#later(run, after),
@@ -922,7 +924,7 @@ class Running {
     // canon:6214yv — Two levels of explanation: marks and names always, and guidance
     if (event.code === "KeyI") this.#choose({ pace: this.#likes.pace === "longer" ? "promptly" : "longer" });
     // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
-    else if (event.code === "KeyW" && this.#ring !== null) this.#ringed(this.#ring.op, true);
+    else if (event.code === "KeyW" && this.#ring !== null) this.#ringed(this.#ring.rungs, true);
     else return;
     event.preventDefault();
   }
@@ -1028,21 +1030,26 @@ class Running {
     tone.stop(at.currentTime + lasts);
   }
 
-  /** Rings the button of an act on the screen, or what opens it where the act isn't there, or no longer, and says whether
-   *  either is there; `again` brings the member to it. */
-  #ringed(op: string | null, again: boolean): boolean {
+  /** Rings the first of some acts' buttons that is on the screen, or what opens one where none is there, or no longer, and
+   *  says whether either is there; `again` brings the member to it. */
+  #ringed(rungs: readonly Rung[] | null, again: boolean): boolean {
     this.#ring = null;
     this.#drawNow();
-    if (op === null) return false;
+    if (rungs === null) return false;
     // The ring is drawn once as it appears, so to draw it again the page first has to be without it.
     void this.#root.offsetWidth;
-    this.#ring = { op, again };
+    this.#ring = { rungs, again };
     this.#drawNow();
-    const name = this.#window.CSS.escape(op);
-    const control =
-      this.#root.querySelector<HTMLElement>(`main [data-act="${name}"]`) ??
-      this.#root.querySelector<HTMLElement>(`main [data-leads~="${name}"]`);
-    if (control === null) return false;
+    const escape = (text: string): string => this.#window.CSS.escape(text);
+    const control = [
+      ...rungs.map(
+        ({ op, key }) => `main [data-act="${escape(op)}"]${key === undefined ? "" : `[data-key="${escape(key)}"]`}`,
+      ),
+      ...rungs.map(({ op }) => `main [data-leads~="${escape(op)}"]`),
+    ]
+      .map((one) => this.#root.querySelector<HTMLElement>(one))
+      .find((one) => one !== null);
+    if (control === undefined) return false;
     if (!again) return true;
     // Nothing in a closed fold can be seen or take the focus.
     for (let one = control.closest("details"); one !== null; one = one.parentElement?.closest("details") ?? null)
@@ -1111,7 +1118,12 @@ class Running {
       made: (content, place) => {
         switch (content.is) {
           case "act":
-            return this.#ringing(instance, content.op, instance.acts.draw(content.op, content.options, place));
+            return this.#ringing(
+              instance,
+              content.op,
+              content.options.key,
+              instance.acts.draw(content.op, content.options, place),
+            );
           case "field":
             return instance.given.field(content.options);
           case "table":
@@ -1199,17 +1211,22 @@ class Running {
     );
   }
 
-  #ringing(instance: Instance, op: string, act: Content): Content {
-    if (this.#ring?.op !== op || act.is !== "element") return act;
+  #ringing(instance: Instance, op: string, key: string | undefined, act: Content): Content {
+    const nth = this.#ring?.rungs.findIndex((one) => isRungBy(one, op, key)) ?? -1;
+    if (nth < 0 || act.is !== "element") return act;
     const [button, ...others] = act.children;
     if (button?.is !== "element") return act;
     // Where the act can't be taken now, what stands in its place says why, and is no button.
-    if (instance === this.#here && "data-act" in button.attributes) this.#isActThere = true;
+    if (instance === this.#here && "data-act" in button.attributes) this.#actsThere.add(nth);
+    if (instance === this.#here && nth !== this.#rungAt) return act;
     return { ...act, children: [this.#rung(button), ...others] };
   }
   /** What opens the act that is looked for is rung in its place, while the act itself isn't on the page. */
   #leading(instance: Instance, { opens }: PressOptions, button: Content): Content {
-    const isRung = this.#ringsOpener && instance === this.#here && opens?.some(({ name }) => name === this.#ring?.op);
+    const isRung =
+      this.#rungAt === null &&
+      instance === this.#here &&
+      opens?.some(({ name }) => this.#ring?.rungs.some(({ op }) => op === name));
     return isRung && button.is === "element" ? this.#rung(button) : button;
   }
   #rung(button: Drawn): Content {
@@ -1250,13 +1267,14 @@ class Running {
     main?.focus({ preventScroll: true });
   }
 
-  /** What the page is to hold now, with the ring where it belongs. Whether the act that is looked for is on the page is
+  /** What the page is to hold now, with the ring where it belongs. Which of the acts that are looked for are on the page is
    *  known only once the page is made, so where that has changed it is made once more. */
   #madeRung(): Page | null {
-    this.#isActThere = false;
+    this.#actsThere.clear();
     const made = this.#madeWhole();
-    if (this.#ring === null || made === null || this.#ringsOpener !== this.#isActThere) return made;
-    this.#ringsOpener = !this.#isActThere;
+    const first = this.#actsThere.size === 0 ? null : Math.min(...this.#actsThere);
+    if (this.#ring === null || made === null || this.#rungAt === first) return made;
+    this.#rungAt = first;
     return this.#madeWhole();
   }
 
@@ -1535,6 +1553,9 @@ const controlsIn = (within: Element): readonly HTMLElement[] => [
     ':is(input, textarea, select, button, summary, a[href], [tabindex="0"]):not(:disabled, [tabindex="-1"])',
   ),
 ];
+/** Whether an act, by its op and the key its screen gave it, is one that is to be rung. */
+const isRungBy = ({ op, key }: Rung, pressed: string, its: string | undefined): boolean =>
+  op === pressed && (key === undefined || key === its);
 /** What opens and closes something of its own, and holds the control that did, marked `data-home`. */
 const HOLDERS = ".mk-actwrap, .mk-menuwrap, .cs-field";
 

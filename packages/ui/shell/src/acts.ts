@@ -132,7 +132,7 @@ export type ActDesk = {
   readonly sessionOver: () => void;
   readonly signedIn: (device: SignsIn, opens: string | null) => void;
   readonly signedOut: () => void;
-  readonly pressed: (op: string, answered: boolean) => void;
+  readonly pressed: (op: string, answered: boolean, key?: string) => void;
   readonly sound: (kind: "press" | "refused") => void;
   readonly later: (run: () => void, after: number) => void;
   /** What tells this screen's acts from those of another on the same page. */
@@ -365,6 +365,7 @@ export class Acts {
         type: "button",
         class: "cs-btn",
         "data-act": op.name,
+        "data-key": options.key ?? null,
         "data-tone": options.tone ?? null,
         "data-weighed": weight !== "reversible",
         "data-done": at.answered !== "no",
@@ -684,7 +685,7 @@ export class Acts {
       // Once the act was answered, what is said of it stands in the place of this.
       if (this.#standing.get(key) === at) {
         at.refused = { came: { code: "failed" }, op: null, whole: false };
-        this.#desk.pressed(op.name, false);
+        this.#desk.pressed(op.name, false, options.key);
         this.#desk.sound("refused");
         if (at.partly) this.#desk.reread(op.name);
       }
@@ -814,7 +815,7 @@ export class Acts {
       return this.#came(key, at, { op, by: op, whole: true, args: last.args, refused, cut }, options, last.came);
     at.itemsRefused = refused;
     at.cut = cut;
-    this.#desk.pressed(op.name, false);
+    this.#desk.pressed(op.name, false, options.key);
     this.#desk.sound("refused");
     this.#desk.redraw();
   }
@@ -870,7 +871,7 @@ export class Acts {
       if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
       if (came.is === "refused" && by === op) options.refused?.(came.refusal);
       if (at.partly) this.#desk.reread(op.name);
-      this.#desk.pressed(op.name, false);
+      this.#desk.pressed(op.name, false, options.key);
       this.#desk.sound("refused");
       return this.#desk.redraw();
     }
@@ -880,11 +881,11 @@ export class Acts {
       at.itemsRefused = refusedOf(written);
       at.password = "";
       if (at.partly) this.#desk.reread(op.name);
-      this.#desk.pressed(op.name, false);
+      this.#desk.pressed(op.name, false, options.key);
       this.#desk.sound("refused");
       return this.#desk.redraw();
     }
-    this.#desk.pressed(op.name, true);
+    this.#desk.pressed(op.name, true, options.key);
     const [member, stamped] = [textIn(came.value, "by"), textIn(came.value, "at")];
     const now: Standing = {
       ...begun(),

@@ -9,6 +9,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const PEOPLE_SCREEN_WORDS = {
   "screen.apart.given-unread": { en: "something whose name could not be read" },
+  "screen.apart.more-named": { en: "There may be more people named here than are listed." },
   "screen.apart.others-unread": { en: "whether somebody else has this name could not be read just now" },
   "screen.inbox.names-sent": {
     en: "This message gives the number of something that was sent to your team before. Whoever wrote it may not be who sent that:",
