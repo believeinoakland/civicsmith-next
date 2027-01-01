@@ -10338,7 +10338,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.ai.keep-no-more": { en: "Let AI read it again" },
   "screen.ai.keep-part": { en: "Keep material away from AI" },
   "screen.ai.keep-project-says": { en: "You can keep what belongs to this project away from every AI." },
-  "screen.ai.keep-shared": { en: "What the project shares with others follows your team's setting." },
+  "screen.ai.keep-shared": {
+    en: "What the project shares with others, and every case it has published, follows your team's setting.",
+  },
   "screen.ai.keep-team-says": {
     en: "You can keep all of your team's material away from every AI. Nobody can then use the assistant, whoever pays for it.",
   },
