@@ -1,0 +1,39 @@
+v51cs6  package · settled   `substrate/norm-forms`: what a norm says
+  in: Architecture › Packages and their contracts › Substrate packages
+  why: Together with `substrate/norms` it passes the size that a contract is held to.
+  | A norm's kind, issuer, held state, instrument, copy, period and basis, its portions and the force of each, its relations, overrides and known-through records, the target it carries, and the answer to whether it was in force, with its reason, in the one form in which every read tells them. It holds types alone. It keeps nothing, and never says that a norm is held or seen, or whether it was in force on a date: that is `substrate/norms`'s, which stands above it and passes its items on.
+  properties: tier=substrate (from prhh8k)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements → z17m3g "In force on this date?" has four answers, each with its reason
+  implements → 2eqym1 A cited entry records the passage that cites it, and a not-found entry records the search made
+  implements → sar9ja A copy may state the date it is current through, with the captured passage that says so
+  implements → wxcd3j A declared kind or issuer that differs from the matched source's is kept as declared, with the difference stated
+  implements → g518jn A fact the profile does not supply is answered undetermined, never by a default
+  implements → mbtpr6 A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
+  implements → 4jshcw A norm is held in one of three states: its text held, cited, or not found
+  implements → q8750j A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  implements → re06jy A target is a norm with a metric, a threshold, a period and the body's own definition of the metric
+  implements → hn20wy A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage
+  implements → p5ng83 Copy, of a norm's text
+  implements → 0vn2hx Every read gives each passage's standing and whether a newer capture of its document holds it
+  implements → rf0twj Every read of a norm carries who declared it and when
+  implements → qtcrnm Every version seen is kept, resting on an enactment or on two differing captures of one address
+  implements → kmy17w Force is held per provision, never as one flag for a whole document
+  implements → efsctg Force, of a provision
+  implements → wwe1ne Held state, of a norm
+  implements → 01g685 Issuer, of a norm
+  implements → wa4gnv Period, of a version
+  implements → xhmky6 Portion, of an instrument
+  implements → gqk82v Relations between norms are cited, graded claims, walked only in the one bounded exploration
+  implements → z0gcss Requirement, of a norm
+  implements → yqgj9c The declaring or adopting member states in their own words why the team holds its government to the norm
+  implements → vnn0g9 The records about norms are append-only, and a wrong one is withdrawn with a reason
+  implements → tzbdcr What a copy says of itself is held apart from what the member declares of it, and a difference is stated, never resolved
+  implements → yvha88 What a period rests on is recorded: a cited passage, or an enactment event
+  implements → 7vq4xv What a portion requires is held as quoted passages of its text, never as a paraphrase
+  implements → aw6adz With no match the source is undetermined with the reason, and the norm is still held
+  group prhh8k Substrate packages:  One package per dimension, or a few that share one, the entity axis they hang on, and the one read across them. Each entry states what the package owns and the canon entries it implements.
+  last change: cfst0e8kw 2027-01-01 (delegated) Harvest map §6 item 1418 (1 January 2027, a session, under Bob's delegation of technical questions, items 208, 243 and 528; none of it his words): substrate/norms is cut in two, since its contract would pass the size it is held to: the entry of the new package substrate/norm-forms beneath it, and the levels.

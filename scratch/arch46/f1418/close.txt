@@ -1,0 +1,19 @@
+nv8yn4h1j,nn53yvfg3,nd1payden,nw5v4k0g4,nmmpxp948,nd472nkfm,nqpvcpgcg,n47q82fds,nz1gv0k33,nrkkjfmbe,nwwkcj1y7,nqabjj78k,nt210x3x5,nh4hxj49x
+
+# The first line is for `canon notices-done`: the 14 of ids.txt, all to close. Each was read with its newest part (1 January 2027, 23:50 UTC) against c2ed6d424; nothing was run. Paths under packages/.
+nv8yn4h1j: app/plane src/event-names.ts byKnownIds, at both callers (src/door.ts, src/compose.ts); aliases without it (substrate/time src/ids-seen.ts asTold). Files, an export and a team's copy name the id that stands still.
+nn53yvfg3: substrate/office-acts src/reading.ts statementKnownBy; substrate/datasets src/acts-table.ts waysOf. A table frozen before this isn't frozen anew.
+nd1payden: substrate/time src/apart.ts; eventWithdrawn, eventOf by standingTo. Met as asked where the event withdrawn is the one joined in. Where it is the one kept, its id reads as the other and what was kept by it as withheld, by ruling 10: see open.md, 1.
+nw5v4k0g4: substrate/time src/events.ts dayToOrder, used by sequenceRun and relateEventsNow.
+nmmpxp948: substrate/time's half alone, knownByEach. The other half isn't built (slice/determinations src/standing.ts still asks knownBy): the merge raises it from docs/engineering/slices/port/owed/sm-b32-known.md. See that it did, before closing.
+nd472nkfm, nqpvcpgcg, n47q82fds: the comments of substrate/organisations, substrate/people and substrate/obligation-forms.
+nz1gv0k33: substrate/norms src/inforce.ts undoneOn, in inForceAt; law and norm-binding too. inForce and an export don't tell it.
+nrkkjfmbe: substrate/contracts MoneyWaitsOn inText, beneath; substrate/money-sums src/contract-money.ts waitsFor.
+nwwkcj1y7: substrate/money-sums's states had both already; its comments and what the assistant is told say it now.
+nqabjj78k: moneyMoved takes eventsMoved in (substrate/money src/together.ts), so detectors run anew. An objective's amount isn't told at once: slice/projects follows factsChangedAfter, and meets it by its daily look (its contract.ts says "an event merged"). Close it with that word.
+nt210x3x5: substrate/money-sums src/detector-run.ts HeldRests, src/detector-results.ts seenOf. Words kept inside the team: nc9fkgwnq.
+nh4hxj49x: app/plane src/assisting.ts WORK_TAKEN.
+
+# NOT closed, and named so in the description: nkxdyawpv, nqc1my2ee, nkzcjq4c2, nvfsxd2z9, nc33tqa2x, ntp0jstd3, ngmcxzp3d (second half).
+# The description names ndfph1hqe and n1sxj0yc2 as owed. They are closed with item 1399.
+# Look before closing whether any has a newer part.

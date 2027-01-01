@@ -1,0 +1,17 @@
+vs0tsj  rule · settled   Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  in: The work › Action › Escalation › Ending, stopping and suspending
+  | Compliance is restored by a cure, linked by a member to the breach. There are two kinds.
+  | 
+  | - **Followed.** A later act of the same office, determined compliant against the same norm, on the part that was broken. A fix, once determined compliant, is one.
+  | - **Undone.** The office cancelled, withdrew or reversed the act that broke the norm, and its own document in the record shows so. That the document is the office's own is told by what it states itself: that the office wrote, sent or signed it. It is dated after the act. It is told as "undone", never as "followed". Where members read its day from several places, the one whose words give that day and no other is taken as the document is linked. A cure linked before by words that don't give the day goes by another reading of the same document that does, where the event that shows whose the document is rests on it. Civicsmith takes no day that nobody entered.
+  | 
+  | A cure of either kind counts also where it came before the escalation was opened. Nothing else shows compliance restored. That an office merely stops, or doesn't do it again, doesn't. A new determination of the act that broke the norm doesn't: where it shows no breach, there was none. A promise to do better, or to undo the act, doesn't either. Ending still needs the consequences addressed.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← qd3qzv An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+  see ← 7tkt9r That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  see ← pwvwan The ending "no breach", and what counts as putting a breach right, are not built
+  group 8bxtem Ending, stopping and suspending:  An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all; stopping and suspending are a member's acts and never an ending.
+  last change: c8bdnyzkh 2027-01-01 (delegated) Harvest map §6 item 1394: what the owners read of an outcome that a case leaves out, by which reading an undoing has its day, a copy that nobody vouched for, which word of a sentence is refused, the number of a thing that is no day, and what a document with no title is called, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

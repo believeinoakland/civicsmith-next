@@ -1,0 +1,13 @@
+25jh66  rule · settled   Comparison is three-valued: before, after or undetermined
+  in: The dimensions › Time and events › World dates: precision, zone and comparison
+  | Comparison is three-valued: before, after or undetermined.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → 8ghvb1 Undetermined is a first-class answer
+  see ← 89d5wc Sequence is never stored; it is computed from the events' dates each time
+  see ← 24qc73 Where the dates do not settle the order of two stages, the pair is "order undetermined"
+  group vw8xk2 World dates: precision, zone and comparison:  How a date or time in the world is held: with its precision and zone, as a band when imprecise, and compared three ways.
+  last change: cq5qz3621 2026-12-19 (delegated) Population wave 7 (k1, build/rulings.md K1-K1499): records Bob's rulings as sources on the entries they govern, signals, connections, hunches, contradiction, money and events; each entry already states the ruling, or carries it as superseded

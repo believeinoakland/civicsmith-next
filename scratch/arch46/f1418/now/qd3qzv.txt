@@ -1,0 +1,40 @@
+qd3qzv  rule · settled   An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+  in: The dimensions › Time and events › Dated facts and events › What an event holds
+  | Any member can withdraw an event that was recorded by mistake, whoever recorded it, with a reason. What is withdrawn is what they see of it: for whoever sees another paper that attests the event, it goes on standing by that paper. What was withdrawn stays, marked so, and counts for nothing. Whoever could see it reads who withdrew it, when and why, and any member among them can bring it back. No AI does either.
+  | 
+  | What rests on the event stays, and reads its day as not known. No other day stands in for it. A finding, an outcome and a prepared case that rest on it are marked, or are judged again.
+  | 
+  | Whoever sees no more of an event than what was withdrawn reads it as it stood then. They aren't told of anything recorded of it since, since that would tell them that somebody still sees it.
+  | 
+  | Nor are they told how the rules that its act was set beside read, until the event is brought back; that reads the same whether or not a paper that they can't see still holds it. Whoever of them might be told of a harm or a cure until the withdrawal is told of it still, and that the event was withdrawn. The cure then counts for them as standing no more, and no total counts the harm. They may end that cure, say whether the harm was put right, and remove the words for good, but neither add to either nor revise it. A harm or a cure recorded since isn't told them. Of a breach whose own event was withdrawn they open, decline, reopen and end no escalation. An event so withdrawn no longer tells them whose a document is either. They can't look at the act's determination again or set the act out anew, and have no To-do of it. One made since doesn't tell them which act it is of, nor that it took another's place.
+  | 
+  | In a letter a day that goes by the event is undetermined to them, and isn't called withheld. A sentence on what the event set off for a duty is pointed out as shown by nothing. A harm addressed or a cure that goes by the event reads to them as one that doesn't hold, and they can't carry it into a case, whether or not a paper that they can't see still holds the event. One carried only since the withdrawal isn't told them. A packet for the team's lawyer tells them that something of it is gone, and not that it is withheld; of a version made since they read only that it is there.
+  | 
+  | For a case an event withdrawn so counts only where a paper that the whole project may see still attests it. The answer is the same for whoever prepares the case, and never differs by whether a hidden paper holds the event.
+  | 
+  | An event that a public register's row attests isn't withdrawn. What became of it is said instead, as it is of one that was called off or moved.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 1vvs96 A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  see → c4q48b A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  see → vydbpq A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+  see → vs0tsj Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  see → h9ewz1 Each matter records what the team wants of it, in its own words, and shows a plain state
+  see → v2vz12 Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+  see → 8vc2p7 Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  see → 7tkt9r That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  see → c8rw4e The member corrects a wrong match going forward, with notice
+  see → hwv8dh Two events joined by mistake are parted again by a member, with a reason
+  see → aef3q8 What sets off a cascade
+  meets ← e7r034 Project
+  meets ← pex8b5 Standard
+  see ← ar00xf A tension found after publication leaves the signed edition as it is
+  see ← s0wwq3 An escalation pursues one noncompliant determination, and each determined breach keeps its own
+  see ← jxgqrg No duty and no stage is called late because something behind it was withdrawn as a mistake
+  see ← w1n2k5 The period is the accounting period only; the date a payment happened is the event's
+  see ← 62dj9f Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
+  group sxxs0r What an event holds:  An event's parts, its closed list of kinds, how its "when" is derived, and what an event never is.
+  last change: cv3x269wm 2027-01-01 (delegated) Harvest map §6 item 1396: what a case, a published edition, a packet and an escalation make of an event that was withdrawn as recorded by mistake, and that nobody learns by them that a hidden paper still holds it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

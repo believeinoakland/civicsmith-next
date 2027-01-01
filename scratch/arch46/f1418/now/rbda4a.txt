@@ -1,0 +1,12 @@
+rbda4a  rule · settled   "Precedes" is a cited order a member records only where the dates leave the order undetermined
+  in: The dimensions › Time and events › Relations, cause and sequence › Relations between events
+  | "Precedes" is a cited order, recorded only by a member, for a pair whose dates leave the order undetermined. Once dates settle the order, the dates govern and the relation is shown beside them, agreeing or not.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← cjj2j1 Relations between events are a closed, cited list, with no generic "related"
+  see ← tfvt4k Where dates leave a pair undetermined, a standing "precedes" joining the two directly answers the order as cited
+  group cdcf9d Relations between events:  The closed, cited list of relations between events, the two parts of a relation's grade, and how relations are walked.
+  last change: c6crhvbxg 2026-12-19 (delegated) Bob's answer to the challenge on a cited "precedes" between events, as recommended (harvest map §6 item 144).

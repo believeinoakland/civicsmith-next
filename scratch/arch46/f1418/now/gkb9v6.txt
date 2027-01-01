@@ -1,0 +1,11 @@
+gkb9v6  rule · settled   A check's or detector's result is answered only to a viewer who may see every input it cites
+  in: The dimensions › Money › One source, and a grade in two parts
+  | A check's or detector's result is answered only to a viewer who may see every input it cites.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → jkjtqp A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  group 2hfscx One source, and a grade in two parts:  What a money fact rests on (exactly one source, never a calculation and never a hypothesis), whom it is shown to, and its grade in two parts. A money fact's basis, in the shared rule that every fact carries its basis, is its one source.
+  last change: cygkbxx01 2026-12-19 (delegated) Population wave 3: spec 17c (Money), rules 23-27, open points on figures from PDFs and on the two-part grade, into The dimensions › Money

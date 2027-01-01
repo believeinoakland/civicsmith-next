@@ -1,0 +1,15 @@
+3xddsj  rule · settled   Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  in: The dimensions › Shared rules › Background work and shared packs
+  why: One alarm keeps periodic work in one place; an alarm may fire more than once, so a second firing must change nothing.
+  | Periodic work is mechanical and runs on the one scheduler alarm, never a cron and never a second alarm. Alarms fire at least once, so what they mark must be idempotent.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements ← 705rzq `substrate/datasets`: what is counted
+  implements ← b62mnn `substrate/interest-checks`: interest checks over what the record holds
+  implements ← 7gn8qh `substrate/patterns`: the machine's shipped patterns
+  see ← dvbx9r A firing is idempotent on re-entry
+  see ← 46nv0n The instance's periodic work runs on one reconciling alarm, and no consumer sets a timer of its own
+  group 0x98km Background work and shared packs: Dimensions do heavy and periodic work, and teams pass their work to one another; neither may cost a member's everyday work or the record's integrity. How a dimension's heavy, periodic and shared work is done: off members' everyday path, on the one scheduler alarm, and through packs whose contents are recreated rather than installed.
+  last change: c3qae422q 2026-12-18 (delegated) Population wave 1: the dimensions' shared block (specs 17a, 17b, 17c, 17d, 17g), background work and shared packs, into The dimensions › Shared rules

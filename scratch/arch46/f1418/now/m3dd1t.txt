@@ -1,0 +1,15 @@
+m3dd1t  rule · settled   The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
+  in: The dimensions › Organizations and people
+  | The assistant, where enabled, proposes people, roles and lines, labeled, at a member's request. It looks into a person as it would any other party, within the member's question. No AI is asked for possible matches between two people's records.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → ab57jr Machine words are labeled as the machine's until a member keeps them
+  see → qgp0q3 The assistant looks into a person's professional and financial involvement in the matter as it would any other party's
+  see → 02pqdd The system gathers about a person only within a member's question, as about any other party
+  implements ← 7vbye9 `substrate/organisation-forms`: what each act and read of organizations is asked and answers
+  implements ← 4c80v3 `substrate/organisations`: the lines between organizations, offices and people
+  group dte1m0 Organizations and people: Accountability belongs to the role and the institution, and also to the person who acted; staff turnover extinguishes neither. Every other dimension hangs on this one, and it is the part of the record most easily turned to harm (misidentification, a dossier, a tool of surveillance): its rules are what prevent that. This dimension holds the organizations the work concerns, of every kind; the offices within them, held apart from the people who fill them; and every person the record is about, with their posts, careers, credentials, ties and interests. Every fact is cited, dated and graded. Records of one person are linked, never merged. The system never concludes about a person.  Every other dimension hangs on it: an event's participants, a payment's parties, an obligation's obligor and a norm's issuer are all entities held here. The dated lines between organizations, offices and people, the overlaps derived from them and members' own ties are under Ties.
+  last change: c2zy3j6zv 2026-12-30 (delegated) Harvest map §6 items 1252 and 1254 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1305: members compare what an office did under its powers, and ask what one document says of its acts.

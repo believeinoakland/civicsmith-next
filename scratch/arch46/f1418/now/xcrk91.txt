@@ -1,0 +1,13 @@
+xcrk91  package · settled   `substrate/norms`: the shape all four norms share
+  in: Architecture › Packages and their contracts › Substrate packages › The norms: a shared core with thin layers
+  why: The links across dimensions (a law's incorporation of a code, a court's requirement, a policy that implements a law) and whether a norm binds, which walks all of them, are why the core must be shared.
+  | Owns the shape all four norms share and its storage: identity, citation, issuer, period, what was in force on a date, per-provision force, relations and overrides. It alone registers the norms' dimension with `kernel/dimension` and holds every norm: the shared shape in named columns, and each kind's own detail as one value that the layer registering the kind validates. It answers the kind-blind questions its consumers ask of a norm itself: read, in force. The four thin packages register their kinds with it and write through it. What a norm says stands beneath it in `substrate/norm-forms`, whose items it passes on. Whom a norm binds, and what is proposed of norms, is `substrate/norm-binding`'s, which takes a proposed norm, force or relation up through it, in one commit. The composition root registers with `substrate/calendar` its read of what was in force.
+  properties: tier=substrate (from prhh8k)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements → 0yyrwd Shared core
+  implements → p3t6zb Shared rules
+  group kp42a9 The norms: a shared core with thin layers:  Laws and regulations, standards, policies and judgments are four dimensions to a member and in a case, and one interface to the code that measures conduct: one package owns their shared shape and storage and alone registers the dimension; one above it holds whom a norm binds and what is proposed of norms; and four thin packages each register their kinds with it, write through it, and own what is particular to them. The layers' relationship kinds keep the prefixes `law_` and `court_`, so that no kind name collides with another owner's.
+  last change: cfst0e8kw 2027-01-01 (delegated) Harvest map §6 item 1418 (1 January 2027, a session, under Bob's delegation of technical questions, items 208, 243 and 528; none of it his words): substrate/norms is cut in two, since its contract would pass the size it is held to: the entry of the new package substrate/norm-forms beneath it, and the levels.

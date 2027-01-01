@@ -1,0 +1,11 @@
+tfvt4k  rule · settled   Where dates leave a pair undetermined, a standing "precedes" joining the two directly answers the order as cited
+  in: The dimensions › Time and events › Relations, cause and sequence › Sequence and absence
+  | Where dates leave a pair undetermined, a standing "precedes" relation joining the two directly answers the order as cited, never as computed from dates. Two that disagree answer undetermined, and no order is inferred through a chain of them.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → rbda4a "Precedes" is a cited order a member records only where the dates leave the order undetermined
+  group 8h8gts Sequence and absence:  Whether one thing came before another is computed from dates, never stored; and a missing record or a reply that never came is never an event.
+  last change: c6crhvbxg 2026-12-19 (delegated) Bob's answer to the challenge on a cited "precedes" between events, as recommended (harvest map §6 item 144).

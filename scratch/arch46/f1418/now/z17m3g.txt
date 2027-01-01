@@ -1,0 +1,13 @@
+z17m3g  rule · settled   "In force on this date?" has four answers, each with its reason
+  in: The dimensions › Norms › Shared core › Period, and what was in force on a date
+  | "In force on this date?" has four answers: in force, not in force, overridden, or undetermined. Each carries its reason.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → 8ghvb1 Undetermined is a first-class answer
+  implements ← v51cs6 `substrate/norm-forms`: what a norm says
+  see ← yb0qf8 A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
+  group r7ysv9 Period, and what was in force on a date:  When a version was in force, what its period rests on, and the read that answers whether a norm was in force on a date: four answers, each with its reason, and undetermined wherever the record cannot decide.
+  last change: cva53qe3x 2026-12-19 (delegated) Population wave 3: spec 17e (Norms), rules 37-49 and the term Period, into Norms › Shared core › Period, and what was in force on a date

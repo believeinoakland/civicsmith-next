@@ -1,0 +1,17 @@
+hwv8dh  rule · settled   Two events joined by mistake are parted again by a member, with a reason
+  in: The dimensions › Time and events › Dated facts and events › What an event holds
+  why: Whether two papers tell of one happening is a member's judgment, and a judgment can be wrong.
+  | Any member who sees something of both events can part two that were joined. Each has again what was its own when they were joined, under its own id. What came since stays with the event that was kept, unless the member says that it is the other's. What the member may not see goes along, and they aren't told of it. Who joined and who parted them, when and why, stays. To anybody who sees nothing of one of the two, no joining is told, and a refusal doesn't say which of these is so. While two are joined, a member who is told of the joining can't split off as a new event all that they see of either of the two: they leave it as one event, choose other sources, or part the two. No AI parts events. (No screen offers this yet.)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → rxzg3q An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+  see → aef3q8 What sets off a cascade
+  see ← qd3qzv An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+  see ← v2vz12 Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+  see ← 8vc2p7 Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  see ← m8t6ry What the team's record holds on a question counts, whether or not a member cited it
+  group sxxs0r What an event holds:  An event's parts, its closed list of kinds, how its "when" is derived, and what an event never is.
+  last change: c9ky71tk3 2027-01-01 (delegated) Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

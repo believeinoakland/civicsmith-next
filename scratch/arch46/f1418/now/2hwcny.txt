@@ -1,0 +1,12 @@
+2hwcny  rule · settled   Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+  in: The dimensions › Shared rules › A dimension's facts › Figures: when two of them are the same
+  | Where two documents seem to state the same payment, since nothing they state of it tells the two apart, and nobody has said whether it is one or two, their amounts aren't added. The sum is undetermined and names them. A member says which it is, once, with a reason.
+  | 
+  | That two amounts are two is a member's word alone. Of two set side by side, of which nobody has said it, it is undetermined whether they are one, with the reason: they may be one, or what is recorded of them differs, or one document gives both.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements ← h4cjzp `substrate/money-sums`: money facts taken together
+  group j09xnc Figures: when two of them are the same:  How any figure is held, whatever dimension or register it stands in: with what it measures, its own period and its standing; and how two figures come to count as one, which depends on the resolution a member asks for.
+  last change: cagz2r0kb 2027-01-01 (delegated) Harvest map §6 item 1379 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what a figure of money, a calculation, a rule's page, an office's holder and a declared step tell a member, as built in pull request 1430.
