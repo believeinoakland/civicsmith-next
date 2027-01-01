@@ -6,7 +6,7 @@ import { itemsChanged, itemsKnown, releaseSender, type SourceFeedPosition } from
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerRun, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { askHold, askHoldOf, sql, type Transaction } from "@civicsmith/kernel-store";
+import { askHoldOf, sql, type Transaction } from "@civicsmith/kernel-store";
 import { judgeDoubts } from "./doubts.ts";
 import { forgetGenuine } from "./genuine.ts";
 import { must } from "./outcome.ts";
@@ -56,7 +56,7 @@ async function followItems(state: SourcesState): Promise<void> {
   const changed = itemsNext(state, BATCH);
   const last = changed.at(-1);
   if (last === undefined) return;
-  const follow = () =>
+  const follow = (mayLetGo: boolean) =>
     state.write(null, (tx) => {
       const documents = new Set(changed.flatMap(({ document }) => (document === null ? [] : [document as string])));
       const answered = new Set<string>();
@@ -73,14 +73,18 @@ async function followItems(state: SourcesState): Promise<void> {
       if (isOneOfSeveral) judgeDoubts(state, tx);
       for (const source of answered) for (const document of documentsOf(state, source)) documents.add(document);
       tell(tx, [...documents], false);
+      // Where the holds can't be read nobody is let go, since no copy would stay: all of it is followed again then.
+      if (!mayLetGo) return;
       for (const source of gone) letGo(state, tx, source);
       setPlace(tx, "items", last.position);
     });
   // A sender goes after their last item, which a locked copy may keep: then it keeps who sent it too.
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   if (changed.some(({ source, item }) => source !== null && itemOf(state, item) === null))
-    await askHold(state.given.store, { form: "whole" }, follow);
-  else follow();
+    await askHoldOf(state.given.store, { over: { form: "whole" } }, (hold, isJudged) =>
+      follow(!isJudged || hold.stands !== null),
+    );
+  else follow(true);
 }
 
 /** Lets go a sender who can't be known again and of whom no item is left, once nothing is held of them here. One of whom

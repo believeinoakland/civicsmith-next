@@ -48,14 +48,18 @@ function remove(
 const stoodOver = (hold: HoldAnswer): "none" | "in_place" | "unknown" =>
   hold.stands === false ? "none" : hold.stands === true ? "in_place" : "unknown";
 
-/** Whether nobody but the caller, who wrote it, could ever read what an entry keeps: no other reader was named, and no
- *  public citation opened it. */
+/** Whether nobody but the caller, who wrote it, could ever read what an entry keeps: no other reader was named, no public
+ *  citation opened it, and its source consented to nothing by which it may have been shown. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 function isWritersAlone(state: SourcesState, ctx: CallContext, entry: string): boolean {
   const [wrote] = state.rows(sql`SELECT 1 FROM ${ENTRY} WHERE entry = ${entry} AND by_member = ${ctx.caller}`);
   const [other] = state.rows(sql`SELECT 1 FROM ${READER} WHERE entry = ${entry} AND member <> ${ctx.caller} LIMIT 1`);
+  const [shown] = state.rows(
+    sql`SELECT 1 FROM ${CONSENT} WHERE source = (SELECT source FROM ${ENTRY} WHERE entry = ${entry}) LIMIT 1`,
+  );
   const detail = detailRow(state, entry);
-  return wrote !== undefined && other === undefined && detail !== null && detail.public_at === null;
+  const isOpened = shown !== undefined || detail === null || detail.public_at !== null;
+  return wrote !== undefined && other === undefined && !isOpened;
 }
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
