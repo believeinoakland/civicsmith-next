@@ -14,7 +14,3 @@ The second landing of item 1407: the driver in `slice/assistant`, for the trial'
 
 - `slice/assistant`: the second look, by an AI's other words, and one more message on new pages.
 - `edge/words`, `ui/ai`: the lines under such an answer (`AnswerSearched`); until then the panel shows its sentences alone, and no team gets one.
-
-## For the canon
-
-- An entry for the package `slice/run-states`, without which `canon package-keys --check` can't pass for it.
