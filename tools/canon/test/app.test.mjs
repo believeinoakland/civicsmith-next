@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { openLocal } from "../src/d1-node.js";
 import { handle } from "../src/app.js";
+import { owing } from "./owes.mjs";
 
 const schema = fileURLToPath(new URL("../schema.sql", import.meta.url));
 const env = () => ({ DB: openLocal(":memory:", schema), SESSION_TOKEN: "s", BOB_TOKEN: "b" });
@@ -21,10 +22,10 @@ test("the viewer page is served; the API needs a key", async () => {
 test("a session cannot claim Bob's role, and only Bob approves", async () => {
   const e = env();
   assert.equal((await call(e, "GET", "/api/tree", { role: "bob" })).status, 401);
-  const f = await call(e, "POST", "/api/fold", { body: { reason: "r", ops: [{ op: "add", ref: "a", kind: "group", title: "Foundation" }] } });
+  const f = await call(e, "POST", "/api/fold", { body: owing({ reason: "r", ops: [{ op: "add", ref: "a", kind: "group", title: "Foundation" }] }) });
   const key = f.data.keys.a;
-  await call(e, "POST", "/api/fold", { body: { reason: "g", ops: [{ op: "add", kind: "property", parent: key, title: "tier" }] } });
-  const g = await call(e, "POST", "/api/fold", { body: { reason: "guard", ops: [{ op: "prop", key, name: "guarded", value: "bob", note: "Bob guards it" }] } });
+  await call(e, "POST", "/api/fold", { body: owing({ reason: "g", ops: [{ op: "add", kind: "property", parent: key, title: "tier" }] }) });
+  const g = await call(e, "POST", "/api/fold", { body: owing({ reason: "guard", ops: [{ op: "prop", key, name: "guarded", value: "bob", note: "Bob guards it" }] }) });
   assert.ok(g.data.pending);
   assert.equal((await call(e, "POST", "/api/approve", { body: { id: g.data.pending } })).status, 400);
   assert.equal((await call(e, "POST", "/api/approve", { token: "b", body: { id: g.data.pending } })).data.authority, "bob");
@@ -32,8 +33,8 @@ test("a session cannot claim Bob's role, and only Bob approves", async () => {
 
 test("a builder reads and asks but cannot fold", async () => {
   const e = env();
-  const f = await call(e, "POST", "/api/fold", { body: { reason: "r", ops: [{ op: "add", ref: "a", kind: "group", title: "The work" }] } });
-  const b = await call(e, "POST", "/api/fold", { role: "builder", body: { reason: "r", ops: [{ op: "add", kind: "group", title: "Other" }] } });
+  const f = await call(e, "POST", "/api/fold", { body: owing({ reason: "r", ops: [{ op: "add", ref: "a", kind: "group", title: "The work" }] }) });
+  const b = await call(e, "POST", "/api/fold", { role: "builder", body: owing({ reason: "r", ops: [{ op: "add", kind: "group", title: "Other" }] }) });
   assert.equal(b.status, 400);
   assert.ok((await call(e, "POST", "/api/ask", { role: "builder", body: { key: f.data.keys.a, text: "Is this right?" } })).data.asked);
   assert.equal((await call(e, "GET", "/api/show?key=" + f.data.keys.a, { role: "builder" })).data[0].open_questions, 1);
@@ -41,15 +42,15 @@ test("a builder reads and asks but cannot fold", async () => {
 
 test("notices over the API: raised by a fold, listed with counts and diffs, taken, and closed", async () => {
   const e = env();
-  const f = await call(e, "POST", "/api/fold", { body: { reason: "r", ops: [
+  const f = await call(e, "POST", "/api/fold", { body: owing({ reason: "r", ops: [
     { op: "add", ref: "g", kind: "group", title: "The work" },
     { op: "add", ref: "r", parent: "@g", kind: "requirement", title: "Editions are signed" },
     { op: "add", ref: "p", kind: "package", title: "`domain/publication` — publishing" },
-    { op: "link", src: "@p", rel: "implements", dst: "@g" }] } });
+    { op: "link", src: "@p", rel: "implements", dst: "@g" }] }) });
   const k = f.data.keys;
   assert.deepEqual((await call(e, "GET", "/api/packages")).data.map((p) => p.key), [k.p]);
   await call(e, "POST", "/api/citations", { body: { citations: [{ key: k.r, path: "packages/domain/publication/a.ts", line: 1, package: k.p }] } });
-  await call(e, "POST", "/api/fold", { body: { reason: "reword", ops: [{ op: "edit", key: k.r, body: "Each edition is signed." }] } });
+  await call(e, "POST", "/api/fold", { body: owing({ reason: "reword", ops: [{ op: "edit", key: k.r, body: "Each edition is signed." }], owes: { [k.r]: [{ package: k.p, asks: "Sign each." }] } }) });
   assert.deepEqual((await call(e, "GET", "/api/notices", { role: "builder" })).data.map((r) => [r.package, r.notices]), [[k.p, 1]]);
   const [n] = (await call(e, "GET", "/api/notices?package=" + k.p, { role: "builder" })).data;
   assert.equal(n.diff.after.body, "Each edition is signed.");
