@@ -136,6 +136,7 @@ type Owned = Pick<
     | "setDisplayName"
     | "setLogo"
     | "showAccount"
+    | "takeAccountOff"
   > &
   Pick<typeof understanding, "deleteNote" | "holdHypothesis" | "noteBecame" | "notes" | "reviseNote" | "writeNote"> &
   Pick<typeof entities, "createEntity" | "entityDirectory" | "labelsOf" | "subjectsNamed"> &
@@ -265,6 +266,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   sourcePartStanding: opRef("source_part_standing"),
   stepDown: opRef("step_down"),
   subjectsNamed: opRef("subjects_named"),
+  takeAccountOff: opRef("take_account_off"),
   teamDefaultBar: opRef("team_default_bar"),
   teamDescription: opRef("team_description"),
   teamFiscalYear: opRef("team_fiscal_year"),

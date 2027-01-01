@@ -74,6 +74,7 @@ import type { AsJson, SpaceUnknown } from "@civicsmith/substrate-entities";
 import type { Time } from "@civicsmith/substrate-time";
 import {
   correctRegister as correctRegisterImpl,
+  lookAtHeldRegister as lookAtHeldRegisterImpl,
   lookAtRegister as lookAtRegisterImpl,
   measureRegister as measureRegisterImpl,
   nameRegister as nameRegisterImpl,
@@ -490,6 +491,23 @@ export const lookAtRegister: Op<
   | DocumentLimited,
   "authored"
 > = lookAtRegisterImpl;
+
+/** Takes a document that the record holds and the file within an archive (`null` for none), and answers what its
+ *  beginning holds, as `lookAtRegister` does; it asks no site anything, and its weight says so. Admitted to a session of
+ *  a member who holds contribute. */
+// canon:x2ecqv — A member's own search, view or read is not an observation
+export const lookAtHeldRegister: Op<
+  { readonly document: string; readonly inside: string | null },
+  RegisterFound,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | SourceUnread
+  | DocumentUnknown
+  | DocumentNotInUse
+  | DocumentLimited,
+  "authored"
+> = lookAtHeldRegisterImpl;
 
 /** One file of a register a member names: its name, its address, `null` for one not open, and the file within an
  *  archive, `null` for none. */

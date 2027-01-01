@@ -97,6 +97,7 @@ import {
   setDisplayName as setDisplayNameImpl,
   setLogo as setLogoImpl,
   showAccount as showAccountImpl,
+  takeAccountOff as takeAccountOffImpl,
 } from "./src/ops.ts";
 import {
   PUBLIC_CASE_LIMITS as PUBLIC_CASE_LIMITSImpl,
@@ -391,19 +392,31 @@ export const declareStake: Op<
 // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
 export type WarningUnshown = "warning_unshown";
 
-/** Takes what the team says of itself to the public, or `null` to show nothing of it, and whether the warning was
- *  shown, and shows exactly that. Nothing is public until this act, and what is not given is not shown. What the team
- *  keeps of itself for its members only is another package's and never comes here: a change there changes nothing shown
- *  until this act is made again. Admitted to an administrator's session, judged before all else. It can be taken off
- *  the page by the same act, but not out of the hands of whoever read it, and its weight says so (`effectOutside`). */
+/** Takes what the team says of itself to the public, and whether the warning was shown, and shows exactly that. Nothing
+ *  is public until this act, and what is not given is not shown. What the team keeps of itself for its members only is
+ *  another package's and never comes here: a change there changes nothing shown until this act is made again. Admitted
+ *  to an administrator's session, judged before all else. `takeAccountOff` takes it off the page, but not out of the
+ *  hands of whoever read it, and its weight says so (`effectOutside`). */
 // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
 // canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
 export const showAccount: Op<
-  { readonly account: TeamAccount | null; readonly warned: boolean },
-  { readonly account: TeamAccount | null },
+  { readonly account: TeamAccount; readonly warned: boolean },
+  { readonly account: TeamAccount },
   ArgumentsMalformed | NotAnAdministrator | WarningUnshown | TextRefused,
   "authored"
 > = showAccountImpl;
+
+/** Takes nothing, and shows nothing of what the team says of itself from then on. What it says to its members stays as
+ *  it is, and who showed what, and when, stays in the settings' history. Nothing leaves the team by it, and its weight
+ *  says so; whoever has read it has read it. Admitted to an administrator's session. Its undo is `showAccount`. */
+// canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+// canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
+export const takeAccountOff: Op<
+  Record<never, never>,
+  { readonly account: null },
+  NotAnAdministrator,
+  "authored"
+> = takeAccountOffImpl;
 
 /** The kinds of picture a logo may be. */
 export type LogoMedia = "image/png" | "image/jpeg";

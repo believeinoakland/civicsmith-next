@@ -415,14 +415,9 @@ function naming(view: RegistersView): View {
       ? null
       : layout(
           "acts",
-          act(OPS.lookAtRegister, {
-            key: "document",
+          act(OPS.lookAtHeldRegister, {
             label: "screen.registers.look-at-document",
-            args: ({ typed }) => ({
-              file: { document: fileIn.id },
-              inside: orNull(typed(`${name}-inside`)),
-              form: null,
-            }),
+            args: ({ typed }) => ({ document: fileIn.id, inside: orNull(typed(`${name}-inside`)) }),
             then: ({ written: found }) => remember({ file: found, fileAt: null }),
           }),
           layout("small", said("screen.registers.document-read-here")),

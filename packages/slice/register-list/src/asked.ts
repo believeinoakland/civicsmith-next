@@ -77,7 +77,7 @@ function unasked(refusal: FetchRefused): Unasked {
   return refuse("source_unread", askAgain === null ? { facts } : { askAgain, facts });
 }
 type StretchRefused = Extract<Awaited<ReturnType<typeof readStretch>>, { readonly ok: false }>;
-const unread = ({ code, size, bound }: StretchRefused): Unasked =>
+const unread = ({ code, size, bound }: StretchRefused): Unasked & { readonly code: C.SourceUnread } =>
   refuse("source_unread", {
     facts: [
       coded("reason", code, FILES),
@@ -399,7 +399,7 @@ export async function lookRun(state: State, ctx: CallContext, args: LookAsked) {
   if (refused !== null) return refuse(refused);
   const { file, inside, form } = args;
   if ("document" in file) {
-    const looked = await begunIn(state, ctx, file.document, inside, form);
+    const looked = await begunIn<Unread>(state, ctx, file.document, inside, form, () => headingsOf(state, ctx, form));
     return looked.ok ? accept(foundIn(state.now(), looked.value)) : looked;
   }
   const headings = await headingsOf(state, ctx, form);
@@ -410,15 +410,35 @@ export async function lookRun(state: State, ctx: CallContext, args: LookAsked) {
     foundIn(state.now(), { stretch: answer.value, hosts: hostsAt([...led, ...headings.led]), at: answer.at }),
   );
 }
+/** As `lookRun`, of a document that the record holds, with no form given: so there is no address at which its headings
+ *  could stand, and no way from here to ask one. */
+export const lookHeldRun = async (
+  state: State,
+  ctx: CallContext,
+  { document, inside }: { readonly document: string; readonly inside: string | null },
+) => {
+  noteListed(state, state.now());
+  const refused = actRefused(state, ctx);
+  if (refused !== null) return refuse(refused);
+  const looked = await begunIn<never>(state, ctx, document, inside, null, async () => NONE_APART);
+  return looked.ok ? accept(foundIn(state.now(), looked.value)) : looked;
+};
 
 const PIECE = 1_048_576;
-/** Reads the beginning of a document's file. */
-async function begunIn(
+/** The headings a file's rows go by where they stand elsewhere, `null` where they don't; or what came of asking, `R`. */
+type Apart<R extends Unread> = {
+  readonly answer: Extract<HeadingsRead["answer"], { readonly ok: true }> | R;
+  readonly led: readonly string[];
+};
+const NONE_APART: Apart<never> = { answer: { ok: true, value: null }, led: [] };
+/** Reads the beginning of a document's file, its headings had by `apart` once the document is known to be readable. */
+async function begunIn<R extends Unread>(
   state: State,
   ctx: CallContext,
   asked: string,
   inside: string | null,
   form: C.RegisterForm | null,
+  apart: () => Promise<Apart<R>>,
 ) {
   const id = parseId(INFORMATION_ID, asked);
   if (!id.ok) return refuse("document_unknown");
@@ -430,7 +450,7 @@ async function begunIn(
   const piece = (offset: number) => readForUse(state.given.safety, ctx, document, null, { offset, length: PIECE });
   const first = await piece(0);
   if (!first.ok) return unreadable(first, document);
-  const headings = await headingsOf(state, ctx, form);
+  const headings = await apart();
   if (!headings.answer.ok) return headings.answer;
   const { size } = first.value;
   const bytes: RegisterBytes = {
