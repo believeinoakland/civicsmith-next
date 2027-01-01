@@ -4,9 +4,9 @@
 // stands any more.
 //
 //   drawn    -> gone             nothing it rested on was removed, or something was destroyed
-//   drawn    -> gone, remembered something was removed as confidential: a locked copy may stay
+//   drawn    -> gone, remembered something was removed as confidential, or how it went can't be told: a locked copy may stay
 //   remembered -> forgotten      something else of it was destroyed since, and its locked copy with that; or none stands
-import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { askHoldOf, destroyLocked, isLocked, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { clearGone, drawingHeld } from "./drawing.ts";
@@ -39,10 +39,13 @@ export async function clearAsWent(shelf: Shelf, draft: string, deals: (tx: Trans
       clearGone(tx, shelf, draft);
       if (remembers && held !== null) remember(tx, shelf, held.name, held.kept.rests);
     });
-  if (went?.is !== "removed") return clears(false);
-  const { follows, ground } = went;
+  if (held === null || (went !== null && went.is !== "removed")) return clears(false);
+  // Where the way can't be told it may follow something that a hold keeps, so nothing is destroyed while one stands: its
+  // locked copy is known by its own name alone.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const { follows, ground } = went ?? { follows: held.name as Id<string>, ground: null };
   await askHoldOf(store, { over: { form: "whole" }, follows, ...(ground && { ground }) }, () => clears(true));
-  if (held !== null && !isLocked(store, null)) shelf.write(null, (tx) => forget(tx, shelf, held.name));
+  if (!isLocked(store, null)) shelf.write(null, (tx) => forget(tx, shelf, held.name));
 }
 
 function remember(tx: Transaction, shelf: Shelf, name: string, rests: JsonValue): void {

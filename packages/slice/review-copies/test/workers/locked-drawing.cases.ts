@@ -66,4 +66,19 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual(rowsOf(state), [0, 0, 0]);
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "and where it can't be told how what it quotes went, a locked copy stays until something of it is known to be destroyed":
+    async (state, env) => {
+      const w = await drawnUnder(state, env, "locked");
+      w.composing.went = null;
+      await w.expungeDocument("A letter given in confidence.\n");
+      await w.settle();
+      assert.deepEqual(rowsOf(state), [0, 1, 1]);
+      w.composing.went = DESTROYED;
+      w.clock.advance(DAY);
+      await w.settle();
+      assert.deepEqual(rowsOf(state), [0, 0, 0]);
+    },
 });

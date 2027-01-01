@@ -4,8 +4,7 @@ Under a litigation hold a copy of a document's words is locked where that docume
 
 ## Owes
 
-- `slice/assistant` `removesProposed`: gives each `WordsForgetter` the document that it `follows`. Until it does, an AI's words in proposals are locked under no document, as before.
-- `slice/steps` `forgetStepWords`: asks by `askedToForget`.
+- `slice/success-records` `movedSince`: still takes a look at what a hidden paper did for a move of what a case carries.
 - `kernel/store`: a locked copy whose words come of several documents is found by the one that it followed alone; a prepared case's text and a review copy's evidence are looked at once a day for it, and nothing else is.
 
 ## Must act

@@ -378,7 +378,8 @@ export type PassageRemoved = {
  *  that the document went whose act is followed, whatever hold covers the letter: for good, or, while a litigation hold
  *  stands, with a locked copy of the letter as it was, which is found by that document. Before locks are registered a
  *  hold on the letter stops it, nothing is changed, and the caller asks again later. On a ground that no hold stops it
- *  is destroyed, and `expungedUnderHold` tells of it. The calling package has seen that the words given
+ *  is destroyed, and `expungedUnderHold` tells of it, or, once locks are registered, `removedWhileHeld` of `kernel/store`
+ *  where it is unlawful to hold. The calling package has seen that the words given
  *  are the document's and hold nothing of what goes, and that each passage is of the document it names. To name another
  *  would destroy it by an act that was not its own. To name no passage, or to leave out one that went before, is a
  *  defect and throws. A published edition stays as it is. A file that waits outside

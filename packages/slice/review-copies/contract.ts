@@ -267,7 +267,7 @@ export type RegistrationRefused = "registration_refused";
  *  a finding it states has moved. When a document was removed from the record, or what may be told of who gave one
  *  changed, it asks `DraftComposer.stands` of each copy held and clears what no longer stands; where something that it
  *  was drawn from was removed for good, the way that this went (`DraftComposer.went`): for good, or, while a
- *  litigation hold stands, into a locked copy, which goes within a day once anything else that it was drawn from was
+ *  litigation hold stands, into a locked copy, as where that can't be told, which goes within a day once anything else that it was drawn from was
  *  destroyed. When a question changed
  *  (`slice/inquiry`'s `questionsChangedAfter`) after the evidence stating its finding began to be composed, it notes
  *  that finding on the copy (`Drawn.moved`), where all who read the copy may be told so (`DraftComposer.moved`), and
