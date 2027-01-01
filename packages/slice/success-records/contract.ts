@@ -511,7 +511,7 @@ export type OutcomeCarriedAsked =
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
  *  since the day of the act behind it may not be known. Once an event that a harm or a cure goes by was withdrawn for the
  *  call, as recorded by mistake, `holds` is `false` to it, and carrying one is refused, whatever a paper out of its sight
- *  still holds of that event. `withheld` says whether something of it is (the head's rule).
+ *  still holds of that event. One carried since such an event was withdrawn so, which only who sees that paper can do, isn't told to that call. `withheld` says whether something of it is (the head's rule).
  *  `determination` is the one of the breach, `null` for a success; and `out`, the cause for which no case could state it
  *  now, as far as the record tells that before a case is made: why it holds no more, or why what was linked couldn't be
  *  shown in one, though the record counts the act as undone; `null` for none. What else a case leaves it out for, its

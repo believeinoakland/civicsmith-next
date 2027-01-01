@@ -4,15 +4,17 @@
 import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
+import { consequenceOf, cureOf, outcomeStands, undoingOf } from "@civicsmith/slice-breach-effects";
 import {
   type CureShown,
   type DeterminationActId,
   determinationOf,
+  determinationSight,
   type Evidence,
 } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmith/slice-publication";
+import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actShownBy } from "./act-told.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
@@ -179,9 +181,36 @@ function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }:
   const part = consequenceOf(effects, ctx, id);
   return !part.ok || !part.value.stirred.includes("event_withdrawn");
 }
+/** Whether a cure or a harm was carried only once the event of an act that it joins was withdrawn for the call, or the one
+ *  by which the document that shows the act undone is told as the office's own, where another paper alone holds that still.
+ *  Who sees that paper alone can have carried it then, so that it would tell of the paper, as a cure or a harm recorded
+ *  since does (`cureOf`, `consequenceOf`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isCarriedSince({ given }: State, ctx: CallContext, { of: { kind, id }, at }: Carried): boolean {
+  const { effects, whole, determinations, time } = given;
+  const isSince = (act: string, norm: string | null, portion: string | null, that: "followed" | "not_followed") => {
+    if (norm === null) return false;
+    const before = determinationSight(determinations, ctx, act)?.toldBefore({ norm, portion }, that) ?? null;
+    return before !== null && at >= before;
+  };
+  if (kind === "success") return false;
+  if (kind === "addressed") {
+    const part = consequenceOf(effects, whole(), id);
+    return part.ok && isSince(part.value.determination, part.value.norm, part.value.portion, "not_followed");
+  }
+  const [cure, seen] = [cureOf(effects, whole(), id), cureOf(effects, ctx, id)];
+  if (!cure.ok || !seen.ok) return false;
+  const { breach, by, norm, portion, because } = cure.value;
+  if (isSince(breach, norm, portion, "not_followed")) return true;
+  if ("followed" in by) return isSince(by.followed, norm, portion, "followed");
+  if (seen.value.because !== "not_the_office" || because === "not_the_office") return false;
+  const told = undoingOf(effects, cure.value.cure);
+  const withdrawn = told === null ? [] : eventWithdrawn(time, ctx, told.shownIn);
+  return withdrawn.length > 0 && withdrawn.every((one) => at >= one.at);
+}
 /** Why an outcome is none to publish, by the sight of the whole record but for what `holdsFor` says, or `null` where it is
- *  one: `carryOutcome` refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it any more that is
- *  told by no item. */
+ *  one: `carryOutcome` refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it
+ *  any more that is told by no item. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export function outcomeRefused(
@@ -224,8 +253,8 @@ export function isShownNoMore(state: State, of: Subject): boolean {
 
 // ---- reading what waits ----
 
-/** What an outcome's day and evidence are to the call, or `null` where it may not see what the outcome is of. What is
- *  withheld of it beside, `showing` remembers. */
+/** What an outcome's day and evidence are to the call, or `null` where it may not see what the outcome is of, or that it was
+ *  carried. What is withheld of it beside, `showing` remembers. */
 export function outcomeSeen(
   state: State,
   showing: Showing,
@@ -234,6 +263,7 @@ export function outcomeSeen(
   const { ctx } = showing;
   const { of } = one;
   const { effects } = state.given;
+  if (isCarriedSince(state, ctx, one)) return null;
   if (of.kind === "success") {
     const held = successHeld(state, of.id);
     return held === null ? null : { on: held.day, shownBy: showing.evidence(evidenceOf(state, of.id)) };

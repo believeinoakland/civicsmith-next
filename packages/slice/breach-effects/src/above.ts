@@ -123,5 +123,6 @@ export const undoingOf: typeof C.undoingOf = (handle, id) => {
   const cure = cureKept(state, id);
   if (cure === null || !("undone" in cure.by)) return null;
   const fact = datedBy(state, cure.by);
-  return fact === null ? null : { shows: cure.by.undone, dated: fact.passage, on: fact.value.value };
+  const { undone: shows, shownIn } = cure.by;
+  return fact === null ? null : { shows, dated: fact.passage, on: fact.value.value, shownIn };
 };
