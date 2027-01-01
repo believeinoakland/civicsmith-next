@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { owing } from "./owes.mjs";
 
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
 
@@ -17,9 +18,9 @@ function local(t) {
     const r = spawnSync(process.execPath, ["--no-warnings", cli, ...a, "--as", "architect", "--by", "asker"], { encoding: "utf8", env: { ...process.env, CANON_DB: join(dir, "canon.db") } });
     return { ok: r.status === 0, out: r.stdout.trim(), err: r.stderr };
   };
-  const fold = file("fold.json", JSON.stringify({ reason: "r", ops: [
+  const fold = file("fold.json", JSON.stringify(owing({ reason: "r", ops: [
     { op: "add", ref: "a", kind: "group", title: "The work" },
-    { op: "add", ref: "b", kind: "group", title: "Common ground" }] }));
+    { op: "add", ref: "b", kind: "group", title: "Common ground" }] })));
   const { a, b } = JSON.parse(run("fold", fold).out).keys;
   const open = () => JSON.parse(run("questions", "--json").out).map((q) => q.id);
   return { file, run, open, a, b };
