@@ -1,5 +1,6 @@
-// The names of glyphs that every compact (CFF) program knows by their numbers, without stating them, and which of them the
-// codes of the encoding show that a program has where it states none. Both are the format's own, in its order.
+// The names of glyphs that every compact (CFF) program knows by their numbers, without stating them, which of them the
+// codes of its two own encodings show, and the two lists of them that fonts of small capitals and the like may name. All are
+// the format's own, in its order: Adobe's Technical Note 5176, appendices A to C.
 
 /** By their numbers, from nought on; a program's own names go on from there. */
 export const STANDARD_NAMES: readonly string[] = (
@@ -38,8 +39,10 @@ export const STANDARD_NAMES: readonly string[] = (
   "001.002 001.003 Black Bold Book Light Medium Regular Roman Semibold"
 ).split(" ");
 
-/** The standard encoding: from which code on, by the names from which number on, and how many. */
-const RUNS: readonly (readonly [code: number, name: number, many: number])[] = [
+/** An encoding: from which code on, by the names from which number on, and how many. */
+type Runs = readonly (readonly [code: number, name: number, many: number])[];
+/** The standard one. */
+const RUNS: Runs = [
   [32, 1, 95],
   [161, 96, 15],
   [177, 111, 4],
@@ -55,8 +58,104 @@ const RUNS: readonly (readonly [code: number, name: number, many: number])[] = [
   [245, 145, 1],
   [248, 146, 4],
 ];
-/** The name that a code has in the standard encoding, or null. */
-export function standardName(code: number): string | null {
-  const run = RUNS.find(([from, , many]) => code >= from && code < from + many);
-  return run ? STANDARD_NAMES[run[1] + code - run[0]]! : null;
-}
+/** The one of fonts of small capitals, old figures and the like. */
+const EXPERT_RUNS: Runs = [
+  [32, 1, 1],
+  [33, 229, 2],
+  [36, 231, 8],
+  [44, 13, 3],
+  [47, 99, 1],
+  [48, 239, 10],
+  [58, 27, 2],
+  [60, 249, 4],
+  [65, 253, 5],
+  [73, 258, 1],
+  [76, 259, 4],
+  [82, 263, 3],
+  [86, 266, 1],
+  [87, 109, 2],
+  [89, 267, 3],
+  [93, 270, 34],
+  [161, 304, 3],
+  [166, 307, 5],
+  [172, 312, 1],
+  [175, 313, 1],
+  [178, 314, 2],
+  [182, 316, 3],
+  [188, 158, 1],
+  [189, 155, 1],
+  [190, 163, 1],
+  [191, 319, 7],
+  [200, 326, 1],
+  [201, 150, 1],
+  [202, 164, 1],
+  [203, 169, 1],
+  [204, 327, 52],
+];
+const numberIn = (runs: Runs, code: number): number | null => {
+  const run = runs.find(([from, , many]) => code >= from && code < from + many);
+  return run ? run[1] + code - run[0] : null;
+};
+/** The number of the name that a code has in the standard encoding, or null. */
+export const standardNumber = (code: number): number | null => numberIn(RUNS, code);
+/** That name itself, or null. */
+export const standardName = (code: number): string | null => STANDARD_NAMES[numberIn(RUNS, code) ?? -1] ?? null;
+/** The name that a code has in the encoding of expert fonts, or null. */
+export const expertName = (code: number): string | null => STANDARD_NAMES[numberIn(EXPERT_RUNS, code) ?? -1] ?? null;
+
+const listed = (...runs: readonly (readonly [from: number, last: number])[]): readonly number[] => [
+  0,
+  ...runs.flatMap(([from, last]) => Array.from({ length: last - from + 1 }, (_, i) => from + i)),
+];
+/** The two lists of expert fonts, by the numbers that a program states for them: the numbers of their glyphs' names, in
+ *  the order of the glyphs. */
+export const EXPERT_LISTS: Readonly<Record<1 | 2, readonly number[]>> = {
+  1: listed(
+    ...([
+      [1, 1],
+      [229, 238],
+      [13, 15],
+      [99, 99],
+      [239, 248],
+      [27, 28],
+      [249, 266],
+      [109, 110],
+      [267, 318],
+      [158, 158],
+      [155, 155],
+      [163, 163],
+      [319, 326],
+      [150, 150],
+      [164, 164],
+      [169, 169],
+      [327, 378],
+    ] as const),
+  ),
+  2: listed(
+    ...([
+      [1, 1],
+      [231, 232],
+      [235, 238],
+      [13, 15],
+      [99, 99],
+      [239, 248],
+      [27, 28],
+      [249, 251],
+      [253, 266],
+      [109, 110],
+      [267, 270],
+      [272, 272],
+      [300, 302],
+      [305, 305],
+      [314, 315],
+      [158, 158],
+      [155, 155],
+      [163, 163],
+      [320, 326],
+      [150, 150],
+      [164, 164],
+      [169, 169],
+      [327, 346],
+    ] as const),
+  ),
+};
