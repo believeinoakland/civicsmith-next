@@ -806,18 +806,24 @@ export type CopyTold = Pick<Redacted, "leftOut" | "unsought" | "followed"> & {
 
 /** What becomes of a removed passage, or of an address, a number or a name in it, that also stands elsewhere where a
  *  reader sees it: the copy is refused, and the member marks those places too; or it is made, and says where they are
- *  (`CopyTold.stillShown`). Of a removal of the class `home_address` or `contact` it is refused all the same. */
+ *  (`CopyTold.stillShown`). Of a removal of the class `home_address` or `contact` in a document that wasn't public it is
+ *  refused all the same, unless a page is taken out whole. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export type ShownElsewhere = "refuse" | "allow";
 
-/** Makes a redacted copy: takes the original's digest and media type, its bytes by range, the removals, and what
+/** Makes a redacted copy: takes the original, which the member sees, with its digest and media type, its bytes by range, the removals, and what
  *  becomes of a passage shown elsewhere, and returns a new file from which that data is gone, from its text, its hidden
  *  parts and its earlier saved states, and not merely covered, with what is to be told of it; or refuses, saying what
  *  the refusal rests on, which removal it concerns, and where a removed passage still shows. It reads its own copy back
  *  before it answers. Given by the composition root, from `found/redaction`. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export type Redactor = (
-  original: { readonly sha256: Sha256Hex; readonly mediaType: string | null; readonly bytes: number },
+  original: {
+    readonly document: Id<string>;
+    readonly sha256: Sha256Hex;
+    readonly mediaType: string | null;
+    readonly bytes: number;
+  },
   read: (offset: number, length: number) => Promise<Uint8Array | null>,
   removals: readonly Removal[],
   shownElsewhere: ShownElsewhere,

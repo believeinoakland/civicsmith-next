@@ -3626,7 +3626,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.show": { en: "Show" },
   "screen.document.shown-elsewhere": { en: "If the same words stand elsewhere in the document" },
   "screen.document.shown-elsewhere-allow": {
-    en: "Leave them readable there. Otherwise no copy is made until they are covered too. A street address, a number or a name among them counts by itself. What you cover as a home address or a way to reach somebody is never left readable, unless you cover a whole page. Words in a picture aren't found.",
+    en: "Leave them readable there. Otherwise no copy is made until they are covered too. A street address, a number or a name among them counts by itself. In a document that wasn't public, what you cover as a home address or a way to reach somebody is never left readable, unless you cover a whole page. Words in a picture aren't found.",
   },
   "screen.document.sign-account": { en: "Sign how you captured it" },
   "screen.document.sign-account-not": {
@@ -3652,7 +3652,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Words you covered, or a name or a number among them, can still be read elsewhere in the copy, in this many places: {count}",
   },
   "screen.document.still-stands": {
-    en: "The words, or an address, a number or a name among them, can still be read in these places. Cover each of them too, or say above that they may stay readable, unless it is a home address or a way to reach somebody. What you say there of what is covered, and why, counts for each you add.",
+    en: "The words, or an address, a number or a name among them, can still be read in these places. Cover each of them too, or say above that they may stay readable. In a document that wasn't public, a home address or a way to reach somebody can't stay. Where a page is named, covering it takes the whole page: to cover less, choose the words on the page instead. What you say there of what is covered, and why, counts for each you add.",
   },
   "screen.document.stop-using": { en: "Stop using this copy" },
   "screen.document.stop-using-says": {

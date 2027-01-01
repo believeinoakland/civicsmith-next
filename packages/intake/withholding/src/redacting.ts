@@ -319,7 +319,10 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     if (args.copy.made === "by_member" && areOutside(state, seen.document, args.removals))
       return refuse("arguments_malformed");
     if (!areReasons(state, ctx, args.document, args.removals)) return refuse("words_malformed");
-    return accept({ seen, original: { sha256: seen.capture, mediaType: seen.mediaType, bytes: seen.bytes } });
+    return accept({
+      seen,
+      original: { document: seen.document, sha256: seen.capture, mediaType: seen.mediaType, bytes: seen.bytes },
+    });
   };
   const first = judge();
   if (!first.ok) return first;

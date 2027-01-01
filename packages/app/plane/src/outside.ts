@@ -14,7 +14,7 @@ import { redactFile } from "@civicsmith/found-redaction";
 import type { Calibration } from "@civicsmith/intake-acquisition";
 import type { FetchStart } from "@civicsmith/intake-fetch";
 import type { Redactor } from "@civicsmith/intake-withholding";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { PartReport, PartsProbe } from "@civicsmith/kernel-instance";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { fileKey, type StoreName } from "@civicsmith/kernel-store";
@@ -78,31 +78,39 @@ export const ownNetwork: FetchStart["ownNetwork"] = async ({ address, method, he
   }
 };
 
-/** What makes a redacted copy (`found/redaction`), as capture asks for one. */
-export const redactor: Redactor = async (original, read, removals, shownElsewhere) => {
-  const source = {
-    size: original.bytes,
-    read: async (offset: number, length: number) => (await read(offset, length)) ?? new Uint8Array(),
-  };
-  const places = removals.map(({ place }) => place);
-  // No word of a member's leaves somebody's home address or telephone number readable elsewhere in the document.
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-  const neverStand = removals.flatMap((one, at) => (/^(?:home_address|contact)$/.test(one.class) ? [at] : []));
-  const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere, neverStand });
-  if (!made.ok) {
-    const { ok, detail, place, shownAt } = made;
-    // Where words still stand in sight the member can cover them there too, and is told so.
+/** What makes a redacted copy (`found/redaction`), as capture asks for one; `isPublic` says of a document whether anybody
+ *  could get it. */
+export const redactorOf =
+  (isPublic: (document: Id<string>) => boolean): Redactor =>
+  async (original, read, removals, shownElsewhere) => {
+    const source = {
+      size: original.bytes,
+      read: async (offset: number, length: number) => (await read(offset, length)) ?? new Uint8Array(),
+    };
+    const places = removals.map(({ place }) => place);
+    // No word of a member's leaves somebody's home address or telephone number readable elsewhere in a document that wasn't
+    // public. One that a public document prints may stay in sight, as the member says.
+    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
     // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
-    const code = detail === "still_shown" && shownAt.length > 0 ? "still_shown" : made.code;
-    return { ok, code, detail, place, shownAt: shownAt as unknown as readonly JsonValue[] };
-  }
-  const { bytes, mediaType, leftOut, unsought, stillShown, unread, followed } = made;
-  const value = { bytes, mediaType, leftOut, unsought, stillShown, unread, followed };
-  return {
-    ok: true,
-    value: value as typeof value & { stillShown: readonly JsonValue[]; unread: readonly JsonValue[] },
+    const isOpen = isPublic(original.document);
+    const neverStand = isOpen
+      ? []
+      : removals.flatMap((one, at) => (/^(?:home_address|contact)$/.test(one.class) ? [at] : []));
+    const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere, neverStand });
+    if (!made.ok) {
+      const { ok, detail, place, shownAt } = made;
+      // Where words still stand in sight the member can cover them there too, and is told so.
+      // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+      const code = detail === "still_shown" && shownAt.length > 0 ? "still_shown" : made.code;
+      return { ok, code, detail, place, shownAt: shownAt as unknown as readonly JsonValue[] };
+    }
+    const { bytes, mediaType, leftOut, unsought, stillShown, unread, followed } = made;
+    const value = { bytes, mediaType, leftOut, unsought, stillShown, unread, followed };
+    return {
+      ok: true,
+      value: value as typeof value & { stillShown: readonly JsonValue[]; unread: readonly JsonValue[] },
+    };
   };
-};
 
 const cellOf = ({ sheet, cell, volatile, result, doubt }: RecomputedCell): EngineCell => {
   // An error nothing marks as this engine's own may be the one every spreadsheet program gives, so it is a value.
