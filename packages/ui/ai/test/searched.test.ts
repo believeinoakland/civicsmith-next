@@ -50,7 +50,7 @@ const drawn = (over: object) => keysOf(null, { why: "finished" }, answered({ sen
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("beneath sentences that differ stands that they do, and what one is, and under them how far they answer and by which words", () => {
   const searched: AnswerSearched = {
-    ...{ ...WHOLE, answers: "some", notAnswered: ["who paid"], differ: [0, 2], mayBeMore: true },
+    ...{ ...WHOLE, answers: "some", notAnswered: ["who paid"], differ: [[0, 2]], mayBeMore: true },
     notes: [{ at: 1, why: "table_row" }],
     counted: { from: "2026-01-01", to: "2026-01-04", days: 3 },
     words: [
@@ -78,7 +78,7 @@ test("beneath sentences that differ stands that they do, and what one is, and un
     lines,
   );
   // One that gives two things itself isn't said to differ from another.
-  const alone = drawn({ searched: { ...searched, differ: [0] } });
+  const alone = drawn({ searched: { ...searched, differ: [[0]] } });
   assert.deepEqual(
     ["screen.assistant.paper-differs", "screen.assistant.papers-differ"].map((key) => alone.includes(key)),
     [true, false],

@@ -17,7 +17,7 @@ const BOTH = [
 const daysFor = (question: string): number | null =>
   drive(
     answerFromRecord(HANDED, { question, papers: BOTH, before: null }),
-    inTurn({ answers: "all", sentences: ["P1.1", "P2.1"], differ: [], not_answered: "" }),
+    inTurn({ answers: "all", sentences: ["P1.1", "P2.1"], differ: [], replaced_or_same: [], not_answered: "" }),
   ).result.counted?.days ?? null;
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word

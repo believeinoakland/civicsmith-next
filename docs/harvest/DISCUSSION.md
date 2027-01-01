@@ -73,6 +73,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).
 - A contract is one file with an outline (456); one over 100 KB is split before it is built (528).
 - No AI model is tested until the AI modules, the test infrastructure and the tests themselves are debugged and corrected; a run then waits for his answer (1135, reading 4). The paid run alone he has allowed (1208).
+- No trial runs while known flaws could affect its results: mend them first, then run the next, harder one. An earlier trial isn't run again after changes that improve on it; where one could make it worse, Bob is asked (1414).
 - AI programs outside Civicsmith are not its business (330).
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).

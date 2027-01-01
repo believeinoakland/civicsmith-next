@@ -47,7 +47,7 @@ A change keeps these:
 - What ties others together speaks of the answer, its documents and their order. It answers nobody ("yes", "he did"), and says of nothing that it was or will be done.
 - A guide's text is held to more than a sentence is, since an order needs few words: each stretch of it between two points or commas is in English by itself, each word known or in the place of a name (`inEnglish`). A word that a guide may well have and that isn't known goes into `lists/guide-words.ts`.
 - `resultWithout` never tells how much it left out.
-- An answer with `searched` is the papers' own sentences, set by the program: `resultWithout` asks only whether each still stands where it was quoted, and takes `searched` away but for the `notes` of the sentences that are left: each is of its own page, and without it a sentence that the check holds back would stand with no word on why. Nothing else here judges such a sentence, and nobody but that program gives `searched`.
+- An answer with `searched` is the papers' own sentences, set by the program: `resultWithout` asks only whether each still stands where it was quoted, leaves of several papers that have its words those alone that may be read, and takes `searched` away but for the `notes` of the sentences that are left: each is of its own page, and without it a sentence that the check holds back would stand with no word on why. Nothing else here judges such a sentence, and nobody but that program gives `searched`.
 
 ### What each kind of field is held to
 

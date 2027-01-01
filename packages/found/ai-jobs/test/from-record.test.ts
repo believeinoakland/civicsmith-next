@@ -20,10 +20,10 @@ function run(question: string, papers: readonly RecordPaper[], ...replies: reado
   return { sent, outcome: first[0] ?? null, result };
 }
 const reply = (answers: string, sentences: readonly string[], differ: readonly string[] = [], left = "") => ({
-  ...{ answers, sentences, differ, not_answered: left },
+  ...{ answers, sentences, differ, replaced_or_same: [], not_answered: left },
 });
 const textsOf = ({ sentences }: AnswerFromRecord) => sentences.map(({ text }) => text);
-const NOTHING_ELSE = { notAnswered: [], counted: null, mayBeMore: false, faults: [], open: null };
+const NOTHING_ELSE = { apart: [], notAnswered: [], counted: null, mayBeMore: false, faults: [], open: null };
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("the eight cases, each answered in one message by sentences that the program sets", () => {
@@ -63,7 +63,7 @@ test("the eight cases, each answered in one message by sentences that the progra
       ],
       reply("all", ["P1.1", "P2.1", "P3.1", "P4.1"], ["P2.1", "P3.1", "P4.1"]),
       {
-        ...{ answers: "all", differ: [1, 2, 3] },
+        ...{ answers: "all", differ: [[1, 2, 3]] },
         texts: [
           "The price of the Pell Creek culvert contract shall not exceed $210,000.",
           "The City pays one hundred ninety-eight thousand five hundred dollars ($189,500).",
@@ -207,7 +207,7 @@ test("the words, the form and the rules are those that this version has", () => 
   const minutes = { ...paper("min", "Minutes", "We left."), day: "14 March 2051", isMeetingDay: true };
   assert.equal(
     pinOf(onlyJob(made("Who left?", [minutes])), new Map()),
-    "d5777aa51524fd9479348427c75fca2ced29f42a31478e76ec382a428e606653",
+    "b9f84c529d7b595923f94f3ff69f6ff5fe6c4331760f8454e74187a0a4c6a294",
   );
 });
 
@@ -250,7 +250,7 @@ test("a paper's number beside its lines is dropped, and one line may differ from
   const spaced = run("What did the roof cost?", ROOF, reply("all", ["P1.1 "]));
   assert.deepEqual([spaced.sent.length, textsOf(spaced.result)], [1, ["The roof was mended for $500."]]);
   const twofold = run("What did the roof cost?", ROOF, reply("all", ["P2.1"], ["P2.1"]));
-  assert.deepEqual([twofold.sent.length, twofold.result.differ], [1, [0]]);
+  assert.deepEqual([twofold.sent.length, twofold.result.differ], [1, [[0]]]);
 
   const two = [
     "The City pays one hundred ninety-eight thousand five hundred dollars ($189,500).",
@@ -337,9 +337,9 @@ test("a second message shows the sentences named before, and what either named s
     { paper: "min", address: "min/1", text: "The fence cost $900." },
     { paper: "inv", address: "inv/1", text: "The fence cost $950.", copies: [] },
   ];
-  const letter = { paper: "let", address: "let/1" };
+  const letter = { paper: "let", address: "let/1", text: "The fence cost $900." };
   assert.deepEqual(first.sentences, [{ ...low, copies: [letter] }, high]);
-  assert.deepEqual(first.differ, [0, 1]);
+  assert.deepEqual(first.differ, [[0, 1]]);
 
   const papers = [
     ...[paper("min", "Minutes"), paper("inv", "Invoice")],
@@ -362,18 +362,18 @@ P3.2 It was paid by check.
 
 `),
   );
-  const bill = { paper: "bill", address: "bill/1" };
+  const bill = { paper: "bill", address: "bill/1", text: "The fence cost $900." };
   assert.deepEqual(second.result.sentences, [
     { ...low, copies: [letter, bill] },
     high,
     { ...bill, text: "It was paid by check.", copies: [] },
   ]);
   const { answers, differ, notAnswered } = second.result;
-  assert.deepEqual([answers, differ, notAnswered], ["some", [0, 1], ["the fence", "cost?"]]);
+  assert.deepEqual([answers, differ, notAnswered], ["some", [[0, 1]], ["the fence", "cost?"]]);
 
   // Where nothing came to the second, the first's sentences stand, and how far they answer isn't told.
   const silent = drive(made(question, papers, first), inTurn(undefined)).result;
-  assert.deepEqual([silent.answers, silent.sentences, silent.differ], [null, first.sentences, [0, 1]]);
+  assert.deepEqual([silent.answers, silent.sentences, silent.differ], [null, first.sentences, [[0, 1]]]);
   assert.deepEqual(
     silent.faults.map(({ code }) => code),
     ["not_reached"],

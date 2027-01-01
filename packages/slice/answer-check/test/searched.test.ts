@@ -30,7 +30,7 @@ const HELD_BACK = [
 const SEARCHED: AnswerSearched = {
   answers: "all",
   notAnswered: [],
-  differ: [0, 7],
+  differ: [[0, 7]],
   notes: [{ at: 0, why: "asks" }],
   counted: null,
   mayBeMore: false,

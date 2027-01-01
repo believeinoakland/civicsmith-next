@@ -562,10 +562,9 @@ export type RecordPaper = {
 export const dayInWords: (day: string) => string = dayInWordsImpl;
 /** A sentence, a heading or a table's row of a page, in the page's own words. */
 export type PaperSentence = { readonly paper: string; readonly address: string; readonly text: string };
-/** The same with the other places where it stands word for word, of those that were named. */
-export type AnswerSentence = PaperSentence & {
-  readonly copies: readonly { readonly paper: string; readonly address: string }[];
-};
+/** The same with the other places where it stands word for word, each in its own page's letters: in an answer, of those that were
+ *  named. */
+export type AnswerSentence = PaperSentence & { readonly copies: readonly PaperSentence[] };
 /** What came of a question, in the papers' own sentences. */
 export type AnswerFromRecord = Part & {
   /** How far the sentences answer, by the pages that were shown, and never by the whole record: every part of the question, some of
@@ -574,8 +573,13 @@ export type AnswerFromRecord = Part & {
   readonly answers: "all" | "some" | "none" | null;
   /** Those that answer, and those without which one would be misread: first those named before, and then in the papers' order. */
   readonly sentences: readonly AnswerSentence[];
-  /** The places in `sentences` of those that give one thing differently. One alone gives it in two ways itself. */
-  readonly differ: readonly number[];
+  /** Sets of places in `sentences`, one for each reply that named any: of those in one set at least two can't both be right, and not
+   *  each need differ from each other. One alone in its set gives a thing in two ways itself. */
+  readonly differ: readonly (readonly number[])[];
+  /** The places in `sentences` of those that an AI says another one there replaces or says too. Nothing proves it: they stand as the
+   *  others do, and a member is told that an AI set them apart. None is in `differ`, and never all are here. A result that an older
+   *  release gave has none. */
+  readonly apart?: readonly number[];
   /** With "some", the question's own words that nothing answers. Empty where the AI gave words that don't stand in it. */
   readonly notAnswered: readonly string[];
   /** The days from one day to another, counted by the program: only where the question asks for a length of time, or whether something
@@ -600,8 +604,8 @@ export type FormerQuestion = {
  *  both: what either named stands, and how far it all answers is the second's.
  *
  *  `former`: the question before this one, where there is one. An AI is told its words and, by their numbers, those lines of this very
- *  message that were shown for it; a quote that is no line here is told to nobody. Only the new question is answered: nothing of a
- *  result goes by the former one. */
+ *  message that were shown for it, in the order of `quotes`, which is to be the order shown; a quote that is no line here is told to
+ *  nobody. Only the new question is answered: nothing of a result goes by the former one. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const answerFromRecord: (
   handed: Handed,
@@ -622,7 +626,7 @@ export const withNext: (page: string, sentence: string) => string | null = withN
  *  asks for one, or another day, where it asks about time. `named` are the answer's sentences and `shown` all words that a member
  *  reads with them. A line counts only where it has the number itself, and no other contract's, and an amount or a day that nothing
  *  shown has; an amount is one behind "$" or before "dollars". It may be for something else, and says nothing against the answer.
- *  Each text comes once, and the lines in the papers' order. */
+ *  Each text comes once, with every place where it stands, and the lines in the papers' order. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export const alsoBeside: (
   question: string,
@@ -631,7 +635,7 @@ export const alsoBeside: (
 ) => readonly {
   readonly number: string;
   readonly of: "amount" | "day";
-  readonly sentences: readonly PaperSentence[];
+  readonly sentences: readonly AnswerSentence[];
 }[] = alsoBesideImpl;
 
 /** Words to search by besides the member's own, eight at most. They are the AI's own, and are marked as such where a member is shown by what was

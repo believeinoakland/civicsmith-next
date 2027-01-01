@@ -3,7 +3,7 @@
 // amount is all that it says: the amount may be for something else, and neither is called wrong.
 
 import { inLine } from "@civicsmith/found-ai-exchange";
-import type { PaperSentence, RecordPaper } from "../contract.ts";
+import type { AnswerSentence, PaperSentence, RecordPaper } from "../contract.ts";
 import { moneyIn } from "./amounts.ts";
 import { daysIn } from "./days.ts";
 import { compared, numbersOfMatters, standsAlone } from "./matter-numbers.ts";
@@ -25,7 +25,8 @@ const KINDS: readonly Kind[] = [
 ];
 
 /** By the number of each contract or case under which a sentence of the answer gives an amount or a day, the other lines of the pages
- *  that have that number themselves, and none beside it, and an amount or a day that nothing shown has. Each text comes once. */
+ *  that have that number themselves, and none beside it, and an amount or a day that nothing shown has. Each text comes once, with
+ *  every place where it stands. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export function alsoBeside(
   question: string,
@@ -38,11 +39,18 @@ export function alsoBeside(
     const own = numbersOfMatters(line);
     return { line, numbers: own.length > 0 ? own : numbersOfMatters(titles.get(paper) ?? "") };
   });
-  const lines = new Map<string, PaperSentence>();
+  const lines = new Map<string, AnswerSentence>();
   for (const { id, pages } of under.some(({ numbers }) => numbers.length > 0) ? papers : [])
     for (const { address, text } of pages)
-      for (const { from, to, line } of sentencesIn(text))
-        if (!lines.has(line)) lines.set(line, { paper: id, address, text: text.slice(from, to) });
+      for (const { from, to, line } of sentencesIn(text)) {
+        const one = { paper: id, address, text: text.slice(from, to) };
+        const first = lines.get(line);
+        const last = first?.copies.at(-1) ?? first;
+        if (first === undefined) lines.set(line, { ...one, copies: [] });
+        // The pages go by in order, so that one that has the line twice had it last.
+        else if (last?.paper !== id || last.address !== address)
+          lines.set(line, { ...first, copies: [...first.copies, one] });
+      }
 
   return KINDS.filter(({ asks }) => asks.test(question)).flatMap(({ of, valuesIn }) => {
     const known = new Set(shown.flatMap((text) => [...valuesIn(inLine(text))]));

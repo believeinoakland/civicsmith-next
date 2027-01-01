@@ -21,7 +21,7 @@ test("each title line has its paper's day in words, a meeting's as a meeting's, 
     paper("note", "Note", { day: null }),
   ];
   const question = "Who tells of it?";
-  const reply = { answers: "some", sentences: ["P1.1", "P2.1"], differ: [], not_answered: "" };
+  const reply = { answers: "some", sentences: ["P1.1", "P2.1"], differ: [], replaced_or_same: [], not_answered: "" };
   const titles = (said: string) => [...new Set(said.split("\n").filter((line) => /^\[P\d\]/.test(line)))];
   const first = drive(answerFromRecord(HANDED, { question, papers, before: null }), inTurn(reply));
   assert.deepEqual(titles(first.sent[0]?.said ?? ""), [

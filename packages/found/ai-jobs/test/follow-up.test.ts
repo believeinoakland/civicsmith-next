@@ -20,7 +20,7 @@ const before = (...quotes: FormerQuestion["quotes"]): FormerQuestion => ({ quest
 const made = (former: FormerQuestion | null, papers = PAPERS) =>
   answerFromRecord(HANDED, { question: QUESTION, papers, before: null, former });
 const reply = (answers: string, sentences: readonly string[], left = "") => ({
-  ...{ answers, sentences, differ: [], not_answered: left },
+  ...{ answers, sentences, differ: [], replaced_or_same: [], not_answered: left },
 });
 /** What stands behind the question. */
 const behind = (shown: string, end: string) => `A member asks of the team's papers:
@@ -51,7 +51,7 @@ test("the question before stands behind the question, both times, with the numbe
   assert.deepEqual(result.notAnswered, ["it end"]);
   assert.equal(
     pinOf(onlyJob(made(former)), new Map()),
-    "d305f70c416bd4c79cd18609e5992ea4301664c7329700aee01087208fe2e3eb",
+    "a112c224661d8ef91ef2fb6ff0cd5c3a49f8fc42edae647cc6a40d575f835480",
   );
 });
 

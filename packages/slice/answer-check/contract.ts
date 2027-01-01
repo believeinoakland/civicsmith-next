@@ -171,10 +171,17 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *  - `answers`: whether they answer every part of the question, some, or none, by the pages that were read and never by
  *    the whole record; `null` where that isn't settled, and then nothing is said of it. `notAnswered` are, with "some",
  *    the question's own words that nothing answers.
- *  - `differ`: the places, among the sentences, of those that give one thing differently. `notes`: of a sentence that
+ *  - `differ`: sets of places, among the sentences, of those that give one thing differently: at least two of a set can't both be
+ *    right, and nobody says which two. Alone in its set, or with none but its own words in another paper, a sentence gives it in two
+ *    ways itself. `notes`: of a sentence that
  *    may be taken for more than it is, that it asks something, that it is a row of a table, or that what stands around it in its
  *    paper may turn it (`around`). `with_next`: it stands with what comes next in its paper, since that may turn it; `ends` is
- *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is.
+ *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is. `next_shown`:
+ *    what comes next may turn it, and is one of these sentences itself, at the place `next`, which may be any but its own. Whoever
+ *    shows it says so beneath it, with that place.
+ *  - `apart`: the places of those that an AI says another sentence here replaces or repeats, which nothing proves. Whoever shows them
+ *    shows them last and says whose word it is. None is in `differ` or is a `next`, and never all are here. An answer that an older
+ *    release kept has none.
  *  - `counted`: days that the program counted between two that the sentences give. `mayBeMore`: the question asks for
  *    what no number of pages settles, as "which" and "the latest" do.
  *  - `days`: of the papers of these sentences, each with the one day that the record gives for it, as the AI was told it, by
@@ -198,10 +205,12 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
 export type AnswerSearched = {
   readonly answers: "all" | "some" | "none" | null;
   readonly notAnswered: readonly string[];
-  readonly differ: readonly number[];
+  readonly differ: readonly (readonly number[])[];
+  readonly apart?: readonly number[];
   readonly notes: readonly (
     | { readonly at: number; readonly why: "asks" | "table_row" | "around" }
     | { readonly at: number; readonly why: "with_next"; readonly ends: number }
+    | { readonly at: number; readonly why: "next_shown"; readonly next: number }
   )[];
   readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
   readonly mayBeMore: boolean;
@@ -239,9 +248,11 @@ export type AnswerSearched = {
  *    on what was asked, by their ids and with no word of the AI's on them: whoever shows the answer shows there what
  *    Civicsmith itself states, as each reads then, to a reader who may see it.
  *    `searched` stands only where the sentences are the papers' own, whole, named by an AI that wrote none: by it
- *    `resultWithout` knows that nothing but where they stand is to be judged. `withheld` is what is left of it for whoever
+ *    `resultWithout` knows that nothing but where they stand is to be judged. Each rests on every paper and page that has its
+ *    words, and stands as long as one of these may be read; the others aren't named. `withheld` is what is left of it for whoever
  *    may see no more all that the run read, since each number would tell of the rest: the notes alone, of the sentences that
- *    are left, at their places among these. Each is made of its own sentence's page and of nothing else.
+ *    are left, at their places among these. Each is made of its own sentence's pages, is true of each, and tells of nothing else: one whose next
+ *    line went has `around` in place of `next_shown`.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
  *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in
@@ -329,7 +340,8 @@ export const answerForm: (is: RunResult["is"]) => JsonValue = answerFormImpl;
 /** Takes the kind of result, an AI's answer as it gave it, and what it is checked against, and returns what passed,
  *  with what failed and why, by which the answer is mended once: that goes back to the AI, and is never shown. An act
  *  or an address that may not be offered or suggested is dropped, and so is a determination that the run didn't read.
- *  A part of a source's sentence passes only where the rest is known to leave it whole (rule: a part told alone). */
+ *  A part of a source's sentence passes only where the rest is known to leave it whole (rule: a part told alone). `why` has one
+ *  for each sentence of an answer or a note, in the order given, `null` for one that passed: two may have the same words. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 export const checkAnswer: (
@@ -340,6 +352,7 @@ export const checkAnswer: (
   {
     readonly result: RunResult;
     readonly failed: readonly { readonly words: string; readonly why: SentenceWithheld }[];
+    readonly why: readonly (SentenceWithheld | null)[];
   },
   AnswerUnreadable
 > = checkAnswerImpl;

@@ -34,11 +34,15 @@ function eachStands(words: string, rests: readonly SentenceRests[], readings: Re
   return unaccounted(words, (word) => ground.words.has(word) || looking.has(word), ground.keys, readings).length === 0;
 }
 
-/** Whether a sentence that the program took out of a paper whole still stands there, among what may be read. */
-const standsQuoted = ({ words, says, rests }: AnswerSentence, readings: Readings): boolean =>
-  says === "quote" &&
-  words === rests.map((rest) => (rest.on === "words" ? rest.quote : "")).join(" ") &&
-  readings.rested(rests).ok;
+/** A sentence that the program took out of papers whole, as each of them has it, with those alone that may still be read and have it
+ *  there; `null` where none does. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function stillQuoted(one: AnswerSentence, readings: Readings): AnswerSentence | null {
+  const rests = one.rests.filter(
+    (rest) => rest.on === "words" && rest.quote === one.words && readings.rested([rest]).ok,
+  );
+  return one.says !== "quote" || rests.length === 0 ? null : { ...one, rests };
+}
 
 const wordsStand = (words: string, readings: Readings): boolean => {
   if (unaccounted(words, () => false, NO_GROUND.keys, readings).length === 0) return true;
@@ -101,14 +105,20 @@ export function resultWithout(
     if (result.is === "answer") {
       const isPapersOwn = result.searched !== undefined;
       if (isPapersOwn) leftOut = true;
-      const stay = isPapersOwn
-        ? kept(result.sentences, (one) => standsQuoted(one, readings))
-        : sentences(result.sentences, null);
-      // A note is of its own sentence's page, so it tells nothing of what goes.
-      const notes = (result.searched?.notes ?? []).flatMap((note) => {
-        const one = result.sentences[note.at];
-        const at = one === undefined ? -1 : stay.indexOf(one);
-        return at === -1 ? [] : [{ ...note, at }];
+      const still = isPapersOwn ? result.sentences.map((one) => stillQuoted(one, readings)) : [];
+      const stay = isPapersOwn ? still.filter((one) => one !== null) : sentences(result.sentences, null);
+      const placeOf = (at: number): number | null =>
+        (still[at] ?? null) === null ? null : still.slice(0, at).filter((one) => one !== null).length;
+      // A note is of its own sentence's page, and the same for each paper that has it, so it tells nothing of what goes.
+      const all = result.searched?.notes ?? [];
+      const notes = all.flatMap((note): typeof all => {
+        const at = placeOf(note.at);
+        if (at === null) return [];
+        if (note.why !== "next_shown") return [{ ...note, at }];
+        const next = placeOf(note.next);
+        if (next !== null) return [{ ...note, at, next }];
+        // The line that may change it stood there by another paper alone. One that asks something, or is a row, has its word.
+        return all.some((other) => other.at === note.at && other !== note) ? [] : [{ at, why: "around" }];
       });
       return {
         ...both,
