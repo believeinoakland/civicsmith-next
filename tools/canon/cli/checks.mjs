@@ -95,10 +95,12 @@ export function unclaimed(implemented, tree) {
 // ---------- canon notices --below ----------
 
 // Whether a notice asks something of the code. One whose entry changed only in its title, its reason or its place asks
-// nothing (rewordings go in batches beside other work, harvest map §6 item 354); every other does, a contract's doc
-// comment included, since that is where the contract's promise stands.
+// nothing (rewordings go in batches beside other work, harvest map §6 item 354), unless its detail says what it asks, as
+// where a fold named the package; every other does, a contract's doc comment included, since that is where the contract's
+// promise stands. What ci writes of an entry newly cited asks nothing by itself.
 export function noticeAsks(n) {
   if (n.kind !== "requirement" || !n.diff?.before || !n.diff.after) return true;
+  if ((n.detail ?? "").split("\n\n").some((said) => said && !said.startsWith("Newly cited by "))) return true;
   const differs = (fields) => fields.some((f) => String(n.diff.before[f] ?? "") !== String(n.diff.after[f] ?? ""));
   return differs(["body", "standing", "kind", "status"]) || !differs(["title", "why", "parent", "pos"]);
 }

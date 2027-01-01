@@ -58,6 +58,7 @@ export async function handle(request, env, viewerHtml = "") {
       case "GET /api/tree": return json(await core.tree(db));
       case "GET /api/ls": return json(await core.children(db, q("key") || null));
       case "GET /api/show": return json(await Promise.all((q("key") || "").split(",").filter(Boolean).map((k) => core.show(db, k))));
+      case "GET /api/change": return json(await core.change(db, q("id")));
       case "GET /api/why": return json(await core.why(db, q("key")));
       case "GET /api/find": return json(await core.find(db, q("q"), Number(q("limit")) || 20));
       case "GET /api/history": return json(await core.history(db, q("key")));

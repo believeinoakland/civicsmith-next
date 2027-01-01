@@ -10,6 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { openLocal } from "../src/d1-node.js";
 import { handle } from "../src/app.js";
 import * as core from "../src/core.js";
+import { owing } from "./owes.mjs";
 import { citationsIn, packageCitations, importsIn, contractItems, contractDiff, extract, fsSource, gitSource, mergeEffects } from "../cli/extract.mjs";
 import { packageOf, partsOf } from "../cli/canon.mjs";
 import { linesOf, statedNotices } from "../cli/stated.mjs";
@@ -17,6 +18,7 @@ import { linesOf, statedNotices } from "../cli/stated.mjs";
 const schema = fileURLToPath(new URL("../schema.sql", import.meta.url));
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
 const arch = { by: "test-session", role: "architect" };
+const fold = (db, req, who) => core.fold(db, owing(req), who);
 const fresh = () => openLocal(":memory:", schema);
 
 // ---------- the extraction ----------
@@ -215,7 +217,7 @@ test("a working tree's files: the tier named dist is source, and a package's own
 // ---------- the index in the canon ----------
 
 async function seedCanon(db) {
-  const r = await core.fold(db, { reason: "seed", ops: [
+  const r = await fold(db, { reason: "seed", ops: [
     { op: "add", ref: "w", kind: "group", title: "The work" },
     { op: "add", ref: "r1", parent: "@w", kind: "requirement", title: "An op runs once" },
     { op: "add", ref: "r2", parent: "@w", kind: "requirement", title: "Signing" },
@@ -255,7 +257,7 @@ test("stale lists exactly the citations whose title differs from the entry's (it
     { package: k.ops, provider: k.sig, item: "sign", path: "packages/kernel/ops/src/run.ts", declaration: "run" },
     { package: k.ops, provider: k.sig, item: "Edition", path: "packages/kernel/ops/src/run.ts", declaration: "run" },
   ] });
-  await core.fold(db, { reason: "retitle", ops: [{ op: "edit", key: k.r2, title: "Every edition is signed" }] }, arch);
+  await fold(db, { reason: "retitle", ops: [{ op: "edit", key: k.r2, title: "Every edition is signed" }] }, arch);
   assert.deepEqual((await core.stale(db, k.ops)).map((s) => [s.key, s.written, s.title, s.declaration]), [
     [k.r2, "Signing", "Every edition is signed", "run"],
     ["zzzzzz", "Gone", null, "run"],
@@ -264,16 +266,17 @@ test("stale lists exactly the citations whose title differs from the entry's (it
   assert.deepEqual((await core.titles(db, [k.r2])).map((t) => t.title), ["Every edition is signed"]);
 });
 
-test("a package whose only citations are its CLAUDE.md's has no code yet and gets no notices; sites show declarations", async () => {
+test("a package whose only citations are its CLAUDE.md's has no code yet and isn't among those to look at; sites show declarations", async () => {
   const db = fresh();
   const k = await seedCanon(db);
-  await core.fold(db, { reason: "impl", ops: [{ op: "link", src: k.sig, rel: "implements", dst: k.w }] }, arch);
+  await fold(db, { reason: "impl", ops: [{ op: "link", src: k.sig, rel: "implements", dst: k.w }] }, arch);
   await core.syncCitations(db, [
     { key: k.r2, path: "packages/found/signatures/CLAUDE.md", line: 3, package: k.sig, title: "Signing", declaration: "package" },
     { key: k.r1, path: "packages/kernel/ops/src/run.ts", line: 2, package: k.ops, title: "An op runs once", declaration: "run" },
   ]);
-  await core.fold(db, { reason: "edit both", ops: [{ op: "edit", key: k.r2, body: "x" }, { op: "edit", key: k.r1, body: "y" }] }, arch);
-  assert.equal((await core.notices(db, { package: k.sig })).length, 0);
+  const e = await fold(db, { reason: "edit both", ops: [{ op: "edit", key: k.r2, body: "x" }, { op: "edit", key: k.r1, body: "y" }],
+    owes: { [k.r1]: [{ package: k.ops, asks: "Run it once." }] } }, arch);
+  assert.deepEqual((await core.change(db, e.applied)).notices.find((n) => n.key === k.r2).looked_at, []);
   const [n] = await core.notices(db, { package: k.ops });
   assert.deepEqual(n.diff.sites.map((s) => ({ ...s })), [{ path: "packages/kernel/ops/src/run.ts", line: 2, declaration: "run" }]);
 });
@@ -283,12 +286,12 @@ test("a package whose only citations are its CLAUDE.md's has no code yet and get
 test("merged: a newly cited entry that changed after the branch left main raises a requirement notice; a rerun raises nothing", async () => {
   const db = fresh();
   const k = await seedCanon(db);
-  await core.fold(db, { reason: "before the branch", ops: [{ op: "edit", key: k.r1, body: "early" }] }, arch);
+  await fold(db, { reason: "before the branch", ops: [{ op: "edit", key: k.r1, body: "early" }] }, arch);
   await new Promise((r) => setTimeout(r, 5));
   const departed = new Date().toISOString();
   await new Promise((r) => setTimeout(r, 5));
-  const one = await core.fold(db, { reason: "while it was written", ops: [{ op: "edit", key: k.r1, body: "later" }] }, arch);
-  await core.fold(db, { reason: "title only", ops: [{ op: "edit", key: k.r2, title: "Signing, retitled" }] }, arch);
+  const one = await fold(db, { reason: "while it was written", ops: [{ op: "edit", key: k.r1, body: "later" }] }, arch);
+  await fold(db, { reason: "title only", ops: [{ op: "edit", key: k.r2, title: "Signing, retitled" }] }, arch);
   await core.syncCitations(db, [{ key: k.r1, path: "packages/kernel/ops/src/run.ts", line: 2, package: k.ops, title: "An op runs once", declaration: "run" }]);
   const body = { source: "merge abc123", departed_at: departed, contract: [], cited: [
     { package: k.ops, key: k.r1, sites: [{ path: "packages/kernel/ops/src/run.ts", declaration: "run" }] },
@@ -352,13 +355,14 @@ test("the command: sync-cites --since and merged run end to end against a local 
   const dbFile = join(mkdtempSync(join(tmpdir(), "canon-db-")), "canon.db");
   const run = (...a) => execFileSync(process.execPath, [cli, ...a, "--as", "architect", "--by", "ci"], { cwd: root, encoding: "utf8", env: { ...process.env, CANON_DB: dbFile } });
   const foldFile = join(root, "..", `fold-${Date.now()}.json`);
-  writeFileSync(foldFile, JSON.stringify({ reason: "seed", ops: [
+  writeFileSync(foldFile, JSON.stringify(owing({ reason: "seed", ops: [
     { op: "add", ref: "pk", kind: "group", title: "Packages" },
     { op: "add", ref: "a", parent: "@pk", kind: "package", title: "`found/signatures` — signing" },
     { op: "add", ref: "b", parent: "@pk", kind: "package", title: "`kernel/ops` — ops" },
     { op: "add", ref: "r", kind: "requirement", title: "An op runs once" },
-  ] }));
-  const keys = JSON.parse(run("fold", foldFile, "--json")).keys;
+  ] })));
+  const { keys, applied } = JSON.parse(run("fold", foldFile, "--json"));
+  assert.match(run("show", applied), new RegExp(`^${applied} {2}applied .*\n {2}seed\n[^]*notices on ${keys.r} An op runs once:\n {4}none`));
   const files = JSON.parse(JSON.stringify(BASE).replaceAll("kkkkk2", keys.r));
   const base = commit(files, "base");
   assert.match(run("sync-cites"), /citations and 2 uses \(the whole index\)/);
