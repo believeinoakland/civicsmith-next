@@ -110,9 +110,10 @@ export function eventMovesSeen(
     return movedForReader(basis, seen("was"), seen("now"));
   };
   return changes.map((change) => {
-    const kept = keptOf(state, change).filter(
-      ({ cause = "date_moved" }) => change.cause === undefined || change.cause === cause,
-    );
+    const all = keptOf(state, change);
+    const asked = all.filter(({ cause = "date_moved" }) => change.cause === undefined || change.cause === cause);
+    // One kept before the cause was, as in an older export, is asked of by its source and its instant alone.
+    const kept = asked.length > 0 ? asked : all.filter(({ cause }) => cause === undefined);
     const byCause = [kept.filter(({ cause }) => cause === undefined), kept.filter(({ cause }) => cause !== undefined)];
     const set = byCause.filter((some) => some.length > 0);
     return set.length > 0 && set.every((some) => some.some(tells)) ? "seen" : "withheld";
