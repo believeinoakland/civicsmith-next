@@ -22,6 +22,7 @@ export const Cases = casesObject({
         { key: "one", code, values: { says: long }, since, stated: { says: long, reads: "undetermined" } },
         { key: "two", code, values: {}, since, stated: { says: "The fee was paid back.", reads: "over" } },
         { key: "three", code, values: { says: null }, since },
+        { key: "four", code, values: {}, since, stated: { says: "The rule was kept.", reads: "removed" } },
       ];
       value(registerLateDisclosures(w.signing, async () => late));
       const shown = (await told(w, "bo")).map(({ summary, detail }) => [
@@ -36,6 +37,7 @@ export const Cases = casesObject({
         [
           ["late_disclosure", null, 1, "late_disclosure"],
           ["outcome_over", "The fee was paid back.", 1, "outcome_over"],
+          ["outcome_removed", "The rule was kept.", 1, "outcome_removed"],
           ["outcome_undetermined", cut, 1, "outcome_undetermined"],
         ],
       );

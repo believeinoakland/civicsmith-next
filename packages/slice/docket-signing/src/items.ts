@@ -75,6 +75,7 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "late_unsure",
     "outcome_over",
     "outcome_undetermined",
+    "outcome_removed",
     "listing_chosen",
     "listing_unsure",
     "listing_unsure_more",

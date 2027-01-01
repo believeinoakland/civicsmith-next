@@ -704,7 +704,7 @@ export const ITEMS = {
       approved_unsent:
         "You approved a letter, and nobody has recorded sending it. Send it and record that, or take your approval back.",
       approved_basis_moved:
-        "You approved a letter that isn't recorded as sent, and something it rests on has changed since. Read it again before you send it.",
+        "You approved a letter that isn't recorded as sent, and something it rests on has changed since. Look at it again before you send it.",
     },
   },
   approved_told_otherwise: {
@@ -714,6 +714,8 @@ export const ITEMS = {
         "An approved letter speaks of a rule that was not followed, and something you can see was linked as what put that right. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
       approved_rule_otherwise:
         "An approved letter speaks of a rule, and something you can see disagrees with it about that rule, or leaves it in doubt. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
+      approved_rests_moved:
+        "A letter of this project is approved and not recorded as sent, and something it rests on has changed since. Whoever approved it may not be able to see that.",
     },
   },
   action_date_reminder: {
@@ -1008,6 +1010,8 @@ export const ITEMS = {
         "Edition {edition} says in public: “{says}” Your team doesn't stand by that any more. Say so on the docket, publish a next edition, or withdraw this one.",
       outcome_undetermined:
         "Edition {edition} says in public: “{says}” Your team's record leaves that undetermined now. Say so on the docket, publish a next edition, or withdraw this one.",
+      outcome_removed:
+        "Edition {edition} says in public: “{says}” A document that bears on that was removed for good, and your team's record leaves it undetermined now. Say so on the docket, publish a next edition, or withdraw this one.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
       listing_unsure:
         "This may be on the docket already. Your team's Civicsmith was put back from a copy that doesn't say what these entries list: {entries}. Compare it with them before you sign anything.",
