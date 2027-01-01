@@ -1234,7 +1234,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
   },
   "screen.published.side-hidden-rule": {
-    en: "A record not shown here disagrees with how this case says that a rule stood. The record, and who holds it, are not named.",
+    en: "A record not shown here disagrees with what this case says of when the act was, or of how a rule stood that it is judged by. The record, and who holds it, are not named.",
   },
   "screen.published.side-not-carried": { en: "something in the team's record that the case doesn't carry" },
   "screen.published.side-one": { en: "One side" },
