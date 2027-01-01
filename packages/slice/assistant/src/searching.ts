@@ -393,12 +393,13 @@ async function wholeOf<Within>(
   };
 }
 
-/** How many searches and reads a question makes at most: of a run that has a question before its own, no more than it may. */
+/** How many searches and reads a question makes at most: of a run that has a question before its own, no more than it may. Some of
+ *  its searches come after reads, and a run with no page left may not search, so that one page is always left. */
 function mostOf(before: Before | null): { readonly searches: number; readonly reads: number } {
   if (before === null) return { searches: SEARCHES, reads: READS };
   const { looks, pages } = before.left();
   const searches = Math.min(SEARCHES, Math.ceil((Math.max(0, looks) * SEARCHES) / (SEARCHES + READS)));
-  return { searches, reads: Math.max(0, Math.min(READS, looks - searches, Math.floor(pages / AT_ONCE))) };
+  return { searches, reads: Math.max(0, Math.min(READS, looks - searches, Math.floor((pages - 1) / AT_ONCE))) };
 }
 
 async function nearestOf<Within>(

@@ -223,11 +223,16 @@ function wordsOf(result: Result | null): string {
       return "";
   }
 }
+/** Words as they are given back, on one line: a paper's own break their lines as its pages do, and the program takes no such words.
+ *  It finds them again all the same, since it goes by no white space. */
+const onOneLine = (words: string): string => words.replace(/\s+/gu, " ").trim();
 /** The papers' words that an answer rests on, each once: by them the program finds again what the next question may lean on. */
 function quotesOf(result: Result | null): NonNullable<SaidBefore["quotes"]> {
   if (result?.is !== "answer") return [];
   const all = result.sentences.flatMap(({ rests }) =>
-    rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
+    rests.flatMap((one) =>
+      one.on === "words" ? [{ document: String(one.document), quote: onOneLine(one.quote) }] : [],
+    ),
   );
   return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()].slice(0, MOST.quotes);
 }
@@ -278,7 +283,7 @@ export function saidBefore(
       return [
         { by: "member" as const, words: isAgain ? "" : wordsAsked(asked), run },
         {
-          ...{ by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
+          ...{ by: "assistant" as const, words: onOneLine(wordsOf(came?.result ?? null)), run },
           ...(quotes.length === 0 ? {} : { quotes }),
         },
       ].filter(({ words }) => words !== "");

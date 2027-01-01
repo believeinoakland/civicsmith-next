@@ -110,6 +110,10 @@ test("with little left to look at, its own things are searched first and no look
     got.papers.map(({ document }) => document),
     ["end", "oth"],
   );
+  // Two reads might bring all six pages that are left, and with none left nothing may be searched any more.
+  const last = record();
+  await searchedFor(QUESTION, "here", last.looks, room, before(90, 6));
+  assert.equal(last.counted.reads, 1);
   const none = record();
   const unread = await searchedFor(QUESTION, "here", none.looks, room, before(2, 0));
   assert.ok(unread.ok);
