@@ -112,6 +112,7 @@ export const Cases = casesObject({
         "",
         "1. Send every lease.",
         "2. Say who signed it",
+        "3. Under Test Stat. § 1.100, Ellery Watch asks for them. Please answer.",
         "- Send every lease.",
         "",
         "---",
@@ -123,6 +124,7 @@ export const Cases = casesObject({
           "# The lease of the pier",
           "Mr. J. Smith wrote on Sept. 4, under Ord. No. 7, that the board broke\nthe law.",
           ...["Did it?", "“It did.”", "So he said.", "1. Send every lease.", "2. Say who signed it"],
+          ...["3. Under Test Stat. § 1.100, Ellery Watch asks for them.", "Please answer."],
           ...["- Send every lease.", "契約は公開されていない。", "理由は何か？"],
         ],
       );

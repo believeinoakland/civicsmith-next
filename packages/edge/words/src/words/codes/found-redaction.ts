@@ -55,7 +55,7 @@ export const redaction = vocabulary<Met>()({
   letters_unseen:
     "It can't be told whether some words on the page show, or lie hidden in it. The whole page can be covered.",
   font_tells:
-    "The letters the file brings along would tell what was covered, or a form's field or a note can't be shown without them.",
+    "The letters the file brings along would tell what was covered, or a form's field or a note can't be shown without them. Try another copy of the document, or a printed and scanned one.",
   page_unread: "A page could not be read, so it can't be shown that the words are gone.",
   picture_unread: "A picture could not be read, so it can't be shown that the words are gone.",
   drawing_unread: "A drawing could not be read, so it can't be shown that the words are gone.",
