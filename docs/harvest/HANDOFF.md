@@ -59,7 +59,7 @@ All four walks are done (item [1393](rulings/1393.md)): `units/walk-case/summary
 1. **First, in one step, before a team's first case,** whatever changes a signed form or what the outside checker judges: `nyjexs2q5` (2-5, the words carried with an outcome are judged without the day of the undoing); `nv4fx2nt0` (3-6, a public entry says what kind of file it is, by its bytes, and that the team filed it as contesting the edition; `units/walk-case/arch-nv4fx2nt0.txt`); and what else `notices.md` has of the kind.
 2. **2-3 with 3-2** (`n7eg2jjah`): a member's links to an edition lead nowhere; the address of an edition is made in one place.
 3. **2-4** (`nwxwey0n8`, `nwz2hvms2`): a cure that the team sees as standing is left out of the case, and nothing says why or how.
-4. **The others by weight.**
+4. **The others by weight.** Of weight 2, `nsy37vbmy` with the fifth report of `n018fy9zm` (`slice/case-checks`: owners are told that "the finding moved" after a look hidden from them); then, weight 3 and one unit, four places that ask about a hold without `follows`, so that words of a document that went for good stay in a locked copy (the other direction of `n2zjcwr20`, by `5qbxm3`): `n91gdnxsc`, `n26qmsaj9`, `nc0b68374`, `ngvrbg75w`.
 5. **`n9apz4ndn`** (`slice/review-copies`): a review copy's text under a hold is destroyed with no locked copy; drawn in `br-1392/d/left.md`.
 6. **`neb56w8ns`** (3-9, `slice/renditions`): that a photo can't be covered is found out only on the docket; drawn there too.
 7. **The gap in `kernel/store`:** what `destroyLocked` destroys on a court's order or a listed demand is told to nobody, so a prepared text locked with it keeps its words until the last hold ends (`br-1392/b/left.md`). It waits with court orders (items 727, 731).
