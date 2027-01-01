@@ -130,6 +130,9 @@
       "path": "../renditions"
     },
     {
+      "path": "../run-states"
+    },
+    {
       "path": "../run-kinds"
     },
     {

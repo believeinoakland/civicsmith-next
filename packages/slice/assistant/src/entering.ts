@@ -7,7 +7,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ChooseDetail } from "@civicsmith/slice-ai-use";
 import { resultWithout } from "@civicsmith/slice-answer-check";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
-import type * as C from "../contract.ts";
+import type * as States from "@civicsmith/slice-run-states";
 import { tellable } from "./asking.ts";
 import { type Held as Comes, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, dropUnsent, keepDrafts, settlesCheck } from "./composed.ts";
@@ -75,7 +75,7 @@ export async function comes(
   if (moved.ok) await carryOn(state, moved.value.n, ctx);
 }
 /** Ends a run, or its reading, with what stands of its answer, in the caller's transaction. */
-export function ends(state: State, tx: Transaction, run: AtWork, end: C.RunEnd, whole: "over" | "ended" = "over") {
+export function ends(state: State, tx: Transaction, run: AtWork, end: States.RunEnd, whole: "over" | "ended" = "over") {
   const { answer } = run.work;
   settlesCheck(state, tx, run, answer);
   dropUnsent(state, tx, run);
@@ -93,7 +93,7 @@ export const endsAsFound = (
   state: State,
   tx: Transaction,
   run: Run,
-  end: C.RunEnd,
+  end: States.RunEnd,
   whole: "over" | "ended",
 ): Outcome<Run, NotSo> => {
   const now = runAt(state, run.n);

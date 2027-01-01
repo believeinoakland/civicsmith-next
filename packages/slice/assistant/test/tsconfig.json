@@ -18,6 +18,9 @@
     },
     {
       "path": "../../find"
+    },
+    {
+      "path": "../../run-states"
     }
   ],
   "exclude": ["workers"]

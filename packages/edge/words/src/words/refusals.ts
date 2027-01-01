@@ -84,6 +84,7 @@ import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
+import type * as RunStates from "@civicsmith/slice-run-states";
 import type * as RunWeb from "@civicsmith/slice-run-web";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
@@ -272,7 +273,7 @@ type OfOthers = Codes<
   // The member's route refuses a request with it, which the asking op passes on.
   | Feed.AskedAlready
   // A translation or a transcription passes it on, by no type of its own.
-  | Extract<Assistant.RunEnd["why"], "declined">
+  | Extract<RunStates.RunEnd["why"], "declined">
 >;
 
 export const REFUSALS = {

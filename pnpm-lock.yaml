@@ -398,6 +398,9 @@ importers:
       '@civicsmith/slice-run-kinds':
         specifier: workspace:*
         version: link:../../slice/run-kinds
+      '@civicsmith/slice-run-states':
+        specifier: workspace:*
+        version: link:../../slice/run-states
       '@civicsmith/slice-run-web':
         specifier: workspace:*
         version: link:../../slice/run-web
@@ -1126,6 +1129,9 @@ importers:
       '@civicsmith/slice-run-kinds':
         specifier: workspace:*
         version: link:../../slice/run-kinds
+      '@civicsmith/slice-run-states':
+        specifier: workspace:*
+        version: link:../../slice/run-states
       '@civicsmith/slice-run-web':
         specifier: workspace:*
         version: link:../../slice/run-web
@@ -5212,6 +5218,9 @@ importers:
       '@civicsmith/slice-run-kinds':
         specifier: workspace:*
         version: link:../run-kinds
+      '@civicsmith/slice-run-states':
+        specifier: workspace:*
+        version: link:../run-states
       '@civicsmith/slice-run-web':
         specifier: workspace:*
         version: link:../run-web
@@ -14628,6 +14637,46 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/run-states:
+    dependencies:
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../../fleet/agent
+      '@civicsmith/found-ai-gate':
+        specifier: workspace:*
+        version: link:../../found/ai-gate
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../ai-accounts
+      '@civicsmith/slice-ai-catalog':
+        specifier: workspace:*
+        version: link:../ai-catalog
+      '@civicsmith/slice-ai-use':
+        specifier: workspace:*
+        version: link:../ai-use
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../basis
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../bias
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/run-web:
     dependencies:
       '@civicsmith/fleet-agent':
@@ -18541,6 +18590,9 @@ importers:
       '@civicsmith/slice-run-kinds':
         specifier: workspace:*
         version: link:../../slice/run-kinds
+      '@civicsmith/slice-run-states':
+        specifier: workspace:*
+        version: link:../../slice/run-states
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../../slice/steps

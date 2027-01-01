@@ -5,6 +5,7 @@ import { nextStep, type StepName } from "@civicsmith/fleet-agent";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as States from "@civicsmith/slice-run-states";
 import { beginRunWeb, endRunWeb } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
 import { owe } from "./owed.ts";
@@ -23,8 +24,8 @@ export type RunEvent =
   | { readonly event: "renewed" | "hour_over" | "begun_again" | "silent" | "resumed" }
   | { readonly event: "waits"; readonly wait: WaitKept }
   | { readonly event: "news"; readonly news: string }
-  | { readonly event: "over" | "ended"; readonly end: C.RunEnd };
-type Next = { readonly step: C.RunStepName; readonly pass: number };
+  | { readonly event: "over" | "ended"; readonly end: States.RunEnd };
+type Next = { readonly step: States.RunStepName; readonly pass: number };
 type From = Work["state"];
 
 /** One row of the table. `stretch`: one begins, the live one ends or goes on, or there is none. `step`: the first of the
@@ -128,7 +129,7 @@ const found = (state: State, n: number) => {
   const run = runAt(state, n);
   return run === null ? refuse("absent") : accept(run);
 };
-const endGiven = (did: RunEvent): C.RunEnd =>
+const endGiven = (did: RunEvent): States.RunEnd =>
   must("end" in did ? accept(did.end) : refuse("no_end"), "an event that ends a run");
 /** The first step of a run's table, which every part has. */
 const first = (run: Run): Next => {
@@ -153,7 +154,7 @@ export function beginAnswer(
     sql`INSERT INTO ${ANSWER} (n, answer, project, act, news, part, began) VALUES (${run.n}, ${answer}, ${run.project}, ${act}, ${news}, ${run.part}, ${now})`,
   );
 }
-const answerOver = (tx: Transaction, run: Run, answer: number, end: C.RunEnd, now: Instant) =>
+const answerOver = (tx: Transaction, run: Run, answer: number, end: States.RunEnd, now: Instant) =>
   void runIn(
     tx,
     sql`UPDATE ${ANSWER} SET over_at = ${now}, came = ${written(end)} WHERE n = ${run.n} AND answer = ${answer} AND over_at IS NULL`,
@@ -168,7 +169,7 @@ const NOT_READ_BY: { readonly [code: string]: C.NewsNotRead } = {
 export const notReadBy = (code: ForeignCode): C.NewsNotRead =>
   Object.hasOwn(NOT_READ_BY, code) ? (NOT_READ_BY[code] as C.NewsNotRead) : (code as string as C.NewsNotRead);
 /** Tells of the news a reading was for: read, once it brought anything (`Answer.gave`), else why not. */
-function newsOver(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEnd) {
+function newsOver(state: State, tx: Transaction, run: Run, work: Work, end: States.RunEnd) {
   const reading = answersOf(state, run).find(({ answer }) => answer === work.answer);
   if (reading === undefined || reading.news === null) return;
   const why: C.NewsNotRead | null =
@@ -189,7 +190,7 @@ function newsOver(state: State, tx: Transaction, run: Run, work: Work, end: C.Ru
 
 /** The end of a reading, however it came: the run stays open for the next. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-function readingOver(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEnd, now: Instant) {
+function readingOver(state: State, tx: Transaction, run: Run, work: Work, end: States.RunEnd, now: Instant) {
   answerOver(tx, run, work.answer, end, now);
   newsOver(state, tx, run, work, end);
   endRunWeb(state.given.web, tx, must(run.run === null ? refuse("unopened") : accept(run.run), "a reading's run"));
@@ -202,7 +203,7 @@ function readingOver(state: State, tx: Transaction, run: Run, work: Work, end: C
 
 /** The end of a run, whatever it was at, from which nothing leads. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
-function ended(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEnd, now: Instant) {
+function ended(state: State, tx: Transaction, run: Run, work: Work, end: States.RunEnd, now: Instant) {
   const bound = end.why === "bound" ? end : null;
   const [last] = state.rows(sql`SELECT max(finished) AS last FROM ${RUN}`);
   const nth = Number(last?.last ?? 0) + 1;

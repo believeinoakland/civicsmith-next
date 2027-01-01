@@ -1,0 +1,8 @@
+# `b30-driver`: a question answered from the record through the exchange
+
+The second landing of item 1407: the driver in `slice/assistant`, for the trial's own tests alone. `JOBS_OFFERED` stays empty, so every run of a team goes as before.
+
+## Must act
+
+- `slice/assistant` `RunConditions`, `StoppedBy`, `RunWait`, `RunEnd`, `RunStepName`, `AssistantRunState`, `RunStanding`, `RunWaitsCode`, `RunEndedCode` -> none: the types of how a run stands are in `slice/run-states`, word for word. `app/plane`, `edge/words` and `ui/ai` take them from there, all here. `slice/case-signing` has a `StoppedBy` of its own, and never took this one.
+- `slice/assistant` `*` -> none: its head names `slice/run-states`.

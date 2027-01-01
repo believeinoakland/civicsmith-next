@@ -4,7 +4,8 @@
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { PackageOps } from "@civicsmith/kernel-ops";
 import { myAi, type ServedBy } from "@civicsmith/slice-ai-use";
-import { type AssistantRunState, type requestJudge, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
+import { type requestJudge, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
+import type { AssistantRunState } from "@civicsmith/slice-run-states";
 import type { AskedRun, AskedRunReader, AssistsReader } from "@civicsmith/ui-feed";
 import { told } from "./asked.ts";
 

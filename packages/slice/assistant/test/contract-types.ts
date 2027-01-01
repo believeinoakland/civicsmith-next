@@ -25,6 +25,7 @@ import type { registerRemovedUnderHold } from "@civicsmith/slice-litigation-hold
 import type { registerAuthority } from "@civicsmith/slice-looks";
 import type { registerReplyRuns } from "@civicsmith/slice-plan-replies";
 import type { registerTranslator } from "@civicsmith/slice-renditions";
+import type { RunStanding } from "@civicsmith/slice-run-states";
 import type { registerStandingReader } from "@civicsmith/slice-standing";
 import type { registerFalseAlarms } from "@civicsmith/slice-understanding";
 import type {
@@ -41,7 +42,6 @@ import type {
   NewsNotRead,
   ReadingWaits,
   RunShown,
-  RunStanding,
   replyRuns,
   runMandate,
   runMember,

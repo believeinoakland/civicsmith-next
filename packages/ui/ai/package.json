@@ -29,6 +29,7 @@
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-run-kinds": "workspace:*",
+    "@civicsmith/slice-run-states": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",

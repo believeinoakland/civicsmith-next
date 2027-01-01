@@ -15,6 +15,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, describeOp } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AccountsForWork, Chosen } from "@civicsmith/slice-ai-use";
+import type * as States from "@civicsmith/slice-run-states";
 import { searchBy } from "@civicsmith/slice-run-web";
 import { recordProduct } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
@@ -80,7 +81,7 @@ async function goesOn(
       ends(state, tx, run, over);
       return accept(false);
     }
-    const to = next as { readonly step: C.RunStepName; readonly pass: number };
+    const to = next as { readonly step: States.RunStepName; readonly pass: number };
     must(move(state, tx, run.n, { event: "step_done", did, next: to }), "a step that was done");
     const until = did === "look" ? waitsFor(state, run) : null;
     if (until !== null) move(state, tx, run.n, { event: "waits", wait: { for: "captures", until } });
@@ -99,8 +100,8 @@ function overBy(
   { work }: AtWork,
   next: ReturnType<typeof nextStep>,
   passes: number,
-  did: C.RunStepName,
-): C.RunEnd | null {
+  did: States.RunStepName,
+): States.RunEnd | null {
   const isEnd = "end" in next;
   if (!isEnd && next.pass <= work.pass && (work.short === null || next.step !== "send")) return null;
   if (isEnd && next.end === "unreadable") return { why: "unreadable" };
@@ -194,7 +195,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
   const now = stillAt(state, held, step);
   return now === null || now.work.asks === null ? HALT : orderOf(state, ctx, now, now.work.asks);
 }
-const atOf = ({ work }: AtWork): C.RunStepName => work.stepName ?? "compose";
+const atOf = ({ work }: AtWork): States.RunStepName => work.stepName ?? "compose";
 /** Keeps which version of the instructions the AI is told, each once and in turn. */
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 function tellsVersion(tx: Transaction, run: AtWork) {
@@ -337,7 +338,7 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
         call.step,
         makes === "waits"
           ? { wait: { for: "until", until: null, by: null } }
-          : refusedEnd(code, OF_ACCOUNT.has(code) ? stoppedBy(code as C.StoppedBy["code"], asks.on) : null),
+          : refusedEnd(code, OF_ACCOUNT.has(code) ? stoppedBy(code as States.StoppedBy["code"], asks.on) : null),
       );
     return HALT;
   }

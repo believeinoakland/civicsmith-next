@@ -14,6 +14,7 @@ import type {
   Chosen,
   UseAsked,
 } from "@civicsmith/slice-ai-use";
+import type * as States from "@civicsmith/slice-run-states";
 import type * as C from "../contract.ts";
 import { stepsOf } from "./asking.ts";
 import { answersOf, mayBeAttended, type Run, type WaitKept, type Work } from "./runs.ts";
@@ -134,7 +135,10 @@ function detailOf(refusal: ChooseDetail): ChooseDetail {
 /** Which account a refusal was about, as it is kept with the wait or the end that comes of it; `null` where it names
  *  none. Whose it is a call is told as that stands then (`shown.ts`), and never how much a limit is. */
 // canon:7h7gk4 — When the AI can't go on
-export const stoppedBy = (code: C.StoppedBy["code"], { account, payer, limit }: ChooseDetail): C.StoppedBy | null =>
+export const stoppedBy = (
+  code: States.StoppedBy["code"],
+  { account, payer, limit }: ChooseDetail,
+): States.StoppedBy | null =>
   account === undefined
     ? null
     : {
@@ -144,7 +148,7 @@ export const stoppedBy = (code: C.StoppedBy["code"], { account, payer, limit }: 
         limit: limit === undefined ? null : { covers: limit.covers, counts: limit.counts, per: limit.per },
       };
 /** An end by a code. */
-export const refusedEnd = (code: string, by: C.StoppedBy | null) =>
+export const refusedEnd = (code: string, by: States.StoppedBy | null) =>
   ({ end: { why: "refused", code: code as ForeignCode, by } }) as const;
 /** An estimate that says nothing, of what was never asked. */
 export const NOT_ESTIMATED: ActEstimate = Object.freeze({
@@ -154,7 +158,7 @@ export const NOT_ESTIMATED: ActEstimate = Object.freeze({
 });
 
 /** What a run comes to where nothing serves its next step. */
-export type Held = { readonly wait: WaitKept } | { readonly end: C.RunEnd };
+export type Held = { readonly wait: WaitKept } | { readonly end: States.RunEnd };
 type Becomes = "others" | "payer" | "recipient" | "its_end" | "asks_again" | "member" | "fault" | "ends";
 /** The one table of it, a row for every code there is (rule: what a refusal to choose an account becomes). */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices

@@ -14,6 +14,7 @@ import type { LensStamp } from "@civicsmith/slice-bias";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { gate } from "@civicsmith/slice-project-stances";
 import { type RunKind, type RunOpenedBy, runKind } from "@civicsmith/slice-run-kinds";
+import type * as States from "@civicsmith/slice-run-states";
 import type * as C from "../contract.ts";
 import { ATTENDED_MINUTES } from "./declare.ts";
 import type { State } from "./state.ts";
@@ -42,11 +43,11 @@ export type Run = {
   readonly told: string | null;
   readonly lens: LensStamp;
   readonly question: string | null;
-  readonly bar: C.RunConditions["bar"];
+  readonly bar: States.RunConditions["bar"];
   readonly allowed: Bounds;
   readonly opened: Instant;
   readonly moved: Instant;
-  readonly end: { readonly at: Instant; readonly end: C.RunEnd } | null;
+  readonly end: { readonly at: Instant; readonly end: States.RunEnd } | null;
   /** That it ended here, and not by its team's copy being put back. */
   readonly finished: boolean;
   readonly remade: C.RunShown["remade"];
@@ -62,7 +63,7 @@ export type Work = {
   readonly bearerEnds: Instant | null;
   readonly takenUp: boolean;
   readonly step: string | null;
-  readonly stepName: C.RunStepName | null;
+  readonly stepName: States.RunStepName | null;
   readonly pass: number;
   /** The step of the table that was done last, and the id of the last that an AI was asked for. */
   readonly did: StepName | null;
@@ -86,7 +87,7 @@ export type Work = {
   /** What the step was given out with; `null` for one that nobody was given yet. */
   readonly asks: Asks | null;
   /** The bound that a use of a tool met, for which the run ends once its pass does. */
-  readonly short: { readonly bound: Bound; readonly at: C.RunStepName } | null;
+  readonly short: { readonly bound: Bound; readonly at: States.RunStepName } | null;
 };
 /** What a step was given out with: the AI, which search it is to use, and the room it has on the account. */
 export type Asks = {
@@ -100,7 +101,7 @@ export type Asks = {
 };
 /** What a run waits for, as its row holds it: a sign-in's address is a word of the run's, and stands with them. */
 export type WaitKept =
-  Exclude<C.RunWait, { readonly for: "login" }> | Omit<Extract<C.RunWait, { for: "login" }>, "address">;
+  Exclude<States.RunWait, { readonly for: "login" }> | Omit<Extract<States.RunWait, { for: "login" }>, "address">;
 
 const instant = (value: unknown) => orNothing(value, asText) as Instant | null;
 const typed = <T>(value: unknown) => orNothing(value, asText) as T | null;
@@ -108,16 +109,16 @@ const typed = <T>(value: unknown) => orNothing(value, asText) as T | null;
 /** The account that stopped a run, as the answer it was at has it, whose rows no copy takes along. A reading's own end
  *  is not the run's. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-const stoppedBy = ({ code, came }: Row): C.StoppedBy | null => {
-  const end = orNothing(came, readBack<C.RunEnd>);
+const stoppedBy = ({ code, came }: Row): States.StoppedBy | null => {
+  const end = orNothing(came, readBack<States.RunEnd>);
   return end?.why === "refused" && end.code === code ? end.by : null;
 };
-const endOf = (row: Row): C.RunEnd =>
+const endOf = (row: Row): States.RunEnd =>
   (row.why === "bound"
     ? { why: "bound", bound: row.bound, at: row.at_step }
     : row.why === "refused"
       ? { why: "refused", code: row.code, by: stoppedBy(row) }
-      : { why: row.why }) as C.RunEnd;
+      : { why: row.why }) as States.RunEnd;
 
 const ofNow = <T>(kept: T | null, is: (kept: T) => boolean): T | null => (kept !== null && is(kept) ? kept : null);
 /** A run with its work beside it. One without either an end or its work came with a team's copy that was put back, whose
@@ -191,7 +192,7 @@ const runFrom = (row: Row): Run => {
     told: typed(row.told),
     lens: readBack(row.lens),
     question: typed(row.question),
-    bar: orNothing(row.bar, readBack<C.RunConditions["bar"]>),
+    bar: orNothing(row.bar, readBack<States.RunConditions["bar"]>),
     allowed: readBack(row.allowed),
     opened: asText(row.opened) as Instant,
     moved,
@@ -287,7 +288,7 @@ export function barred(
   state: State,
   ctx: CallContext | null,
   run: Run,
-): { readonly end: C.RunEnd } | { readonly wait: Extract<WaitKept, { readonly for: "until" }> } | null {
+): { readonly end: States.RunEnd } | { readonly wait: Extract<WaitKept, { readonly for: "until" }> } | null {
   const { given } = state;
   const refused = (code: string) => ({ end: { why: "refused", code: code as ForeignCode, by: null } as const });
   if (!given.activeMember(run.member ?? run.mintedBy)) return { end: { why: "credential_ended" } };
@@ -320,7 +321,7 @@ export type Answer = {
   readonly instructions: string | null;
   readonly gave: string | null;
   readonly over: Instant | null;
-  readonly came: C.RunEnd | null;
+  readonly came: States.RunEnd | null;
   readonly taken: Instant | null;
   readonly forgotten: Instant | null;
 };
@@ -334,7 +335,7 @@ export const answersOf = (state: State, run: Pick<Run, "n">): readonly Answer[] 
     instructions: typed(row.instructions),
     gave: typed(row.gave),
     over: instant(row.over_at),
-    came: orNothing(row.came, readBack<C.RunEnd>),
+    came: orNothing(row.came, readBack<States.RunEnd>),
     taken: instant(row.taken),
     forgotten: instant(row.forgotten),
   }));

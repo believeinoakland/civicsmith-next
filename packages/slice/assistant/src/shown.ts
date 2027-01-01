@@ -4,6 +4,7 @@ import { BOUNDS, type Bound } from "@civicsmith/fleet-agent";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
+import type * as States from "@civicsmith/slice-run-states";
 import { addressesTried } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
 import { type Counted, counted, countsWhatWasSeen, webIsOld } from "./read.ts";
@@ -22,28 +23,35 @@ export const isHeld = async (state: State, run: Pick<Run, "project">): Promise<b
 
 /** How a run ended, as a call is told it: which bound stopped it isn't told where that counts what it may not see. */
 // canon:m3nb22 — A count is a disclosure
-const endTold = (end: C.RunEnd, { hidden }: Counted): C.RunEnd =>
+const endTold = (end: States.RunEnd, { hidden }: Counted): States.RunEnd =>
   end.why === "bound" && end.bound !== null && hidden && countsWhatWasSeen(end.bound) ? { ...end, bound: null } : end;
 
 /** An account that stopped a run, as its member is told it: whose it is only where they see that project now. */
 // canon:m8v6tg — A refusal never names a project the caller cannot see
-const stoppedTold = (state: State, ctx: CallContext, by: C.StoppedBy | null): C.StoppedBy | null =>
+const stoppedTold = (state: State, ctx: CallContext, by: States.StoppedBy | null): States.StoppedBy | null =>
   by?.payer?.kind === "project" && overSeen(state, ctx, { kind: "project", item: by.payer.project }) === null
     ? { ...by, payer: null }
     : by;
 
-function waitTold(state: State, ctx: CallContext, run: Run, answer: number, wait: WaitKept, seen: Counted): C.RunWait {
+function waitTold(
+  state: State,
+  ctx: CallContext,
+  run: Run,
+  answer: number,
+  wait: WaitKept,
+  seen: Counted,
+): States.RunWait {
   if (wait.for === "login") return { ...wait, address: addressTold(state, ctx, run, answer, seen) };
   return wait.for === "until" ? { ...wait, by: stoppedTold(state, ctx, wait.by) } : wait;
 }
 
 /** Where a run stands, in full, as its own member is told. */
-export function stateOf(state: State, ctx: CallContext, run: Run, seen: Counted): C.AssistantRunState {
+export function stateOf(state: State, ctx: CallContext, run: Run, seen: Counted): States.AssistantRunState {
   const { end, work } = run;
   if (end !== null) {
     const told = endTold(end.end, seen);
     const by = told.why === "refused" ? { by: stoppedTold(state, ctx, told.by) } : {};
-    return { state: "ended", at: end.at, end: { ...told, ...by } as C.RunEnd };
+    return { state: "ended", at: end.at, end: { ...told, ...by } as States.RunEnd };
   }
   const at = must(work === null ? refuse("absent") : accept(work), "a run that has not ended");
   if (at.state === "between") return { state: "between_readings", since: at.since };
@@ -54,7 +62,7 @@ export function stateOf(state: State, ctx: CallContext, run: Run, seen: Counted)
 }
 /** The same without what tells who pays, who receives or where a sign-in is asked. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-const standing = (full: C.AssistantRunState): C.RunStanding =>
+const standing = (full: States.AssistantRunState): States.RunStanding =>
   full.state === "waiting"
     ? { state: "waiting", since: full.since }
     : full.state === "ended"
@@ -106,12 +114,12 @@ export async function shownRun(
     conditions: {
       part: run.part,
       instructions: run.instructions,
-      told: run.told as C.RunConditions["told"],
+      told: run.told as States.RunConditions["told"],
       lens: run.lens,
-      question: run.question as C.RunConditions["question"],
+      question: run.question as States.RunConditions["question"],
       bar: run.over.kind === "project" && overSeen(state, ctx, run.over) !== "seen" ? "withheld" : run.bar,
       remakes: run.remakes,
-      credential: run.credential as C.RunConditions["credential"],
+      credential: run.credential as States.RunConditions["credential"],
     },
     state: standing(full),
     did: Object.fromEntries(
