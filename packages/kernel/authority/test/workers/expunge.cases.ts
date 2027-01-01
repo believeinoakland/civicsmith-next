@@ -46,8 +46,13 @@ async function team(state: DurableObjectState) {
   await w.member("dan", []);
   const project = await w.project("ann", "Harbor lease", "discoverable");
   for (const handle of ["bea", "dan"]) await w.joined(project, "ann", handle);
-  const hold: { stands: boolean | null } = { stands: false };
-  value(registerHoldCheck(w.store, async () => hold.stands));
+  const hold: { stands: boolean | null; asked: string | null } = { stands: false, asked: null };
+  value(
+    registerHoldCheck(w.store, async (over) => {
+      hold.asked = over.form === "bundle" ? over.bundle : null;
+      return hold.stands;
+    }),
+  );
   const wipe = (by: string, item: WordsItem, ground = UNLAWFUL) =>
     w.act(`session:${by}`, expungeWords, { item, ground });
   /** Every row the storage object holds, as text. */
@@ -93,7 +98,7 @@ export const Cases = casesObject({
   "the words of every other act can be expunged, and leave the vote, the request and the mark as they stood": async (
     state,
   ) => {
-    const { w, project, wipe, everything } = await team(state);
+    const { w, project, hold, wipe, everything } = await team(state);
     const told: string[] = [];
     value(registerStakeWatcher(w.root, async (of) => void told.push(of)));
     for (const comment of [why("first"), null]) {
@@ -114,8 +119,13 @@ export const Cases = casesObject({
     const requests = await w.look("session:ann", joinRequests, { project });
     assert.equal(requests.length, 2);
     for (const one of requests) {
-      if (one.words !== null) value(await wipe("cal", { project, words: nameOf(one) }));
+      if (one.words !== null) {
+        value(await wipe("cal", { project, words: nameOf(one) }));
+        // canon:yw3b6b — A hidden project answers as an id that names nothing
+        assert.equal(hold.asked, null, "no hold on a project is asked of for one who doesn't see it in full");
+      }
       value(await wipe("ann", { project, words: nameOf({ words: one.answerWords }) }));
+      assert.equal(hold.asked, project);
     }
     assert.deepEqual(
       await w.look("session:ann", joinRequests, { project }),

@@ -43,9 +43,16 @@ const WHOLE = { form: "whole" } as const;
 export const holdOver = ({ project }: Pick<Run, "project">): HoldFound["over"] =>
   project === null ? WHOLE : { form: "bundle", bundle: project };
 /** What is asked of a run's rows as its member removes what they named: the words of one over no project are theirs
- *  alone. */
-const askingOf = (run: Pick<Run, "project" | "member">, { ground, by }: Act, named: string): HoldAsking => ({
-  ...{ over: holdOver(run), ground: ground.ground },
+ *  alone. Of one over a project that they see no more the whole team is asked, so that no hold on that is told them. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const askingOf = (
+  run: Pick<Run, "project" | "member">,
+  { ground, by }: Act,
+  { sight: { projects } }: Pick<CallContext, "sight">,
+  named: string,
+): HoldAsking => ({
+  over: run.project === null || projects === "all" || projects.includes(run.project) ? holdOver(run) : WHOLE,
+  ground: ground.ground,
   ...(run.project === null && run.member === by ? { own: { member: by, thing: named } } : {}),
 });
 type Act = Pick<ExpungingWith, "ground" | "by">;
@@ -202,6 +209,7 @@ export function removesTurns(
  *  by what a hold says of that one's project. It answers by what any of it was kept. */
 async function removesGivenBack(
   state: State,
+  ctx: CallContext,
   { ground, by }: Act,
   id: string,
   named: string,
@@ -213,7 +221,7 @@ async function removesGivenBack(
     const run = runAt(state, Number(n));
     const asked = run === null ? null : (askedOf(state, run, 1)?.asked ?? null);
     if (run === null || asked === null || !("before" in asked) || !asked.before.some(said)) continue;
-    const went = await askHoldOf(state.given.store, askingOf(run, { ground, by }, named), (hold) =>
+    const went = await askHoldOf(state.given.store, askingOf(run, { ground, by }, ctx, named), (hold) =>
       state.transact(by, (tx): Outcome<boolean, Kept> => {
         const now = runAt(state, run.n);
         const removed = now === null ? accept(false) : removesTurns(state, tx, now, said, { ground, by, hold });
@@ -316,7 +324,7 @@ async function removesAll(
 ): Promise<Outcome<NotRemoved | null, NotRemoved>> {
   const { store } = state.given;
   const named = "run" in what ? what.run : what.find;
-  const asking = askingOf({ project, member }, { ground, by }, named);
+  const asking = askingOf({ project, member }, { ground, by }, ctx, named);
   const removed = await askHoldOf(store, asking, (hold) =>
     state.transact(ctx, (tx): Outcome<boolean, NotRemoved> => {
       const now = judge(state, ctx, what);
@@ -330,7 +338,7 @@ async function removesAll(
   if (id === null) return accept(null);
   // What of it was given back elsewhere, and what it had of the web, go last, so that the act, given again after a stop,
   // finds what is left of them.
-  const given = await removesGivenBack(state, { ground, by }, id, named, reason);
+  const given = await removesGivenBack(state, ctx, { ground, by }, id, named, reason);
   const kept = await removesWeb(state, { ground, by }, asking, (tx, expunging) =>
     forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging),
   );
