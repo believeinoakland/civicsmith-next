@@ -53,3 +53,9 @@ export const PART_BOUNDS: { readonly [P in AiPart]: { readonly usual: Bounds; re
   extract: of([30, 3, 60, 1000, 100, 30, 100, 0, 0, 60], [240, 10, 300, 6000, 600, 150, 600, 0, 0, 300]),
   explore: of([30, 1, 60, 1000, 100, 100, 80, 20, 0, 10], [120, 3, 200, 4000, 400, 300, 300, 60, 0, 30]),
 });
+
+/** Time, tokens and bytes are those of `ask`. The program looks for itself, so it may look further; it asks the open web
+ *  for nothing, and proposes nothing. */
+export const EXCHANGE_BOUNDS: { readonly usual: Bounds; readonly most: Bounds } = deepFreeze(
+  of([10, 1, 20, 400, 40, 100, 150, 0, 0, 0], [60, 1, 40, 2000, 200, 200, 300, 0, 0, 0]),
+);

@@ -27,9 +27,20 @@ export const stepsOf = (part: AiPart): readonly StepName[] => {
 
 const UNREADABLE: Next = { end: "unreadable" };
 
+/** One step alone, its message sent back until the program that reads the replies has no more to say of them. How often
+ *  that is, the program decides, and the run's bounds besides. */
+function nextOfExchange({ did, pass }: Place, came: StepCame | null): Next {
+  if (did === null) return { step: "compose", pass: 1 };
+  if (did !== "compose") return UNREADABLE;
+  if (came === "done") return { end: "finished" };
+  return came === "sent_back" ? { step: "compose", pass } : UNREADABLE;
+}
+
 // canon:8yk35n — Control flow is code; judgment is inside a step
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-export function nextStep(part: AiPart, { did, pass }: Place, came: StepCame | null): Next {
+export function nextStep(part: AiPart, at: Place, came: StepCame | null, way?: "exchange"): Next {
+  if (way === "exchange") return nextOfExchange(at, came);
+  const { did, pass } = at;
   const { steps, loops } = TABLES[part];
   const first = steps[0] as StepName;
   if (did === null) return { step: first, pass: 1 };
