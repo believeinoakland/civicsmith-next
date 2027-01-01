@@ -174,10 +174,12 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
     // A question is judged by the record alone. What an AI's words for it rest on stands among the run's own rows
     // (`carried.ts`); and who is told those words is asked of what runs had read, which is what is judged here, so that
     // a run which read a question it had raised itself would ask without end.
-    for (const id of ids)
-      if (!known.has(id) && parseId(INQUIRY_ID, id).ok)
+    for (const id of ids) {
+      if (known.has(id)) continue;
+      if (parseId(INQUIRY_ID, id).ok)
         known.set(id, heldAndVisible(state.given.record, ctx, id).ok ? "seen" : "withheld");
       else if (parseId(STEP_ID, id).ok) known.set(id, stepStands(state, ctx, id) ? "seen" : "withheld");
+    }
     const asked = ids.filter((id) => !known.has(id));
     if (asked.length > 0)
       thingsSeen(stances, ctx, asked).forEach((stands, at) => void known.set(asText(asked[at]), stands));
