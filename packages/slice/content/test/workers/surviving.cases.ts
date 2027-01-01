@@ -226,7 +226,8 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const page = (last: string) => w.read(pdf([{ text: ["Top line of the page", last] }]));
-    const region = await mark(w, await page("Bottom line"), { ...PAGE(0), rect: [30, 730, 300, 760] });
+    // Its first line goes on past the region's edge, so that no line is the region's own.
+    const region = await mark(w, await page("Bottom line"), { ...PAGE(0), rect: [30, 730, 100, 760] });
     assert.deepEqual(await survives(w, region, await page("Quite other")), {
       grade: "undetermined",
       why: "words_wider",

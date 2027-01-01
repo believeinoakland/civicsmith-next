@@ -110,6 +110,7 @@ import {
   placeInStage as placeInStageImpl,
   placingsIn as placingsInImpl,
   placingsOf as placingsOfImpl,
+  progressions as progressionsImpl,
   proposeDeadline as proposeDeadlineImpl,
   readInstance as readInstanceImpl,
   readProgression as readProgressionImpl,
@@ -451,6 +452,24 @@ export const readProgression: Op<
   ArgumentsMalformed | ProgressionUnknown,
   "look"
 > = readProgressionImpl;
+
+/** A progression as a list names it, by its latest version: its key, its name, the entity kinds an instance follows (none
+ *  named: of any kind) and that version's number. */
+export type ProgressionNamed = Pick<Definition, "key" | "name" | "follows" | "version">;
+
+/** Takes an entity kind (or `null` for every progression), a position (a key, or `null` for the first page) and a limit
+ *  (at most 200), and answers a page of the progressions declared, each once, as its latest version has it, by key; of a
+ *  kind, those that an entity of it can be followed through, one that names no kind among them. The flow is known to the
+ *  whole team, as `readProgression` has it, and of a basis nothing is told here. What is no entity kind is refused as
+ *  malformed. Any text of a key's shape is a position, whether or not a progression has it. Members alone: the assistant
+ *  isn't admitted. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const progressions: Op<
+  { readonly kind: string | null; readonly after: string | null; readonly limit: number },
+  Page<ProgressionNamed>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = progressionsImpl;
 
 /** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses, as
  *  `readProgression` does for that key and the version `null`, but for the basis, which it withholds only once nobody may

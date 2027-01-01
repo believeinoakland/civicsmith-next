@@ -20,6 +20,7 @@ import {
   said,
   section,
   state,
+  tag,
   together,
   type View,
 } from "@civicsmith/ui-shell";
@@ -65,26 +66,51 @@ function groupsOf(items: readonly Item[]): readonly Group[] {
   return [...groups.values()];
 }
 
-/** The items under one question or project, with what holds them back. What is new there stays marked until the member
- *  says that they have seen it, since a list that is only drawn may never have been read. */
+/** What a group stands under. */
+const headingOf = (under: Group["under"]): Parameters<typeof section>[0] =>
+  under === "installation"
+    ? "screen.queue.installation"
+    : under === null
+      ? "screen.queue.no-case"
+      : { thing: titled(under) ?? said("screen.queue.something") };
+/** The items under one question or project, which the member may fold away, with what holds them back. What is new there
+ *  stays marked until the member says that they have seen it, since a list that is only drawn may never have been read. */
 // canon:34498y — The entry is standing and accumulating; it notifies again only on a snooze increment or something new
 function groupDrawn(view: QueueView, { under, items }: Group): View {
   const isCase = under !== null && under !== "installation";
   const within = isCase ? under.id : null;
   const raised = isCase ? raisedByMachine(under) : null;
+  const key = within ?? String(under);
+  const { folded } = view.memory;
+  const isFolded = folded.includes(key);
+  const isNew = items.some((item) => item.new);
+  // canon:cdawe7 — The queue's default order, re-sorting and folding
+  const folding = press({
+    key: `fold-${key}`,
+    label: isFolded ? { key: "screen.queue.unfold", values: { count: items.length } } : "screen.queue.fold",
+    means: isFolded ? "screen.queue.unfold-means" : "screen.queue.fold-means",
+    tone: "quiet",
+    does: () => view.remember({ folded: isFolded ? folded.filter((one) => one !== key) : [...folded, key] }),
+  });
+  if (isFolded)
+    return section(
+      headingOf(under),
+      layout(
+        "acts",
+        folding,
+        isNew ? tag("screen.queue.new", { as: "strong", means: "screen.queue.new-means" }) : null,
+      ),
+    );
   return section(
-    isCase
-      ? { thing: titled(under) ?? said("screen.queue.something") }
-      : under === "installation"
-        ? "screen.queue.installation"
-        : "screen.queue.no-case",
+    headingOf(under),
     together(
+      layout("acts", folding),
       raised === null ? null : layout("small", raised),
       layout("sheet", ...items.map((item) => rowOf(view, item, within))),
-      items.some((item) => item.new)
+      isNew
         ? layout(
             "acts",
-            act(OPS.lookedAtCase, { key: within ?? String(under), tone: "quiet", args: () => ({ case: within }) }),
+            act(OPS.lookedAtCase, { key, tone: "quiet", args: () => ({ case: within }) }),
             // What is under no question or project has one mark between it, whichever of the two headings it stands under.
             isCase
               ? null
@@ -205,7 +231,16 @@ export const queue: Screen<Reads, Memory> = {
   opensPlace: true,
   memory: {
     ...AT_NO_ACT,
-    ...{ shows: "waiting", order: "usual", only: null, turned: [], answersTurned: [], choosing: false },
+    ...{
+      shows: "waiting",
+      order: "usual",
+      only: null,
+      turned: [],
+      answersTurned: [],
+      putOffTurned: [],
+      folded: [],
+      choosing: false,
+    },
   },
   asks: (address, memory) => asks(address, memory) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {

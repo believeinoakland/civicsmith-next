@@ -9,6 +9,7 @@ import {
   type Ask,
   act,
   called,
+  day,
   each,
   empty,
   field,
@@ -93,6 +94,17 @@ const through = (after: string | null): Ask<Through> =>
     ],
   );
 
+/** What is asked to name whoever an answer names as holding an office, or as having begun to. */
+const namesOf = (given: HolderAt): readonly Ask<Labels>[] => {
+  const ids =
+    given.holder !== null
+      ? [given.holder]
+      : "begun" in given
+        ? given.begun.flatMap(({ from }) => ("entity" in from ? [from.entity] : []))
+        : [];
+  return ids.length === 0 ? [] : [look(OPS.labelsOf, { ids: [...new Set(ids)] })];
+};
+
 export const officeAsks = ({
   turned,
   asked,
@@ -115,7 +127,7 @@ export const officeAsks = ({
   ...(asked !== null && {
     holding: each(
       look(OPS.holderAt, { office: asked.office, at: { value: asked.day, precision: "day", zone: asked.zone } }),
-      ({ holder }) => (holder === null ? [] : [look(OPS.labelsOf, { ids: [holder] })]),
+      namesOf,
     ),
   }),
 });
@@ -175,17 +187,58 @@ function standing({ seeded, latest, readAs }: OfficeState, labels: Reading<Label
   return line(from, together(says, called(", "), moment(latest.at)));
 }
 
+type Begun = Extract<HolderAt, { readonly begun: unknown }>["begun"][number];
+const DOUBTS = {
+  "~": "screen.subject.date-about",
+  "?": "screen.subject.date-perhaps",
+  "%": "screen.subject.date-perhaps-about",
+} as const;
+/** Since when somebody is recorded as holding an office, as closely as the source gives it; nothing where no day is
+ *  known, as of an event that has none. */
+function since({ valid: { valid } }: Begun): ViewPart {
+  const { from } = valid;
+  const at = from === null || typeof from === "string" ? from : (from.value ?? from.at ?? null);
+  const date = at === null || typeof at === "string" ? at : at.value;
+  if (date === null) return null;
+  const [, on, doubt] = /^(\d{4}(?:-(?:0[1-9]|1[0-2])(?:-\d{2})?)?)(?:-XX)*([~?%])?$/.exec(date) ?? [];
+  const shown = on === undefined ? (/T.*Z$/.test(date) ? moment(date) : called(date)) : day(on);
+  return together(
+    space,
+    said("screen.subject.since"),
+    space,
+    doubt === undefined ? null : [said(DOUBTS[doubt as keyof typeof DOUBTS]), space],
+    shown,
+  );
+}
+
+/** Whoever began to hold an office, where no end of it is stated: by name, with since when, and that whether they still
+ *  hold it isn't known. */
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+const begunToHold = (begun: readonly Begun[], labels: Reading<Labels> | undefined): View =>
+  line(
+    together(
+      said("screen.subject.recorded-holder"),
+      space,
+      ...begun.flatMap((one, nth) => [
+        nth === 0 ? null : called(", "),
+        "entity" in one.from ? byName(one.from.entity, labels) : said("screen.ties.unnamed"),
+        since(one),
+      ]),
+    ),
+    undetermined(said(begun.length === 1 ? "screen.subject.holder-end-untold" : "screen.subject.holders-end-untold")),
+  );
+
 /** Who holds an office today, or why that can't be told. */
-const holder = ({ given, each: [labels] }: Holding): View =>
-  given.holder === null
-    ? given.undetermined === "no_line_covers"
-      ? said("screen.places.no-holder")
-      : together(
-          said("screen.places.held-by"),
-          space,
-          undetermined(said(codeWord("organisations", given.undetermined))),
-        )
-    : together(said("screen.places.held-by"), space, byName(given.holder, labels));
+function holder({ given, each: [labels] }: Holding): View {
+  if (given.holder !== null) return together(said("screen.places.held-by"), space, byName(given.holder, labels));
+  if ("begun" in given) return begunToHold(given.begun, labels);
+  if (given.undetermined === "no_line_covers") return said("screen.places.no-holder");
+  return together(
+    said("screen.places.held-by"),
+    space,
+    undetermined(said(codeWord("organisations", given.undetermined))),
+  );
+}
 /** That something read of who holds it was removed with a passage of a letter. */
 const holderWent = ({ readings, liking }: Offices): View | null => {
   const holding = awaited(readings.holding);

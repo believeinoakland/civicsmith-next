@@ -56,20 +56,27 @@ const on = (way: Way, what: Partial<Omit<Ground, keyof Way>>): Ground => ({
 /** The kinds of norm that hold for no part of a body because that body issued them. */
 const NOT_CARRIED: readonly string[] = ["standard", "court", "agency"];
 /** The bodies by which a norm holds for their parts, as a call sees them: whoever issued it, or adopted it, or did so with
- *  one that incorporates it. */
+ *  one that incorporates it; and whoever issued the standard asked about, by which it holds for no part, but which an
+ *  office may be outside all of. */
 // canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
 // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
 export function holdersOf(state: State, ctx: CallContext, norm: string): readonly Holder[] {
   const { norms, bindings } = state.given;
   const holders = new Map<string, Holder>();
-  const add = (body: string, kind: Norm["kind"]) => holders.set(`${kind} ${body}`, { body, kind });
+  const add = (body: string, kind: Norm["kind"], forParts = true) => {
+    const its = `${kind} ${body}`;
+    holders.set(its, { body, kind, forParts: forParts || holders.get(its)?.forParts === true });
+  };
   const leading = new Set([norm as NormId]);
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
   for (const id of leading) {
     const its = normOf(norms, ctx, id);
     if (!its.ok) continue;
     const { kind, issuer } = its.value;
-    if ("entity" in issuer && !NOT_CARRIED.includes(kind)) add(issuer.entity, kind);
+    if ("entity" in issuer) {
+      if (!NOT_CARRIED.includes(kind)) add(issuer.entity, kind);
+      else if (id === norm && kind === "standard") add(issuer.entity, kind, false);
+    }
     const adopted = kind === "court" || kind === "agency" ? null : adoptionsOf(bindings, ctx, id);
     for (const { adoption } of adopted?.ok ? adopted.value : []) add(adoption.body, kind);
     for (const { from } of incorporationsOf(state, id, ctx)) leading.add(from.norm);

@@ -31,7 +31,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
-import { isMatch, labelsIn, type Match, subjectNamed } from "./naming.ts";
+import { isMatch, labelsIn, type Match, notLookedFor, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
 import { documentAmong, line, onceEach, placeOf, space, turning, valueOf, WHOLE_DOCUMENT, wentFrom } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
@@ -211,11 +211,13 @@ export function connections(view: DocumentView, document: string): View {
         // A page may hold only what is listed apart, and others follow it.
         // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
         const none = next === null && turned.length === 0 && !truncated;
+        const unlooked = none && drawn.length === 0 ? notLookedFor(view) : null;
         return together(
           wentFrom(view, removed),
           drawn.length === 0
             ? empty(none ? "screen.document.connections-none" : "screen.document.none-on-page")
             : layout("sheet", ...drawn.map((one) => row(connectionRow(view, one, each, document)))),
+          unlooked === null ? null : layout("small", said(unlooked)),
           truncated ? layout("small", said("screen.document.connections-cut")) : null,
           turning("drawn", turned, next, turner(view, "drawn")),
         );
@@ -301,7 +303,7 @@ function placing(view: DocumentView, document: string): View | null {
       name: "theme",
       label: "screen.document.which-theme",
       found: readings.themes,
-      offers: ({ items }) => items.map(({ id, name }) => ({ id, name })),
+      offers: ({ items }) => items.map(({ id, name, test }) => ({ id, name, says: test })),
     }),
     form(
       passage === null

@@ -312,11 +312,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.join.handle-help": {
     en: "2 to 41 lower-case letters, digits and hyphens, beginning with a letter or a digit.",
   },
-  "screen.join.handle-malformed": {
-    en: "A handle is 2 to 41 lower-case letters, digits and hyphens, and begins with a letter or a digit. Choose another.",
-  },
   "screen.join.handle-needed": { en: "Choose a handle first." },
-  "screen.join.handle-reserved": { en: "This handle is kept for the founder. Choose another." },
   "screen.join.handle-taken": { en: "{handle} is taken. These are free:" },
   "screen.join.home": { en: "Go to your team's home" },
   "screen.join.invited": { en: "You're invited to {team}" },
@@ -423,9 +419,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.setup.assistant": { en: "The AI assistant" },
   "screen.setup.assistant-why": { en: "Whether members may use it, and whose account pays." },
   "screen.setup.claim": { en: "Make it yours" },
-  "screen.setup.claim-does": {
-    en: "You become the founder, the first administrator, and are signed in on this device.",
-  },
   "screen.setup.claim-it": { en: "Claim it and become its administrator" },
   "screen.setup.claim-says": {
     en: "The one-time password works once, and whoever uses it takes charge of your team's Civicsmith. Trade yours now for a handle and a password of your own. You become its first administrator.",
@@ -500,7 +493,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This is your team's draft, and it is not public. The people outside your team it was shared with can read it, and nobody else outside is shown it. A court order the team can't defeat can still require it to be shown.",
     protected: true,
   },
-  "screen.shell.band-working": { en: "not public · seen by your team's members", protected: true },
+  "screen.shell.band-working": { en: "not public · seen only inside your team", protected: true },
   "screen.shell.cancel": { en: "Cancel" },
   "screen.shell.capture-a": { en: "An archive-grade copy, with a full record of how it was served." },
   "screen.shell.capture-b": { en: "We fetched it ourselves and fingerprinted it on receipt." },
@@ -743,7 +736,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph-money": { en: "Money" },
   "screen.shell.graph-money-means": {
-    en: "Money moved: who paid whom, with the amount and the period the source gives. A double line.",
+    en: "A figure of money: from whom it comes and to whom it goes. It may only have been planned or committed. A double line.",
   },
   "screen.shell.graph-office": { en: "an office" },
   "screen.shell.graph-organization": { en: "an organization" },
@@ -751,7 +744,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.shell.graph-part-means": {
     en: "Voted, signed, decided, presented or was party to a recorded event or decision. A dotted line.",
   },
-  "screen.shell.graph-payment": { en: "a payment" },
+  "screen.shell.graph-payment": { en: "a figure of money" },
   "screen.shell.graph-person": { en: "a person" },
   "screen.shell.graph-position": { en: "Position or membership" },
   "screen.shell.graph-position-means": {
@@ -763,7 +756,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph-source": { en: "Stated in a source" },
   "screen.shell.graph-source-means": {
-    en: "A declared step that a member has backed with a passage that states it, graded like that document. A bold line.",
+    en: "A declared step that a member has backed with a passage that states it, graded C. A bold line.",
   },
   "screen.shell.graph-trail": { en: "Trail" },
   "screen.shell.graph-trail-back": { en: "Press to make it the center again." },
@@ -827,10 +820,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.docket-public.one-of-two": {
     en: "Give a file or your words, not both. Put your words into the file, or leave the file out.",
   },
-  "screen.docket-public.original-at": { en: "Anybody can get the original here, as the team says:" },
-  "screen.docket-public.original-covered": {
-    en: "If it shows a person's home address or phone number, that is covered in this copy.",
-  },
   "screen.docket-public.purpose": { en: "What has happened to a case since it was published." },
   "screen.docket-public.reactions": { en: "Reactions elsewhere" },
   "screen.docket-public.reactions-say": { en: "Listed by the team. Not evidence. Not endorsed." },
@@ -859,10 +848,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.about-document": { en: "Where it came from, and who vouches for it" },
   "screen.published.acknowledged-by": { en: "Read by" },
   "screen.published.addressed": { en: "Whom it is addressed to, and for what" },
-  "screen.published.archive-file": { en: "That archive file, by which its timestamp can be checked" },
-  "screen.published.archive-goes": {
-    en: "The archive file that this was taken from goes with the case too, with every file in it.",
-  },
   "screen.published.archived": { en: "Its copy in a public archive" },
   "screen.published.area": { en: "Area of government" },
   "screen.published.author": { en: "Written by" },
@@ -911,9 +896,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.contradictions-beneath": {
     en: "The findings this case puts forward rest, directly or through others, on findings that it does not put forward, which are listed here. What these claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed.",
-  },
-  "screen.published.contradictions-event": {
-    en: "A contradiction with what this case says of an event on its timeline.",
   },
   "screen.published.contradictions-finding": { en: "finding {finding}" },
   "screen.published.contradictions-none": { en: "The team disclosed no contradictions in this edition." },
@@ -1246,9 +1228,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.side-hidden": {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
   },
-  "screen.published.side-hidden-event": {
-    en: "A record not shown here disagrees with what this case says of when this event was, or whether it took place. The record, and who holds it, are not named.",
-  },
   "screen.published.side-hidden-rule": {
     en: "A record not shown here disagrees with how this case says that a rule stood. The record, and who holds it, are not named.",
   },
@@ -1298,9 +1277,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.ties-none": { en: "none to state" },
   "screen.published.timeline": { en: "Timeline" },
   "screen.published.timeline-undated": { en: "With no date:" },
-  "screen.published.timestamp-of-archive": {
-    en: "This timestamp is of the archive file that this was taken from. It shows that the archive existed by then, with all that is in it.",
-  },
   "screen.published.title": { en: "Published case" },
   "screen.published.to-docket": { en: "Every correction and withdrawal is on its docket" },
   "screen.published.token": { en: "Its timestamp, as a file" },
@@ -1374,20 +1350,6 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Something that bears on a claim of this case was left out of it, and may point the other way.",
   },
   "screen.published.rule-requires": { en: "The rule says: {requires}" },
-  "screen.published.rule-open": { en: "The team says that these words of the rule leave open what they ask: {words}" },
-  "screen.published.rule-open-whose": {
-    en: "What stands here on these words is stated by the team. It is not Civicsmith's statement, and does not say whether the rule was followed.",
-  },
-  "screen.published.rule-open-can_be_read": { en: "A way in which they can be read: {says}" },
-  "screen.published.rule-open-written_by": { en: "Who wrote the rule: {says}" },
-  "screen.published.rule-open-did": { en: "What the office did under them: {says}" },
-  "screen.published.rule-open-office_reads": { en: "How the office reads them: {says}" },
-  "screen.published.rule-open-gained": { en: "Who gained by what was done: {says}" },
-  "screen.published.rule-open-bore": { en: "Who bore the cost of it: {says}" },
-  "screen.published.rule-open-no_reading": { en: "It is not said here how the office reads these words." },
-  "screen.published.rule-open-unsettled": {
-    en: "The team says that, on {day}, its record held no binding text or court decision that settles these words.",
-  },
   "screen.published.rule-question": { en: "Asked: {asks}" },
   "screen.published.rule-quote": { en: "From the rule's words: {quoted}" },
   "screen.published.rule-open_way": { en: "The list leaves this open: {way}" },
@@ -1398,9 +1360,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-nothing_laid": { en: "No document was laid before this question." },
   "screen.published.rule-source_unnamed": { en: "Its source is not named." },
   "screen.published.rule-had_from_body": { en: "This copy was had from the body itself." },
-  "screen.published.rule-had_handed": {
-    en: "The team says that it was given this paper on {day}, by: {from}",
-  },
   "screen.published.rule-read_at": { en: "Read in {document}, at {place}, labeled {label}: {quoted}" },
   "screen.published.rule-read_by_machine": {
     en: "Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted}",
@@ -1445,9 +1404,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.rule-teams_word": {
     en: "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
-  },
-  "screen.published.rule-teams_word-handed": {
-    en: "So is it that a paper was given to the team, by whom and on what day, where that is said.",
   },
   "screen.published.against-had_to_follow": { en: "Against {office}. What it had to do, by {cited_as}: {words}" },
   "screen.published.against-compared_with": {
@@ -1513,12 +1469,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-held_in": { en: "Held in: {documents}" },
   "screen.published.outcome-breach": { en: "The rule that was not followed: {judged}" },
   "screen.published.outcome-cured_by": { en: "The later act: {judged}" },
-  "screen.published.outcome-recorded": { en: "A member recorded this on {on}." },
-  "screen.published.outcome-undone_by": { en: "The office's own document of {on}, by the team's word, says:" },
-  "screen.published.outcome-undone_dated": { en: "It gives its day here:" },
-  "screen.published.outcome-undone_is_not": {
-    en: "This is the act undone, not the rule followed, and it says nothing of whether the harm was put right. That the document is the office's own, and is about this act, is the team's word.",
-  },
   "screen.published.outcome-order_not_shown": {
     en: "The dates this case gives do not show that this act came after the one by which the rule was not followed. That it did is the team's word.",
   },

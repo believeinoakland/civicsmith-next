@@ -84,7 +84,10 @@ type Owned = Pick<
     typeof sweeps,
     "draftSweep" | "dueSlate" | "ratifySweep" | "readSweep" | "sweepPassedOver" | "sweepRuns" | "sweeps"
   > &
-  Pick<typeof standingActs, "fetchingPauses" | "pauseFetching" | "resumeFetching" | "stopAct" | "takeOverAct"> &
+  Pick<
+    typeof standingActs,
+    "actHistory" | "fetchingPauses" | "pauseFetching" | "resumeFetching" | "stopAct" | "takeOverAct"
+  > &
   Pick<
     typeof sources,
     | "askConsent"
@@ -127,6 +130,7 @@ type Owned = Pick<
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   abandonUpload: opRef("abandon_upload"),
+  actHistory: opRef("act_history"),
   answerSuggestion: opRef("answer_suggestion"),
   archiveEntries: opRef("archive_entries"),
   archiveSaving: opRef("archive_saving"),

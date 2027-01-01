@@ -176,6 +176,7 @@ import {
 } from "@civicsmith/kernel-instance";
 import {
   ACCESS_ITEMS,
+  ADMINISTRATOR_ENDED_ITEMS,
   activeMemberReader,
   activeMembersReader,
   administratorBallotsReader,
@@ -187,6 +188,7 @@ import {
   MEMBERS_PACKAGE,
   memberContributesReader,
   registerAccessItems,
+  registerAdministratorEndedItems,
   registerConfidentialReader,
   registerDemandKinds,
   registerDepartureWatcher,
@@ -1043,7 +1045,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPlaceItems(instance, itemsOf(INSTANCE_PACKAGE, PLACE_ITEMS)));
-  kept(registerAccessItems(members, itemsOf(MEMBERS_PACKAGE, ACCESS_ITEMS)));
+  const memberItems = itemsOf(MEMBERS_PACKAGE, [...ACCESS_ITEMS, ...ADMINISTRATOR_ENDED_ITEMS]);
+  kept(registerAccessItems(members, memberItems));
+  kept(registerAdministratorEndedItems(members, memberItems));
   kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
 
   // ---- what is given to many ----

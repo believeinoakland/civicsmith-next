@@ -2,7 +2,7 @@
 // act by which a member says that figures state one payment, or that each states its own.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { FactRead, FigureState } from "@civicsmith/substrate-money";
+import type { FactLabel, FactRead, FigureState } from "@civicsmith/substrate-money";
 import {
   act,
   called,
@@ -223,6 +223,9 @@ export function statesOn(given: WithStates): ViewPart {
 /** The most figures that one act says it of (`sayWhetherSame` of `substrate/money`). */
 export const TAKEN_MOST = 100;
 
+/** A period by its source's own name for it, or by its dates, where whose year it is isn't told. */
+export const periodBrief = (period: FactLabel["period"]): View | null =>
+  period.fiscal != null ? called(period.fiscal.label) : period.period === null ? null : dateShown(period.period.value);
 /** A figure as a row or a line has it: by its amount, how far it had gone and its period, which lead to its own page, or as
  *  another figure where what it is called could not be read; and, beneath, how settled its source says it is, and that
  *  source. */
@@ -249,11 +252,7 @@ export function figureParts(
       link(moneyAt(id), called(figure)),
       said(codeWord("money", kind)),
       said(codeWord("money", stage ?? phase)),
-      period.fiscal != null
-        ? called(period.fiscal.label)
-        : period.period === null
-          ? null
-          : dateShown(period.period.value),
+      periodBrief(period),
       shown.withdrawn ? tag("screen.money.withdrawn", { as: "attention" }) : null,
     ),
     beneath: [

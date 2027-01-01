@@ -771,7 +771,8 @@ export const moveAction: Op<
 
 // ---- what was sent, what came back ----
 
-/** The stage is given on another kind of action, or the law the request goes under has no such stage. */
+/** The stage is given on another kind of action; or, of what the team sends, the law the request goes under has no such
+ *  stage. What came back is recorded all the same, and `EntryShown.stageInLaw` says that the law has none. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type StageRefused = "stage_refused";
 

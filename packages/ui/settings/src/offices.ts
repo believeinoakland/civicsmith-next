@@ -6,6 +6,7 @@ import {
   type Ask,
   act,
   called,
+  day,
   each,
   empty,
   field,
@@ -29,6 +30,7 @@ import {
   together,
   undetermined,
   type View,
+  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
@@ -104,6 +106,17 @@ const listed = (page: Ask<Page>): Ask<Listed> =>
 const named = (words: string, after: string | null): Ask<Listed> =>
   listed(look(OPS.subjectsNamed, { words, kinds: KINDS, after, limit: PAGE }));
 
+/** What is asked to name whoever an answer names as holding an office, or as having begun to. */
+const namesOf = (given: Answer<"holderAt">): readonly Ask<Labels>[] => {
+  const ids =
+    given.holder !== null
+      ? [given.holder]
+      : "begun" in given
+        ? given.begun.flatMap(({ from }) => ("entity" in from ? [from.entity] : []))
+        : [];
+  return ids.length === 0 ? [] : [look(OPS.labelsOf, { ids: [...new Set(ids)] })];
+};
+
 export const officeAsks = ({
   words,
   asked: whose,
@@ -119,7 +132,7 @@ export const officeAsks = ({
   ...(whose !== null && {
     holding: each(
       look(OPS.holderAt, { office: whose.office, at: { value: whose.day, precision: "day", zone: whose.zone } }),
-      ({ holder: id }) => (id === null ? [] : [look(OPS.labelsOf, { ids: [id] })]),
+      namesOf,
     ),
   }),
 });
@@ -134,17 +147,58 @@ const byName = (id: string, labels: Reading<Labels> | undefined): View =>
     return thing({ kind: "entity", id, name, card: [name] });
   });
 
+type Begun = Extract<Answer<"holderAt">, { readonly begun: unknown }>["begun"][number];
+const DOUBTS = {
+  "~": "screen.subject.date-about",
+  "?": "screen.subject.date-perhaps",
+  "%": "screen.subject.date-perhaps-about",
+} as const;
+/** Since when somebody is recorded as holding an office, as closely as the source gives it; nothing where no day is
+ *  known, as of an event that has none. */
+function since({ valid: { valid } }: Begun): ViewPart {
+  const { from } = valid;
+  const at = from === null || typeof from === "string" ? from : (from.value ?? from.at ?? null);
+  const date = at === null || typeof at === "string" ? at : at.value;
+  if (date === null) return null;
+  const [, on, doubt] = /^(\d{4}(?:-(?:0[1-9]|1[0-2])(?:-\d{2})?)?)(?:-XX)*([~?%])?$/.exec(date) ?? [];
+  const shown = on === undefined ? (/T.*Z$/.test(date) ? moment(date) : called(date)) : day(on);
+  return together(
+    space,
+    said("screen.subject.since"),
+    space,
+    doubt === undefined ? null : [said(DOUBTS[doubt as keyof typeof DOUBTS]), space],
+    shown,
+  );
+}
+
+/** Whoever began to hold an office, where no end of it is stated: by name, with since when, and that whether they still
+ *  hold it isn't known. */
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+const begunToHold = (begun: readonly Begun[], labels: Reading<Labels> | undefined): View =>
+  line(
+    together(
+      said("screen.subject.recorded-holder"),
+      space,
+      ...begun.flatMap((one, nth) => [
+        nth === 0 ? null : called(", "),
+        "entity" in one.from ? byName(one.from.entity, labels) : said("screen.ties.unnamed"),
+        since(one),
+      ]),
+    ),
+    undetermined(said(begun.length === 1 ? "screen.subject.holder-end-untold" : "screen.subject.holders-end-untold")),
+  );
+
 /** Who holds an office today, or why that can't be told. */
-const holder = ({ given, each: [labels] }: Holding): View =>
-  given.holder === null
-    ? given.undetermined === "no_line_covers"
-      ? said("screen.places.no-holder")
-      : together(
-          said("screen.places.held-by"),
-          space,
-          undetermined(said(codeWord("organisations", given.undetermined))),
-        )
-    : together(said("screen.places.held-by"), space, byName(given.holder, labels));
+function holder({ given, each: [labels] }: Holding): View {
+  if (given.holder !== null) return together(said("screen.places.held-by"), space, byName(given.holder, labels));
+  if ("begun" in given) return begunToHold(given.begun, labels);
+  if (given.undetermined === "no_line_covers") return said("screen.places.no-holder");
+  return together(
+    said("screen.places.held-by"),
+    space,
+    undetermined(said(codeWord("organisations", given.undetermined))),
+  );
+}
 /** That something read of who holds it was removed with a passage of a letter. */
 const holderWent = ({ readings, liking }: Offices): View | null => {
   const holding = asked(readings.holding);

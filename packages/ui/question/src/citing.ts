@@ -72,13 +72,14 @@ export const roleField = (name: string): View =>
 export const roleIn = (given: Given, name: string): Role | null =>
   ROLES.find((role) => role === given.chosen(name)) ?? null;
 
-/** The grade a member states on an axis, which can be no better than what the record shows there. */
+/** The grade a member states on an axis, which can be no better than what the record shows there. `more` is what is known
+ *  of the one that the record gives. */
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
-export const letterField = (name: string, axis: "capture" | "connection"): View =>
+export const letterField = (name: string, axis: "capture" | "connection", more: readonly Phrase[] = []): View =>
   field({
     name,
     label: `screen.question.state-${axis}`,
-    help: `screen.question.state-${axis}-help`,
+    help: [`screen.question.state-${axis}-help`, ...more],
     takes: { one: LETTERS.map((letter) => ({ value: letter, words: called(letter) })) },
     choices: "menu",
   });

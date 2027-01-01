@@ -14,6 +14,7 @@ import type {
   InterfaceParts,
   Liking,
   OpenItems,
+  PressOptions,
   Reading,
   RefusalCame,
   SignsIn,
@@ -152,6 +153,9 @@ class Running {
   #guideBegun = false;
   #menuOpen = false;
   #ring: { readonly op: string; readonly again: boolean } | null = null;
+  /** Whether the page last made holds the act that is rung, and whether what opens it is rung in its place. */
+  #isActThere = false;
+  #ringsOpener = false;
   #onScreen: (screen: string, about: About) => void = () => {};
   #onAct: (op: string, answered: boolean) => void = () => {};
   #words: Translated | null = null;
@@ -240,6 +244,7 @@ class Running {
         if (screen !== undefined) this.go(screenAddress(screen.at, about));
       },
       ring: (op, again = false) => this.#ringed(op, again),
+      me: () => this.#me,
     });
     // The page the interface was opened at stood before the guide began.
     this.#tellScreen();
@@ -1021,8 +1026,8 @@ class Running {
     tone.stop(at.currentTime + lasts);
   }
 
-  /** Rings the button of an act on the screen, or no longer, and says whether it is there; `again` brings the member to
-   *  it. */
+  /** Rings the button of an act on the screen, or what opens it where the act isn't there, or no longer, and says whether
+   *  either is there; `again` brings the member to it. */
   #ringed(op: string | null, again: boolean): boolean {
     this.#ring = null;
     this.#drawNow();
@@ -1031,7 +1036,10 @@ class Running {
     void this.#root.offsetWidth;
     this.#ring = { op, again };
     this.#drawNow();
-    const control = this.#root.querySelector<HTMLElement>(`main [data-act="${this.#window.CSS.escape(op)}"]`);
+    const name = this.#window.CSS.escape(op);
+    const control =
+      this.#root.querySelector<HTMLElement>(`main [data-act="${name}"]`) ??
+      this.#root.querySelector<HTMLElement>(`main [data-leads~="${name}"]`);
     if (control === null) return false;
     if (!again) return true;
     // Nothing in a closed fold can be seen or take the focus.
@@ -1101,7 +1109,7 @@ class Running {
       made: (content, place) => {
         switch (content.is) {
           case "act":
-            return this.#ringing(content.op, instance.acts.draw(content.op, content.options, place));
+            return this.#ringing(instance, content.op, instance.acts.draw(content.op, content.options, place));
           case "field":
             return instance.given.field(content.options);
           case "table":
@@ -1109,7 +1117,7 @@ class Running {
           case "rows":
             return instance.given.rows(content.options);
           case "press":
-            return instance.given.press(content.options, place);
+            return this.#leading(instance, content.options, instance.given.press(content.options, place));
           case "headed":
             return this.#headed(instance, content.heading);
           case "keep":
@@ -1189,15 +1197,22 @@ class Running {
     );
   }
 
-  #ringing(op: string, act: Content): Content {
+  #ringing(instance: Instance, op: string, act: Content): Content {
     if (this.#ring?.op !== op || act.is !== "element") return act;
     const [button, ...others] = act.children;
     if (button?.is !== "element") return act;
-    const rung = {
-      ...button.attributes,
-      class: `${button.attributes.class} cs-target${this.#ring.again ? " again" : ""}`,
-    };
-    return { ...act, children: [{ ...button, attributes: rung }, ...others] };
+    // Where the act can't be taken now, what stands in its place says why, and is no button.
+    if (instance === this.#here && "data-act" in button.attributes) this.#isActThere = true;
+    return { ...act, children: [this.#rung(button), ...others] };
+  }
+  /** What opens the act that is looked for is rung in its place, while the act itself isn't on the page. */
+  #leading(instance: Instance, { opens }: PressOptions, button: Content): Content {
+    const isRung = this.#ringsOpener && instance === this.#here && opens?.some(({ name }) => name === this.#ring?.op);
+    return isRung && button.is === "element" ? this.#rung(button) : button;
+  }
+  #rung(button: Drawn): Content {
+    const again = this.#ring?.again === true ? " again" : "";
+    return { ...button, attributes: { ...button.attributes, class: `${button.attributes.class} cs-target${again}` } };
   }
 
   #redraw(): void {
@@ -1214,7 +1229,7 @@ class Running {
     const { document } = this.#window;
     const was = document.activeElement;
     const kept = was !== null && was !== this.#root && this.#root.contains(was) ? placeOf(was as HTMLElement) : null;
-    const made = this.#madeWhole();
+    const made = this.#madeRung();
     if (made === null) return;
     const { drawn, title } = made;
     patch(document, this.#root, drawn);
@@ -1231,6 +1246,16 @@ class Running {
     const main = this.#root.querySelector("main");
     main?.scrollTo(0, 0);
     main?.focus({ preventScroll: true });
+  }
+
+  /** What the page is to hold now, with the ring where it belongs. Whether the act that is looked for is on the page is
+   *  known only once the page is made, so where that has changed it is made once more. */
+  #madeRung(): Page | null {
+    this.#isActThere = false;
+    const made = this.#madeWhole();
+    if (this.#ring === null || made === null || this.#ringsOpener !== this.#isActThere) return made;
+    this.#ringsOpener = !this.#isActThere;
+    return this.#madeWhole();
   }
 
   /** What the page is to hold now, with every word of it; or `null` where some are on their way, and what was drawn

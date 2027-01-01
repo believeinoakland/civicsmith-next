@@ -202,6 +202,8 @@ export interface Font {
   readonly spaces: Spaces | null;
   readonly widths: ((code: number) => number) | null;
   readonly widthsWhy: WidthsWhy | null;
+  /** Whether its letters stand side by side, and are as high as the size they are shown in says. */
+  readonly hasEm: boolean;
   /** How many codes it holds a character or a width for. */
   readonly codes: number;
 }
@@ -260,6 +262,7 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
     spaces,
     widths: w.widths,
     widthsWhy: w.why,
+    hasEm: nameOfIn(doc, map.Encoding) !== "Identity-V" && isOfSize(doc, map, subtype),
     codes: (toUni ? toUni.size + Math.floor(toUni.chars / CHARS_A_CODE) : 0) + w.codes,
   };
 }
@@ -271,6 +274,15 @@ function glyphScale(doc: PdfDoc, map: PdfDictMap, subtype: string | null): numbe
   if (!isArr(fm) || fm.items.length < 6) return null;
   const a = numOf(doc, fm.items[0]);
   return a !== null && a !== 0 ? a : null;
+}
+
+/** Whether a font's letters are as high as the size they are shown in: any but a Type3 font's are, and its own where it
+ *  measures as they do, give or take half. */
+function isOfSize(doc: PdfDoc, map: PdfDictMap, subtype: string | null): boolean {
+  if (subtype !== "Type3") return true;
+  const fm = doc.resolve(map.FontMatrix);
+  const up = isArr(fm) ? numOf(doc, fm.items[3]) : null;
+  return up !== null && Math.abs(up) >= 0.0005 && Math.abs(up) <= 0.0015;
 }
 
 type Widths = { widths: ((code: number) => number) | null; why: WidthsWhy | null; codes: number };

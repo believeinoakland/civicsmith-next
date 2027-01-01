@@ -1,6 +1,7 @@
-// Working from a table. The AI says what each column holds, which rows a member's question needs, and what is done with them;
-// the program carries that out, and shows the AI once what came out, beside the question. The words are those that were tried
-// (items 1325 and 1328): a change of one is a change of what was tested, and of `VERSION`.
+// Working from a table. The AI says which rows a member's question needs, and what is done with them; the program carries that
+// out, and shows the AI once what came out, beside the question. A change of a word that it is told is a change of what was
+// tested, and of `VERSION`. Tried are those of the first question (items 1325, 1328 and 1353), but for "names", which was
+// tried with larger tables alone. Of what came out, how a column is named without its kind and how names are told are untried.
 
 import {
   type Element,
@@ -11,7 +12,7 @@ import {
   type Shape,
   type Values,
 } from "@civicsmith/found-ai-exchange";
-import type { ColumnHolds, Handed, Made, NotCarried, TableRecipe, TableRow, Take } from "../contract.ts";
+import type { Handed, Made, NotCarried, TableRecipe, TableRow, Take } from "../contract.ts";
 import { carriedOut, countedTwice, type Out, orderedBy, type Parts } from "./carried-out.ts";
 import { Findings } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
@@ -19,44 +20,25 @@ import { answersOf, besideOf, inOneList } from "./parts.ts";
 import { sentencesOf } from "./sentences.ts";
 import { beneath, type Cell, type CellKind, rangeOf, sumRowsOf, tableOf, totalsIn } from "./table.ts";
 
-const VERSION = "1";
+const VERSION = "2";
 
 /** What an AI is told that a recipe is made of. */
 const PAGE = [
   "A recipe says how the rows of a table are made into the answer to a question. It has these parts, each named by one word.",
   "The rows it keeps, by their ids: those that the answer is made from, and no others. They are kept before anything is taken of them, so of a first or a last every row is kept among which it is looked for.",
   'group: the column whose equal cells put rows together, or "none" where the rows aren\'t put into groups.',
-  'take: what is taken of each group, or of all the rows kept where there is no group. "sum": the numbers of one column added up. "count": how many rows there are. "first": the one row with the earliest day in one column. "last": the one row with the latest day in one column. "list": every row, as it stands.',
-  'of: for sum, the column that is added up; for first and last, the column of the day; "none" for count and list.',
+  'take: what is taken of each group, or of all the rows kept where there is no group. "sum": the numbers of one column added up. "count": how many rows there are. "first": the one row with the earliest day in one column. "last": the one row with the latest day in one column. "list": every row, as it stands. "names": each different name or word in one column, once, without the empty cells.',
+  'of: for sum, the column that is added up; for first and last, the column of the day; for names, the column of the names; "none" for count and list.',
   'sort: what the answer is put in order by: "result" for the sum or the number that was worked out, or else a column; "none" where the question asks for no order.',
   'order: "up" for the smallest, the earliest or the letter A at the top, "down" for the largest or the latest at the top; "none" where sort is none.',
 ].join("\n");
 const PAGE_SHOWN = `[F1] What a recipe is made of\n${PAGE}`;
 
-/** What an AI is told that a column may hold. */
-const MAY_HOLD = [
-  ["identifier", "a number or code that names one row's thing and is never added up"],
-  [
-    "category",
-    "a word or name that says to which kind, state, place or part of the body itself a row belongs, and that many rows may share, such as a department, a site, a town or a yes and no",
-  ],
-  [
-    "party",
-    "a firm, group or person from outside that the body deals with, such as one that it pays, or that asks it for something",
-  ],
-  ["money", "a sum in dollars"],
-  ["count", "how many there are of something, such as hours, days or people"],
-  ["date", "a day"],
-  ["note", "free words"],
-] as const satisfies readonly (readonly [ColumnHolds, string])[];
-const HOLDS = MAY_HOLD.map(([one]) => one);
-
-/** What a table is asked for, its columns `A` to the last. */
-const asked = (member: string, last: string): string =>
+/** What a table is asked for. */
+const asked = (member: string): string =>
   [
     `T1 is a table, one row to a line, with the ids of its rows at the left and a letter before the heading of each column. A member asks of it: "${member}"`,
-    "Don't work out the answer. Propose the recipe that a program is to follow, of the parts that F1 tells of, and say what each column holds. It has three kinds of things.",
-    `For each column, by its letter (${last === "A" ? "A" : `A to ${last}`}), the label for what its cells hold, whatever its heading says: ${MAY_HOLD.map(([one, words]) => `"${one}" for ${words}`).join("; ")}.`,
+    "Don't work out the answer. Propose the recipe that a program is to follow, of the parts that F1 tells of.",
     'For each row, by its id, "keep" where the recipe keeps it, and "leave" where it doesn\'t.',
     "For each of the five parts group, take, of, sort and order, by that word, the label that F1 gives for it; a column is given by its letter.",
   ].join(" ");
@@ -72,7 +54,7 @@ const KINDS: { readonly [K in CellKind]: string } = {
 };
 const PARTS = ["group", "take", "of", "sort", "order"] as const;
 type PartName = (typeof PARTS)[number];
-const TAKES = ["sum", "count", "first", "last", "list"] as const satisfies readonly Take[];
+const TAKES = ["sum", "count", "first", "last", "list", "names"] as const satisfies readonly Take[];
 const ORDERS = ["up", "down", "none"] as const;
 /** The element of the question on what came out that says whether the recipe stands. */
 const STANDS = "stands";
@@ -91,7 +73,7 @@ const oneOf = <const One extends string>(all: readonly One[], value: unknown): O
   all.find((one) => one === value) ?? null;
 
 export function tableRecipe(
-  { rules, digest }: Handed,
+  { rules, digest, showsWhatCameOut }: Handed,
   input: {
     readonly title: string;
     readonly headings: readonly string[];
@@ -163,7 +145,7 @@ export function tableRecipe(
   const choice = (of: readonly string[]): Shape => ({ is: "choice", of });
   const FORMS: { readonly [P in PartName]: readonly [Shape, string] } = {
     group: [choice([...letters, "none"]), 'the letter of a column, or "none"'],
-    take: [choice(TAKES), '"sum", "count", "first", "last" or "list"'],
+    take: [choice(TAKES), '"sum", "count", "first", "last", "list" or "names"'],
     of: [choice([...letters, "none"]), 'the letter of a column, or "none"'],
     sort: [choice([...letters, "result", "none"]), 'the letter of a column, "result" or "none"'],
     order: [choice(ORDERS), '"up", "down" or "none"'],
@@ -172,19 +154,8 @@ export function tableRecipe(
     ...rowIds.map((id) => ({ id, words: "", form: '"keep" or "leave"', shape: choice(["keep", "leave"]) })),
     ...PARTS.map((id) => ({ id, words: "", form: FORMS[id][1], shape: FORMS[id][0] })),
   ];
-  const LABELS = HOLDS.map((one) => `"${one}"`)
-    .join(", ")
-    .replace(/, (?="note")/, " or ");
   // Of a table without a row nothing can be asked.
-  const elements: readonly Element[] =
-    rowIds.length === 0 || letters.length === 0
-      ? []
-      : [
-          ...letters.map((id) => ({
-            ...{ id, words: `the column with ${cellsOf(id)}`, form: LABELS, shape: choice(HOLDS) },
-          })),
-          ...recipeElements,
-        ];
+  const elements: readonly Element[] = rowIds.length === 0 || letters.length === 0 ? [] : recipeElements;
 
   const explained = sentencesOf(PAGE, (number) => `F1.${number}`);
   const lineOf = (part: PartName): readonly string[] =>
@@ -211,25 +182,17 @@ export function tableRecipe(
   }
   const check = (values: Values): Findings => {
     const found = new Findings();
-    for (const { letter, kind } of columns) {
-      const label = values.get(letter);
-      if (label === undefined) continue;
-      if (kind === "days") found.put(letter, { code: "says_it_directly" });
-      const what = label === "date" ? "day" : label === "money" || label === "count" ? "number" : null;
-      if (what !== null && kind !== "mixed" && rowIds.every((id) => cellOf(id, letter).isNo[what]))
-        found.put(letter, {
-          ...{ code: "figure_not_read", words: String(label), at: [letter], isFirm: true },
-          says: `You gave "${label}", and no cell of this column is a ${what}.`,
-        });
-    }
-    const [take, of, sort, order] = [values.get("take"), values.get("of"), values.get("sort"), values.get("order")];
-    const isTaken = take === "sum" || take === "first" || take === "last";
+    const [group, take, of] = [values.get("group"), values.get("take"), values.get("of")];
+    const [sort, order] = [values.get("sort"), values.get("order")];
+    /** What the cells that are taken have to be, but for names: those are whatever stands there. */
+    const what = take === "sum" ? "number" : take === "first" || take === "last" ? "day" : null;
+    const isTaken = what !== null || take === "names";
     const taken = typeof of === "string" ? byLetter.get(of) : undefined;
     if (take !== undefined && of !== undefined) {
-      const what = take === "sum" ? "number" : "day";
       // A cell in a form that the program doesn't read may be one all the same.
       const isOfForm =
-        taken !== undefined && (taken.kind === "mixed" || rowIds.some((id) => !cellOf(id, taken.letter).isNo[what]));
+        what === null ||
+        (taken !== undefined && (taken.kind === "mixed" || rowIds.some((id) => !cellOf(id, taken.letter).isNo[what])));
       if (isTaken !== (taken !== undefined)) found.between(["take", "of"], lineOf("of"), { isFirm: true });
       else if (taken !== undefined && !isOfForm)
         found.between(["take", "of"], [...lineOf("of"), taken.letter], { isFirm: true });
@@ -238,12 +201,17 @@ export function tableRecipe(
       found.between(["sort", "order"], lineOf("order"), { isFirm: true });
     if (sort === "result" && take !== undefined && take !== "sum" && take !== "count")
       found.between(["sort", "take"], lineOf("sort"), { isFirm: true });
-    if (!isTaken || taken === undefined) return found;
+    // Each name stands once, so that no other column can put them into groups or in order.
+    if (take === "names" && taken !== undefined) {
+      if (typeof group === "string" && group !== "none" && group !== of)
+        found.between(["group", "take"], lineOf("take"), { isFirm: true });
+      if (typeof sort === "string" && byLetter.has(sort) && sort !== of)
+        found.between(["sort", "take"], lineOf("take"), { isFirm: true });
+    }
+    if (what === null || taken === undefined) return found;
     const keeps = new Set(keptOf(values));
     // A row with nothing in the column that is taken is none that the answer is made from.
-    for (const id of keeps)
-      if (cellOf(id, taken.letter).isNo[take === "sum" ? "number" : "day"])
-        found.between([id, "of"], [id], { isFirm: false });
+    for (const id of keeps) if (cellOf(id, taken.letter).isNo[what]) found.between([id, "of"], [id], { isFirm: false });
     if (take !== "sum") return found;
     for (const total of totals) {
       if (total.letter !== of || !keeps.has(total.row) || !sumRows.has(total.row)) continue;
@@ -267,11 +235,11 @@ export function tableRecipe(
     return carriedOut(table, keptOf(values), parts);
   }
 
-  // What came out is set beside the question. It says of neither that it is wrong. A column is named by what its label says that
-  // it holds and by some of its cells, and never by its heading: that led to the wrong column.
+  // What came out is set beside the question. It says of neither that it is wrong. A column is named by some of its cells, and
+  // never by its heading: that led to the wrong column.
   /** The recipe in plain words. */
   function inWords(values: Values, { group, take, of, sort, order }: Parts): string {
-    const byName = (letter: string): string => `${letter} (${values.get(letter)}, as ${cellsOf(letter)})`;
+    const byName = (letter: string): string => `${letter} (as ${cellsOf(letter)})`;
     const keeps = keptOf(values);
     const taken: { readonly [T in Take]: () => string } = {
       sum: () =>
@@ -280,6 +248,7 @@ export function tableRecipe(
       first: () => `the one row with the earliest day in ${byName(of)}`,
       last: () => `the one row with the latest day in ${byName(of)}`,
       list: () => "every row, as it stands",
+      names: () => `each different name in ${byName(of)}, once`,
     };
     const by = sort === "result" ? "what was worked out" : byName(sort);
     const way = order === "up" ? "from the smallest, the earliest or the letter A" : "from the largest or the latest";
@@ -290,10 +259,11 @@ export function tableRecipe(
       `In order: ${sort === "none" ? "none" : `by ${by}, ${way}`}`,
     ].join("\n");
   }
-  const linesOf = (out: Out, values: Values, { group }: Parts): readonly string[] => {
+  const linesOf = (out: Out, { group, of }: Parts): readonly string[] => {
     if (out.is === "figure") return [out.figure];
     if (out.is === "groups") return out.groups.map(({ row, figure }) => `${filled(cellOf(row, group))}: ${figure}`);
-    const cells = (row: string) => letters.map((one) => `${one}, ${values.get(one)}: ${filled(cellOf(row, one))}`);
+    if (out.is === "names") return out.names.map(({ row }) => filled(cellOf(row, of)));
+    const cells = (row: string) => letters.map((one) => `${one}: ${filled(cellOf(row, one))}`);
     return out.rows.map((row) => [row, ...cells(row)].join(" | "));
   };
   const beside: Later = {
@@ -301,7 +271,7 @@ export function tableRecipe(
     asks(values) {
       const [parts, out] = [partsOf(values), madeBy(values)];
       if (parts === null || typeof out === "string") return null;
-      const made = linesOf(out, values, parts);
+      const made = linesOf(out, parts);
       const many = keptOf(values).length;
       const count = `${made.length} ${made.length === 1 ? "line" : "lines"}, from ${many} ${many === 1 ? "row" : "rows"} kept`;
       // That nothing answers the question may be right.
@@ -328,25 +298,17 @@ export function tableRecipe(
     },
   };
 
-  const question = asked(member, letters.at(-1) ?? "A");
+  const question = asked(member);
   const job: Job = {
-    ...{ name: "table_recipe", version: VERSION, digest, told: rules.work, elements },
-    asks: (again) => {
-      // Asked again in the narrower way, the table is shown by the columns in question alone.
-      const isOfColumns = again?.way === "narrow" && again.ids.every((id) => byLetter.has(id));
-      return around(
-        question,
-        isOfColumns ? [shown(again.ids.flatMap((id) => cited.get(id) ?? [])), facts] : [PAGE_SHOWN, whole, facts],
-      );
-    },
+    // Another question after the end makes it another job.
+    ...{ name: "table_recipe", version: showsWhatCameOut === false ? `${VERSION}-unshown` : VERSION },
+    ...{ digest, told: rules.work, elements },
+    // However it is asked again, the whole table is shown: which rows are kept hangs on all of it.
+    asks: () => around(question, [PAGE_SHOWN, whole, facts]),
     cite: (at) => cited.get(at) ?? null,
-    // A column of days holds days, whatever it was called.
-    mend: (id, value) =>
-      byLetter.get(id)?.kind === "days" && value !== "date"
-        ? { value: "date", repairs: ["label_from_source"] }
-        : { value, repairs: [] },
+    mend: (_, value) => ({ value, repairs: [] }),
     check,
-    later: beside,
+    later: showsWhatCameOut === false ? null : beside,
   };
   // A table is always asked about whole.
   const jobs = elements.length === 0 ? [] : [job];
@@ -379,12 +341,14 @@ export function tableRecipe(
       byLetter.has(parts?.sort ?? "") &&
       orderedBy(table, parts?.sort ?? "", keeps) === "letters";
     const callerOf = (row: string): string => idOf.get(row) ?? row;
+    /** A cell as the caller wrote it. */
+    const writtenAt = (row: string, letter = ""): string =>
+      input.rows[rowIds.indexOf(row)]?.cells[letters.indexOf(letter)] ?? "";
     const { better = [], beside: said = {} } = came?.later ?? {};
     const what = parts?.take === "sum" ? "number" : isOneRow ? "day" : null;
     const isUnread = ({ text, day, amount, isNo }: Cell): boolean =>
       what !== null && text !== "" && !isNo[what] && (what === "number" ? amount : day) === null;
     return {
-      columns: letters.map((letter) => ({ holds: oneOf(HOLDS, values.get(letter)), ...partOf(letter) })),
       rows: rowIds.map((id) => {
         const value = values.get(id);
         return { row: callerOf(id), keeps: value === undefined ? null : value === "keep", ...partOf(id) };
@@ -406,13 +370,12 @@ export function tableRecipe(
           ? out
           : out.is === "rows"
             ? { is: "rows", rows: out.rows.map(callerOf) }
-            : {
-                is: "groups",
-                groups: out.groups.map(({ row, figure }) => ({
-                  cell: input.rows[rowIds.indexOf(row)]?.cells[letters.indexOf(parts?.group ?? "")] ?? "",
-                  figure,
-                })),
-              },
+            : out.is === "names"
+              ? { is: "names", names: out.names.map(({ row, rows }) => ({ cell: writtenAt(row, parts?.of), rows })) }
+              : {
+                  is: "groups",
+                  groups: out.groups.map(({ row, figure }) => ({ cell: writtenAt(row, parts?.group), figure })),
+                },
       notCarried,
       apart:
         out === null
@@ -420,6 +383,7 @@ export function tableRecipe(
           : [
               ...(isNamed ? [] : (["rows_unnamed"] as const)),
               ...(isOneRow ? (["first_or_last"] as const) : []),
+              ...(out.is === "names" ? (["names_once"] as const) : []),
               ...(isByLetters ? (["order_by_letters"] as const) : []),
             ],
       stands: better.length > 0 || said[STANDS] === undefined ? null : said[STANDS] === "yes",

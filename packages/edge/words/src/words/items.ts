@@ -385,6 +385,18 @@ export const ITEMS = {
       if_not_meant: "If this wasn't meant, ask who did it, and take the access back.",
     },
   },
+  administrator_ended: {
+    name: "Somebody is no longer an administrator",
+    says: {
+      voted_out: "{who} is no longer an administrator. Your team's administrators voted for it.",
+      stepped_down: "{who} stepped down as an administrator.",
+      you_voted_out: "You are no longer an administrator. Your team's administrators voted for it.",
+      you_stepped_down: "You stepped down as an administrator.",
+      only_administrator: "You are now your team's only administrator.",
+      vote_reason: "The reason the vote began with: {reason}",
+      vote_reason_expunged: "The reason the vote began with was removed for good.",
+    },
+  },
   place_held_now: {
     name: "Civicsmith now holds your place",
     says: {
@@ -653,7 +665,11 @@ export const ITEMS = {
   action_date_passed: {
     name: "A date has passed",
     says: {
-      no_reply_by: "What is named here was due from them by {day}, and no reply is recorded. Did one come?",
+      no_reply_by: "What is named here was due from them by {day}, and no reply for it is recorded. Did one come?",
+      reply_recorded:
+        "What is named here was due from them by {day}. The last reply recorded is of {came}. Has what was due come?",
+      reply_recorded_undated:
+        "What is named here was due from them by {day}. At least one reply is recorded. Has what was due come?",
       ours_not_done: "What is named here was due from your team by {day}, and isn't recorded as done. Was it done?",
       date_passed: "What is named here was due by {day}, and nothing says how that ended. What became of it?",
       counted_by_law: "It is counted from {from}, by law: {citation}.",
@@ -1319,9 +1335,9 @@ export const ITEMS = {
       tie_and_project:
         "Declared ties to {entity}: {ties}. The project has been told of {told}. By kind: positions {holds}, memberships {belongs_to}, schools {educated_at}, credentials {credentialed_by}, interests owned {owns_interest_in}, acting for it {acts_for}, relatives {related_to}, associates {associate_of}.",
       matched_subject:
-        "The project concerns it by name, and {paid} of its figures name it as paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+        "The project concerns it by name, and in {paid} of its figures money goes to it, be it planned, committed or paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
       matched_vendor:
-        "Figures of the project that name it as paid: {paid}. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+        "Figures of the project in which money goes to it, be it planned, committed or paid: {paid}. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
     },
   },
   noticed_finding: {
@@ -1331,6 +1347,8 @@ export const ITEMS = {
       interest_check: "Noticed about people and organizations by “{check}”: {count}.",
       pattern: "Noticed in how powers are used by “{check}”: {count}.",
       overdue_obligation: "An obligation is past its date. Overdue: {count}.",
+      overdue_named: "Past its date: “{act}”, owed by {who}, due {day}. Was it done?",
+      overdue_named_times: "Past its date {count} times: “{act}”, owed by {who}, last due {day}. Was it done?",
       registered: "Noticed by a check: {count}.",
       by_derivation: "How it was worked out: {derivation}",
       by_counted_derivation: "Counted out of “{denominator}”. How it was worked out: {derivation}",

@@ -43,6 +43,8 @@ export type Reads = ActsReads & {
 export type Memory = ActsMemory & {
   /** What the member said happened, `null` while they said nothing. */
   readonly happened: Happened | null;
+  /** Which of the team's foci they chose to begin from instead, in the team's own words. */
+  readonly focused: string | null;
 };
 /** What a first message may be about. */
 export type Happened = "problem" | "person" | "payment" | "read" | "tip";

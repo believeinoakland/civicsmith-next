@@ -34,6 +34,13 @@ import { type Answer, OPS } from "./ops.ts";
 import { asked, joined, sentences, space } from "./parts.ts";
 
 const PROJECTS = "/app/projects";
+
+/** Whether the member may start a project. What is offered goes by the kind of session alone, and says nothing of what
+ *  its member was given. */
+export const mayStart = ({ me, offers }: Pick<HomeView, "me" | "offers">): boolean =>
+  offers(OPS.createProject) &&
+  (me?.administrator === true || me?.capabilities.some((one) => one === "create_projects") === true);
+
 type Own = Answer<"ownProjects">[number];
 type Come = Answer<"readProject">["stage"];
 
@@ -191,7 +198,7 @@ export function gettingIn(view: HomeView, areClosed: boolean): ViewPart {
           : null,
       couldNotRead(listed),
       areClosed || (listed.is === "read" && listed.value.more) ? toAll() : null,
-      view.offers(OPS.createProject) ? null : mayNotStart(view),
+      mayStart(view) ? null : mayNotStart(view),
     ],
     { means: "screen.home.getting-in-means" },
   );
@@ -227,55 +234,63 @@ export function projects(view: HomeView, all: readonly Own[]): ViewPart {
           ],
           { means: "screen.projects.listed-means" },
         ),
-    view.offers(OPS.createProject) ? null : mayNotStart(view),
+    mayStart(view) ? null : mayNotStart(view),
   ];
 }
 
 // ---- starting one ----
 
 const SIGHTS = ["hidden", "discoverable"] as const;
-/** Starting a project: what it is about and who can find it. It opens on its own page once it is started. */
+/** Starting a project: what it is about and who can find it. It opens on its own page once it is started. Begun from
+ *  something the team looks into (`focus`: its words, and its place among them), its name starts as those words, for the
+ *  member to change. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
-export const starting = (view: HomeView): ViewPart =>
-  !view.offers(OPS.createProject)
-    ? null
-    : fold(
-        "start",
-        "screen.projects.start",
-        together(
-          courtBefore(view, [OPS.createProject]),
-          form(
-            field({
-              name: "project-name",
-              label: "screen.projects.name",
-              help: "screen.projects.name-help",
-              takes: "line",
-              ownWords: true,
-            }),
-            field({
-              name: "project-sight",
-              label: "screen.projects.sight",
-              help: "screen.projects.sight-help",
-              takes: { one: SIGHTS.map((value) => ({ value, words: said(codeWord("authority", value)) })) },
-              choices: "plain",
-            }),
-            layout("small", said("screen.projects.hidden-is-not-secret")),
-            layout(
-              "acts",
-              act(OPS.createProject, {
-                label: "screen.projects.start-it",
-                tone: "primary",
-                args: ({ typed, chosen }) => {
-                  const name = typed("project-name").trim();
-                  const sight = SIGHTS.find((one) => one === chosen("project-sight"));
-                  if (name === "") return { missing: "screen.projects.name-needed" };
-                  if (sight === undefined) return { missing: "screen.projects.sight-needed" };
-                  return { name, sight };
-                },
-                then: ({ written: { project } }) => view.go(`/app/project/${encodeURIComponent(project)}`),
-                ...toldOf(view, OPS.createProject),
-              }),
-            ),
-          ),
+export function starting(
+  view: HomeView,
+  focus: { readonly words: string; readonly at: number } | null = null,
+): ViewPart {
+  if (!mayStart(view)) return null;
+  // Each has a field of its own, so that what was typed under one isn't taken for another.
+  const nameField = focus === null ? "project-name" : `project-name-${focus.at}`;
+  return fold(
+    "start",
+    "screen.projects.start",
+    together(
+      courtBefore(view, [OPS.createProject]),
+      form(
+        field({
+          name: nameField,
+          label: "screen.projects.name",
+          help: "screen.projects.name-help",
+          takes: "line",
+          ownWords: true,
+          ...(focus !== null && { starts: focus.words }),
+        }),
+        field({
+          name: "project-sight",
+          label: "screen.projects.sight",
+          help: "screen.projects.sight-help",
+          takes: { one: SIGHTS.map((value) => ({ value, words: said(codeWord("authority", value)) })) },
+          choices: "plain",
+        }),
+        layout("small", said("screen.projects.hidden-is-not-secret")),
+        layout(
+          "acts",
+          act(OPS.createProject, {
+            label: "screen.projects.start-it",
+            tone: "primary",
+            args: ({ typed, chosen }) => {
+              const name = typed(nameField).trim();
+              const sight = SIGHTS.find((one) => one === chosen("project-sight"));
+              if (name === "") return { missing: "screen.projects.name-needed" };
+              if (sight === undefined) return { missing: "screen.projects.sight-needed" };
+              return { name, sight };
+            },
+            then: ({ written: { project } }) => view.go(`/app/project/${encodeURIComponent(project)}`),
+            ...toldOf(view, OPS.createProject),
+          }),
         ),
-      );
+      ),
+    ),
+  );
+}

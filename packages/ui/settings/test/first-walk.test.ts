@@ -9,6 +9,7 @@ import { identity } from "../src/identity.ts";
 import { languageChoices } from "../src/languages.ts";
 import { members } from "../src/members.ts";
 import { OPS } from "../src/ops.ts";
+import { places } from "../src/places.ts";
 import { recoveryCodes } from "../src/recovery.ts";
 import { security } from "../src/security.ts";
 
@@ -290,6 +291,9 @@ test("removing an administrator says, before the vote and once it is done, that 
   assert.ok(administered({ subject: "ben" }).says("screen.members.removal-hosting"));
   assert.equal(administered({ subject: "ana" }).says("screen.members.removal-hosting"), 0);
   assert.equal(administered({ subject: "ana", memory: { removed: "ana" } }).says("screen.members.removed-hosting"), 1);
+  // It stands in the member's own row and under the list. Ben administers again, so of Ben it is said no more.
+  const among = (removed: string) => administered({ memory: { removed } }).says("screen.members.removed");
+  assert.deepEqual([among("ana"), among("ben")], [2, 0]);
 });
 
 // canon:zypght — An administrator's unused invitation stops working once somebody else becomes an administrator
@@ -387,4 +391,45 @@ test("no two languages to choose from have one name, and whoever reads by anothe
     assert.equal(tags.filter((tag) => tag === "tl" || tag === "fil").length, 1, now);
     assert.ok(tags.includes(now));
   }
+});
+
+// ---- the offices ----
+
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
+test("whoever began to hold an office, with no end stated, is named with since when, and is not told to hold it", () => {
+  const line = (id: string, from: string, since: unknown) => ({
+    id,
+    from: { entity: from },
+    valid: { valid: { from: since, to: null, precision: "day" } },
+  });
+  const held = (...begun: readonly object[]) => {
+    const office = { id: "ENT-9", label: "Harbor Master", kind: "office" };
+    const stand = { office: "ENT-9", seeded: null, latest: null, readAs: null };
+    const labels = [
+      { id: "ENT-1", label: "Tobias Fenn", kind: "person" },
+      { id: "ENT-2", label: "Ada Moss", kind: "person" },
+    ];
+    const holding = { holder: null, undetermined: "end_unstated", begun, lines: [], removed: [] };
+    return drawn(places, {
+      memory: { asked: { office: "ENT-9", day: "2026-10-04", zone: "UTC" } },
+      readings: {
+        offices: yes({ given: { items: [office], next: null }, each: [yes({ given: [stand], each: [] })] }),
+        holding: yes({ given: holding, each: [yes(labels)] }),
+      },
+    });
+  };
+  const one = held(line("LIN-1", "ENT-1", "2024-04-01"));
+  assert.ok(one.text.includes("Tobias Fenn") && one.text.includes('"2024-04-01"'));
+  assert.deepEqual(
+    ["recorded-holder", "since", "holder-end-untold"].map((key) => one.says(`screen.subject.${key}`)),
+    [1, 1, 1],
+  );
+  assert.equal(one.says("screen.places.held-by"), 0);
+  // One began about a month, the other by an event whose day isn't known.
+  const two = held(line("LIN-1", "ENT-1", "2024-04~"), line("LIN-2", "ENT-2", { event: "EVT-1", at: null }));
+  assert.ok(two.text.includes("Ada Moss") && two.text.includes('"2024-04"'));
+  assert.deepEqual(
+    ["since", "date-about", "holders-end-untold"].map((key) => two.says(`screen.subject.${key}`)),
+    [1, 1, 1],
+  );
 });

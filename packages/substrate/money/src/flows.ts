@@ -1,7 +1,7 @@
 // Money as the one exploration walks it: each standing fact naming an entity or fund at both ends is a flow from payer to
 // payee, holding over the fact's accounting period, graded by its reading with the parties' grades as its ends. Following
 // a flow and reading a chain of authority are presets of traverse's walk; money holds no walk of its own.
-import { type DateTime, validAt } from "@civicsmith/found-civil-time";
+import type { DateTime } from "@civicsmith/found-civil-time";
 import type {
   Grade,
   NeighboursAsk,
@@ -23,7 +23,7 @@ import type { AccountingPeriod, AuthorityChain, AuthorityHop, MoneyFactId } from
 import { PACKAGE_NAME, parseFactArgs, parseFollowFlow } from "./declare.ts";
 import { concernsOf, factSeen, factsNamingParty, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { rowNow, validityOf } from "./period.ts";
+import { heldAt, rowNow } from "./period.ts";
 import { datesRemoved, factsRemoved, oneEach } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
@@ -35,8 +35,9 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 export const HUB_BOUND = 1000;
 
-/** A fact's flow, as of a moment (or any), or `null` where its period lies outside the moment. A fact whose period is
- *  undetermined holds over no stated span, and at any moment asked its flow is undetermined, never placed by a guess. */
+/** A fact's flow, as of a moment (or any), or `null` where its period begins only after the moment (`heldAt`). A fact
+ *  whose period is undetermined holds over no stated span, and at any moment asked its flow is undetermined, never
+ *  placed by a guess. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function flowOf(
   state: MoneyState,
@@ -46,13 +47,8 @@ function flowOf(
   at: Instant | null,
 ): Relationship | null {
   const period = json<AccountingPeriod>(rowNow(state, ctx, row).period).period as DateTime | null;
-  const valid = validityOf(period);
-  let undetermined = period === null && at !== null;
-  if (at !== null && period !== null) {
-    const holds = validAt(valid, at);
-    if (holds === "out" || (typeof holds === "object" && "refused" in holds)) return null;
-    undetermined = holds !== "in";
-  }
+  const held = heldAt(period, at);
+  if (held === null) return null;
   const reading = readingGrade(state, row);
   const grade: Grade = { scale: "connection", letter: reading.scale === "capture" ? reading.letter : null };
   const ends = partiesGrade(state, ctx, row);
@@ -63,9 +59,9 @@ function flowOf(
     to: String(row.payee_entity ?? row.payee_fund) as Id<string>,
     kind,
     owner: PACKAGE_NAME,
-    valid,
+    valid: held.valid,
     grounds: { basis: { cites: document }, grade, ...(ends === null ? {} : { ends }) },
-    undeterminedAt: undetermined,
+    undeterminedAt: held.undetermined,
   };
 }
 
