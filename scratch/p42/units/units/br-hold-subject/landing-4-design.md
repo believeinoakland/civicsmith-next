@@ -1,174 +1,122 @@
-# Landing 4: locked copies for a lawyer, and in a complete copy (items 1363, 1366)
+# Landing 4, second edition: locked copies for a lawyer, the small way (items 1363, 1366)
 
-1 January 2027. Nothing run. Reasons: `apart/reasons-4.md`. Code as of `claude/br-hold-2` at `eefe98916c`.
+1 January 2027, after Arch #40's answer. Nothing run, nothing built. The first edition is `landing-4-first.md`; `apart/reasons-4.md` still gives the reasons for what both share. Line counts are by eye.
 
-## 1. What landing 2 has to keep: the rows are enough, the contract isn't
+## 1. The size: 800 lines can't be had
 
-**The rows are enough,** without op and ground (`kernel/store/src/locks.ts:55-68`).
+**Taking out alone is about 1,450 lines** (1,190 of code, 260 of cases), with nothing in it that is only handsome. **The sealed copies in a complete copy are some 600 more,** and are left out here. So the whole of what Bob answered is about 2,050; he was told some 300 and 200.
 
-| Needed | Where it is |
-|---|---|
-| when, by whom, in which project | `store__locked`: `at` (to the millisecond), `by_actor`, `project` |
-| which hold's time | `at`, against `placed` and `released` in `deed` of `litigation-holds` |
-| of what | `store__locked_ids.id`; where that is empty (asked over the whole store), the row's own key (`is_key = 1`) |
-| what it said | `store__locked_rows.table_name` (owner and table); `store__locked_values`: each column by its name then, its value with its type |
-| its files | `store__locked_files`: digest, and whose. Not in which file store: captured is tried, then imported |
-| confidential, or only cleared | only by a line of `store__locked_told` with the same `at`, `by_actor`, `project` |
+**What makes it so:**
 
-**Two things are cheap in landing 2 and dear afterwards:**
-1. **The reading item in `kernel/store`'s contract.** Nothing outside the store can read a copy, and any new item makes some 46 more suites due (`br-hold-2/left.md`), which landing 2 runs anyway. The contract has 99,928 bytes, 72 under the limit, so some 800 have to be freed from its comments. To add:
-   - `nameLockedReader(store, consumer)`, as `nameExporter` is;
-   - `lockedRemovals(reader, from, after, limit)`: number, instant, actor, project, ground, ids, files, how many rows;
-   - `lockedRows(reader, removal, after, limit)`: owner, table, its class now (`null` where no bound package declares it), key columns, values.
-2. **A column `ground` in `store__locked`,** `confidential` or `NULL`, written in `settleGoing`: two lines. The op isn't needed.
+| | Lines | Why it can't go |
+|---|---|---|
+| A file that a lawyer can open | 260 | **`slice/export` has no writer of one.** Its copies are pages and a manifest in the open. The locked parts are made by `intake/source-parts` and open only inside a Civicsmith, by a member (`openMyPart`). What can be taken from there is the lock itself, `found/part-locks`. The writer (150) and the page that opens it (110) are new |
+| Protected sources | 330 | item 1366: judging what stays out (80); finding and telling the members who may see it (120); their own locked file (op 50, screen and words 80) |
+| Two acts by two members | 380 | contract 90, table and ops 150, screens 140: asking, agreeing with a passphrase drawn and shown once, downloading |
+| Words | 90 | about 30 sentences |
+| Joining it | 100 | one kind of file at the door, composition, the two answers of section 4 |
+| Contract of the members' own file | 30 | |
+| Cases | 260 | four |
 
-## 2. The two acts
+**To come under 1,000,** the members' own file and the telling would have to go as well (about 280 with their case), and the cases be halved. Then item 1366 isn't met. That is Bob's to say, not ours.
 
-| State | From | Who | Then |
-|---|---|---|---|
-| **asked** | `ask_for_locked_copies`: hold, reason | whoever placed the hold. If they are no active member any more, or are the team's only administrator: any member who can see what it is on | `withdraw`; `decline` by an administrator with a reason; 14 days; the hold released: **ended** |
-| **agreed** | `agree_to_locked_copies`: password (`0ww3af`), and the lock made in their browser | an administrator who isn't the one who asked | the asker may have the file made for 7 days. What goes in is fixed now: copies made from the beginning of the day the hold was placed to this instant |
-| **making** | `make_lawyers_file` | the asker | sealed at the alarm |
-| **ready** | made | the asker alone downloads it | goes "within a day", never said to the hour; within the 7 days it can be made again |
-| **ended** | 7 days; "The lawyer has it"; the hold released | | every piece is deleted; the record stays |
+## 2. What is built: one act in two steps
 
-One taking out of a hold at a time. Every op is a member's own session's; none is an AI's.
+In `slice/litigation-holds`, no new package. One table, `taking`, only added to.
 
-**Passphrase.** The administrator's browser draws it: 25 letters and digits in five groups, 125 bits. It is shown once, and its last group asked for before the act is sent. The page makes the lock with `lockFrom` of `found/part-locks` and sends only that, **so the program never has the passphrase.** Lost: ask again.
+| Step | Who | What |
+|---|---|---|
+| `ask_for_locked_copies`: hold, reason | whoever placed the hold. Where they are gone, or are the team's only administrator: another member who can see the hold | the administrators get an item. It lapses after 14 days |
+| `agree_to_locked_copies`: password, lock | an administrator who isn't the asker | fixes what goes in: copies made from the beginning of the day the hold was placed until now. For 7 days the asker, and nobody else, can download the file |
 
-**The tradeoff:** the asker has the file, the administrator the passphrase. Neither can open it alone; together they could.
+The administrator's browser draws the passphrase (125 bits), shows it once, makes the lock with `lockFrom` and sends only that. The program never has it. The asker has the file, the administrator the passphrase; together they could open it.
 
-**A team of one,** or whose only administrator alone can see the hold, isn't offered the button, but reads: "This takes two members. With a lawyer's advice, whoever holds the hosting account can read the storage."
+Releasing the hold ends it. A second taking out is both steps again. A team of one reads: "This takes two members. With a lawyer's advice, whoever holds the hosting account can read the storage."
+
+The `taking` rows are the record: who asked, when, why; who agreed; each download. Whoever sees the hold reads them. Administrators who can't see it read only who asked and why, and that it is for a legal dispute.
 
 ## 3. The file
 
-**What is given:** `For the lawyer, [team], [day].zip`, which every system opens by itself. In it:
+**One web page,** `For the lawyer, [day].html`. It opens in a browser with no network and no Civicsmith, asks for the passphrase and shows:
+1. the hold, its day, reason and sentence; who asked and agreed; "These are all locked copies of that time. Nobody has read them or chosen among them";
+2. **"[n] things stayed out, because they came from a person, or may tell who a source of the team is, or how something came to the team. Ask the team's members";**
+3. each copy, by day: its id, when it went, "given in confidence" or "cleared", every column by its own name with its text, its files with their names and "Save".
 
-| Name | What |
+All is shown as text and never run. Who removed a thing isn't said, and the page says that it isn't.
+
+**How it is made.** Sealed page by page with `PartLocks.seal` while it is being downloaded, and written into the web page as text. **So no piece of it is ever stored,** sealed or open: nothing is to be deleted, and a stop leaves nothing. What was destroyed as unlawful meanwhile is simply no longer read. The last sealed page has the number of all, so a cut file is refused.
+
+The opening script, some 40 lines within the page, follows the form that `found/part-locks` states. It is a second program of the same form, and the case holds the two together.
+
+**Size:** a file of up to 200 MB. If there is more, the asker downloads "part 2 of 3" in the same way. A single file of over 200 MB isn't in it, and is named there with its size and digest.
+
+## 4. What stays out, as changed by Arch #40
+
+| | Stays out, and is counted |
 |---|---|
-| `1 Read me first.txt` | unpack this; open file 2 in an up-to-date browser; choose file 3; type the passphrase, which comes from somebody else; nothing is sent anywhere |
-| `2 Open.html` | a page that needs no network and no Civicsmith |
-| `3 Locked copies.civicsmith` | everything else, sealed |
+| 1 | rows of every table whose class is `leaves_locked` |
+| 2 | a document **recorded as given by a person**: `intake/sources` has a statement that names a source, or the inbox has the item it came from. Its text and files too; and a document made from it |
+| 3 | whatever names one of those, or a source (`SRC-`) or an inbox item (`INBX-`), in any value |
+| 4 | **of a document of which nobody recorded where it came from:** it goes in, without what is held of its origin: `arrival`, `noted`, `gone_arrival` of `intake/capture`, `receipts`, `register` and `directions` of `kernel/provenance`, and the column `brought_by`. Counted once a document |
+| 5 | tables of class `never`, or that no package declares any more, but for five with people's words (first edition, section 4) |
 
-**What the lawyer sees,** once it opens:
-1. *At the top:* the team; the hold, its day, reason and sentence; who asked and agreed, when, why; "These are all locked copies from [day] to [instant], whatever they are about. Nobody has read them or chosen among them." Then: **"[n] things are held back, because they tell, or may tell, who a source of the team is. Ask the team's members."** (Or "Nothing is held back.") "Who removed each isn't said here." "If something is unlawful to hold, tell the team its id, so that it can be destroyed there too."
-2. *A list* by day, searched by words: number, what it was, title or first words.
-3. *Each copy:* "**A document** INFO-2027-00123. Removed on 3 March 2027, 14:05 (Oakland), by a member, as given in confidence" (or "cleared on its day by the program"). Then its words as text; its files, each with its own name and "Save"; and, folded, all that was kept of it, as names and values. What followed a removal (its text, an AI's words on it) stands under the same copy, by the ids.
+A document has a recorded origin where each of its copied `arrival` rows has `given` = 0; then its address and its day go in too, since they are evidence.
 
-The some 30 tables that hold people's words get plain names; others show their own, folded. Everything is shown as text and never run. A saved file has its own name, cleaned, with its number before it. Beside files: "Civicsmith doesn't say that this file is safe to open."
+**Counted** are things, not rows. The number stands in the sealed file and nowhere else. To both members the screen always says that the file *may* leave such things out.
 
-**How it is locked.** By `found/part-locks`, as the parts of a team's copy are; no new cryptography. Pages of 4 MiB, each bound to the asking and its place. The list comes last, with the number of pages and every file's digest, so a cut or changed file is refused.
+**How "recorded" is known: one thing more for landing 2.** No item answers it for a document that is gone: `arrivalsGiven` and `sourcesOf` go by the caller's sight, and `daysGiven` counts "may have". An item of its own in `intake/sources` would make the suites of 42 packages due. **Instead one optional field of `OwnerLocked`,** `givenBy?: (document) => boolean`, "whether a person is recorded as having given it, whoever may see that", some 150 bytes in `kernel/store`'s contract, **while that is open for the three reader items.** `intake/sources` answers it from `giver`, `intake/inbox` from `item`: some 20 lines, and no contract of theirs changes. Both are due in landing 2 anyway.
 
-**Size.** No limit on the whole: a ZIP laid out as by `slice/publication/src/zip.ts`. Saving a file of over some 2 GB can fail in a browser; the page says so. With no copies a file is made too, and says so.
+**The members who may see it.** At the first download every active member is looked at, as `intake/source-parts` does, by `OwnerLocked.seen` and, for a document, `bundleHistory`. Who may see something that stayed out gets the item of the first edition and can make their own file, with their password: the same page, holding what they may see of it. They get file and passphrase both. That they did it is kept for them alone, in a table of class `never`.
 
-**Where it is made.** In the team's own program. Each page is sealed in memory and only then put, in the package's own space of `derived` files. Nothing unsealed is written or logged. An alarm deletes the pieces by their table (class `never`), those that a stop left too.
+**What the change costs:** a document that somebody was given and never recorded as given goes to the lawyer, though its words may name who gave it. The program can't know that, and nobody can put it right then: `recordGiver` takes only a document that is still held, and these are gone. So the asking and the agreeing both say, always: "A document goes in where nobody had recorded that a person gave it."
 
-## 4. What tells who a protected source is
+## 5. Left out against the first edition
 
-Judged for each copied row as the file is made, in this order. **What no line clears is held back.**
-
-| | Rule |
+| Left out | What it costs, and whom |
 |---|---|
-| 1 | its table's class is `leaves_locked`: **held back, surely**. 29 tables: 14 of `intake/sources`, 8 of `inbox`, `note` of `capture`, `account_words` of `review`, `givers` of `kernel/provenance`, 4 `source_link…` of `substrate/people` |
-| 2 | no bound package declares the table, or its class is `never`, but for a short list: held back. Listed are those with people's words and no secret: `people.contact`, `case_text`, `lead_words`, `lead_look_words`, `share_reason`. Left out uncounted, as the file says: the program's counters and queues |
-| 3 | it names a source or an inbox item (`SRC-`, `INBX-`) in any value: held back |
-| 4 | it is of, or names, a document (`INFO-`) that isn't cleared: held back, its file and text too |
-| 5 | else it goes in |
+| **The sealed copies in a complete copy** (some 600) | A team under a hold can't leave its Civicsmith; if it is lost, so is the evidence. Bob answered that they go along, and item 1363 lets "Keep this Civicsmith until the hold ends" stand until it is built. The copy goes on saying that it doesn't carry them |
+| ZIP, read-me, page built by the bundler (150) | The lawyer gets one large web page. Some mail filters stop it. It opens slowly above 100 MB |
+| Files of any size (60) | A single file of over 200 MB has to be had from the storage, by whoever holds the hosting account |
+| Stored pieces, an alarm, making ahead (120) | A download that breaks is begun again from nothing |
+| Plain names for tables and columns (200) | The lawyer reads `document_text` and `made_at`, and needs the team, or patience, to understand some |
+| A list with search, what followed a removal joined to it, folding (140) | The lawyer uses the browser's own search, and meets a document and its text as two copies |
+| Withdrawing, declining, "The lawyer has it" (80) | A wrong asking stays open to administrators until its 14 days end; the asker isn't told no, and somebody has to tell them |
+| The Noticed item to all administrators afterwards (20) | They find the record only if they can see the hold. Bob asked for the record, not for a notice |
+| A check at the next download whether something was destroyed (30) | Nothing: the file is made anew each time |
+| A case of the whole way in `app/plane` | A fault in the joining shows when somebody first uses it. The door's own case covers who may download |
 
-**A document is cleared** only if every arrival of it, live or copied, came from no person: `came` is a fetch, `own_browser`, `imported`, `register_part` or `cited`, or `public` is 1; or a member stated that no person gave it (`giver`, with no source); and no statement names a source. One made from another (`from_document`) is cleared with that one. No arrival found: not cleared. So a leaked document stays out whole: its words and marks may show who gave it.
+**Kept though it costs:** the count for the lawyer; the passphrase that the program never has; the members' own file; the new sentence at every removal, word for word as in the first edition, section 8. It changes with this landing and not before.
 
-**Limit, always said in the file and on both screens:** "Words that a member wrote freely may still name a source, where nothing ties them to one."
+## 6. Cases, packages, suites
 
-**Counted** are things, not rows: one document, one item, one source, one entry. The number stands in the sealed list and nowhere else.
+**Four cases,** in files of their own:
 
-**The members who may see it** are found as the file is first made, as for a copy's parts, with no new contract item:
-
-| Of what | May see it |
-|---|---|
-| a document | `bundleHistory` of `kernel/record`, which answers for an expunged one; and every source behind it is among the member's rows by `OwnerLocked.seen` |
-| a detail, consent or entry | `seen` holds that entry with the member as reader or writer |
-| a person's link | the row's own `sight` |
-| an inbox item that is gone | of a knock, whoever sees its document, if any; else whoever sees its source. What can't be told: nobody |
-
-Only they get the item "A file was made for a lawyer. Something that you may see and others may not stayed out of it. You can hand it to the lawyer yourself." It names the hold only if they may see it.
-
-**Their own file:** `make_my_lawyers_file`, with their password. The same form; they get both file and passphrase. It holds what they may see and no count of more. That they did it stands in a table of class `leaves_locked`, read by them alone: it tells who knows a source.
-
-## 5. Who is told what
-
-| Who | Told | Never told |
+| | Where | What |
 |---|---|---|
-| the asker | each state; that the file holds all locked copies of that time; that it *may* leave out what tells who a source is | how many copies, of what, by whom; that something was held back |
-| administrators | who asks and why; that it is for a legal dispute; "What has left can't be called back"; afterwards who agreed and when | the same; and what the hold is on, unless they may see it |
-| whoever sees the hold | the record: who asked, when, why; who agreed; each making and download | as above |
+| A | `slice/litigation-holds` | as a table: what goes in, what stays out, the count; a source's document, one unrecorded, one fetched, an AI's words that name a source; who is told |
+| B | the same | both steps by one member; an administrator downloading; the only administrator as placer; the hold released; the time over |
+| C | the same | the page's own script opens what the writer made; a wrong passphrase, a page cut or swapped; a hostile web page among the copies stays text |
+| D | `app/plane` | the download is the asker's alone |
 
-The reason's field says: "An administrator reads this. Don't say what the hold is on if they can't see it." Its size shows roughly how much there is. Whoever removed something is told only the constant sentence.
+| Package | Lines | Contract, bytes |
+|---|---|---|
+| `slice/litigation-holds` | +840, and 230 of cases | 58,299, about +7,000 |
+| `ui/action` | +190 | 7,744, no more than +100 |
+| `edge/words` | +100 | no change |
+| `app/plane` | +60, and 30 of cases | 20,236, about +200: one kind of file |
 
-## 6. A complete copy
+**Suites: about 21.** `slice/litigation-holds` with the 16 that rest on its contract (`ui/action`, `edge/words` and `app/plane` among them), `ui/interface`, `dist/bundler`, `dist/installer`, `e2e/journeys`. **"No new package" costs here:** in a package of its own the same code would make 8 due, since nothing rests on a new contract. It is some 60 lines more. I would take the new package; either way the size stays.
 
-**What goes along** is made by the same maker, over *all* copies, in two streams of sealed pages in the copy's folder:
-- **the cleared**, under a lock whose opener is drawn for this copy and split in two halves, either of which alone is chance. One half goes into the locked part of each administrator, the other into that of each other member who can see a standing hold. Nobody gets both: an administrator who can see the hold gets the second alone where another has the first;
-- **the held-back**, each thing under an opener of its own, which goes into the part of each member who may see it.
+(The first edition counted 8 and 13; `dist/installer` was missing from both, since the door's contract changes.)
 
-The halves travel as rows of `slice/held-copies` through `registerLockedOwner` of `intake/source-parts`. So passphrases, their day, equal lengths and "something of yours stayed out" are there already, unchanged.
+**Not verified:** that the four browsers allow their cryptography to a page opened from a disk. One is opened by hand in each, before anything else is built; if one refuses, this form falls.
 
-**Said in every complete copy, hold or none:** "If a team has to keep locked copies for a legal dispute, they go along sealed. They open in the new Civicsmith only for that dispute, with the passphrases of two members. Nothing here says whether there are any." A reduced copy says that it carries none.
+## 7. For Bob
 
-**Put back:** the pages stay sealed. The holds come along as ever, and the halves when members open their parts. Taking out then works as in section 2, over old pages and new copies. `left-words` drops the pages a day after the last hold, through `registerLeftWordsTakers`. A hold placed in the new Civicsmith doesn't reach them: they are older than its day.
+He is told before anything is built, since his two answers rested on 300 and 200 lines:
 
-**Where no two members chose:** whoever placed the hold is told alone: "What may be locked for this hold can't be opened from that copy. Keep the Civicsmith it was taken from." A team of one always gets that.
+- **Taking out, with sources protected as in a newsroom: about 1,450.**
+- **The complete copy that carries them sealed: about 600 more,** later or never; until then the Civicsmith is kept.
+- **Or nobody through Civicsmith for now:** no code. Whoever holds the hosting account reads the storage with a lawyer's advice, which takes skill and leaves no record; and nothing there keeps the sources apart.
 
-**What was destroyed meanwhile:** `destroy_locked_copy` can't look into sealed pages. The id is noted, and the maker leaves it out of every later file. The answer then always says too: "In copies that came sealed with a move it can't be reached; it is left out whenever they are opened."
-
-## 7. Ends, second times, what destroys
-
-- **Hold released:** the taking out ends at once. Releasing always says: "Nothing can be taken out for a lawyer for this hold afterwards", though another hold may keep the copies.
-- **A second taking out:** both acts anew, a new passphrase, and everything from the hold's day again.
-- **Something in it proves unlawful, or a court orders it destroyed:** `destroyLocked` is stopped by nothing here. If the removals and their row counts differ at the next download from those the file was made of, the pieces go and the asker reads what the end of its day says too: "It isn't here any more. Make it again." What the lawyer has can't be called back.
-- **AI's kept words** are ordinary locked rows once landing 3 is in, so this lands after it.
-
-## 8. The sentence at every removal
-
-**Old** (`removing.ts:5` of `edge/words`): "It goes out of sight at once, for everyone, and can't be brought back. If a team has to keep things for a legal dispute, a locked copy that nobody can open in Civicsmith may stay until that is over. This is said at every removal, whether or not there is such a dispute."
-
-**New:** "It goes out of sight at once, for everyone, and can't be brought back. If a team has to keep things for a legal dispute, a locked copy may stay until that is over. Nobody can open it in Civicsmith, but a lawyer may be given it to read. This is said at every removal, whether or not there is such a dispute."
-
-It changes with landing 4, not before; section 6 changes the last sentences of `begin_export` and `ask_for_complete_copy`, and `screen.hold.keep-civicsmith`.
-
-## 9. Leaks and traps, and the fewest cases
-
-| | Trap | Answer | Case |
-|---|---|---|---|
-| 1 | The count reaches the two, or an item tells that something was held back | the sealed list alone; only those who may see it get one | A |
-| 2 | An AI's words or a document's text name the source | rules 3 and 4 | A |
-| 3 | A source's record destroyed meanwhile, so its document looks clean | cleared only by a positive sign | A |
-| 4 | One member does both acts; the administrator downloads | refused | B |
-| 5 | A stop or a release in the middle leaves pieces | the table of pieces; the alarm | B |
-| 6 | Something destroyed between making and download | section 7 | B |
-| 7 | A page cut, swapped or added; a wrong passphrase; a hostile web page inside | binding, closing list, one refusal, text only | C |
-| 8 | The halves in one hand | the split | D |
-| 9 | Put back, hold gone; or destroyed while sealed | section 6 | D |
-
-**Five cases:** A, B and D (a round trip) in `slice/held-copies`; C in `tool/copy-reader`; E in `app/plane`: the whole way once.
-
-**Not verified:** that Chrome, Edge, Firefox and Safari allow their cryptography to a page opened from a disk. It decides the form: one page is opened by hand in each before building.
-
-## 10. Packages, lines, bytes, suites
-
-| Package | What | Lines | Contract, bytes |
-|---|---|---|---|
-| `slice/held-copies` (new) | states, maker, judge of sources; 4b: copy and put back | +1,100; 4b +400 | some 16,000 |
-| `tool/copy-reader` (new) | the page; its words are given to it | +350 | some 3,000 |
-| `edge/words`, `ui/action` | screens, items, names | +450 | `ui/action` 7,744, +100 at most |
-| `app/plane`, `dist/bundler` | one download address; the page built as `team-copy.mjs` is | +200 | no change |
-| 4b: `slice/export`, `slice/restore`, `tool/team-copy`, `ui/settings` | a third kind of page, its check, its sentence | +350 | 91,721, 34,440 and 17,252, each about +1,000 |
-
-About +2,850 with cases, by eye; Bob was told some 500. **Suites,** from `due-two.json`, to be counted again: **4a** (sections 2 to 5, 7, 8): 8, the two new, `edge/words`, `ui/action`, `ui/interface`, `app/plane`, `dist/bundler`, `e2e/journeys`. **4b** (section 6): 11 or 12. **Together 13; apart about 20.** So one pull request. Without the store's items in landing 2, some 46 more.
-
-## 11. For Bob, and for Arch
-
-**Nothing only Bob can decide.** Readings he can overturn:
-1. A document that a person gave, or may have given, stays out whole, not only who gave it. So the file can lack much.
-2. The file doesn't tell who removed each thing, and says so.
-3. Where the placer is the only administrator, another member who can see the hold may ask.
-4. Of a member's own hand-over nobody else is told.
+**Recommendation:** the first, before a team's first real hold and not sooner, since no team has one yet as far as the papers say; the second when a team under a hold wants to move. The store's three reader items and the field of section 4 go into landing 2 all the same: they cost little there, and some 46 suites afterwards.
