@@ -37,7 +37,11 @@ test("what was only asked bears out what a sentence says that the team asked or 
     "We've been asking whether 12 boats left.",
     "We do not know whether 12 boats left.",
     "It remains open whether 12 boats left.",
-    "We asked how the boats left, and whether there were 12 boats.",
+    "We asked whether 12 boats left, but got no answer.",
+    "We asked whether the money owed by Acme was $90,000, and the clerk has not replied.",
+    "We wrote to the clerk and asked whether 12 boats left.",
+    "It isn't known whether 12 boats left.",
+    "We looked for 12 boats, cars and receipts.",
     "We looked for evidence that $90,000 was paid.",
     "We asked the port whether 12 boats left, and it referred us to the clerk.",
     "We asked whether 12 boats left, and looked for them.",
@@ -54,8 +58,8 @@ test("and nothing that the sentence states, whoever it names and whatever it ask
     ["We state that $90,000 was paid.", "$90,000"],
     ["The team found that 12 boats left.", "12"],
     ["We asked, and state that $90,000 was paid.", "$90,000"],
-    ["We asked whether 12 boats left, and $90,000 was paid.", "$90,000"],
-    ["We asked whether 12 boats left and $90,000 was paid.", "$90,000"],
+    ["We asked whether 12 boats left, and $90,000 was paid.", "12"],
+    ["We asked whether 12 boats left and $90,000 was paid.", "12"],
     ["We asked for the papers that 12 boats left.", "12"],
     ["The papers we asked for show that 12 boats left.", "12"],
     ["We ask the court to find that $90,000 was paid.", "$90,000"],
@@ -72,11 +76,17 @@ test("and nothing that the sentence states, whoever it names and whatever it ask
     ["We asked whether 12 boats left, and they did.", "12"],
     ["We asked whether 12 boats left. It was so.", "12"],
     ["We looked for the 12 boats and found them.", "12"],
-    ["We asked whether 12 boats left\n$90,000 was paid.", "$90,000"],
+    ["We asked whether 12 boats left\n$90,000 was paid.", "12"],
     ["Its team asked whether 12 boats left.", "12"],
     ["We asked whether $90,000 was paid, and the clerk confirmed it.", "$90,000"],
     ["We asked whether $90,000 was paid, which the clerk confirmed.", "$90,000"],
     ["We asked whether anybody noticed that 12 boats left.", "12"],
+    // Nothing counts as asked beside a part that is no report, however it answers.
+    ["We asked whether 12 boats left. The clerk agreed.", "12"],
+    ["We asked whether $90,000 was paid, and nobody disputes it.", "$90,000"],
+    ["We know the mayor took bribes, and ask whether $90,000 was paid.", "$90,000"],
+    ["We asked how the boats left, and whether there were 12 boats.", "12"],
+    ["We asked whether the clerk knew Acme paid $90,000.", "$90,000"],
     ["We state that the clerk lied about whether $90,000 was paid.", "$90,000"],
   ] as const)
     assert.deepEqual(on(text), [["sentence_fact_not_cited", word]], text);
@@ -109,6 +119,7 @@ test("what a member wrote beside a question still bears out what the team says, 
   const ofAcme = { membersWords: ["Did Acme, Inc. pay $90,000?"], asked: ["Did Acme, Inc. pay $90,000?"] };
   assert.deepEqual(over("We asked whether Acme, Inc. paid $90,000.", ofAcme), []);
   assert.deepEqual(over("We asked whether we paid Acme, Inc. The clerk took $90,000.", ofAcme), [
+    "sentence_unsupported",
     "sentence_fact_not_cited",
   ]);
   const onDay = { ...ofAcme, texts: ["May 3, 2026"] };
@@ -137,6 +148,8 @@ test("what a search asked bears out that it was looked for or not found, and nev
     "We searched the archive and found no payment of $90,000.",
     "We have found no payment of $90,000.",
     "We were unable to find a payment of $90,000.",
+    "We looked for 12 boats and did not find them.",
+    "We found no payment of $90,000, and no mention of Acme.",
     "The archive was searched for a payment of $90,000, and nothing was found.",
   ])
     assert.deepEqual(of(text), [], text);
@@ -147,6 +160,8 @@ test("what a search asked bears out that it was looked for or not found, and nev
     ["There is no record of a payment of $90,000.", "$90,000"],
     ["The archive shows no reason that $90,000 was paid.", "$90,000"],
     ["We found no payment of $90,000 in the archive, and the clerk hid it.", "$90,000"],
+    ["We found no mention of it, and no payment of $90,000 was made.", "$90,000"],
+    ["We found no payment of $90,000, though everybody agrees.", "$90,000"],
     ["We did not find the $90,000 Acme paid.", "$90,000"],
     ["Nothing was found, and Acme paid $90,000.", "$90,000"],
     ["Acme was not found guilty of taking $90,000.", "$90,000"],
