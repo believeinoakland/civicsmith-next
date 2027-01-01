@@ -7,7 +7,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import { proposalsTold, type SetAside, type Uptake } from "@civicsmith/kernel-work";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { StatementProposal } from "../contract.ts";
+import { eventKnownAs } from "@civicsmith/substrate-time";
+import type { ActAsked, StatementProposal } from "../contract.ts";
 import { OFFICE_ACTS_FREE_WORDS } from "./declare.ts";
 import type { Sight } from "./reading.ts";
 import { json, text, textOrNull } from "./shapes.ts";
@@ -27,6 +28,12 @@ export function proposedIn(ctx: CallContext, sight: Sight, row: Row): StatementP
   if (!sight.knew(act.event, text(row.made_at) as Instant)) return null;
   return { ...proposal, act: { ...act, event: sight.called(act.event) } };
 }
+
+/** An act as a proposal is kept of it: its event by the id that the call knows it by, whichever it sent, so that what it
+ *  proposed is told to it still once two events that were joined are parted. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const actKept = (state: ActsState, ctx: CallContext, act: ActAsked): ActAsked =>
+  "event" in act ? { ...act, event: eventKnownAs(state.given.time, ctx, act.event) } : act;
 
 const isGiven = (sight: Sight, cites: CitedPassage, at: unknown): boolean =>
   sight.shows(cites.document, text(at) as Instant) && sight.gives(cites);
