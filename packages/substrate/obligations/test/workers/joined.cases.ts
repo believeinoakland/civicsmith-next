@@ -39,7 +39,7 @@ async function town(s: DurableObjectState, keptIn: Id<string>, joinedIn: Id<stri
   const at = (time: string) => w.clock.set(Date.parse(`2026-03-10T16:${time}Z`));
   at("00:00");
   const council = await entity(w, "body", "Selectboard");
-  const vote = async (project: Id<string>) => {
+  const vote = async (project: Id<string> | false) => {
     const attestation = { datedFact: await heldFact(w, "2026-03-05", project), passage: null };
     const given = { kind: "vote", status: "scheduled", attestation, where: null, concerns: [council], within: null };
     papers.push(datedFactOf(w.time, ada, attestation.datedFact)?.passage.document ?? "");
@@ -301,5 +301,29 @@ export const Cases = casesObject({
       await does.excused(ada, kept, "Since.");
       at("03:00");
       assert.deepEqual(await on(), [ofKept]);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "of the papers by which a match is read, the one that everybody sees is named, a vote's too that was joined before the match was made":
+    async (s) => {
+      const { w, ada, at, duty, kept, joined, papers, vote, now, ...does } = await town(s, PROJECT_A, PROJECT_B);
+      const open = await vote(false);
+      at("01:00");
+      await does.join(joined, open);
+      at("02:00");
+      await does.excused(ada, joined, "Of the two.");
+      at("03:00");
+      await does.join();
+      at("04:00");
+      const asked = { obligation: duty, occurrence: occurrenceKeyOf(duty, "event", kept), asOf: now() };
+      const { occurrence } = value(await occurrenceAt(w.obligations, ada, asked));
+      assert.equal(occurrence.state, "discharged");
+      const days = { earliest: "2026-03-05", latest: "2026-03-05" };
+      const { on } = standsOn(w.obligations, ada, { obligation: duty, days, occurrence });
+      const [ofKept, , ofOpen] = papers;
+      assert.deepEqual(
+        on.filter((id) => papers.includes(id)),
+        [ofKept, ofOpen].sort(),
+      );
     },
 });
