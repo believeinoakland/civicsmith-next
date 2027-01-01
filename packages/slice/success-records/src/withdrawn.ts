@@ -31,6 +31,12 @@ export const eventIs = (state: State, project: Id<string>, event: string): Event
     if (eventWithdrawn(time, own, event).length > 0) return "withdrawn";
     return eventWithdrawn(time, whole(), event, true).length > 0 ? "unseen" : "counts";
   });
+/** How what a cure goes by was withdrawn, as the project may be told it: of a cure judged in another, which not all of this
+ *  one may see, nothing. */
+const cureIs = (state: State, project: Id<string>, one: CureLinked): EventIs => {
+  const is = eventIs(state, project, one.event);
+  return is === "withdrawn" && one.project !== project ? "unseen" : is;
+};
 /** Whether a call may be told that an event was withdrawn: it could see something of it that was. */
 export const mayTellWithdrawn = ({ given: { time } }: State, ctx: CallContext, event: string): boolean =>
   eventWithdrawn(time, ctx, event, true).length > 0;
@@ -52,11 +58,13 @@ export const actIs = (state: State, project: Id<string>, determination: string):
 };
 
 /** Whether the event that a cure goes by was withdrawn so, and by what else the project sees the cure isn't told still. One
- *  by a document that isn't the whole project's goes by the rules for what not everybody sees. */
+ *  by a document that isn't the whole project's goes by the rules for what not everybody sees. A later act's that not all
+ *  could see is one too: the case leaves that act out, so it would state the breach and nothing of what cured it. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 function isCureGone(state: State, project: Id<string>, { event, document }: CureLinked): boolean {
-  if (eventIs(state, project, event) !== "withdrawn") return false;
-  return document === null || (countsIn(state, project, document.id) && !document.isOwnStill);
+  const is = eventIs(state, project, event);
+  if (document === null) return is !== "counts";
+  return is === "withdrawn" && countsIn(state, project, document.id) && !document.isOwnStill;
 }
 type Norm = { readonly norm: string | null; readonly portion: string | null };
 const linkedTo = (
@@ -64,33 +72,50 @@ const linkedTo = (
   project: Id<string>,
   determination: string,
   { norm, portion }: Norm,
+  sight: CallContext = ownSight(state, project),
 ): readonly CureLinked[] =>
-  curesLinked(state.given.effects, ownSight(state, project), determination as DeterminationId).filter(
+  curesLinked(state.given.effects, sight, determination as DeterminationId).filter(
     (one) => one.norm === norm && one.portion === portion,
   );
-/** Whether a case leaves out that a rule was broken, since the event behind what cured that was withdrawn, while nobody ended
+/** The cures for which a case leaves out that a rule was broken, since the event behind what cured that was withdrawn, while nobody ended
  *  the link, and no other cure of it stands: the record may still show what put it right, and a breach stated without that
- *  would be untrue of the office. Ending the link, or bringing the event back, lets the case state it. */
+ *  would be untrue of the office. Ending the link, or bringing the event back, lets the case state it. None where it isn't
+ *  left out so. */
 // canon:c3fsvd — Cure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function isBreachHeldBack(
+function holdingBack(
   state: State,
   project: Id<string>,
   { determination, ...of }: Norm & { readonly determination: string },
-): boolean {
+): readonly CureLinked[] {
   const linked = linkedTo(state, project, determination, of);
   const gone = new Set(linked.filter((one) => isCureGone(state, project, one)));
-  if (gone.size === 0) return false;
+  if (gone.size === 0) return [];
   const read = inLine(state, determination)?.norms.find(
     ({ norm, portion }) => norm === of.norm && portion === of.portion,
   );
-  if (read?.reads !== "not_followed") return false;
+  if (read?.reads !== "not_followed") return [];
   const isOther = (one: CureLinked): boolean =>
     !gone.has(one) &&
     eventIs(state, project, one.event) === "counts" &&
     (one.document === null || countsIn(state, project, one.document.id)) &&
     outcomeStands(state.given.effects, one.cure)?.stands === true;
-  return !linked.some(isOther);
+  return linked.some(isOther) ? [] : [...gone];
+}
+export const isBreachHeldBack = (...asked: Parameters<typeof holdingBack>): boolean => holdingBack(...asked).length > 0;
+/** Whether a breach is left out so, and whether the whole project may be told why; `counts` where it isn't. */
+export function breachIs(...[state, project, of]: Parameters<typeof holdingBack>): EventIs {
+  const gone = holdingBack(state, project, of);
+  if (gone.length === 0) return "counts";
+  return gone.some((one) => cureIs(state, project, one) === "withdrawn") ? "withdrawn" : "unseen";
+}
+/** Whether a call may be told that a breach is left out so: it sees one of these cures, and could see what was withdrawn. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function mayTellCure(...[state, ctx, project, of]: [State, CallContext, Id<string>, RuleOf]): boolean {
+  const gone = new Set<string>(holdingBack(state, project, of).map(({ cure }) => cure));
+  return linkedTo(state, project, of.determination, of, ctx).some(
+    ({ cure, event, isSeen }) => gone.has(cure) && isSeen && mayTellWithdrawn(state, ctx, event),
+  );
 }
 /** Why a case gives none of a rule of a determination for an event withdrawn: the act's own, or the one behind a cure; `null`
  *  where neither is so. */
@@ -100,10 +125,10 @@ export function ruleGone(state: State, project: Id<string>, rule: RuleOf): "even
 }
 
 /** The event for which a harm or a cure carried goes into no case, since it was withdrawn: of the breach's act, of the later
- *  one, or the one by which its document is told as the office's own, this cure's or that of another link of the breach;
- *  `null` where none is. */
+ *  one, or the one by which its document is told as the office's own, this cure's or that of another link of the breach,
+ *  `by`; and how that is told to the project. `null` where none is. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-export function outcomeGone(state: State, project: Id<string>, { kind, id }: Subject): string | null {
+export function outcomeGone(state: State, project: Id<string>, { kind, id }: Subject): OutcomeGone | null {
   const { effects, whole } = state.given;
   if (kind === "success") return null;
   const read = kind === "addressed" ? consequenceOf(effects, whole(), id) : cureOf(effects, whole(), id);
@@ -111,10 +136,22 @@ export function outcomeGone(state: State, project: Id<string>, { kind, id }: Sub
   const { norm, portion } = read.value;
   const breach = "breach" in read.value ? read.value.breach : read.value.determination;
   const act = eventOfAct(state, breach);
-  if (act !== null && eventIs(state, project, act) !== "counts") return act;
+  const ofAct = act === null ? "counts" : eventIs(state, project, act);
+  if (act !== null && ofAct !== "counts") return { event: act, is: ofAct, by: null };
   const linked = linkedTo(state, project, breach, { norm, portion });
   const own = linked.find(({ cure }) => cure === id);
-  if (own !== undefined && isCureGone(state, project, own)) return own.event;
-  if (!isBreachHeldBack(state, project, { determination: breach, norm, portion })) return null;
-  return linked.find((one) => isCureGone(state, project, one))?.event ?? null;
+  const isOwnGone = own !== undefined && isCureGone(state, project, own);
+  const [one] = isOwnGone ? [own] : holdingBack(state, project, { determination: breach, norm, portion });
+  if (one === undefined) return null;
+  return { event: one.event, is: cureIs(state, project, one), by: { ...one, breach } };
 }
+export type OutcomeGone = {
+  readonly event: string;
+  readonly is: EventIs;
+  readonly by: (CureLinked & { readonly breach: string }) | null;
+};
+/** Whether a call may be told that an outcome is left out for that: it could see what was withdrawn, and sees the cure that
+ *  goes by it. */
+export const mayTellGone = (state: State, ctx: CallContext, project: Id<string>, { event, by }: OutcomeGone): boolean =>
+  mayTellWithdrawn(state, ctx, event) &&
+  (by === null || linkedTo(state, project, by.breach, by, ctx).some(({ cure, isSeen }) => cure === by.cure && isSeen));

@@ -15,7 +15,7 @@ import type { State } from "./state.ts";
 import { isPartKept } from "./stating.ts";
 import { replacedBy } from "./successes.ts";
 import { daysOut, outFor, undoingRead } from "./undone.ts";
-import { mayTellWithdrawn, outcomeGone } from "./withdrawn.ts";
+import { mayTellGone, outcomeGone } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 /** What a cure that stands no more says of itself (`because` of `CureShown`), in the words of a case. */
@@ -38,8 +38,8 @@ function isWithdrawnFor({ given: { effects } }: State, ctx: CallContext, { kind,
 }
 /** Whether no case goes by an outcome for an event that was withdrawn, of which the call could see what was. */
 const isGoneFor = (state: State, ctx: CallContext, project: Id<string>, of: Carried["of"]): boolean => {
-  const event = outcomeGone(state, project, of);
-  return event !== null && mayTellWithdrawn(state, ctx, event);
+  const gone = outcomeGone(state, project, of);
+  return gone !== null && mayTellGone(state, ctx, project, gone);
 };
 /** Why an outcome carried holds no more. `gathered` has what shows each success. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away

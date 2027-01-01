@@ -58,6 +58,12 @@ const page = (change: object, readings: Readonly<Record<string, Reading<never>>>
       ...readings,
     },
   });
+// canon:b2hfhj — There is one entity per person across every role and every source
+test("whose duty it was is told from another office of the name on the page of what was set beside it too", () => {
+  const shared: Chosen = { entity: clerk("ENT-1"), others: { is: "read", value: { shared: true, who: null } } };
+  const whose = yes({ given: {}, each: [yes(shared)] });
+  assert.deepEqual([counted(page({}), APART), counted(page({}, { whose }), APART)], [0, 1]);
+});
 const ONCE_CARRIED = "screen.matter.published-cure-carried";
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -108,12 +114,13 @@ test("of an act whose event was withdrawn nobody is offered to look again or to 
   const [before, after] = [page(moved), page({ ...moved, act })].map(({ says }) => [
     says("screen.matter.replace"),
     says("screen.matter.look-again"),
+    !says("screen.matter.anew-withdrawn"),
   ]);
   assert.deepEqual(
     [before, after],
     [
-      [true, true],
-      [false, false],
+      [true, true, true],
+      [false, false, false],
     ],
   );
 });

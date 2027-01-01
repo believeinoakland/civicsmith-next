@@ -2,6 +2,7 @@
 // of another project, which one of them doesn't see, still holds that event.
 import assert from "node:assert/strict";
 import { endCure, linkCure } from "@civicsmith/slice-breach-effects";
+import { determinationLine } from "@civicsmith/slice-determinations";
 import {
   addParticipant,
   askForDate,
@@ -14,10 +15,11 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, type Who, type World } from "@civicsmith/world";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { timeOf } from "@civicsmith/world/substrate-time";
+import { determinationsOf } from "@civicsmith/world-determinations";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, readsOf } from "./given.ts";
-import { breach, carrying, day, piece, says } from "./support.ts";
+import { breach, carrying, cured, day, piece, says } from "./support.ts";
 import { world } from "./world.ts";
 
 const withdrawing = async (w: World, who: Who, event: string) => {
@@ -104,5 +106,22 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       await w.done("bo", endCure, { cure, why: says("The office never wrote it.") });
       assert.deepEqual(await toldOf(given), twice([[["not_followed"]], [], ["cure_ended"], 0, false]));
+    },
+
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  "a breach that a later act put right is in no case while that act's event is withdrawn, until the link is ended":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const later = await its.kept();
+      const cure = await cured(w, its, later);
+      const given = caseOf(w, its.found);
+      assert.deepEqual(await toldOf(given), twice([[["not_followed"], ["followed"]], [], [], 0, false]));
+      const line = determinationLine(determinationsOf(w), later as never);
+      await withdrawing(w, "bo", line[0]?.event ?? assert.fail("the later act has an event"));
+      assert.deepEqual(await toldOf(given), twice([[], ["cure_withdrawn", "event_withdrawn"], [], 0, false]));
+      await w.pass(SECOND);
+      await w.done("bo", endCure, { cure, why: says("There was no such act.") });
+      assert.deepEqual(await toldOf(given), twice([[["not_followed"]], ["event_withdrawn"], [], 0, false]));
     },
 });

@@ -101,8 +101,9 @@
 // | of a determination's act | leaves the determination out (`notGiven`, `event_withdrawn`), and each outcome that names it (`whyOut`, `event_withdrawn`) |
 // | by which a cure goes that nobody ended: the later act's, or that by which the document that shows the act undone is told as the office's own | leaves out that the rule was broken (`notGiven`, `cure_withdrawn`), and each outcome of that breach, until the event is brought back or a member ends the link: a breach is never stated without an undoing that the record may still show. Not where another cure of it stands |
 //
-// Whoever couldn't see what was withdrawn isn't told of it: for them the case waits (`unseen`). A cure by a document that
-// not all the project sees goes by the rule of an act undone.
+// Whoever couldn't see what was withdrawn, or doesn't see the cure, isn't told of it: for them the case waits (`unseen`), as
+// where the later act's event was one that not all could see. A cure by a document that not all the project sees goes by
+// the rule of an act undone.
 //
 // Rule: what is said of the act. The event is read as though it held only those attestations that rest on no document, or
 // on documents that count in the project (open to every member, or limited to projects of which it is one), the project

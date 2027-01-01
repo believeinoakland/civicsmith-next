@@ -126,7 +126,8 @@ export const curesLinked: typeof C.curesLinked = (handle, sight, determination) 
     .flatMap((act) => curesLinkedTo(state, act.determination).map((one) => ({ ...one, act })))
     .filter(({ ended }) => ended === null)
     .flatMap(({ cure, norm, portion, by, act }) => {
-      const event = "undone" in by ? by.shownIn : lineOf(state, by.followed).at(-1)?.event;
+      const later = "undone" in by ? undefined : lineOf(state, by.followed).at(-1);
+      const event = "undone" in by ? by.shownIn : later?.event;
       const document =
         "undone" in by
           ? {
@@ -134,7 +135,10 @@ export const curesLinked: typeof C.curesLinked = (handle, sight, determination) 
               isOwnStill: undoneNot(state, sight, by, act) !== "not_the_office",
             }
           : null;
-      return event === undefined ? [] : [{ cure, norm, portion, event: eventNow(state, event), document }];
+      if (event === undefined) return [];
+      const { project } = later ?? act;
+      const isSeen = cureSeen(state, sight, cure) !== null;
+      return [{ cure, norm, portion, event: eventNow(state, event), document, project, isSeen }];
     });
 };
 /** Where the office's own document shows an act undone, and where it gives its day. */

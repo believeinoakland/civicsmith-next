@@ -23,7 +23,8 @@
 // named it reads `null`, a calculation by its id too; one of a list, a row that names it, and a norm of a determination
 // are left out whole. Nothing only withheld reads as none, unproven or not established.
 // Once an act's event was withdrawn for a call, a determination made since tells it neither which act it is of nor in
-// whose place it stands, the one before reads as if none had, and nobody it was withdrawn for acts on any of that act.
+// whose place it stands, as it tells who never saw the event; the one before reads as if none had, and the call acts on
+// that no more, nor has a To-do of it.
 //
 // Rule: a piece that went. Once a document is removed from the record for good, nothing here keeps where in it a piece lay,
 // since that is a digest of what it held: a piece of it is then named by the document's id, with an empty address, which
@@ -1539,20 +1540,19 @@ export type DeterminationInLine = Pick<DeterminationListed, "determination" | "p
   readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> &
     Pick<NormHeld, "part" | "broken" | "noted" | "rests" | "rested">)[];
 };
-/** The line of a determination, the oldest first (rule: a line), or none for no such. Internal: it applies no sight. */
+/** The line of a determination, the oldest first, or none for no such. Internal: no sight. */
 export const determinationLine: (
   determinations: Determinations,
   determination: Id<string>,
   within?: CallContext,
 ) => readonly DeterminationInLine[] = beneath.determinationLine;
-/** How a determination stands (the rule of that name), or `null` for no such. Internal: it applies no sight. */
+/** How a determination stands, or `null` for no such. Internal: no sight. */
 export const determinationStands: (
   determinations: Determinations,
   determination: Id<string>,
   within?: CallContext,
 ) => Standing["is"] | null = beneath.determinationStands;
-/** Whether a determination rests on a held finding not yet known to be published, of which nothing is
- *  asked. Internal: it applies no sight. */
+/** Whether a determination rests on a held finding not yet known to be published. Internal: no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const restsOnHeld: (determinations: Determinations, determination: Id<string>, within?: CallContext) => boolean =
   beneath.restsOnHeld;
@@ -1570,7 +1570,8 @@ type Telling<T> = (
  *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; `mayTell`,
  *  which says of a norm it names whether the call may be told that it reads so for the act, or once did: it is told
  *  that it reads so now, or nothing of how it reads, or once read, is withheld from it; never where the act's event was
- *  withdrawn for it; and `toldBefore`, when that was, if it might be told so until then, else `null`. `null` for none. */
+ *  withdrawn for it; `toldBefore`, when that was, if it might be told so until then, else `null`; and `line`, those of
+ *  its line told to be of its act. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
@@ -1581,6 +1582,7 @@ export const determinationSight: (
   readonly determination: DeterminationId;
   readonly gate: ProjectGate;
   readonly kept: readonly string[];
+  readonly line: readonly DeterminationId[];
   readonly mayTell: Telling<boolean>;
   readonly toldBefore: Telling<Instant | null>;
 } | null = beneath.determinationSight;

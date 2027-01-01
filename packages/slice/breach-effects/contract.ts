@@ -560,13 +560,16 @@ export const undoingOf: (
 /** A cure that a member linked and nobody ended: the norm that was broken; the event that it goes by, that of the later act,
  *  or the one by which the document that shows the act undone was told to be the office's own as it was linked; and that
  *  document, with whether it is told so still by an event that wasn't withdrawn for the sight asked by, `null` for a later
- *  act. */
+ *  act; the project whose determination the later act's is, or else the breach's; and whether that sight sees the cure
+ *  (`cureOf`). */
 export type CureLinked = {
   readonly cure: DeterminationActId;
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly event: EventId;
   readonly document: { readonly id: Id<string>; readonly isOwnStill: boolean } | null;
+  readonly project: Id<string>;
+  readonly isSeen: boolean;
 };
 /** Takes the handle, a sight and a determination, and returns at once the cures linked to a breach of its line that nobody ended,
  *  the first linked first. It says nothing of whether one stands (`outcomeStands`), and asks nothing that may ask a

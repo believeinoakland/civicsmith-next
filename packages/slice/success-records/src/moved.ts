@@ -38,7 +38,7 @@ import { ruleKey } from "./stating.ts";
 import { replacedBy } from "./successes.ts";
 import { FEED } from "./tables.ts";
 import { undoingHeld } from "./undone.ts";
-import { type actIs, eventIs, isBreachHeldBack, outcomeGone } from "./withdrawn.ts";
+import { breachIs, type EventIs, eventIs, outcomeGone } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 type Slot = DeterminationsForCases["movedAfter"];
@@ -65,7 +65,10 @@ const written = ({ here, determinations, questions, project, stood, unseen }: Po
   JSON.stringify([here, determinations, questions, project, stood, unseen]);
 function positionIn(text: string): Position | null {
   try {
-    const [here, determinations, questions, project, stood, unseen, ...more] = JSON.parse(text) as unknown[];
+    // One kept before `unseen` was has none, and knew of no event withdrawn.
+    const [here, determinations, questions, project, stood, unseen = START.unseen, ...more] = JSON.parse(
+      text,
+    ) as unknown[];
     const places = [here, determinations, questions, project];
     const isPlace = (one: unknown) => one === null || Number.isSafeInteger(one);
     if (more.length > 0 || ![stood, unseen].every((one) => typeof one === "string") || !places.every(isPlace))
@@ -135,7 +138,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const stands: unknown[] = [];
   const unseen: unknown[] = [];
   /** Notes what the case doesn't go by since an event was withdrawn. */
-  const notes = (is: ReturnType<typeof actIs>, ...what: readonly unknown[]): void => {
+  const notes = (is: EventIs, ...what: readonly unknown[]): void => {
     if (is !== "counts") (is === "withdrawn" ? stands : unseen).push([is, ...what]);
   };
   let isActOther = false;
@@ -175,8 +178,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     stands.push([determination, standing.is, isLive ? one.mark : null, act]);
     if (isLive) notes(eventIs(state, project, one.event), determination);
   }
-  for (const rule of of.rules)
-    if (told.has(rule.determination) && isBreachHeldBack(state, project, rule)) notes("withdrawn", ruleKey(rule));
+  for (const rule of of.rules) if (told.has(rule.determination)) notes(breachIs(state, project, rule), ruleKey(rule));
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
     const { carried } = one;
     const { kind, id, statement } = one.of;
@@ -206,7 +208,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     const words = undone === null ? [] : [state.sealed("undone", JSON.stringify(undone))];
     stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy, ...words]);
     const event = outcomeGone(state, project, one.of);
-    if (event !== null) notes(eventIs(state, project, event), carried);
+    if (event !== null) notes(event.is, carried);
   }
   return { stood: markOf(stands), unseen: markOf(unseen), told, breaches, questions, isActOther };
 }

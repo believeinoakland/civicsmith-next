@@ -15,6 +15,9 @@ export const SAID_SO_SCREEN_WORDS = {
     protected: true,
   },
   "screen.hold.tell-either": { en: "Either tick members to tell, or tick that nobody else is told." },
+  "screen.matter.anew-withdrawn": {
+    en: "While the event of this act is withdrawn, you can't look at this again or set the act out anew. If that event did happen, open it under the act below, and bring it back there. If it was a mistake, nothing more is asked of you here.",
+  },
   "screen.matter.cure-to-timeline": { en: "Open the timeline of this office" },
   "screen.matter.cure-who-signed": {
     en: "It counts only once your team has recorded, from that same document, who wrote, sent or signed it, and on what day. That is done on the office's timeline: record the event there, and then who took part in it.",

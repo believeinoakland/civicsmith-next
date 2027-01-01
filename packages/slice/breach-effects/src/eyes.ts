@@ -29,19 +29,22 @@ export class Eyes {
   readonly of: D.DeterminationId;
   readonly project: Id<string>;
   readonly gate: ProjectGate;
+  /** Those of its line that the call is told are of its act (`determinationSight`). */
+  readonly line: ReadonlySet<string>;
   readonly #seen = new Map<string, boolean>();
   readonly #told = new Map<string, boolean>();
   readonly #sight: Sight;
   /** `kept` are the documents of the determination's norms that are kept from the call, so each piece of one is too. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   constructor(state: State, ctx: CallContext, sight: Sight) {
-    const { determination, gate, kept } = sight;
+    const { determination, gate, kept, line } = sight;
     this.state = state;
     this.ctx = ctx;
     this.of = determination;
     this.project = gate.project;
     this.gate = gate;
     this.#sight = sight;
+    this.line = new Set(line);
     for (const document of kept) this.#seen.set(document, false);
   }
   /** Whether the call may be told that a norm of the determination wasn't followed, or once read so, as a part of a harm

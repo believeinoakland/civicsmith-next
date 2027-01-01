@@ -201,6 +201,7 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   const read = partRead(state, part);
   // Once the act's event was withdrawn for the call, nothing tells it how the norm reads now, or what moved since.
   const isTold = eyes.tellsOfBreach(part);
+  const line = lineOf(state, part.determination).filter(({ determination }) => eyes.line.has(determination));
   const { breachReads, hasNoBreach } = isTold ? read : { breachReads: "undetermined" as const, hasNoBreach: false };
   const extent: C.Extent = isUnsettled(made, hasNoBreach)
     ? { state: "undetermined", why: writtenThere(eyes, part.act, "reason") }
@@ -218,7 +219,7 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   };
   return {
     consequence: part.consequence,
-    determination: read.determination,
+    determination: readUnderIn(line, part)?.determination ?? part.determination,
     norm,
     portion: norm === null ? null : part.portion,
     breachReads,

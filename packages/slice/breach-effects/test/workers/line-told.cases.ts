@@ -1,0 +1,52 @@
+// What came of a breach, and what cured it, as a member reads it who withdrew the event of the act: on the determination that
+// they know, whoever set the act out anew since by a paper that they don't see, and on that later one nothing.
+import assert from "node:assert/strict";
+import { askForDate, attest, withdrawEvent } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES, SECOND, type Who } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { canceled, judged } from "@civicsmith/world-determinations/cases";
+import { consequencesOf, linkCure } from "../../contract.ts";
+import { begun, day, event, partOf, recorded, seenBy } from "./support.ts";
+import { world } from "./world.ts";
+
+export const Cases = casesObject({
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a harm and a cure stay where a member who withdrew the act's event knew them, though another set the act out anew":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, its, office } = await begun(w);
+      const act = await event(w, day("2026-06-03"));
+      const first = await judged(w, { ...of, event: act }, "noncompliant");
+      await recorded(w, first, partOf(its));
+      const { piece } = await canceled(w, { on: "2026-08-04", by: office });
+      await w.done("ann", linkCure, {
+        breach: first,
+        norm: its.norm,
+        portion: null,
+        why: null,
+        cure: { undone: piece },
+      });
+      const { document } = await bring(w, "It was done on 2026-06-03.");
+      await limit(w, document, [DUES]);
+      const passage = { document, extent: paragraph(0) };
+      const read = { passage, kind: "meeting", value: day("2026-06-03"), method: "read" };
+      const { id: datedFact } = await w.done("ann", askForDate, read as never);
+      await w.done("ann", attest, { event: act, attestation: { datedFact, passage } } as never);
+
+      const told = async (who: Who, id: string) => {
+        const { curedBy } = await seenBy(w, id, who);
+        const { parts } = await w.done(who, consequencesOf, { determination: id });
+        return [curedBy.map(({ breach }) => breach), parts.map(({ determination }) => determination)];
+      };
+      await w.pass(SECOND);
+      await w.done("bo", withdrawEvent, { event: act, reason: "It was never done." });
+      const before = await told("bo", first);
+      assert.deepEqual(before, [[first], [first]]);
+      await w.pass(SECOND);
+      const second = await judged(w, { ...of, event: act, inPlaceOf: first }, "noncompliant");
+      assert.deepEqual(await told("ann", second), [[second], [second]]);
+      assert.deepEqual([await told("bo", first), await told("bo", second)], [before, [[], []]]);
+    },
+});

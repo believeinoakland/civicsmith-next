@@ -63,7 +63,7 @@ import { outFor, type Undoing, type UndoingCan, uncarriedOut, undoingHeld, undoi
 import { maySeeBehind, whyUnstated } from "./unstated.ts";
 import { must } from "./values.ts";
 import { whyOver } from "./why-out.ts";
-import { eventOfAct, mayTellWithdrawn, outcomeGone, ruleGone } from "./withdrawn.ts";
+import { eventOfAct, mayTellCure, mayTellWithdrawn, outcomeGone, ruleGone } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 type Read = NonNullable<Awaited<ReturnType<DeterminationsForCases["read"]>>>;
@@ -593,8 +593,12 @@ class Answering {
       if (seen === null || this.#keptInPart.has(determination)) continue;
       const gone = seen.standing.is === "superseded" ? null : ruleGone(state, project, one);
       const event = gone === "event_withdrawn" ? eventOfAct(state, determination) : null;
-      // Whoever couldn't see what was withdrawn learns only that something of it is out of their sight.
-      if (event !== null && !mayTellWithdrawn(state, ctx, event)) {
+      const isUntold =
+        gone === "cure_withdrawn"
+          ? !mayTellCure(state, ctx, project, one)
+          : event !== null && !mayTellWithdrawn(state, ctx, event);
+      // Whoever couldn't see what was withdrawn, or sees no such cure, learns only that something is out of their sight.
+      if (isUntold) {
         this.unseen = true;
         continue;
       }

@@ -26,10 +26,11 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { daysOf } from "./dates.ts";
-import { type Judged, type Known, type MatterView, questionOf } from "./matter-seen.ts";
+import { type Judged, type Known, type MatterView, questionOf, whoseOn } from "./matter-seen.ts";
 import { asText, byWhom, dateOf, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
 import { isWithheld, partOf, type Rule } from "./rule-seen.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, questionNamed, type Things, whenIt } from "./things.ts";
+import { besideChosen } from "./told-apart.ts";
 
 /** A rule by its citation, and the part of it that is meant. */
 export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "portion">): View =>
@@ -182,7 +183,8 @@ export function howItStands({ judged: { standing, stirred } }: Known): View | nu
 /** The act: whose duty, who took part in it as the record names them, and the pieces that show it; and what went of when
  *  it was and who took part. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, norms }, things }: Known): View {
+// canon:b2hfhj — There is one entity per person across every role and every source
+export function theActShown(view: MatterView, { judged: { act, norms }, things }: Known): View {
   const { office, event, actors, shownBy: pieces, removed, withdrawn } = act;
   const read = event === null ? null : things.read("event", String(event));
   // A document may give a day and settle none, as one that a machine alone read: a rule with a list then goes by no day.
@@ -201,7 +203,7 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
     layout(
       "stack",
       facts([
-        ["screen.matter.whose-duty", entityNamed(things, String(office))],
+        ["screen.matter.whose-duty", layout("stack", entityNamed(things, String(office)), besideChosen(whoseOn(view)))],
         [
           "screen.matter.which-event",
           event === null

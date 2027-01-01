@@ -47,8 +47,8 @@ import {
 import { type QuestionPin, Questions } from "./questions.ts";
 import { wholeShown } from "./reading.ts";
 import { copiesTakenOver, settledFrom } from "./shown.ts";
-import { findingKey, findingNamed, isActWithdrawn, isOurs, sameAct } from "./spelling.ts";
-import { pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
+import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
+import { isOfWithdrawn, pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { seenHolds } from "./stirred.ts";
 import { CAUSE } from "./tables.ts";
@@ -189,16 +189,16 @@ export const runBegin: RunOf<typeof C.beginDetermination> = (state, ctx, { proje
 
 type OnRefused = C.DeterminationUnknown | C.DeterminationSuperseded | EventUnknown;
 /** The determination an act is on, which nothing took the place of; or the newest, which it is made on instead. Of an act
- *  whose event was withdrawn for the call nothing is made, and no later one is told of. */
+ *  that the call is told was withdrawn nothing is made, and no later one is told of. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function onNewest(state: State, ctx: CallContext, asked: string) {
   const on = onRecord(state, ctx, determinationSeen(state, ctx, asked), "determination_unknown");
   if (!on.ok) return on;
-  const { determination, event } = on.value.kept;
-  if (isActWithdrawn(state, ctx, event))
-    return refuse<OnRefused, OffendingItems>("event_unknown", { items: [determination] });
-  const newest = lineOf(state, on.value.kept.line).at(-1)?.determination ?? on.value.kept.determination;
-  return newest === on.value.kept.determination
+  const { eyes, kept } = on.value;
+  if (isOfWithdrawn(eyes, kept))
+    return refuse<OnRefused, OffendingItems>("event_unknown", { items: [kept.determination] });
+  const newest = lineOf(state, kept.line).at(-1)?.determination ?? kept.determination;
+  return newest === kept.determination
     ? on
     : refuse<OnRefused, OffendingItems>("determination_superseded", { items: [newest] });
 }

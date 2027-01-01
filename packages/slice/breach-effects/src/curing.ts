@@ -99,7 +99,8 @@ function judgeUndone(
 function laterAct(state: State, ctx: CallContext, asked: string) {
   const by = determinationSeen(state, ctx, asked);
   if (by === null) return refuse("determination_unknown", { items: [idOf(asked)] });
-  const newest = lineOf(state, by.kept.determination).at(-1) ?? by.kept;
+  const line = lineOf(state, by.kept.determination).filter(({ determination }) => by.eyes.line.has(determination));
+  const newest = line.at(-1) ?? by.kept;
   if (newest.determination !== by.kept.determination)
     return refuse<D.DeterminationSuperseded, OffendingItems>("determination_superseded", {
       items: [newest.determination],
