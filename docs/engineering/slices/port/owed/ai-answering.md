@@ -128,6 +128,8 @@ Means of 10 stored questions each:
 | **New, an ordinary question\*** | 1 | up to some 18,000 / 28,000 | about 100 |
 | **New, something left open\*** | 3 | up to twice that | about 250 |
 
+The two last lines are of a record that fits one message. Since item 1415 a larger one takes one short asking more, for other words before the first search: 2 and 4. A message of 96,000 characters is some 25,000 / 39,000 tokens, reckoned from `ask_long`.
+
 **It saves waiting and words written, not tokens sent:** a simple fact in a large record costs more than today. A full message cost Luna $0.0023 and Haiku $0.0031. A member's real run costs more than these tests (some forty tools, a step to plan); how much, nobody has measured.
 
 ## 8. What changes

@@ -13,5 +13,5 @@ Item 1415. `JOBS_OFFERED` stays empty, so every run of a team goes as before.
 - `substrate/time` `daysStated` -> none: it is new, and `app/plane` hands it on.
 - `slice/run-kinds` `SaidBefore`, `AskedFor` -> none: `quotes` may be left out. `ui/ai` gives it with the newest turn, and `slice/assistant` alone reads it; to a run that isn't asked as a job it is never handed on.
 - `slice/assistant` `ASSISTANT_LIMITS` -> none: `quotes` is new, and `ui/ai` keeps to it here.
-- `found/ai-jobs` `answerFromRecord`, `otherWords`, `FormerQuestion` -> none: `former` may be left out, `notAnswered` of `otherWords` may be `null` where nothing was searched yet, and `slice/assistant` alone asks these jobs.
+- `found/ai-jobs` `answerFromRecord`, `otherWords`, `FormerQuestion` -> none: `former` may be left out, `notAnswered` of `otherWords` may be `null` where nothing was searched yet, `searched` may be left out, and `slice/assistant` alone asks these jobs.
 - `fleet/agent` `EXCHANGE_BOUNDS` -> none: 140 looks and 200 pages are usual now, where 100 and 150 were; `slice/assistant` alone takes them, and its quote shows them.
