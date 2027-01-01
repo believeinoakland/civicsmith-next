@@ -53,6 +53,8 @@ export class StoreState {
   lockJudge: LockJudge | null = null;
   /** What the asking whose work runs now said and was answered, where locks are registered; else `null`. */
   asked: Asked | null = null;
+  /** Whether the tables of locked copies were found to be made. */
+  hasLockTables = false;
   memoryHolder: PackageName | null = null;
   /** The package named to export the record, or `null` while none is. */
   exporter: PackageName | null = null;

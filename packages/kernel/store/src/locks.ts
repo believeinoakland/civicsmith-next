@@ -61,8 +61,14 @@ const SCHEMA = [
 function makeTables(state: StoreState): void {
   if (!areMade(state)) for (const statement of SCHEMA) state.exec(statement);
 }
-// The last made tells of all, since all are made in one commit.
-const areMade = (state: StoreState): boolean => tableExists(state, TOLD);
+// The last made tells of all, since all are made in one commit. Nothing takes them away again, so they are looked for
+// until they are found, but for a commit that is still open and may be undone.
+function areMade(state: StoreState): boolean {
+  if (state.hasLockTables) return true;
+  const are = tableExists(state, TOLD);
+  if (state.open === null) state.hasLockTables = are;
+  return are;
+}
 
 // ---- what an asking says ----
 

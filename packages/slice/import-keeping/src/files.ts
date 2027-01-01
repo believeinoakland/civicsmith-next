@@ -7,6 +7,7 @@ import {
   completeFile,
   deleteFile,
   type FileUpload,
+  isLocked,
   putFile,
   putFilePart,
   readFile,
@@ -215,7 +216,7 @@ export async function putMarked(
 
 // ---- removing ----
 
-/** Asks for files to be removed if nothing names them. */
+/** Asks for files to be removed if nothing names them, nor a locked copy of what was removed under a litigation hold. */
 export function mayDrop(state: HeldState, tx: Transaction, digests: Iterable<string>): void {
   for (const sha of new Set(digests))
     runIn(tx, sql`INSERT OR IGNORE INTO ${DROP} (sha, going, due) VALUES (${sha}, NULL, ${state.now()})`);
@@ -240,15 +241,28 @@ function dropUnkept(state: HeldState): boolean {
     return digests.length > 0;
   });
 }
+/** The file to be looked at next, up to a time, `null` for none. One that a locked copy names is passed over, and looked
+ *  at again at every run; no run is set for it. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function nextToDrop(state: HeldState, until: number): { readonly sha: Sha256Hex; readonly due: number } | null {
+  const waiting = (limit: number) =>
+    state
+      .rows(sql`SELECT sha, due FROM ${DROP} WHERE due <= ${until} ORDER BY due LIMIT ${limit}`)
+      .map((row) => ({ sha: String(row.sha) as Sha256Hex, due: Number(row.due) }));
+  const { store } = state.given;
+  const [first] = waiting(1);
+  if (first === undefined || !isLocked(store, null)) return first ?? null;
+  return waiting(-1).find(({ sha }) => !isLocked(store, sha)) ?? null;
+}
 /** Removes one file that nothing names, answering whether there was one to look at. One the store can't remove now is
  *  tried again later. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export async function dropOne(state: HeldState): Promise<boolean> {
   if (dropUnkept(state)) return true;
-  const row = state.row(sql`SELECT sha FROM ${DROP} WHERE due <= ${state.now()} ORDER BY due LIMIT 1`);
-  if (row === null) return false;
-  const sha = String(row.sha) as Sha256Hex;
+  const next = nextToDrop(state, state.now());
+  if (next === null) return false;
+  const { sha } = next;
   const forget = () => state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${DROP} WHERE sha = ${sha}`));
   if (isNamed(state, sha)) {
     // Whoever lets go of it asks for this again.
@@ -267,7 +281,7 @@ export async function dropOne(state: HeldState): Promise<boolean> {
 /** When the next file is looked at, in milliseconds since the epoch. */
 export function dropDue(state: HeldState): number | null {
   const dues = [
-    state.row(sql`SELECT min(due) AS due FROM ${DROP}`)?.due,
+    nextToDrop(state, Number.MAX_SAFE_INTEGER)?.due,
     state.row(sql`SELECT min(until) AS due FROM ${MARK}`)?.due,
   ].flatMap((due) => (due == null ? [] : [Number(due)]));
   return dues.length === 0 ? null : Math.min(...dues);
