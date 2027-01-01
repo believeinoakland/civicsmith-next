@@ -8,7 +8,7 @@ import type { State } from "./state.ts";
 import { keyOf } from "./values.ts";
 
 type Why = NonNullable<C.PacketStatement["why"]>;
-const WHYS: readonly Why[] = ["not_live", "not_stated", "withheld", "not_publishable"];
+const WHYS: readonly Why[] = ["not_live", "not_stated", "withheld", "not_publishable", "cure_withdrawn"];
 
 /** Civicsmith's statement of each norm and portion of a determination as a call may be told it, whole, or why there is
  *  none; a reason that isn't known here is told as withheld, which keeps the file back. */

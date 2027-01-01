@@ -399,7 +399,9 @@ export type PacketMoved = "packet_moved";
 
 /** Civicsmith's own statement of what the evidence shows of one norm of a determination, or of a portion of it, as it may
  *  stand outside the team (`statementOutside` of `slice/filings`): the statement whole, which says that it is
- *  Civicsmith's, and the documents it was worked out from; or `null`, and `why` there is none, from no document. It waits for no case. */
+ *  Civicsmith's, and the documents it was worked out from; or `null`, and `why` there is none, from no document. It waits for no case. What put a breach
+ *  right stands in the statement of it; while the event behind that is withdrawn as recorded by mistake there is none
+ *  (`cure_withdrawn`). */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
 export type PacketStatement = {
@@ -407,7 +409,7 @@ export type PacketStatement = {
   readonly portion: PortionPath | null;
   readonly says: string | null;
   readonly from: readonly Id<string>[];
-  readonly why: "not_live" | "not_stated" | "withheld" | "not_publishable" | null;
+  readonly why: "not_live" | "not_stated" | "withheld" | "not_publishable" | "cure_withdrawn" | null;
 };
 /** One matter as a packet states it, read anew: a determination, how it stands, the findings it rests on, the norms
  *  it was judged against, and of each norm and portion what Civicsmith states (`states`), beside which no outcome is told;
