@@ -1,0 +1,4 @@
+Item 1395 (Port B #28: units 1, 3, 5), for its record:
+- Folded before it: `c7vk3sscz` (new: `srq0e1` substrate/event-forms; `y74wrq`, `q74d9r`). The change's `source` field says "§6 item 1392" by a slip of Arch #43's; its reason says 1395, which is right.
+- Close with it: `nqaejrayj` (the sentence on y74wrq), besides the builders' ids.
+- Settled in messages: the daily look alone for a day that isn't in its paper (nothing that leaves the team says "overdue" by the kept answer); the order told at "Authorizes" in neutral words, "undetermined" where dates can't settle it; a law in force again after a withdrawn repeal is told from substrate/time, and norms' silence is a notice of its own; money-event.md way 2, with "say that the day isn't known, and not why" to an AI; what was kept by a joined event's id is told to whoever knew that event; `placement.counted` in place of a second table.
