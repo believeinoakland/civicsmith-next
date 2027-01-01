@@ -21,7 +21,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bearingOn } from "./bears.ts";
 import { programsBehind, suitesBehind } from "./behind.ts";
-import { beneathOf, writeBeneath } from "./beneath.ts";
+import { beneathOf, listsCounted, writeBeneath } from "./beneath.ts";
 import { carryOver, commitsBefore, inCommit, isOfOldForm } from "./carry.ts";
 import { watchOf } from "./changes.ts";
 import { passedIn, passOf, restsOfFiles, type TestFile } from "./counted.ts";
@@ -207,7 +207,8 @@ function suiteHash(turbo: string, folder: string, file: string): string | undefi
   if (folder === CANON) return canonHash();
   const part = partsOf(join(ROOT, folder)).find((name) => file === `test/${name}.test.ts`);
   const [name, task] = [nameIn(folder), part === undefined ? "test" : `test:${part}`];
-  const replaced = writeBeneath(ROOT, beneathOf(ROOT, false, folder));
+  const lists = listsCounted(ROOT, [folder]).flatMap((each) => [...beneathOf(ROOT, false, each)]);
+  const replaced = writeBeneath(ROOT, new Map(lists));
   const planned = plannedOf(turbo, [task, `--filter=${name}`], environment(ROOT, process.env));
   // Another run in this checkout wrote its own list meanwhile: the hash may be of other contracts.
   if (replaced().length > 0) return undefined;

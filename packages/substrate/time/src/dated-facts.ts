@@ -485,21 +485,30 @@ export function datedFactOfRun(state: TimeState, ctx: CallContext, id: DatedFact
 // canon:gfac3f — A dated fact is one of a closed list of kinds
 const MADE: readonly DatedFactKind[] = ["adopted", "signed", "entered", "issued", "published", "edited"];
 
-type DateMade = { readonly kind: string; readonly value: DateTime };
+/** Those of them that a day may be told by as the document's own, and not as one on which it was changed; of several that
+ *  give one day the first is named. */
+const OWN: readonly DatedFactKind[] = MADE.filter((kind) => kind !== "edited");
+
+type DateMade = { readonly kind: DatedFactKind; readonly value: DateTime };
 
 /** The dates of their making that the documents given state, by the document, but those marked stale and those that
  *  their passage was found not to give: none for one
- *  that states none or that the call may not see. They are read once, in one statement. */
+ *  that states none or that the call may not see. They are read once, in one statement. Or the dates of other `kinds`;
+ *  with `isInText` those alone that their passage was found to give. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function datesMade(
   state: TimeState,
   ctx: CallContext,
   documents: readonly DocumentId[],
+  { kinds, isInText }: { readonly kinds: readonly DatedFactKind[]; readonly isInText: boolean } = {
+    kinds: MADE,
+    isInText: false,
+  },
 ): ReadonlyMap<string, readonly DateMade[]> {
   const seen = [...new Set(documents)].filter((document) => state.sees(ctx, document));
   const madeOn = new Map<string, readonly DateMade[]>();
   const stated = state.rows(
-    sql`SELECT f.document, f.made_at, f.kind, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document IN (SELECT value FROM json_each(${canonicalJson(seen)})) AND f.kind IN (SELECT value FROM json_each(${canonicalJson(MADE)})) AND NOT EXISTS (SELECT 1 FROM ${STALE} s WHERE s.fact = f.id) AND NOT EXISTS (SELECT 1 FROM ${IN_TEXT} i WHERE i.fact = f.id AND i.in_text = 0)`,
+    sql`SELECT f.document, f.made_at, f.kind, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document IN (SELECT value FROM json_each(${canonicalJson(seen)})) AND f.kind IN (SELECT value FROM json_each(${canonicalJson(kinds)})) AND NOT EXISTS (SELECT 1 FROM ${STALE} s WHERE s.fact = f.id) AND NOT EXISTS (SELECT 1 FROM ${IN_TEXT} i WHERE i.fact = f.id AND i.in_text = 0) AND (${Number(isInText)} = 0 OR EXISTS (SELECT 1 FROM ${IN_TEXT} i WHERE i.fact = f.id AND i.in_text = 1))`,
   );
   for (const row of state.standing(stated)) {
     const value = {
@@ -508,7 +517,7 @@ function datesMade(
       zone: text(row.zone),
     };
     const dates = madeOn.get(text(row.document)) ?? [];
-    madeOn.set(text(row.document), [...dates, { kind: text(row.kind), value }]);
+    madeOn.set(text(row.document), [...dates, { kind: text(row.kind) as DatedFactKind, value }]);
   }
   return madeOn;
 }
@@ -524,6 +533,27 @@ export function ownDaysRun(
   return documents.map((document) => {
     const [day, ...others] = new Set((madeOn.get(document) ?? []).map(({ value }) => dayNamed(value)));
     return day === undefined || others.length > 0 ? null : day;
+  });
+}
+
+/** The one day that each document given may be told by, with the kind of date that gives it. A meeting's is none of the
+ *  document's own, so that it counts only where the document states no such date, and by its kind. */
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function daysStatedRun(
+  state: TimeState,
+  ctx: CallContext,
+  documents: readonly DocumentId[],
+): readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[] {
+  const kinds: readonly DatedFactKind[] = [...OWN, "meeting"];
+  const stated = datesMade(state, ctx, documents, { kinds, isInText: true });
+  return documents.map((document) => {
+    const all = stated.get(document) ?? [];
+    const own = all.filter(({ kind }) => kind !== "meeting");
+    const dates = own.length === 0 ? all : own;
+    const kind = kinds.find((one) => dates.some((date) => date.kind === one));
+    const [day = null, ...others] = new Set(dates.map(({ value }) => dayNamed(value)));
+    return kind === undefined || day === null || others.length > 0 ? null : { kind, day };
   });
 }
 

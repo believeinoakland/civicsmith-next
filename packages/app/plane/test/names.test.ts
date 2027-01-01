@@ -23,6 +23,7 @@ const LIBRARIES = [
   "slice/case-judging",
   "slice/case-words",
   "slice/run-kinds",
+  "slice/run-states",
   "slice/seal-format",
   "slice/use-counts",
   "substrate/dataset-forms",

@@ -3,9 +3,9 @@
 // Turborepo counts (the task `beneath` in the root's turbo.json).
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, matchesGlob } from "node:path";
 import { Lockfile } from "./lockfile.ts";
-import { digest, type Package, packagesOf, pathsRead, restsOn, usedBy } from "./packages.ts";
+import { digest, FROM_ROOT, type Package, packagesOf, pathsRead, restsOn, usedBy } from "./packages.ts";
 import { uncommented } from "./uncommented.ts";
 
 // The canon's tool reads contracts, for its notices as for this, so that both mean the same by what a package uses.
@@ -75,6 +75,20 @@ export function beneathOf(root: string, whole = false, only?: string): Map<strin
   };
   const asked = packages.filter(({ folder }) => only === undefined || folder === only);
   return new Map(asked.map((each) => [each.folder, linesOf(each).sort().join("\n")]));
+}
+
+/** The folders whose lists the hashes of these packages' tasks count: their own, and those within a folder elsewhere
+ *  that one of them declares (`tools/world/**`), where Turborepo counts what Git ignores too. */
+export function listsCounted(root: string, folders: readonly string[]): string[] {
+  const packages = packagesOf(root);
+  const declared = packages
+    .filter(({ folder }) => folders.includes(folder))
+    .flatMap(({ tasks }) => Object.values(tasks).flatMap((task) => task?.inputs ?? []))
+    .flatMap((input) => (input.startsWith(FROM_ROOT) ? [input.slice(FROM_ROOT.length)] : []));
+  // Node's patterns pass over a name that begins with a dot, and Turborepo's don't.
+  const place = LIST.replace(".", "");
+  const within = packages.filter(({ folder }) => declared.some((each) => matchesGlob(`${folder}/${place}`, each)));
+  return [...new Set([...folders, ...within.map(({ folder }) => folder)])];
 }
 
 /** Writes each package's list where Turborepo counts it. What it returns names those that no longer stand as written, by

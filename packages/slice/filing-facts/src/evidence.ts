@@ -268,10 +268,10 @@ class Reading {
     const whole = determinationWhole(state, id);
     const beneath = (whole?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : []));
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
-    // A harm is left out untold where it is withheld how a rule reads. Of an act whose event the call doesn't see it is said
-    // nowhere, or that would tell who sees it still.
+    // A harm is left out untold where it is withheld how a rule reads, as it is of each where the call doesn't see the act's
+    // event, whoever else does: so this tells of nobody's paper.
     const mine = account?.held;
-    if (!stands && mine !== undefined && mine.act.event !== null && !isActWithdrawn(eyes, id))
+    if (!stands && mine !== undefined && !isActWithdrawn(eyes, id))
       this.kept ||= mine.norms.some((one) => one.withheld) || mine.norms.length < (whole?.norms.length ?? 0);
     // What else is kept of one that stands no more keeps nothing from the check, since it bears out nothing.
     if (!stands) eyes.withheld = false;

@@ -1243,6 +1243,19 @@ export const statedOrder: (
 export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly DocumentId[]) => readonly (string | null)[] =
   reads.ownDaysOf;
 
+/** The one day by which each document may be told to a reader, in their order, with the kind of date that gives it: of the
+ *  dates of its making or giving out, without the day it was last edited, those not stale that their passage was found to give
+ *  (`DatedFact.inText`). Where it states none of these, a meeting's day so found, which is no day of the document's own
+ *  and is told only by its kind. `null` where they give two days, or one not known to the day, and where the call may not
+ *  see the document. */
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const daysStated: (
+  time: Time,
+  ctx: CallContext,
+  documents: readonly DocumentId[],
+) => readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[] = reads.daysStated;
+
 /** Takes an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
  *  id order; an attestation by a source's row or a member's testimony cites none. Or refuses as `eventOf` does. Read

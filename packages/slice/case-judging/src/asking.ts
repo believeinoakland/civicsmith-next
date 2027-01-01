@@ -46,7 +46,9 @@ const RELATIVE = "that|which|who|whom|whose|what|where|how|why";
 const TELLS_OF_IT = `${GOES_ON}|${RELATIVE}|when|after|before|until|once|unless|given|despite`;
 const endAt = (words: string): RegExp => new RegExp(`${MARK}|${WHOLE}(?:${words})${NO_LETTER}|$`, "iu");
 // `Whether anybody knew that 12 boats left` takes it as so, which no list of verbs would tell.
-const END_OF_QUESTION = endAt(`${GOES_ON}|that|who|whom|whose|which|given|despite|knowing|having|${LEARNED}`);
+// `Given the $90,000` does too, and not the verb of `whether 12 permits were given`.
+const GIVEN = `(?<!${WHOLE}(?:is|are|was|were|be|been|being|has|have|had)(?:n't)? (?:(?:not|never) )?)given`;
+const END_OF_QUESTION = endAt(`${GOES_ON}|that|who|whom|whose|which|${GIVEN}|despite|knowing|having|${LEARNED}`);
 const END_OF_THING = endAt(TELLS_OF_IT);
 
 // `Only` is among the first of them, and named twice would be read in every way there is.

@@ -77,6 +77,7 @@ function driver(state: DurableObjectState, env: CasesEnv) {
         allowed: PART_BOUNDS.ask.usual,
         agreed: [],
         replyIn: null,
+        job: null,
         on: null,
         words: { asked: null, given: "What was paid?" },
       });

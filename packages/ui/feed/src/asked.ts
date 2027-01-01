@@ -84,6 +84,7 @@ export const RUN_SAYS = [
   "run_stopped",
   "run_bound",
   "run_refused",
+  "run_declined",
   "run_broke_off",
 ] as const satisfies readonly C.AskedRunSays[];
 

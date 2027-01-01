@@ -200,6 +200,7 @@ async function allows(
     agreed: [],
     replyIn: null,
     words: { asked: { is: "ask", words, before: [] }, given: null },
+    job: null,
     shown: null,
     request: null,
     work: null,

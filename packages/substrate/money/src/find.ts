@@ -33,6 +33,7 @@ import {
   concernsTold,
   factSeen,
   figureOf,
+  foundOf,
   isEvent,
   isUnquoted,
   partiesGrade,
@@ -196,6 +197,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
     during: (on, zone) => validDuring(valid(), on, zone),
     item: () => {
       const ends = partiesGrade(state, ctx, row);
+      const { inText, beneath } = isKept ? {} : foundOf(state, row);
       return {
         record: id as Id<string>,
         type: MONEY_FACT_TYPE,
@@ -205,6 +207,12 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
             : { amount: `${mark}${signed(figure)}` }),
           // What its passage wasn't found to print stands as its digits alone.
           as_printed: isPrinted ? figure.asRead : undefined,
+          // Said only of what was not found, and never that it can't be told: then the figure stands as it does elsewhere.
+          // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+          amount_unfound: inText?.amount === false ? true : undefined,
+          period_unfound: inText?.period === false ? true : undefined,
+          // Of the figure that this one was read from, its amount or its year or day.
+          beneath_unfound: beneath?.amount === false || beneath?.period === false ? true : undefined,
           currency: text(row.currency),
           kind: text(row.kind),
           phase: text(row.phase),

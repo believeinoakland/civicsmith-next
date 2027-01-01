@@ -1,8 +1,9 @@
-// The words of `slice/assistant`'s codes: where a piece of the assistant's work stands, what it waits for, how it ended,
+// The words of `slice/assistant`'s codes, and of `slice/run-states`', by which it tells how a run stands: where a piece of the assistant's work stands, what it waits for, how it ended,
 // and what a member says was wrong in an answer.
 
 import type { Bound } from "@civicsmith/fleet-agent";
 import type * as Assistant from "@civicsmith/slice-assistant";
+import type * as RunStates from "@civicsmith/slice-run-states";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: what of the things a member was shown is another now, and which bound was
@@ -11,9 +12,9 @@ type Told = "asked" | "part" | "bounds" | "turns_left_out" | "payer" | "recipien
 
 /** The codes a person meets in this package's answers. */
 type Met = Codes<
-  | Extract<Assistant.RunConditions["bar"], string>
-  | Assistant.AssistantRunState["state"]
-  | Assistant.RunStanding["state"]
+  | Extract<RunStates.RunConditions["bar"], string>
+  | RunStates.AssistantRunState["state"]
+  | RunStates.RunStanding["state"]
   | Extract<Assistant.RunMade["as"], string>
   | Assistant.WrongBecause
 >;
@@ -54,7 +55,7 @@ export const assistant = vocabulary<Met | Told, Record<never, never>, typeof ELS
 );
 
 /** What a piece of work waits for. */
-export const assistantRunWaitFor = vocabulary<Codes<At<Assistant.RunWait, "for">>>()({
+export const assistantRunWaitFor = vocabulary<Codes<At<RunStates.RunWait, "for">>>()({
   estimate: "You, to see what it would take and accept",
   payer: "You, to agree that somebody else pays from here on",
   recipient: "You, to be told who receives what is sent",
@@ -67,11 +68,12 @@ export const assistantRunWaitFor = vocabulary<Codes<At<Assistant.RunWait, "for">
 });
 
 /** How a piece of work ended. */
-export const assistantRunEndWhy = vocabulary<Codes<At<Assistant.RunEnd, "why">>>()({
+export const assistantRunEndWhy = vocabulary<Codes<At<RunStates.RunEnd, "why">>>()({
   finished: "It did what it was asked",
   nothing_new: "Looking further would have added nothing",
   stopped: "Its member stopped it",
   unreadable: "Its AI's answers couldn't be read",
+  declined: "Its AI declined to answer",
   too_long: "There was more to send than its AI takes",
   form_refused: "Its provider didn't take what was sent in the form it was sent in",
   no_sign_of_life: "It gave no sign of life any more",

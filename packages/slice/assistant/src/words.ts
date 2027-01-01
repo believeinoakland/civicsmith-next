@@ -6,6 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ReadInRun, RunResult } from "@civicsmith/slice-answer-check";
 import type { LookGiven } from "@civicsmith/slice-looks";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
+import type { Exchange } from "./exchange.ts";
 import type { Run } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { WORDS } from "./tables.ts";
@@ -18,7 +19,8 @@ export const KEPT_FOR = 24 * 60 * 60_000;
 /** What the words of each kind are. `asked` is the whole of what was asked, a request's own among it; `used` what a use
  *  of a tool was asked and answered, by its id; `answered` a step's answer as its AI gave it, by the step's id; `sent` a
  *  proposal as it goes out, by its id; `sent_back` what the check of a step found wrong; `look` a look the log has not
- *  taken yet, by its use; `address` where a sign-in is asked for. A standing question's own words are
+ *  taken yet, by its use; `exchange` what a run asked as a job has come to: the papers handed over, by which its message is
+ *  made, and where the exchange stands; `address` where a sign-in is asked for. A standing question's own words are
  *  `asked`, under answer 0. */
 export type Words = {
   readonly asked: { readonly asked: AskedFor | null; readonly given: Json };
@@ -30,6 +32,7 @@ export type Words = {
   readonly look: LookGiven;
   readonly address: string;
   readonly result: RunResult;
+  readonly exchange: Exchange;
 };
 export type WordsKind = keyof Words;
 

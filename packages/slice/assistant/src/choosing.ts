@@ -14,6 +14,7 @@ import type {
   Chosen,
   UseAsked,
 } from "@civicsmith/slice-ai-use";
+import type * as States from "@civicsmith/slice-run-states";
 import type * as C from "../contract.ts";
 import { stepsOf } from "./asking.ts";
 import { answersOf, mayBeAttended, type Run, type WaitKept, type Work } from "./runs.ts";
@@ -23,6 +24,8 @@ import { ANSWER, MOVED, RUN, WORK } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
 
 type Payable = Pick<Run, "openedBy" | "part" | "member" | "project"> & Pick<Work, "replyIn">;
+/** What is weighed before it starts, with what it would be asked as through the exchange. */
+export type Weighed = Payable & Pick<Work, "job">;
 type At = {
   readonly act: string;
   readonly present: boolean;
@@ -59,10 +62,13 @@ export function useAsked(run: Payable, { act, present, agreed, instead, room, re
     reads,
   };
 }
+/** How often an AI is asked for a question that is asked as a job, with nothing sent back: for other words and the question, and both
+ *  once more for what was left open. */
+const ASKED_AS_JOB = 4;
 /** A run's steps for one estimate, the room of each its share of what the run may take in all. */
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
-export function toEstimate(run: Payable, at: At, bounds: Bounds): { readonly asked: UseAsked; readonly times: number } {
-  const times = stepsOf(run.part, bounds);
+export function toEstimate(run: Weighed, at: At, bounds: Bounds): { readonly asked: UseAsked; readonly times: number } {
+  const times = run.job === null ? stepsOf(run.part, bounds) : ASKED_AS_JOB;
   const share = (most: number) => Math.ceil(most / Math.max(times, 1));
   const room = { tokens: share(bounds.tokens), calls: share(bounds.calls) };
   return { asked: useAsked(run, { ...at, room }), times };
@@ -134,7 +140,10 @@ function detailOf(refusal: ChooseDetail): ChooseDetail {
 /** Which account a refusal was about, as it is kept with the wait or the end that comes of it; `null` where it names
  *  none. Whose it is a call is told as that stands then (`shown.ts`), and never how much a limit is. */
 // canon:7h7gk4 — When the AI can't go on
-export const stoppedBy = (code: C.StoppedBy["code"], { account, payer, limit }: ChooseDetail): C.StoppedBy | null =>
+export const stoppedBy = (
+  code: States.StoppedBy["code"],
+  { account, payer, limit }: ChooseDetail,
+): States.StoppedBy | null =>
   account === undefined
     ? null
     : {
@@ -144,7 +153,7 @@ export const stoppedBy = (code: C.StoppedBy["code"], { account, payer, limit }: 
         limit: limit === undefined ? null : { covers: limit.covers, counts: limit.counts, per: limit.per },
       };
 /** An end by a code. */
-export const refusedEnd = (code: string, by: C.StoppedBy | null) =>
+export const refusedEnd = (code: string, by: States.StoppedBy | null) =>
   ({ end: { why: "refused", code: code as ForeignCode, by } }) as const;
 /** An estimate that says nothing, of what was never asked. */
 export const NOT_ESTIMATED: ActEstimate = Object.freeze({
@@ -154,7 +163,7 @@ export const NOT_ESTIMATED: ActEstimate = Object.freeze({
 });
 
 /** What a run comes to where nothing serves its next step. */
-export type Held = { readonly wait: WaitKept } | { readonly end: C.RunEnd };
+export type Held = { readonly wait: WaitKept } | { readonly end: States.RunEnd };
 type Becomes = "others" | "payer" | "recipient" | "its_end" | "asks_again" | "member" | "fault" | "ends";
 /** The one table of it, a row for every code there is (rule: what a refusal to choose an account becomes). */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices

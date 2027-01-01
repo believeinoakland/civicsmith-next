@@ -34,6 +34,16 @@ function eachStands(words: string, rests: readonly SentenceRests[], readings: Re
   return unaccounted(words, (word) => ground.words.has(word) || looking.has(word), ground.keys, readings).length === 0;
 }
 
+/** A sentence that the program took out of papers whole, as each of them has it, with those alone that may still be read and have it
+ *  there; `null` where none does. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function stillQuoted(one: AnswerSentence, readings: Readings): AnswerSentence | null {
+  const rests = one.rests.filter(
+    (rest) => rest.on === "words" && rest.quote === one.words && readings.rested([rest]).ok,
+  );
+  return one.says !== "quote" || rests.length === 0 ? null : { ...one, rests };
+}
+
 const wordsStand = (words: string, readings: Readings): boolean => {
   if (unaccounted(words, () => false, NO_GROUND.keys, readings).length === 0) return true;
   // What they rest on isn't named, so it is one text that was read, and never words picked out of many: of a sentence
@@ -66,7 +76,10 @@ export function resultWithout(
   const sentences = (all: readonly AnswerSentence[], beside: string | null): AnswerSentence[] =>
     kept(
       all,
-      (one) => judgeSentence(one, beside, readings, null).failed === null && eachStands(one.words, one.rests, readings),
+      (one) =>
+        judgeSentence(one, beside, readings, null).failed === null &&
+        // That nothing was found on a thing is a closed form, of which a look that stands bears out each word.
+        (one.says === "not_held" || eachStands(one.words, one.rests, readings)),
     );
   const text = (words: string, rests: readonly SentenceRests[]): boolean =>
     judge(words, "text", rests, readings, null).failed.length === 0 && eachStands(words, rests, readings);
@@ -90,7 +103,23 @@ export function resultWithout(
   const left = ((): RunResult => {
     const both = { withheld: [], suggests };
     if (result.is === "answer") {
-      const stay = sentences(result.sentences, null);
+      const isPapersOwn = result.searched !== undefined;
+      if (isPapersOwn) leftOut = true;
+      const still = isPapersOwn ? result.sentences.map((one) => stillQuoted(one, readings)) : [];
+      const stay = isPapersOwn ? still.filter((one) => one !== null) : sentences(result.sentences, null);
+      const placeOf = (at: number): number | null =>
+        (still[at] ?? null) === null ? null : still.slice(0, at).filter((one) => one !== null).length;
+      // A note is of its own sentence's page, and the same for each paper that has it, so it tells nothing of what goes.
+      const all = result.searched?.notes ?? [];
+      const notes = all.flatMap((note): typeof all => {
+        const at = placeOf(note.at);
+        if (at === null) return [];
+        if (note.why !== "next_shown") return [{ ...note, at }];
+        const next = placeOf(note.next);
+        if (next !== null) return [{ ...note, at, next }];
+        // The line that may change it stood there by another paper alone. One that asks something, or is a row, has its word.
+        return all.some((other) => other.at === note.at && other !== note) ? [] : [{ at, why: "around" }];
+      });
       return {
         ...both,
         is: result.is,
@@ -99,6 +128,7 @@ export function resultWithout(
         offers: kept(result.offers, ({ on }) => on !== null && readings.all.some((one) => one.names(on.id))),
         legal: result.legal && stay.some(speaksOfLaw),
         determinations: kept(result.determinations, (one) => isDetermination(one, readings)),
+        ...(isPapersOwn ? { searched: { withheld: true, notes } } : {}),
       };
     }
     if (result.is === "draft") {

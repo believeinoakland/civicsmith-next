@@ -32,7 +32,7 @@ export const personFactsStated = (making: Making): NonNullable<CaseDocument["per
   (making.asked.draft.parts.person_facts.words ?? []).map((one) => {
     making.rests.people.push(factStood(one));
     const { fact, why, cites } = one;
-    return { fact, why, cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])) };
+    return { fact, why, cites: making.placesOf(cites) };
   });
 /** How a fact stands in the draft, kept after the persons it names: one that a member takes back, or says otherwise,
  *  bears out no case that states it. */

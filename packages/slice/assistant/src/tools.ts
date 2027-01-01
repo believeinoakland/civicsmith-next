@@ -1,8 +1,10 @@
 // The tools a run's AI is given, as the composition root gave them: which of them a run has, what each counts to, and
 // how an AI is told of one. The desk, the gate and whoever proposes ask here.
 import type { Bound, Tool } from "@civicsmith/fleet-agent";
+import { readText } from "@civicsmith/intake-text";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { describeOp, type OpDescription, type OpName } from "@civicsmith/kernel-ops";
+import { browse, search } from "@civicsmith/slice-find";
 import type { ToolGiven, ToolUse, WorkTaken } from "@civicsmith/slice-run-kinds";
 import { searchWeb } from "@civicsmith/slice-run-web";
 import { type Run, usesOf } from "./runs.ts";
@@ -49,6 +51,15 @@ export function toolsOf(
     return uses.includes(tool.use) && isOffered(run.part)(tool);
   });
 }
+/** What the program itself looks by, in a run that is asked as a job: these ops alone, whoever's part has them, and only while
+ *  the message is made ready. No AI is told of them. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+const named = (op: unknown): string => nameOfOp(op as ToolGiven["op"]);
+export const DRIVEN = { search: named(search), browse: named(browse), readText: named(readText) } as const;
+export const driverLooks = (state: State, { work }: Pick<Run, "work">): readonly ToolGiven[] =>
+  work !== null && work.job !== null && work.stepName === "compose"
+    ? state.given.tools.filter(({ op, use }) => use === "read" && Object.values(DRIVEN).includes(nameOfOp(op)))
+    : [];
 export const toolNamed = (tools: readonly ToolGiven[], name: string): ToolGiven | null =>
   tools.find(({ op }) => nameOfOp(op) === name) ?? null;
 

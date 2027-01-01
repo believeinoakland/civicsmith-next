@@ -63,11 +63,17 @@ export const RUN = table(
  *  pay; `picked` the account they picked, or the one that a run explores on; `picked_payer` whose that
  *  is, where the run moved to it by itself, which they agreed to for as long as it stays picked; `reply_in` that the run began at a reply, with the project whose account it is
  *  chosen for. `asks` is what a step was given out with, and `short` the bound that a use of a tool met, each naming the
- *  step or the answer it is of, so that it says nothing of the next. */
-export const WORK = table("work", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, picked_payer TEXT, moves_at TEXT, moves_to TEXT, moves_payer TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL, reads INTEGER, asks TEXT, short TEXT)`,
-  sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
-]);
+ *  step or the answer it is of, so that it says nothing of the next. `job` is what it is asked as through the exchange, from
+ *  its beginning, `null` for one that goes the way of its part. */
+export const WORK = table(
+  "work",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, picked_payer TEXT, moves_at TEXT, moves_to TEXT, moves_payer TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL, reads INTEGER, asks TEXT, short TEXT)`,
+    sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
+  ],
+  {},
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN job TEXT`],
+);
 /** Each answer that a run works or worked toward: 1, or each reading's in turn. It stays when its words go. `act` is the
  *  id its calls are charged under; `gave` the kind of what came of it; `over_at` when that was; `held` when a litigation hold last
  *  kept its words from being deleted. */
