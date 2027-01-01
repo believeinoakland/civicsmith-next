@@ -105,6 +105,105 @@ Before → after:
 | the band | not public · seen by your team's members | not public · seen only inside your team |
 | the glossary, "Withheld" | … That it exists is shown, never hidden. | Where you see this mark, … Some things that you may not see aren't told of at all. |
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+---
 
-https://claude.ai/code/session_01RAN5eohbz3byCSZxv8Ghri
+# In the same landing: found/ai-jobs: a table's recipe asks for no column's kind, can give each name once, and needn't show what came out
+
+Piece A of the unit "tables", the form for up to 60 rows. No AI was asked anything, `JOBS_OFFERED` stays empty, and no team is offered this job.
+
+## What is built
+- **An AI is no longer asked what each column holds** (the design, §23 and §24). `ColumnHolds` and `TableRecipe.columns` are gone, with six words of `edge/words`.
+- **A recipe can give each name once** (`take: "names"`): every different cell of a column, as the first row kept writes it, with how many rows kept have it (`CameOut` `names`, `DoneApart` `names_once`).
+- **Whether an AI is shown what came out is a setting of its model** (`Handed.showsWhatCameOut`), on where it isn't given. Nobody hands it in yet.
+
+## Rulings (technical, under items 208 and 243; readings, for Bob to overturn)
+1. **No kind of a column is asked for.** All that a recipe uses of it is whether numbers can be added, and by asking for their sum the AI has said that. *Tradeoff:* a sum over account numbers is caught by the member's eye alone, as before.
+2. **"Names" go with no other column's groups or order.** Such a recipe goes back as two answers that don't go together, `take` with `group` or with `sort`, and isn't carried out if it stays. A group by the column of the names itself changes nothing and is let through. *Tradeoff:* the names of each group ("which firms did each department pay?") can't be given. F1 doesn't tell an AI so beforehand: it learns it only when the recipe goes back.
+3. **An empty cell is no name,** and nothing is said of it; the list is whole without it. A day written in two ways is one name, and so is a name whose accent is written in two ways. "Acme" and "ACME" stand as two, and nothing says that they may be one until the next piece (`alike`); the contract and the page of this unit say so.
+4. **With the setting off there is no question after the end,** `stands` is `null`, and the job's version is `2-unshown`, so that a state begun under the other setting is begun anew. *Tradeoff:* a change of the setting in mid-run loses that run's answers.
+5. **Asked again, an AI always sees the whole table.** The narrower message showed single columns only where their kinds were in question.
+6. **`VERSION` is "2",** and the pin is new.
+
+## Words to an AI that changed
+| Where | Now | Tried? |
+|---|---|---|
+| The question, second sentence | "…of the parts that F1 tells of." The rest of it, "It has three kinds of things." and the sentence "For each column…" are gone, and so is the form's line of kinds | yes, §24, with Opus alone |
+| F1, `take`, and the form's line of it | `"names": each different name or word in one column, once, without the empty cells.`; `"list" or "names"` | §26, with larger tables in the form "conditions"; not in this form |
+| F1, `of` | `for names, the column of the names;` | the same |
+| What came out, a column | `D (as '1,200')`, was `D (count, as '1,200')` | no |
+| What came out, a row | `A: P-1`, was `A, identifier: P-1` | no |
+| What came out, names | `each different name in B (as 'Acme'), once`, a name to a line | no |
+
+All else is to the letter as it was.
+
+## Canon texts (to be folded by Arch)
+The whole text for `b7szx9` and `fahg3b` is to be folded with piece B2. Until then this piece makes three places untrue or incomplete:
+- `b7szx9`, "Working from a table": "Columns are named to it by what they hold and by some of their cells, since a heading may not fit." → "Columns are named to it by some of their cells, since a heading may not fit."
+- `b7szx9`, the same: "and shows the AI once what came out, beside the question, so that it can keep its proposal or change it." → add "unless a test has shown that its model gains nothing by it".
+- `fahg3b`: after "putting words in order," add "giving each name once,".
+
+## Old cases changed
+- `test/table-recipe.test.ts`: the case of both messages to the letter moved to `test/table-names.test.ts`, on a table with names, with the new pin. The labels of columns are gone from all replies and results. Gone with what they tested: the faults of a label, and a column of days put right as "date". That amounts and days in unread forms are no fault is now asked of `take` and `of`.
+- `test/table-figures.test.ts`, `test/told.test.ts`: the labels are gone from the replies; that no reply came is read from a row.
+
+New: `test/table-names.test.ts`, five cases.
+
+`pnpm check packages/found/ai-jobs packages/edge/words` passed once, with origin/main taken in. The merge would raise no contract notice.
+
+---
+
+# In the same landing: A wizard's guide leads to what opens an act, six steps read as the pages do, and the team's focus comes first on Home
+
+"Show me where" said "The button isn't on this page now" while the button that opens the form stood there. Now a button that opens a form can name the acts within, and the guide rings it until the act itself is there. Six steps of four guides are worded and ordered as Bob approved (item 1354). "Your ties", step 3, led to another act, which can't be taken back; it leads to adding a tie now, and step 1, which fills in the same form, names no act. And a new member finds what the team looks into first under "What happened?".
+
+## Decided, as rulings, each with its tradeoff
+
+1. **What opens an act names it (`opens` of `PressOptions`), only while it is closed.** The act itself is always rung first; its opener only where the act isn't on the page, and again once the form is closed. Tradeoff: each form has to say it. Where one doesn't, the guide says as before that the button isn't there.
+2. **In the page it is drawn as `data-leads`, not `data-opens`** as the drawing had it: `data-opens` already says whether a fold begins open, and is never written into the page, so the guide would have found nothing.
+3. **Where an act can't be taken now and a reason stands in its place, that isn't the act's button.** What opens it, if it stands there, is rung.
+4. **"Say who your team is" is started by an administrator alone**: not from Wizards, not by the mark beside the page's heading, not as a side trip. Anybody else reads "An administrator does this." there, may still read its steps, and may copy it as the team's own. Tradeoff: a copy can be started by any member, and leads to a page that only administrators can change.
+5. **Step 4 of it keeps its mark as protected**, since it still says who can see something. "An administrator does this." has none.
+6. **What the team looks into stands as choices of its own before the five, one for each, in the team's order.** Each opens what "A problem I live with" opens, since nobody said whether it is an issue, a place or an office. Tradeoff: a team that lists many (100 at most) pushes the five down. None is left out, since nothing says which matters less.
+7. **A project started from one begins with its words as the name**, in a field of its own. It is seen and may be changed, and nothing is sent without a press. Tradeoff: what was typed under another choice isn't carried over; it is there again when that is chosen again.
+8. **Chosen and then taken away by the team counts as not chosen.** Where what the team says can't be read, the five stand as before.
+9. **The heading says why the team exists and, beneath, what it looks into**, where it says both.
+10. **The choices of `layout("doors")` are told apart by what is filled into their name too** (`door` of `ui/shell`). By the key alone, all of a team's foci would have been one.
+
+11. **Of the steps of "Your ties" that fill in the one form, the last alone names its act** (rule 1 of `ui/wizards`): step 3, not step 1, which would have rung the same button. Tradeoff: at step 1 there is no "Show me where"; the form stands open on the page.
+
+12. **What the guide offers follows the member as they stand now** (`me` of `GuideDesk` in `ui/shell`): one who is made an administrator, or is one no longer, needs no page opened again for it. Tradeoff: none found.
+
+## The canon's steps, for Arch to fold with the landing (item 1354)
+
+- `dpybr6` and `b8nxwe` change places: "Start a money trail." is step 2, "Read just the figures you need …" step 3, each with its why.
+- `f41m5x`: "Say which table of a document holds the figures, then work it out with the built-in calculation. Or bind your own spreadsheet to the captured records."
+- `0c83ht`: after its words "Choose “What I saw or heard” there."
+- `3cerzt`: "Enter each order among the rules, then hold what it requires as obligations, with their reply dates."
+- `7rzn80`: offered only to an administrator; anybody else reads "An administrator does this."
+- `d7qnty`: "Who should see this: members only, or also your public page?", until there is a directory of teams.
+
+The comments beside these steps in `ui/wizards` `src/library.ts` have the old titles until then.
+
+## Notices met
+
+- `ne0ck4bea`: its B1, the last that stood open of it. A5 and A10 came with "replies" (1418).
+- `nbmr4bwz5`: part 2 ("Your ties"), part 3 ("Say who your team is") and the words of item 1354. **It stays open** for the callers in `ui/subjects`, which name the acts of their forms: the timeline, a case, money and a calculation ("subjects-1"). Until they do, "Show me where" still fails there.
+
+## What else to know
+
+- **The digests of six wizards change** in `app/plane` `src/library.ts`: check-claim, proceeding, money, team-identity, ties, and set-up. The last is of 1418, which changed a word of that wizard without its digest; it is mended there. A team that copied one of them is told that Civicsmith's has changed, which is true.
+- A wizard that somebody is in the middle of isn't ended when they stop being an administrator.
+- The forms of `ui/question`, `ui/document`, `ui/projects` and `ui/settings` that the guides' steps lead to stand in folds or open on the page, and folds were opened by the guide already. In `ui/action` and `ui/matter` what hides a step's act is a fold, a choice or a tick, which the step says or the guide opens; only a second text is prepared behind a `press` ("another"), once the step is done. In `ui/case` four do: bringing a case in, accepting what recreated, watching its docket, and a photo of the ceremony. They are the other session's, and a notice on `ui/case` (`ns5kmjtr4`) asks for their `opens`.
+- No migration: nothing new is kept.
+
+## Old cases changed
+
+None was made untrue: no old case names a changed step, text, order or count. `ui/wizards` `test/desk.ts` can sign somebody in, and signs in nobody where a case doesn't say; what the member may do can change there while the page stands open.
+
+New: `ui/wizards` `test/offered.test.ts`, `ui/home` `test/focus.test.ts`, `ui/shell` `test/leading.test.ts` with the screen `leading` in `test/page/more.ts`.
+
+## Screens that change
+
+- **Home:** "What happened?" with what the team looks into first; the heading's second line; starting a project from one of them.
+- **Wizards,** the list and "Say who your team is", for whoever is no administrator; **Who your team is:** no "Show me how" for them.
+- **The guide in the dock:** the steps named above.
