@@ -37,13 +37,13 @@
   },
   {
    "op": "edit",
-   "key": "KEY-OF-THE-OFFICE-ENTRY-OF-1392",
+   "key": "zs1b3b",
    "body": "Of a file that a member was handed or sent, or downloaded, they say who gave it: an office or a public body, by its name; a person; or nobody, since the member took it from a public place. Nothing is chosen for them. What else they wrote then can be read on the document's page by whoever may see the document.\n\nAn office that gave something is no source. It has no history and no page as a source, nobody's consent is asked, and it isn't tied to the offices that the record follows. Its name is what the member wrote. Nobody but that member checks that it names no person, and the office isn't asked to confirm it. A member's own handle is refused.\n\nA case says that the office gave the document to the team, and who brought it in, as that member is credited; or that a member took it from a public place. Where it was fetched from a site as well, the case tells that instead. Nothing else that was written as it came in is told outside the team. Where a person who isn't named gave the same bytes too, the case tells neither that nor when.\n\nIn a team's copy put back, what was said only as a file came in counts for nothing until a member says again who gave it, or opens a part of the copy that says so.\n\nThe file of a letter and of a packet for the team's lawyer calls a document as a published case would: by its file's name, as it came in by a way that a case may tell of, or else by whatever way it came; where it has none, by its address, if no person gave it, and of a private link by the site alone. Where neither can be given, a letter says \"a document\" and a packet gives its id. A name or an address in which a street address or a telephone number stands isn't given there, unless it was itself public.",
    "note": "A letter and a packet printed a file's name that a case leaves out. (item 1394)"
   },
   {
    "op": "source",
-   "key": "KEY-OF-THE-OFFICE-ENTRY-OF-1392",
+   "key": "zs1b3b",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 1394"
   }
