@@ -27,3 +27,12 @@
 - ARCH ANSWERED the four asks: b23-jobs/arch-answers.md governs; rival column: wait for Arch's word today (only that place)
 - unfound BUILT 79ad576e5c, 1 needless run; READER 1 going -> b23-unfound/read-1.md. Needless so far by #23: 2
 - ARCH item 1370 settles the rival column: in arch-answers.md. The three untried words: send to Arch from paper-read.md
+- find SOUND ebbee7b014 (a0204e0e28 read by me), 0 needless; JOINED into money's landing. AT LANDING raise also b23-find/notice-person-ties, -subjects-csv, -ui-shell-graph (then n8rh445th may close: ask Port)
+- jobs paper READ: paper-read.md governs (1,970+1,140; X, then E1 beside T1, E2 beside T2, T3 beside T4); BUILDER X going (tree sm-b23-jobs on 1418 + main). §8 sent to Arch
+- unfound READ 1: sound as mended df2018cc66; READER 2 going (narrow + suites; money merged in) -> read-2.md. At its landing raise b23-unfound/notice-world-stances.md, notice-plans-day.md if they stand
+- jobs: builder X+E1 going on sm-b23-jobs; T1 builder starts when X is pushed (watcher)
+- ARCH settled the three texts (arch-answers.md, third heading)
+- 1418 MERGED (replies, tables A, guides)
+- X pushed 1f156c08bd; T1 BUILDER going (sm-b23-jobs-t from X)
+- PORT #42 STOPPED; PORT #43 follows (Bob starts it; find it by list_sessions). Tell #43 when money is on main: claude/br-rest-joint (923a8e56ef, holds money d0d2e10cce) waits for that alone
+- 1430 = money + reads + ngr6pbg2n, in ci, lands by itself. subjects-1 BUILT 3a2511e6a3, 0 needless; READER 1 going -> b23-subjects1/read-1.md. AFTER it: subjects-2 BUILDER (F, G drawn, M, N, O 7, P; ui/question relies.ts:118; OWED.md: an action linked to its case), tie-item (substrate/organisations)
