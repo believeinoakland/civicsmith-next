@@ -71,7 +71,8 @@ export const UNIT = pair(
 export const PAGE = pair("page", ["body", "page"], (t) => [
   sql`CREATE TABLE ${t} (body INTEGER NOT NULL, page INTEGER NOT NULL, document TEXT NOT NULL, half INTEGER NOT NULL, record TEXT NOT NULL, digest_checked INTEGER, PRIMARY KEY (body, page)) WITHOUT ROWID`,
 ]);
-/** The lines an engine read of a page or a picture (`spot`), some to a row, by the number of the first. */
+/** The lines read of a page or a picture (`spot`), some to a row, by the number of the first: each as its reader gave it,
+ *  or, of a page's own text, its rectangle alone (`LineKept`). */
 export const LINES = pair("lines", ["body", "spot", "first"], (t) => [
   sql`CREATE TABLE ${t} (body INTEGER NOT NULL, spot TEXT NOT NULL, first INTEGER NOT NULL, document TEXT NOT NULL, lines TEXT NOT NULL, PRIMARY KEY (body, spot, first)) WITHOUT ROWID`,
 ]);

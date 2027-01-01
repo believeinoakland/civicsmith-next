@@ -522,7 +522,8 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const page = await w.read(pdf([{ text: ["Top line of the page", "Bottom line"] }]));
-      const region = await mark(w, page, { ...PAGE(0), rect: [30, 730, 300, 760] });
+      // The first line goes on past the region's edge.
+      const region = await mark(w, page, { ...PAGE(0), rect: [30, 730, 100, 760] });
       const read = await w.done("ann", readContent, { document: page, address: region.address });
       assert.deepEqual([read.wordsWider, read.text.words], [true, "Top line of the page\nBottom line"]);
       const [named] = contentNamed(w.contents, await w.as("ann"), [{ document: id(page), address: region.address }]);

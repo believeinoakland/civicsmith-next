@@ -6,6 +6,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type FilePart,
   type PagesRead,
+  type PageText,
   type PdfWorker,
   type PdfWorkerBinding,
   pdfWorker,
@@ -120,6 +121,10 @@ async function readOf(bytes: Uint8Array, range: Pick<ReadRequest, "from" | "coun
   return answer;
 }
 
+/** The pages without where their lines stand, for a case that is of something else. */
+const unplaced = (pages: PagesRead["pages"]): readonly Omit<PageText, "lines">[] =>
+  pages.map(({ lines: _, ...page }) => page);
+
 const linesIn = (text: string): readonly string[] => (text === "" ? [] : text.split("\n"));
 
 const latin1 = (text: string): Uint8Array => Uint8Array.from(text, (character) => character.charCodeAt(0));
@@ -193,7 +198,11 @@ export const Cases = casesObject({
       ["UniGB-UCS2-H", "GB1"],
     ] as const) {
       const read = await readOf(pageOf(content, "/F2 6 0 R", [compositeFont("Predefined", encoding, ordering)]));
-      assert.deepEqual(read.pages, [{ page: 0, text: "Total due\nend", unread: null, undetermined: null }], encoding);
+      assert.deepEqual(
+        unplaced(read.pages),
+        [{ page: 0, text: "Total due\nend", unread: null, undetermined: null }],
+        encoding,
+      );
     }
   },
 
@@ -302,7 +311,7 @@ export const Cases = casesObject({
         shows("last"),
       ]),
     );
-    assert.deepEqual(read.pages, [
+    assert.deepEqual(unplaced(read.pages), [
       { page: 0, text: "first", unread: null, undetermined: 0 },
       { page: 1, text: "", unread: "page-unreadable", undetermined: null },
       { page: 2, text: "", unread: "page-unreadable", undetermined: null },
@@ -569,7 +578,7 @@ export const Cases = casesObject({
         { page: 3, text: "last", unread: null, undetermined: 0 },
       ];
       const read = await readOf(bytes);
-      assert.deepEqual([read.pageCount, read.from, read.pages, read.cutShort], [4, 0, pages, false]);
+      assert.deepEqual([read.pageCount, read.from, unplaced(read.pages), read.cutShort], [4, 0, pages, false]);
       // The page asked for cannot be cut, and the document's first says how many there are.
       assert.deepEqual((await readOf(bytes, { from: 1, count: 1 })).pages, pages.slice(1, 2));
       assert.deepEqual((await readOf(bytes, { from: 9 })).pages, []);

@@ -3,6 +3,7 @@
 import { formatRows, type UnitsCursor } from "@civicsmith/found-formats";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { BytesNeeded, FinishedReading, ReadingPiece, ReadingState, ReadingStep } from "../../contract.ts";
+import { placedLines } from "../rules/line-places.ts";
 import { restDue } from "./beside.ts";
 import {
   type At,
@@ -23,9 +24,11 @@ const { piece_units, piece_bytes, window_bytes, pdf_range_bytes, ocr_pages } = r
 const pieceBudget = { units: piece_units.standard, bytes: piece_bytes.standard } as const;
 
 function pieceFrom(stored: StoredPiece): ReadingPiece {
-  const { chain, structure, classify, ...rest } = stored;
+  const { chain, structure, classify, places, ...rest } = stored;
+  const textOf = new Map(places.length === 0 ? [] : stored.units.map(({ seq, text }) => [seq, text]));
   return {
     ...rest,
+    lines: [...rest.lines, ...places.flatMap(([page, all]) => placedLines(page, textOf.get(page) ?? "", all))],
     chain: chain === null ? null : chainFrom(chain),
     structure: structure?.ok
       ? { ...structure, end: structure.end && { ...structure.end, facts: factsFrom(structure.end.facts) } }
