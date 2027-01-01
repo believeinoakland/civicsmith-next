@@ -1579,7 +1579,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.dispute-close": { en: "Close what the dispute is about" },
   "screen.hold.dispute-close-means": { en: "Closes this. Nothing is changed." },
   "screen.hold.dispute-help": {
-    en: "Everybody you name reads this sentence, with your name. They don't learn what the hold is on. Leave out what they may not know.",
+    en: "Everybody you name reads this sentence, with your name. They don't learn what the hold is on. Leave out what they aren't meant to learn.",
     protected: true,
   },
   "screen.hold.dispute-is": { en: "What the dispute is about:" },

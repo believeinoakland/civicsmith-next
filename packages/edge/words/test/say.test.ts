@@ -145,8 +145,6 @@ test("no word uses an exclamation mark, the words Civicsmith avoids, or British 
     "export.fiscal_data_package",
     // A member's own word that they know who a source is, which a published case prints (canon:c9t9tb).
     "act.say_knows_source.does",
-    // Whoever places a hold is told what to leave out of the one sentence that others read.
-    "screen.hold.dispute-help",
   ];
   for (const { key, en } of words()) {
     for (const words of avoided) if (!named.includes(key)) assert.doesNotMatch(en, words, key);
