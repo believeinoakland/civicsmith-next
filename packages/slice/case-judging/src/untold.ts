@@ -2,11 +2,12 @@
 // shows is refused, but for what a program can't tell: an amount rounded, counted or worked out from others, an office
 // by its common or shorter name, a rule by its number, or what an exclusion names, which the case needn't have. Of that
 // the owner is told, and judges it. A count that stands in a calculation over a figure not found in its source, and in
-// nothing that shows the text, can be told: it rests on what a member entered.
+// nothing that shows the text, can be told, written out in words too: it rests on what a member entered.
 
 import { type CaseDocument, type HeldText, type TextHeld, textsHeld } from "@civicsmith/slice-case-document";
 import {
   allNotHeld,
+  countsUnfound,
   type Figure,
   figureStands,
   fitsUnit,
@@ -126,8 +127,7 @@ const OF_A_RULE = /(?:§+|(?<!\p{L})(?:sections?|sec\.|articles?|chapters?|title
 type Beside = {
   readonly mayShow: Held;
   readonly mayName: Held;
-  /** Read only where a count turns on it. */
-  readonly unfound: () => Held;
+  readonly unfound: readonly Held[];
   readonly text: string;
 };
 
@@ -153,7 +153,7 @@ function cannotTell(missing: Missing, held: readonly Held[], { mayShow, mayName,
       if (OF_A_RULE.test(text.slice(Math.max(0, at - 12), at))) return true;
       if (mayShow.texts.holds(missing.said) || isWorkedOut(figure, all)) return true;
       const isCount = figure.readings.every(({ unit, value }) => unit === null && Math.abs(Number(value)) < 100);
-      return isCount && !figureStands(figure, [unfound()]);
+      return isCount && !figureStands(figure, unfound);
     }
     case "name":
       return missing.ways.some((parts) =>
@@ -187,12 +187,13 @@ export function unshownOf(all: readonly TextHeld[]): Unshown {
     const stated = statedIn(text);
     const known = named.get(names) ?? namesHeld(names);
     named.set(names, known);
-    const missing = allNotHeld(stated, held, known);
+    const entered = unfound.length === 0 ? [] : [heldOf(unfound)];
+    const missing = [...allNotHeld(stated, held, known), ...countsUnfound(stated.own, held, entered)];
     if (missing.length === 0) continue;
     const beside = {
       mayShow: heldOf(mayShow),
       mayName: heldOf(mayName),
-      unfound: () => heldOf(unfound),
+      unfound: entered,
       text: stated.own,
     };
     const isTold = (one: Missing): boolean =>

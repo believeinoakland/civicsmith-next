@@ -489,13 +489,14 @@ function reading(document: CaseDocument) {
     const known = saidOf.get(finding);
     if (known !== undefined) return known;
     const shown = findingShown(finding);
-    const made = { ...shown, texts: [finding.claim, ...shown.texts] };
+    const unfound = unfoundBeneath([finding.key]);
+    const made = { ...shown, texts: [finding.claim, ...shown.texts], ...(unfound.length > 0 && { unfound }) };
     saidOf.set(finding, made);
     return made;
   };
   /** Whether a calculation counts a figure that wasn't found as entered in the words cited for it. */
   const isUnfound = (id: Id<"CALC">): boolean => lists.calculations.get(id)?.countsUnfound === true;
-  type Said = Pick<Required<Evidence>, "texts" | "membersWords">;
+  type Said = Pick<Evidence, "texts" | "unfound"> & { readonly membersWords: readonly string[] };
   const ofCalculations = new Map<string, Said>();
   /** What a calculation holds: what it was given and came to, and apart from that what a member wrote of it: what it works
    *  out, what it counts, out of what, and how that is defined. Where it counts a figure that wasn't found as entered,
@@ -508,18 +509,23 @@ function reading(document: CaseDocument) {
     if (calculation === undefined) return null;
     const { question, terms } = calculation;
     const written = [question, terms.counts, terms.population, terms.definition].filter((said) => said !== null);
+    const figures = figuresOf(calculation);
     const worked = [
       ...chosenIn(say, calculation),
-      ...givenTexts(say, calculation),
-      ...resultTexts(say, calculation),
+      ...figures,
       ...(calculation.recipe === null ? [] : asideTexts(say, calculation)),
     ];
     const made: Said = isUnfound(id)
-      ? { texts: [], membersWords: [...written, ...worked] }
+      ? { texts: [], membersWords: [...written, ...worked], unfound: figures }
       : { texts: worked, membersWords: written };
     ofCalculations.set(id, made);
     return made;
   };
+  /** What a calculation was given and came to. */
+  const figuresOf = (calculation: CaseCalculation): readonly string[] => [
+    ...givenTexts(say, calculation),
+    ...resultTexts(say, calculation),
+  ];
   /** What a member wrote of a calculation, which may show what they say of it themselves; but not where it counts a figure
    *  that wasn't found, whose number could be written there too. */
   const definedBy = (id: Id<"CALC">): readonly string[] =>
@@ -540,7 +546,7 @@ function reading(document: CaseDocument) {
     }
     return [...rested].flatMap((id) => {
       const calculation = lists.calculations.get(id);
-      return calculation === undefined ? [] : [...givenTexts(say, calculation), ...resultTexts(say, calculation)];
+      return calculation === undefined ? [] : figuresOf(calculation);
     });
   };
   const countsAny = document.calculations.some((one) => one.countsUnfound === true);
@@ -665,9 +671,12 @@ function reading(document: CaseDocument) {
         // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
         const beneath = leg.target.kind === "inquiry" ? lists.answering.get(leg.target.inquiry) : undefined;
         const said = { texts: legTexts(leg), claim: beneath === undefined ? null : claimOf(beneath), role: leg.role };
-        return leg.target.kind === "calculation"
-          ? { ...said, membersWords: calculationSaid(leg.target.calculation)?.membersWords ?? [] }
-          : said;
+        if (leg.target.kind !== "calculation") {
+          const unfound = beneath === undefined ? [] : unfoundBeneath([beneath.key]);
+          return { ...said, ...(unfound.length > 0 && { unfound }) };
+        }
+        const { membersWords = [], unfound } = calculationSaid(leg.target.calculation) ?? {};
+        return { ...said, membersWords, ...(unfound !== undefined && { unfound }) };
       }
       case "material": {
         const material = lists.materials.get(cite.material);

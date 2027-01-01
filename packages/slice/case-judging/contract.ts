@@ -935,7 +935,8 @@ export const wordOfOne: (
 /** Takes a case document and returns each thing that a claim, the title, an exclusion or words on a contradiction or a
  *  calculation state that nothing they are held to holds, where a program can't tell that it isn't so, with the text and
  *  the words: an amount rounded without saying so; a count under a hundred, but for one that stands among the figures of a
- *  calculation with `countsUnfound` beneath the claim, the title's findings or those of the contradiction; an amount that may be added up or a share that
+ *  calculation with `countsUnfound` beneath the claim, the title's findings or those of the contradiction, written out
+ *  in words or not; an amount that may be added up or a share that
  *  may be worked out from what is held; a rule's number; an office by its common name, or a name of which its last word or
  *  its word for an office stands there; a name that another part of the case holds, though for a finding's claim not where
  *  another claim alone does; a day that is given in two places, or a quotation, a day or a figure of what a member

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CaseLeg } from "@civicsmith/slice-case-facts";
-import { wordsToCheck } from "../contract.ts";
+import { checkSentences, wordsToCheck } from "../contract.ts";
 import {
   ANA,
   calculation,
@@ -105,4 +105,34 @@ test("the title and what the publisher says of a contradiction are held to the s
   });
   assert.deepEqual(check(disclosed("We go by the 45 permits")), [{ contradiction: 0 }]);
   assert.deepEqual(check(disclosed("We go by the 17 permits")), []);
+});
+
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+test("a count written out in words is held to the same, in a claim, a title and a sentence of fact", () => {
+  const plainly = "Permits were given.";
+  for (const claim of ["Forty-five permits were given", "More than forty permits were given"]) {
+    assert.deepEqual(refused(claiming(claim)), [{ finding: "lease" }], claim);
+    // Nobody asks for one that no such calculation has, and a passage that writes it either way shows it.
+    assert.deepEqual(
+      [refused(claiming(claim, { isUnfound: false })), told(claiming(claim, { isUnfound: false }))],
+      [[], []],
+    );
+    assert.deepEqual(refused(claiming(claim, { quoted: "The clerk gave 45 permits." })), [], claim);
+  }
+  for (const claim of ["Seventeen permits were given", "Permits were given for a forty-five-day season"])
+    assert.deepEqual([refused(claiming(claim)), told(claiming(claim))], [[], []], claim);
+  const made = claiming("Permits were given");
+  assert.deepEqual(faultsOf(caseOf({ ...made, title: "How forty-five permits were given" }), "words_not_shown"), [{}]);
+
+  const unfound = [String(45)];
+  const evidence = {
+    of: () => ({ texts: [plainly], claim: null, role: null, unfound }),
+    names: [],
+  };
+  const said = (text: string) =>
+    checkSentences([{ text, cites: [{ to: "finding", finding: "lease" }], as: "fact" }], evidence).map(
+      ({ code, said: word }) => [code, word],
+    );
+  assert.deepEqual(said("Forty-five permits were given."), [["sentence_fact_not_cited", "Forty-five"]]);
+  assert.deepEqual(said("Two permits were given."), []);
 });
