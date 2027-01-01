@@ -4,7 +4,8 @@
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence } from "@civicsmith/slice-case-document";
 import type { SentenceFault } from "../contract.ts";
-import { allNotHeld, countsUnfound, type Held, heldIn, namesHeld, plain, statedIn } from "./stated.ts";
+import { ASKING, besideAsked, TEAM } from "./asking.ts";
+import { allNotHeld, countsUnfound, type Held, heldIn, namesHeld, plain, type Stated, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----
 
@@ -230,10 +231,7 @@ function misstated(own: string, cited: readonly Evidence[]): readonly number[] {
 
 // ---- whether a sentence is of what the team says ----
 
-const TEAM =
-  "we|(?:the|this|our|its) (?:team|project|case|edition|publisher|calculation|workbook|count|sample|search)|(?:first|last|earlier|previous|older) edition|edition \\d+";
-const TELLS =
-  "sa(?:y|ys|id)|stat(?:e|es|ed)|claim(?:s|ed)?|wrote|writes?|written|hold|holds|held|leav(?:e|es|ing) out|left(?: \\p{L}+){0,8} out|omit(?:s|ted)?|exclud(?:e|es|ed)|(?:could|can|did|do|does|has|have|had|is|are|was|were) not|no|nothing|never|lacks?|search(?:es|ed)?|look(?:s|ed)?|sought|seek|ask(?:s|ed)?|request(?:s|ed)?|tried|wanted|chose|decided|corrected|changed|removed|withheld|kept|disclos(?:e|es|ed)|declar(?:e|es|ed)|explain(?:s|ed)?|not(?:e|es|ed)|counts?|counted|covers?|covered|measures?|measured|takes?|took|includes?|included";
+const TELLS = `${ASKING}|sa(?:y|ys|id)|stat(?:e|es|ed)|claim(?:s|ed)?|wrote|writes?|written|hold|holds|held|leav(?:e|es|ing) out|left(?: \\p{L}+){0,8} out|omit(?:s|ted)?|exclud(?:e|es|ed)|(?:could|can|did|do|does|has|have|had|is|are|was|were) not|no|nothing|never|lacks?|tried|wanted|chose|decided|corrected|changed|removed|withheld|kept|disclos(?:e|es|ed)|declar(?:e|es|ed)|explain(?:s|ed)?|not(?:e|es|ed)|counts?|counted|covers?|covered|measures?|measured|takes?|took|includes?|included`;
 const OF_THE_TEAM = [
   new RegExp(`(?<!\\p{L})(?:${TEAM})(?!\\p{L}).*(?<!\\p{L})(?:${TELLS})(?!\\p{L})`, "isu"),
   /(?<!\p{L})(?:(?:is|are|was|were|been|being) (?:left out|omitted|excluded|not included)|not in (?:the|this|our) case)(?!\p{L})/iu,
@@ -290,8 +288,10 @@ const ownIn = (own: string): Own => ({
 type Reading = {
   readonly evidence: Evidence;
   readonly held: Held;
-  /** What a member wrote there, which shows only a sentence of what the team says or asks. */
+  /** What a member wrote there, which shows only a sentence of what the team says or asks; and apart from it what is only
+   *  asked there, which shows no more than that it was asked. */
   readonly theirs: Held | null;
+  readonly asked: Held | null;
   /** The figures of calculations over one that wasn't found. */
   readonly unfound: readonly Held[];
   readonly role: Evidence["role"];
@@ -323,11 +323,13 @@ function reader(evidence: SentenceEvidence): (cite: Cite) => Reading | null {
     once(readings, canonicalJson(cite), () => {
       const found = evidence.of(cite);
       if (found === null) return null;
-      const { texts, claim, role, membersWords: theirs = [], unfound = [] } = found;
+      const { texts, claim, role, membersWords = [], asked = [], unfound = [] } = found;
+      const theirs = asked.length === 0 ? membersWords : membersWords.filter((one) => !asked.includes(one));
       return {
         evidence: found,
         held: once(helds, texts, () => heldIn(texts)),
         theirs: theirs.length === 0 ? null : once(helds, theirs, () => heldIn(theirs)),
+        asked: asked.length === 0 ? null : once(helds, asked, () => heldIn(asked)),
         unfound: unfound.length === 0 ? [] : [once(helds, unfound, () => heldIn(unfound))],
         role,
         claim:
@@ -340,6 +342,8 @@ function reader(evidence: SentenceEvidence): (cite: Cite) => Reading | null {
 export function checkSentences(sentences: readonly Sentence[], evidence: SentenceEvidence): readonly SentenceFault[] {
   const reading = reader(evidence);
   const names = namesHeld(evidence.names);
+  const firstMissing = (stated: Stated, shown: readonly Held[], entered: readonly Held[]): string | undefined =>
+    [...allNotHeld(stated, shown, names), ...countsUnfound(stated.own, shown, entered, names)][0]?.said;
 
   return sentences.flatMap((sentence, place) => {
     const fault = (code: SentenceFault["code"], cite: Cite | null, said: string | null): SentenceFault => ({
@@ -354,12 +358,20 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     const faults: SentenceFault[] = [];
     const held: Held[] = [];
     const theirs: Held[] = [];
+    const asked: Held[] = [];
     const entered: Held[] = [];
     const cited: Evidence[] = [];
     // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
     const isTheirs = isOfTheTeam(stated.own);
     // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
     const isAsking = sentence.as === "question" && stated.own.trimEnd().endsWith("?");
+    // What it states beside what it says that the team asked, for which nothing that is only asked shows anything.
+    const beside = besideAsked(sentence.text);
+    /** Whether a thing holds nothing but what members wrote, of which this sentence doesn't speak. */
+    const isSilent = ({ texts, membersWords, asked = [] }: Evidence): boolean =>
+      texts.length === 0 &&
+      membersWords !== undefined &&
+      !(isTheirs && (beside !== null || asked.length === 0 || membersWords.some((one) => !asked.includes(one))));
     for (const cite of sentence.cites) {
       const found = reading(cite);
       if (found === null) {
@@ -368,8 +380,10 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
       }
       held.push(found.held);
       entered.push(...found.unfound);
-      if (found.theirs !== null && (isTheirs || isAsking || (cite.to === "look" && cameToNothing(stated.own))))
-        theirs.push(found.theirs);
+      const isAskedAgain = isAsking || (cite.to === "look" && cameToNothing(stated.own));
+      if (found.theirs !== null && (isTheirs || isAskedAgain)) theirs.push(found.theirs);
+      if (found.asked !== null && isAskedAgain) theirs.push(found.asked);
+      else if (found.asked !== null && beside !== null) asked.push(found.asked);
       cited.push(found.evidence);
       if (contradicts(own, found)) faults.push(fault("sentence_contradicted", cite, null));
     }
@@ -378,11 +392,13 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
       for (const at of misstated(stated.own, cited))
         faults.push(fault("sentence_contradicted", sentence.cites[at] ?? null, null));
       // Members' words alone show nothing that happened.
-      if (sentence.as === "fact" && !isTheirs && cited.every((one) => one.texts.length === 0 && one.membersWords))
+      if (sentence.as === "fact" && cited.every(isSilent))
         faults.push(...sentence.cites.map((cite) => fault("sentence_unsupported", cite, null)));
       const shown = [...held, ...theirs];
-      const [missing] = [...allNotHeld(stated, shown, names), ...countsUnfound(stated.own, shown, entered, names)];
-      if (missing !== undefined) faults.push(fault("sentence_fact_not_cited", null, missing.said));
+      const missing =
+        firstMissing(stated, [...shown, ...asked], entered) ??
+        (beside === null || asked.length === 0 ? undefined : firstMissing(statedIn(beside), shown, entered));
+      if (missing !== undefined) faults.push(fault("sentence_fact_not_cited", null, missing));
     }
     return faults;
   });

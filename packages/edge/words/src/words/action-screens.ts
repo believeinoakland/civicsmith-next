@@ -1061,7 +1061,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.none-yet": { en: "No letter was prepared for this action." },
   "screen.send.not-borne-out": { en: "No other party's copy to compare it with" },
   "screen.send.not-cited": {
-    en: "If this comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it. What is still open shows nothing that happened. Something in it is in nothing it cites:",
+    en: "If this comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it. What is still open shows nothing that happened: say that your team asked whether it is so, or ask it. Something in it is in nothing it cites:",
   },
   "screen.send.not-kept-yet": { en: "Not kept yet" },
   "screen.send.nothing-changed": { en: "Change something first." },

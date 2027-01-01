@@ -36,21 +36,31 @@ const evidence = (texts: Said, more: Partial<Evidence> = {}): Evidence => ({
   ...{ texts: saidOf(texts), claim: null, role: null },
   ...more,
 });
-/** The same with what a member wrote there, which shows nothing that happened. */
+/** The same with what a member wrote there, which shows nothing that happened, and with what is only asked there, which
+ *  shows no more than that it was asked. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
-const besideTheirs = (texts: Said, theirs: Said, more: Partial<Evidence> = {}): Evidence => {
-  const membersWords = saidOf(theirs);
-  return evidence(texts, membersWords.length === 0 ? more : { ...more, membersWords });
+const besideTheirs = (texts: Said, theirs: Said, asks: Said, more: Partial<Evidence> = {}): Evidence => {
+  const asked = saidOf(asks);
+  const membersWords = [...asked, ...saidOf(theirs)];
+  return evidence(texts, {
+    ...more,
+    ...(membersWords.length === 0 ? {} : { membersWords }),
+    ...(asked.length === 0 ? {} : { asked }),
+  });
 };
 /** A claim that is adopted, so that a sentence that denies it says other than the record holds. The question is what a
  *  member asked, whatever it says. */
 const claiming = (question: string | null, claim: string | null): Evidence =>
-  besideTheirs([claim], [question], { claim: claim === null ? null : { text: claim, adopted: true } });
-/** What a sentence is held to of something it cites. One that isn't stated as fact may say what a member asked there. */
+  besideTheirs([claim], [], [question], { claim: claim === null ? null : { text: claim, adopted: true } });
+/** What a sentence is held to of something it cites. One that isn't stated as fact may say what a member wrote there, and
+ *  an opinion or a question what was only asked there too. */
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 function heldTo(as: C.StatedAs, part: Evidence): Evidence {
-  const { membersWords, ...its } = part;
-  return as === "fact" || membersWords === undefined ? part : { ...its, texts: [...its.texts, ...membersWords] };
+  const { membersWords, asked = [], ...its } = part;
+  if (as === "fact" || membersWords === undefined) return part;
+  if (as !== "own_doing" || asked.length === 0) return { ...its, texts: [...its.texts, ...membersWords] };
+  const told = membersWords.filter((one) => !asked.includes(one));
+  return { ...its, texts: [...its.texts, ...told], membersWords: asked, asked };
 }
 
 /** What a finding of a case document holds, with each of its legs, as that document states them. */
@@ -138,7 +148,7 @@ class Reading {
       return evidence([this.labelOf(target.from), this.labelOf(target.to), target.asOf]);
     if (target.kind === "calculation") {
       const held = calculationTexts(eyes, target.calculation);
-      return held === null ? null : besideTheirs(held.texts, held.membersWords);
+      return held === null ? null : besideTheirs(held.texts, held.membersWords, held.asked);
     }
     const texts = await occurrenceTexts(eyes, target, (entity) => this.labelOf(entity));
     return texts === null ? null : evidence(texts);
@@ -172,7 +182,8 @@ class Reading {
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
           cause?.says.words,
         ],
-        [...account.points.filter(isOpen).map((one) => one.says), ...cured],
+        cured,
+        account.points.filter(isOpen).map((one) => one.says),
         // One that reads undetermined found neither, so a sentence that says either departs from it.
         { determined: norms.map(({ outcome }) => (outcome === "undetermined" ? "unclear" : outcome)) },
       ),

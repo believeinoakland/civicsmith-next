@@ -148,7 +148,9 @@ export type Sentence = {
  *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
  *  `edition 2`. `membersWords`, where there are any, are what a member wrote there, or what is asked there, as by a
  *  question that a determination leaves open: they show only a sentence that says what the team says, sought or left
- *  out, or that asks it again, and never one about what happened. What a finding against an office recommends
+ *  out, or that asks it again, and never one about what happened. `asked` are those among them that only ask: the
+ *  questions of a determination, of a calculation and of a rule's list, and what a search asked. They show no more than
+ *  that it was asked or looked for, and nothing that the team states. What a finding against an office recommends
  *  is an opinion, and isn't among them. `unfound`, where there are any, are figures that show nothing: those of
  *  `TextHeld.unfound`, by which a count written out in words is known to rest on one that wasn't found. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
@@ -160,6 +162,8 @@ export type Evidence = {
   readonly determined?: readonly NormJudged["outcome"][];
   // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
   readonly membersWords?: readonly string[];
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  readonly asked?: readonly string[];
   // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
   readonly unfound?: readonly string[];
 };
