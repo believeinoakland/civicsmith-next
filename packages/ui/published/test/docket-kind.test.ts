@@ -23,7 +23,7 @@ const told = (one: EntryCapture, isDeleted = false): readonly string[] =>
 
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 // canon:8ghvb1 — Undetermined is a first-class answer
-test("beside the way to a file stands what kind it is, or that nothing in it says so, and neither where there is no file", () => {
+test("beside the way to a file stands what kind it is, or that the entry does not say, and neither where there is no file", () => {
   assert.deepEqual(told({ ...captured, kind: "docx" }), ["public-docket.file-kind.docx"]);
   assert.deepEqual(told(captured), [UNTOLD]);
   assert.deepEqual(told({ ...captured, kind: "docx" }, true), []);

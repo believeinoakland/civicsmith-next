@@ -1226,7 +1226,7 @@ export type FiguresChosen = {
  *  as written; or its first and last day, as `YYYY-MM-DD`. */
 export type FigurePeriod = DateTime | { readonly written: string } | { readonly start: string; readonly end: string };
 
-/** One figure behind a result: which it is, a money fact by its id, a row by its sheet's number, or `null` for all of its
+/** One figure behind a result: which it is, a money fact by its id, a row by its number in its sheet, or `null` for all of its
  *  input; its own period, `null` where that can't be told; and what its source says of how settled it is, `undetermined`
  *  where the record has no single standing for it, as where the source says nothing, nobody has read it there, or a
  *  calculation's own figures have several. `amountEntered`, `periodEntered`: of a money fact its amount, or its year

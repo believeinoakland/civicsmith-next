@@ -60,7 +60,7 @@ export class Known {
 
 /** What was weighed of a document: how it would travel, `null` where no such copy goes; whether a case would state it by
  *  a sealed fingerprint alone, as far as its own contents tell; the instant before any of it was asked; and what kind of
- *  file would go (`kindOf`), `null` too where none does. */
+ *  file would go (`kindOf`), `null` too where none is to. */
 export class Weighed {
   readonly document: string;
   readonly copies: Copies;

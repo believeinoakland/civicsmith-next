@@ -41,15 +41,17 @@ export type Going = { readonly copy: Sha256Hex | null; readonly bytes: number };
 /** What is known of its kind: `null` where the bytes don't tell, and `"not_now"` where they couldn't be had just then. */
 export type KindKnown = FileKind | "not_now" | null;
 
-/** Reads what kind of file would go, from the few bytes that say it. */
+/** Reads what kind of file would go, from the few bytes that say it; of none that can go now it isn't known now. */
 // canon:3tzrdt — A file's name is not evidence of a document's kind
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function kindOf(
   { given: { safety, renditions } }: State,
   ctx: CallContext,
   document: InformationId,
-  { copy, bytes: size }: Going,
+  going: Going | null,
 ): Promise<KindKnown> {
+  if (going === null) return "not_now";
+  const { copy, bytes: size } = going;
   const read = async (offset: number, length: number): Promise<Uint8Array> => {
     if (length <= 0) return new Uint8Array();
     const range = { offset, length };

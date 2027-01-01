@@ -91,7 +91,7 @@ const originalAt = (original: NonNullable<Captured["original"]>, isDeleted: bool
     isDeleted ? null : layout("small", said("screen.docket-public.original-covered")),
   );
 
-/** What kind of file an entry carries, as it was read in the file's own bytes, or that nothing there says so. It is no way
+/** What kind of file an entry carries, as it was read in the file's own bytes, or that the entry doesn't say. It is no way
  *  to the file, so whoever is to sign the entry reads it too. */
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 const kindSaid = (kind: Captured["kind"]): View =>
