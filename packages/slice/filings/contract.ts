@@ -43,7 +43,8 @@
 // given before stands and says that its basis moved; a text sent stays as it was, says beside each how it reads now, and
 // is never `no_case`. To a call that takes no part in the project a held case is as none: of a statement that no published
 // case states it is told neither that it stands nor that it doesn't, nor given the approved file while the text isn't sent.
-// Where one fell by what a call may not see, its approved file is given to that call as before, since anything else would tell it.
+// Where one fell by what a call may not see, its approved file is withheld from that call, and nothing says why: the
+// project's owners who may see it have a To-do (`FILINGS_ITEMS`).
 // It is the one form built in which a text says that a rule was not followed.
 //
 // Of a cure that not all the project sees nothing tells but `otherwise` of `beforeApproving`, whoever sees it, and once the
@@ -84,8 +85,13 @@
 // cites, or that cites nothing, stops nothing by itself: whoever approves changes it, or says in their own words why it
 // stays. Any words do, and they are kept with the approval, for whoever reads the text's page, and stand in no file. A
 // sentence without one, as a salutation, is not asked about, nor an opinion, a question, what the team does, or one in a
-// language that the check doesn't read. The same member isn't asked again of a sentence with the same words, cites, way of
+// language that the check doesn't read; nor what the record, the profile or the team filled a blank with, while no member
+// changed it; nor the name that the text closes with, where its last line is nothing else. The same member isn't asked again of a sentence with the same words, cites, way of
 // stating and missing word; another says their own.
+//
+// Rule: a cite names an edition. A published finding that a member cites at an older edition is kept at the newest that
+// claims the same, by which alone it may be cited now, and the cite says at which they gave it (`movedFrom` of `TextCite`),
+// to whoever reads that version, and of a member's own words checked. Where the newest doesn't claim the same it is refused.
 //
 // Rule: an opinion goes out as one. In an English text a sentence stated as an opinion, that doesn't say itself that it is a
 // view or a wish, begins "In our view: " from the version that states it so, in the member's words and in its mark; within

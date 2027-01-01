@@ -193,10 +193,9 @@ export function quotedEarlier(state: State, tx: Transaction, text: string, now: 
   for (const version of quoted.length === 0 ? [] : versionsHeld(state, text)) {
     const open = said(state, version.act, "words")?.words ?? null;
     if (open === null) continue;
-    // What was written before a document's file gave way was of that file, and is emptied as such.
     const known: Known = quoted.map(({ value, passages = [] }) => ({
       said: told(value),
-      of: passages.flatMap((one) => one.of).filter((one) => !readBefore(state.given.record, one, version.at)),
+      of: passages.flatMap((one) => one.of),
     }));
     const fills = fillsKept(state, version);
     const laid = filledAt(open, writtenBy(fills));
@@ -216,7 +215,15 @@ export function quotedEarlier(state: State, tx: Transaction, text: string, now: 
       if (anew !== kept) keepPassages(state, tx, { text, version: version.version, blank }, anew.passages ?? []);
     }
     if (more.length === 0) continue;
-    for (const one of more) keepFill(state, tx, { text, version: version.version, act: version.act }, one);
+    for (const one of more) {
+      // A version from before a document's file gave way names it by the passage alone, since what it names as read from
+      // that file counts as gone with it, and these words stand in the file that there is now.
+      const isOlder = (one.passages ?? []).some(({ of }) =>
+        of.some((each) => readBefore(state.given.record, each, version.at)),
+      );
+      const kept = isOlder ? { ...one, from: "member" as const } : one;
+      keepFill(state, tx, { text, version: version.version, act: version.act }, kept);
+    }
     runIn(tx, sql`UPDATE ${WORDS} SET words = ${words} WHERE act = ${version.act} AND slot = 'words'`);
   }
 }

@@ -22,7 +22,7 @@ import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lin
 import { approvalShown, latestOf, nowShown, signatoryShown, upon } from "./outgoing.ts";
 import { notCurrent, placedIn } from "./placed.ts";
 import { asRead } from "./prepare.ts";
-import { accusesOf, type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
+import { accusesOf, type SentenceRead, sentencesFound, sentencesRead } from "./sentences.ts";
 import { rulesOtherwise } from "./spoken.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -57,25 +57,22 @@ type Checked = {
   readonly contradicted: ReadonlySet<string>;
   readonly unchecked: ReadonlySet<string>;
   /** By the words of each statement of fact with a figure, a day, a name or a quotation that is in nothing it cites, the
-   *  first such; none in a language that the check doesn't read. */
+   *  first such that is asked about (`notAsked`); none in a language that the check doesn't read. */
   readonly lacking: ReadonlyMap<string, string>;
 };
-const lackingIn = ({ words, as, faults }: C.SentenceShown): readonly (readonly [words: string, missing: string])[] =>
-  (as === "fact" ? (faults ?? []) : []).flatMap(({ code, said }) =>
-    said !== null && (code === "sentence_fact_not_cited" || code === "sentence_unsupported")
-      ? [[words, said] as const]
-      : [],
-  );
 async function checkedNow(eyes: Eyes, of: VersionOf): Promise<Checked> {
   const basis = basisNow(eyes.state, upon(eyes, of));
-  const sentences = await sentencesShown(eyes, of.version);
+  const found = await sentencesFound(eyes, of.version);
+  const sentences = found.map(({ shown }) => shown);
   const those = (which: (one: C.SentenceShown) => boolean) => new Set(sentences.filter(which).map((one) => one.words));
   return {
     ...{ basis, version: of.version.version },
     contradicted: those((one) => one.faults?.some(({ code }) => code === "sentence_contradicted") === true),
     unchecked: those((one) => one.faults === null),
     lacking: new Map(
-      primaryOf(of.version.language) === "en" ? sentences.flatMap((one) => [...lackingIn(one)].slice(0, 1)) : [],
+      primaryOf(of.version.language) === "en"
+        ? found.flatMap(({ shown, lacks }) => (lacks === null ? [] : [[shown.words, lacks] as const]))
+        : [],
     ),
   };
 }

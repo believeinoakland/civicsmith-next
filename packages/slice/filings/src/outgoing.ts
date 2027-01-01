@@ -279,11 +279,12 @@ function fileShown(
   const isSent = sentNow(eyes.state, of.text.text)?.version === of.version.version;
   const fallen = isSent ? null : notCurrent(eyes, of);
   if (text !== null && statementsMoved(eyes, of) && !isSent) return { ...none, gone: "statement_moved" };
-  if (text !== null && fallen?.ofHeldCase === true) {
+  // One that fell by what this call may not see goes to nobody either, and that alone is said: the owners who may see why
+  // are told (`owners-told.ts`).
+  if (text !== null && fallen !== null) {
     eyes.withheld = true;
     return { ...none, gone: "withheld" };
   }
-  // Where a statement fell by what this call may not see, the file is as it was: the owners who may see it are told.
   if (whole) return { file: jsonOf<C.OutgoingFile>(text), text, gone: null, left: null };
   return { ...none, gone: "expunged", left: leftOf(eyes, of, rest) };
 }

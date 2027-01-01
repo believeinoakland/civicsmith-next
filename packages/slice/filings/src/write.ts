@@ -8,7 +8,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, EntryId, Reason, Wording } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
-import type { BlankFilled, Cited, StatedAs } from "@civicsmith/slice-filing-facts";
+import type { BlankFilled, StatedAs } from "@civicsmith/slice-filing-facts";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { InBandStamp } from "@civicsmith/slice-public-read";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -17,6 +17,7 @@ import { followBundle, makeBundle } from "./bundle.ts";
 import { bared, passageMark } from "./cutting.ts";
 import { derive } from "./derive.ts";
 import {
+  type CiteKept,
   documentsIn,
   fillSlot,
   givesIn,
@@ -79,7 +80,7 @@ export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: s
 export type MarkKept = {
   readonly sentence: string;
   readonly as: StatedAs;
-  readonly cites: readonly Cited[];
+  readonly cites: readonly CiteKept[];
   readonly resolved: { readonly stands: Reason } | null;
   readonly covered: readonly ReasonHeld[];
 };
@@ -176,9 +177,9 @@ function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt
   const how: MarkHeld["resolved"] = resolved === null ? null : "stands";
   add(tx, MARK, { outgoing: text, version, mark, sentence: one.sentence, stated: one.as, resolved: how });
   if (resolved !== null) act.gives(whySlot(mark), resolved.stands.words);
-  for (const [cite, { on, thing }] of one.cites.entries())
+  for (const [cite, { on, thing, movedFrom = null }] of one.cites.entries())
     for (const [form, named] of Object.entries(on))
-      add(tx, CITE, { outgoing: text, version, mark, cite, form, named: String(named), thing });
+      add(tx, CITE, { outgoing: text, version, mark, cite, form, named: String(named), thing, moved_from: movedFrom });
   for (const [reason, { for: pointed, by, phrase }] of one.covered.entries()) {
     const [came, proposal] = typeof by === "string" ? [by, null] : ["proposal", by.proposal as string];
     add(tx, COVERED, { outgoing: text, version, mark, reason, pointed_for: pointed, pointed_by: came, proposal });

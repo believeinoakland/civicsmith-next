@@ -38,6 +38,7 @@ import { pointedIn, reasonKey } from "./pointing.ts";
 import { sentencesOf } from "./splitting.ts";
 import { sentenceState } from "./stands.ts";
 import type { State } from "./state.ts";
+import { notAsked } from "./stays.ts";
 import { accept, asJson, filled, refuse, sentenceKey } from "./values.ts";
 import { LONG, wordingOf } from "./wording.ts";
 import type { MarkKept } from "./write.ts";
@@ -78,11 +79,12 @@ export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRea
 }
 
 /** A cite as a call that may see it reads it. */
-async function citeShown(eyes: Eyes, { on }: Cited): Promise<TextCite> {
+async function citeShown(eyes: Eyes, { on, movedFrom }: Cited): Promise<TextCite> {
   if (!("finding" in on)) return on;
   const { determinations, importing } = eyes.state.given;
   const { rests } = findingStands(determinations, on.finding);
-  if (rests.from !== "accepted") return { finding: rests };
+  // canon:t5sg25 — A citation names an edition, and is never silently redirected
+  if (rests.from !== "accepted") return { finding: rests, ...(movedFrom === undefined ? {} : { movedFrom }) };
   const work = await acceptedWork(importing, eyes.ctx, rests.finding);
   return { finding: { ...rests, work: work.ok ? work.value : null } } as TextCite;
 }
@@ -114,19 +116,28 @@ export const accusesOf = (accused: ReturnType<typeof accusedIn>, sentence: strin
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 const isAskedOf = (as: StatedAs, code: NonNullable<C.SentenceShown["faults"]>[number]["code"]): boolean =>
   (as !== "opinion" && as !== "question") || (code !== "sentence_unsupported" && code !== "sentence_fact_not_cited");
+/** A sentence as its page reads it, with the first word that nothing shows, for which its approver is asked why it stays
+ *  (`lacks`): `null` too for one that can't be checked for the call. */
+type SentenceFound = { readonly shown: C.SentenceShown; readonly lacks: string | null };
 /** The sentences of a version as its page reads them; none where its words are gone. */
-export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> {
+export const sentencesShown = async (eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> =>
+  (await sentencesFound(eyes, of)).map(({ shown }) => shown);
+export async function sentencesFound(eyes: Eyes, of: VersionHeld): Promise<readonly SentenceFound[]> {
   const read = sentencesRead(eyes, of);
-  const asked = read.map(({ words, mark }) => ({ words, as: mark?.as ?? "fact", cites: mark?.cites ?? [] }));
+  const spared = notAsked(eyes.state, of);
+  const asked = read.map(({ words, mark }) => ({
+    ...{ words, as: mark?.as ?? "fact", cites: mark?.cites ?? [] },
+    shown: spared.get(sentenceKey(words)) ?? [],
+  }));
   const found = await checked(eyes.sight, asked, of.language);
   const cites = await citesOf(eyes, asked);
   const text = textHeld(eyes.state, of.text);
   if (text === null) throw new TypeError("filings: a version of no text");
   const accused = accusedIn(eyes, of, text.purpose);
-  return read.map((one, place): C.SentenceShown => {
-    const { faults, whole } = found[place] as SentenceChecked;
+  return read.map((one, place): SentenceFound => {
+    const { faults, lacks, whole } = found[place] as SentenceChecked;
     if (!whole) eyes.withheld = true;
-    return {
+    const shown = {
       ...{ words: one.words, as: one.mark?.as ?? "fact" },
       cites: cites[place] ?? [],
       faults: whole ? faults.filter(({ code }) => isAskedOf(one.mark?.as ?? "fact", code)) : null,
@@ -139,6 +150,7 @@ export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<reado
       accuses: accusesOf(accused, one.words),
       resolved: resolvedShown(eyes, of.act, one),
     };
+    return { shown, lacks: whole ? lacks : null };
   });
 }
 
@@ -236,10 +248,16 @@ export async function marksJudged(
   return accept({ marks: covering, judged });
 }
 
-/** Two sentences made one may have cited the same thing unseen, which then stands once. */
-const once = (cites: readonly Cited[]): readonly Cited[] => [
-  ...new Map(cites.map((one) => [JSON.stringify(one), one] as const)).values(),
-];
+/** Two sentences made one may have cited the same thing unseen, which then stands once; so does a finding cited at two
+ *  editions and kept at one, as the one that was moved. */
+function once(cites: readonly Cited[]): readonly Cited[] {
+  const each = new Map<string, Cited>();
+  for (const one of cites) {
+    const key = JSON.stringify(one.on);
+    if (!each.has(key) || one.movedFrom !== undefined) each.set(key, one);
+  }
+  return [...each.values()];
+}
 /** The key of the sentence that each mark names, by its words once the blanks are filled, or as they were stated. */
 function sentencesNamed(
   state: State,
@@ -274,12 +292,17 @@ async function citeJudged(
   const { state, ctx } = eyes;
   const { actions, determinations } = state.given;
   if ("finding" in cite) {
-    const { asked } = citedNow(state.facts, cite.finding as FindingAsked);
+    const given = cite.finding as FindingAsked;
+    const { asked } = citedNow(state.facts, given);
     const judged = await judgeFinding(determinations, ctx, project, asked);
     if (!judged.ok) return judged as Told<typeof judged.code>;
     const { rests, pin } = judged.value;
     const thing = rests.from === "accepted" ? rests.finding.imported : rests.finding;
-    return accept({ on: { finding: pin }, thing: thing as Id<string> });
+    const isMoved = given.from === "published" && asked.from === "published" && given.edition !== asked.edition;
+    return accept({
+      ...{ on: { finding: pin }, thing: thing as Id<string> },
+      ...(isMoved ? { movedFrom: given.edition } : {}),
+    });
   }
   if ("determination" in cite) {
     const held = determinationOf(determinations, ctx, cite.determination);

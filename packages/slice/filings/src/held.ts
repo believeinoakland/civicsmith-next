@@ -357,11 +357,13 @@ export type ReasonHeld = {
    *  proposal, which alone holds it. */
   readonly phrase: string | null;
 };
+/** What a sentence cites, with the edition that the member gave where it was kept at a newer one (`TextCite`). */
+export type CiteKept = Cited & { readonly movedFrom?: number };
 export type MarkHeld = {
   readonly mark: number;
   readonly sentence: string;
   readonly as: StatedAs;
-  readonly cites: readonly Cited[];
+  readonly cites: readonly CiteKept[];
   /** Why it stands is the slot `whySlot(mark)` of the version's act. */
   readonly resolved: "stands" | null;
   /** The reasons that stood as it was resolved. */
@@ -383,6 +385,7 @@ export function marksHeld(state: State, of: Pick<VersionHeld, "text" | "version"
         cites: cites.filter(mine).map((one) => ({
           on: { [String(one.form)]: one.named } as unknown as CiteHeld,
           thing: one.thing as Id<string>,
+          ...(one.moved_from === null ? {} : { movedFrom: Number(one.moved_from) }),
         })),
         resolved: textOf(row.resolved) as MarkHeld["resolved"],
         covered: covered.filter(mine).map((one) => ({

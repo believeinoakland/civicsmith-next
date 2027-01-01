@@ -165,19 +165,18 @@ export function placedShown(eyes: Eyes, of: VersionOf): readonly C.StatementPlac
 const WITHHELD: RefusalFact = { name: "reason", code: "withheld" };
 /** What of the statements of a version doesn't stand: none; or the facts of each, as far as a call is told; and `untold`,
  *  whether that anything doesn't stand, or whether it does, is kept from it. A version whose blank stands empty while the action carries a
- *  statement places none of what it must place whole. `ofHeldCase`: one of them turns on a held case of which the call, which
- *  takes no part in the project, is told nothing either way. */
+ *  statement places none of what it must place whole. */
 export function notCurrent(
   eyes: Eyes,
   of: VersionOf,
-): { readonly facts: readonly RefusalFact[]; readonly untold: boolean; readonly ofHeldCase: boolean } | null {
+): { readonly facts: readonly RefusalFact[]; readonly untold: boolean } | null {
   const { state } = eyes;
   const all = standingOf(state, of);
   if (all.length === 0) {
     const others = isSent(state, of) || !isFilled(state, of.version) ? [] : othersThan(state, of, []);
     if (others.length === 0) return null;
     const untold = !others.every((one) => isCarriedTold(eyes.sight, one));
-    return { facts: [untold ? WITHHELD : { name: "stands", code: "moved" }], untold, ofHeldCase: false };
+    return { facts: [untold ? WITHHELD : { name: "stands", code: "moved" }], untold };
   }
   const seen = toldOf(eyes, all);
   // Of one whose words are removed nothing is told but that: its blank stands open.
@@ -194,8 +193,7 @@ export function notCurrent(
   ]);
   const hidden: readonly RefusalFact[] = told.length < fallen.length ? [WITHHELD] : [];
   const each = [...facts, ...hidden].map((one) => [JSON.stringify(one), one] as const);
-  const ofHeldCase = fallen.some(({ onHeld }) => onHeld && !eyes.takesPart());
-  return { facts: [...new Map(each).values()], untold: told.length === 0, ofHeldCase };
+  return { facts: [...new Map(each).values()], untold: told.length === 0 };
 }
 /** Whether a statement of a version stands otherwise than as it was placed, as far as a call is told, or the event of its act
  *  was withdrawn for the call; of what may not be told nothing is said here. */

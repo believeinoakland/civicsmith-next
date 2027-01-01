@@ -120,12 +120,12 @@ export const MARK = table(
   ],
   { key: ["outgoing", "version", "mark"], bundleColumn: "outgoing" },
 );
-/** What a marked sentence cites, in its order: the determination, the entry, or the finding by its pin; and the thing of
- *  the record that an edge to it names. */
+/** What a marked sentence cites, in its order: the determination, the entry, or the finding by its pin; the thing of
+ *  the record that an edge to it names; and the edition that the member gave, where it was kept at a newer. */
 export const CITE = table(
   "cite",
   (t) => [
-    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, mark INTEGER NOT NULL, cite INTEGER NOT NULL, form TEXT NOT NULL, named TEXT NOT NULL, thing TEXT NOT NULL, UNIQUE (outgoing, version, mark, cite))`,
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, mark INTEGER NOT NULL, cite INTEGER NOT NULL, form TEXT NOT NULL, named TEXT NOT NULL, thing TEXT NOT NULL, moved_from INTEGER, UNIQUE (outgoing, version, mark, cite))`,
   ],
   { key: ["outgoing", "version", "mark", "cite"], bundleColumn: "outgoing" },
 );
