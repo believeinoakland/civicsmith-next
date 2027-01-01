@@ -122,6 +122,7 @@ import {
   determinationsRebuild,
 } from "@civicsmith/slice-determinations";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
+import { DOCKET_DOCUMENTS_PACKAGE } from "@civicsmith/slice-docket-documents";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
@@ -384,6 +385,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   IMPORT_PACKAGE,
   IMPORT_LENS_PACKAGE,
   IMPORT_ARRIVALS_PACKAGE,
+  DOCKET_DOCUMENTS_PACKAGE,
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
   DOCKET_SIGNING_PACKAGE,

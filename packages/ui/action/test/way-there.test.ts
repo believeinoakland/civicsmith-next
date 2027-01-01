@@ -17,7 +17,7 @@ const wayOf = (on: object, own: Reading<never>) =>
             ...{ hold: "LHOLD-1", on, why: words("A lawyer threatened to sue."), by: "mai", at: AT },
             ...{ from: null, noticesSent: [], released: null, withheld: false },
           },
-          ...{ frees: [], freesInbox: false },
+          frees: [],
         },
         more: {},
       }),

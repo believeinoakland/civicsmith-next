@@ -485,6 +485,10 @@ export type EntryFrom =
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
 export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_copy" }>;
 
+/** Where anybody can get a document, as the team says: the address of a page of the web, or an office, in words. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type OriginalAt = { readonly address: string } | { readonly office: string };
+
 /** The captured copy of what an entry brings from outside the team: its fingerprint; where it came from; the grade of its
  *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held.
  *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
@@ -496,11 +500,16 @@ export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_
  *  plain. So one carried with `copy` `null` is said to be as it was captured, and not to be cleaned. That a copy leaves
  *  out what it is said to, and that a fingerprint stated alone and plain need not be sealed, is the signer's word, and
  *  for whoever has the entry placed to judge: the form is all that is judged here. An entry that brings nothing from
- *  outside has none: its own signed text is what is captured, and its origin the team. */
+ *  outside has none: its own signed text is what is captured, and its origin the team.
+ *
+ *  `original` says where anybody can get the original, by the word of a member that nothing in the record shows: the
+ *  file carried may then leave out a person's home address or telephone number that stands there. It is left out, and
+ *  never `null`, where nobody said that; and it is refused where no file is carried, and of what others sent. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:yz1ber — There are no confidential docket entries
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type EntryCapture = {
   readonly sha256: Sha256Hex;
   readonly sealed: boolean;
@@ -509,12 +518,13 @@ export type EntryCapture = {
   readonly grade: GradeLetter | null;
   readonly archived: string | null;
   readonly carried: boolean;
+  readonly original?: OriginalAt;
 };
 
 /** What somebody outside the team sent to the docket: it goes as it came, and no copy is made of it. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export type CapturedAsSent = EntryCapture & {
+export type CapturedAsSent = Omit<EntryCapture, "original"> & {
   readonly sealed: false;
   readonly copy: null;
   readonly carried: true;
@@ -571,7 +581,11 @@ export type EntryBody =
       readonly shelf: "reactions";
       readonly from: EntryFrom;
       readonly received: EntryDay;
-      readonly captured: EntryCapture & { readonly copy: null; readonly archived: string; readonly carried: false };
+      readonly captured: Omit<EntryCapture, "original"> & {
+        readonly copy: null;
+        readonly archived: string;
+        readonly carried: false;
+      };
       readonly summary: string;
     }
   /** A reply received that names a private person, gives a person's home address or telephone number, the sender's own

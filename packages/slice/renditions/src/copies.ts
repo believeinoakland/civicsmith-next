@@ -20,10 +20,10 @@ import type {
 } from "../contract.ts";
 import { readBytes, wholeFile } from "./bytes.ts";
 import { type FileIs, isSupplied, isUsed, lookAt, originsOf } from "./kinds.ts";
-import { photoNow } from "./marks.ts";
+import { homeAreasOf, photoNow } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
-import { COPY, COPY_FILE, COVERED } from "./tables.ts";
+import { COPY, COPY_FILE, COVERED, DOCKET_COPY } from "./tables.ts";
 import { bit, DAY, isSet, json, MINUTE, textOrNull, written, writtenOrNull } from "./values.ts";
 import { inUse, isRegisterFile, type Usable } from "./viewer.ts";
 
@@ -71,15 +71,14 @@ function madeOf(state: RenditionsState, document: Id<string>, is: FileIs): strin
   return photoMadeOf(state, document)?.of ?? null;
 }
 
-type OwnCopy =
-  | { readonly is: "photo"; readonly copy: PhotoCopy }
-  | { readonly is: "clean"; readonly copy: Omit<CleanedCopy, "as"> }
-  | Extract<PhotoCopyStands, { is: "cannot" }>;
+type PhotoStands = { readonly is: "photo"; readonly copy: PhotoCopy } | Extract<PhotoCopyStands, { is: "cannot" }>;
+type OwnCopy = PhotoStands | { readonly is: "clean"; readonly copy: Omit<CleanedCopy, "as"> };
 /** A covered copy, with its row, which holds what is known of the words covered. */
 export type CoveredStands = { readonly is: "covered"; readonly copy: CoveredCopy; readonly row: Row };
-/** Which copy of a document is asked for: the one it has whatever a case covers; the one of the places a case covers
+/** Which copy of a document is asked for: the one it has whatever a case covers; the one in which a photo goes on a
+ *  docket, where that is another (`homeAreasOf` of marks.ts); the one of the places a case covers
  *  (`placesKey` of covering.ts); or the one of a digest. */
-type Which = "own" | { readonly covering: string } | { readonly digest: string };
+type Which = "own" | "docket" | { readonly covering: string } | { readonly digest: string };
 
 const rowOf = (state: RenditionsState, document: string): Row | null =>
   state.row(sql`SELECT * FROM ${COPY} WHERE document = ${document}`);
@@ -89,6 +88,7 @@ const rowOf = (state: RenditionsState, document: string): Row | null =>
  *  while it is still to be made, or where there is none to make. No other function says which copy stands. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export function copyOf(state: RenditionsState, document: Id<string>, which: "own"): OwnCopy | null;
+export function copyOf(state: RenditionsState, document: Id<string>, which: "docket"): PhotoStands | null;
 export function copyOf(
   state: RenditionsState,
   document: Id<string>,
@@ -101,14 +101,39 @@ export function copyOf(
 ): Exclude<OwnCopy, { is: "cannot" }> | CoveredStands | null;
 export function copyOf(state: RenditionsState, document: Id<string>, which: Which): OwnCopy | CoveredStands | null {
   if (which === "own") return ownCopy(state, document);
+  if (which === "docket") return docketCopy(state, document);
   const covered = coveredCopy(state, document, which);
   if (covered !== null || "covering" in which) return covered;
   const own = ownCopy(state, document);
   const digest = own === null || own.is === "cannot" ? null : own.is === "photo" ? own.copy.digest : own.copy.copy;
-  return digest === which.digest ? own : null;
+  if (digest === which.digest) return own;
+  const docket = docketCopy(state, document);
+  return docket?.is === "photo" && docket.copy.digest === which.digest ? docket : null;
 }
 
-function coveredCopy(state: RenditionsState, document: Id<string>, which: Exclude<Which, "own">): CoveredStands | null {
+/** The copy of a photo for a docket that stands: made from the areas marked now, or found impossible to make so. */
+function docketCopy(state: RenditionsState, document: Id<string>): PhotoStands | null {
+  const areas = homeAreasOf(state, document);
+  const row = areas === null ? null : state.row(sql`SELECT * FROM ${DOCKET_COPY} WHERE document = ${document}`);
+  if (row === null || row.of !== written(areas)) return null;
+  return row.why !== null ? { is: "cannot", why: String(row.why) as CopyUnmade } : { is: "photo", copy: photoIn(row) };
+}
+/** The copy of a photo that a row holds. */
+const photoIn = (row: Row): PhotoCopy => ({
+  digest: String(row.digest) as Sha256Hex,
+  bytes: Number(row.bytes),
+  format: String(row.format) as PhotoCopy["format"],
+  width: row.width === null ? null : Number(row.width),
+  height: row.height === null ? null : Number(row.height),
+  covered: isSet(row.covered),
+  pixels: textOrNull<Sha256Hex>(row.pixels),
+});
+
+function coveredCopy(
+  state: RenditionsState,
+  document: Id<string>,
+  which: Exclude<Which, string>,
+): CoveredStands | null {
   if (isRegisterFile(state, document)) return null;
   const cleaned = bit(isSupplied(state, document));
   const row = state.row(
@@ -135,22 +160,10 @@ function ownCopy(state: RenditionsState, document: Id<string>): OwnCopy | null {
   const is = textOrNull<FileIs>(row?.is_a);
   if (row === null || is === null || row.of === null || row.of !== madeOf(state, document, is)) return null;
   if (row.why !== null) return { is: "cannot", why: String(row.why) as CopyUnmade };
-  const copy = { digest: String(row.digest) as Sha256Hex, bytes: Number(row.bytes) };
-  if (is !== "photo") {
-    const format = String(row.format) as CleanedCopy["format"];
-    return { is: "clean", copy: { copy: copy.digest, bytes: copy.bytes, format, same: isSet(row.same) } };
-  }
-  return {
-    is: "photo",
-    copy: {
-      ...copy,
-      format: String(row.format) as PhotoCopy["format"],
-      width: row.width === null ? null : Number(row.width),
-      height: row.height === null ? null : Number(row.height),
-      covered: isSet(row.covered),
-      pixels: textOrNull<Sha256Hex>(row.pixels),
-    },
-  };
+  if (is === "photo") return { is: "photo", copy: photoIn(row) };
+  const format = String(row.format) as CleanedCopy["format"];
+  const copy = String(row.digest) as Sha256Hex;
+  return { is: "clean", copy: { copy, bytes: Number(row.bytes), format, same: isSet(row.same) } };
 }
 
 // ---- making one ----
@@ -346,6 +359,39 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
   endClaim(state, document, claimed, { is, made: { of, row: made.row, isPut: made.file !== null }, due });
 }
 
+/** Makes the copy in which a photo goes on a docket, where that is another than a case's. No claim is taken: the same
+ *  areas give the same file. What can't be read or put now, or was marked anew meanwhile, is left for whoever asks
+ *  next; a file put and then not named is the consumer's to clear. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export async function makeDocketCopy(
+  state: RenditionsState,
+  ctx: CallContext,
+  { document, held }: Pick<Usable, "document" | "held">,
+): Promise<void> {
+  const areas = homeAreasOf(state, document);
+  if (areas === null) return;
+  const of = written(areas);
+  const isSame = (): boolean => inUse(state, ctx, document).ok && writtenOrNull(homeAreasOf(state, document)) === of;
+  const file = await wholeFile(state, ctx, document, held.bytes ?? 0, PHOTO_BYTES);
+  if (!file.ok || !isSame()) return;
+  const made = await coveredPhoto(file.value, areas);
+  if (!isSame()) return;
+  const row: Kept = "why" in made ? { ...NO_COPY, why: made.why } : made.row;
+  if (!("why" in made) && made.file !== null) {
+    const isPut = await keepFile(state, String(row.digest) as Sha256Hex, made.file);
+    if (!isPut || !isSame()) return state.arm();
+  }
+  state.write(null, (tx) => {
+    // A file that was removed since it was put is put again.
+    if (row.why === null && !nameFile(state, tx, String(row.digest))) return;
+    runIn(
+      tx,
+      sql`INSERT OR REPLACE INTO ${DOCKET_COPY} (document, of, digest, bytes, format, width, height, covered, pixels, why) VALUES (${document}, ${of}, ${row.digest ?? null}, ${row.bytes ?? null}, ${row.format ?? null}, ${row.width ?? null}, ${row.height ?? null}, ${row.covered ?? null}, ${row.pixels ?? null}, ${row.why ?? null})`,
+    );
+  });
+  return state.arm();
+}
+
 // ---- the files ----
 
 /** Puts a copy's file among the derived ones, said to be there before it is, so that one that is never named is found
@@ -380,13 +426,13 @@ const FILES_AT_ONCE = 50;
 const unnamed = (tx: Transaction, now: number): readonly string[] =>
   runIn(
     tx,
-    sql`SELECT digest FROM ${COPY_FILE} f WHERE held_until <= ${now} AND (going_until IS NULL OR going_until <= ${now}) AND NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${COVERED} v WHERE v.digest = f.digest) LIMIT ${FILES_AT_ONCE}`,
+    sql`SELECT digest FROM ${COPY_FILE} f WHERE held_until <= ${now} AND (going_until IS NULL OR going_until <= ${now}) AND NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${COVERED} v WHERE v.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${DOCKET_COPY} d WHERE d.digest = f.digest) LIMIT ${FILES_AT_ONCE}`,
   ).map(({ digest }) => String(digest));
 
 /** When a file that no copy names may next be removed, or `null` where every one is named. */
 export function filesDue(state: RenditionsState): number | null {
   const row = state.row(
-    sql`SELECT MIN(MAX(held_until, coalesce(going_until, 0))) AS due FROM ${COPY_FILE} f WHERE NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${COVERED} v WHERE v.digest = f.digest)`,
+    sql`SELECT MIN(MAX(held_until, coalesce(going_until, 0))) AS due FROM ${COPY_FILE} f WHERE NOT EXISTS (SELECT 1 FROM ${COPY} c WHERE c.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${COVERED} v WHERE v.digest = f.digest) AND NOT EXISTS (SELECT 1 FROM ${DOCKET_COPY} d WHERE d.digest = f.digest)`,
   );
   return row?.due === null || row?.due === undefined ? null : Number(row.due);
 }

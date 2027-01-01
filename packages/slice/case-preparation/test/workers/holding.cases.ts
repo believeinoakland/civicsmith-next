@@ -16,6 +16,7 @@ import {
   filesOf,
   finding,
   type Id,
+  lawIn,
   MINUTES,
   pause,
   prepare,
@@ -126,7 +127,10 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-    const question = await finding(w, document, undefined, [await dutyIn(w, document)]);
+    const board = await entityOf(w, "body", "Harbor Board");
+    const norm = await lawIn(w, document, { citation: "Harbor Code 1", issuer: { entity: board } });
+    const rule = { target: { kind: "standard", norm, portion: null } } as never;
+    const question = await finding(w, document, undefined, [await dutyIn(w, document), rule]);
     const { preparation } = await prepare(w, await draftReady(w, question, document));
     const stands = async () => (await readBack(w, preparation)).state;
     const named = { project: TIPS, preparation };
@@ -136,9 +140,9 @@ export const Cases = casesObject({
     slotsOf(w).moved.outward = 0;
     assert.deepEqual(await stands(), { is: "held" });
 
-    // Whose legs share an origin turns on every line between bodies where one rests on a duty that fell due: whether
-    // another line bears on it, only judging the case whole tells.
-    const [board, city] = [await entityOf(w, "body", "Harbor Board"), await entityOf(w, "institution", "Port City")];
+    // Whose legs share an origin turns on every line above whoever issued a law that one names; and where another rests on
+    // a duty that fell due, only judging the case whole tells whether one more bears on it.
+    const city = await entityOf(w, "institution", "Port City");
     await w.done("ann", recordLine, {
       ...{ kind: "part_of", from: board, to: city, role: null, capacity: null, title: null, valid: { valid: {} } },
       basis: { testimony: { author: "ann", statement: "I know." } },

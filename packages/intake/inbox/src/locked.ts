@@ -3,7 +3,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type ExpungeGround,
   type LockedRow,
-  type OwnerLocked,
+  type OwnerGiven,
   type Row,
   sql,
   type TableDeclaration,
@@ -98,11 +98,17 @@ const goneFor = (state: InboxState): number =>
     )?.n,
   );
 
-export function inboxLocked(inbox: Inbox): OwnerLocked<CallContext> {
+/** Whether a document became one from an item here, which somebody sent: also where either is gone for good. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+const isSent = (state: InboxState, document: string): boolean =>
+  state.rows(sql`SELECT 1 AS sent FROM ${ITEM} WHERE document = ${document} LIMIT 1`).length > 0;
+
+export function inboxLocked(inbox: Inbox): OwnerGiven<CallContext> {
   const state = InboxState.of(inbox);
   return {
     owner: PACKAGE_NAME,
     seen: (call) => seenLocked(state, call),
+    givenBy: (document) => isSent(state, document),
     expungings: () => goneFor(state),
     putBack: (rows, opened) => putBack(state, rows, opened),
   };

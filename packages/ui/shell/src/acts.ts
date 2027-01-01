@@ -3,6 +3,7 @@
 import { actWords, type Said } from "@civicsmith/edge-words";
 import type { ActNeeds, OpDescription } from "@civicsmith/kernel-ops";
 import type { Given, Missing, Reading, RefusalCame, RefusalShown, SendStep, SignsIn, ViewPart } from "../contract.ts";
+import { type Bearing, bearingAsked, bearingOf, isAnswered, sayBearing } from "./bearing.ts";
 import { weightMark, weightMeans } from "./kit/marks.ts";
 import { couldNotRead, refusal } from "./kit/states.ts";
 import { type Came, mayPass, type Program, RETRIED, refusalFrom, refusalsFrom, saysSessionOver } from "./reach.ts";
@@ -66,6 +67,8 @@ type Standing = {
   password: string;
   /** Whether the act was refused for want of the password, which its op asks by its arguments. */
   wantsPassword: boolean;
+  /** The disputes of which the member has to say whether this act bears on them. */
+  bearing: Bearing | null;
 };
 const begun = (): Standing => ({
   open: false,
@@ -83,6 +86,7 @@ const begun = (): Standing => ({
   reason: "",
   password: "",
   wantsPassword: false,
+  bearing: null,
 });
 
 /** How long an answered button says so before it is ready again, in milliseconds. */
@@ -462,6 +466,7 @@ export class Acts {
       at[name] = (field as HTMLInputElement).value;
     };
     const fields = [
+      ...(at.bearing === null ? [] : [bearingAsked(at.bearing, id, () => this.#desk.redraw())]),
       ...(asks.reason
         ? [
             // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
@@ -679,7 +684,9 @@ export class Acts {
         ? "screen.shell.reason-needed"
         : asks.password && at.password === ""
           ? "screen.shell.password-needed"
-          : null;
+          : at.bearing !== null && !isAnswered(at.bearing)
+            ? "screen.shell.bears-needed"
+            : null;
     const made = at.missing === null ? this.#argsOf(at, options) : null;
     if (made !== null && "missing" in made) at.missing = made.missing;
     if (made === null || "missing" in made) return this.#desk.redraw();
@@ -713,6 +720,11 @@ export class Acts {
         if (at.partly) this.#desk.reread(op.name);
         return this.#desk.redraw();
       }
+      if (at.bearing !== null) {
+        const said = await sayBearing(this.#desk.program, at.bearing, args);
+        if (said.is !== "read") throw new Stopped(op.name, said, null);
+        at.bearing = null;
+      }
       came = await this.#desk.program.send(
         op.name,
         args,
@@ -728,6 +740,15 @@ export class Acts {
     } catch (error) {
       if (!(error instanceof Stopped)) throw error;
       ({ came, op: by } = error);
+    }
+    // Nothing was done: a member who was told of a dispute says first whether this bears on it, in the same form.
+    if (came.is === "refused" && came.refusal.code === "hold_unknown" && by === op) {
+      at.bearing = await bearingOf(this.#desk.program);
+      if (at.bearing !== null) {
+        at.busy = false;
+        at.open = true;
+        return this.#desk.redraw();
+      }
     }
     at.busy = false;
     this.#came(key, at, { op, by, whole, args }, options, came);

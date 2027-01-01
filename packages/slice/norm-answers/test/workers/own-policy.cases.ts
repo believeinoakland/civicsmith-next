@@ -11,7 +11,7 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { normNamed, stoodFor } from "../../contract.ts";
-import { begun, declared, inProject } from "./support.ts";
+import { adopts, begun, declared, inProject } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
 const reason = "It says so.";
@@ -130,5 +130,23 @@ export const Cases = casesObject({
       return read.ok ? null : read.code;
     };
     assert.deepEqual([await named(act.project), await named(DUES)], ["norm_unknown", null]);
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+  "nor is it a sign here, by adopting a later edition, that the adoption of an earlier one had ended": async (
+    state,
+    env,
+  ) => {
+    const { w, act, rule, policy, theirs, both } = await kept(state, env);
+    const older = await rule("P.E.B.L. § 26");
+    const newer = await policy("P.E.B.L. § 26", "2027-01-01", {});
+    await adopts(w, older.norm, act.office);
+    const resolution = await theirs("Resolution 26", "2019-05-01", { issuer: { entity: act.office } });
+    await w.done("ann", recordAdoption, {
+      ...{ takes: { whole: true }, norm: newer.norm, body: null, act: { norm: resolution.norm } },
+      ...{ cites: first(resolution.document), from: { date: "2026-01-01" }, detail: null, reason },
+    });
+    assert.deepEqual(both(older, "binds", resolution), [YES, open("adoption_undetermined")]);
   },
 });

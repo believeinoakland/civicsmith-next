@@ -108,6 +108,16 @@ export function photoSaid(renditions: Renditions, document: Id<string>): PhotoSa
   return { publicBy, lists };
 }
 
+/** The areas that stand marked as somebody's home details on a photo that is public by a member's word alone, which a
+ *  docket covers; `null` where there are none, or the photo is no such one. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function homeAreasOf(state: RenditionsState, document: Id<string>): readonly MarkedArea["box"][] | null {
+  if (photoNow(state, document).publicBy?.by !== "member") return null;
+  const areas = marksStanding(state, document).flatMap((one) => one.areas);
+  const homes = areas.flatMap(({ shows, box }) => (shows === "home_details" ? [box] : []));
+  return homes.length === 0 ? null : homes;
+}
+
 /** Whether a mark on a photo was made or withdrawn at an instant or since. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const isMarkedSince = (state: RenditionsState, document: string, since: number): boolean =>
@@ -264,7 +274,9 @@ export async function markPhoto(
       ],
     });
   if (publicAt !== null && "address" in publicAt && !isWebAddress(publicAt.address)) return refuse("address_malformed");
-  if (publicAt === null && given.lists === null && photoNow(state, seen.document).lists === null)
+  // Where a member's word stands that anybody can get it, an area more is for a docket.
+  const now = photoNow(state, seen.document);
+  if (publicAt === null && given.lists === null && now.lists === null && now.publicBy === null)
     return refuse("lists_unsaid");
   const refused = areasRefused(areas);
   if (refused !== null) return refuse(refused);

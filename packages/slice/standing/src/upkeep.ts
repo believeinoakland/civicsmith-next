@@ -1,7 +1,7 @@
 // The upkeep of standing questions: settling those whose last day has passed, closing the runs of those that ended, and
 // clearing what ended long ago, but for what a litigation hold keeps.
-import { askHold, sql } from "@civicsmith/kernel-store";
-import { endQuestion, holdOver, isKept, keepQuestion, removeQuestion } from "./acts.ts";
+import { askHoldOf, sql } from "@civicsmith/kernel-store";
+import { askingOf, endQuestion, isAlone, isKept, keepQuestion, removeQuestion } from "./acts.ts";
 import { daysLater } from "./days.ts";
 import { endOf, isGone, questionNow, questionOf } from "./question.ts";
 import { closeReading } from "./reading.ts";
@@ -63,11 +63,13 @@ async function clear(state: StandingState): Promise<number> {
     const id = String(question);
     const asked = questionNow(state, id);
     if (asked === null) continue;
-    await askHold(state.given.store, holdOver(asked), (hold) =>
+    const asking = () => askingOf(questionNow(state, id) ?? asked);
+    await askHoldOf(state.given.store, asking, (hold, isJudged) =>
       state.write((tx) => {
         const q = questionNow(state, id);
         if (q === null || !isGone(state, q)) return;
-        if (!isKept(hold)) removeQuestion(state, tx, q);
+        // Nobody is there to say whether what is a member's alone bears on a dispute, so it goes on its day.
+        if (!isKept(hold) || (isJudged && isAlone(q))) removeQuestion(state, tx, q);
         else keepQuestion(tx, q, now + DAY);
       }),
     );

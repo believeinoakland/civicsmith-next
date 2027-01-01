@@ -52,7 +52,7 @@ const whereToGet = anyOf(shaped({ address: text }), shaped({ office: text }));
 const printed = orNull(
   anyOf(
     shaped({ is: exactly("none", "covered", "to_cover", "private_list") }),
-    shaped({ is: exactly("public"), where: whereToGet }),
+    shaped({ is: exactly("public"), where: whereToGet, home: orNull(exactly("none", "covered", "to_cover")) }),
   ),
 );
 const publicBy = orNull(shaped({ member: text, where: whereToGet }));

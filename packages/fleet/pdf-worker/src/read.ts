@@ -44,10 +44,10 @@ async function pagesFound(bytes: Uint8Array): Promise<Found> {
 
 async function readPage(document: OpenDocument, page: number): Promise<PageText> {
   try {
-    const { text, undetermined } = await document.pageText(page);
+    const { text, lines, undetermined } = await document.pageText(page);
     // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
     if (text.trim() === "") return { page, text: "", unread: "no-text-recovered", undetermined };
-    return { page, text, unread: null, undetermined };
+    return { page, text, ...(lines && { lines }), unread: null, undetermined };
   } catch {
     // The rest of the range is still read.
     return { page, text: "", unread: "page-unreadable", undetermined: null };

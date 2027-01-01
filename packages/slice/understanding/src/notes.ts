@@ -3,7 +3,7 @@
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { askHoldOf, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArgsOf, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
 import { runIn, State, sessionRefused } from "./state.ts";
@@ -67,16 +67,30 @@ export async function reviseNoteRun(state: State, ctx: CallContext, args: ArgsOf
   });
 }
 
+/** Deletes a note, in the asking of it as its author's alone: where its author was told of a dispute, they say first
+ *  whether it bears on that. Where no judge of locks is registered no hold is asked of a note, whatever is answered. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function deleteNoteRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.deleteNote>) {
-  return state.transact(ctx, (tx) => {
+  const judge = () => {
     const refused = sessionRefused(ctx);
     if (refused !== null) return refuse(refused);
     const held = noteFor(state, ctx, args.note);
-    if (held === null) return refuse("note_unknown");
-    runIn(tx, sql`DELETE FROM ${BECAME} WHERE note = ${held.note}`);
-    runIn(tx, sql`DELETE FROM ${NOTE} WHERE note = ${held.note}`);
-    return accept({ deleted: true as const });
-  });
+    return held === null ? refuse("note_unknown") : accept(held);
+  };
+  const first = judge();
+  if (!first.ok) return first;
+  const own = { member: ctx.caller, thing: first.value.note };
+  return askHoldOf(state.given.store, { over: { form: "whole" }, own }, (hold, isJudged) =>
+    state.transact(ctx, (tx) => {
+      const held = judge();
+      if (!held.ok) return held;
+      if (isJudged && hold.stands !== false) return refuse("hold_unknown");
+      const { note } = held.value;
+      runIn(tx, sql`DELETE FROM ${BECAME} WHERE note = ${note}`);
+      runIn(tx, sql`DELETE FROM ${NOTE} WHERE note = ${note}`);
+      return accept({ deleted: true as const });
+    }),
+  );
 }
 
 export async function noteBecameRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.noteBecame>) {

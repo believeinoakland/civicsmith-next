@@ -351,7 +351,8 @@ export type CalculationParts =
   // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
   | { readonly on: "binding"; readonly sheet: string; readonly range: string; readonly cell: string };
 
-/** Why a timestamp does not hold: it cannot be read; it is for other bytes; it gives another time than the case states;
+/** Why a timestamp does not hold: it cannot be read; it is for other bytes than the document's or, where the case says that
+ *  it is over the container that travels with it, than that one's; it gives another time than the case states;
  *  or it is of an unnamed source's material and its own time falls on the first day that came in, or an earlier one,
  *  whatever day the case states for it, and so could tell the hour, which the case tells no one. That day is the
  *  earliest of the source's receipts, of the project's record of the material and, of an account, of its author's own
@@ -685,7 +686,7 @@ export type CalculationCheck = {
  *    done; that a document held for a day of a record is that day's; that a list of a record's days has no more, where
  *    the case carries no text of it; and that a sum of money said to be another one than what was asked is that;
  *  - `read_through`: how far each document was read, and that a member checked words that a machine read;
- *  - `had_as_said`: that a copy was had from the body itself, and that an unnamed source's document is genuine by what is
+ *  - `had_as_said`: that a copy was had from the body itself, or was handed to the team by it, and that an unnamed source's document is genuine by what is
  *    said to show it, where either is said;
  *  - `nothing_else_held`: that the team holds nothing else by which a question would read otherwise. It never says that
  *    the team holds nothing else: what the copy itself found to say nothing isn't told (`LeftOutTold`). */
@@ -1062,6 +1063,7 @@ export type CheckerWordKey =
   | `engine.${EvaluationRefusalCode}`
   | `supplied.${UnusedFile["why"]}`
   | `stated.${StatedCheck}`
+  | `stated.undone.${"determination_overstated" | "answer_words_differ"}`
   | `rule.reads.${OutcomeKind}`
   | "rule.none"
   | "rule.case_states"

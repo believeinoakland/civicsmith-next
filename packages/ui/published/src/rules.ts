@@ -21,6 +21,8 @@ import type {
   DeterminedOn,
   JudgedRef,
   LeftOutOfCase,
+  OpenTells,
+  OpenWords,
 } from "@civicsmith/slice-case-document";
 import { type OutcomeTold, type QuestionAsked, thingsUnnamed } from "@civicsmith/slice-case-facts";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
@@ -70,6 +72,8 @@ export type Stated = {
   readonly toRule: ((at: JudgedRef) => void) | "named" | null;
 };
 type Read = WordsRead<Sha256Hex>;
+/** What words of a document are drawn by. */
+type Reading = Pick<Stated, "facts" | "gone" | "published">;
 type Document = DocumentLaid<Sha256Hex>;
 type Filling = NonNullable<Exclude<Phrase, string>["values"]>;
 type Fill = Filling[string];
@@ -81,19 +85,19 @@ const quoting = (key: Exclude<Phrase, object>, values: Filling, name: string, wo
   ending(key, values, name, written(words));
 
 /** What a document is called within a sentence. */
-function titled({ facts }: Stated, sha256: string): Fill {
+function titled({ facts }: Reading, sha256: string): Fill {
   const held = materialOf(facts, sha256);
   return held === null ? { key: "screen.published.a-document" } : (held.title ?? { key: "screen.published.untitled" });
 }
 /** The way to a document's file, as the case carries it, where it can be opened. */
-function toFile({ facts, gone, published }: Stated, sha256: string): ViewPart {
+function toFile({ facts, gone, published }: Reading, sha256: string): ViewPart {
   const held = materialOf(facts, sha256);
   const at = held === null || !published || gone.has(sha256) ? null : fileOf(held);
   return at === null ? null : link(at, said("screen.published.open-file"));
 }
 /** That a document's source isn't named, where it isn't. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-const unnamed = ({ facts }: Stated, sha256: string): ViewPart => {
+const unnamed = ({ facts }: Reading, sha256: string): ViewPart => {
   const source = materialOf(facts, sha256)?.source ?? null;
   return source === null || "named" in source ? null : said("screen.published.rule-source_unnamed");
 };
@@ -161,7 +165,7 @@ export function placeIn(extent: Extent): Fill {
 }
 
 /** Words of a document, with where they stand and the way to it; and that a machine read them, where nobody checked. */
-const readAt = (stated: Stated, { passage: { document, extent }, words, text }: Read): View =>
+const readAt = (stated: Reading, { passage: { document, extent }, words, text }: Read): View =>
   sentences(
     quoting(
       text === "machine" ? "screen.published.rule-read_by_machine" : "screen.published.rule-read_at",
@@ -172,7 +176,7 @@ const readAt = (stated: Stated, { passage: { document, extent }, words, text }: 
     toFile(stated, document),
   );
 /** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
-const readAlone = (stated: Stated, read: Read): View =>
+export const readAlone = (stated: Reading, read: Read): View =>
   sentences(readAt(stated, read), unnamed(stated, read.passage.document));
 const readUnder = (stated: Stated, title: Phrase, all: readonly Read[]): readonly View[] =>
   all.length === 0 ? [] : [together(said(title), list(all.map((one) => readAt(stated, one))))];
@@ -187,7 +191,7 @@ const readThrough = (through: ReadThrough | null): readonly View[] =>
   through === null || through === "whole" ? [] : [said(`screen.published.rule-through-${through}`)];
 
 /** What is told of a document beside its words: that its source is not named, that its copy was had from the body itself,
- *  the words that show its kind, and its day. */
+ *  or by whom the team says it was given, the words that show its kind, and its day. */
 function aboutDocument(stated: Stated, { dated }: Asked, of: Document): readonly ViewPart[] {
   const own = dated.filter((one) => one.document === of.document).map((one) => one.read);
   const day =
@@ -199,6 +203,9 @@ function aboutDocument(stated: Stated, { dated }: Asked, of: Document): readonly
   return [
     unnamed(stated, of.document),
     of.had === "from_body" ? said("screen.published.rule-had_from_body") : null,
+    typeof of.had === "string"
+      ? null
+      : quoting("screen.published.rule-had_handed", { day: of.had.handed.on }, "from", of.had.handed.from),
     ...readUnder(stated, "screen.published.rule-laid_marks", of.marks),
     ...day,
   ].filter((one) => one !== null);
@@ -390,7 +397,7 @@ function workedOutBy(stated: Stated, { list: by, by: given }: OutcomeTold, key: 
     ),
     // Whole, each by itself, where a narrow page can break them.
     list([file(by.sha256, "screen.published.rule-list-file"), file(place.sha256, "screen.published.rule-place-file")]),
-    paragraph(said("screen.published.rule-teams_word")),
+    paragraph(said("screen.published.rule-teams_word"), called(" "), said("screen.published.rule-teams_word-handed")),
   );
 }
 
@@ -424,12 +431,36 @@ const noneOf = (rule: Extract<CaseRule, { readonly none: unknown }>): View =>
       said({ key: "screen.published.rule-none-overridden", values: { by: rule.overriddenBy.join("; ") } })
     : said(`screen.published.rule-none-${rule.none}`);
 
+/** In which order they are told, as in the signed text: what the office did stands beside how it reads the words. */
+const OPEN_TELLS: Readonly<Record<OpenTells, number>> = {
+  ...{ can_be_read: 0, written_by: 1, did: 2, office_reads: 3, gained: 4, bore: 5 },
+};
+/** What the team says of words that the rule leaves open, set apart from what Civicsmith states: each statement with what
+ *  shows it, and that the case doesn't tell how the office reads them, where it doesn't. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+export function openShown(facts: Cited, { words, says, unsettledOn }: OpenWords): View {
+  return layout(
+    "box",
+    paragraph(ending("screen.published.rule-open", {}, "words", written(words.map((one) => `“${one}”`).join("; ")))),
+    layout("small", said("screen.published.rule-open-whose")),
+    list([
+      ...[...says]
+        .sort((a, b) => OPEN_TELLS[a.is] - OPEN_TELLS[b.is])
+        .map((one) => ending(`screen.published.rule-open-${one.is}`, {}, "says", shown(facts, one))),
+      ...(says.some(({ is }) => is === "office_reads") ? [] : [said("screen.published.rule-open-no_reading")]),
+      ...(unsettledOn === null
+        ? []
+        : [said({ key: "screen.published.rule-open-unsettled", values: { day: unsettledOn } })]),
+    ]),
+  );
+}
+
 /** One rule of an act. Whatever it reads, it is drawn alike. */
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
   const { facts, corrected } = stated;
-  const { title, citedAs, portion, words, heldIn, inForce, binding, rows, before } = rule;
+  const { title, citedAs, portion, words, heldIn, inForce, binding, rows, before, open } = rule;
   const key = `rule-${at.determination}-${at.norm}`;
   const isShown = stated.shown?.determination === at.determination && stated.shown.norm === at.norm;
   const head = row({
@@ -502,6 +533,7 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
             ),
           ),
         ),
+    open === undefined ? null : openShown(facts, open),
     told === null
       ? null
       : together(

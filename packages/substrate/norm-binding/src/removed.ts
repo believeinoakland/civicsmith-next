@@ -37,6 +37,14 @@ export function held(state: BindingState, kind: FactKind, norm: string, isBody: 
   return isBody === null ? rows : rows.filter((row) => isBody(text(row.body)));
 }
 
+/** The rows of the adoptions that one of these norms made, but those withdrawn, oldest first. */
+export const adoptionsMadeBy = (state: BindingState, norms: readonly string[]): readonly Row[] =>
+  norms.length === 0
+    ? []
+    : state.rows(
+        sql`SELECT t.* FROM ${TABLE_OF.adoption} t WHERE t.act_norm IN (SELECT value FROM json_each(${JSON.stringify(norms)})) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+      );
+
 /** The rows that say what an office is outside of, but those withdrawn, oldest first. */
 export const outsideHeldOf = (state: BindingState, isOffice: (body: string) => boolean): readonly Row[] =>
   state

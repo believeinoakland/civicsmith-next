@@ -16,9 +16,11 @@ import {
   type Phrase,
   press,
   quiet,
+  type Reading,
   row,
   said,
   section,
+  sideBySide,
   state,
   strong,
   subsection,
@@ -44,8 +46,18 @@ import {
   valueIn,
   valueOf,
 } from "./parts.ts";
-import { isUntaken, type Question, type QuestionView, removedKnown, type Shown, takenBack } from "./seen.ts";
-import { keyOf, type Leg, placeOf, quotedWhole, saidOf, type Told, targetOf, toldOf } from "./targets.ts";
+import {
+  copiesRead,
+  isUntaken,
+  placeIn,
+  type Question,
+  type QuestionView,
+  removedKnown,
+  type Shown,
+  takenBack,
+} from "./seen.ts";
+import { ungraded } from "./strength.ts";
+import { keyOf, type Leg, placeOf, quotedWhole, saidOf, type Told, targetOf, toldOf, wordsOf } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
 type In = Takes<"narrowLeg">["where"];
@@ -166,11 +178,11 @@ function changing(view: QuestionView, question: Question, leg: Leg): View {
     given.chosen(of(axis)) === NONE ? null : (letterIn(given, of(axis)) ?? leg.stated[axis]);
   const letter = (axis: "capture" | "connection"): View =>
     leg.stated[axis] === null
-      ? letterField(of(axis), axis)
+      ? letterField(of(axis), axis, ungraded(leg, axis))
       : field({
           name: of(axis),
           label: `screen.question.state-${axis}`,
-          help: `screen.question.state-${axis}-help`,
+          help: [`screen.question.state-${axis}-help`, ...ungraded(leg, axis)],
           takes: {
             one: [
               ...LETTERS.map((one) => ({ value: one, words: called(one) })),
@@ -397,6 +409,48 @@ const after = ({ memory }: QuestionView, version: string | null) => ({
 });
 
 type Survives = Answer<"newerCopiesNoticed">[number]["survives"];
+/** Whether words are read: not while they are asked for, and `false` once it is known that this member can't read them
+ *  here, or not all of them. */
+function isRead(reading: Reading<Told>): boolean | null {
+  if (reading.is === "waiting") return null;
+  if (reading.is !== "read") return false;
+  const told = reading.value;
+  if (told.of === "content") return told.content.text.words !== null;
+  return told.of === "words" && told.read.items.length > 0 && told.read.membersOnly !== true;
+}
+/** The words that were read, whole, with what is to be known of them; or why there are none to show. */
+function wordsRead(reading: Reading<Told>): View {
+  if (reading.is !== "read") return untold(reading);
+  const told = reading.value;
+  if (told.of === "content") return together(wordsOf(told.content, quotedWhole), knownOfWords([told.content]));
+  if (told.of !== "words") return untold({ is: "unreached" });
+  const { items } = told.read;
+  return together(quotedWhole(items.map(({ text }) => text).join(" ")), knownOfWords(items));
+}
+const knownOfWords = (parts: readonly { readonly hidden: boolean; readonly machineRead: boolean }[]): View =>
+  layout(
+    "small",
+    parts.some(({ hidden }) => hidden) ? said("screen.document.hidden") : null,
+    parts.some(({ machineRead }) => machineRead)
+      ? origin({ by: "machine", facts: said("screen.document.machine-read") })
+      : null,
+  );
+/** The words cited and those of a newer copy, side by side, whole and with nothing marked: a mark that missed one figure
+ *  would mislead. `null` where the copy has them as they stood, or nothing like them, or that can't be told. */
+// canon:6g50yn — The member decides on newer versions of what they cited: adopt or keep
+function bothShown(shown: Shown, leg: Leg, words: Reading<Told> | null): View | null {
+  if (words === null) return null;
+  const cited = shown.known(keyOf(targetOf(leg)));
+  return layout(
+    "stack",
+    sideBySide([
+      { name: "screen.document.compared-cited", value: wordsRead(cited) },
+      { name: "screen.document.compared-newer", value: wordsRead(words), says: said("screen.subject.words-begin") },
+    ]),
+    isRead(cited) === false || isRead(words) === false ? layout("note", said("screen.document.compared-unread")) : null,
+  );
+}
+
 /** Where a passage stands in a newer copy, `undefined` where it isn't found there or that can't be told. */
 const standsAt = (leg: Leg, shown: Shown, survives: Survives) => {
   if (survives === null) return undefined;
@@ -424,13 +478,10 @@ function newerOf(view: QuestionView, question: Question, shown: Shown, leg: Leg)
   const noticed = notices?.given.map(({ document }) => document as string) ?? [];
   return state(asked(readings.newer), ({ given: { historyRead, newer, more }, each }) => {
     // A notice may be of a copy beyond those compared, or of the document cited itself, read again since.
-    const beyond = (notices?.given ?? []).flatMap(({ document, survives }, at) =>
-      newer.some((one) => one.document === document) ? [] : [{ document, survives, held: valueIn(notices?.each[at]) }],
+    const beyond = copiesRead(notices?.given ?? [], notices?.each ?? []).filter(
+      ({ document }) => !newer.some((one) => one.document === document),
     );
-    const copies: readonly { document: string; survives: Survives; held: Told | null }[] = [
-      ...newer.map(({ document, survives }, at) => ({ document, survives, held: valueIn(each[at]) })),
-      ...beyond,
-    ];
+    const copies = [...copiesRead(newer, each), ...beyond];
     return [
       newer.length > 0
         ? null
@@ -443,7 +494,7 @@ function newerOf(view: QuestionView, question: Question, shown: Shown, leg: Leg)
         ? null
         : layout(
             "sheet",
-            ...copies.map(({ document, survives, held }) => {
+            ...copies.map(({ document, survives, held, words }) => {
               const place = standsAt(leg, shown, survives);
               const why = `keep-${key}-${document}`;
               return row({
@@ -466,9 +517,17 @@ function newerOf(view: QuestionView, question: Question, shown: Shown, leg: Leg)
                               })
                             : null,
                           survives.grade === "B" || survives.grade === "C" ? placeOf(survives.at) : null,
+                          survives.grade === "C" ? said("screen.document.compared-alike") : null,
                         ),
                 says: layout(
                   "stack",
+                  bothShown(shown, leg, words),
+                  placeIn({ survives }) === null
+                    ? null
+                    : layout(
+                        "links",
+                        link(documentFor(document, id), withIcon("capture", said("screen.question.find-in-copy"))),
+                      ),
                   place === undefined
                     ? layout(
                         "links",

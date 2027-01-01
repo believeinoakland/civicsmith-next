@@ -83,6 +83,7 @@ export function bringingIn(view: ImportedView): View | null {
       means,
       ...(tone !== undefined && open !== which && { tone }),
       on: open === which,
+      ...(open !== which && { opens: [which === "files" ? OPS.openBringing : OPS.importFromAddress] }),
       does: () => remember({ open: open === which ? null : which, anew: null }),
     });
   return layout(

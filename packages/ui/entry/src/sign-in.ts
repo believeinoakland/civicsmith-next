@@ -2,7 +2,7 @@
 
 import { act, field, form, layout, link, said, screenAddress, type View } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, type Computer, computerField, handleTyped, signsOn } from "./parts.ts";
+import { AT, type Computer, computerField, deviceHere, handleTyped, signsOn } from "./parts.ts";
 
 /** Whose device it is, as chosen on this visit; whether whoever signed in here last said it is their own; what a choice
  *  does; and where the member goes once signed in, where that is not where they were going or their home. */
@@ -33,7 +33,7 @@ export function signInForm({ computer: chosen, own, choose, opens }: SignIn): Vi
           const handle = handleTyped(typed("handle"));
           if (handle === "" || typed("password") === "") return { missing: "screen.front.both-needed" };
           if (computer === null) return { missing: "screen.entry.device-needed" };
-          return { handle, password: typed("password"), computer };
+          return { handle, password: typed("password"), computer, device: deviceHere() };
         },
         signs: signsOn,
         tone: "primary",

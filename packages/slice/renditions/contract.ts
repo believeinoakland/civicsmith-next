@@ -486,8 +486,8 @@ export const photoMarks: Op<
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export type PhotoWasPublic = "photo_was_public";
 
-/** It was said neither whether the photo shows a list of private persons by race or the like, now or by a mark that
- *  stands, nor where anybody can get it. */
+/** It was said neither whether the photo shows a list of private persons by race or the like, nor where anybody can get
+ *  it, now or by a mark that stands. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type ListsUnsaid = "lists_unsaid";
 
@@ -498,7 +498,8 @@ export type AddressMalformed = "address_malformed";
  *  nothing to obscure, and one thing more, which no program judges and nothing presumes: `lists`, whether it shows a
  *  list of private persons with their race, ethnicity, sex, age or the like, `null` where a mark that stands says so
  *  already, or, in its place, `publicAt`, where anybody
- *  can get it, beside which `lists` is passed over and no area is covered. It records the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
+ *  can get it, beside which `lists` is passed over and no area is covered in a case. Where such a word stands, an area
+ *  may be marked with both `null`: on a public docket those of `home_details` are covered all the same (`carry`). It records the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
  *  changes none. It is recorded, and answered, as **After waiting** at the head has it. Refused, it has recorded
  *  nothing, unless the call lost sight of the photo while the copy was made, which reads `document_unknown`;
  *  `files_unavailable` is that the photo could not be read to place the areas. Once recorded the mark stands, whatever
@@ -713,6 +714,13 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //                       own file                                        made when next asked for
 //   any               its document goes out of use, or is expunged,   as any other copy, above
 //                       or a team's copy is put back
+//
+//   a docket's copy   what happens                                    then
+//   none              a docket asks for a photo that is public by a   made, while the call waits, or unmade, and why is
+//                       member's word, home details marked (`carry`)    kept; where that can't be done now, none
+//   standing, unmade  its home details are marked or unmarked, or it  lapsed: made anew when next asked for
+//                       is public by the record, or no more
+//   any               as the last of a covered copy                   as there
 
 /** Whether the archive a document was cut from travels with it: it does, by its digest; or the document travels without
  *  it, and why: this copy did not fetch the archive; a file in it is a picture, whose original never leaves the team; a
@@ -809,22 +817,27 @@ export const howItTravels: Op<
   "look"
 > = howItTravelsImpl;
 
-/** Takes the handle, the call's context, at most `CONTENT_PAGE_MAX` (`slice/content`) documents, and what the case
- *  covers in each, and returns how each travels, in the order asked, `null` for one the call may not see or that has no
+/** Takes the handle, the call's context, at most `CONTENT_PAGE_MAX` (`slice/content`) documents, what the case
+ *  covers in each, and whether it is for a public docket, left out for a case; and returns how each travels, in the order asked, `null` for one the call may not see or that has no
  *  capture; more than that is a defect and throws. `covers` is asked of each document that is no photo, and of each
- *  file of an archive that one was cut from: it answers what is to be covered there, none where a member looked and
+ *  archive that one was cut from, for the names, folders and comments in it, and each file and archive in that: it answers what is to be covered there, none where a member looked and
  *  there is nothing, `null` where nobody looked, and `private_list` for a list of private persons that wasn't public,
  *  which keeps an archive that holds it here too. A covered copy that is not made yet is made, and what an archive
- *  holds is kept, as **After waiting** at the head has it. None of it says whether a document may be published. It is
+ *  holds is kept, as **After waiting** at the head has it. On a docket a photo that is public by a member's mark alone goes
+ *  as another copy than in a case: the areas that stand marked as `home_details` are covered in it, and nothing else.
+ *  It stands while those areas do and the photo is public by that word; it is made here, where it isn't yet, `waiting`
+ *  where that can't be done now, and `readCopy` and `carriageLapsed` know it by its digest as they know any. None of it says whether a document may be published. It is
  *  for the package that prepares a case, which asks again until none waits. What an archive holds is told only to a
  *  member's session and to the assistant (`archiveEntries` of `intake/gathering`), so in any other call it reads
  *  `contents_unknown` until one of those was told it. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const carry: (
   renditions: Renditions,
   ctx: CallContext,
   documents: readonly Id<string>[],
   covers: (document: Id<string>) => readonly ToCover[] | "private_list" | null,
+  on?: "docket",
 ) => Promise<readonly (Carried | null)[]> = carryImpl;
 
 /** Takes the handle and a document, and returns whether it was public: whether this team's copy itself fetched it, or an

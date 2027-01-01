@@ -6,6 +6,7 @@ import { languageWords } from "@civicsmith/found-jurisdictions";
 import { matchersOf } from "@civicsmith/found-recognisers";
 import type { Day } from "../contract.ts";
 import {
+  boundOf,
   dayLike,
   dayOfDeed,
   dayStands,
@@ -17,6 +18,7 @@ import {
   type Purpose,
   type Stretch,
   sentencesOf,
+  spansOf,
   wordsHeld,
 } from "./known.ts";
 import { hits } from "./phrases.ts";
@@ -121,7 +123,13 @@ function makeReader(place: Jurisdiction): Reader {
     if (!held) return false;
     const days = dates(text);
     if (purpose === "filed" && daysTold(text, days, own.phrases).length > 0) return true;
-    return isKnown(text, purpose, own, [...covers, ...amounts(text), ...days]);
+    // In a keeper's writing the words that lead to a day and say how far it reaches, and those that join two days to a
+    // span, are known there, and nowhere else.
+    const led =
+      purpose === "kept"
+        ? [...days.map((d) => ({ ...d, start: boundOf(text, d)?.start ?? d.start })), ...spansOf(text, days)]
+        : days;
+    return isKnown(text, purpose, own, [...covers, ...amounts(text), ...led]);
   };
 
   /** The values that the question's own words call so: each that one of them stands before in its sentence, with no

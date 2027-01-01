@@ -10,6 +10,7 @@ packages:
   - "tools/world-acquisition"
   - "tools/world-actions"
   - "tools/world-analysis"
+  - "tools/world-answers"
   - "tools/world-capture"
   - "tools/world-contradiction"
   - "tools/world-determinations"

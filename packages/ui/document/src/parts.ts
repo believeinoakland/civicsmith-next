@@ -266,13 +266,31 @@ export const RUNNING: ReadonlySet<UnitShown["kind"]> = new Set([
 
 /** The place that is all of a document. */
 export const WHOLE_DOCUMENT = { kind: "document", ref: "the document" } as const;
-/** A place as the ops answer one: its kind, how a person reads it, and its page where it has one, counted from zero. */
-export type Placed = { readonly kind: string; readonly ref: string; readonly page?: number };
+/** A place as the ops answer one: its kind, how a person reads it, its page where it has one, counted from zero, and the
+ *  rectangle that it is of that page; and of cells their sheet, and which they are. */
+export type Placed = {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+  readonly rect?: readonly number[];
+  readonly sheet?: string;
+  readonly cell?: string;
+  readonly range?: string;
+};
 /** The page a place stands on, from zero, or `null` where its document has none. */
 export const pageOf = (place: Placed): number | null => place.page ?? null;
-/** A place as it is said: a page by its number, any other as its reader names it. */
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
+/** A place as it is said: a page by its number, or a part of it, cells of a file of one table by theirs, and any other as
+ *  its reader names it. */
 export const placeOf = (place: Placed): View => {
   const page = pageOf(place);
   if (place.kind === "document") return said("screen.document.whole");
-  return page === null ? called(place.ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+  if (place.sheet === NO_SHEET && place.range !== undefined)
+    return said({ key: "screen.document.cells", values: { cells: place.range } });
+  if (place.sheet === NO_SHEET && place.cell !== undefined)
+    return said({ key: "screen.document.cell", values: { cell: place.cell } });
+  if (page === null) return called(place.ref);
+  const isPart = place.kind === "pdf-page" && place.rect !== undefined;
+  return said({ key: isPart ? "screen.document.part-of-page" : "screen.document.page", values: { page: page + 1 } });
 };

@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",
+    "@civicsmith/slice-docket-documents": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-docket": "workspace:*",
     "@civicsmith/world-published": "workspace:*",

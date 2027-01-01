@@ -404,6 +404,19 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case: {thing}.",
   "left_out.others_aside": "Something suggested against a claim of this case was set aside.",
   "rule.requires": "The rule says: {requires}",
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  "rule.open": "The team says that these words of the rule leave open what they ask: {words}",
+  "rule.open.whose":
+    "What stands here on these words is stated by the team. It is not Civicsmith's statement, and does not say whether the rule was followed.",
+  "rule.open.can_be_read": "A way in which they can be read: {says}",
+  "rule.open.written_by": "Who wrote the rule: {says}",
+  "rule.open.did": "What the office did under them: {says}",
+  "rule.open.office_reads": "How the office reads them: {says}",
+  "rule.open.gained": "Who gained by what was done: {says}",
+  "rule.open.bore": "Who bore the cost of it: {says}",
+  "rule.open.no_reading": "It is not said here how the office reads these words.",
+  "rule.open.unsettled":
+    "The team says that, on {day}, its record held no binding text or court decision that settles these words.",
   "rule.question": "Asked: {asks}",
   "rule.quote": "From the rule's words: {quoted}",
   "rule.open_way": "The list leaves this open: {way}",
@@ -415,6 +428,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.laid": "{calls}, {document}",
   "rule.source_unnamed": "Its source is not named.",
   "rule.had_from_body": "This copy was had from the body itself.",
+  "rule.had_handed": "The team says that it was given this paper on {day}, by: {from}",
   "rule.read_at": "Read in {document}, at {place}, labeled {label}: {quoted}",
   "rule.read_by_machine":
     "Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted}",
@@ -452,17 +466,24 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.by_list":
     "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
   "rule.teams_word":
-    "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
+    "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or was given to the team by it, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
   "against.had_to_follow": "Against {office}. What it had to do, by {cited_as}: {words}",
   "against.compared_with": "Against {office}, compared with {cited_as}, and not as something it had to do: {words}",
   "against.condition": "What was done: {what}",
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   "outcome.success": "{on}. A change for the better: {says}",
-  "outcome.harm_addressed": "{on}. Harm that came of it, addressed: {says}",
-  "outcome.cure": "{on}. The rule was followed later: {says}",
+  "outcome.harm_addressed": "Harm that came of it was addressed: {says}",
+  "outcome.cure": "The rule was followed later: {says}",
+  "outcome.undone": "The office undid the act: {says}",
+  "outcome.recorded": "A member recorded this on {on}.",
   "outcome.carried_by": "Carried into this case by {credit} at {at}",
   "outcome.breach": "The rule that was not followed: {judged}",
   "outcome.cured_by": "The later act: {judged}",
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  "outcome.undone_by": "The office's own document of {on}, by the team's word, says:",
+  "outcome.undone_dated": "It gives its day here:",
+  "outcome.undone_is_not":
+    "This is the act undone, not the rule followed, and it says nothing of whether the harm was put right. That the document is the office's own, and is about this act, is the team's word.",
   "outcome.order_not_shown":
     "The dates this case gives do not show that this act came after the one by which the rule was not followed. That it did is the team's word.",
   "outcome.judged": "determination {item}, {office}: {what}; against {title} ({norm})",
@@ -528,6 +549,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
   "capture.co_attested_timestamp":
     "Co-attested by a timestamp: an authority outside the team shows that this copy existed by then. It shows nothing of how the copy was obtained.",
+  "capture.co_attested_timestamp_container":
+    "Co-attested by a timestamp of the archive file that it was taken from, which is carried with it: an authority outside the team shows that the archive file existed by then, with all that is in it. That this file is in it, whoever opens it can see. It shows nothing of how the copy was obtained.",
   "capture.co_attested_archive": "Co-attested by a public archive, which holds a copy it took itself.",
   "capture.self_attested_no_timestamp":
     "Self-attested only: this case can show no timestamp of this copy, so when it was obtained is the team's word.",
@@ -612,7 +635,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "contradiction.not_shown":
     "Highlighted: what this bears on rests on a side in conflict with a record not shown here. The record and who holds it are not named.",
   "contradiction.rule_not_shown":
-    "Highlighted: a record not shown here disagrees with how this case says that a rule stood. The record and who holds it are not named.",
+    "Highlighted: a record not shown here disagrees with what this case says of when this act was, or of how a rule stood that it is judged by. The record and who holds it are not named.",
+  "contradiction.event_not_shown":
+    "Highlighted: a record not shown here disagrees with what this case says of when this event was, or whether it took place. The record and who holds it are not named.",
   "contradiction.not_carried":
     "The other side is in the team's record, and this case does not carry it. Nothing more is said of it.",
   // canon:g2hjvc — The disclosure reaches one level, and says so
@@ -781,6 +806,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.attested_signed": "Their signed statement: {statement}",
   "label.signature": "Signature: {signature}",
   "label.attested_timestamp": "Timestamped by {authority}, at {at}; token SHA-256 {token}",
+  "label.attested_timestamp_container":
+    "The archive file it was taken from, which is carried with it, was timestamped by {authority}, at {at}; token SHA-256 {token}",
   "label.attested_timestamp_day": "Timestamped by {authority}, on {day}; token SHA-256 {token}",
   "label.attested_archive": "Held by a public archive at {locator}, since {at}",
   "label.attested_project": "Held in the project's record since {at}",
@@ -795,6 +822,12 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.calculation_population": "Counted out of: {population}",
   "label.calculation_definition": "How the measure is defined: {definition}",
   "label.calculation_period": "Over the period: {when}",
+  // canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
+  "label.held_beyond": "Not all that was counted lies within that period: its figures reach from {from} to {to}.",
+  "label.held_unplaced":
+    "Figures that counted of which no day is known, so that it is not known whether they lie within that period: {count}",
+  "label.held_unlooked": "Whether all that was counted lies within that period was not looked at.",
+  "label.held_only": "Only what is for {from} to {to} was counted.",
   "label.calculation_measures_on": "The date it measures: {when}",
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
   "label.figures_natural": "Each figure stands for its own period, as its source gives it.",

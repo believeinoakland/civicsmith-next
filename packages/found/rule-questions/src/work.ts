@@ -18,10 +18,13 @@ import type {
   ValueRead,
   Worked,
 } from "../contract.ts";
+import { ownOf } from "./known.ts";
 import { stated } from "./outcome.ts";
-import { readOne } from "./passages.ts";
+import { deedWords, readOne } from "./passages.ts";
+import { termStands } from "./phrases.ts";
 import { readAll, unlike } from "./questions.ts";
 import { readerOf } from "./reader.ts";
+import { keptSays, ownKept } from "./silence.ts";
 
 export const METHODS: readonly OutcomeMethod[] = Object.freeze(["civicsmith-outcome/1"] as const);
 export const METHOD: OutcomeMethod = "civicsmith-outcome/1";
@@ -65,7 +68,17 @@ export function readLaid(
   | { readonly ok: false; readonly why: NotReadCode } {
   const q = list.questions.find((x) => x.question === question);
   if (!q) return { ok: false, why: "not_that_document" };
-  const read = readOne(q, laid, readerOf(by.place));
+  const reader = readerOf(by.place);
+  const keeper = "absence" in q.takes ? (q.takes.absence?.keeper ?? null) : null;
+  // Of the kind that the record's keeper writes, and no other that answers the question: as the silence of a record has it.
+  if (keeper?.by.document === laid.of.as && !q.settledBy.some((one) => one.document === laid.of.as)) {
+    const words = deedWords(q.takes as Parameters<typeof deedWords>[0]);
+    const { why } = keptSays(laid, keeper, { own: ownKept(ownOf(q), keeper), words }, reader);
+    const says = keeper.words.find((one) => termStands(laid.shows.words, one));
+    if (why || says === undefined) return { ok: false, why: why ?? "says_nothing" };
+    return { ok: true, value: { words: says }, day: laid.of.dated };
+  }
+  const read = readOne(q, laid, reader);
   if (read.why) return { ok: false, why: read.why };
   if (read.deed) return { ok: true, value: read.deed.value, day: read.deed.day };
   const [name] = read.names;

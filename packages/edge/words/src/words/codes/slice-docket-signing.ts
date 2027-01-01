@@ -53,6 +53,7 @@ export const docketSigning = vocabulary<Met, Record<never, never>, typeof ELSEWH
     take_back: "An earlier entry taken back",
     withdrawal: "A withdrawal",
     deletion: "A deletion",
+    original: "Where anybody can get the original",
     phone: "Reads as a phone number",
     street_address: "Reads as a street address",
     going_on: "Its document is still being copied. It is published when all of it is there.",

@@ -1,6 +1,6 @@
 # Unit `spirit`: words that the law leaves open
 
-Item [1158](../../../../harvest/rulings/1158.md) (Bob's words, and what is only read); canon `0bwqpp`, `7kx8wp`, `1g7jyk`, `xnw2z7`. Part 1 is built; the rest is on paper.
+Item [1158](../../../../harvest/rulings/1158.md) (Bob's words, and what is only read); canon `0bwqpp`, `7kx8wp`, `1g7jyk`, `xnw2z7`. Parts 1 and 2 are built; part 3 is on paper.
 
 ## Part 1: the check on lists, built
 
@@ -17,9 +17,9 @@ Item [1158](../../../../harvest/rulings/1158.md) (Bob's words, and what is only 
 | 4, 8 | Not by this. They are refused for what the form can't ask: every stretch of days, a fixed day of the year ([`br-6b2-part.md`](br-6b2-part.md)) |
 | 9 to 12, Oakland's | This answer no longer holds them. They wait for the City's published code. Open words in the exceptions of 9 and 10 are asked, and come to "no measure" |
 
-## Part 2: the case describes what is open
+## Part 2: the case describes what is open, built
 
-`slice/case-document`, `slice/case-checks`, `ui/case`, with or after part 3. Beside a rule: its open words, what the office did under them, how it says it reads them, who wrote the rule, who gained and who bore the cost. Each is a statement of fact with its passages, so a finding can say most of it today. *New:* the fixed sentence "The team's record holds no binding text or court decision that settles these words", with the day. Never that none exists.
+With notices unit 13, part C ([`br-13c`](br-13c.md)). Beside a rule, whatever is stated of it, a case may have `open`: the rule's own words that are open; statements of fact, each with what shows it, on how they can be read, who wrote the rule, what the office did under them, how it reads them, who gained and who bore the cost; and the day on which, by the team's word, its record held nothing binding that settles them. Never that none exists. It is written in the draft, by no machine, and anew for each edition.
 
 ## Part 3: the proposed reading of the spirit
 

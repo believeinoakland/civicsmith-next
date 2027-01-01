@@ -17,6 +17,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type CaseView, type Draft, type Evidence, evidenceOf } from "./case-seen.ts";
+import { openSaid } from "./open-said.ts";
 import { asked, joined, line, matterAt, sentences, small, unreadSaid, valueIn, worldTime } from "./parts.ts";
 import { type Act, chosenRules, isRule, type RuleOf, rulesHere } from "./rules-seen.ts";
 
@@ -109,6 +110,7 @@ export const ruleStated = (rule: CaseRule): View =>
             ),
           ),
         ),
+    rule.open === undefined ? null : openSaid(rule.open),
   );
 const noneSaid = (rule: Extract<CaseRule, { readonly none: unknown }>): View =>
   rule.none === "overridden"

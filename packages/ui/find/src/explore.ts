@@ -26,8 +26,9 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type Chosen, choosing } from "./choosing.ts";
-import { between, bounds, built, chainRow, further, letterOf } from "./explore-chains.ts";
-import { drawnAs, GROUPS, type Group, groupNamed, type Hop, stepWord, type Walked } from "./explore-kinds.ts";
+import { between, bounds, built, chainRow, further, untoldSaid } from "./explore-chains.ts";
+import { joinedWalk, letterOf, wordOf } from "./explore-joined.ts";
+import { drawnAs, GROUPS, type Group, groupNamed, type Step, type Walked } from "./explore-kinds.ts";
 import {
   asks,
   BEGINS,
@@ -154,7 +155,7 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
     };
   });
   /** The steps from the center to something drawn. */
-  const wayTo = (key: string): readonly Hop[] => {
+  const wayTo = (key: string): readonly Step[] => {
     const path = paths.find((one) => one.hops.some(({ reaches }) => asText(reaches) === key));
     const at = path?.hops.findIndex(({ reaches }) => asText(reaches) === key) ?? -1;
     return path?.hops.slice(0, at + 1) ?? [];
@@ -170,15 +171,19 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
         from: asText(hop.forward ? hop.leaves : hop.reaches),
         to: asText(hop.forward ? hop.reaches : hop.leaves),
         kind: drawnAs(hop),
-        word: said(stepWord(hop)),
+        word: said(wordOf(hop)),
         grade: letter,
         card: [
-          said(stepWord(hop)),
+          said(wordOf(hop)),
+          hop.states === undefined ? null : said("screen.explore.stated"),
+          hop.alone ? said("screen.explore.stated-alone") : null,
           presented.presented === "graded"
             ? letter === null
               ? said("screen.explore.grade-untold")
               : null
-            : said(presented.presented === "hunch" ? "screen.explore.hunch-means" : "screen.explore.declared-means"),
+            : hop.untold !== undefined
+              ? untoldSaid([hop])
+              : said(presented.presented === "hunch" ? "screen.explore.hunch-means" : "screen.explore.declared-means"),
         ],
       };
     }),
@@ -209,7 +214,8 @@ function wentOn({ readings: { around: near, between: far, shorter }, liking }: E
 function around(view: ExploreView): View {
   const { address, memory, readings, remember } = view;
   const center = trailOf(address, memory).at(-1) ?? "";
-  return state(asked(readings.around), ({ given: walk }) => {
+  return state(asked(readings.around), (read) => {
+    const walk = joinedWalk(read);
     const { paths, hubs, depth, atDepth, truncated } = walk;
     const limits = bounds(view, walk);
     return together(

@@ -28,7 +28,7 @@ export const contradiction = vocabulary<Met>()({
   same_passage: "Both rest on the same passage.",
   same_entity: "Both name the same person, body or thing.",
   same_question: "Both answer the same question.",
-  same_payment: "Both are about the same payment.",
+  same_payment: "Both are of money between the same two, of the same kind and at the same stage.",
   supports: "Supports",
   cuts_against: "Cuts against",
   not_stated: "not stated",

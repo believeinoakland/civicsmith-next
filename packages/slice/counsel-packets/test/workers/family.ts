@@ -148,7 +148,7 @@ export const holdsOf = starter("slice-litigation-holds", (w) => {
       ...alikeOf(w),
       ...{ record: own.record(), scheduler: own.scheduler, items: own.items(LITIGATION_HOLDS_ITEMS) },
       ...{ opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name), actions: actionsOf(w), docket: docketOf(w) },
-      ...{ caseDrafts: draftsOf(w), preparing: preparingOf(w), cases: () => null },
+      ...{ caseDrafts: draftsOf(w), preparing: preparingOf(w), cases: () => null, aloneIn: () => null },
     }),
   );
 });

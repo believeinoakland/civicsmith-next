@@ -50,6 +50,7 @@ import {
   type LevelSearched,
   lackingVouchers,
   type Material,
+  moneyWords,
   type OfficePart,
   type Recipient,
   type RegisterExtract,
@@ -83,8 +84,18 @@ import type {
 import { type Block, heading, type Item, item, list, listed, paragraph, quote } from "./blocks.ts";
 import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
+import { heldToWords } from "./held-to.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, calledBy, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
+import {
+  againstBlocks,
+  calledBy,
+  leftOutItem,
+  partLine,
+  type RuleTeller,
+  readAlone,
+  ruleItem,
+  sayInOneLine,
+} from "./rules.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
 
@@ -166,9 +177,9 @@ export function dueWords(say: Say, { due, ended }: Pick<CitedOccurrence, "due" |
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
-  const [sign, amount] = signed.startsWith("-") ? ["-", signed.slice(1)] : ["", signed];
-  if (unit === "percent") return `${sign}${amount}%`;
-  return `${sign}${currency === undefined ? "" : `${currency} `}${amount}${unit === undefined ? "" : ` ${unit}`}`;
+  if (unit === "percent") return `${signed}%`;
+  const amount = currency === undefined ? signed : moneyWords(signed, currency);
+  return unit === undefined ? amount : `${amount} ${unit}`;
 }
 
 /** A figure's amount, or a range's two, without how exactly it is known. */
@@ -1225,17 +1236,30 @@ function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item
       return [
         judgedLine(teller, "outcome.breach", one.breach),
         ...(one.how === null ? [] : [say(`outcome.how.${one.how}`)]),
+        say("outcome.recorded", { on: one.on }),
       ];
     case "cure":
       return [
         judgedLine(teller, "outcome.breach", one.breach),
         judgedLine(teller, "outcome.cured_by", one.curedBy),
         ...(cureStands(teller.doc, one) === "after" ? [] : [say("outcome.order_not_shown")]),
+        say("outcome.recorded", { on: one.on }),
       ];
+    case "undone": {
+      const rules = ruleTeller(teller);
+      const isOnePlace =
+        canonicalJson(one.shows as unknown as JsonValue) === canonicalJson(one.dated as unknown as JsonValue);
+      return [
+        judgedLine(teller, "outcome.breach", one.breach),
+        item(say("outcome.undone_by", { on: one.on }), [list([readAlone(rules, one.shows)])]),
+        ...(isOnePlace ? [] : [item(say("outcome.undone_dated"), [list([readAlone(rules, one.dated)])])]),
+        say("outcome.undone_is_not"),
+      ];
+    }
   }
 }
 
-/** The id of the record an outcome is of, which a cure, joining two determinations, has none of its own. */
+/** The id of the record an outcome is of; a cure of either kind has none of its own. */
 const recordOf = (one: CaseOutcome): readonly string[] =>
   one.is === "success" ? [one.success] : one.is === "harm_addressed" ? [one.consequence] : [];
 
@@ -1279,7 +1303,11 @@ function attestation(say: Say, one: Attestation | AttestationByDay): string | It
             day: dayWords(say, one.day),
             token: one.token,
           })
-        : say("label.attested_timestamp", { authority: one.authority, at: momentWords(say, one.at), token: one.token });
+        : say("over" in one ? "label.attested_timestamp_container" : "label.attested_timestamp", {
+            authority: one.authority,
+            at: momentWords(say, one.at),
+            token: one.token,
+          });
     case "archive":
       return say("label.attested_archive", { locator: one.locator, at: momentWords(say, one.at) });
     case "project":
@@ -1418,9 +1446,9 @@ function captureLines(say: Say, version: CaseDocument["method"]["grading"], mate
     captureGrade(say, version, material),
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
     ...("cutFromServed" in material && material.cutFromServed ? [say("capture.cut_from_served")] : []),
-    ...(["timestamp", "archive"] as const)
-      .filter((by) => attestations.some((one) => one.by === by))
-      .map((by) => say(`capture.co_attested_${by}`)),
+    ...(["timestamp", "timestamp_container", "archive"] as const)
+      .filter((as) => attestations.some((one) => ("over" in one ? "timestamp_container" : one.by) === as))
+      .map((as) => say(`capture.co_attested_${as}`)),
     ...(lacking[0] === undefined
       ? []
       : [say(lacking.length > 1 ? "capture.self_attested_neither" : `capture.self_attested_no_${lacking[0]}`)]),
@@ -1653,10 +1681,13 @@ const termsWords = (say: Say, one: CaseCalculation): readonly string[] => {
     ...chosenIn(say, one),
   ];
 };
-/** What was chosen of a calculation, in fixed words: its period, the date it measures and which figures. */
-export function chosenIn(say: Say, { terms: { measuresOn, figures }, period }: CaseCalculation): readonly string[] {
+/** What was chosen of a calculation, in fixed words: its period, with how what was counted lies to that, the date it
+ *  measures and which figures. */
+export function chosenIn(say: Say, one: CaseCalculation): readonly string[] {
+  const { measuresOn, figures } = one.terms;
   return [
-    say("label.calculation_period", { when: whenWords(say, period) }),
+    say("label.calculation_period", { when: whenWords(say, one.period) }),
+    ...heldToWords(say, one),
     ...(measuresOn === null ? [] : [say("label.calculation_measures_on", { when: whenWords(say, measuresOn) })]),
     ...(figures === undefined ? [] : chosenWords(say, figures)),
   ];
@@ -2114,13 +2145,16 @@ function lens(teller: Teller): readonly Block[] {
   ];
 }
 
-/** By which word a contradiction's standing is said. A finding doesn't rest on a rule by which an act is judged on it, so
- *  of a record not shown that disagrees with how such a rule stood the text says that. */
+/** By which word a contradiction's standing is said. A finding doesn't rest on a rule by which an act is judged on it, nor on
+ *  an event of the timeline, so of a record not shown that disagrees with how such a rule stood, or with when such an event
+ *  was, the text says that. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const standingWord = (standing: DisclosedContradiction["standing"], at: Cite) =>
   standing === "not_shown" && at.to === "determination"
     ? ("contradiction.rule_not_shown" as const)
-    : (`contradiction.${standing}` as const);
+    : standing === "not_shown" && at.to === "timeline"
+      ? ("contradiction.event_not_shown" as const)
+      : (`contradiction.${standing}` as const);
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed

@@ -14,6 +14,7 @@ import { type OccurrenceRead, obligationKinds, obligationOf, obligationRests } f
 import { connectionFrom } from "@civicsmith/substrate-ties";
 import { eventDocuments } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { ownSight, seesAllOf } from "./duties.ts";
 import type { State } from "./state.ts";
 import { accept, refuse, unique } from "./values.ts";
 
@@ -22,11 +23,11 @@ type Answer = Outcome<C.ConnectionBehind, C.ConnectionUnderived | C.ConnectionUn
 /** The documents that hold a thing; `null` where that can't be told. */
 type Documents = readonly Id<string>[] | null;
 
-export function connectionIn(state: State, ctx: CallContext, target: Target): Answer {
+export function connectionIn(state: State, ctx: CallContext, project: Id<string>, target: Target): Answer {
   const { metBy, usedIn } = obligationKinds(state.given.obligations);
   const kind = target.relationship as RelationshipKindName;
-  if (kind === metBy) return ofDuty(state, ctx, target, "duty_met");
-  if (kind === usedIn) return ofDuty(state, ctx, target, "power_used");
+  if (kind === metBy) return ofDuty(state, ctx, project, target, "duty_met");
+  if (kind === usedIn) return ofDuty(state, ctx, project, target, "power_used");
   return ofNaming(state, ctx, target);
 }
 
@@ -92,7 +93,17 @@ function derivedOn(
   }
   return null;
 }
-function ofDuty(state: State, ctx: CallContext, target: Target, is: "duty_met" | "power_used"): Answer {
+/** Whether the two are joined, and by whose word, is as the record has it. What holds them is as the project's own papers
+ *  have it, to whoever sees all that the project does, where these have both: another paper on the event is none that the
+ *  case rests on, and keeps no owner from it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function ofDuty(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  target: Target,
+  is: "duty_met" | "power_used",
+): Answer {
   const whole = state.given.whole();
   const days = daysOf(state, target.asOf);
   const derived = derivedOn(state, whole, target, days);
@@ -106,7 +117,8 @@ function ofDuty(state: State, ctx: CallContext, target: Target, is: "duty_met" |
   const { grounds } = standing;
   const by: Actor | null = grounds.grade?.scale === "testimony" ? grounds.grade.author : null;
   const { from: obligation, to: event } = target;
-  const [held, seen] = [whole, ctx].map((who) => behind(state, who, obligation, event));
+  const own = seesAllOf(ctx, project) ? behind(state, ownSight(state, project), obligation, event) : null;
+  const [held, seen] = own === null ? [whole, ctx].map((who) => behind(state, who, obligation, event)) : [own, own];
   if (held == null || by === null || derivation === undefined) return refuse("connection_unread");
   if (seen == null) return refuse("connection_unseen");
   return accept({
@@ -118,6 +130,7 @@ function ofDuty(state: State, ctx: CallContext, target: Target, is: "duty_met" |
     documents: seen.documents,
     withheld: held.documents.some((document) => !seen.documents.includes(document)),
     undocumented: held.undocumented,
+    ofProject: own !== null,
   });
 }
 /** The documents that hold a duty or a power and those that hold an event, as a call may see them, and which of the

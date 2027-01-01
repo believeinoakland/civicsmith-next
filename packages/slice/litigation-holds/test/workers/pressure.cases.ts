@@ -95,7 +95,10 @@ export const Cases = casesObject({
 
     // A hold on what a member can't see is told them by nothing.
     const other = await reply(w, ours, null, "legal");
-    const hidden = await w.done("ann", placeHold, { on: { project: MINE }, why, from: { entry: other } });
+    const hidden = await w.done("ann", placeHold, {
+      ...{ on: { project: MINE }, why, from: { entry: other } },
+      ...{ dispute: words("The lease."), tell: [] },
+    });
     const how = async (who: Who) => {
       const seen = pressureSeen(holdsOf(w), await w.as(who), { entry: other });
       return seen.ok ? [seen.value.hold, seen.value.withheld] : seen.code;

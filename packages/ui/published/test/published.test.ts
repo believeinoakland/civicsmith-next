@@ -384,17 +384,20 @@ test("who else read what is left out is a list, nobody, or what the edition can'
 });
 
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-test("a contradiction whose other side was not seen is told with the one side alone, and one with how a rule stood as that", () => {
+test("a contradiction whose other side was not seen is told with the one side alone, and one with how a rule stood, or when an event was, as that", () => {
   const which = (at: object) => {
     const contradiction = {
       ...{ findings: ["lease"], standing: "not_shown", publisherSays: null, sides: [{ at, says: "No vote." }] },
       acknowledged: { by: ANA, at: AT_ONCE },
     };
     const { keys } = page(paged(whole({ contradictions: [contradiction] })));
-    return ["side-hidden", "side-hidden-rule", "side-other"].map((one) => keys.includes(`screen.published.${one}`));
+    return ["side-hidden", "side-hidden-rule", "side-hidden-event", "side-other"].map((one) =>
+      keys.includes(`screen.published.${one}`),
+    );
   };
-  assert.deepEqual(which({ to: "leg", finding: "lease", leg: 0 }), [true, false, false]);
-  assert.deepEqual(which({ to: "determination", item: 0 }), [false, true, false]);
+  assert.deepEqual(which({ to: "leg", finding: "lease", leg: 0 }), [true, false, false, false]);
+  assert.deepEqual(which({ to: "determination", item: 0 }), [false, true, false, false]);
+  assert.deepEqual(which({ to: "timeline", lane: "they_did", item: 0 }), [false, false, true, false]);
 });
 
 // canon:g2hjvc — The disclosure reaches one level, and says so
@@ -681,7 +684,15 @@ const ruled = (over: object = {}) => {
     record,
     ways: [],
   });
-  const reads = (key: string, is: string) => ({ question: key, reads: is, shown: [], gave: [], outranked: [] });
+  const reads = (key: string, is: string) => ({
+    question: key,
+    reads: is,
+    shown: [],
+    gave: [],
+    outranked: [],
+    brought: [],
+    handed: [],
+  });
   const look = {
     looked: "looked-1",
     listed: [
@@ -707,6 +718,9 @@ const ruled = (over: object = {}) => {
     through: "whole",
     sums: { each: [{ read: read("$90,000"), said: "The price of another contract" }], through: "whole" },
   };
+  // What the keeper of the record wrote, as the office handed it to the team.
+  const had = { handed: { from: "the Harbour Clerk", on: "2026-03-11", agreed: true } };
+  const kept = { ...laid, laid: "laid-2", of: { ...of("contract"), had }, sums: null };
   return {
     ...NAMED,
     list: { list: "contracts", version: 1, sha256: shaOf("the list") },
@@ -718,7 +732,7 @@ const ruled = (over: object = {}) => {
     ],
     answers: [
       { question: "amount", laid: [laid], looks: [], keeper: [] },
-      { question: "vote", laid: [], looks: [look], keeper: [] },
+      { question: "vote", laid: [], looks: [look], keeper: [kept] },
     ],
     leftOut: [{ question: "vote", document: MINUTES, why: "another_act", says: "it is on another berth" }],
     by: {
@@ -774,13 +788,16 @@ test("a rule stands with Civicsmith's statement, what each question rests on and
     "rule-nothing_laid",
     "rule-source_unnamed",
     "rule-sum_said",
+    "rule-had_handed",
     "rule-left_out-another_act",
     "rule-teams_word",
+    "rule-teams_word-handed",
     "rule-effect_not_stated",
     "rule-rests",
   ])
     assert.ok(keys.includes(`screen.published.${key}`), key);
   assert.equal(text.split(SAYS).length - 1, 2, "at the finding and at the rule, and the signed text is left out here");
+  assert.ok(text.includes("the Harbour Clerk"));
   assert.ok(text.includes(fileAt(shaOf("the list"))) && text.includes(fileAt(shaOf("cleaned"))));
   const printed = page(value, { printing: true });
   assert.ok(!printed.text.includes('"details"') && printed.keys.includes("screen.published.rule-teams_word"));

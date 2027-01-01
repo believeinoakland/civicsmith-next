@@ -10,6 +10,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const WIZARD_SCREEN_WORDS = {
+  "screen.wizards.administrator-does": { en: "An administrator does this." },
   "screen.wizards.all": { en: "See all wizards" },
   "screen.wizards.away": { en: "This step is on another page." },
   "screen.wizards.back": { en: "Back" },
@@ -49,7 +50,7 @@ export const WIZARD_SCREEN_WORDS = {
     en: "The claim should be checked against the government's own records, not anyone's impression.",
   },
   "screen.wizards.check-claim-6-what": {
-    en: "Work it out with the built-in calculation, or bind your own spreadsheet to the captured records.",
+    en: "Say which table of a document holds the figures, then work it out with the built-in calculation. Or bind your own spreadsheet to the captured records.",
   },
   "screen.wizards.check-claim-6-why": { en: "The method is shown with the result, so anyone can check it." },
   "screen.wizards.check-claim-7-what": {
@@ -59,7 +60,7 @@ export const WIZARD_SCREEN_WORDS = {
     en: "A draw anyone can repeat means no one can say you picked the worst cases.",
   },
   "screen.wizards.check-claim-8-what": {
-    en: "Members visit and record what they find, with place and date, and a photo where they can take one.",
+    en: "Members visit and record what they find, with place and date, and a photo where they can take one. Choose “What I saw or heard” there.",
   },
   "screen.wizards.check-claim-8-why": { en: "Firsthand checks test whether the records match the street." },
   "screen.wizards.check-claim-9-what": {
@@ -310,12 +311,12 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.money": { en: "Follow the money" },
   "screen.wizards.money-1-what": { en: "Capture the budget, financial report or contract." },
   "screen.wizards.money-1-why": { en: "Every figure must point back to where it was printed." },
-  "screen.wizards.money-2-what": { en: "Read just the figures you need, each with its stage and period." },
-  "screen.wizards.money-2-why": {
+  "screen.wizards.money-2-what": { en: "Start a money trail." },
+  "screen.wizards.money-2-why": { en: "A trail gathers the figures one question needs." },
+  "screen.wizards.money-3-what": { en: "Read just the figures you need, each with its stage and period." },
+  "screen.wizards.money-3-why": {
     en: "Proposed, adopted, committed and paid are different facts. Mixing them is how money stories go wrong.",
   },
-  "screen.wizards.money-3-what": { en: "Start a money trail." },
-  "screen.wizards.money-3-why": { en: "A trail gathers the figures one question needs." },
   "screen.wizards.money-4-what": { en: "Include or leave out each item, with a reason." },
   "screen.wizards.money-4-why": { en: "Your reasons show a reader why the trail adds up the way it does." },
   "screen.wizards.money-5-what": {
@@ -409,7 +410,9 @@ export const WIZARD_SCREEN_WORDS = {
     en: "Follow its register: on a schedule, or by your own capture where the register needs a login.",
   },
   "screen.wizards.proceeding-4-why": { en: "New filings are flagged, so nothing arrives unseen." },
-  "screen.wizards.proceeding-5-what": { en: "Hold each order's requirements as obligations, with their reply dates." },
+  "screen.wizards.proceeding-5-what": {
+    en: "Enter each order among the rules, then hold what it requires as obligations, with their reply dates.",
+  },
   "screen.wizards.proceeding-5-why": {
     en: "An order is a standard the office must meet. Its dates go into your queue.",
   },
@@ -584,7 +587,7 @@ export const WIZARD_SCREEN_WORDS = {
     en: "Open “Where your team works”: choose your place, and the languages your members read.",
   },
   "screen.wizards.set-up-4-why": {
-    en: "Deadlines, holidays and offices come from these places, never from Civicsmith itself. If yours is not listed, choose Other: everything else works, and you enter due dates yourself.",
+    en: "Deadlines, holidays and offices come from these places, never from Civicsmith itself. If yours is not listed, choose “Somewhere else”: everything else works, and you enter due dates yourself.",
   },
   "screen.wizards.set-up-5-what": {
     en: "Open “The officials you deal with”: check the offices and who holds them, then confirm the list. Each is marked with where it came from.",
@@ -687,7 +690,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.team-identity-3-what": { en: "Why does the team exist? Say it in your own words." },
   "screen.wizards.team-identity-3-why": { en: "Your declared bias can start from what you write here." },
   "screen.wizards.team-identity-4-what": {
-    en: "Who should see this: members only, or also your public page and the directory of teams?",
+    en: "Who should see this: members only, or also your public page?",
     protected: true,
   },
   "screen.wizards.team-identity-4-why": {

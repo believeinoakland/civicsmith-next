@@ -2,9 +2,9 @@
 // calculation made again. What the steps found is plain data, so a check may stop between any two and go on elsewhere;
 // the answer is made from it once all are done.
 
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CaseDocument } from "@civicsmith/slice-case-document";
-import { type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
+import type { Attestation, AttestationByDay, CitedPassage, Material } from "@civicsmith/slice-case-facts";
 import {
   type CaseFileEntry,
   caseFilePath,
@@ -101,13 +101,29 @@ class Subject {
         is: "token",
         attestations: material.attestations.flatMap((one, at) =>
           one.by === "timestamp" && one.token === entry.sha256
-            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? one.day : one.at, firstDayOf(material)) }]
+            ? [
+                {
+                  at,
+                  why: judgeToken(
+                    bytes,
+                    stampedOf(material, one),
+                    "day" in one ? one.day : one.at,
+                    firstDayOf(material),
+                  ),
+                },
+              ]
             : [],
         ),
       });
     return null;
   }
 }
+
+/** What a timestamp of a document is said to be over: the document, or the container that travels with it, without which no
+ *  case is read that says so. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+const stampedOf = ({ sha256, travels }: Material, stamp: Attestation | AttestationByDay): Sha256Hex =>
+  "over" in stamp && travels.as === "whole" && travels.container !== null ? travels.container : sha256;
 
 function passagesOf(document: CaseDocument) {
   const cited = new Map<string, { at: PassageAt; passage: CitedPassage }[]>();

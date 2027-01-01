@@ -1340,7 +1340,8 @@ export type WordsItem =
  *  ground, while that vote is open, that of a voter who owns the project no more among them, which is told to nobody.
  *  That vote is over once nobody's vote counts, or the one it is on is an owner no more or the last one. It asks for
  *  the member's password. Under a litigation hold on the project, or while it can't be told whether one stands, the
- *  confidential ground is refused and the other three go on. A lawful demand is only of a kind an active profile
+ *  confidential ground is refused and the other three go on; for a caller who doesn't see the project in full the whole
+ *  store is asked instead, so that no hold on the project is told them. A lawful demand is only of a kind an active profile
  *  lists. An export already taken is beyond reach. Rung: terminal; it can never be undone. */
 // canon:2fvj3r — Expunging
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

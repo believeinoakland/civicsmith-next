@@ -26,6 +26,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { eventNamed } from "./case-citing.ts";
 import { checkingAgain } from "./case-mending.ts";
 import { calculationNamed } from "./case-needs.ts";
 import { undrawn } from "./case-record.ts";
@@ -165,7 +166,7 @@ function elsewhere(view: CaseView, draft: Draft, listed: readonly string[] | nul
  *  that there is one. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 function sides(view: CaseView, { conflict, unseen, end }: Conflict): View {
-  if (end !== undefined) return "rule" in end ? ruleSide(end, unseen) : dutySide(view, end, unseen);
+  if (end !== undefined) return "rule" in end ? ruleSide(view, end, unseen) : dutySide(view, end, unseen);
   if (unseen) return layout("note", said("screen.case.side-unseen"));
   const all = candidatesRead(view);
   const read = all.find((one) => one.is === "read" && one.value.candidate === conflict);
@@ -213,28 +214,46 @@ function dutySide(view: CaseView, { leg, last }: EndToldOtherwise, unseen: boole
   );
 }
 
-/** Of a rule of which something not open to all the project tells otherwise whether it was in force or bound the office:
- *  the rule, and where the case speaks of it. An owner who may see that reads it on the rule's own page. */
+/** Of a rule of which something not open to all the project tells otherwise whether it was in force or bound the office, or
+ *  another law of its list was in force: the rule, and where the case speaks of it; or of the act itself, the determination;
+ *  or of an event, the leg that tells of it, or the event on the timeline. An owner who may see that reads it on the page of
+ *  the rule, the act or the event. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-function ruleSide({ rule, at }: RuleToldOtherwise, unseen: boolean): View {
+function ruleSide(view: CaseView, { rule, at }: RuleToldOtherwise, unseen: boolean): View {
   const name = said("screen.question.a-rule");
   return layout(
     "stack",
     small(
       line(
-        thing({ kind: "norm", id: String(rule), name, card: [name] }),
+        rule === null ? null : thing({ kind: "norm", id: String(rule), name, card: [name] }),
         "leg" in at
           ? said({ key: "screen.published.leg-of", values: { n: at.leg + 1 } })
-          : said(codeWord("case-drafts", "determination")),
+          : "event" in at
+            ? eventNamed(view, at.event)
+            : said(codeWord("case-drafts", "determination")),
       ),
     ),
-    layout("note", said(unseen ? "screen.case.side-unseen" : "screen.case.rule-otherwise")),
+    layout(
+      "note",
+      said(
+        unseen
+          ? "screen.case.side-unseen"
+          : rule !== null
+            ? "screen.case.rule-otherwise"
+            : "determination" in at
+              ? "screen.case.act-otherwise"
+              : "screen.case.event-otherwise",
+      ),
+    ),
   );
 }
 
 /** Whether it is of a rule by which an act is judged, which the owners may leave out while the finding stays. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
-const isOfAct = ({ end }: Conflict): boolean => end !== undefined && "rule" in end && !("leg" in end.at);
+const isOfAct = ({ end }: Conflict): boolean => end !== undefined && "rule" in end && "determination" in end.at;
+/** Whether it is of an event of the timeline, which they may leave out of it. */
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+const isOfEvent = ({ end }: Conflict): boolean => end !== undefined && "rule" in end && "event" in end.at;
 
 function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | null): View {
   const { acknowledged, shown } = one;
@@ -247,7 +266,16 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, words: View | 
       "stack",
       // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
       one.stated === "record_not_shown"
-        ? layout("note", said(isOfAct(one) ? "screen.case.points-to-source-rule" : "screen.case.points-to-source"))
+        ? layout(
+            "note",
+            said(
+              isOfAct(one)
+                ? "screen.case.points-to-source-rule"
+                : isOfEvent(one)
+                  ? "screen.case.points-to-source-event"
+                  : "screen.case.points-to-source",
+            ),
+          )
         : null,
       sides(view, one),
       words,

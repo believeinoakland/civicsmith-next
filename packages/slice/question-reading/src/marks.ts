@@ -22,7 +22,7 @@ function traced(state: State, held: HeldLeg): LegTraced {
 const isWaitedFor = ({ earns }: LegTraced): boolean => earns.now.kind === "occurrence";
 const isCompared = (leg: LegTraced): boolean => counts(leg) && leg.held.ground !== null;
 
-export const originsMark: typeof C.originsMark = (reading, { question: id, version, stands }) => {
+export const originsMark: typeof C.originsMark = (reading, { question: id, version, stands }, sight = null) => {
   const state = State.of(reading);
   const question = orNull(heldQuestion(state.given.held, state.whole, id));
   const basis = question && basisNamed(state, state.whole, question, version);
@@ -41,5 +41,5 @@ export const originsMark: typeof C.originsMark = (reading, { question: id, versi
   const independent = independentWithin(state, root.legs);
   // The kinds two sets share are told in the order they were found in, which says nothing.
   const pairs = shared.map(({ first, second, through }) => [first, second, [...through].sort()]);
-  return digestOf(question.id, version, JSON.stringify([answer, pairs, independent, movesOf(state, legs)]));
+  return digestOf(question.id, version, JSON.stringify([answer, pairs, independent, movesOf(state, legs, sight)]));
 };

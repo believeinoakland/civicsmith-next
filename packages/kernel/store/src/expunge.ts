@@ -26,6 +26,7 @@ import type {
 import { bytesOfHex, engineValue, hexOf } from "./engine.ts";
 import { fullTextOf, holdsOwnRows } from "./fulltext.ts";
 import { Answer } from "./holds.ts";
+import { guardExpunging } from "./locks.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { columnsOf, Handle, type StoreState, Tx, tombstonesOf, withPermit } from "./state.ts";
@@ -85,13 +86,17 @@ function groundOnly(ground: ExpungeGround): ExpungeGround {
 const keyColumns = (table: TableDecl): readonly string[] =>
   table.bundleColumn === null ? table.key : [...table.key, table.bundleColumn];
 
-/** Writes a tombstone in a scope, left in the project given. */
+// What a tombstone keeps where the hold isn't told here (rule: locked copies): it reads as none.
+const UNTOLD = 2;
+
+/** Writes a tombstone in a scope, left in the project given; `isUntold` where what was answered isn't told. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function writeTombstone(
   state: StoreState,
   scope: Scope,
   project: string | null,
   { owner, table, key, ground, by, at, hold }: Tombstone,
+  isUntold = false,
 ): void {
   state.exec(
     `INSERT INTO ${tombstonesOf(scope)} (project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -103,7 +108,7 @@ export function writeTombstone(
     by,
     at,
     hold.over.form === "bundle" ? hold.over.bundle : null,
-    hold.stands === null ? null : Number(hold.stands),
+    isUntold ? UNTOLD : hold.stands === null ? null : Number(hold.stands),
   );
 }
 
@@ -167,8 +172,9 @@ export function expunge(
     at: instantAt(state.clock.now(), "millisecond"),
     hold: answer.found(),
   };
+  guardExpunging(root, physical, kept, tombstone);
   withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical} WHERE ${where}`, ...values));
-  writeTombstone(state, handle.scope, handle.project, tombstone);
+  writeTombstone(state, handle.scope, handle.project, tombstone, root.going !== null && answer.stands === false);
   for (const index of indexes) root.remake.add(index);
   root.wrote = true;
   return accept(tombstone);

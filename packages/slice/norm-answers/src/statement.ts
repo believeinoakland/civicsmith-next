@@ -71,13 +71,28 @@ export function lackingOuts(state: State, working: WorkedOut) {
 
 // ---- whether two workings read alike ----
 
+/** The codes of what is missing, in which a word that another member has yet to agree to is none: outside it isn't told, and
+ *  neither way does the paper count. */
+const withoutWaiting = (states: NonNullable<WorkedOut["worked"]>["states"]) =>
+  states.is !== "undetermined"
+    ? states
+    : {
+        ...states,
+        missing: states.missing.map(({ why, ...one }) => ({
+          ...one,
+          why: [...new Set(why.map((code) => (code === "handing_unagreed" ? "handing_unsaid" : code)))],
+        })),
+      };
 /** What is stated, by which list: the outcome, with what is missing of it, why the rule asked nothing, or the judgments it
  *  turns on, and how the act compares. By which documents and days, and whether one that makes no difference says
  *  otherwise, is no part of it. */
 const statesOf = ({ worked, list }: WorkedOut): string =>
   canonicalJson({
     by: list.ref,
-    states: { ...worked?.states, restsOn: null, bothWays: null } as unknown as JsonValue,
+    states: {
+      ...(worked === null ? {} : withoutWaiting(worked.states)),
+      ...{ restsOn: null, bothWays: null },
+    } as unknown as JsonValue,
   });
 
 // ---- the statement ----

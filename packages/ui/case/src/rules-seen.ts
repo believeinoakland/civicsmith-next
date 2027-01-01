@@ -183,6 +183,7 @@ const OF_A_RULE = [
   "rule_not_stated",
   "rule_held_by",
   "rule_not_given",
+  "open_words_out",
   "left_out_against",
   "rule_reads_otherwise",
   "left_out_unmentioned",

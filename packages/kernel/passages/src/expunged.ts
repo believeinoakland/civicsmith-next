@@ -28,7 +28,7 @@ import {
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import {
   append,
-  askHold,
+  askHoldOf,
   declareTable,
   type ExpungeGround,
   expunge,
@@ -300,8 +300,10 @@ const built = (text: readonly string[], parts: Parameters<typeof sql>[1][]): Sta
 async function remove(given: OnceExpunged, ctx: CallContext, { went, act }: Mark): Promise<void> {
   const { gone, gaveWay } = given.tables;
   const { document } = went;
+  // Where the act is known, the asking says which removal it follows, and goes the way that one went.
+  const saying = act === null ? {} : { ground: act.ground.ground, follows: document };
   const over = <T>(asked: WholeStore | OneBundle, work: (tx: Transaction, hold: HoldAnswer) => T): Promise<T> =>
-    askHold(given.store, asked, (hold) =>
+    askHoldOf(given.store, { over: asked, ...saying }, (hold) =>
       must(
         transact(given.store, { producedBy: given.producedBy, actor: ctx.caller }, (tx) => accept(work(tx, hold))),
         "the removal of what is held of an expunged document",

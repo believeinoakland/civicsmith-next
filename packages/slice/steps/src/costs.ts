@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { projectsDrawing } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { type ActRefused, act } from "./acting.ts";
+import { type ActRefused, act, actRemoving } from "./acting.ts";
 import { drawn } from "./ids.ts";
 import { DAY_MS, STEP_TEXT_MAX, STEPS_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
@@ -86,7 +86,7 @@ export async function removeRun(
   ctx: CallContext,
   args: { readonly step: string; readonly cost: string },
 ): Answer<{ readonly step: C.StepShown }, ActRefused | C.CostUnknown> {
-  const done = await act(state, ctx, args.step, (tx, step) => {
+  const done = await actRemoving(state, ctx, args.step, (tx, step) => {
     const { cost } = args;
     const [row] = runIn(tx, sql`SELECT * FROM ${COST} WHERE step = ${step.id} AND cost = ${cost}`);
     if (row === undefined) return refuse("cost_unknown");

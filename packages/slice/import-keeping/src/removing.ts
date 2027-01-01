@@ -2,13 +2,14 @@
 // is filed goes from here in the same way. That it was done stays, by whom, when and on what ground.
 import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
 import { documentsGone } from "@civicsmith/intake-withholding";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
+  fileGoes,
   type GroundIncomplete,
   type HoldAnswer,
   type HoldInPlace,
@@ -18,6 +19,7 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { readCaseFilePath } from "@civicsmith/slice-case-judging";
 import type { ImportId, WordsExpunged } from "../contract.ts";
 import { queueCheck } from "./checks.ts";
 import { type Edition, editionRead } from "./editions.ts";
@@ -80,6 +82,22 @@ function gone(tx: Transaction, { ground, by, hold }: Act, table: TableDeclaratio
   if (left.code === "nothing_to_expunge") return false;
   throw new TypeError(`import-keeping: an expunging was refused (${left.code})`);
 }
+/** Lets files go with the thing they were held for: its own, which are it and nothing else, and those it has beside
+ *  others, as an edition its documents, or a document the container it came in. */
+function letFilesGo(
+  state: HeldState,
+  tx: Transaction,
+  of: string,
+  { own, beside }: { readonly own: readonly string[]; readonly beside: readonly string[] },
+): void {
+  for (const [digests, isWhole] of [
+    [own, true],
+    [beside, false],
+  ] as const) {
+    for (const digest of new Set(digests)) fileGoes(tx, { digest: digest as Sha256Hex, of, isWhole });
+    mayDrop(state, tx, digests);
+  }
+}
 /** What stands in the place of words removed. */
 const unsaid = ({ by, at, ground }: Act): WordsExpunged => ({ expungedBy: by, at, ground: ground.ground });
 
@@ -97,7 +115,7 @@ export function dropEdition(state: HeldState, tx: Transaction, edition: Edition,
   for (const { n } of moves) dropWords(tx, imported, Number(n), act);
   for (const table of OF_ONE) gone(tx, act, table, { edition: id });
   for (const table of [CHECKING, PROGRESS, FILING]) clearOf(tx, table, id);
-  mayDrop(state, tx, [...digests, manifest]);
+  letFilesGo(state, tx, id, { own: [manifest], beside: digests });
   runIn(
     tx,
     sql`INSERT INTO ${GONE_EDITION} (edition, imported, number, by_actor, at, ground) VALUES (${id}, ${imported}, ${number}, ${act.by}, ${act.at}, ${act.ground.ground})`,
@@ -145,8 +163,14 @@ export function dropSaid(state: HeldState, tx: Transaction, imported: ImportId, 
 
 // ---- one document ----
 
-/** An edition that holds files of a document, with those files. */
-type Holding = { readonly edition: Edition; readonly paths: readonly string[]; readonly digests: readonly string[] };
+/** An edition that holds files of a document, with those files: its `own`, and the containers it came in with others. */
+type Holding = {
+  readonly edition: Edition;
+  readonly paths: readonly string[];
+  readonly own: readonly string[];
+  readonly beside: readonly string[];
+};
+const isContainer = (path: string): boolean => readCaseFilePath(path)?.is === "container";
 /** The editions that hold a file by one of a document's digests, whatever else came in it and wherever the case lists
  *  it. */
 function holding(state: HeldState, digests: ReadonlySet<string>): readonly Holding[] {
@@ -161,30 +185,34 @@ function holding(state: HeldState, digests: ReadonlySet<string>): readonly Holdi
         .rows(sql`SELECT path, sha FROM ${HELD} WHERE edition = ${edition.id} ORDER BY path`)
         .map(({ path, sha }) => ({ path: String(path), sha: String(sha) }))
         .filter(({ path, sha }) => bearing(path, sha).some((one) => digests.has(one)));
+      const shaOf = (isOwn: boolean) => files.filter((one) => isContainer(one.path) !== isOwn).map(({ sha }) => sha);
       return files.length === 0
         ? []
-        : [{ edition, paths: files.map(({ path }) => path), digests: files.map(({ sha }) => sha) }];
+        : [{ edition, paths: files.map(({ path }) => path), own: shaOf(true), beside: shaOf(false) }];
     });
 }
-/** Removes a document, known by its digests, from every edition that holds a file of it and from whatever is being
- *  brought in; has each such edition checked again; and tells of each. Answers whether anything of it was held. */
+/** Removes a document, known by an id and by its digests, from every edition that holds a file of it and from whatever is
+ *  being brought in; has each such edition checked again; and tells of each. Answers whether anything of it was held. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:tnxf4b — The removal of cited material is never silent
 function dropForms(
   state: HeldState,
   tx: Transaction,
+  document: string,
   digests: ReadonlySet<string>,
   act: Act,
   isHere: boolean,
 ): boolean {
   const lost = holding(state, digests);
-  const isComing = endHolding(state, tx, digests);
-  if (lost.length === 0 && !isComing) return false;
+  const coming = endHolding(tx, digests);
+  if (lost.length === 0 && coming.length === 0) return false;
+  // What a file being brought in holds besides isn't known for certain.
+  letFilesGo(state, tx, document, { own: [], beside: coming });
   const { by, at, ground } = act;
   markGone(state, tx, digests, { by, at, ground, isHere });
   const removed: Removed = { by: isHere ? by : null, at, ground: ground.ground };
-  for (const { edition, paths, digests: held } of lost) {
+  for (const { edition, paths, own: itsOwn, beside } of lost) {
     const { id } = edition;
     for (const path of paths) {
       gone(tx, act, HELD, { edition: id, path });
@@ -196,7 +224,7 @@ function dropForms(
       tx,
       sql`UPDATE ${MATERIAL} SET removed = ${written(removed)} WHERE edition = ${id} AND (coalesce(path, sha) IN (SELECT value FROM json_each(${JSON.stringify(paths)})) OR sha IN (SELECT value FROM json_each(${JSON.stringify(own)})))`,
     );
-    mayDrop(state, tx, held);
+    letFilesGo(state, tx, document, { own: itsOwn, beside });
     queueCheck(state, tx, id);
   }
   for (const { edition } of lost)
@@ -217,7 +245,7 @@ export function dropDocument(state: HeldState, tx: Transaction, edition: Edition
   const isStated = state.has(
     sql`SELECT 1 AS stated FROM ${MATERIAL} WHERE edition = ${edition.id} AND sha = ${material}`,
   );
-  return isStated && dropForms(state, tx, formsOf(state, material), act, true);
+  return isStated && dropForms(state, tx, material, formsOf(state, material), act, true);
 }
 
 // ---- what was expunged where it is filed ----
@@ -251,18 +279,19 @@ export function hearGone(state: HeldState, ctx: CallContext): boolean {
 export async function forgetNext(state: HeldState, ctx: CallContext): Promise<boolean> {
   const row = state.row(sql`SELECT * FROM ${GONE} WHERE due <= ${state.now()} ORDER BY due LIMIT 1`);
   if (row === null) return false;
-  const document = String(row.document);
+  const document = String(row.document) as Id<string>;
   const of = {
     ground: json<ExpungeGround>(row.ground),
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,
   };
-  const removed = await askHold(state.given.store, { form: "whole" }, (hold) =>
+  const asking = { over: { form: "whole" }, ground: of.ground.ground, follows: document } as const;
+  const removed = await askHoldOf(state.given.store, asking, (hold) =>
     state.transact(ctx, (tx) => {
       const act = { ...of, hold };
       const refused = refusedBy(act);
       if (refused !== null) return refuse(refused);
-      dropForms(state, tx, digestsOf(state, document), act, false);
+      dropForms(state, tx, document, digestsOf(state, document), act, false);
       const there: Removed = { by: null, at: of.at, ground: of.ground.ground };
       runIn(
         tx,

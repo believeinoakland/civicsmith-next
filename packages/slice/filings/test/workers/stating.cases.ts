@@ -405,7 +405,7 @@ export const Cases = casesObject({
     const { norms } = value(determinationOf(determinationsOf(w), await w.as("ann"), one.determination));
     const laid = norms.flatMap(({ answers }) => answers.flatMap((it) => it.laid));
     const amounts = laid.filter((it) => it.pieces.length > 0).map((it) => it.pieces[0]?.document as Id<string>);
-    assert.ok(amounts.length > 0 && said.includes("GBP"), said);
+    assert.ok(amounts.length > 0 && said.includes("£"), said);
     const wordsLeft = async () => {
       const whole = { kind: "document", ref: "document" } as const;
       const read = value(passageText(textKeepingOf(w), await w.as("ann"), went.document, whole));

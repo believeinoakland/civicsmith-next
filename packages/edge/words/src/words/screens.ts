@@ -8,6 +8,8 @@
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
+import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
+import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
@@ -457,7 +459,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.setup.file-says": { en: "Put this file on your website, so that it opens at" },
   "screen.setup.holder": { en: "Who holds the hosting account" },
   "screen.setup.holder-help": {
-    en: "If you can't be reached, your team gets back in through whoever this is. Civicsmith keeps your answer but doesn't show it to anybody yet, so tell your team too.",
+    en: "If you can't be reached, your team gets back in through whoever this is. Administrators find your answer in Settings, under “Your team”. Tell the others too.",
     protected: true,
   },
   "screen.setup.holder-needed": { en: "Say first who holds the hosting account." },
@@ -481,6 +483,10 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.setup.language-needed": { en: "Enter a language first." },
   "screen.setup.languages": { en: "Languages" },
+  "screen.setup.let-in-sees": {
+    en: "Anybody let in by a link or a key joins and sees your team's shared work, the people your team is looking into included. So keep sensitive work in hidden projects.",
+    protected: true,
+  },
   "screen.setup.link-made": {
     en: "The link of this invitation, shown only now. It lets one person join, once. Civicsmith sends no email: give it to them yourself.",
   },
@@ -492,6 +498,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.setup.logo-needed": { en: "Choose a picture first." },
   "screen.setup.may": { en: "What may they do, besides read?" },
+  "screen.setup.may-help": { en: "With nothing ticked, they can only read." },
   "screen.setup.not-yours": {
     en: "An administrator has set up your team's Civicsmith. There is nothing for you to do here.",
   },
@@ -517,6 +524,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.setup.offices-entered": { en: "{created} entered now, {held} already there." },
   "screen.setup.offices-says": {
     en: "Requests go to offices, by their role. Civicsmith can enter the offices of the places you chose. For a place it doesn't hold, add them yourself, now or as they come up.",
+  },
+  "screen.setup.offices-seats": {
+    en: "Only offices are filled in. The seats of councils and committees, and who holds them, aren't: Civicsmith has read no meeting system for them. Enter those you deal with yourself.",
   },
   "screen.setup.open": { en: "Open your team's Civicsmith" },
   "screen.setup.people-seen": {
@@ -1182,7 +1192,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.inbox.its-document": { en: "The document it became" },
   "screen.inbox.kept": {
-    en: "What is discarded stays here for seven days, and you can put it back until then. While a litigation hold is in place, nothing is cleared away.",
+    en: "What is discarded stays here for seven days, and you can put it back until then.",
   },
   "screen.inbox.lede": { en: "Material handed in through your team's page for it." },
   "screen.inbox.move": { en: "Move into the record" },
@@ -1224,7 +1234,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.inbox.remove-says": {
-    en: "Its file, its words and how to reach the sender are destroyed here. Only that something came, and that you removed it, stays. This can never be undone. If your team holds the same file elsewhere, that copy stays, and you are shown each one you can see.",
+    en: "Its file, its words and how to reach the sender are removed here. Only that something came, and that you removed it, stays. This can never be undone. If your team holds the same file elsewhere, that copy stays, and you are shown each one you can see.",
     protected: true,
   },
   "screen.inbox.removed-by": { en: "Removed for good by {member}" },
@@ -1438,7 +1448,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.source.record-withdrawal": { en: "Record that they took it back" },
   "screen.source.recorded-by": { en: "Recorded by {member}" },
   "screen.source.remove": { en: "Remove this for good" },
-  "screen.source.remove-means": { en: "Asks why it has to go, and then destroys what was stored, for everybody." },
+  "screen.source.remove-means": { en: "Asks why it has to go, and then removes what was stored, for everybody." },
   "screen.source.removed": { en: "Removed for good" },
   "screen.source.replaced": { en: "Replaced" },
   "screen.source.replaced-means": { en: "A later entry took its place. This one stays as it was written." },
@@ -1920,7 +1930,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.check-taken-by": { en: "taken by" },
   "screen.question.check-untaken": { en: "nobody has taken it yet" },
   "screen.question.check-what": { en: "What to look at" },
-  "screen.question.checked-by": { en: "checked by" },
   "screen.question.checks": { en: "Checks asked for" },
   "screen.question.checks-none": { en: "Nobody has asked for a check of this." },
   "screen.question.chosen-unread": {
@@ -2247,7 +2256,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.move-supports": { en: "Move it to the other side: it supports the answer" },
   "screen.question.moved-for-project": { en: "For this project" },
   "screen.question.moved-none": {
-    en: "Nothing that could be read here has changed. Whether a newer copy still holds a passage is asked at the passage itself.",
+    en: "Nothing is listed here. This list doesn't tell of newer copies of a document: whoever cited it is told of those on their queue, and whether one still holds a passage is asked at the passage itself.",
   },
   "screen.question.moved-settled": {
     en: "The project hasn't concluded on this reading. Whoever concludes for it settles what is listed here.",
@@ -2264,12 +2273,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "The readings, and what projects concluded, stay as they are. The earlier words stay in the history.",
   },
   "screen.question.new-words-needed": { en: "Change the words first." },
+  "screen.question.no-grade-yet": { en: "The record gives it no grade yet." },
   "screen.question.no-result": { en: "because it has no result" },
   "screen.question.no-times": { en: "This duty hasn't fallen due at any time that can be cited yet." },
   "screen.question.no-weakest": { en: "Nothing holds a grade here yet." },
   "screen.question.none-of-them": { en: "none" },
   "screen.question.not-all-looked": { en: "Not every finding has been looked through yet, so there may be more." },
-  "screen.question.not-checked": { en: "nobody has checked it yet" },
   "screen.question.not-compared": { en: "because the two can't be compared now" },
   "screen.question.not-named": { en: "something with no name in the record" },
   "screen.question.not-said-yet": { en: "Nobody has said yet." },
@@ -2479,7 +2488,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.question.second-looks": { en: "Every finding that needs a second look" },
   "screen.question.second-looks-here": { en: "This project's findings that need a second look" },
-  "screen.question.second-looks-none": { en: "No finding is known to need a second look." },
+  "screen.question.second-looks-none": {
+    en: "No finding is listed here as needing a second look. Newer copies of documents aren't told of here.",
+  },
   "screen.question.see-both": { en: "See both side by side" },
   "screen.question.see-removed": { en: "See what was taken off ({count})" },
   "screen.question.see-removed-means": {
@@ -2849,6 +2860,8 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.came-in": { en: "Came in on" },
   "screen.document.came-with-case": { en: "It came with a case another team published." },
+  "screen.document.cell": { en: "Cell {cell}" },
+  "screen.document.cells": { en: "Cells {cells}" },
   "screen.document.chain-untold": { en: "because how it was read was not recorded" },
   "screen.document.characters": { en: "characters" },
   "screen.document.checked-in-parts": {
@@ -2896,6 +2909,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "Shows that copy and this one beside each other, with the words that differ marked.",
   },
   "screen.document.compared": { en: "What you compared" },
+  "screen.document.compared-alike": { en: "The difference may matter: read both." },
+  "screen.document.compared-cited": { en: "The words cited" },
   "screen.document.compared-help": {
     en: "Say which page or part you read it against, and what you found. It is kept with your name and shown to your team.",
   },
@@ -2903,7 +2918,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Only the beginning of what stands here is compared. The original files show the rest.",
   },
   "screen.document.compared-needed": { en: "Say what you compared first." },
+  "screen.document.compared-newer": { en: "The newer copy, from where it is most like them" },
   "screen.document.compared-says": { en: "Nobody can confirm a page they typed themselves." },
+  "screen.document.compared-unread": { en: "You can't read both here. Open the two documents before you decide." },
   "screen.document.connect-about": { en: "They are about each other, or about the same thing." },
   "screen.document.connect-after": { en: "This document came after the other." },
   "screen.document.connect-basis": { en: "Why they are connected" },
@@ -2920,6 +2937,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "Other documents this one is connected to, how the connection is known, and connections you state yourself.",
   },
   "screen.document.connections-none": { en: "The record has found no connection to another document." },
+  "screen.document.connections-not-looked": { en: "Names could not be looked for in it, so there may be one." },
+  "screen.document.connections-unasked": { en: "Nobody has had names looked for in it, so there may be one." },
   "screen.document.contradiction-card": {
     en: "Two things your team holds that may contradict each other. It opens on a page of its own.",
   },
@@ -3035,6 +3054,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.figures-period-needed": {
     en: "Say the kind of period with its first and last day, and choose the words that say so.",
   },
+  "screen.document.figures-read": { en: "Amounts read in it" },
+  "screen.document.figures-read-means": {
+    en: "The amounts of money that were read from its words and are recorded. Each opens its own page, where it can be withdrawn. Amounts read from the rows of a table aren't listed here.",
+  },
+  "screen.document.figures-read-more": { en: "More were read from its words than are listed here." },
+  "screen.document.figures-read-none": { en: "No amount read from its words is recorded that you can see." },
   "screen.document.figures-says": {
     en: "State under your name what this document's figures count, for which period, and how settled it says they are. Choose the words that say each on the page above. What you leave out is undetermined, and no figures are taken for final that the document doesn't call so.",
   },
@@ -3160,6 +3185,30 @@ const INSIDE_SCREEN_WORDS = {
     en: "Whoever can see into none of its projects can't open it. Where something they can see rests on it, they are told only that something is withheld.",
     protected: true,
   },
+  "screen.document.lines-after": { en: "The line after" },
+  "screen.document.lines-apart": {
+    en: "These words can't be marked by themselves: other words of the page stand among them, or where they stand isn't known.",
+  },
+  "screen.document.lines-before": { en: "The line before" },
+  "screen.document.lines-less": { en: "One line less" },
+  "screen.document.lines-many": {
+    en: "These words stand on the page in many places. Select more of them, so that it's clear which you mean.",
+  },
+  "screen.document.lines-means": {
+    en: "Changes which lines of the page you have chosen. Nothing is cited or marked yet.",
+  },
+  "screen.document.lines-more": { en: "One line more" },
+  "screen.document.lines-next-apart": {
+    en: "The next line can't be added, since other words of the page stand between.",
+  },
+  "screen.document.lines-no-further": { en: "The lines after these can't be chosen one by one." },
+  "screen.document.lines-read-again": { en: "Reading the document again may change that." },
+  "screen.document.lines-some": { en: "Choose only some lines of it" },
+  "screen.document.lines-these": { en: "Choose: {words}" },
+  "screen.document.lines-untold": {
+    en: "The lines of this page can't be chosen one by one, since where each of them stands isn't known.",
+  },
+  "screen.document.lines-which": { en: "These words stand on the page more than once. Choose which you mean:" },
   "screen.document.link-beside": { en: "Captured with it." },
   "screen.document.link-beside-says": { en: "It leads to a file that came with this page." },
   "screen.document.link-final": { en: "Final." },
@@ -3310,6 +3359,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.origin-none": {
     en: "The places your team works in name no records system yet, so there is none to choose.",
   },
+  "screen.document.part-of-page": { en: "Part of page {page}" },
   "screen.document.reader-refused": { en: "The program that reads pictures of pages refused it" },
   "screen.document.stated": { en: "What members state of it" },
   "screen.document.stated-back": { en: "Taken back" },
@@ -3365,7 +3415,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Only if the address itself tells what you searched for. Give the part of it that stays.",
   },
   "screen.document.paid-says": {
-    en: "If this was a result from a service that is paid for or needs an account, mark it. The rest of its address is then destroyed, so that nobody can see what you searched for.",
+    en: "If this was a result from a service that is paid for or needs an account, mark it. The rest of its address is then taken out of the record, so that nobody can see there what you searched for.",
   },
   "screen.document.paid-service": { en: "The service" },
   "screen.document.paid-service-help": { en: "By its name. Never write what you searched for." },
@@ -3394,10 +3444,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo": { en: "What a published photo covers" },
   "screen.document.photo-anybody": { en: "Can anybody get this photo?" },
   "screen.document.photo-anybody-say": {
-    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. Once it is published, that can't be taken back.",
+    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. A case's docket shows it so too, tells its readers where anybody can get it, and covers a person's home address or phone number that is marked on the photo's own page, unless the photo is a response, which goes there as it was sent. Once it is published, that can't be taken back.",
   },
   "screen.document.photo-anybody-area": {
-    en: "Nothing is covered in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it.",
+    en: "A case covers nothing in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it. To cover a home address or phone number on a docket, say first where anybody can get the photo, and then mark it on the photo's own page. In a photo that was sent as a response nothing is covered.",
   },
   "screen.document.photo-before": {
     en: "What is marked below still counts. Somebody only has to say whether the photo lists private persons.",
@@ -3413,7 +3463,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Civicsmith got this photo from a page that anybody can open without signing in. So a case shows it as it is, faces and license plates too, and only the camera's details are taken out. There is nothing you have to do.",
   },
   "screen.document.photo-public-said": {
-    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. If that is wrong, take their mark off.",
+    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. A case's docket shows it so too, but covers any person's home address or phone number that is marked on it, unless the photo is a response, which goes there as it was sent. If what they said is wrong, take their mark off.",
   },
   "screen.document.photo-nothing": { en: "Looked at, with nothing marked to be covered" },
   "screen.document.photo-other-file": {
@@ -3422,6 +3472,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo-nothing-here": { en: "I looked, and there is nothing to cover." },
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
+  "screen.document.photo-docket": { en: "Cover a home address or phone number on a docket" },
+  "screen.document.photo-docket-needed": { en: "Give all four edges of the area as numbers." },
+  "screen.document.photo-docket-says": {
+    en: "Look through the whole photo for a person's home address or phone number. Each one marked here is covered in the copy that goes on a case's docket. A photo that was sent as a response is the exception: it goes there as it was sent, with nothing covered. A case still shows the photo as it is. Mark one area at a time.",
+  },
   "screen.document.photo-says": {
     en: "If a case relies on this photo, a copy travels with it. In a photo that wasn't public, the areas marked here are covered. The camera's details are left out of every copy. The photo itself stays with your team as it was taken.",
   },
@@ -3877,8 +3932,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "Here you see two things your team holds that may not both be true, and say what you make of it.",
   },
   "screen.contradiction.question": { en: "The question" },
+  "screen.contradiction.question-acts-untold": {
+    en: "Whether its question was reopened could not be told in full here. The question's own page tells it.",
+  },
   "screen.contradiction.question-help": { en: "In your own words." },
   "screen.contradiction.question-needed": { en: "Write the question first." },
+  "screen.contradiction.question-reopened": { en: "The question it was taken up as was reopened" },
   "screen.contradiction.reach": { en: "How they can reach you" },
   "screen.contradiction.reach-at": { en: "can be reached at {reach}" },
   "screen.contradiction.reach-help": {
@@ -4247,6 +4306,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.left-out-means": {
     en: "Sentences that could not become statements, each with why. You can still write your own from them.",
   },
+  "screen.bias.left-out-yours": {
+    en: "Civicsmith looks for certain words only, so a sentence here may still say how to read a source. If it does, write it as a statement yourself, under “Sets”.",
+  },
   "screen.bias.lens": { en: "Lens" },
   "screen.bias.lens-says": {
     en: "An identifying number, so that anyone can check that they are reading the same statements.",
@@ -4273,6 +4335,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.none-says": {
     en: "A case published now says that none was declared. To declare one, write a set or draft one from another organization's policy.",
   },
+  "screen.bias.none-seen": { en: "You can see no lens of this project's own." },
   "screen.bias.none-team": { en: "No lens is in force for your team." },
   "screen.bias.not-a-statement": { en: "Not a statement" },
   "screen.bias.not-in-force": { en: "Adopted, and not in force" },
@@ -4302,7 +4365,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.passage": { en: "Words of the passage" },
   "screen.bias.passage-look": { en: "Find a passage" },
   "screen.bias.passage-look-means": { en: "Looks for these words in the documents your team holds." },
-  "screen.bias.passages-none": { en: "No document your team holds has these words." },
+  "screen.bias.passages-none": { en: "No document that you can see has these words." },
+  "screen.bias.passages-none-found": {
+    en: "Nothing was found in what was searched. Not all the text of your team's documents could be searched, so these words may still stand in one.",
+  },
+  "screen.bias.passages-unsearched": { en: "The text of your team's documents couldn't be searched." },
   "screen.bias.policy": { en: "The policy, in its own words" },
   "screen.bias.policy-address": { en: "Its web address (optional)" },
   "screen.bias.policy-from": { en: "Where it comes from" },
@@ -4347,6 +4414,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.bias.set-title": { en: "Name of the set" },
   "screen.bias.sets-aside-team": { en: "sets aside one of the team's" },
   "screen.bias.sets-none": { en: "No set yet." },
+  "screen.bias.sets-none-seen": { en: "You can see no set of this project's own." },
   "screen.bias.sets-project": { en: "Made for this project" },
   "screen.bias.sets-says": {
     en: "A set is a list of statements, each saying how you read one kind of source. It is in force once its words are accepted and it is adopted, for the team by an administrator, or for a project by one of its owners.",
@@ -4357,7 +4425,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Say why the change does not bear on this work. Your name and reason stay on the record. Doing the work again under the lens in force settles it too.",
   },
   "screen.bias.settled": { en: "Settled" },
-  "screen.bias.settled-none": { en: "Nothing has been settled yet." },
+  "screen.bias.settled-none": { en: "Nothing that you can see has been settled yet." },
   "screen.bias.show-offered": { en: "Read the version offered" },
   "screen.bias.show-offered-means": { en: "Shows the other version, and what can be done with it." },
   "screen.bias.show-record": { en: "Show its record" },
@@ -4469,6 +4537,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.identity.public-none": { en: "Your public page says nothing about who your team is." },
+  "screen.identity.public-now": { en: "Your public page says this of your team" },
   "screen.identity.public-page": { en: "On your team's public page" },
   "screen.identity.public-show": { en: "Show this on your public page" },
   "screen.identity.public-still": {
@@ -4476,6 +4545,10 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.identity.public-take-off": { en: "Take it off your public page" },
+  "screen.identity.public-take-off-says": {
+    en: "From then on nobody reads it there any more. Whoever has read it can't be made to forget it.",
+    protected: true,
+  },
   "screen.identity.public-too": { en: "Your members, and anybody who reads your public page", protected: true },
   "screen.identity.purpose": {
     en: "What kind of team yours is, what it focuses on and why it exists. It helps Civicsmith welcome new members, and limits nothing.",
@@ -4506,12 +4579,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.members.all": { en: "All members" },
   "screen.members.by-themselves": { en: "Joining without an administrator each time" },
   "screen.members.by-themselves-says": {
-    en: "A link, or your team's own website, can let people in as ordinary members. Whoever is let in sees the team's shared work. Whether a link or a key is in use now can't be shown here, so end it if you are unsure.",
+    en: "A link, or your team's own website, can let people in as ordinary members. Whether a link or a key is in use now can't be shown here, so end it if you are unsure.",
   },
   "screen.members.came": { en: "Joined" },
   "screen.members.confidential": { en: "What they hold in confidence:" },
   "screen.members.confidential-held": {
-    en: "They alone can share or open {count} pieces of confidential material. Once they have left, nobody can. Ask them to hand it on first.",
+    en: "Confidential material that they alone can share or open: {count}. Once they have left, nobody can. Ask them to hand it on first.",
     protected: true,
   },
   "screen.members.confirmed": { en: "confirmed" },
@@ -4546,6 +4619,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "The founder of the team is never voted out as an administrator. They can step down themself; anything else is for whoever holds the hosting account.",
   },
   "screen.members.handle": { en: "A member's handle" },
+  "screen.members.invitation-stopped": { en: "No longer works" },
+  "screen.members.invitation-stopped-says": {
+    en: "It stopped working when somebody else became an administrator, or was taken back. Once every administrator has agreed, a new link can be sent.",
+  },
   "screen.members.invitations": { en: "Invitations" },
   "screen.members.invitations-none": { en: "No invitation is waiting to be used." },
   "screen.members.invitations-past": { en: "Those used, withdrawn or run out" },
@@ -4587,6 +4664,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.members.left-says": {
     en: "They have left. What they did stands under their handle, and they can come back as the same person.",
   },
+  "screen.members.link-dead": {
+    en: "The link made for them before no longer works. A new one is made once every administrator has agreed.",
+  },
   "screen.members.link-used": {
     en: "A new password was chosen for this account by a reset link that {member} made:",
   },
@@ -4623,8 +4703,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.members.projects-none": { en: "None that you can see." },
   "screen.members.purpose": { en: "Who is in your team, what each may do, and how others join." },
   "screen.members.purpose-member": { en: "Who is in your team." },
+  "screen.members.removal-hosting": {
+    en: "The vote is one half of it. Whoever can get into your team's hosting account still holds everything in it. So once an administrator is removed, have that account's credential replaced too, and look through who can get into it.",
+    protected: true,
+  },
   "screen.members.removal-open": {
     en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
+  },
+  "screen.members.removed": { en: "{member} is no longer an administrator." },
+  "screen.members.removed-hosting": {
+    en: "One thing is left to do, outside Civicsmith: have the credential of your team's hosting account replaced, and look through who can still get into that account.",
+    protected: true,
   },
   "screen.members.reset-codes": {
     en: "When {member} uses the link, their recovery codes stop working, and they make new ones once they have signed in.",
@@ -4649,6 +4738,19 @@ const INSIDE_SCREEN_WORDS = {
     en: "If you vote to stop being an administrator, you stay one until more than half of all administrators have voted for it, your own vote counted. To step down is another thing: it is done at once, by you alone. Either way you stay a member.",
     protected: true,
   },
+  "screen.members.tie-as-cover": { en: "By their cover name" },
+  "screen.members.tie-as-name": { en: "By their handle" },
+  "screen.members.tie-as-project": { en: "Without naming them, as somebody who worked on the project" },
+  "screen.members.tie-as-team": { en: "Without naming them, as a member of the team" },
+  "screen.members.ties": { en: "Their ties" },
+  "screen.members.ties-none": { en: "They have declared no ties." },
+  "screen.members.ties-says": {
+    en: "The work and family connections they declared, which could matter to a case. Inside the team only they and the administrators see them here.",
+    protected: true,
+  },
+  "screen.members.ties-show": { en: "Show their ties" },
+  "screen.members.ties-show-means": { en: "Shows the ties this member declared." },
+  "screen.members.ties-taken-back": { en: "Ties they took back" },
   "screen.members.title": { en: "Members" },
   "screen.members.unconfirmed-by": { en: "Taken back by {member}," },
   "screen.members.unknown": { en: "No member has this handle." },
@@ -4690,6 +4792,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.notes.change": { en: "Change" },
   "screen.notes.change-means": { en: "Opens the note's words for you to change." },
   "screen.notes.changed": { en: "Changed" },
+  "screen.notes.hunch-keep": { en: "Keep this as a hunch" },
   "screen.notes.hunch-on": { en: "Which question is it about?" },
   "screen.notes.hunch-on-needed": { en: "Choose the question it is about first." },
   "screen.notes.hunch-on-newest": { en: "The newest 100 open questions." },
@@ -4840,7 +4943,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.recovery.left": { en: "{count} left unused." },
   "screen.recovery.lost-too": { en: "If you lose your codes too" },
   "screen.recovery.lost-too-administrators": {
-    en: "If every administrator loses both password and codes, only whoever holds the hosting account can let one back in. So it is worth having a second administrator, and codes that each of you keeps.",
+    en: "If every administrator loses both password and codes, only whoever holds the hosting account can let one back in.",
   },
   "screen.recovery.lost-too-says": {
     en: "An administrator can make you a link that works once and lets you choose a new password.",
@@ -4854,6 +4957,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "If you lose your password, one of these codes lets you set a new one. Each works once. Every member has their own.",
   },
   "screen.recovery.title": { en: "Recovery codes" },
+  "screen.recovery.two-hold": { en: "At least two administrators have recovery codes now." },
+  "screen.recovery.two-hold-not": {
+    en: "Fewer than two administrators have recovery codes now. It is worth having a second administrator, and codes that each of you keeps.",
+  },
   "screen.recovery.yours": { en: "Your codes" },
   "screen.security.add": { en: "Add a tool" },
   "screen.security.add-again": {
@@ -4897,12 +5004,14 @@ const INSIDE_SCREEN_WORDS = {
   "screen.security.credential-service-account": { en: "The service account's key, whole" },
   "screen.security.credential-token": { en: "Its token" },
   "screen.security.dates-help": { en: "At most 31 days, within the last 90." },
+  "screen.security.dates-needed": { en: "Give the first day and the last, then press “Show”." },
   "screen.security.do": { en: "What you can do" },
   "screen.security.do-hosting": {
     en: "Whoever holds the hosting account can tighten Cloudflare's own settings there.",
   },
   "screen.security.do-links": { en: "An administrator can turn off the join link or the website's key in" },
   "screen.security.do-password": { en: "A member who fears that their password is weak can change it in" },
+  "screen.security.each-hour": { en: "is sent the counts of each hour" },
   "screen.security.every-file": { en: "checks every file as it arrives" },
   "screen.security.every-file-help": {
     en: "Only a tool on your organization's own servers may do this. It is used once for each file each week.",
@@ -4973,6 +5082,14 @@ const INSIDE_SCREEN_WORDS = {
     en: "How hard your team's Civicsmith is being tried, against its usual. Only administrators see this.",
   },
   "screen.security.sends": { en: "What it is sent" },
+  "screen.security.server-alone": {
+    en: "Give the server's name alone, with its port if it has one. Leave out the rest of the address, such as what follows a “/”.",
+  },
+  "screen.security.server-help": { en: "Only the server's name and its port count, such as logs.example.org:8088." },
+  "screen.security.server-name-alone": {
+    en: "Of the address that collects the counts, give the server's name alone: no port, and nothing that follows a “/”.",
+  },
+  "screen.security.server-name-help": { en: "Only the server's name counts, without a port." },
   "screen.security.setting-account": { en: "Your team's Cloudflare account" },
   "screen.security.setting-container": { en: "The storage container files are checked in" },
   "screen.security.setting-endpoint": { en: "The address that collects the counts" },
@@ -5019,7 +5136,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.security.tools": { en: "Security tools" },
   "screen.security.tools-says": {
-    en: "Built in: a file scanner, which looks for viruses and other harmful code, and the safe view. You can add your organization's own tools: file scanners, tools that make safe copies of files, tools that open a file in a closed room, checks of web addresses, and a place to send the counts above.",
+    en: "Built in: a file scanner, which looks for viruses and other harmful code, and the safe view. You can add your organization's own tools: file scanners, tools that make safe copies of files, tools that open a file in a closed room, and a place to send the counts above.",
   },
   "screen.security.tor": { en: "Tor" },
   "screen.security.totals": { en: "Totals for the period" },
@@ -5186,9 +5303,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.team.court-title": { en: "What a court can reach" },
   "screen.team.court-unchosen": { en: "nobody has chosen yet, so members are not told" },
   "screen.team.earlier": { en: "Earlier statements: {count}" },
+  "screen.team.hosting-none": { en: "Nobody has been recorded yet." },
   "screen.team.hosting-save": { en: "Record it" },
   "screen.team.hosting-says": {
-    en: "Your team's Civicsmith runs in an account at Cloudflare. What was recorded before isn't shown here. Recording it again takes its place.",
+    en: "Your team's Civicsmith runs in an account at Cloudflare. Recording who holds it again takes the place of what stands here.",
   },
   "screen.team.language-other": { en: "Another language" },
   "screen.team.languages": { en: "Languages your members read" },
@@ -5550,7 +5668,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.projects.none-such": { en: "None of your projects is like that. Look for other words, or show all of them." },
   "screen.projects.owned-by": { en: "Owned by" },
   "screen.projects.purpose": { en: "The projects you can see, and how far each has come." },
-  "screen.projects.questions": { en: "Questions: {count}" },
+  "screen.projects.questions": { en: "Questions it draws on: {count}" },
   "screen.projects.says": {
     en: "Each project is one problem your team wants to get to the bottom of. These are the ones you can see.",
   },
@@ -5603,6 +5721,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.themes.placed-least": { en: "Placed: {count} or more" },
   "screen.themes.purpose": { en: "Your team's themes, and what belongs in each." },
+  "screen.themes.same-name": {
+    en: "A theme of this name stands already. You can declare another, but only its test would tell the two apart.",
+  },
   "screen.themes.search": { en: "Search themes" },
   "screen.themes.search-means": { en: "Lists the themes whose name or test holds the words you typed." },
   "screen.themes.take-out": { en: "Take it out" },
@@ -5741,7 +5862,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project-dashboard.who": { en: "Who works on it" },
   "screen.objective.a-flow": { en: "A progression: steps that are to follow one another" },
   "screen.objective.about-look": { en: "Words in a name to look for" },
-  "screen.objective.about-none": { en: "It names nobody and nothing it is about." },
+  "screen.objective.about-none": { en: "It names nobody and nothing that you can see." },
   "screen.objective.about-off": { en: "Take off" },
   "screen.objective.about-off-means": {
     en: "Takes this off what the objective is about. Nothing changes until you save the objective.",
@@ -5841,6 +5962,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "A goal is something larger, with limits, that several projects can work toward.",
   },
   "screen.objective.goals-none": { en: "Your team has opened no goal yet." },
+  "screen.objective.goals-none-so-far": {
+    en: "None of the goals looked at so far is said to be served by this objective.",
+  },
+  "screen.objective.goals-others": { en: "Your team's other goals" },
+  "screen.objective.goals-say": { en: "Say that it serves a goal" },
+  "screen.objective.goals-unsaid": { en: "Nobody has said yet that this objective serves a goal." },
   "screen.objective.going": { en: "How it is going" },
   "screen.objective.going-means": { en: "How much of what success takes your team holds now." },
   "screen.objective.history-means": {
@@ -5899,8 +6026,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.objective.say-contradict": { en: "I think they contradict each other" },
   "screen.objective.say-contradict-not": { en: "I think they don't" },
   "screen.objective.say-nothing": { en: "Take back what I said" },
-  "screen.objective.serve": { en: "This objective serves it" },
-  "screen.objective.serve-not": { en: "This objective no longer serves it" },
+  "screen.objective.serve": { en: "Say that it serves this goal" },
+  "screen.objective.serve-not": { en: "Say that it no longer serves this goal" },
   "screen.objective.served": { en: "served by this project" },
   "screen.objective.served-by": { en: "Other projects that serve it: {count}" },
   "screen.objective.set-measure": { en: "Set how success is measured" },
@@ -6285,7 +6412,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "What this project tries to answer. Beside each: how strong its answer is as the project reads it, against the project's bar.",
   },
   "screen.project.questions-none": {
-    en: "No questions yet. Start with one the record could answer: documents, notes and plans gather under it.",
+    en: "This project draws on no question yet. Start with one the record could answer: documents, notes and plans gather under it.",
   },
   "screen.project.raise-capture": { en: "Its weakest copy holds it back. One that is easier to check would raise it." },
   "screen.project.raise-connection": {
@@ -6498,6 +6625,19 @@ const INSIDE_SCREEN_WORDS = {
     en: "Lists what members wrote in this project, older words too, the newest first.",
   },
   "screen.project.there-already": { en: "Here already" },
+  "screen.project.tie-close": { en: "Related or close to" },
+  "screen.project.tie-of-project": { en: "somebody who worked on the project" },
+  "screen.project.tie-of-team": { en: "a member of the team" },
+  "screen.project.tie-taken-back": { en: "The member has taken this tie back since:" },
+  "screen.project.tie-told-by": { en: "Told by" },
+  "screen.project.tie-work": { en: "Works or serves there" },
+  "screen.project.ties": { en: "Ties its members told it of" },
+  "screen.project.ties-means": {
+    en: "A tie is a connection of a member's to somebody or something the work is about. Each member decides whether to tell the project, and how they are named here.",
+  },
+  "screen.project.timeline-needs": {
+    en: "A timeline opens from here once the objective names somebody or something that you can see.",
+  },
   "screen.project.title": { en: "Project" },
   "screen.project.told": { en: "What members reported and recalled" },
   "screen.project.told-means": {
@@ -6824,8 +6964,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.graph-cites": { en: "Sources it cites: {count}" },
   "screen.person.graph-cut": { en: "There is more than the picture shows. Explore connections lists it." },
   "screen.person.graph-names": { en: "Names" },
+  "screen.person.graph-stage-unread": { en: "how far it had gone could not be read" },
   "screen.person.graph-theme": { en: "a theme" },
-  "screen.person.graph-undated": { en: "It can't be told whether this holds today." },
+  "screen.person.graph-undated": { en: "It lies before today, or its dates don't settle whether it holds today." },
   "screen.person.held-by": { en: "Who holds or held it" },
   "screen.person.holders": { en: "Who has held it" },
   "screen.person.holders-none": { en: "Nobody is recorded as having held it yet." },
@@ -7239,6 +7380,21 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.data-untold": { en: "It can't be told" },
   "screen.calculation.data-untold-why": { en: "because it can't be told" },
+  "screen.calculation.dated": { en: "Which column says what day or period each row is for?" },
+  "screen.calculation.dated-help": {
+    en: "By it a total or a count can be held to the dates that it is worked out for.",
+  },
+  "screen.calculation.dated-identifies": {
+    en: "“{name}” can't say both what day a row is for and who or what it is of. Choose it for one of the two.",
+  },
+  "screen.calculation.dated-needed": {
+    en: "Say which column holds the day or period of each row, or that none of them does.",
+  },
+  "screen.calculation.dated-none": { en: "None of them" },
+  "screen.calculation.dates-loose": {
+    en: "These dates leave no row of this table out. Read the table in again and say which column holds each row's day, to hold it to them.",
+  },
+  "screen.calculation.dates-share": { en: "These dates leave no row of this table out of a share." },
   "screen.calculation.days-between": { en: "The days between two columns" },
   "screen.calculation.days-from": { en: "From" },
   "screen.calculation.days-needed": { en: "Choose the two columns the days are counted between." },
@@ -7304,7 +7460,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.figures-listed": { en: "Each of them, with its period: {count}" },
   "screen.calculation.figures-own": { en: "What was chosen for that calculation's own figures" },
   "screen.calculation.figures-span": { en: "for" },
-  "screen.calculation.figures-unplaced": { en: "with no exact days: {count}" },
+  "screen.calculation.figures-unplaced": { en: "whose exact day isn't told here: {count}" },
   "screen.calculation.figures-untold": {
     en: "It was worked out before the figures behind a result were listed. Work it out again to see them.",
   },
@@ -7331,6 +7487,15 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.from-same": { en: "It is worked out in the same way, from the same things as they stand now." },
   "screen.calculation.group-by": { en: "for each:" },
+  "screen.calculation.held-beyond": { en: "Some of what is counted here lies outside these dates: it is for" },
+  "screen.calculation.held-only": { en: "Counted here is only what is for" },
+  "screen.calculation.held-unlooked": { en: "Whether what was counted lies within these dates wasn't looked at." },
+  "screen.calculation.held-unplaced": {
+    en: "The days of {count} figures counted here aren't told here, so it isn't known whether they lie within these dates.",
+  },
+  "screen.calculation.held-unplaced-one": {
+    en: "The day of 1 figure counted here isn't told here, so it isn't known whether it lies within these dates.",
+  },
   "screen.calculation.how": { en: "How spot-checks work" },
   "screen.calculation.how-does": {
     en: "A calculation counts what a source says. A spot-check looks whether what the source says is really so: members visit a random sample of what was counted, and record what they find.",
@@ -7349,9 +7514,12 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.identifies": { en: "Does it say by an identifier who or what each row is of?" },
   "screen.calculation.identifies-help": {
-    en: "Only an identifier joins a row to somebody or something your team follows, never a name.",
+    en: "Only an identifier joins a row to somebody or something your team follows, never a name. One column can say which person a row is of, and one more which other thing.",
   },
   "screen.calculation.identifies-none": { en: "No" },
+  "screen.calculation.identifies-twice": {
+    en: "One column can say which person a row is of, and one more which other thing. Choose only one of these: {names}",
+  },
   "screen.calculation.inputs": { en: "What went in" },
   "screen.calculation.item": { en: "The thing drawn" },
   "screen.calculation.item-needed": { en: "Say which of the things drawn you saw." },
@@ -7622,7 +7790,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.saw-needed": { en: "Write what you saw." },
   "screen.calculation.saw-where": { en: "Where it was" },
   "screen.calculation.say-whether-same": {
-    en: "Nobody has said whether these are one payment or two. Say it here, then look again.",
+    en: "Nobody has said whether these are one amount or separate ones. Say it here, then look again.",
   },
   "screen.calculation.says": { en: "Count, add up or compare what your team holds, with every step shown." },
   "screen.calculation.second": { en: "and" },
@@ -7777,6 +7945,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.whole-to": { en: "Its last day" },
   "screen.calculation.with-photo": { en: "with a photo" },
   "screen.calculation.with-transfers": { en: "This total includes money moved between funds." },
+  "screen.calculation.within": { en: "The days above, from the first to the last" },
+  "screen.calculation.within-needed": {
+    en: "To hold the figures to these dates, give the first and the last, each as a day, a month or a year. Or choose another period below.",
+  },
   "screen.calculation.work": { en: "Work it out" },
   "screen.calculation.workbook": { en: "Your own spreadsheet" },
   "screen.calculation.workbook-document": { en: "The spreadsheet, as a document your team holds" },
@@ -8089,336 +8261,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.withdraw-whole": { en: "This withdraws the duty itself, and not this one time alone." },
   "screen.due-date.withdrawn": { en: "This duty was withdrawn. What it had set off by then stays here as it stands." },
   "screen.due-date.work-out": { en: "Work out a due date" },
-  "screen.money.a-line": { en: "a statement about an office or an organization" },
-  "screen.money.adjustments": { en: "Changes to it" },
-  "screen.money.adjustments-apart": { en: "Each stands beside it, and none is added in." },
-  "screen.money.adjusts": { en: "Changes" },
-  "screen.money.adjusts-help": {
-    en: "Only where this figure is a change to another one, such as a budget amended later.",
-  },
-  "screen.money.adjusts-none": {
-    en: "It changes no figure shown here. Read the first figure in before a change to it.",
-  },
-  "screen.money.adjusts-which": { en: "The figure it changes" },
-  "screen.money.another-figure": { en: "another figure" },
-  "screen.money.as-written": { en: "Named as the source writes it. Your team's record doesn't say who this is." },
-  "screen.money.attributions": { en: "Payments counted toward this contract" },
-  "screen.money.authority": { en: "What authorized it" },
-  "screen.money.authority-ask": { en: "What authorized it" },
-  "screen.money.authority-close": { en: "Close what authorized it" },
-  "screen.money.authority-means": {
-    en: "Follows, step by step, what the record says authorized the event this figure is tied to.",
-  },
-  "screen.money.authority-no-event": {
-    en: "This figure is tied to no event, so there is nothing to follow. Read it in again and name the event.",
-  },
-  "screen.money.authority-none": {
-    en: "Your team's record holds nothing that authorized this. That is what was found, and doesn't mean that nobody authorized it.",
-  },
-  "screen.money.authorized-by": { en: "authorized by" },
-  "screen.money.balance-class": { en: "What the balance may be used for" },
-  "screen.money.basis": { en: "Accounting basis" },
-  "screen.money.basis-help": { en: "How its source counts money. If the source doesn't say, choose Undetermined." },
-  "screen.money.basis-needed": { en: "Say how its source counts money." },
-  "screen.money.bring": { en: "Bring in a figure you hold" },
-  "screen.money.bring-all": { en: "Every figure of theirs that is shown here is in this list already." },
-  "screen.money.bring-help": { en: "Its figures are listed, and you say of each whether it belongs to this trail." },
-  "screen.money.bring-none": { en: "Your team's record holds no figure that names them." },
-  "screen.money.bring-whom": { en: "Whose money is it?" },
-  "screen.money.buys": { en: "What it pays for" },
-  "screen.money.buys-help": { en: "In the words of the source." },
-  "screen.money.check-nothing": { en: "Nothing noticed" },
-  "screen.money.checks": { en: "Committed against paid" },
-  "screen.money.checks-ask": {
-    en: "What is noticed is a question to look into. It says nothing about anybody's fault.",
-  },
-  "screen.money.checks-none": {
-    en: "There is nothing to set side by side for this contract yet. Read in what was committed and what was paid.",
-  },
-  "screen.money.column-amount": { en: "Amount" },
-  "screen.money.column-amount-means": {
-    en: "As its source prints it. Beneath it stands what the source says of how settled it is, or why that isn't known.",
-  },
-  "screen.money.column-figure": { en: "Figure" },
-  "screen.money.column-from": { en: "From" },
-  "screen.money.column-moved": { en: "When it moved" },
-  "screen.money.column-moved-means": {
-    en: "The day of the event this figure is tied to. A year of accounts is never taken for a day.",
-  },
-  "screen.money.column-period": { en: "Period" },
-  "screen.money.column-period-means": { en: "The accounting period that the source puts the figure in." },
-  "screen.money.column-source": { en: "Source" },
-  "screen.money.column-source-means": { en: "How good the copy is that the figure was read from." },
-  "screen.money.column-stage": { en: "Stage" },
-  "screen.money.column-stage-means": { en: "How far the money had gone: planned, committed, spent or paid." },
-  "screen.money.column-to": { en: "To, where it went" },
-  "screen.money.column-trail": { en: "In this trail?" },
-  "screen.money.compare": { en: "Compare the two" },
-  "screen.money.compare-means": {
-    en: "Sets the two side by side and names each way in which they differ. Nothing is merged or changed.",
-  },
-  "screen.money.compare-two": { en: "Tick exactly two figures to compare them." },
-  "screen.money.compared": { en: "Two sources compared" },
-  "screen.money.compared-agree": { en: "They agree, as far as each of them says." },
-  "screen.money.compared-close": { en: "Close the comparison" },
-  "screen.money.compared-close-means": { en: "Takes the comparison away. Nothing else changes." },
-  "screen.money.compared-differ": { en: "They differ in this. Both stay as they are." },
-  "screen.money.compared-earlier": { en: "The earlier one, by the sources' own dates:" },
-  "screen.money.compared-period": { en: "because the period of one of them can't be told" },
-  "screen.money.compared-withdrawn": { en: "Which of the two is earlier isn't told, since one of them was withdrawn." },
-  "screen.money.concerns": { en: "What it is about" },
-  "screen.money.concerns-help": {
-    en: "A contract, a place or anything else that the source says the money is for. You can leave this out.",
-  },
-  "screen.money.contract": { en: "The contract" },
-  "screen.money.contract-help": {
-    en: "What was committed on it, its change orders included, is set against what was paid.",
-  },
-  "screen.money.count": { en: "figures included: {count}" },
-  "screen.money.count-amended": { en: "Count those their source calls amended" },
-  "screen.money.count-final": { en: "Count those their source calls final" },
-  "screen.money.count-latest": { en: "Count the latest of each" },
-  "screen.money.count-latest-means": {
-    en: "Of figures that state one payment, the one whose source has the latest date is counted. It holds for this answer alone, and nothing is recorded.",
-  },
-  "screen.money.count-means": { en: "It holds for this answer alone, and nothing is recorded." },
-  "screen.money.count-partial": { en: "Count those their source calls partial" },
-  "screen.money.count-preliminary": { en: "Count those their source calls preliminary" },
-  "screen.money.count-standing-means": {
-    en: "Of figures that state one payment, the one its source calls so is counted. It holds for this answer alone, and nothing is recorded.",
-  },
-  "screen.money.count-this": { en: "Count this one" },
-  "screen.money.count-undo": { en: "Take back what you chose here" },
-  "screen.money.count-undo-means": { en: "The answer stands again as it did before you chose." },
-  "screen.money.counted": { en: "The figures that were counted" },
-  "screen.money.counted-apart": { en: "figures chosen one by one: {count}" },
-  "screen.money.counted-over": { en: "Added up over" },
-  "screen.money.counted-unchosen": { en: "nothing was chosen" },
-  "screen.money.counted-which": { en: "Where sources differ, this counts" },
-  "screen.money.debt-part": { en: "Part of the debt" },
-  "screen.money.each-its-own": { en: "Each states a payment of its own." },
-  "screen.money.entered-by": { en: "entered by {member}" },
-  "screen.money.figure": { en: "The figure, as printed" },
-  "screen.money.figure-card": { en: "A figure from one source." },
-  "screen.money.figure-help": {
-    en: "With its currency, such as $4,200,000. A minus sign or brackets make it negative.",
-  },
-  "screen.money.figure-needed": { en: "Write the figure as its source prints it." },
-  "screen.money.fiscal": { en: "Its fiscal year, as printed" },
-  "screen.money.fiscal-body": { en: "Whose fiscal year is it?" },
-  "screen.money.fiscal-body-help": { en: "Only where the source says whose year it is." },
-  "screen.money.fiscal-help": { en: "Such as FY2022. Fill in this, or the dates below, or both." },
-  "screen.money.fund-type-none": { en: "what kind of fund it is hasn't been said" },
-  "screen.money.graph": { en: "Where the money went, as a picture" },
-  "screen.money.graph-cut": { en: "There are more figures than the picture shows." },
-  "screen.money.graph-means": {
-    en: "Each figure is a double line from who paid to who was paid. Choose something in the picture to follow the money on from there.",
-  },
-  "screen.money.graph-none": { en: "No figure is included yet, so there is nothing to draw." },
-  "screen.money.graph-reading": { en: "The money of what you chose is still being read." },
-  "screen.money.graph-unread": { en: "Part of the money of what you chose could not be read just now." },
-  "screen.money.include": { en: "Include with a reason" },
-  "screen.money.its-event": { en: "The event it comes from" },
-  "screen.money.its-event-help": { en: "What authorized it is followed from there. You can leave this out." },
-  "screen.money.its-event-record": { en: "Record the event, on the Timeline" },
-  "screen.money.its-event-whom": {
-    en: "Choose who paid, or who was paid, to tie the figure to the event it comes from.",
-  },
-  "screen.money.kind": { en: "What kind of money is it?" },
-  "screen.money.kind-needed": { en: "Say what kind of money it is." },
-  "screen.money.label": { en: "Name of the trail" },
-  "screen.money.label-help": { en: "Such as Sewer fund transfers, FY2022." },
-  "screen.money.label-needed": { en: "Give the trail a name." },
-  "screen.money.leave-out": { en: "Leave out with a reason" },
-  "screen.money.left-out": { en: "Left out" },
-  "screen.money.level-content": { en: "Looked for in what was read of documents." },
-  "screen.money.level-documents": { en: "Looked for in the documents your team holds." },
-  "screen.money.level-internet": { en: "Looked for on the open web too." },
-  "screen.money.level-meaning": { en: "Looked for in what your team has recorded, and no further." },
-  "screen.money.look": { en: "The money of somebody or something" },
-  "screen.money.look-help": { en: "A body, a fund, a contract, a company or a person that your team follows." },
-  "screen.money.look-in-document": { en: "Look for it in this document" },
-  "screen.money.look-whom": { en: "Whose money?" },
-  "screen.money.may-be-one": { en: "These may state the same payment" },
-  "screen.money.may-be-one-brief": { en: "may be one payment with another" },
-  "screen.money.may-be-one-more": { en: "There are more than are listed here." },
-  "screen.money.may-be-one-says": { en: "Nobody has said whether they do. Until somebody does, no sum counts them." },
-  "screen.money.moved": { en: "The event in which it moved" },
-  "screen.money.moved-help": { en: "It gives the figure its day. You can leave this out." },
-  "screen.money.moved-helps": {
-    en: "A passage that dates it would help, such as an entry in the accounts or a report. Record the event on the Timeline, then read the figure in again and name that event.",
-  },
-  "screen.money.moved-more": { en: "There are more events than are listed here." },
-  "screen.money.moved-none": { en: "No event is recorded for them yet." },
-  "screen.money.moved-record": { en: "Record when it moved, on the Timeline" },
-  "screen.money.moved-untold": { en: "no day stated" },
-  "screen.money.moved-whom": {
-    en: "Choose who paid, or who was paid, to tie the figure to the event in which it moved.",
-  },
-  "screen.money.no-attributions": { en: "No payment was counted toward this contract by a member." },
-  "screen.money.no-money-moved": { en: "no money moved: this is a plan" },
-  "screen.money.no-money-yet": { en: "no money moved at this stage" },
-  "screen.money.no-trails": { en: "No money trail was started in this project yet." },
-  "screen.money.no-trails-apart": { en: "No money trail was started outside a project yet." },
-  "screen.money.none": { en: "Your team's record holds no figure of this yet." },
-  "screen.money.not-stated": { en: "The source doesn't say who." },
-  "screen.money.not-yet": { en: "nobody has said yet" },
-  "screen.money.of": { en: "The money of" },
-  "screen.money.of-this": { en: "What your team's record holds of its money" },
-  "screen.money.one-figure": { en: "One figure" },
-  "screen.money.one-says": { en: "A figure is what one source says of one amount." },
-  "screen.money.others": { en: "Said to be another payment" },
-  "screen.money.over": { en: "Choose the period they are added up over" },
-  "screen.money.over-help": {
-    en: "A figure that doesn't lie whole within the period is left out, and listed with why. For any other period, such as an election cycle, give its first and last day. It holds for this answer alone.",
-  },
-  "screen.money.over-needed": { en: "Give both its first and its last day." },
-  "screen.money.over-own": { en: "Your team's own fiscal year" },
-  "screen.money.over-own-needed": { en: "Write which year first, in four digits." },
-  "screen.money.over-own-year": { en: "Which of your team's fiscal years, such as 2025?" },
-  "screen.money.over-which": { en: "Added up over which period?" },
-  "screen.money.parties-grade": { en: "How surely the two sides are who they are said to be:" },
-  "screen.money.parties-ungraded": { en: "Neither side is matched to anybody in your team's record." },
-  "screen.money.party-help": {
-    en: "Only where the source names them. Otherwise leave it out: it is then shown as not stated.",
-  },
-  "screen.money.party-helps": {
-    en: "A source that names them would help, such as a cost plan, a journal entry or a schedule of transfers. Read the figure in from there. It then stands beside this one.",
-  },
-  "screen.money.payee": { en: "Who was paid" },
-  "screen.money.payee-account": { en: "Account it was paid into" },
-  "screen.money.payee-fund": { en: "Fund it was paid into" },
-  "screen.money.payee-identifier": { en: "Number of who was paid" },
-  "screen.money.payee-not-stated": { en: "not stated" },
-  "screen.money.payee-written": { en: "Who was paid, as printed" },
-  "screen.money.payer": { en: "Who paid" },
-  "screen.money.payer-account": { en: "Account it was paid from" },
-  "screen.money.payer-fund": { en: "Fund it was paid from" },
-  "screen.money.payer-identifier": { en: "Number of who paid" },
-  "screen.money.payer-not-stated": { en: "not stated" },
-  "screen.money.payer-written": { en: "Who paid, as printed" },
-  "screen.money.period-from": { en: "Period from" },
-  "screen.money.period-needed": { en: "Give the fiscal year or the dates the figure is for." },
-  "screen.money.period-none": { en: "no period stated" },
-  "screen.money.period-to": { en: "Period until" },
-  "screen.money.period-untold": {
-    en: "Its source calls the period {label}, and which dates that means can't be told.",
-  },
-  "screen.money.phase": { en: "Planned, or did it happen?" },
-  "screen.money.phase-help": { en: "A budget says what was planned. Only an actual figure says what was done." },
-  "screen.money.phase-needed": { en: "Say whether it was planned or happened." },
-  "screen.money.picked-proposed": {
-    en: "One of these was proposed by the assistant. Decide on that one by itself, beneath its row.",
-  },
-  "screen.money.planned": { en: "This figure says what was planned, and not what happened." },
-  "screen.money.proposed": { en: "The assistant proposed this figure for the trail. Nobody has decided yet." },
-  "screen.money.purpose": {
-    en: "Gather the figures one question needs, and see where the money came from and where it went.",
-  },
-  "screen.money.quantity": { en: "How much of it" },
-  "screen.money.read": { en: "Read a figure" },
-  "screen.money.read-opens": { en: "It is recorded with its source, and its own page opens." },
-  "screen.money.read-says": {
-    en: "It is recorded with its source. Then say in the list below whether it belongs to the trail.",
-  },
-  "screen.money.reading": { en: "Some figures are still being read." },
-  "screen.money.said-by": { en: "said by {member}" },
-  "screen.money.said-of-them": { en: "What members said of these" },
-  "screen.money.say-each": { en: "Each states its own payment" },
-  "screen.money.say-one": { en: "They state one payment" },
-  "screen.money.say-one-all": { en: "All of them state one payment" },
-  "screen.money.say-two": { en: "They state two payments" },
-  "screen.money.says": { en: "Follow money from where it came from to where it went, one figure at a time." },
-  "screen.money.search": { en: "Search" },
-  "screen.money.share-source-gone": {
-    en: "because the source of the share it is measured against is no longer held; the share may be stated again from another source",
-  },
-  "screen.money.some-unread": {
-    en: "Some figures of this trail could not be read just now, or are no longer there for you to see.",
-  },
-  "screen.money.source": { en: "The passage that prints it" },
-  "screen.money.source-on-page": { en: "its source stands on its own page" },
-  "screen.money.source-unread": { en: "its source could not be read just now" },
-  "screen.money.source-waiting": { en: "its source is still being read" },
-  "screen.money.stage": { en: "How far had it gone?" },
-  "screen.money.stage-needed": { en: "Say how far the money had gone." },
-  "screen.money.standing": { en: "How settled does its source call it?" },
-  "screen.money.standing-help": {
-    en: "Only what a source itself says. Leave this out if you haven't looked: it is then shown as undetermined, and never as final.",
-  },
-  "screen.money.standing-help-held": { en: "Only what a source itself says. What was said before stays readable." },
-  "screen.money.standing-history": { en: "What members said of how settled it is" },
-  "screen.money.standing-in-row": { en: "in its row of the table" },
-  "screen.money.standing-needed": { en: "Choose how settled its source calls it." },
-  "screen.money.standing-none": { en: "how settled it is isn't known" },
-  "screen.money.standing-not-looked": { en: "I haven't looked" },
-  "screen.money.standing-not-read": { en: "nobody has looked how settled it is" },
-  "screen.money.standing-not-stated": { en: "its source doesn't say how settled it is" },
-  "screen.money.standing-passage-above": {
-    en: "Choose the passage only if the words stand somewhere else than in the one you chose above, such as on the cover.",
-  },
-  "screen.money.standing-passage-any": { en: "Choose the passage that has these words." },
-  "screen.money.standing-passage-needed": { en: "Choose the passage that has these words." },
-  "screen.money.standing-passage-own": {
-    en: "Choose the passage only if the words stand somewhere else than where the figure was read, such as on the cover.",
-  },
-  "screen.money.standing-passage-row": {
-    en: "Choose the passage only if the words stand somewhere else than in the figure's own row.",
-  },
-  "screen.money.standing-row-other": { en: "its row says something else of how settled it is" },
-  "screen.money.standing-say": { en: "Say how settled its source calls it" },
-  "screen.money.standing-words-help": { en: "Such as: unaudited." },
-  "screen.money.standing-words-needed": { en: "Copy the words with which the source says how settled it is." },
-  "screen.money.start": { en: "Start a money trail" },
-  "screen.money.start-says": {
-    en: "A trail gathers the figures that one question needs. You say why each belongs, or doesn't.",
-  },
-  "screen.money.started-by": { en: "started by {member}" },
-  "screen.money.state-is-earlier": { en: "earlier than this one" },
-  "screen.money.state-is-later": { en: "later than this one" },
-  "screen.money.state-latest": { en: "the latest of its {count} sources" },
-  "screen.money.state-order-untold": { en: "Which of the two is later can't be told from their sources' dates." },
-  "screen.money.state-superseded": { en: "a later one of its {count} sources is held" },
-  "screen.money.state-untold": {
-    en: "one of its {count} sources; the latest can't be told",
-  },
-  "screen.money.states": { en: "The sources that state this payment" },
-  "screen.money.states-says": {
-    en: "The latest by the sources' own dates stands first, and none is said to be right. A sum counts one of them at most.",
-  },
-  "screen.money.states-unread": { en: "The other sources of this figure could not be read just now." },
-  "screen.money.states-untold": {
-    en: "Which of them is the latest can't be told from their sources' dates, and none is said to be right. A sum counts one of them at most.",
-  },
-  "screen.money.states-waiting": { en: "The other sources of this figure are still being read." },
-  "screen.money.suggested": { en: "They can be added up over a longer period" },
-  "screen.money.suggested-accept": { en: "Add them up over this period" },
-  "screen.money.suggested-says": {
-    en: "This is a suggestion, and counts only once you take it. A figure that doesn't lie whole within the period is then left out, and listed with why.",
-  },
-  "screen.money.table-row": { en: "row {row} of a table your team read in" },
-  "screen.money.table-use-untold": { en: "because it isn't known whether the document of this table may be used" },
-  "screen.money.tension": {
-    en: "Each column says what the figure's own source says. A new source adds a figure beside this one and changes nothing. Where two sources disagree, both stay.",
-  },
-  "screen.money.this-one": { en: "this figure" },
-  "screen.money.title": { en: "Money trail" },
-  "screen.money.trail-cut": { en: "Only the first 100 figures of this trail are shown." },
-  "screen.money.trail-empty": {
-    en: "There is no figure in this trail yet. Read one in, or bring in one that your team holds.",
-  },
-  "screen.money.trails": { en: "Money trails of this project" },
-  "screen.money.trails-apart": { en: "Money trails of no project" },
-  "screen.money.unread": { en: "because it could not be read just now" },
-  "screen.money.vouched": { en: "Vouched for by {members}" },
-  "screen.money.wait-choose": { en: "Which of these counts?" },
-  "screen.money.wait-one-or-two": { en: "One payment, or more?" },
-  "screen.money.wait-some-only": {
-    en: "Nobody has said whether they state one payment. If only some of them do, open one of those and say so there. Until then no sum counts them.",
-  },
-  "screen.money.withdrawn": { en: "withdrawn" },
-  "screen.money.withdrawn-by": { en: "Withdrawn by {member}:" },
-  "screen.money.written-help": { en: "In the words of the source, without an address or a telephone number." },
   "screen.power.act-needed": { en: "Choose the act first." },
   "screen.power.act-unread": { en: "What is said of this act couldn't be read now." },
   "screen.power.acts": { en: "The acts that used it" },
@@ -8599,11 +8441,14 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.proceeding.decision-needed": { en: "Choose the decision first." },
   "screen.proceeding.decisions": { en: "Decisions and orders" },
-  "screen.money.total": { en: "Work out a total of these figures" },
   "screen.proceeding.decisions-paged": {
     en: "Only the decisions on the page shown in the list above can be chosen. Turn its page for the others.",
   },
   "screen.proceeding.enter-decision": { en: "Enter a decision or an order" },
+  "screen.subject.holder-end-untold": { en: "because no end is stated, so it isn't known whether they still hold it" },
+  "screen.subject.holders-end-untold": {
+    en: "because no end is stated for any of them, so it isn't known who still holds it",
+  },
   "screen.subject.money-of": { en: "Its money" },
   "screen.proceeding.enforcer": { en: "The office that can enforce it" },
   "screen.proceeding.enforcer-help": {
@@ -8749,6 +8594,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.subject.places-differ": { en: "because your team's places differ on it" },
   "screen.subject.places-none": { en: "Your team has chosen no place, so there is nothing to choose from here." },
   "screen.subject.proceeding-of": { en: "Its parties, register and orders" },
+  "screen.subject.recorded-holder": { en: "Recorded as holding it:" },
   "screen.subject.removed-from-letter": { en: "Something read from this letter was removed on {day}." },
   "screen.subject.removed-with-document": {
     en: "Something read in a document that was removed on {day} is gone from here.",
@@ -9028,7 +8874,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
-  "screen.standard.began": { en: "It began" },
   "screen.standard.benchmark-declared": {
     en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
   },
@@ -9060,6 +8905,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.copy-untold": { en: "because it can't be told what copy of it your team has" },
   "screen.standard.corrected-by": { en: "Corrected by" },
   "screen.standard.corrects": { en: "Corrects" },
+  "screen.standard.covered": { en: "In force:" },
   "screen.standard.criteria": { en: "Does the provision say by what they decide?" },
   "screen.standard.criteria-cited": { en: "Yes, in the words quoted" },
   "screen.standard.criteria-needed": { en: "Say whether the provision says by what they decide." },
@@ -9068,10 +8914,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.criteria-unstated": { en: "No, it says nothing of that" },
   "screen.standard.current-through": { en: "Shows what was in force through" },
   "screen.standard.day": { en: "The day" },
+  "screen.standard.day-first": { en: "Choose a day first." },
   "screen.standard.day-help": { en: "Choose a day from the calendar." },
   "screen.standard.day-needed": { en: "Choose the day." },
   "screen.standard.day-of": { en: "Of which provision?" },
   "screen.standard.day-of-help": { en: "Leave this out to ask of the whole rule." },
+  "screen.standard.decided-binds": {
+    en: "Making a decision binds nobody by itself: a decision binds those it names. Read in its text who that is.",
+  },
+  "screen.standard.decided-case": {
+    en: "The parties, and what your team has entered of what it requires, stand on the page of its case.",
+  },
   "screen.standard.decision-needed": { en: "Choose the decision." },
   "screen.standard.declare": { en: "Hold this rule" },
   "screen.standard.declare-says": {
@@ -9113,6 +8966,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.issued-binds": { en: "A rule binds the body that made it, while it is in force." },
   "screen.standard.issued-by": { en: "Made by" },
+  "screen.standard.issued-standard": {
+    en: "Issuing a standard binds nobody by itself. It binds whoever adopted it, and whoever a law makes follow it.",
+  },
   "screen.standard.issuer": { en: "Who made it?" },
   "screen.standard.issuer-help": {
     en: "Look for the body in what your team follows. If it isn't there, write its name below.",
@@ -9141,6 +8997,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.law-none": { en: "Your team holds no such rule that you can see." },
   "screen.standard.law-none-cut": { en: "None of the rules found so far fits. Use more of the words of its citation." },
   "screen.standard.law-words": { en: "Words of its citation" },
+  "screen.standard.link-applies": { en: "applies" },
+  "screen.standard.link-holds-invalid": { en: "finds invalid" },
+  "screen.standard.link-interprets": { en: "says what this means" },
+  "screen.standard.link-requires": { en: "requires this to be followed" },
   "screen.standard.list-none": { en: "Your team holds no rule yet. Enter the first one below." },
   "screen.standard.list-title": { en: "Standards and other rules" },
   "screen.standard.looked-in": { en: "Looked for in" },
@@ -9317,6 +9177,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.relate-standard": { en: "Say which law takes this standard in." },
   "screen.standard.relates": { en: "is linked to" },
   "screen.standard.relations": { en: "How it stands to other rules" },
+  "screen.standard.relations-court": { en: "What was decided of what" },
   "screen.standard.relations-none": { en: "No link to another rule is recorded." },
   "screen.standard.relations-referential": { en: "What refers to what" },
   "screen.standard.relations-temporal": { en: "What changed what" },
@@ -9521,6 +9382,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.subject.until": { en: "until" },
   "screen.subject.until-field": { en: "Until" },
   "screen.subject.who-cut": { en: "there was too much to read all of it" },
+  "screen.subject.who-holds": { en: "Who holds it:" },
   "screen.subject.who-unread": { en: "who they are today could not be read just now" },
   "screen.subject.whole-document": { en: "the whole document" },
   "screen.subject.whom-none": {
@@ -9614,7 +9476,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "It has begun, and its dates are running. You can record what was sent and what came back.",
   },
   "screen.glossary.awaiting": {
-    en: "It was sent, and no reply has come. You can record the reply when it comes, or that none came.",
+    en: "It was sent, and no reply in their own words is recorded. You can record the reply when it comes, or that none came.",
   },
   "screen.glossary.awaiting-review": {
     en: "It came in, and no member has vouched for it yet. You can read it, vouch for it, or set it aside with a reason. It can't be cited until a member vouches for it.",
@@ -9818,6 +9680,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.getting-in-says": {
     en: "Your team's work happens in projects, and you are in none yet. Join one you were invited to, or ask to join one that is listed.",
   },
+  "screen.home.focus": { en: "{focus}" },
+  "screen.home.focus-says": { en: "Your team looks at this. Start with it, or with anything below." },
   "screen.home.happened": { en: "What happened?" },
   "screen.home.happened-means": {
     en: "Begin with what you have. Each choice shows where it can go, and nothing is started until you say so.",
@@ -9850,7 +9714,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.news-means": {
     en: "What else came in under each question and project since you marked it as seen in your queue.",
   },
-  "screen.home.no-reply": { en: "no reply recorded · their move" },
+  "screen.home.no-reply": { en: "past a date, with no reply for it recorded · their move" },
   "screen.home.none-open": { en: "No project is open to you yet. A project's owners can invite you to theirs." },
   "screen.home.none-other": {
     en: "No other project is open to you now. A project's owners can invite you to theirs.",
@@ -9882,6 +9746,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nothing is here yet. Most teams begin by inviting a few members and starting one project about a problem they already know.",
   },
   "screen.home.release": { en: "this release" },
+  "screen.home.reply-recorded": { en: "past a date, with a reply recorded · our move" },
   "screen.home.rest-in-queue": { en: "See the rest in your queue" },
   "screen.home.some-need-you": { en: "something needs you" },
   "screen.home.step-invite": { en: "Invite your first members" },
@@ -9893,6 +9758,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.step-project": { en: "Start your first project: say below what happened." },
   "screen.home.step-who": { en: "Say who your team is" },
   "screen.home.step-who-says": { en: "What it looks into and why, in a few words. New members read it here." },
+  "screen.home.theirs-passed": { en: "past a date of theirs, some with a reply recorded" },
   "screen.home.tip": { en: "A tip or documents" },
   "screen.home.tip-says": { en: "Something someone handed you" },
   "screen.home.title": { en: "Home" },
@@ -9967,6 +9833,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.shell.asked-until": { en: "{member} has it until somebody takes it on." },
   "screen.shell.asked-works": { en: "The assistant is working on it." },
   "screen.shell.asked-yours": { en: "It is in your queue." },
+  "screen.shell.bears": {
+    en: "You were asked to keep what you have about these, or placed the hold for them yourself. Does what you are removing bear on any of them?",
+    protected: true,
+  },
+  "screen.shell.bears-needed": { en: "Answer yes or no to each of these first." },
+  "screen.shell.bears-no": { en: "No" },
+  "screen.shell.bears-yes": { en: "Yes" },
   "screen.shell.no-explanation": { en: "No explanation is shown." },
   "screen.shell.open-assistant": { en: "Open the assistant" },
   "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },
@@ -10010,6 +9883,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.asked-owners": { en: "asked of the project's owners" },
   "screen.queue.back": { en: "Back to your queue" },
   "screen.queue.back-means": { en: "Shows what waits for you." },
+  "screen.queue.bring-back": { en: "Bring it back" },
   "screen.queue.cannot-tell": {
     en: "What answered holds nothing for you. Not everything answered, so it can't be said that nothing waits.",
   },
@@ -10032,15 +9906,24 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.comes-back": { en: "Comes back on" },
   "screen.queue.count": { en: "Items open: {count}" },
   "screen.queue.count-least": { en: "Items open, at least: {count}" },
+  "screen.queue.decided-for-project": { en: "This is for everybody in the project, with your name and your reason." },
+  "screen.queue.decided-for-team": {
+    en: "This is for the whole team, not for you alone. It leaves the others' lists too, with your name and your reason. Anybody who sees it can bring it back, under “What you answered”.",
+  },
   "screen.queue.decline": { en: "Decline" },
   "screen.queue.declined": { en: "you declined" },
   "screen.queue.did": { en: "By you" },
   "screen.queue.did-means": { en: "What you did with items of your list. Only you see this.", protected: true },
-  "screen.queue.did-none": { en: "You haven't answered anything yet." },
+  "screen.queue.did-none": { en: "Nothing is listed here yet." },
+  "screen.queue.did-unlisted": {
+    en: "What you decide about a citation, a member's field, or something noticed for a project is kept there, and isn't listed here.",
+  },
   "screen.queue.done-by": { en: "Done by {member}" },
   "screen.queue.done-several": { en: "Mark them done" },
   "screen.queue.duty-leaves": { en: "This can't be muted or dismissed. It leaves your list once it is settled." },
   "screen.queue.every-kind": { en: "Every kind" },
+  "screen.queue.fold": { en: "Fold away" },
+  "screen.queue.fold-means": { en: "Leaves the heading alone in sight. Nothing is put off or answered by it." },
   "screen.queue.for": { en: "for" },
   "screen.queue.from-start": { en: "Read it from the start" },
   "screen.queue.from-start-means": { en: "Goes to the first page of your list as it is now." },
@@ -10124,12 +10007,21 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.queue.put-aside-by": { en: "Put aside by {member}, with nothing decided" },
+  "screen.queue.put-off": { en: "Left for later or set aside for the whole team" },
+  "screen.queue.put-off-by": { en: "By {member}" },
+  "screen.queue.put-off-means": {
+    en: "It is on nobody's list until more is found or somebody brings it back. A project that decided on it for itself keeps its own decision.",
+  },
+  "screen.queue.put-off-unread": {
+    en: "because some of what is noticed can't be read just now, so more may belong here",
+  },
   "screen.queue.quieted": { en: "What you muted or put off" },
   "screen.queue.quieted-below": { en: "What you muted or put off is listed below." },
   "screen.queue.quieted-means": { en: "Left out of your own list alone. Nothing here was removed or decided." },
   "screen.queue.rests-on": { en: "What this rests on" },
   "screen.queue.see-to-it": { en: "See to it on its page" },
   "screen.queue.settle": { en: "Say how this date ended" },
+  "screen.queue.seen": { en: "Seen" },
   "screen.queue.seen-together": { en: "What is new is marked as seen under both of these at once:" },
   "screen.queue.since-untold": { en: "because when this came up is not told here" },
   "screen.queue.something": { en: "Something in your team's record" },
@@ -10156,6 +10048,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.title": { en: "Your queue" },
   "screen.queue.to-untold": { en: "Who it went to is no longer known." },
   "screen.queue.under": { en: "Under" },
+  "screen.queue.unfold": { en: "Show these again: {count}" },
+  "screen.queue.unfold-means": { en: "Shows again what you folded away under this heading." },
   "screen.queue.unnamed": { en: "Which one this is about can't be told here." },
   "screen.queue.until": { en: "Put it off until" },
   "screen.queue.until-help": {
@@ -10170,6 +10064,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.wait-on": { en: "Wait until then" },
   "screen.queue.wait-over": { en: "The wait is over" },
   "screen.queue.wait-until": { en: "Wait on until" },
+  "screen.queue.with-no-name": { en: "things with no name here: {count}" },
   "screen.queue.write": { en: "Write to the other projects" },
   "screen.queue.write-help": {
     en: "Their owners read it under your name. It tells them that your project shares this cost.",
@@ -11522,6 +11417,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.rule-claim-again": { en: "Conclude the question again on another reading." },
   "screen.case.document-of-rule": { en: "What the case states of a rule rests on it:" },
   "screen.case.document-of-rules": { en: "What the case states of a rule rests on it." },
+  "screen.case.document-undoing": { en: "It shows that the office undid the act:" },
   "screen.case.document-of-rules-alone": { en: "No finding cites it." },
   "screen.case.role": { en: "What it is to the case" },
   "screen.case.role-help": {
@@ -11543,12 +11439,20 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.sentence-at": { en: "Sentence {n}" },
   "screen.case.sentence-needed": { en: "Write a sentence first." },
   "screen.case.set-aside": { en: "Set aside" },
+  "screen.case.act-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of when this act was, or whether it took place. The case says only that a record it doesn't show disagrees.",
+    protected: true,
+  },
   "screen.case.duty-otherwise": {
-    en: "Something that not everyone in the project may see says otherwise of whether, or when, the law or the order behind this duty had ended. The case says only that a record it doesn't show contradicts the finding.",
+    en: "Something that not everyone in the project may see says otherwise of whether this duty was owed, or when: its law or order may have begun later, ended or given way, or what set it running may have been on another day, or called off. The case says only that a record it doesn't show contradicts the finding.",
+    protected: true,
+  },
+  "screen.case.event-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of when this event was, or whether it took place. The case says only that a record it doesn't show disagrees.",
     protected: true,
   },
   "screen.case.rule-otherwise": {
-    en: "Something that not everyone in the project may see says otherwise of whether this rule was in force, or bound the office. The case says only that a record it doesn't show disagrees.",
+    en: "Something that not everyone in the project may see says otherwise of whether this rule, or another law that its questions go by, was in force, or whether this rule bound the office. The case says only that a record it doesn't show disagrees.",
     protected: true,
   },
   "screen.case.side-unseen": {
@@ -11616,6 +11520,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.again": { en: "Say the same again" },
   "screen.case.points-to-source": {
     en: "This sentence could point to a source. You can leave the finding out instead.",
+  },
+  "screen.case.points-to-source-event": {
+    en: "This sentence could point to a source. You can leave the event out of the timeline instead.",
   },
   "screen.case.points-to-source-rule": {
     en: "This sentence could point to a source. You can leave the rule out instead.",
@@ -11704,6 +11611,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
+  "screen.case.home-holds": {
+    en: "The names of the files in this archive, with their folders, go out with it. Read them yourself, and what was written into the archive beside the files, its comments, which aren't shown here. Where somebody's home address or telephone number stands there, don't save this: the files cut from it then go along without it.",
+  },
+  "screen.case.home-holds-part": {
+    en: "Not all that is in this archive is known, so this can't be saved.",
+  },
   "screen.case.home-no-place": {
     en: "It can't be covered by itself. Mark where it stands, below: each address or number by an area of its own, or the whole page.",
   },
@@ -11783,6 +11696,34 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.contact-told": {
     en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },
+  "screen.case.open-none": { en: "Say what this rule leaves open" },
+  "screen.case.open-help": {
+    en: "Some rules use words that give no measure, such as “promptly”. You can describe them here. Everything you write is stated as fact, with what shows it. Write no reason of anybody's that isn't in a document: quote the document.",
+  },
+  "screen.case.open-words-help": {
+    en: "Copy each piece as it stands in the rule, one to a line.",
+  },
+  "screen.case.open-words-needed": { en: "Copy the words of the rule that are open." },
+  "screen.case.open-day-help": {
+    en: "If you looked, and your team holds no binding text or court decision that settles these words, give the day you looked. The case then says so as your team's word, and never that there is none. Else leave it empty.",
+  },
+  "screen.case.open-say": { en: "Name the open words" },
+  "screen.case.open-say-means": { en: "Opens a form for the words of this rule that are left open." },
+  "screen.case.open-new": { en: "Add a statement on them" },
+  "screen.case.open-new-means": {
+    en: "Opens a form for one statement: how the words can be read, what the office did, how it reads them, or who gained or bore the cost.",
+  },
+  "screen.case.open-add": { en: "Add this statement" },
+  "screen.case.open-is": { en: "What it tells" },
+  "screen.case.open-is-needed": { en: "Choose what it tells." },
+  "screen.case.open-says": { en: "The statement" },
+  "screen.case.open-says-help": {
+    en: "Say it as a fact that something in this case shows. If you say what the office did, say how it reads the words too, where a document tells.",
+  },
+  "screen.case.open-says-needed": { en: "Write the statement." },
+  "screen.case.open-shown": { en: "Choose at least one thing in this case that shows it." },
+  "screen.case.open-shown-by": { en: "Shown by" },
+  "screen.case.open-shown-needed": { en: "Choose what shows it." },
   "screen.case.fact-add": {
     en: "Add this fact",
   },
@@ -11928,7 +11869,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.review-copy.band": { en: "Shared for review. Links that let somebody outside read this: {count}" },
   "screen.review-copy.band-none": { en: "Not public. Nobody outside the team has a link to this draft." },
-  "screen.review-copy.band-members": { en: "Not public. Members of the project read this here." },
   "screen.review-copy.attack": {
     en: "This comes first, because it is what a reader should doubt first. Is anything missing from it?",
   },
@@ -12721,6 +12661,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.history": { en: "What was done with it" },
   "screen.docket.holder-needed": { en: "Choose who was given the right." },
   "screen.docket.home": { en: "What of anybody's home does it tell?" },
+  "screen.docket.home-help": { en: "In an archive, look at the names of its files too." },
   "screen.docket.home-needed": { en: "Say whether it gives anybody's home address or personal phone number." },
   "screen.docket.in-place-of": { en: "Sent in place of an earlier one?" },
   "screen.docket.in-place-of-help": { en: "For a response sent again after one was only listed as received." },
@@ -12848,7 +12789,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.pressure-part": { en: "These are of the page of the list above. Other pages may hold more." },
   "screen.docket.printed": { en: "What does the document show of anybody's home?" },
   "screen.docket.printed-help": {
-    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where. An owner is shown who said it before they sign, and what is published can't be called back.",
+    en: "Look through the whole document first, and in an archive the names of its files too. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where: the docket then says so to its readers, and a home address or phone number is covered all the same. An owner is shown who said it before they sign, and what is published can't be called back.",
+  },
+  "screen.docket.printed-home": { en: "Does a person's home address or phone number stand in it?" },
+  "screen.docket.printed-home-help": {
+    en: "Look through the whole document, and in an archive the names of its files too. One that still shows waits until a redacted copy takes its place, or, in a photo, until it is marked on the photo's own page.",
+  },
+  "screen.docket.printed-home-needed": {
+    en: "Say whether a person's home address or phone number stands in it.",
+  },
+  "screen.docket.printed-home-unsaid": {
+    en: "Nobody has said yet whether a person's home address or phone number stands in it.",
   },
   "screen.docket.printed-where-needed": { en: "Say where anybody can get it: an address or an office." },
   "screen.docket.private-needed": { en: "Say whether it names a private person." },
@@ -13004,7 +12955,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
   "screen.docket.told-public": {
-    en: "It goes with all that it shows and says of people, because a member said that anybody can get it:",
+    en: "A member said that anybody can get the original here, and the docket will say so:",
   },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",
@@ -13515,7 +13466,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.within-event": { en: "within" },
   "screen.matter.and-more": { en: "{count} more" },
   "screen.matter.no-event": {
-    en: "The record holds no event of this office yet. Record the act on the timeline first, with its date, and then choose it here.",
+    en: "You can see no event of this office in the record yet. Record the act on the timeline first, with its date, and then choose it here.",
   },
   "screen.matter.record-event": { en: "Record it on the timeline" },
   "screen.matter.event-needed": { en: "Choose the event that is the act." },
@@ -14023,6 +13974,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.days-counted": { en: "Days counted between the two: {days}" },
   "screen.matter.read-there": { en: "Read there:" },
+  "screen.matter.would-read-sure": { en: "If the rest were sure, it would read:" },
   "screen.matter.record-silent": { en: "the record says nothing of it" },
   "screen.matter.votes-read": { en: "{inFavor} in favor and {against} against, of {outOf}" },
   "screen.matter.on-day": { en: "On:" },
@@ -14138,7 +14090,40 @@ const INSIDE_SCREEN_WORDS = {
     en: "Change the kind of document, or the words that show its kind, its day or the count. The passage stays. If another passage is meant, leave this one out and bring that one.",
   },
   "screen.matter.what-counts": { en: "What counts for this question" },
-  "screen.matter.from-body-only": { en: "Only a copy that came from the body itself counts." },
+  "screen.matter.from-body-only": { en: "Only a copy fetched from the body's own site counts." },
+  "screen.matter.from-body-or-handed": {
+    en: "A copy fetched from the body's own site counts. One handed to a member counts once two members vouch for it.",
+  },
+  "screen.matter.handed": { en: "How your team got this paper" },
+  "screen.matter.handed-unsaid": {
+    en: "Civicsmith didn't fetch this copy from the office's own site. It counts once one member says who gave it and when, and another looks at it and agrees.",
+  },
+  "screen.matter.handed-by": { en: "Given by:" },
+  "screen.matter.handed-on": { en: "on" },
+  "screen.matter.handed-said": { en: "Said by" },
+  "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
+  "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },
+  "screen.matter.handed-look": {
+    en: "Open the paper first. Its own page shows how it came in, and what was written of it then.",
+  },
+  "screen.matter.handed-unnamed": {
+    en: "Your team doesn't name the person who gave it this paper, so nobody can say here by whom and when. Only a copy fetched from the public body's own site counts.",
+  },
+  "screen.matter.handed-alone": {
+    en: "In a team of one, a paper handed over doesn't count here. Only a copy fetched from the public body's own site does.",
+  },
+  "screen.matter.say-handed": { en: "Say who gave it" },
+  "screen.matter.say-handed-again": { en: "Change what you said" },
+  "screen.matter.say-handed-says": {
+    en: "Say it only of a paper that an office, or whoever keeps the record, handed to your team. Another member then looks at it.",
+  },
+  "screen.matter.handed-from": { en: "From whom" },
+  "screen.matter.handed-from-help": {
+    en: "Name the office, or the role of whoever gave it, such as “the Town Clerk's office”. A published case prints this.",
+  },
+  "screen.matter.handed-from-needed": { en: "Say from whom your team got it." },
+  "screen.matter.handed-day": { en: "On what day" },
+  "screen.matter.handed-day-needed": { en: "Give the day on which it was handed over." },
   "screen.matter.must-hold": { en: "Such a document holds these words: {words}" },
   "screen.matter.not-alone": { en: "By itself it doesn't answer the question." },
   "screen.matter.gives-by-then": { en: "Its day shows only that it was so by then." },
@@ -14364,19 +14349,21 @@ const INSIDE_SCREEN_WORDS = {
     en: "It is printed as your team's word. Name a harmed person only if they agreed to it or the rules on naming people allow it, and never say whether somebody followed a rule.",
   },
   "screen.matter.carry-says-needed": { en: "Write what readers of the case are told." },
-  "screen.matter.carry-undone": {
-    en: "A case has no words yet for an act that the office undid, so this can't be carried into one.",
+  "screen.matter.carry-undone-says": {
+    en: "It waits for the next edition of a published case, where an owner decides. It goes in only if that edition also states this rule as not followed. The case then brings the office's document and says that the act was undone, never that the rule was followed.",
   },
   "screen.matter.no-case-to-carry": { en: "This project has no other published case that it could go into." },
   "screen.matter.published-case": { en: "A published case of this project." },
   "screen.matter.waits-for": { en: "Waits for the next edition of" },
   "screen.matter.waits-no-more": { en: "No case can state this as things stand now." },
   "screen.matter.waits-unread": { en: "Whether it waits for a case can't be told:" },
+  ...ENTRY_SCREEN_WORDS,
 } as const satisfies Record<string, ScreenWord> & {
   readonly [K in
     | keyof typeof ACTION_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
+    | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
@@ -14388,6 +14375,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ACTION_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
+  typeof MONEY_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
@@ -14395,6 +14383,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...ACTION_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
+  ...MONEY_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,

@@ -44,6 +44,14 @@ function fieldsIn({ parts }: DraftHeld): readonly Field[] {
     if (beside !== null) add("people", { entry, field: "beside" }, beside);
   });
   each("person_facts", parts.person_facts.words, ["fact", "why"]);
+  // What is said of a rule's open words stands within the evidence.
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  parts.rules.words?.forEach(({ open }, entry) => {
+    const place = { entry, field: "open" };
+    // That a piece is the rule's own is held only of the case composed.
+    for (const piece of open?.words ?? []) add("rules", place, piece);
+    for (const { says, cites } of open?.says ?? []) add("rules", place, says, cites.map(cited));
+  });
   return fields.sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part));
 }
 
@@ -113,7 +121,13 @@ export type Cover = {
   readonly states: (text: string) => string;
   /** Whether what a sentence cites may be told: not where any of it may not be shown. */
   readonly areCitesTold: (part: DraftPart, sentence: number) => boolean;
+  /** Whether a statement on a rule's open words, by its place there, may be told with what shows it: not where any of what
+   *  it cites may not be shown. */
+  readonly isOpenTold: (rule: OpenIn, at: number) => boolean;
 };
+/** The rule on whose open words something is said. */
+export type OpenIn = { readonly determination: string; readonly norm: string; readonly portion: string | null };
+const ruleKey = ({ determination, norm, portion }: OpenIn): string => keyOf([determination, norm, portion]);
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function coverOf(state: CopiesState, held: DraftHeld): Cover {
@@ -146,7 +160,7 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     return shown + text.slice(at);
   };
   const whole = new Set<string>();
-  const covered = fields.flatMap(({ part, place, text, cites }): C.WordsCovered[] => {
+  const found = fields.flatMap(({ part, place, text, cites }): C.WordsCovered[] => {
     if (inside !== null && cites.every(isShown)) {
       if (namesIn(text).length > 0) return [{ part, place, why: "name_inside" }];
       return contactsIn(text).length > 0 ? [{ part, place, why: "contact" }] : [];
@@ -154,11 +168,20 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     whole.add(keyOf([part, place]));
     return [{ part, place, why: "not_shown" }];
   });
+  // Several texts may stand under one name, as the statements on one rule do.
+  const covered = [...new Map(found.map((one) => [keyOf(one), one])).values()];
+  const opened = new Map(
+    (held.parts.rules.words ?? []).flatMap(({ rule, open }) =>
+      open === undefined || "unseen" in rule ? [] : [[ruleKey(rule), open.says] as const],
+    ),
+  );
   const isWhole = (part: DraftPart, place: Place): boolean => whole.has(keyOf([part, place]));
   return {
     covered,
     says: (part, place, text) => (isWhole(part, place) ? COVER_MARK : states(text)),
     states,
     areCitesTold: (part, sentence) => !isWhole(part, { sentence }),
+    isOpenTold: (rule, at) =>
+      inside !== null && opened.get(ruleKey(rule))?.[at]?.cites.every((cite) => isShown(cited(cite))) === true,
   };
 }

@@ -6,6 +6,7 @@ import type { AsData } from "@civicsmith/intake-file-safety";
 import { redactionsOf } from "@civicsmith/intake-withholding";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { nameCompared } from "@civicsmith/slice-docket-documents";
 import {
   type CaseUnknown,
   docketEntryAt,
@@ -21,7 +22,7 @@ import { cameWhole, isCopyAlone } from "./arrivals.ts";
 import { filingSeen, filingsOn, type Held, holdsDocument, seesFiling, standing, statedTo } from "./held.ts";
 import { mustBeListed } from "./stands.ts";
 import type { State } from "./state.ts";
-import { accept, editionFact, type Field, fieldFact, nameOf, placeRefused, refuse, textRefused } from "./values.ts";
+import { accept, editionFact, type Field, fieldFact, placeRefused, refuse, textRefused } from "./values.ts";
 import { withdrawal } from "./withdrawal.ts";
 
 export type Refusal<K extends string> = Refused<K, OffendingItems> | null;
@@ -61,11 +62,11 @@ export function subjectsOf(signed: SignedCase): readonly string[] {
 }
 /** Whether any text of the edition holds the name whole, and not as a part of a longer word. */
 function names(signed: SignedCase, name: string): boolean {
-  const wanted = nameOf(name);
+  const wanted = nameCompared(name);
   const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
   const whole = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u");
   const holds = (value: unknown): boolean => {
-    if (typeof value === "string") return whole.test(nameOf(value));
+    if (typeof value === "string") return whole.test(nameCompared(value));
     return typeof value === "object" && value !== null && Object.values(value).some(holds);
   };
   return holds(signed);
@@ -74,7 +75,8 @@ function names(signed: SignedCase, name: string): boolean {
 // ---- whom it is from ----
 
 /** Whether two are the same, whatever number a grant has. */
-export const sameFrom = (a: EntryFrom, b: EntryFrom): boolean => a.who === b.who && nameOf(a.name) === nameOf(b.name);
+export const sameFrom = (a: EntryFrom, b: EntryFrom): boolean =>
+  a.who === b.who && nameCompared(a.name) === nameCompared(b.name);
 
 /** Refuses one whom the edition or the docket doesn't bear out. `received` is `null` where no day was stated yet, and a
  *  grant that ended is then no reason, since the response may have come before. */
@@ -95,7 +97,7 @@ function fromRefused(
   const placed = docketEntryAt(docket, edition.ref.case, from.grant);
   if (!placed.ok) return refused;
   const { body } = placed.value.says.entry;
-  if (body.kind !== "standing_granted" || nameOf(body.holder) !== nameOf(from.name)) return refused;
+  if (body.kind !== "standing_granted" || nameCompared(body.holder) !== nameCompared(from.name)) return refused;
   const ended = endOfGrant(docket, { case: edition.ref.case, entry: from.grant });
   return !ended.ok || (ended.value !== null && received !== null && ended.value.on < received) ? refused : null;
 }

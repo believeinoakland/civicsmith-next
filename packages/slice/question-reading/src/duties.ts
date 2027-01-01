@@ -43,8 +43,11 @@ async function readBy(
 }
 
 /** By which sights a finding and a duty under it are read: each has one project of every limit that stands on either, so
- *  that whoever may read both sees at least as much as one of these. None where something of it was purged. */
+ *  that whoever may read both sees at least as much as one of these. None where something of it was purged. Each stays the
+ *  scheduler's call, since of a text kept inside the team only that call and a member's own are told of the sections, and
+ *  so of when the law behind such a duty ended. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function readers(
   state: State,
   target: Duty,
@@ -70,7 +73,6 @@ function readers(
     (projects) =>
       ({
         ...state.whole,
-        class: "interface",
         sight: { projects, skeleton: [], administers: false },
       }) as unknown as CallContext,
   );

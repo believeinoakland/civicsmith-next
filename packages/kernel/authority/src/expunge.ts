@@ -231,7 +231,13 @@ async function emptyCopies(
 export const provideExpunging = (auth: Authority, pkg: PackageOps): Unprovided | null =>
   provide(pkg, H.expungeWords, args.expungeArgs, async (ctx, { item, ground }) => {
     const { project } = item;
-    const over = { form: "bundle", bundle: project } as const;
+    // Some words are read by members who don't see the project in full, as their own request to join. A hold on it may not
+    // be told to them, so it is asked of the whole store there, whose answer never says that one covers this.
+    // canon:yw3b6b — A hidden project answers as an id that names nothing
+    const asking = auth.session(ctx);
+    const seen = asking.ok ? seenBy(auth, asking.value.member, project) : null;
+    const isInFull = asking.ok && seen !== null && inFull(asking.value.member, seen);
+    const over = isInFull ? ({ form: "bundle", bundle: project } as const) : ({ form: "whole" } as const);
     /** Whether the act may go on now, by whom and over what. */
     const judged = ({ stands }: HoldAnswer) => {
       const session = auth.session(ctx);

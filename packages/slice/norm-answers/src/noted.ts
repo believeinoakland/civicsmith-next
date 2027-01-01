@@ -1,6 +1,6 @@
 // The noting of an act and a norm: by each act here, before it writes and after, and by the consumer. It compares what the
 // evidence shows with what was noted, and writes what is new: the outcome it had, each removal and whether it holds, and the
-// feed's entry, together. A document that is gone for good takes its pieces with it.
+// feed's entry, together. What is held of a document gone for good is cleared by the consumer (`clearing.ts`).
 import { samePart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -16,19 +16,7 @@ import { isOpen } from "./removed.ts";
 import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import { laidStill } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
-import {
-  CHANGED,
-  FOUND,
-  HAD,
-  LAID_DOCUMENT,
-  LAID_PIECE,
-  LEFT_OUT_PIECE,
-  NOTED,
-  PAIR,
-  REMOVED,
-  SUM,
-  WORDS,
-} from "./tables.ts";
+import { CHANGED, HAD, LAID_DOCUMENT, NOTED, PAIR, REMOVED, WORDS } from "./tables.ts";
 import { zoneOf } from "./then.ts";
 import { written } from "./values.ts";
 
@@ -89,6 +77,10 @@ function behind(state: State, working: Working): string {
     laid: rows.laid.map(({ act, gaveWay }) => [act, gaveWay]),
     leftOut: rows.leftOut.map(({ act, checked }) => [act, checked, hasWords(act)]),
     sums: rows.sums.map(({ act }) => [act, hasWords(act)]),
+    // Only where there are any, so that no other mark made before differs; and alike before a removal is noted and after.
+    ...(rows.handed.length > 0 && {
+      handed: rows.handed.map(({ act, over, document }) => [act, over, isGone(state, document) || hasWords(act)]),
+    }),
   };
   if (!("none" in working)) {
     // What went reads alike before it is noted and after.
@@ -114,24 +106,11 @@ export function markOf(state: State, working: Working): C.AnswersMark {
   return state.sealed("mark", stood, behind(state, working), String(moves)) as C.AnswersMark;
 }
 
-/** A document gone for good is removed from what was laid: its id and its day stay. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-function clearGone(state: State, tx: Transaction, { rows }: Working, at: Instant): void {
+/** Keeps of a document gone for good when that was found; what is held of it the consumer clears (`clearGone`). */
+function markGone(state: State, tx: Transaction, { rows }: Working, at: Instant): void {
   for (const { laid, slots } of rows.laid)
-    for (const { document } of slots.filter(({ gone, document }) => gone === null && isGone(state, document))) {
+    for (const { document } of slots.filter(({ gone, document }) => gone === null && isGone(state, document)))
       runIn(tx, sql`UPDATE ${LAID_DOCUMENT} SET gone = ${at} WHERE laid = ${laid} AND document = ${document}`);
-      runIn(tx, sql`DELETE FROM ${LAID_PIECE} WHERE laid = ${laid} AND document = ${document}`);
-      runIn(tx, sql`DELETE FROM ${FOUND} WHERE document = ${document}`);
-    }
-  for (const { act } of rows.leftOut)
-    for (const row of state.rows(sql`SELECT DISTINCT document FROM ${LEFT_OUT_PIECE} WHERE act = ${act}`))
-      if (isGone(state, String(row.document)))
-        runIn(tx, sql`DELETE FROM ${LEFT_OUT_PIECE} WHERE act = ${act} AND document = ${String(row.document)}`);
-}
-/** Clears the amounts of a document gone for good, of which a member said what they are. */
-function clearSums(state: State, tx: Transaction, { rows }: Working): void {
-  for (const document of new Set(rows.sums.filter(({ sum }) => sum !== "").map((one) => one.document)))
-    if (isGone(state, document)) runIn(tx, sql`UPDATE ${SUM} SET sum = '' WHERE document = ${document}`);
 }
 /** Notes each removal once, with whether it holds, or which document laid since ended that; and drops what was noted of a document that counts again. */
 function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }: WorkedOut, at: Instant): void {
@@ -212,8 +191,7 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   keepPair(tx, pair);
   const list = "none" in working ? null : working.list.ref;
   if (!("none" in working)) noteRemovals(state, tx, working, at);
-  clearGone(state, tx, working, at);
-  clearSums(state, tx, working);
+  markGone(state, tx, working, at);
   const [outcome, part, stood] = [outcomeOf(working), partOf(working), stoodBy(state, working)];
   const isAlike = (one: NotedRow): boolean => one.outcome === outcome && samePart(one.part, part);
   // Of two events that were merged since, each had an outcome of its own.

@@ -38,6 +38,7 @@ import {
   projectOf,
   type Reads,
 } from "./project-seen.ts";
+import { tiesTold } from "./project-ties.ts";
 import { documents, objective, standing } from "./project-work.ts";
 
 const nameOf = ({ readings: { standing: read } }: ProjectView): View | null =>
@@ -127,6 +128,7 @@ export const project: Screen<Reads, Memory> = {
       reruns(view),
       milestones(view),
       stake(view),
+      tiesTold(view),
       outlook(view),
       ways(view),
       watching(view),

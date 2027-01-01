@@ -10,7 +10,7 @@
 import { bytesOf, concat, decodeAs, latin1 } from "../platform.ts";
 import { unproven } from "../refusal.ts";
 import { letterOf, nameOfLetter, oneOf } from "./carried.ts";
-import { type NamedGlyph, packCompactGlyphs, packNamedGlyphs } from "./compact.ts";
+import { compactGlyphs, type NamedGlyph, packCompactGlyphs, packNamedGlyphs } from "./compact.ts";
 import { standardName } from "./compact-names.ts";
 import { type GlyphMap, packGlyphs, reachIn, readTrueType, type TrueType } from "./font-file.ts";
 import type { Font } from "./fonts.ts";
@@ -32,6 +32,7 @@ import {
   text,
   valueText,
 } from "./graph.ts";
+import { olderGlyphs } from "./older.ts";
 import { operations } from "./syntax.ts";
 
 type Entries = Readonly<Dict>;
@@ -409,11 +410,13 @@ async function simpleOf(one: LeftFont): Promise<Record<string, PdfValue | undefi
     const made = { Subtype: name("TrueType"), BaseFont: calledBy(font.dict.BaseFont, tag) };
     return { ...made, Encoding: called.value, FontDescriptor };
   }
-  const compact = g.get(descriptor!.FontFile3);
-  const older = parts === null && isStream(compact) ? await g.plain(compact) : null;
-  if (older) {
+  // One of the oldest kind (Type 1) is written anew as a compact one. Of two programs readers don't all take the same.
+  const [other, ...more] = PROGRAMS.map((k) => g.get(descriptor![k])).filter(isStream);
+  const plain = other && more.length === 0 && parts === null ? await g.plain(other) : null;
+  const glyphs = plain && (compactGlyphs(plain) ?? olderGlyphs(plain));
+  if (glyphs) {
     const { value, names } = encodingOf(one, "for a program");
-    const cut = packNamedGlyphs(older, namedGlyphs(one, names), `${tag}${nameOf(BaseFont) ?? ""}`);
+    const cut = packNamedGlyphs(glyphs, namedGlyphs(one, names), `${tag}${nameOf(BaseFont) ?? ""}`);
     if (cut) {
       const stream = await compressed({ Subtype: name("Type1C") }, cut);
       const of = { isOfLetters: true, program: { key: "FontFile3" as const, stream } };
@@ -421,8 +424,8 @@ async function simpleOf(one: LeftFont): Promise<Record<string, PdfValue | undefi
       return { ...made, FontDescriptor: descriptorOf(one, descriptor!, g, of) };
     }
   }
-  // The glyphs of the oldest programs, and of a compact one that isn't understood, are named by their letters, all through
-  // the program. Without it a reader shows the letters in a font of its own, by their names.
+  // A program that isn't understood would tell its letters by the names of its glyphs, and by more. Without it a reader
+  // shows the letters in a font of its own, by their names.
   return {
     Subtype: name("Type1"),
     BaseFont,
@@ -431,7 +434,7 @@ async function simpleOf(one: LeftFont): Promise<Record<string, PdfValue | undefi
   };
 }
 
-/** What a compact program is asked for each code left by: the name that the font lists for it, or that its base has; or the
+/** What a program is asked for each code left by: the name that the font lists for it, or that its base has; or the
  *  code alone, where the font leaves it to the program. */
 function namedGlyphs({ g, font, codes, to }: LeftFont, names: ReadonlyMap<number, string>): readonly NamedGlyph[] {
   const own = namedIn(g, font.dict.Encoding);

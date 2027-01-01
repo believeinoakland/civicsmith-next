@@ -123,6 +123,12 @@ function wayShown({ reads, value, day: on, against, by }: Shown): FactShown {
   };
 }
 
+/** Whether all that the documents show gives one answer: of a question that isn't known all the same, that is only what it
+ *  would read if the rest were sure. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const isOneWay = ({ shown }: Pick<Read, "shown">): boolean =>
+  new Set(shown.map(({ reads, day: on }) => (reads === "day_only" ? on : reads))).size === 1;
+
 /** The ways beside each other, each as wide as the next, four in one box at most: none is the first. */
 // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
 export const waysShown = (ways: readonly Shown[]): readonly View[] =>

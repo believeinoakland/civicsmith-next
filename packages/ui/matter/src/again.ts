@@ -179,7 +179,12 @@ const textsWritten = (
       rows.flatMap(({ note }) => (note === null ? [] : [{ is: note, of: "screen.matter.note" as const }])),
     ),
     ...norms.flatMap(({ answers }) =>
-      answers.flatMap(({ leftOut, sums }) => [
+      answers.flatMap(({ laid, leftOut, sums }) => [
+        ...laid.flatMap(({ handed }) =>
+          handed === null || handed.said === null
+            ? []
+            : [{ is: handed.said.from, of: "screen.matter.handed-by" as const }],
+        ),
         ...leftOut.map(({ says }) => ({ is: says, of: "screen.matter.why-left-out" as const })),
         ...sums.flatMap(({ said: is }) => (is === null ? [] : [{ is, of: "screen.matter.sum-said" as const }])),
       ]),

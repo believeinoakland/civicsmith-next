@@ -5,7 +5,7 @@ import type * as C from "../contract.ts";
 import { type Slot, slotsHeld } from "./laid.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import type { State } from "./state.ts";
-import { LAID, LEFT_OUT, REMOVED, SUM } from "./tables.ts";
+import { HANDED, LAID, LEFT_OUT, REMOVED, SUM } from "./tables.ts";
 import { orNullText, readAs } from "./values.ts";
 
 export type LaidRow = {
@@ -42,11 +42,21 @@ export type SumRow = {
   readonly document: string;
   readonly sum: string;
 };
+/** One member's word on how a paper reached the team (`handed.ts`), standing or not (`over`). */
+export type HandedRow = {
+  readonly act: string;
+  readonly document: string;
+  readonly digest: string | null;
+  readonly on: string | null;
+  readonly agreesTo: string | null;
+  readonly over: string | null;
+};
 export type Rows = {
   readonly laid: readonly LaidRow[];
   readonly leftOut: readonly LeftOutRow[];
   readonly removed: readonly RemovedRow[];
   readonly sums: readonly SumRow[];
+  readonly handed: readonly HandedRow[];
 };
 
 const laidIn =
@@ -82,6 +92,14 @@ const sumIn = (row: Row): SumRow => ({
   document: String(row.document),
   sum: String(row.sum),
 });
+const handedIn = (row: Row): HandedRow => ({
+  act: String(row.act),
+  document: String(row.document),
+  digest: orNullText(row.digest),
+  on: orNullText(row.on_day),
+  agreesTo: orNullText(row.agrees_to),
+  over: orNullText(row.over),
+});
 /** All that is held for an act and a norm, under each spelling of it, in the order it was written. */
 export function rowsOf(state: State, pair: Pair): Rows {
   const each = spellingsOf(state, pair);
@@ -95,6 +113,7 @@ export function rowsOf(state: State, pair: Pair): Rows {
     leftOut: of(LEFT_OUT, leftOutIn),
     removed: of(REMOVED, removedIn),
     sums: of(SUM, sumIn),
+    handed: of(HANDED, handedIn),
   };
 }
 

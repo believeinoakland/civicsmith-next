@@ -6,15 +6,12 @@ import { aspirations, goals } from "./objective-aims.ts";
 import { established, going, short, success } from "./objective-measure.ts";
 import { proposals } from "./objective-noticed.ts";
 import { asks, type Memory, NOTHING, type ObjectiveView, type Reads } from "./objective-seen.ts";
-import { AT, line, projectNamed, wordsOf } from "./parts.ts";
+import { AT, projectNamed } from "./parts.ts";
 import { isClosedTo, projectOf } from "./project-seen.ts";
 
-/** What it says, and the project whose it is, by its name. */
-const says = ({ address, readings: { standing, work } }: ObjectiveView): View | null =>
-  line(
-    work.is === "read" && work.value.objective !== null ? wordsOf(work.value.objective.statement) : null,
-    standing.is === "read" ? projectNamed(projectOf(address), standing.value.name) : null,
-  );
+/** The project whose it is, by its name. What it says stands in its first part. */
+const whose = ({ address, readings: { standing } }: ObjectiveView): View | null =>
+  standing.is === "read" ? projectNamed(projectOf(address), standing.value.name) : null;
 
 // canon:8kxkt0 — Objective
 // canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands
@@ -28,7 +25,7 @@ export const objective: Screen<Reads, Memory> = {
   memory: NOTHING,
   asks,
   draw: (view) => {
-    const top = heading("screen.objective.purpose", "screen.objective.title", says(view));
+    const top = heading("screen.objective.purpose", "screen.objective.title", whose(view));
     const { work } = view.readings;
     if (isClosedTo(work)) {
       return together(

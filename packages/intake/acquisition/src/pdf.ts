@@ -1,6 +1,7 @@
 // A PDF's pages as this program reads them: from the file whole; from a copy without its pictures, where it is larger
 // than is held; or, where neither can be opened here, from each page cut out of the file by itself.
 import {
+  type LinesPlaced,
   type Marker,
   type NotAPdf,
   type OpenedPdf,
@@ -10,6 +11,7 @@ import {
   type PdfImage,
   type PdfRangeReading,
   type PdfUnreadable,
+  type PicturePlaced,
   type Producer,
   pageSource,
   pdfWithoutPictures,
@@ -76,8 +78,10 @@ const encrypted = (pages: number, from: number): PdfRangeReading => ({
  *  so that the PDF worker is asked for it. */
 type PageCut = Pick<PdfRangeReading, "notes" | "textGlyphs" | "wordsTotal"> & {
   readonly text: PdfRangeReading["text"]["pages"][number];
+  readonly lines: LinesPlaced;
   readonly images: readonly PdfImage[];
   readonly imagesWhy: PdfRangeReading["imagesWhy"] | null;
+  readonly placed: readonly PicturePlaced[];
   readonly box: PageBox | null;
   readonly producer: Producer | null;
 };
@@ -85,8 +89,10 @@ function unread(page: number, why: PageSourceWhy | null): PageCut {
   const mark = marked(page, why === "page-over-bound" ? "page-over-bound" : "page-unreadable");
   return {
     text: { page, text: "", undetermined: [mark] },
+    lines: null,
     images: [],
     imagesWhy: { code: "page-unreadable", page },
+    placed: [],
     box: null,
     notes: [],
     producer: null,
@@ -101,8 +107,10 @@ async function readCut(page: number, bytes: Uint8Array, producer: Producer): Pro
   const { imagesWhy = null, notes, pageBoxes, textGlyphs, wordsTotal } = read;
   return {
     text: { page, text: text.text, undetermined: text.undetermined.map((mark) => ({ ...mark, page })) },
+    lines: read.text.lines?.[0] ?? null,
     images: (read.images ?? read.imagesListed ?? []).map((image) => ({ ...image, page })),
     imagesWhy: imagesWhy !== null && "page" in imagesWhy ? { ...imagesWhy, page } : imagesWhy,
+    placed: (read.picturesPlaced ?? []).map((picture) => ({ ...picture, page })),
     box: pageBoxes?.boxes[pageBoxes.ofPage[0] ?? -1] ?? null,
     notes,
     producer,
@@ -124,6 +132,7 @@ function rangeOf(pages: number, from: number, cuts: readonly PageCut[]): PdfRang
     count: cuts.length,
     text: {
       pages: cuts.map(({ text }) => text),
+      lines: cuts.map(({ lines }) => lines),
       undetermined,
       counts: {
         chars: sum(({ text }) => text.text.length),
@@ -138,6 +147,7 @@ function rangeOf(pages: number, from: number, cuts: readonly PageCut[]): PdfRang
     links: [],
     active: null,
     ...(imagesWhy === null ? { images } : { images: null, imagesWhy, imagesListed: images }),
+    picturesPlaced: cuts.flatMap(({ placed }) => placed),
     producer: cuts.find(({ producer }) => producer !== null)?.producer ?? UNNAMED,
     textGlyphs: sum((cut) => cut.textGlyphs),
     wordsTotal: sum((cut) => cut.wordsTotal),

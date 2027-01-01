@@ -7,9 +7,11 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
+  type HoldAsking,
   sql,
   type TableDeclaration,
   type Transaction,
@@ -244,7 +246,14 @@ export async function expungeOwnRun(state: State, ctx: CallContext, args: { read
   const first = judge();
   if (!first.ok) return first;
   const { project } = first.value.own.here;
-  return askHold(state.store(project), { form: "whole" }, (hold) =>
+  // Whoever was asked about their own credit may see nothing else of the project, and a hold on it may not be told them.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const asking = (): HoldAsking => {
+    const now = judge();
+    const isInside = now.ok && now.value.own.joined;
+    return { over: { form: "whole" }, ground: args.ground.ground, unseen: !isInside };
+  };
+  return askHoldOf(state.store(project), asking, (hold) =>
     state.transact(ctx, project, (tx) => {
       const again = judge();
       if (!again.ok) return again;

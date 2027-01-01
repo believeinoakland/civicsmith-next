@@ -157,8 +157,15 @@
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
 // one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
 // and is none (`other_day`), and so is one that says what was not done "on" a day, whichever, that names a day to which
-// no "by" or "to" leads and that isn't the writing's own, or that names two days in one sentence, as those between which
-// it wasn't done. A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
+// no word leads that bounds it and that isn't the writing's own, or that names two days in one sentence that make no
+// span. "By", "as of", "on or before" and "through" a day take that day in, where no hour follows it, and so does "up to
+// and including" it; "before" it doesn't, nor do "until", "to" and "up to", which may not: of these the day must be later
+// than the last one looked at. A span, "from" a day "to" another or "between" two, counts only where it holds every day
+// looked at, from the first to the last, as several do that leave none out together, and where its sentence says itself
+// that the thing wasn't done: "from" takes its day in, its end is read by the words just named, and "between" takes in
+// neither of its days, unless "inclusive" stands after them. Where the first day isn't known, it tells nothing, and why
+// is the reason that the day isn't known. None reaches past the day that the writing bears.
+// A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
 // one that counts more outranks them, and they outrank one that counts less. An item found that isn't accounted for,
 // with a word in the paragraph that names the act by which the thing is undone or lost, keeps a yes from being known
 // too; so does one accounted for by such a word, by `last` only where it is of no earlier day than the yes, and one of
@@ -169,7 +176,9 @@
 //
 // - a copy of the document with a capture letter (`copy`); a reference with no copy, and anybody's own account, is none;
 // - of a kind the list names for the question (`settledBy`), holding the words that such a document must hold;
-// - had from the body itself where the list asks that;
+// - had from the body itself where the list asks that. What the record's keeper wrote (`keeper`), and nothing else, counts
+//   also where the body handed it to the team: once somebody said who gave it and on what day, and another looked at the
+//   paper and agreed (`handed`). Whoever asks tells who is another; here `agreed` is taken as it is given;
 // - words that are the file's own, or that a member checked against the page. What a machine read off an image counts
 //   for nothing until checked, since a digit misread changes an outcome; nor is a record silent whose pages were so read.
 //
@@ -180,7 +189,7 @@
 // that one of the kind it was laid as must hold, the question is not
 // known, with why, unless by `last` another document certainly governs in its place; only leaving it out, which every
 // reader of a case sees, ends that. Set aside by the program itself is what is no evidence for anybody (`no_copy`,
-// `not_from_body`), and a day that isn't the one asked for, or doesn't tell (`other_day`, `only_by_then`).
+// `not_from_body`, `handing_unsaid`, `handing_unagreed`), and a day that isn't the one asked for, or doesn't tell (`other_day`, `only_by_then`).
 //
 // Rule: several documents. The first kind in `settledBy` that gives a reading governs; what a later kind gives is
 // `outranked`, and shown. A later kind by itself answers only where the list says so (`alone`): else the question is not
@@ -668,9 +677,14 @@ export type WordsRead<D extends string = string> = {
   readonly text: "own" | "checked" | "machine";
 };
 
+/** By whom a paper was handed to the team, in its own words, and on what day; and whether a second member looked at it and
+ *  agrees. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export type Handed = { readonly from: string; readonly on: Day; readonly agreed: boolean };
+
 /** A document laid before a question: as which kind of the list's (`Settling.document`); the words that such a document
  *  must hold, where it holds them; its copy's capture letter, `null` for none; whether the copy was had from the body
- *  itself or its keeper of records; and the day it gives itself, `null` where it gives none: but for a kind that shows
+ *  itself or its keeper of records, or was handed to the team, as its members say; and the day it gives itself, `null` where it gives none: but for a kind that shows
  *  a thing only by then (`gives`), the day its copy was taken stands there where it gives none. */
 // canon:8399w9 — Capture grade
 export type DocumentLaid<D extends string = string> = {
@@ -678,7 +692,7 @@ export type DocumentLaid<D extends string = string> = {
   readonly as: string;
   readonly marks: readonly WordsRead<D>[];
   readonly copy: "A" | "B" | "C" | null;
-  readonly had: "from_body" | "otherwise";
+  readonly had: "from_body" | "otherwise" | { readonly handed: Handed };
   readonly dated: Day | null;
 };
 
@@ -865,8 +879,14 @@ export type NotReadCode =
   | "sum_unanswered"
   /** The document lacks words that one of its kind must hold, or is laid as a kind the question doesn't name. */
   | "not_that_document"
+  /** One of its kind must hold words that show what it is, and nobody pointed at any. */
+  | "kind_not_shown"
   /** Only a copy had from the body itself counts, and this one wasn't. */
   | "not_from_body"
+  /** The same of a writing of the record's keeper, and nobody said who handed it to the team, and when. */
+  | "handing_unsaid"
+  /** Somebody said so, and no other member has looked at it and agreed. */
+  | "handing_unagreed"
   /** The passage holds no amount, no day, or none of the words. */
   | "says_nothing"
   /** It holds more than one amount or day called as the list says, and they differ: for `readLaid`, which gives one
@@ -952,7 +972,10 @@ export type Shown = {
  *  holding each way there is, or none. `why` is told of a question not known alone; `missing` are the days of a record
  *  that are listed and not held; `gave` each thing laid that gave no reading, with why, and the `sentences` of it that couldn't be read, for
  *  whoever reads them by eye; and `outranked` those whose
- *  reading counted for less than another's. A day question without a test reads its day in `shown` and is never yes. */
+ *  reading counted for less than another's. `brought` is, of a question not known, what the list calls each kind of document
+ *  that was laid as such and counts, and doesn't tell it surely. `handed`
+ *  tells, of each way shown by a writing of the keeper that counts only as handed to the team, what the list calls it, by whom and when, for
+ *  whoever states the outcome: it rests on the team's word for that. A day question without a test reads its day in `shown` and is never yes. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
 export type QuestionRead = {
@@ -967,6 +990,8 @@ export type QuestionRead = {
     readonly sentences: readonly string[];
   }[];
   readonly outranked: readonly string[];
+  readonly brought: readonly string[];
+  readonly handed: readonly ({ readonly calls: string } & Pick<Handed, "from" | "on">)[];
 };
 
 /** By what days are counted and words are read: the profile of the list's own `place` alone, as shipped, never
@@ -985,7 +1010,8 @@ export type ReadBy = {
 /** Takes a list, a question of it, one passage, and by what it is read, and returns what the program reads there, or
  *  why nothing: what a member is shown before they lay it. Where what stands elsewhere in the document reads
  *  otherwise it is `says_several`. A question or a kind of document that the list hasn't got is `not_that_document`.
- *  It holds the day against nothing. */
+ *  A writing of the record's keeper reads as the list's words in it that say so, with the day it bears. It holds the day
+ *  against nothing. */
 export const readLaid: <D extends string>(
   list: RuleList,
   question: string,

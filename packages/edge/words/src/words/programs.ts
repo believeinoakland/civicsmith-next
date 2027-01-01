@@ -194,7 +194,7 @@ export const CHECKER = {
   "engine.unit_mismatch": "two of its values are counted in different units",
   "engine.sort_not_quantity": "it orders rows by something that can't be counted",
   "engine.sum_mixed_kind": "it adds up different kinds of money",
-  "engine.sum_mixed_stage": "it adds money committed to money spent",
+  "engine.sum_mixed_stage": "it adds money at different stages, such as planned, committed or paid",
   "engine.sum_mixed_basis": "it adds up figures kept by different accounting rules",
   "engine.sum_mixed_currency": "it adds up different currencies",
   "engine.sum_mixed_period": "it adds up different periods",
@@ -205,9 +205,13 @@ export const CHECKER = {
   "stated.determination_overstated":
     "what is said of a rule in determination {determination} (rule {rule}) is not what its questions and the evidence in the case give, or a day is stated that the words shown don't give",
   "stated.rule_words_differ":
-    "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand",
+    "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand, or words said to be open don't stand in the rule",
   "stated.answer_words_differ":
     "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else that the case leaves out, on the question, of a sum of money or of a record's days",
+  "stated.undone.determination_overstated":
+    "the document {material}, which shows that an act was undone, is said to be of a day that the words shown of it don't give",
+  "stated.undone.answer_words_differ":
+    "the document {material} doesn't say what is quoted of it to show that an act was undone, or on what day",
   "stated.list_not_ours":
     "determination {determination} (rule {rule}) goes by a list of questions that Civicsmith is not known to have published",
   "stated.words_accuse":
@@ -236,7 +240,7 @@ export const CHECKER = {
   "rule.limit.read_through":
     "And this: how much of each document was read, and that a member checked the words a machine read.",
   "rule.limit.had_as_said":
-    "And this: that a copy came from the body itself, or that an unnamed source's document is genuine, where the case says so.",
+    "And this: that a copy came from the body itself or was handed to the team by it, or that an unnamed source's document is genuine, where the case says so.",
   "rule.limit.nothing_else_held":
     "And this: that the team holds nothing else by which a question would come out otherwise.",
   "rule_not_worked_out.list_not_read": "its list of questions is in a form this program doesn't read",

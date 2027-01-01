@@ -2,14 +2,13 @@
 // this package over it; and, for what crosses the three pieces the docket is parted in, `slice/docket-inbox` too.
 import { registerPublishedReader, registerRestingReader } from "@civicsmith/intake-withholding";
 import type { PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import { DOCKET_PACKAGE, type Docket, restingReader, startDocket } from "@civicsmith/slice-docket";
 import {
-  DOCKET_PACKAGE,
-  type Docket,
+  DOCKET_DOCUMENTS_PACKAGE,
   registerSoldTexts,
-  restingReader,
   type SoldTextKnown,
-  startDocket,
-} from "@civicsmith/slice-docket";
+  startDocketDocuments,
+} from "@civicsmith/slice-docket-documents";
 import {
   DOCKET_INBOX_PACKAGE,
   DOCKET_ITEMS,
@@ -42,20 +41,22 @@ async function started<T>(
   also: (w: Beneath, docket: Docket) => T,
 ): Promise<World & T> {
   const w = await startBeneathDocket(state, env, {
-    above: aboveOf([DOCKET_PACKAGE, ...above, DOCKET_SIGNING_PACKAGE]),
+    above: aboveOf([DOCKET_DOCUMENTS_PACKAGE, DOCKET_PACKAGE, ...above, DOCKET_SIGNING_PACKAGE]),
     resting: [DOCKET_PACKAGE.name],
   });
+  const beneath = { ...w.gives, docket: w.gives.publicDocket };
+  const documents = startDocketDocuments({ ...beneath, record: w.recordOf(DOCKET_DOCUMENTS_PACKAGE) });
   const docket = value(
     startDocket({
-      ...w.gives,
+      ...beneath,
       ...w.holds(DOCKET_PACKAGE),
       record: w.recordOf(DOCKET_PACKAGE),
-      docket: w.gives.publicDocket,
+      documents,
     }),
   );
   const sold: World["sold"] = new Map();
   const nothing = { heldBack: false, whole: false, lookWith: [], lacking: null };
-  value(registerSoldTexts(docket, (asked) => asked.map(({ document }) => sold.get(document) ?? nothing)));
+  value(registerSoldTexts(documents, (asked) => asked.map(({ document }) => sold.get(document) ?? nothing)));
   value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
   value(registerPublishedReader(w.gives.withholding, publishedPlaces(w.publication)));
   const more = also(w, docket);

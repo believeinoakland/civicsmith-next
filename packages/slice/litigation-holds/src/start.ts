@@ -10,6 +10,7 @@ import type * as C from "../contract.ts";
 import { noHoldRun, noticeRun, placeRun, releaseRun } from "./acts.ts";
 import { holdsConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
+import { destroyRun } from "./destroying.ts";
 import { expungeRun } from "./expunging.ts";
 import { publicationHeld } from "./held-asked.ts";
 import { producer } from "./items.ts";
@@ -18,6 +19,7 @@ import { askRun, markRun, pressuresRun, recordRun } from "./pressure.ts";
 import { beforeRun, holdsRun } from "./reads.ts";
 import { holdFor, pressureSeenHere } from "./sight.ts";
 import { State } from "./state.ts";
+import { bearsRun, disputeRun, keepRun, tellRun } from "./told.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -76,6 +78,11 @@ export const startLitigationHolds: typeof C.startLitigationHolds = (start) => {
     provide(D.litigationHolds, PARSE.litigationHolds, holdsRun),
     provide(D.recordHoldNotice, PARSE.recordHoldNotice, noticeRun),
     provide(D.expungeFromHolds, PARSE.expungeFromHolds, expungeRun),
+    provide(D.tellOfHold, PARSE.tellOfHold, tellRun),
+    provide(D.holdDispute, PARSE.holdDispute, disputeRun),
+    provide(D.askedToKeep, PARSE.askedToKeep, keepRun),
+    provide(D.sayItBears, PARSE.sayItBears, bearsRun),
+    provide(D.destroyLockedCopy, PARSE.destroyLockedCopy, destroyRun),
   ];
   for (const one of provided) {
     if (one.ok) continue;

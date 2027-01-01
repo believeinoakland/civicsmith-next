@@ -102,7 +102,10 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     ...one,
     of: isUnseen(one.of) ? -1 : later(disclosed(one.of)),
   }));
-  const rules = (parts.rules.words ?? []).map((one) => (isUnseen(one.rule) ? -1 : later(determinedBy(one.rule))));
+  const rules = (parts.rules.words ?? []).map(({ rule, open }) => ({
+    at: isUnseen(rule) ? -1 : later(determinedBy(rule)),
+    says: open?.says.map((one) => ({ ...one, cites: one.cites.map((cite) => later(cited(cite))) })) ?? [],
+  }));
   const events = (parts.timeline_out.words ?? []).map((one) =>
     isUnseen(one.event) ? -1 : later(occurring(one.event)),
   );
@@ -135,9 +138,12 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
   if (parts.rules.words !== null)
     out.rules = {
       ...parts.rules,
-      words: parts.rules.words.map(
-        (one, at): DraftRule => (seen[rules[at] ?? -1] === true ? one : { ...one, rule: UNSEEN }),
-      ),
+      words: parts.rules.words.map(({ key, rule, open }, at): DraftRule => {
+        const its = rules[at];
+        if (its === undefined || seen[its.at] !== true) return { key, rule: UNSEEN };
+        const says = its.says.map((one) => ({ ...one, cites: one.cites.map(shown) }));
+        return { key, rule, ...(open === undefined ? {} : { open: { ...open, says } }) };
+      }),
     };
   if (parts.timeline_out.words !== null)
     out.timeline_out = {

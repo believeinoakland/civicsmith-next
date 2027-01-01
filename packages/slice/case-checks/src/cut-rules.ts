@@ -4,7 +4,15 @@
 
 import type { DocumentLaid, Laid, RecordLooked, SumBeside, WordsRead, Worked } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { CaseDetermination, CaseOutcome, CaseRule, RuleRow, ShownBy } from "@civicsmith/slice-case-document";
+import type {
+  CaseDetermination,
+  CaseOutcome,
+  CaseRule,
+  OpenWords,
+  RuleRow,
+  SaidAndShown,
+  ShownBy,
+} from "@civicsmith/slice-case-document";
 import type { LeftOutTold, OutcomeTold, RuleAnswer, RuleNamed, RuleReadBy } from "@civicsmith/slice-case-facts";
 
 /** What is cut, and where: whether a document is one that nobody looked through, by the fingerprint the case states it
@@ -29,7 +37,11 @@ const readOrNone = (cutting: Cutting, read: Read | null): Read | null =>
   read === null ? null : readCut(cutting, read);
 const documentCut = (cutting: Cutting, one: DocumentLaid<Sha256Hex>): DocumentLaid<Sha256Hex> => {
   const { document, as, marks, copy, had, dated } = one;
-  return { document, as, marks: marks.map((read) => readCut(cutting, read)), copy, had, dated };
+  const laid = { document, as, marks: marks.map((read) => readCut(cutting, read)), copy, dated };
+  if (typeof had === "string") return { ...laid, had };
+  // By whom it was given is a member's word on it, and is left out as what they say of a sum is.
+  const { from, on, agreed } = had.handed;
+  return { ...laid, had: { handed: { from: cutting.isUnlooked(document) ? cutting.none(from) : from, on, agreed } } };
 };
 /** What a member says of a sum is left out as the document's own words are: they may have it from there. */
 const sumCut = (cutting: Cutting, { read, said }: SumBeside<Sha256Hex>): SumBeside<Sha256Hex> => ({
@@ -102,8 +114,9 @@ const byCut = (cutting: Cutting, { corrected, level, act, place, actShownBy, dat
 function workedCut(none: Cutting["none"], { method, list, version, states, stood, reads }: Worked): Worked {
   return {
     ...{ method, list, version, states, stood },
-    reads: reads.map(({ question, reads: its, shown, why, missing, gave, outranked }) => ({
-      ...{ question, reads: its, why, missing, outranked },
+    reads: reads.map(({ question, reads: its, shown, why, missing, gave, outranked, brought, handed }) => ({
+      ...{ question, reads: its, why, missing, outranked, brought },
+      handed: handed.map(({ calls, from, on }) => ({ calls, from: none(from), on })),
       shown: shown.map(({ value, ...one }) => ({
         ...one,
         value: value !== null && "words" in value ? { words: none(value.words) } : value,
@@ -131,15 +144,21 @@ const saidCut = <S extends Exclude<Said, null | undefined>>({ shows, cut }: Cutt
 });
 /** `actCut` is what the act is called, where that is cut: a row beside a rule may say what was done in the same words. */
 function ruleCut(cutting: Cutting, rule: CaseRule, actCut: string | null): CaseRule {
-  const { norm, title, citedAs, portion, words, heldIn, inForce, binding, rows, before } = rule;
+  const { norm, title, citedAs, portion, words, heldIn, inForce, binding, rows, before, open } = rule;
   const isHeldUnlooked = heldIn.some(({ document }) => cutting.isUnlooked(document));
   const ofRule = (text: string): string => (isHeldUnlooked ? cutting.none(text) : text);
   const named: RuleNamed = {
     ...{ norm, title, citedAs, portion, heldIn, inForce, binding },
     words: words === null ? null : ofRule(words),
   };
-  const didCut = (did: NonNullable<RuleRow["did"]>) =>
+  const didCut = <S extends SaidAndShown>(did: S): S =>
     did.says === actCut ? { ...did, says: cutting.none(did.says) } : saidCut(cutting, did);
+  /** The words that are open are the rule's, and what is said of them is cut as any row is, by what shows it. */
+  const openCut = ({ words, says, unsettledOn }: OpenWords): OpenWords => ({
+    words: words.map(ofRule),
+    says: says.map((one) => didCut(one)),
+    unsettledOn,
+  });
   const beside = {
     rows: rows.map(
       ({ requires, did }): RuleRow => ({
@@ -148,12 +167,15 @@ function ruleCut(cutting: Cutting, rule: CaseRule, actCut: string | null): CaseR
       }),
     ),
     ...(before === undefined ? {} : { before }),
+    ...(open === undefined ? {} : { open: openCut(open) }),
   };
+  // What shows a statement on the open words says nothing of what the outcome was worked out from.
+  const { open: _, ...outcome } = rule;
   if ("none" in rule)
     return rule.none === "overridden"
       ? { ...named, ...beside, none: rule.none, overriddenBy: rule.overriddenBy }
       : { ...named, ...beside, none: rule.none };
-  return { ...named, ...beside, ...toldCut(cutting, rule, cutting.names(rule), actCut !== null) };
+  return { ...named, ...beside, ...toldCut(cutting, rule, cutting.names(outcome), actCut !== null) };
 }
 
 /** An act of which its office alone is given, and no number of that, which was read somewhere too. */
@@ -183,6 +205,9 @@ export function determinationCut(cutting: Cutting, one: CaseDetermination, isAct
     ...(effect === undefined ? {} : { effect: effect === null ? null : saidCut(cutting, effect) }),
   };
 }
-/** The words in which a member carried an outcome, cut as a cause is. */
+/** The words in which a member carried an outcome, cut as a cause is, and those of the document that shows an act undone. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const outcomeCut = (cutting: Cutting, one: CaseOutcome): CaseOutcome => saidCut(cutting, one);
+export function outcomeCut(cutting: Cutting, one: CaseOutcome): CaseOutcome {
+  const its = saidCut(cutting, one);
+  return its.is === "undone" ? { ...its, shows: readCut(cutting, its.shows), dated: readCut(cutting, its.dated) } : its;
+}

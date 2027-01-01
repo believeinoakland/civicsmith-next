@@ -114,7 +114,7 @@ export type FilesUnstartable = "files_unstartable";
  *  (`registerFileUse`), once its bytes come again in parts. `capture-clear` removes the files that nothing names any
  *  longer: at its next run one whose last name was let go, as by an expunging, a purge or an abandoned upload; but a
  *  day after it was last kept one that nothing ever named, or that was kept again since it was last named, for whoever
- *  kept it may be about to name it.
+ *  kept it may be about to name it. One that a locked copy names (`isLocked` of `kernel/store`) stays until that goes.
  *
  *  Each takes a claim, which expires by itself, before it creates anything, writes what completes a piece of work last,
  *  and leaves nothing that a second run would double. Where more is due than a batch, what has waited longest goes

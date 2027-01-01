@@ -30,7 +30,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { lookForSource } from "./choosing.ts";
-import { forceSaid } from "./due-working.ts";
+import { clauseSaid, forceSaid } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -108,7 +108,7 @@ function head(view: PowerView, read: PowerRead): View {
     facts([
       ["screen.power.whose", entityNamed(names, fields.obligor)],
       ["screen.power.given-by", givenBy(read)],
-      ["screen.due-date.part-named", written(adoption.clause)],
+      ["screen.due-date.part-named", clauseSaid(given)],
       [
         "screen.power.today",
         forceSaid(inForce, (norm) => (other?.is === "read" ? ruleNamed(norm, other.value.norm.citation) : null)),

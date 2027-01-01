@@ -20,6 +20,7 @@ import type * as C from "../contract.ts";
 import { type ActHeld, actHeld } from "./act.ts";
 import { countsHere, isElsewhere } from "./counts.ts";
 import { searchedIn } from "./found.ts";
+import { handedHad, takesFromBody } from "./handed.ts";
 import { isListUntold, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
 import { notedOf } from "./noted-row.ts";
@@ -120,7 +121,9 @@ function answerOf(
     const { document } = slot;
     const laid = passages.flatMap((one) => (one.slot.document === document ? (one.shows ?? []) : []));
     const of = { laid, said: saidOf(state, rows, question.question, document) };
-    return [{ row, read: passageLaid(state, held, question, { laid: row.laid, slot, shows, of }) }];
+    const isKept = row.lays === "keeper" && takesFromBody(question);
+    const handed = isKept ? handedHad(state, rows, document) : null;
+    return [{ row, read: passageLaid(state, held, question, { laid: row.laid, slot, shows, of, handed }) }];
   });
   const of = (lays: LaidRow["lays"]) => read.flatMap((one) => (one.row.lays === lays ? [one.read] : []));
   // A look is of the documents that count: one that has none left is none, as nothing here tells that it was made.
@@ -174,7 +177,10 @@ const standsAs = ({ inForce, binds, overriding, laws }: RuleStands): JsonValue =
   laws: Object.fromEntries(Object.entries(laws).map(([law, told]) => [law, told.reads])),
 });
 /** What is no evidence for anybody, or tells of another day, is known for what it is, though it gives no reading. */
-const KNOWN: ReadonlySet<string> = new Set(["no_copy", "not_from_body", "other_day", "only_by_then"]);
+const KNOWN: ReadonlySet<string> = new Set([
+  ...["no_copy", "not_from_body", "handing_unsaid", "handing_unagreed"],
+  ...["other_day", "only_by_then"],
+]);
 /** The documents laid that keep a question from being known by what can't be read of them. What such a one says isn't
  *  known, and that it reads alike without it tells nothing: another may give no reading for the same reason. */
 function untoldOf({ reads, why, gave }: QuestionRead, rows: readonly LaidRow[]): readonly string[] {

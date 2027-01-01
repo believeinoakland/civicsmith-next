@@ -9,19 +9,18 @@ import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import {
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
   type HoldAnswer,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
-  type OneBundle,
   type Row,
   sql,
   type TableDeclaration,
   type Transaction,
-  type WholeStore,
 } from "@civicsmith/kernel-store";
 import { answersWrote, removeAnswers } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
@@ -311,16 +310,20 @@ export const runExpunge: RunOf<typeof C.expungeFromDeterminations> = async (stat
   if (!all.ok) return all;
   const due: readonly Found[] = all.value.filter((one) => one.found.some(stands));
   const { store } = state.given;
-  const asOf = ({ over, found: all }: Found): WholeStore | OneBundle =>
-    all.some(({ rests }) => rests === true) ? { form: "whole" } : { form: "bundle", bundle: over };
+  // An AI's words go by the whole team, which a hold on the record they stand in covers too.
+  const asOf = ({ over, found: all }: Found): HoldAsking => ({
+    over: all.some(({ rests }) => rests === true) ? { form: "whole" } : { form: "bundle", bundle: over },
+    ground: given.ground,
+    about: [over],
+  });
   for (const one of due) {
     const { over } = one;
-    const waits = heldBack(given, await askHold(store, asOf(one), ({ stands }) => stands));
+    const waits = heldBack(given, await askHoldOf(store, asOf(one), ({ stands }) => stands));
     if (waits !== null) return refuse(waits, { items: [over] });
   }
   for (const one of due) {
     const { over, asked: named } = one;
-    const done = await askHold(store, asOf(one), (hold) =>
+    const done = await askHoldOf(store, asOf(one), (hold) =>
       state.transact(ctx, (tx): Refusing<true, Barred | C.NothingThere | ActorRefused> => {
         const now = found(state, ctx, named);
         if (!now.ok) return now;

@@ -39,7 +39,7 @@ export const renditions = vocabulary<Met>()({
   holds_a_picture: "It holds a picture that can't be cleaned of hidden details.",
   contents_unknown: "It isn't known what is in it.",
   holds_unlooked_through:
-    "No member has looked through each document in it for where a person lives or their telephone number.",
+    "No member has looked through each document in it, and the names of the files in it, for where a person lives or their telephone number.",
   holds_covered: "It holds a document in which something is covered.",
   heading_unread:
     "There are figures here that may be telephone numbers. A heading over them that says so can't be read here, so they are not covered. Look at them, and cover those that are a person's.",

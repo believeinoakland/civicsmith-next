@@ -20,9 +20,12 @@ import { officeNow } from "./spelling.ts";
 import { State } from "./state.ts";
 import { isOutside, zoneOf } from "./then.ts";
 
-type Rule = Parameters<typeof C.isRuleToldOtherwise>[2];
+export type Rule = Parameters<typeof C.isRuleToldOtherwise>[2];
 /** How a rule stood to a sight on a day, each `null` where that isn't known. */
-type Stood = { readonly force: "in_force" | "overridden" | "not_in_force" | null; readonly binds: string | null };
+export type Stood = {
+  readonly force: "in_force" | "overridden" | "not_in_force" | null;
+  readonly binds: string | null;
+};
 
 /** Whether something puts a norm in force for the body, if not on the day asked about: then nothing firm is known of it. */
 const isAnotherDays = (basis: BindingBasis): boolean =>
@@ -42,20 +45,25 @@ const forceOf = (
   if (answer === "not_in_force" || (version !== null && version !== norm)) return "not_in_force";
   return answer === "overridden" ? "overridden" : "in_force";
 };
-function stoodTo({ given }: State, sight: CallContext, { norm, portion: path, office }: Rule, date: string): Stood {
+export function stoodTo(
+  { given }: State,
+  sight: CallContext,
+  { norm, portion: path, office }: Rule,
+  date: string,
+): Stood {
   const force = inForce(given.norms, sight, { norm, path, date, asRule: path === null });
   const bound = binds(given.bindings, sight, { norm, path, body: office, date });
   return { force: force.ok ? forceOf(force.value, norm) : null, binds: bound.ok ? boundOf(bound.value) : null };
 }
 /** What the own papers leave open nothing firm is said of, so that nothing tells it otherwise. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const isOtherwise = (own: Stood, other: Stood): boolean =>
+export const isOtherwise = (own: Stood, other: Stood): boolean =>
   (own.force !== null && own.force !== other.force) || (own.binds !== null && own.binds !== other.binds);
 
 const DAY = 86_400_000;
 const dayBefore = (day: string): string => new Date(Date.parse(day) - DAY).toISOString().slice(0, 10);
 /** The days on which how the rule stands may turn to a sight, with the day before each. */
-function turnsTo(state: State, sight: CallContext, rule: Rule): readonly Pick<BindingTurnsOn, "days">[] {
+export function turnsTo(state: State, sight: CallContext, rule: Rule): readonly Pick<BindingTurnsOn, "days">[] {
   const { norm, portion: path, office } = rule;
   const { norms, bindings } = state.given;
   const force = inForceTurns(norms, sight, { norm, path, asRule: path === null });

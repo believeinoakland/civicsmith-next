@@ -20,7 +20,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
-import { line, sentences, turning } from "./parts.ts";
+import { line, noneOf, sentences, turning } from "./parts.ts";
 import { caseTitle, isIn, isOwner, type ProjectView, projectOf, publicCase, questionKnown } from "./project-seen.ts";
 
 /** A rung that rests on recorded evaluations: passed, failed, or not yet evaluated, which nothing else says. */
@@ -89,7 +89,7 @@ export const cases = (view: ProjectView): View =>
     state(view.readings.cases, ({ given: { cases: page, draftsUnread } }) =>
       together(
         page.items.length === 0
-          ? layout("note", said(draftsUnread ? "screen.project.cases-none-published" : "screen.project.cases-none"))
+          ? noneOf(draftsUnread ? "screen.project.cases-none-published" : "screen.project.cases-none", page.withheld)
           : layout(
               "sheet",
               ...page.items.map((one) =>
@@ -102,7 +102,9 @@ export const cases = (view: ProjectView): View =>
                 }),
               ),
             ),
-        draftsUnread && page.items.length > 0 ? layout("small", said("screen.project.drafts-unread")) : null,
+        draftsUnread && (page.items.length > 0 || page.withheld)
+          ? layout("small", said("screen.project.drafts-unread"))
+          : null,
         page.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
         turning("cases", view.memory.casesOn, page.next, (casesOn) => view.remember({ casesOn })),
         isIn(view)

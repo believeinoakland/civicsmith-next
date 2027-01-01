@@ -34,7 +34,7 @@ export function drawn<R, M>(screen: Screen<R, M>, given: Given = {}) {
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.includes(key) };
+  return { keys, acts, text: JSON.stringify(view), says: (key: string) => keys.includes(key) };
 }
 
 export const page = (...items: readonly object[]) => ({ items, next: null });
@@ -62,6 +62,7 @@ export const clock = (more: object) => ({
     },
   },
   ...{ lawSets: true, owedBy: "them", law: null, stands: "pending", metOn: null, why: null, step: null, toldBy: null },
+  replied: null,
   ...{ proposed: null, statedBy: "ana", at: AT, reminder: null, removed: [], ended: null, withheld: false },
   ...more,
 });

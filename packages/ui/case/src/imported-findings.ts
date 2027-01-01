@@ -364,6 +364,7 @@ export function acting(view: ImportedView, one: Edition): View | null {
       means,
       ...(tone !== undefined && memory.open !== which && { tone }),
       on: memory.open === which,
+      ...(which === "accept" && memory.open !== which && { opens: [OPS.acceptImported] }),
       does: () => remember({ open: memory.open === which ? null : which, accepted: null, accepting: String(one.seen) }),
     });
   const read = partOf(view, "findings");

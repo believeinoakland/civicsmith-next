@@ -50,7 +50,7 @@ import { call } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { materialBehind } from "@civicsmith/slice-case-evidence";
 import type { StandardAccess, Travels } from "@civicsmith/slice-case-facts";
-import type { SoldTextKnown, SoldTextReader } from "@civicsmith/slice-docket";
+import type { SoldTextKnown, SoldTextReader } from "@civicsmith/slice-docket-documents";
 import { docketOf, documentBroughtBy, type PublishedPosition } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, editionsOf, removedFrom } from "@civicsmith/slice-publication";
 import { type SoldText, soldTextAskable, soldTextWords } from "@civicsmith/slice-renditions";
@@ -68,6 +68,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import { readStandard, type StandardDetail } from "@civicsmith/substrate-standards";
 import type { Making, Stated } from "./making.ts";
+import { nameTold } from "./person-facts.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { HOW_TO_READ } from "./said.ts";
 import { State } from "./state.ts";
@@ -804,7 +805,8 @@ export class UnfreeTexts {
    *  cited as itself, and no more is said. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:8ghvb1 — Undetermined is a first-class answer
-  async heldTo({ material, stated }: Stated): Promise<PassagesOnly | null> {
+  async heldTo(its: Stated): Promise<PassagesOnly | null> {
+    const { material, stated } = its;
     const reached = this.#reached.get(material);
     const known: Unfree[] = [];
     for (const held of reached === undefined ? [] : heldToIn(this.#texts.standards, reached))
@@ -819,7 +821,8 @@ export class UnfreeTexts {
     const one =
       known.find(({ access }) => access !== "undetermined") ?? known.find((one) => one.citedAs !== null) ?? known[0];
     if (one === undefined) return null;
-    return passagesOnly(one.citedAs ?? (await heldAs(this.#making, material))?.name ?? stated, one.access);
+    const name = one.citedAs ?? nameTold(this.#making, its, (await heldAs(this.#making, material))?.name ?? null);
+    return passagesOnly(name ?? stated, one.access);
   }
   /** The files that a member has to open before a document goes along: itself, or those in it where it is an archive; and
    *  public ones of the case, where nobody can tell how much of a text this one adds to is there. */

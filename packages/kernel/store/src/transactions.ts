@@ -20,6 +20,7 @@ import type {
 } from "../contract.ts";
 import { engineValue, isStorable, withinValueLimit } from "./engine.ts";
 import { makeAgain } from "./fulltext.ts";
+import { Going, runGuarded, settleGoing } from "./locks.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { columnsOf, commitsOf, Handle, RootTransaction, type StoreState, Tx, withPermit } from "./state.ts";
@@ -85,13 +86,14 @@ export function transact<T, C extends string>(
   const state = handle.store;
   mustAttribute(attribution);
   if (state.open !== null) throw new Error("a transaction is already open on this storage object");
-  const root = new RootTransaction(state, attribution, handle);
+  const root = new RootTransaction(state, attribution, handle, state.asked === null ? null : new Going(state.asked));
   state.open = root;
   let outcome: Outcome<T, C> | undefined;
   try {
     return state.engine.transactionSync(() => {
       outcome = work(new Tx(root, handle) as unknown as Transaction);
       if (!outcome.ok) throw new WorkRefused();
+      settleGoing(root);
       for (const index of root.remake) makeAgain(state, index);
       const owner = handle.owner.name;
       if (root.wrote) recordCommit(state, attribution, owner, handle.scope, handle.project);
@@ -149,7 +151,7 @@ export function run(
     "write",
   );
   if (typeof written === "string") return refuse(written);
-  const ran = execute(handle.store, written);
+  const ran = runGuarded(root, written.text, () => execute(handle.store, written));
   if (!ran.ok) return ran;
   if (ran.value.rowsWritten > 0) root.wrote = true;
   return accept(ran.value.rows);

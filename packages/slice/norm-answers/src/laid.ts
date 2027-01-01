@@ -195,7 +195,7 @@ function oneDay({ place }: ListHeld, words: string | undefined): string | null {
   return days.length === 1 ? (days[0] ?? null) : null;
 }
 /** The day on which a copy was had, in the zone of the list's place. */
-function hadOn(state: State, { zone }: ListHeld, document: string): string | null {
+export function hadOn(state: State, { zone }: ListHeld, document: string): string | null {
   const entered = enteredHeld(state, idOf(document));
   return entered === null ? null : dayOfInstant(entered, zone);
 }
@@ -241,8 +241,15 @@ export function datedBy(state: State, held: ListHeld, { document, pieces }: Slot
   return isEvidence && oneDay(held, read.words) !== null ? read : null;
 }
 /** A document as it is laid. `byThen` says that its kind shows a thing only by a day: that of its copy, where it gives
- *  none itself. */
-function documentLaid(state: State, held: ListHeld, slot: Slot, byThen: boolean): DocumentLaid<Id<string>> {
+ *  none itself; `handed`, how it reached the team by its members' words, where it wasn't fetched from the body itself. */
+function documentLaid(
+  state: State,
+  held: ListHeld,
+  slot: Slot,
+  byThen: boolean,
+  handed: DocumentLaid["had"] | null = null,
+): DocumentLaid<Id<string>> {
+  const had = hadFrom(state, held, slot.document);
   const letter = letterOf(state, slot.document);
   const given = oneDay(held, datedBy(state, held, slot)?.words);
   return {
@@ -252,7 +259,7 @@ function documentLaid(state: State, held: ListHeld, slot: Slot, byThen: boolean)
       part.startsWith("mark:") ? (pieceRead(state, piece) ?? []) : [],
     ),
     copy: letter,
-    had: hadFrom(state, held, slot.document),
+    had: had === "from_body" ? had : (handed ?? had),
     dated: given ?? (byThen && letter !== null ? hadOn(state, held, slot.document) : null),
   };
 }
@@ -307,14 +314,20 @@ export function passageLaid(
   state: State,
   held: ListHeld,
   question: RuleQuestion,
-  { laid, slot, shows, of }: { laid: string; slot: Slot; shows: Read; of: OfDocument },
+  {
+    laid,
+    slot,
+    shows,
+    of,
+    handed,
+  }: { laid: string; slot: Slot; shows: Read; of: OfDocument; handed: DocumentLaid["had"] | null },
 ): Laid<Id<string>> {
   const at = (part: string): Read | null => pieceRead(state, slot.pieces.get(part));
   const kind = question.settledBy.find(({ document }) => document === slot.as);
   const [inFavor, against] = [at("inFavor"), at("against")];
   const base = {
     laid,
-    of: documentLaid(state, held, slot, kind?.gives === "by_then"),
+    of: documentLaid(state, held, slot, kind?.gives === "by_then", handed),
     shows,
     day: sentencesRead(state, held, question.question, at("day")),
     votes: inFavor === null || against === null ? null : { inFavor, against, present: at("present") },

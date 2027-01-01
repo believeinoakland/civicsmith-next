@@ -59,7 +59,9 @@ function bound({ bounds, inEffect }: Told["knocks"], says: "screen.doorbell.boun
               ? "screen.doorbell.bound-you-until"
               : "screen.doorbell.bound-all-until",
           ),
+          called(" "),
           moment(inEffect.until),
+          called("."),
         ),
     layout(
       "note",

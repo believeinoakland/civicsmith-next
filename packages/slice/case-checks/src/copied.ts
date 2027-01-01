@@ -35,7 +35,7 @@ import { goneSince } from "./moved.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { pinsOf } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
-import { basesOf, givenBySlots, isLimited, isObservation, seesMaterial, slotSees } from "./seen.ts";
+import { basesOf, givenBySlots, isLimited, isObservation, ownSightOfRules, seesMaterial, slotSees } from "./seen.ts";
 import type { State } from "./state.ts";
 import { namesAny } from "./stated.ts";
 import { stillOf } from "./still.ts";
@@ -487,7 +487,7 @@ export function mayShowCited(
       case "imported_finding":
         return workNamed(given.importing, target as Parameters<typeof workNamed>[1]) !== null;
       case "derived_connection": {
-        const read = connectionBehind(given.evidencing, whole, target);
+        const read = connectionBehind(given.evidencing, whole, project, target);
         if (!read.ok || read.value.documents.length === 0) return false;
         // What stands on somebody's word alone is shown to nobody outside as what a document holds.
         const isHeld = read.value.is === "named_alike" || read.value.undocumented.length === 0;
@@ -552,7 +552,9 @@ export function mayShowCited(
       case "calculation":
         return isCalculationOpen(cite.calculation);
       case "timeline": {
-        const read = eventDocuments(given.time, whole, cite.occurrence);
+        // As for a leg: a paper on the event that not all the project may see is none that the case tells it by.
+        const own = eventDocuments(given.time, ownSightOfRules(state, project), cite.occurrence);
+        const read = own.ok && own.value.length > 0 ? own : eventDocuments(given.time, whole, cite.occurrence);
         return read.ok && read.value.length > 0 && areOpen(read.value);
       }
       case "look": {

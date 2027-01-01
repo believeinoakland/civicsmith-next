@@ -1,6 +1,7 @@
 // What the packages above are answered of a part of a harm, of a cure, and of a breach by both. What applies no sight is
 // shown to nobody by this package.
 import { determinationsMark, restsOnHeld } from "@civicsmith/slice-determinations";
+import { datedFactOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { cureShown, cureStands, cureStandsSeen, readUnder } from "./cures.ts";
 import { consequenceSeen, cureSeen, wholeEyes } from "./eyes.ts";
@@ -16,6 +17,7 @@ import {
 } from "./kept.ts";
 import { isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
 import { idOf, State } from "./state.ts";
+import { dayOf } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
 
 type Asked = Parameters<typeof C.breachEnded>[3][number];
@@ -111,4 +113,13 @@ export const outcomeStands: typeof C.outcomeStands = (handle, outcome) => {
   if (part !== null) return partOutcome(state, part);
   const cure = cureKept(state, outcome);
   return cure === null ? null : cureOutcome(state, cure);
+};
+/** Where the office's own document shows an act undone, and where it gives its day. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const undoingOf: typeof C.undoingOf = (handle, id) => {
+  const state = State.of(handle);
+  const cure = cureKept(state, id);
+  if (cure === null || !("undone" in cure.by)) return null;
+  const [on, fact] = [dayOf(state, cure.by), datedFactOf(state.given.time, state.given.whole(), cure.by.dated)];
+  return on === null || fact === null ? null : { shows: cure.by.undone, dated: fact.passage, on };
 };

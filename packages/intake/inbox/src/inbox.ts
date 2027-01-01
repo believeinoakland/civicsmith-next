@@ -11,7 +11,7 @@ import { admitPulled } from "@civicsmith/intake-gathering";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, ItemOutcome } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, fileGoes, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   FileItemCode,
   Gatekeeper,
@@ -271,6 +271,9 @@ export function waitingFile(
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 export function stopWaiting(state: InboxState, tx: Transaction, content: Row | null): void {
   if (!waits(content)) return;
+  // Where this is a removal while a hold stands, a locked copy of the item keeps its file too.
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  fileGoes(tx, { digest: String(content.capture) as Sha256Hex, of: String(content.item), isWhole: true });
   state.given.forgetWaiting(tx, idOf(content.item));
   runIn(tx, sql`UPDATE ${CONTENT} SET waits = 0 WHERE item = ${String(content.item)}`);
   dropLater(state, tx, content.capture);

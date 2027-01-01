@@ -47,6 +47,7 @@ export const laid = (id: string, change: object = {}) => ({
   at: AT,
   drafted: null,
   brought: null,
+  handed: null,
   ...change,
 });
 /** A search of a record that was laid: the list of its days, one paper, and the words for one term. */
@@ -78,6 +79,8 @@ export const read = (reads: string, change: object = {}) => ({
   missing: [],
   gave: [],
   outranked: [],
+  brought: [],
+  handed: [],
   ...change,
 });
 export const question = (reads: string | null, change: object = {}) => ({

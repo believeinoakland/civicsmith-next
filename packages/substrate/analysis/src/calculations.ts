@@ -1014,12 +1014,6 @@ function staleBy(state: AnalysisState, ctx: CallContext, calculation: string): r
   );
 }
 
-/** Whether a mark of the calculation itself stands that concerns the call, whether it reads otherwise to it still or not. */
-export const isMarkedFor = (state: AnalysisState, ctx: CallContext, calculation: string): boolean =>
-  stalingsOf(state, calculation).some(
-    ({ by, lapsed }) => lapsed === null && (by === null || causeSeen(state, ctx, by)),
-  );
-
 /** What asking a calculation anew comes to: the marks to make, the numbers of the stalings that stand no more, and how
  *  many readings it took. */
 type Anew = {

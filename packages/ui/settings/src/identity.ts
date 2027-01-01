@@ -171,6 +171,33 @@ const forPublic = ({ kinds, ownKind, focus, purpose }: TeamDescription): TeamAcc
 const isSame = (one: TeamAccount, other: TeamAccount | null): boolean =>
   JSON.stringify([one.kinds, one.focus, one.why]) === JSON.stringify([other?.kinds, other?.focus, other?.why]);
 
+/** What a member who can't change it reads: what was said, and who sees it, by what the public page says and not by what
+ *  was chosen, since the page changes by an act of its own. */
+// canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const forMember = (page: Reading<Reads["page"]>, held: TeamDescription | null): View =>
+  together(
+    held === null ? empty("screen.identity.none") : null,
+    page.is !== "read" && held !== null ? read(kindsOf(held), { focus: held.focus, purpose: held.purpose }) : null,
+    state(page, ({ account }) => {
+      const isThere = held !== null && account !== null && isSame(forPublic(held), account);
+      return together(
+        held === null
+          ? null
+          : read(kindsOf(held), { focus: held.focus, purpose: held.purpose, seenBy: isThere ? "public" : "members" }),
+        account === null || isThere ? null : section("screen.identity.public-now", accountSaid(account)),
+      );
+    }),
+  );
+
+const accountSaid = (account: TeamAccount): View =>
+  read(
+    (account.kinds ?? []).map((one) =>
+      typeof one === "string" ? said(codeWord("public-read", one)) : written(one.inItsWords),
+    ),
+    { focus: account.focus ?? [], purpose: account.why },
+  );
+
 /** What the public page says now, and changing it to what is saved above, or to nothing. It changes by these acts alone:
  *  whatever is saved for the members stays as it is. */
 // canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
@@ -181,14 +208,7 @@ function publicly(page: Reading<Reads["page"]>, held: TeamDescription | null): V
       const wanted = held?.seenBy === "public" ? forPublic(held) : null;
       const says = wanted !== null && (wanted.kinds ?? wanted.focus ?? wanted.why) !== null ? wanted : null;
       return together(
-        account === null
-          ? empty("screen.identity.public-none")
-          : read(
-              (account.kinds ?? []).map((one) =>
-                typeof one === "string" ? said(codeWord("public-read", one)) : written(one.inItsWords),
-              ),
-              { focus: account.focus ?? [], purpose: account.why },
-            ),
+        account === null ? empty("screen.identity.public-none") : accountSaid(account),
         says === null
           ? account === null
             ? layout("note", said("screen.identity.public-how"))
@@ -210,6 +230,7 @@ function publicly(page: Reading<Reads["page"]>, held: TeamDescription | null): V
             : act(OPS.showAccount, {
                 key: "take-off",
                 label: "screen.identity.public-take-off",
+                warns: ["screen.identity.public-take-off-says"],
                 args: () => ({ account: null, warned: true }),
               }),
         ),
@@ -234,9 +255,7 @@ export const identity: Screen<Reads, Memory> = {
       state(view.readings.said, ({ description }) =>
         view.me?.administrator === true
           ? together(saying(view, description), publicly(view.readings.page, description))
-          : description === null
-            ? empty("screen.identity.none")
-            : read(kindsOf(description), description),
+          : forMember(view.readings.page, description),
       ),
     ),
 };

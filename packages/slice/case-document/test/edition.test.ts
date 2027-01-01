@@ -222,7 +222,9 @@ test("a passage is shown at the place its address names and a checker looks in, 
     const leg = contentLeg(MINUTES, MINUTES_ID, "x", { passages: [passage(MINUTES, "x", { extent: at })] });
     const text = section(editionOf(caseOf({ chain: [finding({ legs: [leg] })] })), "findings");
     const line = text.split("\n").find((one) => one.startsWith("In document 1, at "));
-    assert.ok(line?.includes(", labeled page 900 (content address "), line);
+    // The label is a form that the place's own fields bear out, whatever it was sent with.
+    assert.match(line ?? "", /, labeled .+ \(content address /);
+    assert.ok(!line?.includes("page 900"), line);
     return (line as string).slice("In document 1, at ".length).split(", labeled ")[0] as string;
   };
   const para = { kind: "doc-para", ref: "x", para: 4 };
@@ -310,6 +312,10 @@ test("each contradiction says how it stands and who acknowledged it and when, an
     ...{ ...notShown, standing: "not_shown" },
     sides: [{ at: { to: "determination", item: 0 }, says: "Bylaw 7" }],
   };
+  const ofEvent: DisclosedContradiction = {
+    ...{ ...notShown, standing: "not_shown" },
+    sides: [{ at: { to: "timeline", lane: "they_did", item: 0 }, says: "Vote." }],
+  };
   const cover = words["credit.cover"].replace("{name}", "Harbor Hand");
   const all = Object.entries(words).filter(
     ([key]) => key.startsWith("contradiction.") && key !== "contradiction.one_level",
@@ -320,6 +326,7 @@ test("each contradiction says how it stands and who acknowledged it and when, an
     [irreconcilable, words["credit.project"], ["contradiction.held_irreconcilable"]],
     [notShown, words["credit.name"].replace("{name}", "ana-ruiz"), ["contradiction.not_shown"]],
     [ofRule, words["credit.name"].replace("{name}", "ana-ruiz"), ["contradiction.rule_not_shown"]],
+    [ofEvent, words["credit.name"].replace("{name}", "ana-ruiz"), ["contradiction.event_not_shown"]],
   ] as const) {
     const doc = { ...everyForm(), contradictions: [one] };
     const html = editionOf(doc);

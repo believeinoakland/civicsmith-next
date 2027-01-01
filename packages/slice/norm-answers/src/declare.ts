@@ -29,4 +29,5 @@ export const NORM_ANSWERS_MAX = Object.freeze({
   asked: 30,
   reason: 2000,
   sums: 1000,
+  handedFrom: 200,
 } as const);

@@ -108,10 +108,7 @@ export function cureShown(view: MatterView, known: Known, one: Rule, cure: Cure,
             args: ({ reason }) => ({ cure: String(cure.cure), why: { words: reason, drafted: null } }),
           }),
         ),
-    // The form of a case has no words yet for an act that the office undid, and it is never told as a rule followed.
-    // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-    may && takesPart && "undone" in cure.by ? small(said("screen.matter.carry-undone")) : null,
-    carrying(view, known, { cure: String(cure.cure) }, { may: may && "followed" in cure.by, takesPart }),
+    carrying(view, known, { cure: String(cure.cure) }, { may, takesPart }),
   );
 }
 

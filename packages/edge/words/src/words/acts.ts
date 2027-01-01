@@ -76,7 +76,15 @@ export const ACTS = {
   ask_from_pressure: ["Ask about this", "A question is opened, tied to what was recorded."],
   place_hold: [
     "Place a litigation hold",
-    "What it is on, what belongs to that, and what prompted it are kept: none of it can be purged, removed as confidential or published at a set time until the hold is released.",
+    "What it is on, what belongs to that, and what prompted it are kept: none of it can be purged, removed as confidential or published at a set time until the hold is released. Whoever you name is told what the dispute is about, and not what the hold is on.",
+  ],
+  tell_of_hold: [
+    "Say what the dispute is about, or tell more members",
+    "Whoever you name reads the sentence, with your name, and is asked from now on whether what only they see bears on it. Nobody who was told is taken off.",
+  ],
+  say_it_bears: [
+    "Say whether it bears on a dispute",
+    "What you are removing is kept as a locked copy if you say yes to any of them. Your answer is shown to nobody, and forgotten after a day.",
   ],
   say_no_hold_needed: [
     "Say that no hold is needed",
@@ -279,7 +287,7 @@ export const ACTS = {
   reactivate_project: ["Reopen the project", "The project goes on where it stopped."],
   record_hosting_holder: [
     "Record who controls the hosting account",
-    "Your answer is kept in your team's record. No page shows it yet.",
+    "Your answer is kept in your team's record, and administrators can read it in Settings.",
   ],
   remove_participant: [
     "Remove from this project",
@@ -317,7 +325,7 @@ export const ACTS = {
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them. Whoever can get into your team's hosting account still can: have its credential replaced too.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
@@ -926,6 +934,15 @@ export const ACTS = {
     "Say what other sums of money are",
     "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
   ],
+  say_handed: [
+    "Say who gave your team this paper",
+    "It counts once another member has looked at the paper and agrees. A published case prints from whom and on what day, as your team's word, and names no member.",
+  ],
+  agree_handed: [
+    "I have looked at the paper, and I agree",
+    "You say that this is the paper, and that your team got it so. It counts from then on.",
+  ],
+  take_back_handed: ["Take this back", "The paper counts no more until a member says who gave it and another agrees."],
   ask_for_missing: [
     "Ask about what is missing",
     "It opens a question in the project, or ties one that is open to this. What it finds is brought here like anything else.",
@@ -1283,7 +1300,7 @@ export const ACTS = {
   unbind_workbook_input: ["Take back where these cells come from", "It stays readable, marked as taken back."],
   write_money_from_table_rows: [
     "Enter figures from this table",
-    "A figure is entered for each row that says who paid and who was paid.",
+    "A figure is entered for each row that says from whom the money comes and to whom it goes.",
   ],
   hold_contract_clause: ["Enter a clause", "It can be cited from now on."],
   hold_contract_terms: ["Enter the contract's text", "It becomes the newest version of its terms."],
@@ -1332,8 +1349,8 @@ export const ACTS = {
   ],
   set_fund_type: ["Say what kind of fund this is", "It holds from now on. Earlier entries are kept."],
   say_whether_money_is_same: [
-    "Say whether these figures state one payment",
-    "If they do, it is counted once from now on; if not, each is. Each stays as its source gives it.",
+    "Say whether these figures are one amount",
+    "If they are, it is counted once from now on; if not, each is. Each stays as its source gives it.",
   ],
   state_check_parameter: ["Set this check", "It holds from now on."],
   state_money_standing: [
@@ -1344,7 +1361,7 @@ export const ACTS = {
   withdraw_money_fact: ["Withdraw this figure", "It stays readable, marked as withdrawn, and is never counted."],
   write_money_from_table: [
     "Enter figures from this table",
-    "A figure is entered for each row that says who paid and who was paid.",
+    "A figure is entered for each row that says from whom the money comes and to whom it goes.",
   ],
   accept_norms_proposal: ["Accept", "What was proposed is entered as your own act."],
   declare_norm_benchmark: [
@@ -1471,7 +1488,7 @@ export const ACTS = {
   ],
   withdraw_connection: ["Take back this connection", "It stays readable, marked as taken back."],
   withdraw_from_theme: ["Take off this theme", "Who did so is kept."],
-  withdraw_step_source: ["Take back this source", "The connection stands as it was declared."],
+  withdraw_step_source: ["Take back this source", "The connection no longer rests on it."],
   accept_time_proposal: ["Accept", "What was proposed is entered as your own act."],
   act_on_local_fact: ["Confirm, correct or dispute", "Your word is recorded with what it rests on."],
   add_participant: ["Add who took part", "They are shown with the event."],
@@ -1660,7 +1677,7 @@ export const WARNED_ACTS = {
   ],
   expunge_from_assistant: [
     "Remove these words for good",
-    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. If it was for something you asked for in your queue, the same goes for every other time the assistant had that. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "What was asked, searched for, found and answered is removed here, and work still going on ends. If it was for something you asked for in your queue, the same goes for every other time the assistant had that. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   sign_case: [
     "Sign and publish",
@@ -1672,15 +1689,19 @@ export const WARNED_ACTS = {
   ],
   expunge_from_action: [
     "Remove these words for good",
-    "They are destroyed wherever they show, in an approved text that prints them too. That something was sent or came, and when, stays. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "They are removed wherever they show, in an approved text that prints them too. That something was sent or came, and when, stays. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   release_litigation_hold: [
     "Release the hold",
-    "Unless another hold covers it, what this one kept can be removed again, and what was kept for it alone is destroyed at once, for good: earlier versions of a case's draft, and the texts prepared of cases that are void or ended. A new hold can be placed, and doesn't bring them back.",
+    "Unless another hold covers it, what this one kept can be removed again, and what was kept for it alone is destroyed at once, for good: earlier versions of a case's draft, and the texts prepared of cases that are void or ended. A new hold can be placed, and doesn't bring them back. A day after the last hold in your team has ended, every locked copy goes for good too.",
+  ],
+  destroy_locked_copy: [
+    "Destroy what may be locked of this",
+    "Whatever was locked under this id is destroyed. If nothing was, nothing was changed. Words elsewhere that repeat it aren't found this way. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_holds: [
     "Remove these words for good",
-    "They are destroyed wherever they show. That something was recorded, placed, released or sent, by whom and when, stays, and a hold goes on as before. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "They are removed wherever they show. That something was recorded, placed, released or sent, by whom and when, stays, and a hold goes on as before. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   declare_expertise: [
     "Declare this expertise",
@@ -1693,11 +1714,11 @@ export const WARNED_ACTS = {
   open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
   expunge_organisations_item: [
     "Remove this for good",
-    "What was said is destroyed. That something was removed stays. This can never be undone.",
+    "What was said is removed. That something was removed stays. This can never be undone.",
   ],
   expunge_people_item: [
     "Remove this for good",
-    "What was said is destroyed. That something was removed stays. This can never be undone. If it is a link between a source and a person: in a copy put back in another Civicsmith, a link removed after that copy was made comes back when somebody who could read it opens their part of it.",
+    "What was said is removed. That something was removed stays. This can never be undone. If it is a link between a source and a person: in a copy put back in another Civicsmith, a link removed after that copy was made comes back when somebody who could read it opens their part of it.",
   ],
   transcribe_pages: [
     "Have pages typed out",
@@ -1721,7 +1742,7 @@ export const WARNED_ACTS = {
   ],
   expunge_document: [
     "Remove for good",
-    "The document, its files, its text and its history are destroyed. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
+    "The document, its files, its text and its history are removed. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
   ],
   open_my_part: [
     "Open my part of this copy",
@@ -1767,15 +1788,15 @@ export const WARNED_ACTS = {
   test_security_tool: ["Test this tool", "The tool is sent a harmless test, never a file of your team's."],
   expunge_detail: [
     "Remove this detail for good",
-    "What was recorded about the source, and what shows it, are destroyed for everybody. This can never be undone.",
+    "What was recorded about the source, and what shows it, are removed for everybody. This can never be undone.",
   ],
   expunge_item: [
     "Remove for good",
-    "What was sent, its words and how to reach the sender are destroyed. Only a mark stays that something came. This can never be undone.",
+    "What was sent, its words and how to reach the sender are removed. Only a mark stays that something came. This can never be undone.",
   ],
   mark_paid_result: [
     "Mark as a paid result",
-    "The address you captured it at is cut back in the record, so nobody can use it to see what you searched for. What is cut off is destroyed, and that can never be undone. A mark made by mistake can be taken back here, but the address stays cut.",
+    "The address you captured it at is cut back in the record, so nobody can use it to see what you searched for. A mark made by mistake can be taken back here, but the address stays cut. What is cut off is removed for good.",
   ],
   record_team: [
     "Record your team",
@@ -1791,11 +1812,11 @@ export const WARNED_ACTS = {
   ],
   expunge_member_words: [
     "Remove what was written about this member for good",
-    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. The reasons given in a vote that is still open stay until it is over. What was done, by whom and when, stays. This can never be undone.",
+    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are removed. The reasons given in a vote that is still open stay until it is over. What was done, by whom and when, stays. This can never be undone.",
   ],
   expunge_words: [
     "Remove these words for good",
-    "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
+    "They are removed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
   ],
   ready_evidence: [
     "Ask again for what is missing",
@@ -1803,23 +1824,23 @@ export const WARNED_ACTS = {
   ],
   expunge_from_checks: [
     "Remove this reason for good",
-    "It is destroyed, and a case prepared with it has to be prepared again, once an owner gives another. An edition already published doesn't change. This can never be undone.",
+    "It is removed, and a case prepared with it has to be prepared again, once an owner gives another. An edition already published doesn't change. This can never be undone.",
   ],
   expunge_from_evidence: [
     "Remove these words for good",
-    "They are destroyed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
+    "They are removed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
   ],
   expunge_from_preparation: [
     "Remove these reasons for good",
-    "Why each of these prepared cases was ended, and what its owners objected to, is destroyed. That it was ended, and that somebody objected, by whom and when, stays. This can never be undone.",
+    "Why each of these prepared cases was ended, and what its owners objected to, is removed. That it was ended, and that somebody objected, by whom and when, stays. This can never be undone.",
   ],
   expunge_my_credit: [
     "Remove how I am named for good",
-    "Every reason you gave is destroyed, and the name kept with it. You are asked again how you want to be named. An edition already published doesn't change. This can never be undone.",
+    "Every reason you gave is removed, and the name kept with it. You are asked again how you want to be named. An edition already published doesn't change. This can never be undone.",
   ],
   expunge_from_case_draft: [
     "Remove these words for good",
-    "They are destroyed everywhere they stand, with their history. This can never be undone.",
+    "They are removed everywhere they stand, with their history. This can never be undone.",
   ],
   grant_review: [
     "Let somebody read this draft",
@@ -1831,7 +1852,7 @@ export const WARNED_ACTS = {
   ],
   expunge_observation: [
     "Remove this account for good",
-    "Its words, and when and how it was seen, are destroyed. This can never be undone.",
+    "Its words, and when and how it was seen, are removed. This can never be undone.",
   ],
   translate_content: [
     "Translate",
@@ -1843,7 +1864,7 @@ export const WARNED_ACTS = {
   ],
   expunge_from_candidate: [
     "Remove these words for good",
-    "They are destroyed wherever they stand here. This can never be undone.",
+    "They are removed wherever they stand here. This can never be undone.",
   ],
   respond_to_conflict: [
     "Answer the other project",
@@ -1851,11 +1872,11 @@ export const WARNED_ACTS = {
   ],
   begin_export: [
     "Take a copy of the record",
-    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, and words that may name who gave something. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, and words that may name who gave something. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
   ],
   ask_for_complete_copy: [
     "Ask for a complete copy",
-    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, and so do words that may name who gave something, all of it locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back.",
+    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, and so do words that may name who gave something, all of it locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
   ],
   delete_for_cause: [
     "Delete for cause",
@@ -1863,15 +1884,15 @@ export const WARNED_ACTS = {
   ],
   expunge_reasons: [
     "Remove this reason for good",
-    "Its words are destroyed in your team's record. What was done by it stands, and what is published stays as it is. Why you remove it is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "Its words are removed in your team's record. What was done by it stands, and what is published stays as it is. Why you remove it is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_docket: [
     "Remove these words for good",
-    "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "They are removed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_docket_inbox: [
     "Remove these words for good",
-    "They are destroyed, and what was sent stays in the inbox. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "They are removed, and what was sent stays in the inbox. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   place_entry: [
     "Publish on the docket",
@@ -1883,20 +1904,20 @@ export const WARNED_ACTS = {
   ],
   expunge_asked_words: [
     "Remove what you asked for good",
-    "What you asked is destroyed and leaves your queue. If the assistant had it, remove it from the assistant's work too. That it was done, and when, stays. This can never be undone.",
+    "What you asked is removed and leaves your queue. If the assistant had it, remove it from the assistant's work too. That it was done, and when, stays. This can never be undone.",
   ],
   expunge_follow_words: [
     "Remove these words for good",
-    "They are destroyed. That something was done, and when, stays. This can never be undone.",
+    "They are removed. That something was done, and when, stays. This can never be undone.",
   ],
   expunge_second_look_notes: [
     "Remove the notes for good",
-    "The words of every note by which somebody asked for a second look at this are destroyed. That they asked, and when, stays. This can never be undone.",
+    "The words of every note by which somebody asked for a second look at this are removed. That they asked, and when, stays. This can never be undone.",
   ],
   read_follow_now: ["Read it now", "Its site is asked now, under your name in the record."],
   expunge_register_words: [
     "Remove the older words for good",
-    "What members said of this register before, which no longer stands, is destroyed, with any name or address that only those words had. What is said of it now stays, and so do the rows, what was brought in, and each address asked of its source, in the record of where your team looked. This can never be undone.",
+    "What members said of this register before, which no longer stands, is removed, with any name or address that only those words had. What is said of it now stays, and so do the rows, what was brought in, and each address asked of its source, in the record of where your team looked. This can never be undone.",
   ],
   ask_for_register_alert: ["Tell me of new entries", "The service is asked once a day, under your name in the record."],
   connect_register_alerts: ["Connect", "Your team's free key is kept sealed and shown to nobody again."],
@@ -1916,39 +1937,39 @@ export const WARNED_ACTS = {
   ],
   remove_row: [
     "Remove this row for good",
-    "The row is destroyed in every file your team keeps of the register, and is never brought in again. A document a member gave that holds it stays. This can never be undone.",
+    "The row is removed from every file your team keeps of the register, and is never brought in again. A document a member gave that holds it stays. This can never be undone.",
   ],
   expunge_guide_words: [
     "Remove these words for good",
-    "They are destroyed. That something was done, and when, stays. This can never be undone.",
+    "They are removed. That something was done, and when, stays. This can never be undone.",
   ],
   retire_guide: ["Retire this guide", "Nobody can use it any more. It stays readable."],
   share_guide: ["Share this guide", "You are given a file to pass on. Whoever has it can read the guide."],
   expunge_wizard_script_words: [
     "Remove these words for good",
-    "They are destroyed. That something was done, and when, stays. This can never be undone.",
+    "They are removed. That something was done, and when, stays. This can never be undone.",
   ],
   share_wizard_script: ["Share this wizard", "You are given a file to pass on. Whoever has it can read the script."],
   divide_question: ["Divide this question", "It is closed for good, and the new questions carry on what it rests on."],
   expunge_imported: [
     "Remove this from the imported case for good",
-    "What you chose is destroyed. A mark stays that something was removed, by whom and on what ground. If you chose the whole edition, what your team accepted of it ends too. A document goes from every edition your team holds that has it, and those editions stay. This can never be undone.",
+    "What you chose is removed. A mark stays that something was removed, by whom and on what ground. If you chose the whole edition, what your team accepted of it ends too. A document goes from every edition your team holds that has it, and those editions stay. This can never be undone.",
   ],
   expunge_docket_entry: [
     "Remove these words for good",
-    "What the publisher's docket says in this entry is destroyed here. What the publisher did by it stays. This can never be undone.",
+    "What the publisher's docket says in this entry is removed here. What the publisher did by it stays. This can never be undone.",
   ],
   expunge_applied_words: [
     "Remove these words for good",
-    "Why the statement was applied, and why it was taken off, is destroyed. That it was applied stays. This can never be undone.",
+    "Why the statement was applied, and why it was taken off, is removed. That it was applied stays. This can never be undone.",
   ],
   expunge_from_project: [
     "Remove these words for good",
-    "They are destroyed wherever the project keeps them. What was done, by whom and when, stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
+    "They are removed wherever the project keeps them. What was done, by whom and when, stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_determinations: [
     "Remove these words for good",
-    "What was written there is destroyed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
+    "What was written there is removed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
   ],
   end_escalation: [
     "End this escalation",
@@ -1960,27 +1981,27 @@ export const WARNED_ACTS = {
   ],
   expunge_option_proposal: [
     "Remove these proposals for good",
-    "What they state, why, and why they were set aside are destroyed. That they were proposed, by whom and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
+    "What they state, why, and why they were set aside are removed. That they were proposed, by whom and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_plan: [
     "Remove these words for good",
-    "The words you chose are destroyed wherever the plan keeps them. Who did what and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
+    "The words you chose are removed wherever the plan keeps them. Who did what and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_escalation: [
     "Remove these words for good",
-    "The reasons you chose are destroyed. Who did what and when stays, and so does every stage. This can never be undone.",
+    "The reasons you chose are removed. Who did what and when stays, and so does every stage. This can never be undone.",
   ],
   expunge_from_success_records: [
     "Remove these words for good",
-    "What was written there is destroyed. Who did what and when stays. An outcome without its words goes into no case. This can never be undone.",
+    "What was written there is removed. Who did what and when stays. An outcome without its words goes into no case. This can never be undone.",
   ],
   expunge_from_reevaluations: [
     "Remove these words for good",
-    "What was noted on looking again is destroyed. That somebody looked again, who and when, stays, and so does what they answered. This can never be undone.",
+    "What was noted on looking again is removed. That somebody looked again, who and when, stays, and so does what they answered. This can never be undone.",
   ],
   expunge_from_question: [
     "Remove these words for good",
-    "They are destroyed, with everything the question no longer shows. This can never be undone.",
+    "They are removed, with everything the question no longer shows. This can never be undone.",
   ],
   make_team_question: [
     "Open to the whole team",
@@ -1996,34 +2017,34 @@ export const WARNED_ACTS = {
   ],
   expunge_look_words: [
     "Remove these words for good",
-    "They are destroyed. That a search was made, and when, stays. This can never be undone.",
+    "They are removed. That a search was made, and when, stays. This can never be undone.",
   ],
   check_now: ["Look now", "The site is asked now, under your name in the record."],
   expunge_standing_words: [
     "Remove these words for good",
-    "They are destroyed. That something was done, and when, stays. This can never be undone.",
+    "They are removed. That something was done, and when, stays. This can never be undone.",
   ],
   ratify_sweep: ["Put this search in force", "From now on the site is asked regularly, under your name in the record."],
   declare_team_stake: [
     "Declare your team's stake",
     "Everybody who reads what your team publishes sees it, earlier cases too.",
   ],
-  show_account: ["Show this about your team", "Everybody can read it, those your team examines too."],
+  show_account: [
+    "Show this about your team",
+    "This is what your public page says of your team from now on. Everybody can read what stands there, those your team examines too.",
+  ],
   clear_standing: [
     "Clear this question",
-    "You no longer find it, and nobody reads it any more. Its words, its search and what it found are destroyed: at once, or, where your team may have to keep them for a while, as soon as it no longer has to. You aren't told which. This can never be undone.",
+    "You no longer find it, and nobody reads it any more. Its words, its search and what it found are removed. This can never be undone.",
   ],
   delete_step: [
     "Delete this step here",
-    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it.",
+    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it. If a team has to keep things for a legal dispute, a locked copy that nobody can open in Civicsmith may stay until that is over. This is said at every such deletion, whether or not there is such a dispute.",
   ],
-  expunge_from_step: [
-    "Remove these words for good",
-    "They are destroyed wherever they stand. This can never be undone.",
-  ],
+  expunge_from_step: ["Remove these words for good", "They are removed wherever they stand. This can never be undone."],
   expunge_step_proposal: [
     "Remove this proposal's words for good",
-    "They are destroyed. That something was proposed stays. This can never be undone.",
+    "They are removed. That something was proposed stays. This can never be undone.",
   ],
   release_policy: [
     "Open this policy to the whole team",
@@ -2036,16 +2057,16 @@ export const WARNED_ACTS = {
   close_goal: ["Close this goal for good", "It stays readable, with what was done for it. This can never be undone."],
   expunge_from_aspirations: [
     "Remove these words for good",
-    "They are destroyed wherever they show. What was done, by whom and when, stays. This can never be undone.",
+    "They are removed wherever they show. What was done, by whom and when, stays. This can never be undone.",
   ],
   take_up_hypothesis_for_team: [
     "Take this up and open it to your team",
     "It becomes yours, and whoever sees the question can see it and what was proposed. It can never be kept to the hidden project again.",
   ],
-  delete_note: ["Delete this note", "It is destroyed, and nothing shows that you kept it. This can never be undone."],
+  delete_note: ["Delete this note", "Nothing shows that you kept it. This can never be undone."],
   expunge_from_hypotheses: [
     "Remove these words for good",
-    "They are destroyed wherever they show. What was done, by whom and when, stays. A proposal still open closes. This can never be undone.",
+    "They are removed wherever they show. What was done, by whom and when, stays. A proposal still open closes. This can never be undone.",
   ],
   retire_template: [
     "Retire this template for good",
@@ -2053,10 +2074,10 @@ export const WARNED_ACTS = {
   ],
   expunge_from_filings: [
     "Remove these words for good",
-    "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "They are removed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_packets: [
     "Remove these words for good",
-    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing, with what was proposed where a theory was taken from a proposal. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "All that a member wrote in a version you chose is removed: why it was made, the lawyer's name, statements, theories and the briefing, with what was proposed where a theory was taken from a proposal. Of a proposed theory you chose, all it says is removed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

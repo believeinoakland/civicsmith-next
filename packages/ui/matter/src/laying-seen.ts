@@ -1,5 +1,5 @@
 // What the open form of a rule holds until it is sent: something to be brought to a question, a search of a record,
-// something to be left out of one, what sums of money are, or what is asked for; and what is asked of the program for it.
+// something to be left out of one, what sums of money are, who handed a paper over, or what is asked for; and what is asked of the program for it.
 // One such form is open at a time. It holds no outcome, no yes and no no.
 
 import { type Ask, look, type View } from "@civicsmith/ui-shell";
@@ -78,13 +78,15 @@ export type LeavingMade = OfQuestion & {
   readonly shownBy: readonly Picked[];
 };
 export type SumsMade = OfQuestion & { readonly does: "sums"; readonly document: string };
+/** Who handed a paper over, and when. */
+export type HandedMade = OfQuestion & { readonly does: "handed"; readonly document: string };
 export type AskingMade = Begun & {
   readonly does: "ask";
   readonly needs: Needs;
   readonly by: "new" | "held" | null;
 };
 /** A form of a rule or its questions. */
-export type OfRule = LayingMade | LookingMade | LeavingMade | SumsMade | AskingMade;
+export type OfRule = LayingMade | LookingMade | LeavingMade | SumsMade | HandedMade | AskingMade;
 export type Open = OfRule | Telling;
 
 // ---- opening and closing one ----

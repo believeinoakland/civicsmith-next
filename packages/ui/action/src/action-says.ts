@@ -189,6 +189,8 @@ export function says(view: Told, action: Action): View {
       together(
         addresseeSaid(to, labels),
         heldBySaid(view, to, labels),
+        // Nobody named, or somebody this member may not be told of: it can't be told which, and isn't said to be nobody.
+        to.is === "office" && to.heldBy === null ? small(said("screen.action.held-by-untold")) : null,
         reporter === null ? null : small(wordsOf(reporter), space, said("screen.action.reporter-inside")),
       ),
     ],

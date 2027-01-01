@@ -9,6 +9,7 @@ import type {
   DraftCite,
   DraftPart,
   DraftParts,
+  DraftRule,
   DraftSentence,
   DraftWords,
   PartShown,
@@ -142,7 +143,7 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
     return keyOf((words as readonly DraftSentence[]).map(({ text }) => text));
   if (part === "findings")
     return keyOf((words as NonNullable<DraftWords["findings"]>).map(({ question, role }) => ({ question, role })));
-  if (part === "rules") return keyOf((words as NonNullable<DraftWords["rules"]>).map(({ rule }) => rule));
+  if (part === "rules") return keyOf((words as NonNullable<DraftWords["rules"]>).map(ruleWords));
   if (part === "timeline_out")
     return keyOf((words as NonNullable<DraftWords["timeline_out"]>).map(({ event }) => event));
   if (part === "disclosures")
@@ -158,6 +159,9 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
     return keyOf((words as NonNullable<DraftWords["person_facts"]>).map(({ fact, why }) => ({ fact, why })));
   return keyOf(words);
 }
+/** A rule with what is said of its open words, but for what shows that. */
+const ruleWords = ({ rule, open }: DraftRule) =>
+  open === undefined ? rule : { rule, open: { ...open, says: open.says.map(({ is, says }) => ({ is, says })) } };
 /** The words of a statement of what was left out: its sentences, and each thing left out with why. */
 export const leftOutWords = ({ sentences, exclusions }: NonNullable<DraftWords["left_out"]>): string =>
   keyOf([sentences.map(({ text }) => text), exclusions.map(({ what, why }) => [what, why])]);
@@ -223,6 +227,8 @@ export function citedIn(part: DraftPart, words: DraftWords[DraftPart]): readonly
       ? (words as NonNullable<DraftWords["left_out"]>).sentences
       : part === "people" || part === "person_facts" || (SENTENCE_PARTS as readonly string[]).includes(part)
         ? (words as NonNullable<DraftWords["people"]> | readonly DraftSentence[])
-        : [];
+        : part === "rules"
+          ? (words as NonNullable<DraftWords["rules"]>).flatMap(({ open }) => open?.says ?? [])
+          : [];
   return citing.flatMap((one) => one.cites.map(cited));
 }

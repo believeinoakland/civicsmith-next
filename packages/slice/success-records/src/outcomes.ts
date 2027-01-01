@@ -128,13 +128,6 @@ function standsOnHeld(state: State, { kind, id, statement }: Subject): boolean {
   return latest?.addressed === true && latest.why.act === statement && isLive(part.value.determination);
 }
 
-/** Whether a cure is the act undone. The form of a case has only a later act that followed the rule, and the one is never
- *  told as the other. */
-// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-function isUndone({ given: { effects, whole } }: State, id: string): boolean {
-  const cure = cureOf(effects, whole(), id);
-  return cure.ok && "undone" in cure.value.by;
-}
 /** What shows an outcome, of what the record holds still: what was given to show the statement; of a cure, the act of the
  *  later determination, or the office's own document. None where nothing shows it any more (rule: what no paper shows any
  *  more). */
@@ -191,7 +184,6 @@ export function outcomeRefused(
     if (outcomeShownBy(state, of).length === 0) return refuse("nothing_to_carry");
     return ownActRefused(state, ctx, gathered.get(of.id) ?? { project, rests: new Map() }, evidenceOf(state, of.id));
   }
-  if (of.kind === "cure" && isUndone(state, of.id)) return refuse("nothing_to_carry");
   const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
   const same = now !== null && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
   const isShown = outcomeShownBy(state, of).length > 0;
@@ -206,8 +198,11 @@ export function isShownNoMore(state: State, of: Subject): boolean {
   if (of.kind === "success") return replacedBy(state, of.id) === null;
   if (of.kind === "cure") {
     const cure = cureOf(state.given.effects, state.given.whole(), of.id);
-    // With the papers of the later act goes that it followed the rule, so that is over for no other reason.
-    return cure.ok && "followed" in cure.value.by && cure.value.ended === null && OF_THE_ACT.has(cure.value.because);
+    if (!cure.ok || cure.value.ended !== null) return false;
+    // With the papers of the later act goes that it followed the rule, so that is over for no other reason; and so is an
+    // act undone with the document that showed it.
+    const { by, because } = cure.value;
+    return "undone" in by ? because === "document_gone" || because === null : OF_THE_ACT.has(because);
   }
   const now = outcomeStands(state.given.effects, of.id as Id<"HARM">);
   return now?.stands === true && now.statement !== null && now.statement === of.statement;
@@ -241,7 +236,7 @@ export function outcomeSeen(
   const { by: cured } = cure.value;
   if ("undone" in cured) {
     showing.withheld ||= cure.value.withheld;
-    return { on: dayOf(state, cure.value.at), shownBy: [{ piece: cured.undone }] };
+    return { on: cured.on ?? dayOf(state, cure.value.at), shownBy: [{ piece: cured.undone }] };
   }
   // What shows a cure is what shows the later act that is one, and of one that the evidence shows no more what showed it
   // as the outcome was carried: another determination since may say otherwise by other papers.

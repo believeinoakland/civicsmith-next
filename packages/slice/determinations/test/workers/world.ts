@@ -3,7 +3,7 @@
 
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { writesSoFar } from "@civicsmith/kernel-store";
+import { type Actor, writesSoFar } from "@civicsmith/kernel-store";
 import { NORM_ANSWERS_PACKAGE, type PlaceGiven, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
@@ -68,6 +68,8 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       organisations: organisationsOf(w),
       contribute: authority.contribute,
       joined: authority.joined,
+      activeMembers: () => [...w.here.members].flatMap(([name, one]) => (one.active ? [name as Actor] : [])),
+      isSourceUnnamed: () => false,
       jurisdiction: () => w.jurisdiction(),
       view: () => {
         return w.jurisdiction().view;

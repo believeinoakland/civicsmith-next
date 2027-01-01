@@ -28,26 +28,32 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
   const state = BindingState.of(bindings).serve();
   const { norms } = state.given;
   const found = new Map<string, C.MayEnd>();
-  const add = (id: string, documents: readonly string[] | null) =>
-    void found.set(id, { id, documents: documents && [...new Set(documents)] } as unknown as C.MayEnd);
+  /** `of`: the norm whose day it gives, where it does no more; what stands for itself too is of none. */
+  const add = (id: string, documents: readonly string[] | null, of: NormId | null = null) => {
+    const had = found.get(id);
+    const isItself = of === null || had?.of.length === 0;
+    const its = isItself ? [] : [...new Set([...(had?.of ?? []), of])];
+    found.set(id, { id, documents: documents && [...new Set(documents)], of: its } as unknown as C.MayEnd);
+  };
   const textOf = (norm: NormId) => must(normDocuments(norms, ctx, norm), "a norm's documents");
-  /** What gives a day stands by itself, apart from what has it. */
-  const dated = (by: DayGiven): void => {
+  /** What gives a day stands by itself, apart from the norm that has it, or that acts on another from it. */
+  const dated = (by: DayGiven, of: NormId): void => {
     if (by === null) return;
-    if ("event" in by) add(by.event, null);
-    else if ("cites" in by) add(by.cites.document, [by.cites.document]);
+    if ("event" in by) add(by.event, null, of);
+    else if ("cites" in by) add(by.cites.document, [by.cites.document], of);
   };
   const started = (norm: NormId): void => {
     const read = state.norm(ctx, norm);
-    dated(read?.period.start ?? null);
+    dated(read?.period.start ?? null, norm);
     const basis = read?.basis ?? null;
-    if (basis !== null && "captures" in basis) for (const { document } of basis.captures) add(document, [document]);
+    if (basis !== null && "captures" in basis)
+      for (const { document } of basis.captures) add(document, [document], norm);
   };
   /** What gives a norm's last day, and the day through which its codifier's copy is current. */
   const lasted = (norm: NormId): void => {
     const read = state.norm(ctx, norm);
-    dated(read?.period.end ?? null);
-    dated(read?.copy.currentThrough ?? null);
+    dated(read?.period.end ?? null, norm);
+    dated(read?.copy.currentThrough ?? null, norm);
   };
   /** Another norm, by its text's documents, and what gives its first and its last day. */
   const other = (norm: NormId): void => {
@@ -62,7 +68,7 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
       if (one.to.norm !== norm || one.withdrawn !== null) continue;
       add(one.id, [one.cites.document]);
       add(one.from.norm, textOf(one.from.norm));
-      dated(one.effective);
+      dated(one.effective, one.from.norm);
       started(one.from.norm);
     }
   };
@@ -102,7 +108,7 @@ export const mayEndBy: typeof C.mayEndBy = (bindings, ctx, asked) => {
     actedOn(norm);
     for (const { override } of must(overridesAt(norms, ctx, { norm, path: null, date }), "a norm's overrides")) {
       add(override.id, [override.cites.document]);
-      dated("event" in override.until ? override.until : null);
+      dated("event" in override.until ? override.until : null, override.by.norm);
       over.add(override.by.norm);
     }
   }

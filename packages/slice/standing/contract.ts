@@ -36,7 +36,14 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Clock, CorpusScope, PackageDeclaration, PackageStore, Randomness } from "@civicsmith/kernel-store";
+import type {
+  Clock,
+  CorpusScope,
+  HoldUnknown,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+} from "@civicsmith/kernel-store";
 import type { WorkOrder } from "@civicsmith/slice-bias";
 import type { Contents } from "@civicsmith/slice-content";
 import type {
@@ -367,14 +374,16 @@ export const stopStanding: Op<
  *  `standing-upkeep` once no hold does: a question over a project, while a hold covers that project; one over a question
  *  or over the record, which belongs to no project, while any hold stands in the team. The answer is the same, since
  *  one of its own would tell the member of a hold on what they may not see; the act's words say beforehand, of every
- *  question alike, that something may have to be kept a while. One over a project they no longer see is refused as over
+ *  question alike, that something may have to be kept a while. Where locks are registered (`registerLocks` of
+ *  `kernel/store`) this is so of one over a project alone: any other goes for good on its day, and `hold_unknown` refuses
+ *  to clear it before its member said whether it bears on a dispute they were told of, or while holds can't be read. One over a project they no longer see is refused as over
  *  one that never was. Rung: terminal; it can never be undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export const clearStanding: Op<
   { readonly question: string },
   { readonly cleared: true },
-  ArgumentsMalformed | NotASession | StandingUnknown | ContextAbsent,
+  ArgumentsMalformed | NotASession | StandingUnknown | ContextAbsent | HoldUnknown,
   "authored"
 > = clearStandingImpl;
 

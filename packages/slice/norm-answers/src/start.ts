@@ -5,6 +5,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { runAsk } from "./asking.ts";
 import { consumer } from "./consumer.ts";
+import { runAgreeHanded, runSayHanded, runTakeBackHanded } from "./handed.ts";
 import { runLay, runReadBeforeLaying } from "./laying.ts";
 import { runLeave } from "./leaving.ts";
 import * as ops from "./ops.ts";
@@ -25,6 +26,9 @@ export const startNormAnswers: typeof C.startNormAnswers = (start) => {
     provide(state, ops.lay, ops.PARSE.lay, runLay),
     provide(state, ops.leaveOut, ops.PARSE.leave, runLeave),
     provide(state, ops.sayOfSums, ops.PARSE.sums, runSayOfSums),
+    provide(state, ops.sayHanded, ops.PARSE.sayHanded, runSayHanded),
+    provide(state, ops.agreeHanded, ops.PARSE.ofHanded, runAgreeHanded),
+    provide(state, ops.takeBackHanded, ops.PARSE.ofHanded, runTakeBackHanded),
     provide(state, ops.askForMissing, ops.PARSE.ask, runAsk),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

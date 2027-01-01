@@ -989,7 +989,10 @@ export const REFUSALS = {
     "Join it first, or choose a project you have joined.",
   ],
   password_wrong: ["That is not your password.", "Check it and try again."],
-  period_malformed: ["The period does not begin before it ends, or its dates can't be read.", "Check both dates."],
+  period_malformed: [
+    "The period can't be read, or doesn't begin before it ends.",
+    "Check its dates, or the name of its year.",
+  ],
   questions_unready: [
     "Nothing can yet tell whether a question exists, so no task over one can begin.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
@@ -1087,8 +1090,12 @@ export const REFUSALS = {
   ],
   ground_incomplete: ["The ground names no order or demand, and this one needs it.", "Name the order or the demand."],
   hold_in_place: [
-    "A litigation hold covers this, or may cover it, so it can't be removed now.",
-    "It can be removed once no hold is in the way. Whoever placed one releases it when it is over.",
+    "A litigation hold covers this, so it can't be removed as given in confidence until the hold is released.",
+    "The hold stands on its action, case or project, where you can open it.",
+  ],
+  too_wide: [
+    "That is a project, an action, a case or a question, and too much to destroy by one word.",
+    "Give the id of the document, or of the one thing that may not be held.",
   ],
   hold_unknown: [
     "It can't be told just now whether a litigation hold covers this, and what a hold covers may not be removed.",
@@ -1630,7 +1637,7 @@ export const REFUSALS = {
     "Cite what somebody else said, did or recorded. Without that, you may still tell the order of events.",
   ],
   nothing_to_carry: [
-    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, nothing held shows it any more, the evidence no longer shows that the rule wasn't followed, or it is an act that the office undid.",
+    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, nothing held shows it any more, or the evidence no longer shows that the rule wasn't followed.",
     "Look at it as it now stands. If something changed for the better, record that, and carry it.",
   ],
   own_acts_unreadable: [
@@ -1802,6 +1809,43 @@ export const REFUSALS = {
   words_accuse: [
     "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
     "Say what happened, or place Civicsmith's own statement.",
+  ],
+  handed_not_asked: [
+    "This paper isn't here as what the keeper of the record wrote, or nobody has to say who gave it to your team.",
+    "Reload the page to see what counts.",
+  ],
+  handed_fetched: [
+    "Civicsmith fetched this copy itself, so nobody's word on who gave it counts here.",
+    "If an office also handed you the paper, scan that one and bring it instead.",
+  ],
+  handed_source_unnamed: [
+    "Your team doesn't name the person who gave it this paper. Saying by whom and when would tell of them.",
+    "Look for a copy on the public body's own site.",
+  ],
+  handed_said_already: [
+    "Another member has said already who gave your team this paper.",
+    "Look at the paper, and agree if what they said is right. If it isn't, ask them to change it.",
+  ],
+  handed_by_member: [
+    "That is the handle of a member. A member brought the paper in, and didn't give it to your team.",
+    "Name the office, or the role of whoever gave it.",
+  ],
+  handed_day_refused: [
+    "That is no day, or it is later than the day on which this copy came in.",
+    "Give the day on which the office handed the paper over.",
+  ],
+  handed_changed: [
+    "What was said of this paper was changed or taken back, or its file is another one now.",
+    "Reload the page, and look at it as it stands now.",
+  ],
+  handed_own_word: [
+    "You said this yourself, so another member has to agree to it.",
+    "Ask somebody in the project to look at the paper.",
+  ],
+  handed_agreed_already: ["Another member has agreed to this already.", "There is nothing more to do."],
+  handed_not_yours: [
+    "Another member said this, and they are on the team still.",
+    "Ask them to take it back. If the paper doesn't belong here, you can leave it out of the question.",
   ],
   nothing_missing: ["Nothing of that is missing any more, as far as you can see.", "Reload the page to see what is."],
   question_not_open: [
@@ -2778,7 +2822,7 @@ export const REFUSALS = {
   ],
   letter_unearned: [
     "That grade is stronger than what the record shows there.",
-    "Choose a lower one, or add what would earn it.",
+    "Leave the grade out or choose one no stronger than the record's, or add what would earn it.",
   ],
   needs_the_hunch: [
     "Without this hunch nothing is left that supports the answer.",
@@ -3061,6 +3105,7 @@ export const REFUSALS = {
     "No check notices this now, or it is not something you can see.",
     "Go back to the list to see what is noticed now. What was decided of it before stays.",
   ],
+  noticed_undecided: ["Nobody has decided on this, so there is nothing to bring back.", "Read the list again."],
   noticed_unread: [
     "It can't be told just now whether this is still noticed.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
@@ -3103,7 +3148,7 @@ export const REFUSALS = {
   already_accepted: ["This calculation is already accepted.", "There is nothing more to do."],
   binding_roles_refused: [
     "The columns are not matched up in a way the money can be read by.",
-    "Say which columns hold the amount, who paid, who was paid, and the kind of money.",
+    "Say which columns hold the amount, from whom the money comes, to whom it goes, and its kind.",
   ],
   binding_unknown: ["There is no such matching of a table's columns that you can see.", "Go back to the table."],
   binding_withdrawn: ["That matching of columns has been withdrawn.", "Match the columns again."],
@@ -3324,7 +3369,7 @@ export const REFUSALS = {
     "Choose one from the list for this fund.",
   ],
   binding_refused: [
-    "Nobody has matched up this table's columns, or this row does not say who paid or was paid.",
+    "Nobody has matched up this table's columns, or this row does not say from whom the money comes or to whom it goes.",
     "Match the columns first, or enter the figure by hand.",
   ],
   bindings_unreadable: [
@@ -3337,11 +3382,11 @@ export const REFUSALS = {
   ],
   figures_wait: [
     "Sources give more than one figure for the same thing, and nobody has said which counts.",
-    "Choose which counts. Where two figures may be one payment, say on their pages whether they are.",
+    "Choose which counts. Where two figures may be one amount, say on their pages whether they are.",
   ],
   choice_unknown: [
-    "What was chosen to count isn't one of these figures, or two were chosen for one payment.",
-    "Choose one of the figures named for each payment.",
+    "What was chosen to count isn't one of these figures, or two were chosen for one amount.",
+    "Choose one of the figures named for each amount.",
   ],
   detector_unknown: ["There is no such check on money, or no such version of it.", "Choose one from the list."],
   fact_unknown: ["There is no such figure that you can see.", "Choose it again."],
@@ -3359,8 +3404,8 @@ export const REFUSALS = {
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   not_one_figure: [
-    "These figures can't state one payment: what their sources say of them differs.",
-    "Compare what is named here, or say that they are two.",
+    "These figures can't be recorded as one amount: what their sources say of them differs.",
+    "Compare what is named here. If they are separate amounts, say that instead.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [
@@ -3380,7 +3425,7 @@ export const REFUSALS = {
   same_standing: ["That is what your team says of these figures already.", "There is nothing more to do."],
   stage_mismatch: [
     "That stage does not fit this kind of money.",
-    "A stage is given for money already committed, spent or collected, and only then.",
+    "A stage is given for money already committed, spent, billed, paid or collected, and only then.",
   ],
   adopting_act_refused: [
     "What is named as adopting this is neither a rule your team holds nor a dated event that took place.",

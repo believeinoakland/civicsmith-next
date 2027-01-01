@@ -180,6 +180,9 @@
       "path": "../../packages/slice/docket"
     },
     {
+      "path": "../../packages/slice/docket-documents"
+    },
+    {
       "path": "../../packages/slice/docket-signing"
     },
     {

@@ -13,13 +13,14 @@ import {
   fellShort,
   type JudgedRef,
   type LeftOutThing,
+  listsOf,
   type SaidAndShown,
   type ShownBy,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
 import { type AcceptedWork, type CaseLeg, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
 import type { CheckFault } from "../contract.ts";
-import { hasOutcome } from "./of-rules.ts";
+import { hasOutcome, ruleAt, type Undone, wordsUndoing } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
 type Resolves = (cite: Cite) => boolean;
@@ -74,6 +75,7 @@ const wordsOf = ({ act, rests, norms, rules = [] }: CaseDetermination): readonly
     // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
     ...(hasOutcome(rule) && rule.part !== null ? [rule.part.speaksOf, ...rule.part.notLookedAt] : []),
     ...rule.rows.map(({ requires }) => requires),
+    ...(rule.open?.words ?? []),
   ]),
   ...[...norms, ...rules].flatMap(({ title, citedAs, portion, inForce, binding }) => [
     title,
@@ -107,6 +109,22 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
     (rule.none !== "overridden" || rule.overriddenBy.length > 0) &&
     (Object.hasOwn(NO_ROWS, rule.none) || rule.words === null || rule.rows.length > 0) &&
     rule.rows.every(({ did }) => did === null || isStated(did, resolves))
+  );
+}
+
+/** Whether what the team says of a rule's open words is such as a case may hold: no piece and no statement twice, each
+ *  statement shown by something of the case that isn't the team's own act alone, and no day after the case was made. A day
+ *  is the team's own, which may be the next one already where the instant is told by UTC. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+function isOpenTold({ open }: CaseRule, { preparedAt }: CaseDocument, resolves: Resolves): boolean {
+  if (open === undefined) return true;
+  const { words, says, unsettledOn } = open;
+  const last = new Date(Date.parse(preparedAt.slice(0, 10)) + 86_400_000).toISOString().slice(0, 10);
+  return (
+    repeated(words.map((one) => plain(one).toLowerCase())).size === 0 &&
+    repeated(says.map((one) => JSON.stringify([one.is, plain(one.says)]))).size === 0 &&
+    says.every((one) => isStated(one, resolves) && !isOwnActsAlone(one.shownBy)) &&
+    (unsettledOn === null || unsettledOn <= last)
   );
 }
 
@@ -251,7 +269,7 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
       norm.size === 0 &&
       !wordsOf(one).some(blank) &&
       norms.every(({ asked, done }) => isStated(asked, resolves) && (done === null || isStated(done, resolves))) &&
-      rules.every((rule) => isRuleTold(rule, resolves)) &&
+      rules.every((rule) => isRuleTold(rule, resolves) && isOpenTold(rule, doc, resolves)) &&
       (cause === "not_established" || isCaused(cause)) &&
       (effect === null || isCaused(effect));
     return sound ? [] : [place];
@@ -314,6 +332,27 @@ export const overstatedDeterminations = ({ determinations }: CaseDocument): read
 const isOwnActsAlone = (by: readonly ShownBy[]): boolean =>
   by.filter(isCarried).every((one) => one.to === "action" || (one.to === "timeline" && one.lane === "we_did"));
 
+/** Whether an act is shown undone: by words of one document that the case lists and names as what shows it, none of them
+ *  read by a machine alone nor a member's own account; and on a day after the last on which the act may have been, by the
+ *  rule that wasn't followed. That these words give that day is told with the files of the case (`checkStated`). */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isUndoneShown(doc: CaseDocument, one: Undone): boolean {
+  const { document } = one.shows.passage;
+  const material = listsOf(doc).materials.get(document);
+  const last = ruleAt(doc, one.breach)?.by.act?.last;
+  return (
+    wordsUndoing(one).every(
+      ({ passage, words, text }) => passage.document === document && !blank(words) && text !== "machine",
+    ) &&
+    material !== undefined &&
+    material.is !== "observation" &&
+    one.shownBy.some((by) => isCarried(by) && by.to === "material" && by.material === document) &&
+    last !== undefined &&
+    one.on > last
+  );
+}
+
 function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves): boolean {
   const judged = ({ determination, norm }: JudgedRef) => {
     const made = doc.determinations[determination];
@@ -337,6 +376,7 @@ function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves)
   const breach = judged(one.breach);
   if (breach?.isBreach !== true) return false;
   if (one.is === "harm_addressed") return true;
+  if (one.is === "undone") return isUndoneShown(doc, one);
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
   const cure = judged(one.curedBy);
   return (
@@ -356,7 +396,9 @@ const outcomeKey = (one: CaseOutcome): string =>
     ? one.success
     : one.is === "harm_addressed"
       ? one.consequence
-      : JSON.stringify([one.breach.determination, one.breach.norm, one.curedBy.determination, one.curedBy.norm]);
+      : one.is === "undone"
+        ? JSON.stringify([one.breach.determination, one.breach.norm, one.shows.passage.document])
+        : JSON.stringify([one.breach.determination, one.breach.norm, one.curedBy.determination, one.curedBy.norm]);
 
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export function unsupportedOutcomes(doc: CaseDocument, resolves: Resolves): readonly number[] {
@@ -385,16 +427,18 @@ export function wordedIn({ determinations, outcomes }: CaseDocument): readonly W
   return [
     ...determinations.flatMap(({ norms, rules = [], cause, effect = null }, determination) =>
       [
-        ...rules.flatMap(({ rows, title, citedAs }) =>
-          rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs], beyond: true }])),
-        ),
+        ...rules.flatMap(({ rows, title, citedAs, open }) => [
+          ...rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs], beyond: true }])),
+          ...(open?.says ?? []).map((one) => ({ one, beside: [title, citedAs], beyond: false })),
+        ]),
         ...(effect === null ? [] : [{ one: effect, beside: [], beyond: false }]),
         ...norms.flatMap(({ asked, done, title, citedAs }) =>
           [asked, ...(done === null ? [] : [done])].map((one) => ({ one, beside: [title, citedAs], beyond: true })),
         ),
         ...(cause === "not_established" ? [] : [{ one: cause, beside: [], beyond: false }]),
       ].map(({ one, beside, beyond }) => ({
-        ...one,
+        says: one.says,
+        shownBy: one.shownBy,
         at: { determination },
         names: [...namesOf(determination), ...beside],
         beyond,

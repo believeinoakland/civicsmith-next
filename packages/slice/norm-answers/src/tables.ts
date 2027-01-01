@@ -37,7 +37,7 @@ export const PAIR = table(
   ],
   "exported",
 );
-/** A member's act: `did` is `lay`, `leave_out`, `say_of_sums` or `ask`. */
+/** A member's act: `did` is `lay`, `leave_out`, `say_of_sums`, `ask`, `say_handed`, `agree_handed` or `take_back_handed`. */
 export const ACT = table(
   "answers_act",
   (t) => [
@@ -45,7 +45,7 @@ export const ACT = table(
   ],
   "exported",
 );
-/** The words of a reason, or of what a sum is: the only things here that a member writes. */
+/** The words of a reason, of what a sum is, or of who handed a paper over: the only things here that a member writes. */
 export const WORDS = table(
   "answers_words",
   (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, project TEXT NOT NULL, words TEXT NOT NULL)`],
@@ -103,6 +103,17 @@ export const SUM = table(
     sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, question TEXT NOT NULL, act TEXT NOT NULL, document TEXT NOT NULL, sum TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_question ON ${t} (pair, question, n)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+  "exported",
+);
+/** One member's word on how a paper reached the team: that an office handed it over on a day (`on_day`, with from whom in
+ *  the words of the act), or, by `agrees_to`, that they looked at the paper and agree to such a word. `digest` is the file
+ *  that they looked at, `null` once the document is gone; `over`, the act by which the word stands no more. */
+export const HANDED = table(
+  "answers_handed",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, act TEXT NOT NULL UNIQUE, document TEXT NOT NULL, digest TEXT, on_day TEXT, agrees_to TEXT, over TEXT)`,
+    sql`CREATE INDEX ${t}_by_pair ON ${t} (pair, n)`,
   ],
   "exported",
 );
@@ -175,6 +186,21 @@ export const KEPT = table(
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[PAIR, ACT, WORDS, LAID, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT, LEFT_OUT_PIECE, SUM, REMOVED, HAD, ASKED, GONE],
+  ...[
+    PAIR,
+    ACT,
+    WORDS,
+    LAID,
+    LAID_DOCUMENT,
+    LAID_PIECE,
+    LEFT_OUT,
+    LEFT_OUT_PIECE,
+    SUM,
+    HANDED,
+    REMOVED,
+    HAD,
+    ASKED,
+    GONE,
+  ],
   ...[NOTED, FOUND, CHANGED, KEPT],
 ]);

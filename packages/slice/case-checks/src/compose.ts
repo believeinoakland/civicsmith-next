@@ -33,6 +33,7 @@ import { type LeftOutMade, leftOutStated } from "./left-out.ts";
 import type { Making } from "./making.ts";
 import { markingAsked } from "./marking.ts";
 import { materialsStated } from "./materials.ts";
+import { type OpenMade, openStated } from "./open-words.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
 import { ownMatterStated } from "./own-matter.ts";
 import { personFactsSaid, personFactsStated } from "./person-facts.ts";
@@ -77,6 +78,8 @@ export type Composition = {
   readonly left: LeftOutMade | null;
   /** What its owners are told of each event of what they did. */
   readonly events: EventsTold;
+  /** The rules on whose open words the draft says something that the case doesn't. */
+  readonly openOut: OpenMade["out"];
 };
 type Composed = { readonly value: C.CaseComposed; readonly of: Composition };
 const MADE_OF = Symbol("what a case was made of");
@@ -297,8 +300,11 @@ async function composedOn(
   const slots: SlotsRead = await slotsStated(making, chain, of);
   // What a case says of a rule stands at a leg, or in what was determined, which is read by now.
   const { determinations, outcomes } = slots;
+  const eventsOf = new Map(
+    (slots.ofRules?.acts ?? []).map(({ determination, event }) => [String(determination), event]),
+  );
   const ofRules = () =>
-    rulesApartStated(making, chain, { determinations: determinations ?? [], outcomes: outcomes ?? [] });
+    rulesApartStated(making, chain, { determinations: determinations ?? [], outcomes: outcomes ?? [] }, eventsOf);
   const contradictions = await making.part("contradictions", () => inRecord && [...inRecord, ...ofRules()]);
   // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
   const searched =
@@ -313,6 +319,9 @@ async function composedOn(
   const exclusions = exclusionsStated(making);
   const people = await making.part("people", () => peopleStated(making));
   const personFacts = personFactsStated(making);
+
+  // Its cites have their places once all that they may name is stated.
+  const open = slots.determinations === null ? null : openStated(making, slots.determinations);
 
   const publisher = making.credit({ publishing: ctx.caller });
   // The ties have no part of their own among the evidence: one that can't be read is wanted with the persons.
@@ -336,7 +345,7 @@ async function composedOn(
     searched,
     timeline,
     actions: slots.actions,
-    determinations: slots.determinations,
+    determinations: open?.determinations ?? null,
     outcomes: slots.outcomes,
     lens,
     contradictions,
@@ -376,7 +385,7 @@ async function composedOn(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const all: Omit<Pins, "namedTexts"> = {
     ...making.rests,
-    form: 9,
+    form: 10,
     ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,
@@ -428,6 +437,7 @@ async function composedOn(
     of: {
       ...{ making, chain, document: whole, undrawn: making.undrawn, pins, ofRules: slots.ofRules, left },
       events: events.told,
+      openOut: open?.out ?? [],
     },
   };
 }
@@ -579,6 +589,7 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
       ofRules: null,
       left: null,
       events: [],
+      openOut: [],
     },
   };
 }
