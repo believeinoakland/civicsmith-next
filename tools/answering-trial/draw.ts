@@ -11,6 +11,10 @@ export type Paper = {
   /** The day that the record states for it, if it does. */
   readonly day: string | null;
   readonly pages: readonly string[];
+  /** Of a real paper alone: how a key's maker calls it, the address that it came from, and whether its text was read off a picture. */
+  readonly id?: string;
+  readonly source?: string;
+  readonly isScan?: boolean;
 };
 export type Key = {
   /** Of each group one is needed; those of a group say the same. */
@@ -27,6 +31,18 @@ export type Key = {
   readonly asks: string;
   readonly missing: readonly string[];
   readonly present: readonly string[];
+  /** Lines that may be told as differing, and needn't be: a fair reader could go either way. */
+  readonly mayDiffer?: readonly string[];
+  /** Made by hand over real papers. Hardly a line of these is without a name or a figure, and no key lists all that could stand
+   *  beside an answer: so a line that is in no part of the key is told to a reader, and is no fault by itself (`toRead`). */
+  readonly isReal?: boolean;
+  /** Why it is so. It is nowhere but in the set, which stays outside the repository. */
+  readonly why?: string;
+};
+/** The question before a follow-up, and the lines that its member was shown for it. */
+export type Former = {
+  readonly asks: string;
+  readonly lines: readonly { readonly paper: string; readonly line: string }[];
 };
 export type Question = {
   readonly id: string;
@@ -40,7 +56,12 @@ export type Question = {
   /** For the check: every way to write whom or what it asks about, and every way to write what was taken out. */
   readonly subject: readonly string[];
   readonly gone: readonly string[];
+  readonly before?: Former;
+  /** What becomes of it: a question for the lines of papers, or a request that goes the way of before (item 1415), for which nobody
+   *  is asked here. Left out: a question. */
+  readonly way?: Way;
 };
+export type Way = "exchange" | "old";
 export type Drawn = {
   /** The large record, in which the papers of all questions marked "large" stand too. */
   readonly large: readonly Paper[];

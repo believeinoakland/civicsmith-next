@@ -9,8 +9,10 @@ import { browse, search } from "@civicsmith/slice-find";
 import { bring } from "@civicsmith/world/intake-capture";
 import { toolsGiven } from "../../packages/app/plane/src/tools.ts";
 import { type AssistantStart, assistantGate, runProgress, stopRun } from "../../packages/slice/assistant/contract.ts";
+import type { RunResult } from "../../packages/slice/answer-check/contract.ts";
 import { call, driver } from "../../packages/slice/assistant/test/workers/driver.ts";
 import { world } from "../../packages/slice/find/test/workers/support.ts";
+import type { Way } from "./draw.ts";
 
 export type File = { readonly title: string; readonly bytes: Uint8Array };
 export type Put = { readonly question: string; readonly n: number; readonly told: string; readonly asked: string };
@@ -20,8 +22,17 @@ export type Said = {
   readonly input: number | null;
   readonly output: number | null;
 };
-/** How one question went: what its member is shown, and how its run ended. `stopped`: no reply came, so that it isn't over. */
-export type Went = { readonly calls: number; readonly stopped: string | null; readonly end: unknown; readonly shown: unknown };
+/** How one question went: what its member is shown, and how its run ended. `stopped`: no reply came, so that it isn't over. `way`:
+ *  whether the lines of papers were asked for, or the run is one of before, in which an AI would write; then nobody is asked. */
+export type Went = {
+  readonly calls: number;
+  readonly stopped: string | null;
+  readonly end: unknown;
+  readonly shown: unknown;
+  readonly way: Way;
+};
+/** What a question's former one is called, where its replies are asked for and kept. */
+export const FORMER = "-before";
 export type Env = {
   readonly CASES: DurableObjectNamespace<Cases>;
   readonly FILES: R2Bucket;
@@ -90,21 +101,34 @@ export class Cases extends DurableObject<Env> {
     const holder = this.env.CASES.get(this.env.CASES.idFromString(record));
     this.#asks = await asksOver(this.ctx, this.env, ids, (op, args) => holder.look(op, args));
   }
-  /** Asks one question from its start to its end. */
-  async answers(id: string, words: string): Promise<Went> {
+  /** Asks one question from its start to its end. A follow-up's former question is asked first, as a run of its own: only what was
+   *  said in a run that the member began goes along. Its reply is the set's, and no AI gives it. */
+  async answers(id: string, words: string, former: string | null = null): Promise<Went> {
+    if (former === null) return (await this.#goes(id, words, [])).went;
+    const { run, went } = await this.#goes(`${id}${FORMER}`, former, []);
+    const before = went.stopped === null && went.way === "exchange" ? turnsOf(run, former, went.shown) : null;
+    if (before === null)
+      return { ...went, calls: 0, stopped: `its former question: ${went.stopped ?? "no lines were shown for it"}` };
+    return (await this.#goes(id, words, before)).went;
+  }
+  async #goes(id: string, words: string, before: Turns): Promise<{ readonly run: string; readonly went: Went }> {
     assert.ok(this.#asks !== null, "the assistant isn't started");
     const { w, desk, begin, held, kept } = this.#asks;
     const run = await begin({
       over: { kind: "record", item: null },
-      asked: { is: "ask", words, before: [] },
+      asked: { is: "ask", words, before },
     });
+    const wentWith = (went: Omit<Went, "way">, way: Way = "exchange") => ({ run: String(run), went: { ...went, way } });
     let did: Parameters<typeof desk.next>[1] = null;
     let calls = 0;
     for (;;) {
       const order = await desk.next(held(run), did);
       if ("halt" in order) break;
       const { step, told, asked, tools, answer, soFar } = order;
-      assert.ok(typeof asked === "string" && tools.length === 0 && answer === null && soFar.length === 0);
+      if (typeof asked !== "string" || tools.length > 0 || answer !== null || soFar.length > 0) {
+        await w.done("ann", stopRun, { run });
+        return wentWith({ calls, stopped: null, end: null, shown: null }, "old");
+      }
       const n = calls + 1;
       const name = `${id}-${n}`;
       const sends = new TextEncoder().encode(told + asked).length;
@@ -115,7 +139,7 @@ export class Cases extends DurableObject<Env> {
       if (!came.ok) {
         // Else it stays open, and a member may have only so many open at once. Begun again it is another run, with the same replies.
         await w.done("ann", stopRun, { run });
-        return { calls: n - 1, stopped: await came.text(), end: null, shown: null };
+        return wentWith({ calls: n - 1, stopped: await came.text(), end: null, shown: null });
       }
       const said = (await came.json()) as Said;
       if ("halt" in (await desk.told(held(run), step, call(name, { input: said.input, output: said.output })))) break;
@@ -123,10 +147,25 @@ export class Cases extends DurableObject<Env> {
     }
     const { end, work } = kept(run);
     const shown = (await w.done("ann", runProgress, { run })).result;
-    return JSON.parse(
-      JSON.stringify({ calls, stopped: end === null ? `it waits: ${JSON.stringify(work)}` : null, end, shown }),
-    ) as Went;
+    const stopped = end === null ? `it waits: ${JSON.stringify(work)}` : null;
+    return wentWith(JSON.parse(JSON.stringify({ calls, stopped, end, shown })));
   }
+}
+
+type Turns = readonly { readonly by: "member" | "assistant"; readonly words: string; readonly run: string }[];
+/** The former question and its answer as the panel gives them back: the answer's words, and by item 1415 (f) each line with its
+ *  document (`quotes`). `null` where no line was shown. To be held against the product's own form once that stands: a product that
+ *  doesn't know `quotes` refuses them. */
+function turnsOf(run: string, asked: string, shown: unknown): Turns | null {
+  const result = shown as RunResult | null;
+  if (result?.is !== "answer" || result.sentences.length === 0) return null;
+  const quotes = result.sentences.flatMap(({ rests }) =>
+    rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
+  );
+  return [
+    { by: "member", words: asked, run },
+    { by: "assistant", words: result.sentences.map(({ words }) => words).join("\n"), run, quotes } as Turns[number],
+  ];
 }
 
 /** The assistant over a world of its own, whose documents stand for those of the record, each for one: it is asked about the

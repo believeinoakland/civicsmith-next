@@ -8,6 +8,9 @@
 //            line in place of its number. Nobody is asked.
 // --ask      asks `MODEL`, at most `MOST_CALLS` times in all of the folder's life.
 //
+// The former question of a follow-up is asked of nobody: its reply is the lines that the set says were shown for it. A request
+// (`way` "old") is begun, and stopped before anybody is asked: it counts only that it goes the way of before.
+//
 // The folder stands outside the repository, which is public. Each message and its raw reply are a file in `calls/`, written before
 // the message goes out. Begun again with the same folder, the program goes on: a message that has its reply isn't asked again, one
 // that left and got none is asked again only with `--retry`, and one that reads otherwise than before stops its question.
@@ -21,7 +24,7 @@ import type { RunResult } from "../../packages/slice/answer-check/contract.ts";
 import type { Drawn, Paper, Question } from "./draw.ts";
 import { pdfOf } from "./pdf.ts";
 import type { Cases, Put, Said, Went } from "./product.cases.ts";
-import { linesIn, type Scored, scored } from "./scored.ts";
+import { inLine, linesIn, type Scored, scored, scoredByWay } from "./scored.ts";
 
 /** The most calls that one folder ever makes. It is 0 wherever it is committed: whoever has the leave to ask sets it for the run. */
 const MOST_CALLS = 0;
@@ -133,10 +136,23 @@ function fromHand({ question, n, asked }: Put): Came {
   return { said: { text: words, cut: false, input: null, output: null }, raw: words, failed: null };
 }
 
+/** As `FORMER` of `product.cases.ts`, which only workerd can read. */
+const FORMER = "-before";
+/** The reply to a follow-up's former question: the lines that the set says were shown for it, by their numbers in this message. */
+function fromSet({ question, n, asked }: Put): Said | string {
+  const former = set.questions.find(({ id }) => `${id}${FORMER}` === question)?.before;
+  const lines = [...linesIn(asked)];
+  const named = former?.lines.map(({ line }) => lines.find(([, one]) => one === inLine(line))?.[0]) ?? [];
+  if (n > 1 || named.length === 0 || named.includes(undefined)) return "the lines shown for it are in no message of its own";
+  const text = JSON.stringify({ answers: "all", sentences: named, differ: [], not_answered: "" });
+  return { text, cut: false, input: null, output: null };
+}
+
 let inRow = 0;
 let ended: string | null = null;
 /** The reply to a message: as it is kept, or asked for now. Whatever else stops its question, in words. */
 async function replyTo(put: Put): Promise<Said | string> {
+  if (put.question.endsWith(FORMER)) return fromSet(put);
   const name = `${put.question}-${put.n}`;
   const key = sha(JSON.stringify([put.told, put.asked]));
   const before = ledger.get(name);
@@ -227,15 +243,19 @@ async function over(name: string, papers: readonly Paper[]): Promise<Stub> {
 type Result = { readonly id: string; readonly kind: string; readonly form: string; readonly record: string } & Went &
   Scored;
 const results: Result[] = [];
-async function asks({ id, kind, form, record, asks, key }: Question, assistant: Stub): Promise<void> {
+async function asks({ id, kind, form, record, asks, key, before, way }: Question, assistant: Stub): Promise<void> {
+  const meant = way ?? "exchange";
   const went = await assistant
-    .answers(id, asks)
-    .catch((error: unknown): Went => ({ calls: 0, stopped: String(error).slice(0, 300), end: null, shown: null }));
+    .answers(id, asks, before?.asks ?? null)
+    .catch(
+      (error: unknown): Went => ({ calls: 0, stopped: String(error).slice(0, 300), end: null, shown: null, way: meant }),
+    );
   const messages = [...ledger.values()]
     .filter((one) => one.question === id)
     .sort((one, other) => one.n - other.n)
     .map(({ asked, said }) => ({ asked, reply: said?.text ?? null }));
-  results.push({ id, kind, form, record, ...went, ...scored(key, messages, went.shown as RunResult | null) });
+  const score = scoredByWay(meant, went.way) ?? scored(key, messages, went.shown as RunResult | null);
+  results.push({ id, kind, form, record, ...went, ...score });
 }
 try {
   const begun = Date.now();
@@ -265,18 +285,29 @@ const wentOver = results.filter(({ stopped }) => stopped === null);
 const isRight = ({ faults }: { readonly faults: readonly string[] }): boolean => faults.length === 0;
 const faultsOf = (of: Pick<Scored["last"], "faults" | "hasLapse"> | null): string =>
   of === null ? "-" : `${of.faults.join("+") || "right"}${of.hasLapse ? " (lapse)" : ""}`;
-for (const { id, form, record, stopped, first, last, filler, causes, isHanded } of results) {
+const readIn = ({ first, last }: Pick<Scored, "first" | "last">): readonly string[] => [
+  ...new Set([...(first?.toRead ?? []), ...(last.toRead ?? [])]),
+];
+for (const { id, form, record, stopped, first, last, filler, apart, causes, isHanded, way } of results) {
   const notes = [
     stopped ?? `first ${faultsOf(first)}; shown ${faultsOf(last)}`,
     ...causes.flatMap(({ fault, by }) => (stopped === null ? [`${fault} by the ${by.replace("_", " ")}`] : [])),
     ...(filler.length > 0 ? [`the product added ${filler.length} idle line(s), a lapse`] : []),
     ...(isHanded ? [] : ["a needed line was in no message"]),
+    ...(apart.length > 0 ? [`${apart.length} line(s) set apart behind a named one`] : []),
+    ...(way === "old" ? ["it went the way of before"] : []),
+    ...readIn({ first, last }).map((line) => `TO READ, in no key: ${line.slice(0, 160)}`),
   ];
   const isPlain = stopped === null && first !== null && [first, last].every((of) => faultsOf(of) === "right");
   if (!isPlain || notes.length > 1) console.log(`${id} ${form} ${record}: ${notes.join("; ")}`);
 }
 const many = (is: (one: Result) => boolean): number => wentOver.filter(is).length;
+const kinds = [...new Set(results.map(({ kind }) => kind))];
+for (const kind of kinds) {
+  const of = wentOver.filter((one) => one.kind === kind);
+  console.log(`${kind}: answer shown right ${of.filter(({ last }) => isRight(last)).length} of ${of.length}`);
+}
 console.log(
-  `of ${wentOver.length}: first reply right ${many(({ first }) => first !== null && isRight(first))}, answer shown right ${many(({ last }) => isRight(last))}; a fault by the first reply ${many(({ causes }) => causes.some(({ by }) => by === "first_reply"))}, by a later one ${many(({ causes }) => causes.some(({ by }) => by === "later_reply"))}, by the product ${many(({ causes }) => causes.some(({ by }) => by === "product"))}; idle lines named by the AI ${many(({ last }) => last.hasLapse)}, added by the product ${many(({ filler }) => filler.length > 0)}`,
+  `of ${wentOver.length}: first reply right ${many(({ first }) => first !== null && isRight(first))}, answer shown right ${many(({ last }) => isRight(last))}; a fault by the first reply ${many(({ causes }) => causes.some(({ by }) => by === "first_reply"))}, by a later one ${many(({ causes }) => causes.some(({ by }) => by === "later_reply"))}, by the product ${many(({ causes }) => causes.some(({ by }) => by === "product"))}; idle lines named by the AI ${many(({ last }) => last.hasLapse)}, added by the product ${many(({ filler }) => filler.length > 0)}; answers with lines that somebody has to read first ${many((one) => readIn(one).length > 0)}`,
 );
 console.log(`${results.length - wentOver.length} not over; ${callsMade()} calls made in all; ${join(folder, "results.json")}`);

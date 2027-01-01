@@ -1,11 +1,12 @@
 // What a question came to, by its key: the AI's own first reply, and the answer that its member is shown. Neither asks an AI.
 import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
 import type { RunResult } from "../../packages/slice/answer-check/contract.ts";
-import type { Key } from "./draw.ts";
-import { type Answer, type Fault, isTelling, judged } from "./judge.ts";
+import type { Key, Way } from "./draw.ts";
+import { type Answer, type Fault, isTelling, judged, type Verdict } from "./judge.ts";
 
-type Told = Fault | "unreadable" | "no_answer";
-type Judged = { readonly faults: readonly Told[]; readonly hasLapse: boolean };
+/** `wrong_way`: a request was asked as a question for the lines of papers, or a question went the way of before. */
+type Told = Fault | "unreadable" | "no_answer" | "wrong_way";
+type Judged = Omit<Verdict, "faults"> & { readonly faults: readonly Told[] };
 /** Who made a fault of the answer shown: the AI, by its first reply or by a later one, or the product, by a line that it added, by
  *  one that its search didn't hand over, or by what it made of replies that hadn't the fault. */
 export type Cause = "first_reply" | "later_reply" | "product";
@@ -17,10 +18,12 @@ export type Scored = {
   readonly last: Judged & { readonly answer: Answer | null };
   /** Lines that the product set beside a named one, which have no name or figure and are in no key: a lapse of the product's. */
   readonly filler: readonly string[];
+  /** Lines that stand below a named one, set apart from it as what comes next in its paper (item 1415): no part of the answer. */
+  readonly apart: readonly string[];
   readonly causes: readonly { readonly fault: Told; readonly by: Cause }[];
 };
 
-const inLine = (text: string): string => text.replace(/\s+/g, " ").trim();
+export const inLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 /** The lines of a message by their numbers. */
 export const linesIn = (asked: string): ReadonlyMap<string, string> =>
   new Map([...asked.matchAll(/^(P\d+\.\d+) (.+)$/gm)].map(([, at = "", line = ""]) => [at, inLine(line)] as const));
@@ -50,17 +53,31 @@ export function repliedIn(text: string, asked: string): Answer | null {
   }
 }
 
+type Shown = { readonly answer: Answer; readonly added: readonly string[]; readonly apart: readonly string[] };
+/** Where the named line of each sentence ends, where what comes next is set apart from it. Read by its form, so that it works with a
+ *  product from before item 1415 too, whose notes have no such place. */
+const endsIn = (notes: readonly { readonly at: number }[]): ReadonlyMap<number, number> =>
+  new Map(
+    notes.flatMap((note) =>
+      "ends" in note && typeof note.ends === "number" ? [[note.at, note.ends] as const] : [],
+    ),
+  );
 /** The answer as its member is shown it, and the lines in it that no AI named: a sentence that the program shows together with the
- *  next one is the two lines that it is made of. `null` where there is none, or where nothing says how far it goes. */
-function shownIn(
-  result: RunResult | null,
-  lines: ReadonlySet<string>,
-): { readonly answer: Answer; readonly added: readonly string[] } | null {
+ *  next one is the two lines that it is made of, and where it says at which place the one ends, the other is no part of the answer.
+ *  `null` where there is none, or where nothing says how far it goes. */
+function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | null {
   if (result?.is !== "answer" || result.searched === undefined || "withheld" in result.searched) return null;
-  const { answers, differ, notAnswered } = result.searched;
+  const { answers, differ, notAnswered, notes } = result.searched;
   if (answers === null) return null;
-  const pieces = result.sentences.map(({ words }) =>
-    lines.has(inLine(words)) ? [inLine(words)] : sentencesIn(words).map(({ line }) => inLine(line)),
+  const ends = endsIn(notes);
+  const pieces = result.sentences.map(({ words }, at) => {
+    const own = words.slice(0, ends.get(at));
+    return lines.has(inLine(own)) || ends.has(at)
+      ? [inLine(own)]
+      : sentencesIn(own).map(({ line }) => inLine(line));
+  });
+  const apart = result.sentences.flatMap(({ words }, at) =>
+    ends.has(at) ? sentencesIn(words.slice(ends.get(at))).map(({ line }) => inLine(line)) : [],
   );
   const named = pieces.flatMap(([first = ""]) => first);
   return {
@@ -69,9 +86,20 @@ function shownIn(
       differ: differ.map((at) => named[at] ?? ""),
     },
     added: pieces.flatMap(([, ...more]) => more).filter((line) => !named.includes(line)),
+    apart: apart.filter((line) => !named.includes(line)),
   };
 }
 
+/** What a question came to that went another way than it should, or a request that went as it should: nobody was asked, or what was
+ *  said isn't the matter. */
+export function scoredByWay(way: Way, went: Way): Scored | null {
+  if (way === went && way === "exchange") return null;
+  const faults: readonly Told[] = way === went ? [] : ["wrong_way"];
+  return {
+    ...{ isHanded: true, first: null, last: { faults, hasLapse: false, answer: null }, filler: [], apart: [] },
+    causes: faults.map((fault) => ({ fault, by: "product" })),
+  };
+}
 export function scored(
   key: Key,
   messages: readonly { readonly asked: string; readonly reply: string | null }[],
@@ -104,7 +132,7 @@ export function scored(
     return judge(latest, "unreadable").faults.includes(fault) ? "later_reply" : "product";
   };
   return {
-    ...{ isHanded, first, last, filler: shown?.added.filter((line) => !counts(line)) ?? [] },
+    ...{ isHanded, first, last, filler: shown?.added.filter((line) => !counts(line)) ?? [], apart: shown?.apart ?? [] },
     causes: last.faults.map((fault) => ({ fault, by: causeOf(fault) })),
   };
 }

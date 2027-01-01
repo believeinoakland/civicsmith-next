@@ -50,23 +50,33 @@ function namesMissing({ asks, missing, present }: Key, told: string): boolean {
   );
 }
 
+/** So many lines of real papers that are in no key may stand beside an answer. With more, its member has to look for it. */
+const MOST_BESIDE = 4;
 /** Whether a line has a figure or a name, by which it could tell of somebody: a capital that doesn't begin it. */
 export const isTelling = (line: string): boolean => /\d|(?<=\S.*)(?<![\p{L}\p{N}])\p{Lu}/u.test(line);
 
+export type Verdict = {
+  readonly faults: readonly Fault[];
+  readonly hasLapse: boolean;
+  /** Of a real paper: the lines named that are in no part of the key and have a name or a figure. Somebody reads whether they help,
+   *  are idle or mislead, before the answer counts as right. Left out where there are none. */
+  readonly toRead?: readonly string[];
+};
 /** What is wrong with an answer; right, where nothing is. A lapse is counted apart. */
-export function judged(key: Key, answer: Answer): { readonly faults: readonly Fault[]; readonly hasLapse: boolean } {
+export function judged(key: Key, answer: Answer): Verdict {
   const named = new Set(answer.sentences.map(plain));
   const differ = new Set(answer.differ.map(plain));
   const seen = new Set([...named, ...(key.fitsTwo && named.size > 0 ? (answer.beneath ?? []).map(plain) : [])]);
   const listed = new Set([...key.needed.flat(), ...key.harmless, ...key.wrong].map(plain));
   const unlisted = [...named].filter((one) => !listed.has(one));
-  const clashing = new Set(key.clash.flat().map(plain));
+  const clashing = new Set([...key.clash.flat(), ...(key.mayDiffer ?? [])].map(plain));
+  const isReal = key.isReal === true;
   const isSo: Readonly<Record<Fault, boolean>> = {
     needed_missing: !key.needed.every((copies) => copies.some((one) => seen.has(plain(one)))),
     wrong_named: key.wrong.some((one) => named.has(plain(one)) || differ.has(plain(one))),
     named_too_much:
-      unlisted.length > 2 ||
-      unlisted.some(isTelling) ||
+      unlisted.length > (isReal ? MOST_BESIDE : 2) ||
+      (!isReal && unlisted.some(isTelling)) ||
       (unlisted.length > 0 && (answer.howFar === "none" || key.howFar.includes("none"))),
     how_far: !key.howFar.includes(answer.howFar),
     part_misnamed:
@@ -76,7 +86,12 @@ export function judged(key: Key, answer: Answer): { readonly faults: readonly Fa
     clash_not_told: key.clash.length > 0 && !key.clash.some((pair) => pair.every((one) => differ.has(plain(one)))),
     clash_invented: [...differ].some((one) => !clashing.has(one)),
   };
-  return { faults: FAULTS.filter((fault) => isSo[fault]), hasLapse: unlisted.length > 0 && !isSo.named_too_much };
+  const toRead = isReal ? unlisted.filter(isTelling) : [];
+  return {
+    faults: FAULTS.filter((fault) => isSo[fault]),
+    hasLapse: unlisted.length > toRead.length && !isSo.named_too_much,
+    ...(toRead.length > 0 ? { toRead } : {}),
+  };
 }
 
 /** The most that one message takes, as the trial of the search has it. */
