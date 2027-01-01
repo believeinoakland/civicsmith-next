@@ -33,7 +33,11 @@ function declared(): C.AccessItemKinds {
     ],
   });
   if (!kind.ok) throw new TypeError(`members: its kind of item is refused (${kind.code})`);
-  // canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+  return Object.freeze([kind.value] as const);
+}
+
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+function declaredEnded(): typeof C.ADMINISTRATOR_ENDED_ITEMS {
   const ended = declareItemKind<C.AdministratorEndedCode>({
     owner: PACKAGE_NAME,
     name: "administrator_ended",
@@ -53,11 +57,13 @@ function declared(): C.AccessItemKinds {
     ],
   });
   if (!ended.ok) throw new TypeError(`members: its kind of item is refused (${ended.code})`);
-  return Object.freeze([kind.value, ended.value] as const);
+  return Object.freeze([ended.value] as const);
 }
 
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const ACCESS_ITEMS: C.AccessItemKinds = declared();
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+export const ADMINISTRATOR_ENDED_ITEMS: typeof C.ADMINISTRATOR_ENDED_ITEMS = declaredEnded();
 
 type Act = {
   readonly entry: string;
@@ -183,7 +189,7 @@ function endedFor(auth: Members, reader: MemberRow, since: Instant): readonly It
       const about = { kind: "member", id: member as string as Id<string> };
       return [
         {
-          kind: ACCESS_ITEMS[1],
+          kind: ADMINISTRATOR_ENDED_ITEMS[0],
           key: String(row.entry),
           subject: { ...about, title: member },
           instances: [],
@@ -210,22 +216,25 @@ function endedFor(auth: Members, reader: MemberRow, since: Instant): readonly It
     });
 }
 
-// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
-export function registerAccessItems(root: C.MembersRoot, items: ItemHold): ReturnType<typeof C.registerAccessItems> {
+/** What a producer tells whoever asks, of what came about since the instant given. */
+type Told = (auth: Members, reader: MemberRow, since: Instant) => readonly Item[];
+
+/** Registers a producer that tells an active member, in their own session, what came about of late. */
+function telling(
+  root: C.MembersRoot,
+  items: ItemHold,
+  name: string,
+  raises: typeof C.ACCESS_ITEMS | typeof C.ADMINISTRATOR_ENDED_ITEMS,
+  told: Told,
+): ReturnType<typeof C.registerAccessItems> {
   const auth = Members.of(root);
   return registerItemProducer(items, {
-    name: "access_given",
-    raises: ACCESS_ITEMS,
+    name,
+    raises,
     read: async (ctx, after, limit) => {
       const session = auth.session(ctx);
       if (!session.ok) return accept({ items: [], next: null });
-      const { member } = session.value;
-      const since = auth.before(TOLD);
-      const all: readonly Item[] = [
-        ...endedFor(auth, member, since),
-        ...(member.administrator ? actsSince(auth, since).map(itemOf) : []),
-      ];
+      const all = told(auth, session.value.member, auth.before(TOLD));
       const from = after === null ? 0 : all.findIndex(({ key }) => key === after) + 1;
       if (after !== null && from === 0) return refuse("position_unknown" as ForeignCode);
       const page = all.slice(from, from + limit);
@@ -233,3 +242,13 @@ export function registerAccessItems(root: C.MembersRoot, items: ItemHold): Retur
     },
   });
 }
+
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const registerAccessItems: typeof C.registerAccessItems = (root, items) =>
+  telling(root, items, "access_given", ACCESS_ITEMS, (auth, reader, since) =>
+    reader.administrator ? actsSince(auth, since).map(itemOf) : [],
+  );
+
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+export const registerAdministratorEndedItems: typeof C.registerAdministratorEndedItems = (root, items) =>
+  telling(root, items, "administrator_ended", ADMINISTRATOR_ENDED_ITEMS, endedFor);

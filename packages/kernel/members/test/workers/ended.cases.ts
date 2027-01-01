@@ -5,12 +5,12 @@ import { bindItemPackage, createItemCatalog, itemReader, readItems } from "@civi
 import { type ExpungeGround, registerHoldCheck } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  ACCESS_ITEMS,
+  ADMINISTRATOR_ENDED_ITEMS,
   endorseAdministrator,
   expungeMemberWords,
   MEMBERS_PACKAGE,
   type Remark,
-  registerAccessItems,
+  registerAdministratorEndedItems,
   stepDown,
   voteAdministratorRemoval,
 } from "../../contract.ts";
@@ -31,18 +31,17 @@ async function team(state: DurableObjectState) {
   }
   await w.member("cal");
   const catalog = createItemCatalog();
-  value(registerAccessItems(w.root, value(bindItemPackage(catalog, MEMBERS_PACKAGE.name, ACCESS_ITEMS))));
+  const hold = value(bindItemPackage(catalog, MEMBERS_PACKAGE.name, ADMINISTRATOR_ENDED_ITEMS));
+  value(registerAdministratorEndedItems(w.root, hold));
   const reader = itemReader(catalog);
   const told = async (by: string) => {
     const read = await readItems(reader, await w.admit(`session:${by}`), 20, new Promise<never>(() => {}));
     const [reading] = value(read).producers;
     if (reading?.answered !== true) return assert.fail(JSON.stringify(reading));
-    return reading.items
-      .filter(({ kind }) => kind.name === "administrator_ended")
-      .map(({ summary, detail, raised, addressed }) => {
-        assert.deepEqual(addressed, [{ to: "member", member: by }]);
-        return [summary.code, summary.values.who, detail.code, detail.values.reason ?? null, raised.at];
-      });
+    return reading.items.map(({ summary, detail, raised, addressed }) => {
+      assert.deepEqual(addressed, [{ to: "member", member: by }]);
+      return [summary.code, summary.values.who, detail.code, detail.values.reason ?? null, raised.at];
+    });
   };
   const vote = (by: string, member: string, reason: string) =>
     w.done(`session:${by}`, voteAdministratorRemoval, { member: actor(member), reason: reason as Remark });
