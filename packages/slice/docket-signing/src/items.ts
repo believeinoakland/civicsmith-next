@@ -216,8 +216,8 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
   const items = beside.owed.map((owed): Item => {
     const door = act(owed.owes === "numbers" ? settleCaseNumbers : placeEntry, { kind: "case", id: of.case });
     const words = owedWords(owed, undefined);
-    // Where the docket may say it already, that comes first, and then what it is.
-    const detail = owed.owes === "late" ? lateWords(owed) : words;
+    // Where the docket may say it already, that comes first, and then which outcome it is.
+    const detail = owed.owes === "late" && owed.late.stated !== undefined ? lateWords(owed) : words;
     return ofCase(of, { ...base, key: `${of.case}:${nameOf(owed)}`, words, detail, at: owed.since, door: [door] });
   });
   for (const one of due) {
