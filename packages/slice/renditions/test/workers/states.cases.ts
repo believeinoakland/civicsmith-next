@@ -105,16 +105,24 @@ export const Cases = casesObject({
   "a covered copy stands while its document is a member's, or fetched, as when it was made, and is else made anew":
     async (state, env) => {
       const w = await world(state, env);
-      const lives = (where: string) => authored(`She lives at ${where} Quay Street`, "Ada Marsh");
+      // The number of the sitting it was written in goes with the cleaning alone; the writer's name, out of every copy.
+      const sitting = "00C1A2B3";
+      const second = `</w:t></w:r></w:p><w:p w:rsidR="${sitting}"><w:r><w:t>Heard in May`;
+      const lives = (where: string) => authored(`She lives at ${where} Quay Street${second}`, "Ada Marsh");
       const outer = container({ "a.docx": lives("12"), "b.txt": "The second file." });
       const archive = await w.fetched("ann", "two.zip", outer, "application/zip");
       const [cut = ""] = await w.entries(archive);
       const asked = await places(w, cut);
       const whole = await cover(w, cut, asked);
       assert.equal(await cover(w, cut, asked), whole);
-      assert.ok((await read(w, cut, whole)).includes("Ada Marsh"));
+      const fetchedCopy = await read(w, cut, whole);
+      assert.ok(fetchedCopy.includes(sitting));
+      assert.ok(!/Ada Marsh|Quay/.test(fetchedCopy));
       // One of other places stands beside it.
-      const more: ToCover = { what: "home_address", place: { at: "metadata", field: "creator" } };
+      const more: ToCover = {
+        what: "home_address",
+        place: { at: "extent", extent: { kind: "doc-para", ref: "¶2", para: 1 } },
+      };
       const other = await cover(w, cut, [...asked, more]);
       assert.notEqual(other, whole);
       assert.equal(isLapsed(w, cut, whole) || isLapsed(w, cut, other), false);
@@ -127,22 +135,22 @@ export const Cases = casesObject({
       assert.deepEqual(tells(whole), [true]);
       const cleaned = await cover(w, cut, asked);
       assert.deepEqual([tells(whole), tells(cleaned)], [[true], [true]], "a case still states the one before");
-      assert.ok(!/Ada Marsh|Quay/.test(await read(w, cut, cleaned)));
+      assert.ok(!/Ada Marsh|Quay|00C1A2B3/.test(await read(w, cut, cleaned)));
 
       const given = await w.read(lives("14"));
       const mine = await cover(w, given, await places(w, given));
-      assert.ok(!(await read(w, given, mine)).includes("Ada Marsh"));
+      assert.ok(!(await read(w, given, mine)).includes(sitting));
       const fetch = (path: string, bytes: Uint8Array) => w.fetched("ann", path, bytes, "application/octet-stream");
       await fetch("14.docx", lives("14"));
       assert.equal(await read(w, given, mine), "copy_unknown");
-      assert.ok((await read(w, given, await cover(w, given, await places(w, given)))).includes("Ada Marsh"));
+      assert.ok((await read(w, given, await cover(w, given, await places(w, given)))).includes(sitting));
 
       // One fetched while its copy is made is made anew in the same call.
       const late = await w.read(lives("16"));
       const covers = await places(w, late);
       w.files.meanwhile = () => fetch("16.docx", lives("16"));
       const latest = await cover(w, late, covers);
-      assert.ok((await read(w, late, latest)).includes("Ada Marsh"));
+      assert.ok((await read(w, late, latest)).includes(sitting));
       await w.hold(sha256(lives("16")));
       assert.equal(await read(w, late, latest), "document_not_in_use");
       assert.equal(isLapsed(w, late, latest), true);
