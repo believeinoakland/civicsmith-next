@@ -168,12 +168,17 @@ function received(receipt: KnockReceipt): View {
         ? null
         : line("subject", "screen.doorbell.receipt-pseudonym", identifier(receipt.pseudonym)),
     ),
-    toKeep({ text: JSON.stringify(kept, null, 2), file: "receipt.json", shown: false }),
+    // Asked of once for both: the receipt goes with the phrase, and by itself where no phrase was made.
+    toKeep({
+      text: JSON.stringify(kept, null, 2),
+      file: "receipt.json",
+      shown: false,
+      ...(secret === null && { once: true }),
+    }),
     secret === null
       ? null
       : together(
           row({ mark: withIcon("flagged"), words: said("screen.doorbell.secret-once") }),
-          // Asked of once for both: the receipt goes with the phrase.
           toKeep({ text: secret, once: true }),
         ),
     layout("note", said("screen.doorbell.more")),

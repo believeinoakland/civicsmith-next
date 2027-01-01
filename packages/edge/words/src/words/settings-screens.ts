@@ -25,7 +25,7 @@ export const SETTINGS_SCREEN_WORDS = {
     en: "Your team has chosen no place yet. Add one under “The places whose rules apply”, then enter its offices.",
   },
   "screen.setup.no-offices-held": {
-    en: "Civicsmith holds no offices for the places you chose. Add them yourself.",
+    en: "No offices were entered: Civicsmith held none for the places your team had chosen. Add them yourself.",
   },
   "screen.setup.no-place-yet": {
     en: "Your team has chosen no place yet. If you ticked a place, press “Add this place” first. Else add one under “Where your team works”, then enter its offices.",
