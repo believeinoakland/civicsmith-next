@@ -1,6 +1,6 @@
 Who ought to know of something, or to act on it, is told; and a case says why it leaves an outcome out. The landing after item 1392.
 
-<!-- DRAFT: units joined so far: br-case-links, br-cure-why, br-handed-day, br-owners-told, br-signed, br-judging, sm-b27-typed-told, sm-b27-unpaid, sm-b27-removed. To come: br-hold-follows, br-name-free. No suite has run on the joined code. -->
+<!-- DRAFT: units joined so far: br-case-links, br-cure-why, br-handed-day, br-owners-told, br-signed, br-judging, sm-b27-typed-told, sm-b27-unpaid, sm-b27-removed, br-hold-follows. To come: br-name-free, br-doubt. No suite has run on the joined code. -->
 
 ## Case and Docket
 
@@ -50,6 +50,16 @@ No format changes its number, since no team has signed in them yet; every new fi
 
 Whoever could see it is told so at its address, and in a question that cites it: who removed it, when, and on what kind of ground. To anybody else, and for an id that never was, it reads as before (`d5kpaf`, `8vc2p7`).
 
+## What goes because a document was removed
+
+**It goes the way that the document went** (`5qbxm3`).
+- An AI's words in proposals, members' notes on a finding that moved, and a passage in a letter that was sent follow the document that they came of: into a locked copy under a litigation hold, found by that document and destroyed with its own; and for good where it went for good. Before, such words could stay locked after the document itself was destroyed, or stay in a letter while a hold covered the letter.
+- The evidence drawn into a review copy was destroyed with no locked copy. It goes now as what it quotes went, and once a day it is asked whether anything else that it quotes was destroyed.
+- What becomes of a text that quotes several things is judged in one place, for a letter, a prepared case and a review copy: destroyed where any of it was, else locked with one that is, and locked under its own id wherever anything can't be told.
+- A document that only stands behind what a case quotes, as the original of a redacted copy, still voids the case when it is removed for good, but no longer destroys its text.
+
+**A case's owners hear of no movement that only another project's paper made** (`8vc2p7`, `aqdamk`). That a member looked again at such a thing told every owner that "the finding moved", or that what the case carries of an outcome did. The case is judged again and stands where it comes out alike. So it is of a connection that the project's own papers don't have, and of what set a flag on a question beneath a success that the case carries.
+
 ## Rulings
 
 **A copy that nobody vouched for, where the office undid its act** (Arch, 1 January 2027). An undoing speaks for the office, so such a copy never keeps it out of a case. The case states the document's custody as it is. Its owners read one line, which stops nothing: that no member has vouched for the copy, and that they may, with the way to the document. The stricter rule stays where a paper speaks against an office. *Tradeoff:* a paper that isn't genuine could soften a finding; the reader of the case sees how it came in.
@@ -58,13 +68,13 @@ Whoever could see it is told so at its address, and in a question that cites it:
 - A figure is asked of its passage once, as it is entered. *Tradeoff:* a scan that is read anew later leaves "can't be told" standing until somebody enters the figure again.
 - One figure not found among a thousand marks the whole result. *Tradeoff:* its period and its counts go among members' words with it, so "In 2024" needs another source there.
 - A true payment behind a bad scan, or an amount typed wrongly by a cent, leaves the duty not known until somebody reads the figure in again, and nobody is sent a message about that.
-- A duty only to pay by a day needs no exception (Arch, 1 January 2027): it cites no amount, so no payment can be matched to it.
+- A duty only to pay by a day needs no exception (Arch, 1 January 2027): it cites no amount, so no payment can be matched to it. A duty that was matched to a payment and only then revised to cite no amount keeps the match, and reads as not known once it is due, never late.
 - **In a case, "it is not known" stands beneath a money fact as it does on the fact's own page,** so also where the passage gives the amount and names no year. *Tradeoff:* more lines in the signed text, and none that says more than the record does.
 
-**For Arch to rule on, as built now**
-1. The other owners are told once of a withdrawal, as news. No canon entry says so; the nearest are `kmjrr7` and `evhzgm`. An entry could cover a deletion for cause too, which is told to nobody else today.
-2. An outcome whose determination reads undetermined for now isn't told as over, since nothing is known to be over; nor is one whose paper was removed for good.
-3. An owner who can't see what an outcome rests on is told that other disclosures couldn't be looked for, whether it is over or not. Where an outcome holds again only by a paper that they can't see, they go on reading that it is over, as its own page tells them. *Tradeoff:* that owner reads something that the whole record doesn't hold, so that its silence tells them of no hidden paper.
+**Settled by Arch, 1 January 2027**
+1. The other owners are told once of a withdrawal, as news. The canon gets words of its own for it. A deletion for cause is told to nobody else, as before.
+2. An outcome whose determination reads undetermined for now isn't told as over, since nothing is known to be over; nor is one whose paper was removed for good. It stands as built.
+3. An owner who can't see what an outcome rests on is told that other disclosures couldn't be looked for, whether it is over or not. Where an outcome holds again only by a paper that they can't see, they go on reading that it is over, as its own page tells them. It stands as built. *Tradeoff:* that owner reads something that the whole record doesn't hold, so that its silence tells them of no hidden paper.
 
 ## For the folds
 
@@ -95,6 +105,8 @@ Under `packages/`; the lines as the code stands now.
 | Such a result bears out no sentence of fact and no claim in a case, and nothing in a letter | `slice/case-document/src/evidence.ts:491`, `:512`, `slice/filings/src/worked-out.ts:67` | A count under a hundred in a claim is only told to the owner (`n409stcen`). A harm's amount from such a calculation, and a finding's own question, still bear out a sentence of a letter (`nvsfk24j6`). |
 | A duty to pay isn't met, nor late, by a payment whose amount wasn't found (`s9p9w3`) | `substrate/obligations/src/came.ts:60`, `src/occurrences.ts:913` | It doesn't compare the sum paid with the sum owed, and asks nothing of an event's amounts. Where it can't be told, the duty stays met. |
 | Whoever could see a document removed for good is told so at its address and in a question that cites it (`d5kpaf`) | `intake/withholding/src/removing.ts:227`, `ui/document/src/keeping.ts:1341`, `ui/question/src/targets.ts:461` | Not the reason, the order or the hold. A passage taken back from a question, and a document that a question is about, say what they said before. |
+| What quotes a removed document goes the way that the document went (`5qbxm3`) | `intake/withholding/src/way.ts:28`, `kernel/store/src/locks.ts:466`, `kernel/work/src/told.ts:102` | A locked copy whose words come of several documents is found by the one it followed alone (`n1yfy6w9a`). Words of a determination, a row or an imported edition that were unlawful to hold stay locked until the last hold ends (`n5m1n1cf0`). |
+| No owner is told of a movement that only another project's paper made (`8vc2p7`, `aqdamk`) | `slice/case-checks/src/moved.ts:188`, `slice/success-records/src/moved.ts:240` | They are told no cause at once; the case is only judged again. A look that settled only causes which no flag of the record brought is withheld from everybody, though they might see it. |
 
 **Texts proposed for `s9p9w3`**
 - Paragraph 1, "or a figure of money with its year" becomes: "a figure of money with its year, or a figure typed into a calculation, as an input, as a threshold's value or as what a workbook's cells are tied to, with its period where one is given".
@@ -104,7 +116,7 @@ Under `packages/`; the lines as the code stands now.
 
 ## Must act
 
-Nobody has to. The lines stand in `docs/engineering/slices/port/owed/`: `br-next.md`, `br-judging.md`, `b27-typed.md`, `b27-typed-told.md`, `b27-unpaid.md`, `b27-removed.md`.
+Nobody has to. The lines stand in `docs/engineering/slices/port/owed/`: `br-next.md`, `br-judging.md`, `br-hold-follows.md`, `b27-typed.md`, `b27-typed-told.md`, `b27-unpaid.md`, `b27-removed.md`.
 
 ## What stays open
 
@@ -113,6 +125,8 @@ Nobody has to. The lines stand in `docs/engineering/slices/port/owed/`: `br-next
 - An owner who can't see an outcome of their edition keeps a To-do that it couldn't be looked for, while the edition stands.
 - `nbqd1rn2n` (`slice/determinations`), `nvsfk24j6` (`slice/filings`), `n409stcen` (`slice/case-judging`): ways round what is said of a figure not found.
 - `n5q042jw6` (`ui/document`): all but its part 4-15.
+- `nak7qjn3r` (`slice/success-records`), its second report: a case tells an owner who withdrew an event that a paper out of their sight still holds it. Its first, the look at a hidden paper, is mended.
+- `n8ntse084`, `n1yfy6w9a` (`kernel/store`), `n5m1n1cf0` (`slice/case-checks`): what a hold keeps locked too long, or under one document alone.
 - `n3njz16vz` (`ui/published`): the file's size.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
