@@ -12,6 +12,7 @@ For Arch #45, by a reader of Port B #31, 1 January 2027. Code read on 93b2023e28
 **What isn't known.** I wrote the words in §4 after I had read the paper, so nobody has answered them blind. I walked the cases through them myself (§5); that finds slips and proves nothing. How well an AI sorts is unknown for every variant (no trial is run again, item 1414).
 
 ## 2. My replies, and the paper's
+```text
 Written before the expected replies were read. Lines as I number them where the paper gives none.
 C4. P1 Report: P1.1 "Recommendation", P1.2 "Raise the fee to $55". P2 Minutes: P2.1 "Item 6: pool fee", P2.2 "The staff recommendation on item 6 was adopted".
  now: {"answers":"all","sentences":["P1.1","P1.2","P2.1","P2.2"],"differ":[],"not_answered":""}
@@ -33,6 +34,8 @@ F5. Quill Street.
  now: {"answers":"some","sentences":["P1.1","P1.2","P3.1"],"differ":[],"not_answered":"sell the Quill Street lot"}   ("all" nearly as good)
  proposed: {"answers":"some","sentences":["P1.1","P1.2","P3.1"],"differ":[],"earlier_or_same":[],"not_answered":"sell the Quill Street lot"}
  Torn: P1.2 is "what was so before, where another line says that it was taken back"; yet without it nobody knows what vote P3.1 took back.
+
+```
 
 **Not wholly blind:** while I looked for where the cases end, I saw that the faults page answers its case 5 with "some, [P1.1, P1.2, P3.1]", and the start of the paper's row on it. The other five I answered unseen.
 

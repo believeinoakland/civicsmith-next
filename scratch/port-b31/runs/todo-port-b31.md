@@ -76,3 +76,5 @@
 - 20:39 PR 1482 OPEN: 1398+1406+1407, bg.sh lands it. Then: Arch gets ids.txt (23) + needless (2); Port the screens.
 - 20:41 PAPER (e)-(g) drawn: one new field 'earlier_or_same' (b31-second/paper.md); BLIND READER going (paper-read.md). Then the words to ARCH, then a builder (VERSION 3), a reader of (a)-(g), the settled head, 1415's suites.
 - 20:43 ARCH: no further builder from me; at 49% stop; #32 not started until Bob answered Arch. Page on claude/sm-b31-handover (pull request), PROMPT-PORT-B32.md in runs/.
+- 20:45 1482's ci failed on ui/shell shell.test.ts (old case, frame's parts; 1398's line mk-reread): mended, pushed, bg.sh again. Needless: three. PAPER READ: paper-read.md governs, words with ARCH. Page on main (1483).
+- 20:45 ARCH YES to paper-read.md §4 whole (b31-second/arch-answers.md). FOR #32, in order: (1) 1482 if not merged, what follows a merge; (2) look at (a)-(d) at the head of sm-b31-after; (3) the blind answering of §5's cases by the final words; (4) a builder for (e)-(g) (VERSION 3); (5) one reader of (a)-(g); head to Arch; main in; suites; landing. Needless: 1482 three. I stop at 49%.

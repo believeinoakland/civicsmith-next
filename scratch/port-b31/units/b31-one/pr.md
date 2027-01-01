@@ -370,7 +370,9 @@ Once all was joined, the old cases of every changed package, and of those that u
 
 - `app/plane` test/names.test.ts: `slice/run-states`, types alone, is among the libraries that nothing starts.
 
-**Two needless runs:** still-had.test.ts of slice/assistant failed once on its own new case, since the world of the tests gives a run more projects than the product does; and names.test.ts of app/plane ran twice, since the search of the old cases had missed its list.
+- `ui/shell` test/shell.test.ts: the frame's parts have one more, the line that says when the page is being read again (item 1398).
+
+**Needless runs, three:** still-had.test.ts of slice/assistant failed once on its own new case, since the world of the tests gives a run more projects than the product does; and names.test.ts of app/plane ran twice, since the search of the old cases had missed its list; and ui/shell ran a second time in ci, for the case above, missed by the same search.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
