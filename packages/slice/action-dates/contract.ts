@@ -535,7 +535,8 @@ export type DateSourceEnded = { readonly norm: NormId; readonly portion?: Portio
  *  unless it is settled, reads `undetermined`: the two are answered alike.
  *
  *  `isDueUnfound` is there, beside a day, where that day, or the event's that it is counted from, wasn't found in the words
- *  cited for it (rule: a day that isn't in the words cited for it): `ended` and `step` are then `null`.
+ *  cited for it (rule: a day that isn't in the words cited for it): `ended` is then `null`, and so is
+ *  `step` until the date is met.
  *
  *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter, or a document, removed since, and
  *  the day (`Event.removed` of `substrate/time`): the date may then be counted from an older day of it. It is empty for

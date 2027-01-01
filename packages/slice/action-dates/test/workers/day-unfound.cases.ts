@@ -302,11 +302,14 @@ export const Cases = casesObject({
     const office = await entity(w, "office", "Harbour Master", "ann");
     const action = await opened(w, office, { forStep: step.step });
     const { document } = await bring(w, "The office answers soon.");
-    await stated(w, action, promised(document, on));
+    const { clock: one } = await stated(w, action, promised(document, on));
     const ann = await w.as("ann");
     const holds = () => actionReader(datesOf(w)).holdsDay(ann, step.step, on);
     assert.equal(holds(), true);
     gives.set(document, false);
     assert.equal(holds(), false);
+    // What was met leaves nothing to tell, so the step doesn't read as overdue by that day.
+    await w.done("ann", settleClock, { clock: one, as: { met: "2026-12-21" }, why: null });
+    assert.equal(holds(), true);
   },
 });

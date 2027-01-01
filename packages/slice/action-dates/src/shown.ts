@@ -73,8 +73,8 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
   if (action === null) return null;
   const { due, days, stands, ended, unfound } = readingOf(eyes, date);
   const isDueUnfound = days !== null && unfound();
-  // Nobody would tell of a step's own day if a date held it that is never told as passed.
-  const held = isDueUnfound ? null : days;
+  // Nobody would tell of a step's own day if a date held it that is never told as passed. Once met, nothing is to be told.
+  const held = isDueUnfound && stands !== "met" ? null : days;
   const uncited = eyes.hides(date, date.document);
   const undated = eyes.hides(date, date.event);
   const says = eyes.written(date, { act: date.act, slot: SLOTS.says });

@@ -100,8 +100,9 @@ export const actionReader = (state: State): ReturnType<typeof C.actionReader> =>
       if (eyes.action(date.action)?.step !== step || !goesOn(eyes, date.action)) return false;
       const { days, stands, unfound } = readingOf(eyes, date);
       const isOver = ["waived", "taken_back", "source_ended"].includes(stands);
-      // One whose day was found missing is never told as passed, so the step tells its own.
-      return days !== null && days.first === day && days.last === day && !isOver && !unfound();
+      if (days === null || days.first !== day || days.last !== day || isOver) return false;
+      // One whose day was found missing is never told as passed, so the step tells its own, until the date is met.
+      return stands === "met" || !unfound();
     });
   },
 });
