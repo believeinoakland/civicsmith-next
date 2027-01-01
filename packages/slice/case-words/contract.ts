@@ -51,6 +51,7 @@ import type {
   WorkbookCheck,
   WorkbookRecompute,
 } from "@civicsmith/slice-case-facts";
+import { cameOf as cameOfImpl } from "./src/came-of.ts";
 import { gradingMethodText as gradingMethodTextImpl } from "./src/method-text.ts";
 import { notCountedAs as notCountedAsImpl } from "./src/not-counted.ts";
 import { fixedWords as fixedWordsImpl, sayIn as sayInImpl } from "./src/words.ts";
@@ -454,6 +455,7 @@ export type FixedWordKey =
   | "determination.set_by"
   | "determination.effect"
   | "determination.effect_not_stated"
+  | `determination.came_of.${"undone" | "cure" | "harm_addressed"}`
   | "rule.named"
   | "rule.named_portion"
   | "rule.words"
@@ -716,6 +718,19 @@ export type NotCounted = "says_nothing" | "not_from_body" | "days" | "unsettled"
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const notCountedAs: Readonly<Record<NotReadCode, NotCounted>> = notCountedAsImpl;
+
+/** An outcome of a case that is of an act beside a rule, and its `place` among the outcomes, from zero. */
+export type CameOf<O> = { readonly place: number; readonly outcome: Extract<O, { readonly breach: unknown }> };
+/** Takes the outcomes that a case states, and a determination by its place, with a rule of it or with `null` for the whole
+ *  act, and returns those that came of it: of a rule, those that are of that rule, and any by which the office undid the
+ *  act. Whoever tells of the act, or of a finding against the office by it, says these there, and that what came of it
+ *  isn't stated only where there are none. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const cameOf: <O extends { readonly is: string }>(
+  outcomes: readonly O[],
+  at: { readonly determination: number; readonly norm: number | null },
+) => readonly CameOf<O>[] = cameOfImpl;
 
 /** Takes a format and returns its fixed words, English, each a sentence or a phrase; `{name}` in one is filled from the
  *  document. They are read here by whoever shows a published case beside its own words, a translation of one included,

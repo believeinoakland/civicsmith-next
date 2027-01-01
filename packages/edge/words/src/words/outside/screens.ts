@@ -1464,6 +1464,20 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-cause_not_established": { en: "Why it happened: cause not established." },
   "screen.published.rule-effect": { en: "What came of it: {says}" },
   "screen.published.rule-effect_not_stated": { en: "What came of it is not stated." },
+  "screen.published.rule-came_of-undone": {
+    en: "What came of it: the office undid the act. Its own document of {on}, by the team's word, shows it ({outcome}).",
+  },
+  "screen.published.rule-came_of-cure": {
+    en: "What came of it: another act of the office followed {cited_as} ({outcome}).",
+  },
+  "screen.published.rule-came_of-harm_addressed": {
+    en: "What came of it where {cited_as} was not followed: harm that was addressed ({outcome}).",
+  },
+  "screen.published.outcome": { en: "outcome {item}" },
+  "screen.published.outcome-see": { en: "See this outcome" },
+  "screen.published.outcome-see-means": {
+    en: "Shows this outcome where the case states it, with what shows it.",
+  },
   "screen.published.rule-done": { en: "What was done: {says}" },
   "screen.published.rule-done_not_shown": { en: "What was done is not shown by the record." },
   "screen.published.rule-its_claim": { en: "Its claim: {claim}" },

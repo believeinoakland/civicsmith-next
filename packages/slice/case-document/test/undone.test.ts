@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
-import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { fixedWords } from "@civicsmith/slice-case-words";
 import {
   CASE_FORMAT,
@@ -17,6 +17,7 @@ import {
 import { byRules, told } from "./rules-support.ts";
 import { caseOf, extent, MINUTES, withFacts } from "./support.ts";
 
+const HARM = "HARM-2026-2k7m2p9qa3xtn6bw" as Id<"HARM">;
 type Undone = Extract<CaseOutcome, { is: "undone" }>;
 const words = fixedWords(CASE_FORMAT);
 const read = (page: number, said: string): WordsRead<Sha256Hex> => ({
@@ -66,6 +67,32 @@ test("an act undone is read back whole, and told by its document of that day wit
   assert.equal(page.includes("A member recorded this on"), false);
   // Where one place shows both it is given once.
   assert.equal(writeCaseDocument(stating({ dated: SHOWS })).includes(words["outcome.undone_dated"]), false);
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+test("at the act and at the finding against its office the undoing is said, and not that nothing is stated of it", () => {
+  const readable = (document: CaseDocument): string =>
+    writeCaseDocument(document)
+      .split("\n")
+      .filter((line) => !line.startsWith("{"))
+      .join("\n");
+  const SAID =
+    "What came of it: the office undid the act. Its own document of 2026-08-04, by the team's word, shows it (outcome 1).";
+  const page = readable(stating());
+  assert.equal(page.split(SAID).length - 1, 2);
+  for (const none of ["What came of it is not stated.", "Effect: not stated"]) assert.equal(page.includes(none), false);
+  // Of an edition that states none it says so, as before.
+  const before = readable(caseOf({ determinations: [byRules([told()])] }));
+  assert.ok(before.includes("What came of it is not stated.") && before.includes("Effect: not stated"));
+  // An undoing is of the whole act; harm addressed is of the one rule that was not followed.
+  const other = { determination: 0, norm: 1 };
+  const two = { determinations: [byRules([told(), told({ is: "followed" })])] };
+  const { shows: _, dated: __, ...carried } = UNDONE;
+  const addressed = { ...carried, is: "harm_addressed", consequence: HARM, how: null, breach: other } as const;
+  const page2 = readable(caseOf({ ...two, outcomes: [addressed] }));
+  assert.ok(page2.includes("Effect: not stated") && !page2.includes("What came of it is not stated."));
+  assert.equal(readable(caseOf({ ...two, outcomes: [{ ...UNDONE, breach: other }] })).split(SAID).length - 1, 2);
 });
 
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act

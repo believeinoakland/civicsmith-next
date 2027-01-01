@@ -90,6 +90,7 @@ import { isDayAlone, statesDay } from "./moments.ts";
 import {
   againstBlocks,
   calledBy,
+  cameOfWords,
   leftOutItem,
   partLine,
   type RuleTeller,
@@ -1016,7 +1017,9 @@ function finding(
       ...(found.concludedUnder === "in_force" ? [] : [say(`concluded.${found.concludedUnder}`)]),
     ]),
     ...officeForm(teller, found),
-    ...againstOfficeStated(teller.doc, key).flatMap((one) => againstBlocks(ruleTeller(teller), one)),
+    ...againstOfficeStated(teller.doc, key).flatMap((one) =>
+      againstBlocks(ruleTeller(teller), one, cameOfWords(teller.inOneLine, teller.doc, one.at)),
+    ),
     // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
     ...listed(
       found.grounds.map((ground) =>
@@ -1193,12 +1196,13 @@ function normLines(teller: Teller, norm: NormJudged): Item {
   ]);
 }
 
-/** Why an act fell short and what came of it, each stated only where it did. */
+/** Why an act fell short and what came of it, each stated only where it did; and each outcome of the case that is of it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
-function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (string | Item)[] {
+function causeAndEffect(teller: Teller, one: CaseDetermination, place: number): readonly (string | Item)[] {
   const { inOneLine: say } = teller;
   const { norms, rules, cause, effect } = one;
   const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
+  const came = cameOfWords(say, teller.doc, { determination: place, norm: null });
   const said = (key: "determination.cause" | "determination.effect", { says, shownBy }: SaidAndShown): Item =>
     item(say(key, { says }), [paragraph(teller.shown(shownBy))]);
   return [
@@ -1208,7 +1212,8 @@ function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (strin
         ? [say("determination.cause_not_established")]
         : []),
     ...(effect ? [said("determination.effect", effect)] : []),
-    ...(effect === null && short ? [say("determination.effect_not_stated")] : []),
+    ...came,
+    ...(effect === null && short && came.length === 0 ? [say("determination.effect_not_stated")] : []),
   ];
 }
 
@@ -1239,7 +1244,7 @@ function determinations(teller: Teller): readonly Block[] {
           ...rests.map((on) => determinedOn(teller, on)),
           ...norms.map((norm) => normLines(teller, norm)),
           ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
-          ...causeAndEffect(teller, one),
+          ...causeAndEffect(teller, one, place),
           ...(doc.leftOut?.rules ?? []).filter((left) => left.at === place).map((left) => leftOutItem(say, left)),
           say(rules === undefined ? "determination.made_by" : "determination.set_by", who),
         ]),

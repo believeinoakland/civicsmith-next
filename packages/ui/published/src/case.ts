@@ -413,7 +413,7 @@ function statedIn({ memory, remember }: Shown, page: CasePage, facts: Facts): St
 
 /** Everything the case states, in the order a reader can stop early in. */
 function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Facts): View {
-  const { printing, floor } = view.memory;
+  const { printing, floor, rule } = view.memory;
   const asked = askedOf(page);
   const publishedOf: PublishedOf = (question) => {
     const at = asked.indexOf(question);
@@ -439,7 +439,7 @@ function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Fac
     section("screen.published.evidence", evidenceOf(facts, printing, goneFrom(page), restingOn(facts)), {
       means: "screen.published.evidence-means",
     }),
-    restOf(facts, printing),
+    restOf(facts, printing, rule),
     sealsOf(seals),
     printing
       ? section("screen.published.signed-text", signedText(page))

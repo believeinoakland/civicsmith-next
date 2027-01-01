@@ -358,6 +358,12 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.set_by": "{credit} set this act beside these rules at {at}.",
   "determination.effect": "What came of it: {says}",
   "determination.effect_not_stated": "What came of it is not stated.",
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  "determination.came_of.undone":
+    "What came of it: the office undid the act. Its own document of {on}, by the team's word, shows it ({outcome}).",
+  "determination.came_of.cure": "What came of it: another act of the office followed {cited_as} ({outcome}).",
+  "determination.came_of.harm_addressed":
+    "What came of it where {cited_as} was not followed: harm that was addressed ({outcome}).",
   "force.not_in_force": "It was not in force on the date of the act: {because}",
   // `ui/published` says each of these again, letter for letter, by the words `screen.published.*` of `edge/words`: with one
   // changed here, change it there.

@@ -13,8 +13,16 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { OutcomeTold, QuestionAsked, RuleReadBy } from "@civicsmith/slice-case-facts";
-import { notCountedAs, type Say } from "@civicsmith/slice-case-words";
-import type { AgainstOfficeStated, CaseRule, OpenTells, OpenWords, RulesLeftOut, ShownBy } from "../contract.ts";
+import { cameOf, notCountedAs, type Say } from "@civicsmith/slice-case-words";
+import type {
+  AgainstOfficeStated,
+  CaseDocument,
+  CaseRule,
+  OpenTells,
+  OpenWords,
+  RulesLeftOut,
+  ShownBy,
+} from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
 
 /** What these pieces ask of the case they stand in. `say` puts everything into one line (`sayInOneLine`). */
@@ -325,10 +333,28 @@ export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
   ]);
 }
 
-/** What Civicsmith states against an office in a finding, in the parts its published form has. */
+/** What the case states that came of an act, or of a rule of it that was not followed, a sentence for each outcome, by
+ *  which it is found. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const cameOfWords = (
+  say: Say,
+  { determinations, outcomes }: Pick<CaseDocument, "determinations" | "outcomes">,
+  at: { readonly determination: number; readonly norm: number | null },
+): readonly string[] =>
+  cameOf(outcomes, at).map(({ place, outcome: { is, on, breach } }) => {
+    const { rules, norms } = determinations[breach.determination] ?? { norms: [] };
+    return say(`determination.came_of.${is}`, {
+      on,
+      cited_as: (rules ?? norms)[breach.norm]?.citedAs ?? say("label.not_stated"),
+      outcome: say("label.cite_outcome", { item: place + 1 }),
+    });
+  });
+
+/** What Civicsmith states against an office in a finding, in the parts its published form has, with what `came` of it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wbsmnh — A finding against an office names what the office is measured against
-export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): readonly Block[] {
+export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated, came: readonly string[]): readonly Block[] {
   const { say, shown } = teller;
   const { office, criteria, condition, says, cause, effect } = one;
   const { as, citedAs, portion, words } = criteria;
@@ -347,9 +373,11 @@ export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): rea
       cause === "not_established"
         ? say("office.cause_not_established")
         : item(say("office.cause", { says: cause.says }), [paragraph(shown(cause.shownBy))]),
-      effect === null
-        ? say("office.effect", { says: say("label.not_stated") })
-        : item(say("office.effect", { says: effect.says }), [paragraph(shown(effect.shownBy))]),
+      ...(effect === null
+        ? []
+        : [item(say("office.effect", { says: effect.says }), [paragraph(shown(effect.shownBy))])]),
+      ...came,
+      ...(effect === null && came.length === 0 ? [say("office.effect", { says: say("label.not_stated") })] : []),
     ]),
   ];
 }
