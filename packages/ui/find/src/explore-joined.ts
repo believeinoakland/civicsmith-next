@@ -13,10 +13,18 @@ export type Stated = Answer<"stepSources">;
 const DECLARED_BY = "@civicsmith/substrate-entities";
 /** The kind and the owner of a hop that is a source of a declared one. */
 const SOURCE = { kind: "step_source", owner: "@civicsmith/substrate-ties" } as unknown as Pick<Hop, "kind" | "owner">;
+/** The step that a source states, as a walk gives one that was declared. */
+const declaredOf = (source: Hop, { relation, kind }: StepStated): Hop => ({
+  ...source,
+  ...({ id: relation, kind, owner: DECLARED_BY } as unknown as Pick<Hop, "id" | "kind" | "owner">),
+  cites: [],
+  presented: { presented: "declared", letter: "D" },
+  undetermined: false,
+});
 /** The most steps asked about at once. */
 const AT_ONCE = 500;
 
-/** A step as the walk gave it. */
+/** A step before its sources were joined to it. */
 function walkedOf({ states, untold: _untold, alone: _alone, ...hop }: Step): Hop {
   return states?.walked ?? hop;
 }
@@ -67,6 +75,8 @@ function joinedStep(step: Step, { steps, lacks }: Told): Step {
   if (told === undefined || source === undefined)
     return declared && lacks !== undefined ? { ...walked, untold: lacks } : walked;
   if (!declared && told.kind === null) return { ...walked, alone: true };
+  // Kept as declared, so that a chain built of it falls back to what was declared once its last source is taken back.
+  const bare = declared ? walked : declaredOf(walked, told);
   return {
     ...walked,
     ...SOURCE,
@@ -76,7 +86,8 @@ function joinedStep(step: Step, { steps, lacks }: Told): Step {
     // The relation is of no date, and so holds on any day.
     undetermined: false,
     derivation: null,
-    states: { walked, told },
+    states: { walked: bare, told },
+    ...(told.kind === null && { alone: true }),
   };
 }
 

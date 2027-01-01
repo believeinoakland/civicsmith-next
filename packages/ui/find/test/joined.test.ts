@@ -234,6 +234,13 @@ test("the chain a member built is joined as its own sources are read", () => {
   assert.ok(built.says("screen.explore.stated") && !built.says("screen.explore.lead"));
   const bare = drawn({ stated: told() }, memory);
   assert.ok(bare.says("screen.explore.declared") && bare.says("screen.explore.lead"));
+  // Built of a step that the walk gave by its source alone: what was declared stays once that source is taken back.
+  const walk = walked([[sourced(1)]], told(stated("REL-1", "member_of", source(1))));
+  const steps = { "ENT-2": joinedWalk(walk).paths[0]?.hops ?? [] };
+  const after = drawn({ stated: told() }, { trail: ["ENT-1", "ENT-2"], steps });
+  assert.ok(after.says(MEMBER_OF) && after.says("screen.explore.declared") && after.says("screen.explore.lead"));
+  const gone = drawn({ stated: told(stated("REL-1", null, source(1))) }, { trail: ["ENT-1", "ENT-2"], steps });
+  assert.ok(gone.says("screen.explore.stated-alone") && !gone.says("screen.explore.attach"));
 });
 
 test("cells of a file with no sheets are said without the readers' own name for its table", () => {

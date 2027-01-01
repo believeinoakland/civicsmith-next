@@ -796,7 +796,7 @@ export const FIND_SCREEN_WORDS = {
     en: "Choose where to start: a person, an organization, a document or a question. What the record joins to it is then drawn here, each step cited and graded.",
   },
   "screen.explore.stated": { en: "by a passage that a member says states it" },
-  "screen.explore.stated-alone": { en: "What it states no longer stands in the record." },
+  "screen.explore.stated-alone": { en: "A source here states something that no longer stands in the record." },
   "screen.explore.stated-by": { en: "{member} says that this passage states it." },
   "screen.explore.stated-more": { en: "More passages are attached than are listed here." },
   "screen.explore.stated-unread": {

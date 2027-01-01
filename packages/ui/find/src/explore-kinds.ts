@@ -12,7 +12,7 @@ type Chain = Answered["paths"][number];
 export type Hop = Chain["hops"][number];
 export type StepStated = Answer<"stepSources">["steps"][number];
 /** A step of a chain as it is drawn: as it was walked; or a declared one joined to the sources attached to it (`states`,
- *  with the hop that was walked). `untold` says why it isn't known whether a declared step has a source, and `alone`
+ *  with the step as it was declared). `untold` says why it isn't known whether a declared step has a source, and `alone`
  *  that a source is of a relation that no longer stands. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 export type Step = Hop & {

@@ -122,7 +122,10 @@ export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
   const direct = stands === "direct";
   const isOpen = (one: OpenedChain | null): boolean => one?.at === key;
   const end = passed(endOf(path));
-  const declared = hops.filter(({ presented, states }) => presented.presented === "declared" || states !== undefined);
+  const declared = hops.filter(
+    ({ presented, states, alone }) =>
+      alone === undefined && (presented.presented === "declared" || states !== undefined),
+  );
   return row({
     key,
     mark: chainGrade(path),
@@ -245,7 +248,7 @@ const passagesOf = (view: ExploreView, step: Step, documents: Parameters<typeof 
     : together(
         layout(
           "sheet",
-          ...step.states.told.sources.map(({ id, cites, assertedBy }) => {
+          ...step.states.told.sources.map(({ id, cites, assertedBy, unchecked }) => {
             const member = assertedBy.by === "member" ? assertedBy.member : null;
             const connection = asText(id);
             return row({
@@ -253,7 +256,10 @@ const passagesOf = (view: ExploreView, step: Step, documents: Parameters<typeof 
               words: joined(
                 cites.map(({ document, extent }) => line(documentAmong(documents, asText(document)), placeOf(extent))),
               ),
-              beneath: member === null ? null : said({ key: "screen.explore.stated-by", values: { member } }),
+              beneath: line(
+                member === null ? null : said({ key: "screen.explore.stated-by", values: { member } }),
+                unchecked === undefined ? null : undetermined(said("screen.subject.unchecked")),
+              ),
               end:
                 member === null || member !== view.me?.member
                   ? null
@@ -262,7 +268,7 @@ const passagesOf = (view: ExploreView, step: Step, documents: Parameters<typeof 
                       tone: "quiet",
                       args: ({ reason }) => ({ connection, reason }),
                       // What stands open was asked of the chain as it was.
-                      then: () => view.remember({ checking: null, opened: null }),
+                      then: () => view.remember({ checking: null, opened: null, attached: false }),
                     }),
             });
           }),
@@ -302,6 +308,7 @@ function sourcesOf(view: ExploreView, { hops }: Path): View {
         says: together(
           passagesOf(view, hop, documents),
           untoldSaid([hop]),
+          hop.alone ? said("screen.explore.stated-alone") : null,
           hop.undetermined ? undetermined(said("screen.explore.day-untold")) : null,
         ),
       });
