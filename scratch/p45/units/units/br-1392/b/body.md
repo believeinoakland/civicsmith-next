@@ -24,7 +24,7 @@ Must act
 - **What the office undid is told beside its act** (`nx139b0s0`): in the finding against it, among the acts, in the signed text and in a review copy: that the office undid the act, by which document and of which day, with the way to it. "Not stated" stands only where the case states nothing.
 - **The public docket** never says that nothing was added while newer editions stand: it links each until an owner lists it. So does the case's page.
 - **An outcome on a published finding** stands as long as one edition does in which the finding says the same, and falls once each is withdrawn. Matter then says so, and not that the evidence shows otherwise.
-- **Two determinations whose act is told in the same words:** the one without the outcome leads to it. A later act is told as the later one only where the dates show it.
+- **Two determinations whose act is told in the same words:** the one without the outcome leads to it. A later act is told as the later one only where the dates show it. It says that it may be another act; two that the case tells apart, by their dates or as breach and cure, are never told so.
 - **The complete edition of a withdrawn case:** beside its link stands that it was withdrawn, when, and where the docket is. It can't stand in the file, whose fingerprint the case file's manifest holds.
 - **Project, its dashboard, Case, Publish and the review copy** say that a case or an edition was withdrawn.
 

@@ -58,3 +58,8 @@
 - 08:06 b READ 4 at 099c3545f6 (2 of weight 1 mended; main in). STARTED the last narrow reader of b (5b76d79cb8, 099c3545f6). Running: a4, b5, joiner. Not blind readings: readers keep printing left.md first.
 - 08:08 a FINAL 75e5c96f73 (last commit read by Port #45). NEW weight 1, older: nc0e1h7t1 (letters' and packets' file names a document by an unnamed person's link/name): PORT #46's first job, on the joined head (told Arch, Port B). Avoidable runs: 6.
 - 08:08 Arch's 4 holds (weight 3) + nsy37vbmy put into the handover.
+- 08:09 PORT B: nc0e1h7t1 whole to #46, built on claude/sm-b26-names (holds c) or the joined head; its ready: claude/sm-b25-withdraw 2b606a50a5. claude/sm-b26-letters 33770133d5 changes text-parts.ts, outgoing.ts.
+- 08:10 b FINAL 781e0debc8; joiner told. Port B mends 'a cure goes without a word' on sm-b26-cure (yes).
+- 08:15 Port B's joined head so far: claude/sm-b25-withdraw 9d5aae9ab5 (names 9e00dcef22 in it); to come: cure, obligations, action-dates+plans. ui/matter harm.ts, rule-seen.ts: yes.
+- 08:15 JOINED: claude/br-1392 98098932e5 (types green, nothing run). Named to Port B #26. STARTED the reader of the join's lines. Arch settled: recipe /1 stays; 2-14 as built. To raise by #46: slice/determinations newer_edition (text in b/left.md); kernel/store's gap waits (727, 731). n9apz4ndn IS the clearGone notice. NOW: the handover.
+- 08:16 HANDOVER PR 1453, merge26 runs. Then: reader of the join's lines ends -> name the last head to Port B; delete trig_011JX7gzxosWYDgQHzDMCLwv; save scratch; start Port #46; tell Arch its id.
