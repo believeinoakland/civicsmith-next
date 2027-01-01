@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/person/ENT-2027-0008"); await slow(ann,1000); say((await ann.pressable()).split("\n").slice(4).filter(x=>!/Stopped|navig/.test(x)).join("\n").slice(0,3500)); await main(ann,"Part of City of Port Ellery | Undetermined",2500);
