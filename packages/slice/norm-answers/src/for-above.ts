@@ -32,13 +32,14 @@ import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
 import { ACT_DAYS, outcomeOf, partOf, RULE, type Working, workingOf } from "./outcome.ts";
-import { bearingOnAny, documentsHad, isTiedUntold, normShown } from "./reading.ts";
+import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 import { lackingOuts } from "./statement.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
+import { tiesUntold } from "./unread.ts";
 import { accept, orNullText, readAs, refuse } from "./values.ts";
 
 export const normsRead: typeof C.normsRead = (handle, ctx, of, within) => {
@@ -197,7 +198,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
       toldToAll:
         tellsProject(state, pair.project, rests) &&
         knowsOf(state, own, pair) &&
-        !isTiedUntold(state, { ctx: own }, working),
+        tiesUntold(state, own, working).unread.size === 0,
       mark: markOf(state, working),
     };
   };
