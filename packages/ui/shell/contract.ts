@@ -1064,7 +1064,8 @@ export const handOver: (given: HandedOver) => View = handOverImpl;
  *  in the one field that `secret` names, for what is opened in the browser itself, such as a signing key by its
  *  passphrase, and forgotten once the press is done. Where a press takes time it returns a promise, and until it settles
  *  the button says that it is working and a second press does nothing. What came of it the screen says by its memory: a
- *  promise that is refused is a defect.
+ *  promise that is refused is a defect. `opens` names the acts that stand in what the press opens, given only while that
+ *  is closed: a wizard's guide that looks for one of them is led to this button until the act itself is on the page.
  *
  *  What asks the program to change anything is an `act`, and never this. */
 export type PressOptions = {
@@ -1075,6 +1076,7 @@ export type PressOptions = {
   readonly on?: boolean;
   readonly key?: string;
   readonly secret?: string;
+  readonly opens?: readonly { readonly name: string }[];
   readonly does: (given: Given) => void | Promise<void>;
 };
 /** One. */
@@ -1564,8 +1566,10 @@ export type About = Pick<Address, "subject" | "within">;
 /** What a wizard's guide is told and may do. It is told which screen is drawn and what that is about, and each act
  *  pressed on it or in its own panel, never a value. It may show the dock; open a screen by its id; and ring the button
  *  of an act on the screen, once, or `again` when the member asks, which opens the folds it stands in and brings them to
- *  it. `ring` answers whether the button is on the page now: where it isn't yet, it is rung once it is, while the member
- *  stays there. */
+ *  it. Where the act is not on the page and a button that opens it is (`opens` of `PressOptions`), that one is rung in its
+ *  place until the act is there. `ring` answers whether either is on the page now: where neither is yet, it is rung once
+ *  it is, while the member stays there. `me` answers the member as they stand now, `null` with nobody signed in: an act of
+ *  theirs or of somebody else's may make them an administrator, or no longer one, while the page is open. */
 // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
 // canon:skfwwy — A wizard never says or submits anything for a member; the member alone presses an act's button
 export type GuideDesk = {
@@ -1574,6 +1578,7 @@ export type GuideDesk = {
   readonly show: (shown: boolean) => void;
   readonly open: (screen: string, about?: Partial<About>) => void;
   readonly ring: (op: string | null, again?: boolean) => boolean;
+  readonly me: () => MemberFacts | null;
 };
 /** Which wizards walk through a screen, by its id: `through` returns the name of each, none where there is none, and
  *  `offer` is called when the member presses the mark beside the screen's heading, "Show me how". */

@@ -58,7 +58,8 @@ function attachedShown(
     norms: norms.filter((norm) => told.has(keyOf(norm))),
     office,
     states: held.states.filter(({ determination }) => line.has(determination)),
-    dates: dates.map(({ action: _action, reminder: _reminder, ...date }) => date),
+    // That a reply came would tell of one that a published case withholds from the call.
+    dates: dates.map(({ action: _action, reminder: _reminder, replied: _replied, ...date }) => date),
   };
 }
 

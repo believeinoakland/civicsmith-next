@@ -524,7 +524,62 @@ const moving = defineScreen<Nothing, Moving>({
   },
 });
 
+type Pausing = { readonly kept: { readonly picked: boolean; readonly told: string }; readonly open: boolean };
+/** A field that is told as its member pauses, beside a press that writes in the same place, and one that takes it away. */
+const pausing = defineScreen<Nothing, Pausing>({
+  ...usual,
+  id: "pausing",
+  at: ["app", "pausing"],
+  memory: { kept: { picked: false, told: "" }, open: true },
+  draw: ({ memory: { kept, open }, remember }) =>
+    together(
+      paragraph(called(`Picked ${kept.picked}, told ${kept.told}.`)),
+      open
+        ? field({
+            name: "words",
+            label: "screen.shell.reason",
+            takes: "line",
+            paused: (told) => remember({ kept: { ...kept, told } }),
+          })
+        : null,
+      press({
+        key: "pick",
+        label: "screen.shell.pick",
+        means: "screen.shell.sorts",
+        on: kept.picked,
+        does: () => remember({ kept: { ...kept, picked: true } }),
+      }),
+      press({
+        key: "close",
+        label: "screen.shell.close",
+        means: "screen.shell.sorts",
+        does: () => remember({ open: false }),
+      }),
+    ),
+});
+
+/** A button that opens an act, and says which while it is closed. */
+const leading = defineScreen<Nothing, { readonly open: boolean }>({
+  ...usual,
+  id: "leading",
+  at: ["app", "leading"],
+  memory: { open: false },
+  draw: ({ memory: { open }, remember }) =>
+    together(
+      press({
+        label: "screen.shell.pick",
+        means: "screen.shell.sorts",
+        on: open,
+        ...(!open && { opens: [reasoned, plain] }),
+        does: () => remember({ open: !open }),
+      }),
+      open ? act(plain, { label: "screen.shell.keep-draft", args: () => ({ id: "one" }) }) : null,
+    ),
+});
+
 export const MORE: readonly AnyScreen[] = [
+  leading,
+  pausing,
   moving,
   keeping,
   kit,

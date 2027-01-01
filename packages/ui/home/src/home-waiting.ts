@@ -35,10 +35,13 @@ type Page = Answer<"readFeed">;
 
 /** The kinds of to-do by which somebody else waits for the member's answer. */
 const ASKED = ["ballot_open", "check_asked", "join_asked"];
+/** What an item says of a date of theirs that passed with a reply recorded. */
+const REPLIED = ["reply_recorded", "reply_recorded_undated"];
 
 /** Which of the four things that can't wait an item is, `null` for one that can. */
 function pressing(view: HomeView, item: Item): Phrase | null {
   const move = moveOf(item);
+  if (REPLIED.includes(item.summary.code)) return "screen.home.reply-recorded";
   if (move === "ours") return "screen.project-dashboard.days-passed";
   if (move === "theirs") return "screen.home.no-reply";
   if (!isYours(item, view.me)) return null;
@@ -49,21 +52,39 @@ const PRESSING = [
   "screen.project-dashboard.days-passed",
   "screen.home.due-soon",
   "screen.home.no-reply",
+  "screen.home.reply-recorded",
   "screen.home.waits-for-answer",
 ] as const satisfies readonly Phrase[];
 
-/** What can't wait: days of the team's own that passed, what is due, replies that never came, and who waits for the
- *  member's answer. Each leads to the queue. */
+/** Those of dates of theirs that passed. */
+const THEIRS: readonly Phrase[] = ["screen.home.no-reply", "screen.home.reply-recorded"];
+
+/** What can't wait: days of the team's own that passed, what is due, dates of theirs that passed, with a reply recorded or
+ *  without, and who waits for the member's answer. Each leads to the queue. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
 export function urgent(view: HomeView): ViewPart {
   const { feed } = view.readings;
   if (feed.is !== "read") return null;
   const words = feed.value.items.filter(({ snoozed }) => snoozed === null).map((item) => pressing(view, item));
-  const counted = PRESSING.map((one) => ({
-    count: words.filter((word) => word === one).length,
-    words: said(one),
-    to: QUEUE,
-  }));
+  const countOf = (one: Phrase) => words.filter((word) => word === one).length;
+  // A strip holds four readings at most, so where some of their dates have a reply recorded and some don't, they are one.
+  const areBoth = THEIRS.every((one) => countOf(one) > 0);
+  const counted = [
+    ...PRESSING.filter((one) => !areBoth || !THEIRS.includes(one)).map((one) => ({
+      count: countOf(one),
+      words: said(one),
+      to: QUEUE,
+    })),
+    ...(areBoth
+      ? [
+          {
+            count: THEIRS.reduce((sum, one) => sum + countOf(one), 0),
+            words: said("screen.home.theirs-passed"),
+            to: QUEUE,
+          },
+        ]
+      : []),
+  ];
   return [
     cannotWait(counted, QUEUE),
     !isWhole(feed.value) && counted.some(({ count }) => count > 0)

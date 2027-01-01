@@ -18718,6 +18718,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -18808,6 +18811,9 @@ importers:
       '@civicsmith/slice-watches':
         specifier: workspace:*
         version: link:../../slice/watches
+      '@civicsmith/substrate-obligations':
+        specifier: workspace:*
+        version: link:../../substrate/obligations
       '@civicsmith/ui-feed':
         specifier: workspace:*
         version: link:../feed

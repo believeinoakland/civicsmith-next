@@ -2,6 +2,7 @@
 
 import type * as gathering from "@civicsmith/intake-gathering";
 import type * as review from "@civicsmith/intake-review";
+import type * as text from "@civicsmith/intake-text";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
@@ -31,6 +32,7 @@ import type * as standingActs from "@civicsmith/slice-standing-acts";
 import type * as steps from "@civicsmith/slice-steps";
 import type * as understanding from "@civicsmith/slice-understanding";
 import type * as watches from "@civicsmith/slice-watches";
+import type * as obligations from "@civicsmith/substrate-obligations";
 import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
@@ -63,6 +65,7 @@ type Owned = Pick<
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof gathering, "retryCaptureRequest" | "takeOverCaptureRequest"> &
   Pick<typeof review, "heldCaptures" | "heldDocument"> &
+  Pick<typeof text, "readText"> &
   Pick<typeof actionDates, "actionsAtAGlance" | "remindMe" | "settleClock"> &
   Pick<typeof citing, "adoptNewerCopy" | "keepCited" | "newerCopiesNoticed"> &
   Pick<typeof content, "readContent"> &
@@ -81,7 +84,8 @@ type Owned = Pick<
   Pick<typeof action, "actionKinds"> &
   Pick<typeof guides, "procedureGuides"> &
   Pick<typeof steps, "endStep" | "remindMeOfStep" | "setStepAside" | "writeToSharers"> &
-  Pick<typeof understanding, "askOfNoticed" | "decideNoticed"> &
+  Pick<typeof understanding, "askOfNoticed" | "decideNoticed" | "noticedFindings"> &
+  Pick<typeof obligations, "namesOfObligations"> &
   Pick<typeof watches, "answerWatchQuestion" | "markWatched"> &
   Pick<typeof credentials, "securityPeriod"> &
   Pick<typeof aiAccounts, "ownersAi"> &
@@ -160,7 +164,9 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   membersByHandle: opRef("members_by_handle"),
   muteItem: opRef("mute_item"),
   muteKinds: opRef("mute_kinds"),
+  namesOfObligations: opRef("names_of_obligations"),
   newerCopiesNoticed: opRef("newer_copies_noticed"),
+  noticedFindings: opRef("noticed_findings"),
   openItems: opRef("open_items"),
   ownProjects: opRef("own_projects"),
   ownersAi: opRef("owners_ai"),
@@ -176,6 +182,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readFollowNow: opRef("read_follow_now"),
   readProject: opRef("read_project"),
   readQuestion: opRef("read_question"),
+  readText: opRef("read_text"),
   readWatch: opRef("read_watch"),
   recentlyResolved: opRef("recently_resolved"),
   recordCheck: opRef("record_check"),
