@@ -98,6 +98,7 @@ async function calculationStated(
 
   const { counts, population, definition, measuresOn, figures: chosen } = calculation.terms;
   const { figures, transfersBetweenFunds: transfers, apart } = calculation.results;
+  const worked = new Set(calculation.inputs.flatMap(({ name, ref }) => ("calculation" in ref ? [name] : [])));
   const carries = new Set(inputs.flatMap(({ name, carried }) => (carried === true ? [name] : [])));
   return {
     calculation: id,
@@ -122,9 +123,11 @@ async function calculationStated(
       ? {}
       : {
           // Of an input the case doesn't carry, one left out whole among them, no figure is listed.
-          figures: figures.map((one) =>
-            carries.has(one.input) ? one : { ...one, listed: [], leftOut: { ...one.leftOut, listed: [] } },
-          ),
+          figures: figures.map((one) => ({
+            ...one,
+            ...(carries.has(one.input) ? {} : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
+            ...(worked.has(one.input) ? { workedOut: true } : {}),
+          })),
         }),
     resultKey: calculationKey(recipe, inputs, calculation.method),
     workbook: null,

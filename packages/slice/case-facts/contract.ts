@@ -1239,7 +1239,8 @@ export type FigureLeftOutWhy = StateLeftOutCode | LeftOutCode | "counted_once" |
  *  many counted (`count`), and how many of each standing; the first and the last day their periods reach, `null` where
  *  none is known by its days, and how many are so (`unplaced`); the first 100 of them (`listed`), in the input's order;
  *  how many were left out, with the first 100, each with why; and, for another calculation, what was chosen of its own
- *  figures, `null` for any other input. Of a list of things and of a sample, `count` alone is told. An input left out
+ *  figures, `null` for any other input; `workedOut` is there where it is another calculation, whose span is only the
+ *  period that a member named for it. Of a list of things and of a sample, `count` alone is told. An input left out
  *  whole is here, though it is not among the calculation's inputs, which are those it was computed over. Of an input
  *  that is not carried no figure is listed on either side, and the counts stand. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -1255,6 +1256,7 @@ export type InputFigures = {
     readonly listed: readonly (FigureTold & { readonly why: FigureLeftOutWhy })[];
   };
   readonly chosen: FiguresChosen | null;
+  readonly workedOut?: true;
 };
 
 /** What a calculation counts, in the words of the member who made it; the population counted and the measure's own

@@ -27,3 +27,5 @@
 - `slice/case-check-forms` `RuleToldOtherwise` -> none: `ui/case` draws it in this change, of an event too.
 - `slice/case-words` `FixedWordKey` -> none: "contradiction.event_not_shown" is new; `slice/case-document` says it in this change.
 - `slice/case-checks` `CaseChecksStart` -> none: `app/plane` and the tests' worlds of `slice/case-preparation`, `slice/case-signing` and `slice/success-records` give `answers` and `calendar` in this change.
+- `slice/case-facts` `InputFigures` -> none: `workedOut` may be left out; `slice/case-checks` states it and `slice/case-document` goes by it in this change.
+- `slice/case-words` `FixedLabel` -> none: `held_beyond`, `held_only`, `held_unlooked` and `held_unplaced` are new; `slice/case-document` says them in this change.

@@ -821,6 +821,12 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.calculation_population": "Counted out of: {population}",
   "label.calculation_definition": "How the measure is defined: {definition}",
   "label.calculation_period": "Over the period: {when}",
+  // canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
+  "label.held_beyond": "Not all that was counted lies within that period: its figures reach from {from} to {to}.",
+  "label.held_unplaced":
+    "Figures that counted of which no day is known, so that it is not known whether they lie within that period: {count}",
+  "label.held_unlooked": "Whether all that was counted lies within that period was not looked at.",
+  "label.held_only": "Only what is for {from} to {to} was counted.",
   "label.calculation_measures_on": "The date it measures: {when}",
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
   "label.figures_natural": "Each figure stands for its own period, as its source gives it.",

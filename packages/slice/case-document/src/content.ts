@@ -83,6 +83,7 @@ import type {
 import { type Block, heading, type Item, item, list, listed, paragraph, quote } from "./blocks.ts";
 import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
+import { heldToWords } from "./held-to.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
 import {
   againstBlocks,
@@ -1679,10 +1680,13 @@ const termsWords = (say: Say, one: CaseCalculation): readonly string[] => {
     ...chosenIn(say, one),
   ];
 };
-/** What was chosen of a calculation, in fixed words: its period, the date it measures and which figures. */
-export function chosenIn(say: Say, { terms: { measuresOn, figures }, period }: CaseCalculation): readonly string[] {
+/** What was chosen of a calculation, in fixed words: its period, with how what was counted lies to that, the date it
+ *  measures and which figures. */
+export function chosenIn(say: Say, one: CaseCalculation): readonly string[] {
+  const { measuresOn, figures } = one.terms;
   return [
-    say("label.calculation_period", { when: whenWords(say, period) }),
+    say("label.calculation_period", { when: whenWords(say, one.period) }),
+    ...heldToWords(say, one),
     ...(measuresOn === null ? [] : [say("label.calculation_measures_on", { when: whenWords(say, measuresOn) })]),
     ...(figures === undefined ? [] : chosenWords(say, figures)),
   ];
