@@ -148,6 +148,7 @@ test("a plan is brought in, and worked out again, by acts that go by where its r
     ],
   );
   assert.equal(here.sends(PLAN[0])["document"], "INFO-1");
+  assert.ok(here.says("bytes-read-here") && !here.says("bytes-asked"));
   const needed = drawn({ plan: planFrom(FROM), siteNeeded: "fec" });
   assert.deepEqual(
     [needed.offers(...BRING), needed.offers(...PLAN)],
@@ -167,6 +168,7 @@ test("a plan is brought in, and worked out again, by acts that go by where its r
     ],
   );
   assert.ok(!there.says("headings-apart"));
+  assert.ok(there.says("bytes-asked") && !there.says("bytes-read-here"));
 });
 
 test("an import is read again from a document by the act that asks no site, unless its register needs its site", () => {

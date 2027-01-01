@@ -1,5 +1,7 @@
-// The words of the acts by which nothing leaves the team, each of which has a counterpart that asks a site or shows
-// something outside: what the two are refused by, and what a screen says where the one that stays inside can't be taken.
+// The words of the acts by which no site is asked and nothing is shown outside, each of which has a counterpart by which
+// it is: what they are refused by, and what a screen says of them and where the one that stays inside can't be taken.
+// "No site is asked" is of the register's site; the rows kept are stamped as every document is, as no act that keeps one
+// says.
 
 import type { ActPair, RefusalPair } from "../bind.ts";
 import type { ScreenWord } from "./outside/screens.ts";
@@ -24,6 +26,7 @@ export const STAYING_REFUSALS = {
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const STAYING_SCREEN_WORDS = {
+  "screen.registers.bytes-read-here": { en: "bytes read from the document" },
   "screen.registers.headings-apart": {
     en: "This register keeps its headings at its site, apart from the rows. Its site is asked for them, under your name in the record. The rows are read here, from the document your team holds.",
     protected: true,

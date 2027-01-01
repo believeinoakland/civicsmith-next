@@ -877,7 +877,8 @@ export const importRegister: Op<
 > = importRegisterImpl;
 
 /** As `importRegister`, of a plan from a document that the record holds, and asks no site anything, now or as the
- *  reading goes on; refused with `SiteNeeded` where it would have to. Its weight says that nothing leaves. A reading
+ *  reading goes on; refused with `SiteNeeded` where it would have to. Its weight has no effect outside. What is kept of the rows is
+ *  a document like any other, whose fingerprint alone a timestamp service is sent (`intake/attestations`). A reading
  *  that another act began goes on as it was begun. Admitted as `importRegister` is, and begun by either, two that say
  *  the same come to one import and one reading. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
@@ -962,8 +963,8 @@ export const readImportAgain: Op<
 > = readImportAgainImpl;
 
 /** As `readImportAgain`, of a document that the record holds, and asks no site anything, now or as the reading goes on;
- *  refused with `SiteNeeded` where it would have to. Its weight says that nothing leaves. Admitted as `readImportAgain`
- *  is. */
+ *  refused with `SiteNeeded` where it would have to. Its weight has no effect outside. What is kept is stamped as
+ *  `importHeldRegister` says. Admitted as `readImportAgain` is. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export const readHeldImportAgain: Op<
   {

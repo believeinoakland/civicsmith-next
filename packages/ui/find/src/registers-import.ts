@@ -137,7 +137,10 @@ function planned(view: RegistersView, plan: Plan): View {
           figureSaid(plan.changes, "screen.registers.changed-rows"),
           figureSaid(plan.behind, "screen.registers.behind-rows"),
           figureSaid(plan.holds, "screen.registers.same-rows"),
-          figureSaid(plan.asks, "screen.registers.bytes-asked"),
+          figureSaid(
+            plan.asks,
+            document === null ? "screen.registers.bytes-asked" : "screen.registers.bytes-read-here",
+          ),
           figureSaid(plan.keeps, "screen.registers.bytes-kept"),
         ),
         says: layout(
