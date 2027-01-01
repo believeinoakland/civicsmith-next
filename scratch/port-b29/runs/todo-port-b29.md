@@ -202,3 +202,4 @@
 - 15:09 RAISED ui/matter matter (today in UTC; MAY HAVE JOINED the end_escalation notice, which closes with 1396: look!), ui/published publishedCase.
 - ncxmcpcwh (ui/matter) holds my UTC report beside end_escalation's: PORT TOLD it may not close whole with 1396; tell Arch too at 1396's closing. Port told of case-checks' turbo.json and of 3a918419e7 (not read yet).
 - 15:14 1398's ONE HEAD: claude/sm-b29-rest e6728407c6 (asked joined; types 230/0). No worker runs any more.
+- 15:15 1395 MERGED: PR 1466, 15:14:47 UTC, merge 36f66183b0. ARCH + PORT TOLD (ids, src, 15 needless). #30 RAISES once Arch has closed them: left-f1.md (a)-(c), b29-raised/kept-id.md.
