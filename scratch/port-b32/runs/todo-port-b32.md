@@ -122,3 +122,4 @@
 - 22:36 NORMS READ: SOUND 84c100e6b6, patch in. At the list: norm-binding's undone case passed only over a stand-in: run it with pnpm once --again="eventsUndone real beneath".
 - 22:38 MONEY READ: SOUND a60f2120c5, patch in. JOINT made: claude/sm-b32-joint d21eae3b83 (norms+money), tree /home/user/sm-b32-joint; JOINER going (b32-joint/join.md). Raised on money-sums detectorNoticedBy (raise-words.md). Still: builder 3 + reader 2 of time; then merge both into the joint, a last reader for what weighed.
 - 22:39 BOB in chat: he starts #33 himself, with the prompt (runs/START-PORT-B33.md), once I say ready. So I do NOT start it by create_session. Waiting: builder 3, reader 2, joiner.
+- 22:42 TIME part 3 BUILT 32a04e6820 (knownByEach, sequence); nc33tqa2x LEFT OUT (over 150 lines), Arch to decide; unread by anybody: 7df2c208da, 32a04e6820 (weigh rulings 17, 20). Port is told of knownByEach at the landing. Waiting: reader 2, joiner.
