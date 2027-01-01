@@ -1082,7 +1082,8 @@ export const normsHeld: (
 /** Takes an act and a norm, an outcome that was stated of it, with the part of the norm it spoke of, and a call as
  *  `normsHeld` does; and returns how the norm came to read so no more: since when, and whether by something that counts no
  *  more or reads otherwise (`moved`), as its `list` was corrected or taken away, or only since a `paper` can't be read, was
- *  limited or is gone. A member's act here by which it went is always `moved`. `null` while it reads so, where it never
+ *  limited or is gone. Where it was shown otherwise in between and isn't now, it is how that went. A member's act here by
+ *  which it went is always `moved`. `null` while it reads so, where it never
  *  did, and until the change was noted: at once by an act here, and at the next firing by one beneath. Internal: it
  *  applies no sight. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is

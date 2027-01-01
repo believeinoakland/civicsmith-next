@@ -5,8 +5,8 @@
 // |---|---|
 // | the act's event was withdrawn | nothing here: `over.ts` tells it of the act |
 // | the call doesn't see the determination, or the one in its place, or something of how the rule reads there is withheld from it, or not every cause is told to it by which the determination reads undetermined | that it can't be told, over or not |
-// | the newest determination of its line is undetermined by a finding that fell | `undetermined`; nothing while that can only not be read |
-// | the rule reads as it is stated, on that part | nothing |
+// | the newest determination of its line is undetermined by a finding that fell, and not only by one that can't be read | `undetermined` |
+// | the rule reads as it is stated, on that part or on more that holds of it | nothing |
 // | it reads otherwise, and that speaks of the part stated | `no_breach`, `breach_shown` or `reads_otherwise` |
 // | nothing is known of it now, or another part is asked about | `undetermined`, by what moved or a list that was corrected; nothing where only a paper can't be read, was limited or is gone, or until the change is noted (`outcomeFell`) |
 import { coversPart, type ListPart, type OutcomeKind, samePart } from "@civicsmith/found-rule-questions";
@@ -59,6 +59,11 @@ export const rulesSettled = ({ determinations }: Pick<CaseDocument, "determinati
 
 type Ended = { readonly why: OutcomeOver["why"]; readonly since: Instant | null };
 type Reads = { readonly reads: OutcomeKind | null; readonly part: ListPart | null };
+/** Whether an outcome that reads the same now bears out the one stated: on the same part; that a part of the rule was broken,
+ *  of the whole; and any other of the whole, of each part. */
+const isBorneOut = (stated: RuleSettled, { reads, part }: Reads): boolean =>
+  reads === stated.reads &&
+  (samePart(part, stated.part) || (reads === "not_followed" ? stated.part === null : part === null));
 /** Why an outcome that reads otherwise now says of the part stated that it isn't so; `null` where it speaks of another. */
 function saidOtherwise(stated: RuleSettled, now: Reads): OutcomeOver["why"] | null {
   if (!isSettled(now.reads) || now.reads === stated.reads) return null;
@@ -92,16 +97,17 @@ function ruleEnded(state: State, ctx: CallContext, project: Id<string>, stated: 
     const { because } = newest.standing;
     const causes: readonly Unsettled[] = its.standing.is === "undetermined" ? its.standing.because : [];
     if (!because.every((one) => causes.includes(one))) return "untold";
-    if (because.every((one) => UNREAD.has(one))) return null;
     const last = newest.fell.at(-1);
-    return { why: "undetermined", since: last?.until === null ? last.from : null };
+    if (!because.every((one) => UNREAD.has(one)))
+      return { why: "undetermined", since: last?.until === null ? last.from : null };
   }
-  const reads: Reads = { reads: now.reads, part: "by" in now.shows ? now.shows.part : null };
-  if (reads.reads === stated.reads && samePart(reads.part, stated.part)) return null;
+  // As the evidence has it, whatever a finding leaves undetermined of the determination.
+  const act = inLine(state, determination);
+  const reads = act?.norms.find((one) => isOf(one, stated));
+  if (act === undefined || reads === undefined) return "untold";
+  if (isBorneOut(stated, reads)) return null;
   const why = saidOtherwise(stated, reads);
   if (why !== null) return { why, since: readsSince(held, stated) };
-  const act = inLine(state, determination);
-  if (act === undefined) return "untold";
   const of = { project, event: act.event, office: act.office, norm, portion };
   const fell = outcomeFell(state.given.answers, of, { outcome: stated.reads, part: stated.part }, state.within);
   return fell === null || fell.by === "paper" ? null : { why: "undetermined", since: fell.since };
@@ -109,7 +115,8 @@ function ruleEnded(state: State, ctx: CallContext, project: Id<string>, stated: 
 
 /** Each outcome of a rule that an edition states and that the team's record doesn't have now, whichever way it read;
  *  `null` in the place of one of which the call can't be told, and alone where the edition can't be read. What it is carried
- *  as names the edition, so that one which states the same anew owes it anew. */
+ *  as names the edition, so that one which states the same anew owes it anew, and how it reads now: where the docket says
+ *  that the rule is undetermined since, that it was broken is still to be told. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export function rulesOver(
@@ -125,7 +132,8 @@ export function rulesOver(
     if (actIs(state, project, determination) !== "counts") return [];
     const ended = ruleEnded(state, ctx, project, one);
     if (ended === "untold") return [null];
-    const carried = [determination, norm, portion ?? "-", part?.key ?? "-", reads, as.edition].join(" ");
-    return ended === null ? [] : [{ carried, is: IS[reads], says, determination, ...ended }];
+    if (ended === null) return [];
+    const carried = [determination, norm, portion ?? "-", part?.key ?? "-", reads, as.edition, ended.why].join(" ");
+    return [{ carried, is: IS[reads], says, determination, ...ended }];
   });
 }

@@ -698,8 +698,9 @@ export type RulePublished = {
 };
 /** Takes things of the record by their ids, 50 at most: determinations, norms, events, offices; and answers each rule of
  *  which the newest edition of a published case, where that isn't withdrawn, states an outcome that one of them bears on:
- *  as the determination, the norm, or the event or the office of its act. So whoever takes one of them back reads first that it is stated in public. Of a determination that
- *  the call doesn't see nothing is answered, not even that there is one. */
+ *  as the determination, the norm, or the event or the office of its act. So whoever takes one of them back reads first
+ *  that it is stated in public. Of a determination or a norm that the call doesn't see nothing is answered, not even that
+ *  there is one; nor by an event that the determination doesn't show it as its act. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const rulesPublished: Op<

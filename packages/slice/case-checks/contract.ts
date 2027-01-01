@@ -1177,7 +1177,7 @@ export type DeterminationsForCases = {
 };
 /** An outcome that a published edition states and that the team stands by no longer, or an act that it sets beside a rule
  *  (`act`) and whose event was withdrawn since, as recorded by mistake. `carried` is the act that carried it, the
- *  determination that the edition states, or, of how an act stood to a rule, what names that outcome of that edition;
+ *  determination that the edition states, or, of how an act stood to a rule, what names that outcome of that edition and why;
  *  `is`, which it is: what came of an act (`success`, `addressed`, `cure`, `undone`), or that a rule wasn't followed
  *  (`breach`), was `followed` or `asked_nothing`; `says`, the words in which the edition states it, `null` where the record
  *  holds them no more and of an act; `determination`, where it is read, `null` for a success; `since`, as of the

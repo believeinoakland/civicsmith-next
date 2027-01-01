@@ -213,11 +213,17 @@ function fellByPaper(state: State, working: Working, { had, documents }: ReturnT
     const { project } = working.pair;
     return working.none === "words_unread" || documents.some((one) => !countsHere(state, null, project, one));
   }
+  if (working.act.unread === true) return true;
   return [...had.by.map(({ question }) => question), ACT_DAYS, RULE].some((key) => {
     const part = working.parts.get(key);
     return part !== undefined && (part.held || part.unread.length > 0);
   });
 }
+type Had = ReturnType<typeof eachHad>[number];
+const lastOf = (all: readonly Had[]): Had | null =>
+  all.reduce<Had | null>((last, one) => (last === null || one.had.until > last.had.until ? one : last), null);
+/** What was shown otherwise since is what stood last, and how that went is asked then: else a paper unread afterwards would
+ *  be told as what the earlier change did. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) => {
@@ -225,18 +231,23 @@ export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) =>
   if (!isPairHeld(state, of)) return null;
   const pair = pairFrom(state, of);
   const isStated = (one: Read): boolean => one.outcome === stated.outcome && samePart(one.part, stated.part);
+  const isShown = ({ outcome, part }: Read): boolean =>
+    outcome === BROKEN
+      ? stated.part === null || coversPart(part, stated.part)
+      : (outcome === "followed" || outcome === "asked_nothing") && coversPart(part, stated.part);
   const working = workingOf(state, within, pair);
-  if (isStated({ outcome: outcomeOf(working), part: partOf(working) })) return null;
-  if (eachNotedOf(state, pair).some(isStated)) return null;
+  const now: Read = { outcome: outcomeOf(working), part: partOf(working) };
+  if (isStated(now)) return null;
+  if (eachNotedOf(state, pair).some((one) => isStated(one) || (isShown(one) && !isShown(now)))) return null;
   const spelled = new Set(spellingsOf(state, pair));
-  const [last, ...others] = eachHad(state, pair).filter(
-    ({ had, pairs }) => isStated(had) && pairs.every((one) => spelled.has(one)),
-  );
-  if (last === undefined) return null;
-  const fell = others.reduce((newest, one) => (one.had.until > newest.had.until ? one : newest), last);
+  const own = eachHad(state, pair).filter(({ pairs }) => pairs.every((one) => spelled.has(one)));
+  const stood = lastOf(own.filter(({ had }) => isStated(had)));
+  if (stood === null) return null;
+  const later = own.filter(({ had }) => had.from >= stood.had.until && isShown(had));
+  const fell = (isShown(now) ? null : lastOf(later)) ?? stood;
   const since = fell.had.until;
   const byMember = state.row(
-    sql`SELECT 1 AS one FROM ${CHANGED} WHERE pair = ${fell.pairs[0]} AND at = ${since} AND did = 'restated' AND had = ${stated.outcome} AND by_actor IS NOT NULL LIMIT 1`,
+    sql`SELECT 1 AS one FROM ${CHANGED} WHERE pair = ${fell.pairs[0]} AND at = ${since} AND did = 'restated' AND had = ${fell.had.outcome} AND by_actor IS NOT NULL LIMIT 1`,
   );
   if (byMember !== null) return { since, by: "moved" };
   if (fellByPaper(state, working, fell)) return { since, by: "paper" };

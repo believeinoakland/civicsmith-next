@@ -2,11 +2,11 @@
 // told that, and who reads beforehand that an edition states it.
 import assert from "node:assert/strict";
 import { determinationOf, type NormOutcome } from "@civicsmith/slice-determinations";
-import { askForDate, attest } from "@civicsmith/substrate-time";
+import { askForDate, attest, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
-import { limit } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { rulesPublished } from "../../contract.ts";
 import { caseOf, rulesOf } from "./given.ts";
@@ -29,11 +29,24 @@ async function stated(w: World, its: Its) {
     (await given.slot.over(await w.as(who), TIPS, edition))?.map(
       (one) => one && [one.is, one.why, one.says, one.determination],
     );
+  const carried = async (who: Who) =>
+    (await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one?.carried ?? null);
   await w.pass(SECOND);
   // Only the newest edition that stands is one on which something may be determined since.
   const on: Its["findings"] = [{ from: "published", ...edition, finding: its.found.question }];
   const turned = (outcome: NormOutcome) => its.determined(outcome, its.act, on);
-  return { edition, on, turned, says: says[0] ?? assert.fail("the edition states no outcome"), told };
+  return { edition, on, turned, says: says[0] ?? assert.fail("the edition states no outcome"), told, carried };
+}
+
+/** Gives the day of the act by a paper more, which nobody has read yet. */
+async function unread(w: World, its: Its) {
+  const paper = await piece(w, "The signed page was filed on 3 June 2024.");
+  const read = { document: paper.document, extent: paragraph(0) };
+  const dated = { passage: read, kind: "meeting", value: day("2024-06-03"), method: "read" };
+  const { id: datedFact } = await w.done("ann", askForDate, dated as never);
+  await w.done("ann", attest, { event: its.act, attestation: { datedFact, passage: read } } as never);
+  await w.pass(DAY + SECOND);
+  return paper;
 }
 
 export const Cases = casesObject({
@@ -54,21 +67,27 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       await turned("compliant");
       assert.deepEqual([await told("ann"), await told("bo")], [over("no_breach"), over("no_breach")]);
+      // What an unread paper leaves open since isn't told as what the member's act before did.
+      await unread(w, its);
+      assert.deepEqual([readsIn(w, its), await told("ann"), await told("bo")], ["undetermined", [], []]);
     },
 
   // canon:ar00xf — A tension found after publication leaves the signed edition as it is
-  "an edition that says a rule was followed is told of by the same rule, where the record leaves that undetermined and where it shows a breach":
+  "an edition that says a rule was followed is told of by the same rule, where the record leaves that undetermined, and as another thing where it shows a breach":
     async (state, env) => {
       const w = world(state, env);
       const its = await breach(w);
       await its.determined("compliant");
-      const { says, told, turned } = await stated(w, its);
+      const { says, told, turned, carried } = await stated(w, its);
       assert.deepEqual(await told("bo"), []);
       await turned("unclear");
       assert.deepEqual(await told("bo"), [["followed", "undetermined", says, its.id]]);
+      const undetermined = await carried("bo");
       await w.pass(SECOND);
       await turned("noncompliant");
       assert.deepEqual(await told("bo"), [["followed", "breach_shown", says, its.id]]);
+      // An entry of the docket that said the one doesn't answer the other.
+      assert.notDeepEqual(await carried("bo"), undetermined);
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -78,12 +97,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const its = await breach(w);
       const { told } = await stated(w, its);
-      const paper = await piece(w, "The signed page was filed on 3 June 2024.");
-      const read = { document: paper.document, extent: paragraph(0) };
-      const dated = { passage: read, kind: "meeting", value: day("2024-06-03"), method: "read" };
-      const { id: datedFact } = await w.done("ann", askForDate, dated as never);
-      await w.done("ann", attest, { event: its.act, attestation: { datedFact, passage: read } } as never);
-      await w.pass(DAY + SECOND);
+      const paper = await unread(w, its);
       assert.deepEqual([readsIn(w, its), await told("ann"), await told("bo")], ["undetermined", [], []]);
       await limit(w, paper.document, [DUES]);
       await w.pass(DAY + SECOND);
@@ -127,6 +141,22 @@ export const Cases = casesObject({
           .map((thing) => [...[thing, edition.case, edition.edition, its.id, its.norm, "not_followed", says]]),
       );
       assert.deepEqual(await read("dee"), []);
+
+      // Of an event that the act was joined with, by a paper that not everybody sees, no one else is told.
+      const { document } = await bring(w, "It was signed on 3 June 2024.", { limitedTo: [DUES] });
+      const dated = { passage: { document, extent: paragraph(0) }, kind: "meeting", value: day("2024-06-03") };
+      const { id: datedFact } = await w.done("ann", askForDate, { ...dated, method: "read" } as never);
+      const { id: hidden } = await w.done("ann", holdEvent, {
+        ...{ kind: "award", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { datedFact, passage: null },
+      } as never);
+      await w.pass(SECOND);
+      await w.done("ann", mergeEvents, { keep: its.act, absorb: hidden, reason: "They are one signing." });
+      await w.pass(SECOND);
+      const by = async (who: Who, thing: string) =>
+        (await w.done(who, rulesPublished, { things: [thing] })).stated.map((one) => one.thing);
+      assert.deepEqual([await by("ann", hidden), await by("bo", hidden)], [[hidden], []]);
+      assert.deepEqual(await by("bo", its.act), [its.act]);
       assert.equal(await w.refused("bo", rulesPublished, { things: Array(51).fill(its.id) }), "too_many");
       await placed(w, edition, { kind: "withdrawal", shelf: "listed", reason: "We misread the minutes." }, null);
       assert.deepEqual(await read("bo"), []);
