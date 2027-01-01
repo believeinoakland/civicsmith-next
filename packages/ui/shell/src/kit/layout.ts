@@ -186,8 +186,9 @@ export const walked = ({ where, says, ways, ...step }: StepWalked): View =>
         ? // Said as it changes, since the member's own press keeps the focus where it was.
           element("h2", { class: "what", "aria-live": "polite" }, parts(step.words))
         : element("h1", { class: "what" }, [sayIt(step.title)], { key: "heading", tip: guidance(sayIt(step.purpose)) }),
-      ...parts(says),
+      // Before what the step says, so that they stay where they are however long that is.
       element("div", { class: "nav" }, parts(ways)),
+      ...parts(says),
     ]),
   );
 

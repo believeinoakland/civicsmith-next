@@ -329,26 +329,19 @@ export type WordLists = {
   readonly absence: RegExp;
   /** That something is nowhere, or never was, which no look can say. */
   readonly nowhere: RegExp;
-  /** All that a look bears out: that a thing was not found, or is not held. What was looked for is `of`, and where,
-   *  `where`; `held` and `has` say that it is told by a word that is said of a meeting and of a person too. */
+  /** All that an empty look bears out: that nothing was found on a thing. `of` is what wasn't found with what it is of,
+   *  `whom` and `for` or `on` the thing alone, and `where` or `at` the place. Another form may pass for more than a
+   *  look is: of "is not held" a text that nobody read may say otherwise, and "the contract" says that there is one. */
   readonly notFound: readonly RegExp[];
-  /** What a look looks for: something written, or something that is told there. Nobody finds by it whether a meeting was
-   *  held or where a person is. */
+  /** What a look may be said to have looked for, by one word: something written, or something that is told there. Nobody
+   *  finds by it whether a meeting was held or where a person is, and a thing that is named has an entry or a record. */
   readonly sought: ReadonlySet<string>;
-  /** Of those the ones that are kept and do not happen, so that "not held" says nothing else of them. */
-  readonly kept: ReadonlySet<string>;
-  /** Of those the ones that are nothing but paper: a team that "has no permit" has no leave. */
-  readonly had: ReadonlySet<string>;
+  /** What may stand between that word and the name of the thing, and beside that. */
+  readonly besideSought: ReadonlySet<string>;
   /** That a look was made, and where. */
   readonly lookMade: RegExp;
-  /** That the team or its record hold nothing, which a look at the open web can't tell. */
-  readonly ours: RegExp;
-  /** Where a look was made, by which level it is of. */
-  readonly web: RegExp;
-  readonly content: RegExp;
-  readonly meaning: RegExp;
-  /** A place that no look is of by itself, as one site. */
-  readonly elsewhere: RegExp;
+  /** The words by which the place of a look at what the documents say is told. */
+  readonly lookedIn: ReadonlySet<string>;
   readonly rule: RegExp;
   /** Of those the ones by which it may be asked whether there is such a rule. */
   readonly ruleAsked: RegExp;

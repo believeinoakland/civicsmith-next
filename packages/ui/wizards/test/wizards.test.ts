@@ -66,7 +66,7 @@ test("a walk opens each step's page on what the member had open, marks what was 
   const ends = signsIn();
   opens("home");
   walker.start("check-claim");
-  assert.deepEqual(take(), ["add", "rung capture_address", "shown"]);
+  assert.deepEqual(take(), ["add", "rung capture_address, finish_upload", "shown"]);
   presses("capture_address", false);
   assert.equal(walker.now.walk?.done.size, 0);
   presses("capture_address");

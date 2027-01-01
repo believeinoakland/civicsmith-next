@@ -7,6 +7,7 @@ import { newRequestId, type WorkRequest } from "@civicsmith/kernel-work";
 import type { AccountOwner, AiAccountId } from "@civicsmith/slice-ai-accounts";
 import type { ChooseCode, ChooseDetail, UseAsked } from "@civicsmith/slice-ai-use";
 import { type AskedFor, PART_USES, type SaidBefore } from "@civicsmith/slice-run-kinds";
+import type { StoppedBy } from "@civicsmith/slice-run-states";
 import { planStep, readStep } from "@civicsmith/slice-steps";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, DAY, HOUR, id, MINE, MINUTE, TIPS, type Who } from "@civicsmith/world";
@@ -24,7 +25,6 @@ import {
   replyRuns,
   requestJudge,
   runOfRequest,
-  type StoppedBy,
   startRun,
   stopRun,
   type WaitAnswered,

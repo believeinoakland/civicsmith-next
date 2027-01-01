@@ -406,16 +406,11 @@ export const ACTS = {
   agree_to_ai_recipient: ["Continue", "What you ask, and what the assistant reads for it, goes to this provider."],
   allow_ais: ["Choose which AIs may be used", "Only these are used for this work from now on."],
   answer_ai_check: ["Answer this check", "Your answer stands under your name, in place of the one before."],
-  answer_ai_exploring: ["Answer", "Yes lets the assistant look into this one thing. No leaves it."],
   begin_ai_sign_in: [
     "Sign in at the provider",
     "A sign-in begins with the provider. Nothing is connected until you finish it.",
   ],
   begin_ai_key_store: ["Set this up", "You get the steps, and the box from which the key is sent."],
-  choose_assistant: [
-    "Choose how your team uses the assistant",
-    "It is chosen once here. You can change accounts later.",
-  ],
   clear_ai_account_stop: ["Let this account go on", "It may cost your hosting account money again."],
   confirm_ai_key_entered: ["The key is entered", "The account can be used once the key is found."],
   connect_ai_account: [
@@ -439,10 +434,6 @@ export const ACTS = {
   prefer_ai: ["Use this AI for me", "It is used for your work wherever it may be."],
   rank_ai_accounts: ["Put my accounts in order", "The first one that can do your work pays for it."],
   reconnect_ai_account: ["Connect again", "The account's limits and settings stay."],
-  remove_ai_account: ["Remove this account", "It is taken off every list, and its key is destroyed here."],
-  remove_ai_key_store: ["Take the key away", "Civicsmith forgets it. AI accounts already connected go on working."],
-  remove_ai_check: ["Remove this check", "It is asked of no AI any more, and its answers go with it."],
-  remove_own_ai: ["Remove this AI", "The accounts that reach only this AI are removed with it."],
   require_ai_check: ["Require this check", "Only AIs that pass it are used from now on."],
   save_own_ai: ["Add this AI", "Members can connect an account for it."],
   set_ai_account_ais: ["Choose this account's AIs", "The first that fits the work is used."],
@@ -453,7 +444,6 @@ export const ACTS = {
   ],
   set_ai_account_limits: ["Set limits", "They take the place of the limits before. What was already used counts."],
   start_ai_test: ["Test this AI", "Its provider charges your team for the test, up to the limit you set."],
-  stop_ai_test: ["Stop this test", "What it cost so far stays spent."],
   switch_ai_account: ["Switch this account on or off", "Work already under way is finished."],
   switch_ai_retests: [
     "Switch testing again on or off",
@@ -1823,6 +1813,16 @@ export const WARNED_ACTS = {
     "Record your team",
     "What your team publishes carries this name from now on. It is recorded once and can never be changed.",
   ],
+  choose_assistant: [
+    "Choose how your team uses the assistant",
+    "It is chosen once here. You can change accounts later.",
+  ],
+  remove_ai_account: ["Remove this account", "It is taken off every list, and its key is destroyed here."],
+  remove_ai_key_store: ["Take the key away", "Civicsmith forgets it. AI accounts already connected go on working."],
+  remove_ai_check: ["Remove this check", "It is asked of no AI any more, and its answers go with it."],
+  remove_own_ai: ["Remove this AI", "The accounts that reach only this AI are removed with it."],
+  stop_ai_test: ["Stop this test", "What it cost so far stays spent."],
+  answer_ai_exploring: ["Answer", "Yes lets the assistant look into this one thing. No leaves it."],
   send_ai_test_results: [
     "Send the results to Civicsmith",
     "The sealed results leave your team's Civicsmith and may help other teams choose.",

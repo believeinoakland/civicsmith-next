@@ -105,7 +105,7 @@ export const asks = (
       level: look(OPS.securityPeriod, { from: at(to - 24 * HOUR), to: at(to) }),
       parts: look(OPS.instanceReport, {}),
     }),
-    ...asksForActs(memory),
+    ...asksForActs(memory, now),
   };
 };
 export type HomeScreen = Screen<Reads, Memory>;

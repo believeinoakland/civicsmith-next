@@ -242,7 +242,8 @@ export const queue: Screen<Reads, Memory> = {
       choosing: false,
     },
   },
-  asks: (address, memory) => asks(address, memory) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
+  asks: (address, memory, _me, _beside, now) =>
+    asks(address, memory, now) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
     const { memory, readings, remember } = view;
     if (memory.shows === "answered")

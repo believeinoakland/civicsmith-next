@@ -119,10 +119,10 @@ test("a sweep refused for what was entered marks each field that is wrong, and n
   const HTTPS = "screen.watched.https";
   const { acts, kept, keys } = drawn(watched, { subject: "PROJ-1" });
   acts.get("draft_sweep")?.refused?.({ code: "fields_refused", facts });
-  assert.deepEqual(kept, [{ faults: { of: "sweep", each } }]);
+  assert.deepEqual(kept, [{ faults: { of: "sweep", each, nth: 1 } }]);
   assert.ok(!keys.includes(HTTPS));
   const marked = (of: "sweep" | "request") =>
-    drawn(watched, { subject: "PROJ-1", memory: { faults: { of, each } } }).keys;
+    drawn(watched, { subject: "PROJ-1", memory: { faults: { of, each, nth: 1 } } }).keys;
   const sweep = marked("sweep");
   const at = ["screen.watched.sites", HTTPS, "screen.watched.pages"].map((key) => sweep.lastIndexOf(key));
   assert.deepEqual(

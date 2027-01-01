@@ -1,16 +1,17 @@
 // A walker beside a desk that stands for the shell's. It needs no browser.
 import type { MemberFacts } from "@civicsmith/kernel-authority";
-import type { About, ScreenDesk } from "@civicsmith/ui-shell";
+import type { About, Rung, ScreenDesk } from "@civicsmith/ui-shell";
 import { type Memory, Walker } from "../src/walker.ts";
 
 const ON = (subject: string | null): About => ({ subject, within: null });
+const named = ({ op, key }: Rung): string => (key === undefined ? op : `${op} ${key}`);
 /** A walker beside a shell that opens what it is told to, and a program that answers nothing. */
 export function walking() {
   const told: string[] = [];
   const walker = new Walker();
   let onScreen: (screen: string, about: About) => void = () => {};
   let now: MemberFacts | null = null;
-  let onAct: (op: string, answered: boolean) => void = () => {};
+  let onAct: (op: string, answered: boolean, key?: string) => void = () => {};
   walker.begin({
     onScreen: (hears) => {
       onScreen = hears;
@@ -23,8 +24,8 @@ export function walking() {
       told.push(`${screen} ${about?.subject ?? ""}`.trim());
       onScreen(screen, { ...ON(null), ...about });
     },
-    ring: (op, again = false) => {
-      if (op !== null) told.push(again ? `rung again ${op}` : `rung ${op}`);
+    ring: (rungs, again = false) => {
+      if (rungs !== null) told.push(`${again ? "rung again" : "rung"} ${rungs.map(named).join(", ")}`);
       return false;
     },
     me: () => now,
@@ -52,7 +53,7 @@ export function walking() {
     },
     opens: (screen: string, subject: string | null = null, within: string | null = null) =>
       onScreen(screen, { subject, within }),
-    presses: (op: string, answered = true) => onAct(op, answered),
+    presses: (op: string, answered = true, key?: string) => onAct(op, answered, key),
     take: () => told.splice(0),
   };
 }

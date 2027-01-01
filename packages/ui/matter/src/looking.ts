@@ -276,8 +276,11 @@ function itsFile(of: Of, made: LookingMade, remake: Remake, kind: Form["each"]):
   const { view } = of;
   const { held, looking } = made;
   const isOpen = held.length === 0 || looking?.slot === "file";
-  // Of one file the day tells nothing; it is the day on which it was looked through.
-  const today = new Date(view.now()).toISOString().slice(0, 10);
+  // Of one file the day tells nothing; it is the day on which it was looked through, at the team's place, and by UTC while
+  // that isn't known.
+  const today = new Date(view.now()).toLocaleDateString("en-CA", {
+    timeZone: valueIn(view.readings.zone)?.zone ?? "UTC",
+  });
   return layout(
     "stack",
     strong(said("screen.matter.its-file")),

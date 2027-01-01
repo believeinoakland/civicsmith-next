@@ -20,7 +20,7 @@ import { registerRoute, registerRunReads, type WorkKernel } from "@civicsmith/ke
 import { correspondence, createAction } from "@civicsmith/slice-action";
 import { ACTION_WORK, askAboutAction, clocks, readAction } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
-import type { AccountExploring, SuggestionsReader } from "@civicsmith/slice-ai-accounts";
+import type { AccountExploring, SuggestionsReader as SwitchReader } from "@civicsmith/slice-ai-accounts";
 import {
   type Assistant,
   type AssistantStart,
@@ -123,7 +123,7 @@ import {
 } from "@civicsmith/slice-understanding";
 import { flagSecondLook } from "@civicsmith/slice-watches";
 import { readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
-import { ANALYSIS_WORK_KINDS, askForAnalysis } from "@civicsmith/substrate-analysis-proposals";
+import { ANALYSIS_WORK_KINDS, askForAnalysis, type SuggestionsReader } from "@civicsmith/substrate-analysis-proposals";
 import { countedThrough, type Datasets, readTable } from "@civicsmith/substrate-datasets";
 import { readEntity, subjectsNamed } from "@civicsmith/substrate-entities";
 import { readProvision } from "@civicsmith/substrate-law";
@@ -160,7 +160,11 @@ const [RECIPE_WORK, TABLE_WORK, LINT_WORK] = ANALYSIS_WORK_KINDS;
  *  law. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const WORK_TAKEN: readonly WorkTaken[] = [
-  ...work("extract", READING_WORK, POLICY_STATEMENTS_WORK, ...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND),
+  ...work("extract", READING_WORK, ...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND),
+  // The policy comes whole with the request, and its sentences are told to the whole team. So its run looks nowhere: a
+  // sentence of a limited document could else come as one of the policy's.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  within("extract", POLICY_STATEMENTS_WORK),
   ...work("extract", ...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, THEME_PLACEMENT_WORK, RESPONSE_WORK),
   ...work("investigate", VERSION_WORK, HYPOTHESIS_WORK),
   ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
@@ -398,10 +402,24 @@ export function explorersOf(given: {
   };
 }
 
+/** Whether the assistant may suggest something in analysis to a member, for a request or for none: what nobody asked for
+ *  goes by their switch; what they asked for themselves passes it, and is then theirs alone while it is off. Who asked is
+ *  known of a request whose words were removed too. Of one of which it isn't, as it was removed before that was kept, what
+ *  came goes by each member's switch, as it did then: only a member whose own was on could start the assistant on it. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
+export const suggestionsIn =
+  (isOn: SwitchReader, askedBy: (request: string) => Parameters<SwitchReader>[0] | null): SuggestionsReader =>
+  (member, request) => {
+    if (request === null) return isOn(member);
+    const asker = askedBy(request);
+    return asker === member || (isOn(member) && (asker === null || isOn(asker)));
+  };
+
 /** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited
  *  to a project whose material is kept from AI too: something is suggested in analysis only for a member whose own
- *  suggestions are on, which no call of the run's could tell, and from what they chose, which must be there for the run
- *  (`stands`); so must a document and the acts of an office that it is read for (`said`); what is to be judged must be there for it, and a document to be read, with the question it is read for;
+ *  suggestions are on or who asked for it themselves, which no call of the run's could tell, and from what they chose,
+ *  which must be there for the run (`stands`); so must a document and the acts of an office that it is read for (`said`); what is to be judged must be there for it, and a document to be read, with the question it is read for;
  *  and a plan must not be closed, and the member one who may act on it, or all proposed for it would be refused.
  *  Every other package's request concerns the very thing its work is of, which the assistant judges itself. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -418,7 +436,7 @@ export const handOverJudge =
     planned: (ctx: CallContext, plan: string) => PlanAt | null,
     said: (ctx: CallContext, project: Id<string> | null, ask: unknown) => Promise<boolean>,
   ): AssistantStart["mayHandOver"] =>
-  async (ctx, { kind, ask }, project) => {
+  async (ctx, { id, kind, ask }, project) => {
     if (kind === PLAN_WORK.name) {
       const plan = planned(ctx, (ask as { readonly plan: string }).plan);
       return plan !== null && plan.state !== "closed" && plan.acts.may;
@@ -427,7 +445,7 @@ export const handOverJudge =
     const keptAway = kept()?.projects ?? [];
     const under = (sight: object) => ({ ...ctx, sight: { ...sight, keptAway } }) as unknown as CallContext;
     if (ANALYSIS_WORK_KINDS.some(({ name }) => name === kind))
-      return suggestions(ctx.caller) && stands(under(ctx.sight), project, ask);
+      return suggestions(ctx.caller, id) && stands(under(ctx.sight), project, ask);
     if (kind === OFFICE_ACTS_WORK_KIND.name) return said(under(ctx.sight), project, ask);
     if (kind === JUDGMENT_WORK.name || kind === RECOMMENDATION_WORK.name)
       return mayHandOver(acts, under(ctx.sight), project, ask as unknown as Parameters<typeof mayHandOver>[3]);

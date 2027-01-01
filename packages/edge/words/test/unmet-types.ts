@@ -266,6 +266,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/ai-jobs": {
+    // How far a question is answered, which its caller tells in words of its own.
+    between_packages: ["AnswerFromRecord"],
     names: ["JobName"],
     // A condition is said in a whole sentence.
     shape: ["CameOut", "ConditionTest", "RowCondition"],
@@ -1258,7 +1260,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     shape: ["PhotoStands"],
   },
   "slice/case-checks": {
-    starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
+    starting: ["DeterminationsRegistered", "DraftCheckRegistered", "OutwardActsRegistered", "RegistrationRefused"],
     between_packages: ["CarriedInCase", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {

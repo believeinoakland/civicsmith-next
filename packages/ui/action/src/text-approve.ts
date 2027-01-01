@@ -40,6 +40,7 @@ import { creditSaid, documentsNamed, fileText, isCoverUntold, lineShown, printed
 import {
   AT,
   asked,
+  asNow,
   courtBefore,
   line,
   maybe,
@@ -149,7 +150,7 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
                   ...refusedFor.map((one) => refused(view, action, text, one)),
                 )
               : form(
-                  small(said("screen.send.nothing-stops")),
+                  small(said(asNow(shownText(view), "screen.send.nothing-stops"))),
                   askedHere(view, action, text),
                   creditField(view, action.project !== null, "screen.send.credit", "screen.send.credit-help"),
                   before.note,

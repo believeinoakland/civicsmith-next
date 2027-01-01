@@ -89,7 +89,11 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { Route, WorkRequest } from "@civicsmith/kernel-work";
 import { TEXT_MAX as FEED_TEXT_MAXImpl } from "./src/aside.ts";
-import { askedExpungedUnderHold as askedExpungedUnderHoldImpl, memberRoute as memberRouteImpl } from "./src/asked.ts";
+import {
+  askedExpungedUnderHold as askedExpungedUnderHoldImpl,
+  askerOf as askerOfImpl,
+  memberRoute as memberRouteImpl,
+} from "./src/asked.ts";
 import {
   askedOfThing as askedOfThingImpl,
   askForCheck as askForCheckImpl,
@@ -240,7 +244,7 @@ export type MayBeAskedReader = (
  *  - `waits`: for the member's yes to what it would take (`run_estimate`), or for something else of theirs (`run_waits`);
  *  - `ended`: with how many things it proposed that they may see now, having done all it was to do (`run_finished`, or
  *    `run_nothing` where none is to be seen), or before that: since the member stopped it, at a bound, since no account
- *    served it or something was withdrawn that it rests on, or for a fault of its AI's or of the way to it.
+ *    served it or something was withdrawn that it rests on, since its AI declined, or for a fault of its AI's or of the way to it.
  *
  *  A request that has none, or whose run is only being opened or was cut short as it was, has `null`. */
 export type AskedRun = { readonly run: string } & (
@@ -261,6 +265,7 @@ export type AskedRunSays =
   | "run_stopped"
   | "run_bound"
   | "run_refused"
+  | "run_declined"
   | "run_broke_off";
 /** Answers how the run stands that a request of the caller's has, read of the run itself each time and kept nowhere. */
 export type AskedRunReader = (
@@ -939,6 +944,11 @@ export type AskedUnknown = "asked_unknown";
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
 export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
 
+/** Takes the handle and a request's id, and answers who asked for it, done or not, and once it was removed too, since what
+ *  came of it may be kept; or `null` for one it doesn't know. Internal: it applies no sight, and the composition root asks it, which tells nobody. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+export const askerOf: (feed: Feed, request: string) => Actor | null = askerOfImpl;
+
 /** What a request asks for, by the sentence that says it. */
 export type AskedSays =
   | "next_step"
@@ -1090,11 +1100,14 @@ export const startAssistantOn: Op<
 
 /** `expunge_asked_words`. Takes a request of the caller's own, by its item, open or marked done however long ago, and a
  *  ground, and removes for good what it asked, a member's words among it, and the request with that, whoever has it; a
- *  tombstone stays. Where the assistant had it from the caller, `run` names the run, which keeps what was asked for a time
+ *  tombstone stays, and that the caller asked for work of that kind, and when. Where the assistant had it from the caller, `run` names the run, which keeps what was asked for a time
  *  of its own: it is removed there by `expunge_from_assistant`. `others` are the members who gave it to the assistant
  *  besides, each of whom alone can remove it from theirs: only those are named who are in a project it concerns together with
  *  the caller. Whoever shows this says every time that there may be more, since to say it only where there are would tell
- *  of a project hidden from the caller. It asks for the password. */
+ *  of a project hidden from the caller. It asks for the password. Words expunged as confidential while a
+ *  litigation hold stands go out of sight at once all the same, and a locked copy of them stays until a day after the
+ *  last hold in the team has ended; but where nobody but the caller was ever told of them, only if the caller was told
+ *  of a hold and says that they bear on it. Where no locks are registered such an expunging is refused meanwhile. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const expungeAskedWords: Op<
@@ -1142,12 +1155,14 @@ export const FEED_ITEMS: {
    *  or what another did (`by_`). `detail` says why it can't be done any more, else how the assistant's run for it stands,
    *  else who passed it on, else the same as `summary`. Its values are `words`, what was asked in the asker's own words, which
    *  may be `null`; of `by_`, `by`; of `passed_on`, `from`; and, of a run that has ended, `proposed`. Among its options are
-   *  `start_assistant_on`, where the assistant could take it, again too once a run of its for it has ended; and, of one that is shared, `take_asked`,
-   *  `forward_asked` and `let_go_asked`, as each could be done now. */
+   *  `start_assistant_on`, where the assistant could take it, again too once a run of its for it has ended; and, of one
+   *  that is shared, `take_asked`, by which whoever asked keeps it from the others, `forward_asked` and `let_go_asked`,
+   *  as each could be done now. */
   // canon:6mjkke — Your queue
   readonly workAsked: ItemKind<AskedSays | AskedSaysOfOther | AskedOver | AskedRunSays | "passed_on">;
   /** Work that another asked for and nobody has taken: to the joined members of a project it concerns, while it can be done.
-   *  A Status item, whose option is `take_asked`. Its values are `by` and `words`, which may be `null`. */
+   *  A Status item, whose option is `take_asked`. It is addressed to whoever asked, who has it until then, and to all who
+   *  see it only where they can't act on it any more. Its values are `by` and `words`, which may be `null`. */
   // canon:6mjkke — Your queue
   // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
   readonly workToTake: ItemKind<AskedSaysOfOther>;

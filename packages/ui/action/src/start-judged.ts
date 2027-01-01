@@ -26,7 +26,7 @@ import { startSaid } from "./due.ts";
 import { documentNamed } from "./holding.ts";
 import { OPS } from "./ops.ts";
 import { lineShown, theirWork } from "./outgoing.ts";
-import { asked, maybe, note, small, space, valueOf, whenDay } from "./parts.ts";
+import { asked, asNow, maybe, note, small, space, valueOf, whenDay } from "./parts.ts";
 import { actionNamed, kindSaid } from "./shown.ts";
 import { type Judged, type Memory, projectOf, type Refused, type StartView, statementOf } from "./start-seen.ts";
 import { carriedKey, caseOfTeam, statedIn, statementSaid } from "./stating.ts";
@@ -144,7 +144,7 @@ export function judged(view: StartView): View {
           return layout(
             "stack",
             refusedFor.length === 0
-              ? note(said("screen.start-action.judged-nothing"))
+              ? note(said(asNow(reading, "screen.start-action.judged-nothing")))
               : together(
                   said("screen.start-action.judged-refused"),
                   ...refusedFor.map((one) => {
@@ -190,7 +190,7 @@ export function datesBefore(view: StartView): View {
       "stack",
       note(said("screen.start-action.dates-says")),
       readings.judged === undefined
-        ? null
+        ? small(said("screen.start-action.dates-later"))
         : state(asked(readings.judged), ({ given: { dates, refusedFor } }) => {
             if (dates.length === 0)
               return small(

@@ -6,6 +6,7 @@
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
+import { AGAIN_SCREEN_WORDS } from "./again-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
 import { CALCULATION_LIST_SCREEN_WORDS } from "./calculation-list-screens.ts";
 import { CURE_SCREEN_WORDS } from "./cure-screens.ts";
@@ -16,6 +17,7 @@ import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
 import { GOES_OUT_SCREEN_WORDS } from "./goes-out-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
+import { LOOKING_SCREEN_WORDS } from "./looking-screens.ts";
 import { LOW_SCREEN_WORDS } from "./low-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { OUTCOME_SCREEN_WORDS } from "./outcome-screens.ts";
@@ -31,6 +33,7 @@ import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { SAID_SO_SCREEN_WORDS } from "./said-so-screens.ts";
+import { SETTINGS_SCREEN_WORDS } from "./settings-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
@@ -118,6 +121,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.choose-ai": { en: "Choose another AI" },
   "screen.assistant.cost": { en: "What it cost:" },
   "screen.assistant.cost-so-far": { en: "So far it cost:" },
+  "screen.assistant.declined": {
+    en: "An AI does so by rules of its own, and it says nothing against your question.",
+  },
+  "screen.assistant.declined-next": { en: "Choose another AI, or do it yourself." },
+  "screen.assistant.declined-words": { en: "Choose another AI, ask in other words, or do it yourself." },
   "screen.assistant.did-at-request": { en: "The assistant did this, at {member}'s request" },
   "screen.assistant.did-for-team": { en: "The assistant did this for your team, by an account set to explore" },
   "screen.assistant.dont-send": { en: "Don't send" },
@@ -190,6 +198,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
   "screen.assistant.login-says": {
     en: "The assistant has no sign-in there, and none can be given to it here. If you have an account there, sign in and read the page yourself, then add what matters to what your team holds. The work can't go on without it, so stop it if you don't need the rest.",
+  },
+  "screen.assistant.look-uncounted": {
+    en: "Nor were documents limited to another project, or kept away from AI.",
   },
   "screen.assistant.looked": { en: "What it searched, and where it looked" },
   "screen.assistant.looks-more": { en: "It looked in more places than these." },
@@ -7302,17 +7313,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.ask-remark": { en: "Ask what this means" },
   "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
   "screen.calculation.ask-remarks-says": {
-    en: "Each remark below has its own button. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
+    en: "Each remark below has its own button. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.ask-says": {
-    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
+    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.ask-table": { en: "A table it is worked out from" },
   "screen.calculation.ask-waits": { en: "What comes back waits for you under “What is proposed”, on the page" },
   "screen.calculation.ask-where": { en: "Not sure where the table is?" },
   "screen.calculation.ask-where-go": { en: "Ask where the table is" },
   "screen.calculation.ask-where-says": {
-    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
+    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
@@ -7744,7 +7755,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.proposed-lint": { en: "What a remark on a spreadsheet means" },
   "screen.calculation.proposed-measures-on": { en: "It measures how things stood on" },
   "screen.calculation.proposed-none": {
-    en: "Nothing waits here for you to decide. What the assistant proposes is shown to you only while its suggestions are switched on in your settings.",
+    en: "Nothing waits here for you to decide. What you ask the assistant for comes here. What it proposes that you didn't ask for is shown to you only while its suggestions are switched on in your settings.",
   },
   "screen.calculation.proposed-on": { en: "proposed on" },
   "screen.calculation.proposed-period": { en: "Worked out for" },
@@ -14406,6 +14417,7 @@ const INSIDE_SCREEN_WORDS = {
 } as const satisfies Record<string, ScreenWord> & {
   readonly [K in
     | keyof typeof ACTION_SCREEN_WORDS
+    | keyof typeof AGAIN_SCREEN_WORDS
     | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
@@ -14418,6 +14430,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof SAID_SO_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
     | keyof typeof GOES_OUT_SCREEN_WORDS
+    | keyof typeof LOOKING_SCREEN_WORDS
     | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PAPER_SCREEN_WORDS
@@ -14427,6 +14440,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof QUESTION_SCREEN_WORDS
     | keyof typeof RECIPE_GROUP_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
+    | keyof typeof SETTINGS_SCREEN_WORDS
     | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
     | keyof typeof CALCULATION_LIST_SCREEN_WORDS
@@ -14443,6 +14457,7 @@ const INSIDE_SCREEN_WORDS = {
  *  than the compiler writes down. */
 export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ACTION_SCREEN_WORDS &
+  typeof AGAIN_SCREEN_WORDS &
   typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
@@ -14455,6 +14470,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof SAID_SO_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
   typeof GOES_OUT_SCREEN_WORDS &
+  typeof LOOKING_SCREEN_WORDS &
   typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PAPER_SCREEN_WORDS &
@@ -14464,6 +14480,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof QUESTION_SCREEN_WORDS &
   typeof RECIPE_GROUP_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
+  typeof SETTINGS_SCREEN_WORDS &
   typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
   typeof CALCULATION_LIST_SCREEN_WORDS &
@@ -14476,6 +14493,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
   ...ACTION_SCREEN_WORDS,
+  ...AGAIN_SCREEN_WORDS,
   ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
@@ -14488,6 +14506,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...SAID_SO_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,
   ...GOES_OUT_SCREEN_WORDS,
+  ...LOOKING_SCREEN_WORDS,
   ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PAPER_SCREEN_WORDS,
@@ -14497,6 +14516,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...QUESTION_SCREEN_WORDS,
   ...RECIPE_GROUP_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
+  ...SETTINGS_SCREEN_WORDS,
   ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
   ...CALCULATION_LIST_SCREEN_WORDS,

@@ -84,6 +84,7 @@ import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
+import type * as RunStates from "@civicsmith/slice-run-states";
 import type * as RunWeb from "@civicsmith/slice-run-web";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
@@ -271,6 +272,8 @@ type OfOthers = Codes<
   | Publication.FileLost
   // The member's route refuses a request with it, which the asking op passes on.
   | Feed.AskedAlready
+  // A translation or a transcription passes it on, by no type of its own.
+  | Extract<RunStates.RunEnd["why"], "declined">
 >;
 
 export const REFUSALS = {
@@ -2563,6 +2566,10 @@ export const REFUSALS = {
   bounds_malformed: [
     "How much it may do has to be a whole number, and no more than this kind of work may take.",
     "Choose a smaller number, or leave it as it was.",
+  ],
+  declined: [
+    "The AI declined to do this, by rules of its own.",
+    "Choose another AI for the account, or another account, or do it yourself.",
   ],
   field_not_drafted: [
     "The assistant writes nothing for this field: it is for your own words, or for an act that can't be taken back.",

@@ -16,12 +16,13 @@ import { ADAPTERS as ADAPTERSImpl } from "./src/adapters/index.ts";
 import {
   BOUNDS as BOUNDSImpl,
   CALL_MINUTES as CALL_MINUTESImpl,
+  EXCHANGE_BOUNDS as EXCHANGE_BOUNDSImpl,
   PART_BOUNDS as PART_BOUNDSImpl,
 } from "./src/bounds.ts";
 import { agent as agentImpl } from "./src/client.ts";
 import { agentConfiguration as agentConfigurationImpl } from "./src/configuration.ts";
 import { answerDesk as answerDeskImpl } from "./src/desk.ts";
-import { instructionsFor as instructionsForImpl } from "./src/instructions.ts";
+import { exchangeTold as exchangeToldImpl, instructionsFor as instructionsForImpl } from "./src/instructions.ts";
 import { RULES as RULESImpl } from "./src/rules.ts";
 import { nextStep as nextStepImpl } from "./src/table.ts";
 import { INSTRUCTIONS_VERSION as INSTRUCTIONS_VERSIONImpl } from "./src/version.ts";
@@ -47,6 +48,9 @@ export type Bounds = { readonly [B in Bound]: number };
 export const PART_BOUNDS: {
   readonly [P in AiPart]: { readonly usual: Bounds; readonly most: Bounds };
 } = PART_BOUNDSImpl;
+/** The same for a run that goes the way `exchange` (`nextStep`), whatever its part, in whose place these stand. */
+// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+export const EXCHANGE_BOUNDS: { readonly usual: Bounds; readonly most: Bounds } = EXCHANGE_BOUNDSImpl;
 
 // ---- the table a run walks ----
 
@@ -66,10 +70,13 @@ export type Next =
 
 /** Takes a part, where a run is and how its last step came out (`null` before the first), and returns what comes next.
  *  Pure, and the only place where it is decided: neither an AI's answer nor what an AI is told can add a step, a pass
- *  or an end. What was composed is always checked before it is sent, and is mended once at most. */
+ *  or an end. What was composed is always checked before it is sent, and is mended once at most. Where the run goes
+ *  the way `exchange`, whatever its part, the program looks, lays out one message and reads the replies: it has the step
+ *  `compose` alone, asked again where a reply was sent back, and nothing is sent. How often that is, who reads the
+ *  replies bounds, and the run's `calls`. */
 // canon:8yk35n — Control flow is code; judgment is inside a step
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-export const nextStep: (part: AiPart, at: Place, came: StepCame | null) => Next = nextStepImpl;
+export const nextStep: (part: AiPart, at: Place, came: StepCame | null, way?: "exchange") => Next = nextStepImpl;
 
 // ---- what an AI is told ----
 
@@ -98,6 +105,11 @@ export const RULES: readonly { readonly rule: RuleId; readonly words: string }[]
 // canon:afg9r0 — The assistant holds no copy of the rules; it asks the system
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export const instructionsFor: (part: AiPart, step: Exclude<StepName, "send">) => string = instructionsForImpl;
+/** What the AI of an exchange is told: the rules that hold in every step, quoted from `RULES`, and no word beside them,
+ *  since the message itself says what is asked. It is not among what `INSTRUCTIONS_VERSION` is of; a job of
+ *  `found/ai-jobs` that is handed it is of another version whenever a word of it changes. */
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+export const exchangeTold: () => string = exchangeToldImpl;
 
 // ---- the adapters ----
 
@@ -376,8 +388,9 @@ export type Halt = { readonly halt: true };
 /** One step, as the main program orders it: its id; what it is; the AI; what the AI is told, word for word, being the
  *  main program's own `instructionsFor` or what the asking package has its AI told in its place; what is asked; what
  *  the run found and made so far, less what may no longer be read; the tools, the system's search of the open web not
- *  among them where the AI is to use one of its own; and the form of its answer, `null` for plain words. What is asked
- *  and what was found hold words of the record and of others: they go to an AI as what was said or found, and never
+ *  among them where the AI is to use one of its own; and the form of its answer, `null` for plain words: what is asked
+ *  is then a message made whole, which goes out as it is, and whatever comes is given in as it came, `""` too. What is
+ *  asked and what was found hold words of the record and of others: they go to an AI as what was said or found, and never
  *  among what it is told. */
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
 // canon:hjk254 — The assistant never reads material under a keep-away limit

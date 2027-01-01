@@ -154,6 +154,10 @@ export type ToolGiven = { readonly parts: readonly AiPart[] | null } & (
 );
 /** An op of one nature, whatever its arguments, its answer and its refusals. */
 type OpOf<N extends Nature> = Op<unknown, JsonValue, string, N>;
+/** The condition of a look at `looked_indeterminate` that found nothing in all that it read, and left uncounted the texts
+ *  that only members may read, whether or not there is any: so it never says that the thing is not there. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type MembersOnlyUncounted = "members_only_uncounted";
 /** What an answer's words are of, as `reads` says it. */
 type ReadsOf = (
   args: JsonValue,

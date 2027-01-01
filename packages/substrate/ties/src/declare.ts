@@ -171,7 +171,8 @@ export function parser<A>(
 /** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
-/** An act that another act of this package, or the same one again, takes back. */
+/** An act that another act of this package, or the same one again, takes back; or that adds to the record and ends
+ *  nothing. */
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 /** An act that records what was observed, and that no act takes back. */
@@ -408,7 +409,7 @@ export const judgeFileMembership: Op<
 
 // canon:xwvn6w — A theme is declared by a member, never by a machine, and is never anonymous
 export const declareTheme: Op<DeclareThemeArgs, Theme, ArgumentsMalformed | NotAMember | TextMalformed, "authored"> =
-  authoredOp("declare_theme", parseDeclareTheme);
+  authoredOp("declare_theme", parseDeclareTheme, REVERSIBLE);
 
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 export const placeInTheme: Op<
@@ -416,7 +417,7 @@ export const placeInTheme: Op<
   Placement,
   ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | TextMalformed,
   "authored"
-> = authoredOp("place_in_theme", parsePlace);
+> = authoredOp("place_in_theme", parsePlace, REVERSIBLE);
 
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<

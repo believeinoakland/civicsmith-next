@@ -52,6 +52,7 @@ import {
   turning,
   wentFrom,
 } from "./parts.ts";
+import { alikeSaid, judgedNamed } from "./told-apart.ts";
 
 type Listed = Browsed["items"][number];
 
@@ -177,7 +178,7 @@ const laterThan = ({ data }: Listed, items: readonly Listed[]): View | null =>
     ? null
     : besideLater(data, (id) => {
         const other = items.find((one) => one.id === id);
-        return other === undefined ? null : named(other);
+        return other === undefined ? null : listedNamed(other);
       });
 
 const changedOn = ({ changed }: Listed): View =>
@@ -222,7 +223,7 @@ function questionsListed(view: FindView): View {
         rows: all.map((item) => ({
           key: item.id,
           pick: called(item.name ?? item.id),
-          words: strong(named(item)),
+          words: strong(listedNamed(item)),
           beneath: line(
             item.state === null ? null : stateOf(item.kind, item.state),
             together(
@@ -266,7 +267,8 @@ export function browsing(view: FindView): View {
   if (memory.theme !== null) return state(asked(readings.theme), (placed) => inTheme(view, placed));
   if (listsQuestions(memory)) return questionsListed(view);
   return state(asked(readings.listed), (listed) => {
-    const { items, next, total, awaitingReview, leftOut, within, unread } = listed;
+    const { items, next, total, awaitingReview, leftOut, within, unread, beside } = listed;
+    const named = (item: Listed): View => judgedNamed(beside, item.kind, item.id) ?? listedNamed(item);
     const hold = { acts: (picked: readonly string[]) => onPicked(view, items, picked) };
     return together(
       memory.flagStood ? layout("note", said("screen.find.flag-stood")) : null,
@@ -290,7 +292,7 @@ export function browsing(view: FindView): View {
               {
                 heading: "screen.find.column-item",
                 means: "screen.find.column-item-means",
-                cell: (item) => together(named(item), laterThan(item, items)),
+                cell: (item) => together(named(item), apartBeneath(beside, item), laterThan(item, items)),
                 sortedBy: ({ name }) => name ?? "",
               },
               {
@@ -328,12 +330,15 @@ export function browsing(view: FindView): View {
             name: "all",
             rows: items.map((item) => ({
               key: item.id,
-              pick: called(item.name ?? item.address ?? inShort(item.begins?.text ?? item.id)),
+              pick:
+                judgedNamed(beside, item.kind, item.id) ??
+                called(item.name ?? item.address ?? inShort(item.begins?.text ?? item.id)),
               words: strong(named(item)),
               beneath: line(
                 said(kindNamed(item.kind)),
                 item.state === null ? null : stateOf(item.kind, item.state),
                 item.changed === null ? null : together(said("screen.find.changed"), space, changedOn(item)),
+                alikeSaid(beside, item.id),
                 settledIn(item),
                 ...marksOf(item),
               ),
@@ -347,7 +352,11 @@ export function browsing(view: FindView): View {
     );
   });
 }
-const named = (item: Listed): View => listedNamed(item);
+/** The same of a cell, under the name in it. */
+const apartBeneath = (beside: Browsed["beside"], { id }: Listed): View | null => {
+  const apart = alikeSaid(beside, id);
+  return apart === null ? null : layout("small", apart);
+};
 
 /** What a member placed in a theme, and apart from it what was only proposed for it. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

@@ -2,7 +2,7 @@
 
 import type { EndToldOtherwise, RuleToldOtherwise } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import type { DraftPart } from "@civicsmith/slice-case-drafts";
+import type { DraftPart, DraftWritten } from "@civicsmith/slice-case-drafts";
 import type { ToCover } from "@civicsmith/slice-renditions";
 import type { CopyContradiction, CopyMaterial, EvidencePart } from "@civicsmith/slice-review-copies";
 import {
@@ -262,6 +262,16 @@ export const wantedRead = ({ readings: { check } }: CaseView): readonly Reading<
   return (read?.each.slice(candidatesOf(read.given).length) ?? []) as readonly Reading<Held>[];
 };
 
+/** The check of a draft as Case asks it, and as a save answers it. */
+const checkAsked = (project: string, draft: string): Ask<Answer<"checkCase">> =>
+  look(OPS.checkCase, { project, draft, opens: "closed" });
+/** What an act that wrote a draft answered of the check, so that Case needn't ask it again: the case is then composed
+ *  once. Where the act couldn't tell it, it is asked as after any other. */
+export const checkToo = ({ address }: Pick<CaseView, "address">) => ({
+  answers: ({ written: { checked } }: { readonly written: Pick<DraftWritten, "checked"> }) =>
+    checked === undefined ? null : { ask: checkAsked(projectOf(address), draftOf(address) ?? ""), answer: checked },
+});
+
 type Asks = { readonly [K in keyof Reads]: Ask<Reads[K]> };
 export function asks(address: Address, memory: Memory, now: () => number): Asks {
   const project = projectOf(address);
@@ -293,13 +303,10 @@ export function asks(address: Address, memory: Memory, now: () => number): Asks 
       whole !== null && {
         draft: refreshed(whole),
         copy: refreshed(look(OPS.readReviewCopy, { project, draft })),
-        check: each<Answer<"checkCase">, Answer<"readCandidate"> | Held>(
-          look(OPS.checkCase, { project, draft, opens: "closed" }),
-          (checked) => [
-            ...candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
-            ...heldEach([...wantedOf(checked), ...documentsNoticed(checked.notices)]),
-          ],
-        ),
+        check: each<Answer<"checkCase">, Answer<"readCandidate"> | Held>(checkAsked(project, draft), (checked) => [
+          ...candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
+          ...heldEach([...wantedOf(checked), ...documentsNoticed(checked.notices)]),
+        ]),
         last: each(whole, ({ stands }) =>
           stands.as !== "next_edition"
             ? []

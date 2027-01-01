@@ -13,11 +13,11 @@ export const keeperOf = (state: CopiesState): CopyKeeper => ({
     const shelf = state.shelf(project);
     takeAway(shelf.join(tx), shelf, draft);
   },
-  evidence: async (ctx, of, what) => {
+  evidence: async (ctx, of, what, checked) => {
     const shelf = state.shelf(of.project);
     // It is asked in the same turn as the act's commit, so the count is still the one that left.
     return what === "draw"
-      ? draw(shelf, ctx, of.draft, takenAway(shelf, of.draft))
+      ? draw(shelf, ctx, of.draft, takenAway(shelf, of.draft), checked)
       : standingEvidence(shelf, of).drawn.drawn;
   },
   links: (of, through) => {

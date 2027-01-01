@@ -9,8 +9,8 @@ import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { admitPackageCaller, type CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Statement, sql } from "@civicsmith/kernel-store";
+import type * as States from "@civicsmith/slice-run-states";
 import { carryOwedLooks } from "@civicsmith/slice-run-web";
-import type * as C from "../contract.ts";
 import { giveUpUntold, silentFrom, UNTOLD_AFTER } from "./calls.ts";
 import { capturesAfter, takeEnds, waitsFor } from "./captures.ts";
 import { chooses } from "./choosing.ts";
@@ -98,7 +98,7 @@ async function moves(
 
 /** What a run that waits, or stands between readings, comes to as it is judged anew: its end; that it goes on; or that
  *  it stays, with the wait it now has where that says anything new. */
-type Anew = { readonly end: C.RunEnd } | "goes_on" | { readonly stays: WaitKept | null };
+type Anew = { readonly end: States.RunEnd } | "goes_on" | { readonly stays: WaitKept | null };
 const STAYS: Anew = { stays: null };
 /** Judges it under its own context, as nobody else does meanwhile: whether it may go on at all and, of one whose
  *  provider is down, whether that is so yet. Once it isn't, the run goes on, and the step it begins again is chosen for

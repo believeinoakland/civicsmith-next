@@ -191,7 +191,7 @@ export const toBuildOn = (
             ),
       );
 
-/** The team, by its name with its short name, and its website while it is verified, with the day it was. */
+/** The team, by its name with its short name, and its website while it is verified, with when it was. */
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
 export const identityOf = ({ team, domain }: TeamIdentity): View =>
@@ -207,7 +207,7 @@ export const identityOf = ({ team, domain }: TeamIdentity): View =>
               called(" "),
               said("screen.published.domain-verified"),
               called(" "),
-              day(domain.verifiedAt.slice(0, 10)),
+              moment(domain.verifiedAt),
             ),
       );
 
@@ -217,7 +217,7 @@ export const identityOf = ({ team, domain }: TeamIdentity): View =>
 export const stakesOf = (identity: TeamIdentity, matter: MatterStake): View =>
   list([teamStake(identity), matterStake(matter)]);
 const declared = ({ says, since }: { readonly says: string; readonly since: string }): View =>
-  together(called(says), called(" "), said("screen.front.since"), called(" "), day(since.slice(0, 10)));
+  together(called(says), called(" "), said("screen.front.since"), called(" "), moment(since));
 export const teamStake = ({ stake }: TeamIdentity): View =>
   named("screen.published.stake-team", stake === null ? said("screen.published.stake-none") : declared(stake));
 export const matterStake = (matter: MatterStake): View =>

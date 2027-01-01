@@ -40,7 +40,7 @@ export type Memory = ActsMemory & {
 };
 export type QueueView = ScreenView<Reads, Memory>;
 
-export function asks(_: Address, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
+export function asks(_: Address, memory: Memory, now: () => number): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
   const { shows, order, only, turned, answersTurned, putOffTurned } = memory;
   if (shows === "answered")
     return {
@@ -67,6 +67,6 @@ export function asks(_: Address, memory: Memory): { readonly [K in keyof Reads]?
     feed: turned.length === 0 ? refreshed(feed) : feed,
     open: refreshed(look(OPS.openItems, {})),
     quieted: look(OPS.whatIQuieted, {}),
-    ...asksForActs(memory),
+    ...asksForActs(memory, now),
   };
 }

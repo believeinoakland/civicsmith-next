@@ -89,9 +89,15 @@ const IN_PART: { readonly [P in AiPart]?: readonly RuleName[] } = {
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
 export function instructionsFor(part: AiPart, step: AskingStep): string {
   const holding = new Set<RuleName>([...ALWAYS, ...IN_STEP[step], ...(IN_PART[part] ?? [])]);
-  const rules = [...holding].map((rule) => `- ${wordsOf(rule)}`);
-  return [PART[part], STEP[step].does, `${SAID.rules}\n${rules.join("\n")}`, STEP[step].gives].join("\n\n");
+  return [PART[part], STEP[step].does, rulesSaid([...holding]), STEP[step].gives].join("\n\n");
 }
+const rulesSaid = (rules: readonly RuleName[]): string =>
+  `${SAID.rules}\n${rules.map((rule) => `- ${wordsOf(rule)}`).join("\n")}`;
+
+/** It is in no digest here: the version of an exchange's words is its job's, which its package makes another whenever a
+ *  rule told here is added, dropped or worded anew. */
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+export const exchangeTold = (): string => rulesSaid(ALWAYS);
 
 /** What an AI is told by the worker itself, and by an adapter whose form has no field for it. They are words an AI is
  *  told, and so of the version, and what binds in them is a rule, quoted. They are those of the worker's build. */

@@ -1,7 +1,8 @@
 // Anthropic's Messages form, which other providers take too. Read on 23 December 2026:
 // https://platform.claude.com/docs/en/api/messages/create, .../build-with-claude/structured-outputs,
 // .../build-with-claude/handling-stop-reasons, .../agents-and-tools/tool-use/server-tools and
-// .../agents-and-tools/tool-use/web-search-tool; and on 29 December 2026 .../api/migration-2026-10-21.
+// .../agents-and-tools/tool-use/web-search-tool; on 29 December 2026 .../api/migration-2026-10-21; and on 1 January 2027
+// .../build-with-claude/preserved-thinking/prefix-checks.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Adapter, Answered, Asking, OwnSearch, Turn } from "../../contract.ts";
@@ -47,6 +48,9 @@ const TAKEN: Taken = {
     strict: isFlag,
     structured: isFlag,
     api_version: isOneOf(VERSION, LATER),
+    /** Whether its thinking is bound to what went before it: the provider then refuses a request that sends thinking back
+     *  after a changed offer of tools or a changed block. */
+    binds: isFlag,
   },
   fields: ["thinking", "output_config", ...SAMPLING, "stop_sequences"],
 };
@@ -57,6 +61,18 @@ const isRead = readsSettings(TAKEN);
 const settingsOf: Adapter["settings"] = (settings) =>
   isRead(settings) &&
   (ownOf(settings).api_version !== LATER || !SAMPLING.some((field) => Object.hasOwn(ownOf(settings), field)));
+
+/** Has the provider leave out thinking that no longer fits what stands before it, where it would refuse the request. Two
+ *  things change that here: the number of searches still allowed is told anew with each call of a step, and a block that
+ *  the provider wrote and wouldn't take back is left out or mended. The model loses what it thought after the change.
+ *  The form takes the field with adaptive thinking alone. */
+const BINDING = "thinking-binding-controls-2026-08-01";
+const dropsIn = (settings: JsonValue): { readonly thinking: JsonValue } | null => {
+  const { binds, thinking } = ownOf(settings);
+  return binds === true && isFields(thinking) && thinking.type === "adaptive"
+    ? { thinking: json({ ...thinking, block_binding: { prefix_mismatch_behavior: "drop_block" } }) }
+    : null;
+};
 
 const said = (messages: readonly Message[]): JsonValue => ({
   role: "user",
@@ -109,6 +125,7 @@ function bodyOf(asking: Asking): { readonly [field: string]: JsonValue } {
   ];
   return {
     ...added,
+    ...dropsIn(settings),
     model,
     ...(system === "" ? {} : { system }),
     messages: turns.flatMap((turn) => (turn.from === "us" ? [said(turn.messages)] : turn.kept)),
@@ -290,6 +307,7 @@ export const anthropicMessages: Adapter = {
     headers: {
       "content-type": "application/json",
       "anthropic-version": text(ownOf(asking.settings).api_version) || VERSION,
+      ...(dropsIn(asking.settings) === null ? {} : { "anthropic-beta": BINDING }),
     },
     body: bodyText(bodyOf(asking)),
   }),

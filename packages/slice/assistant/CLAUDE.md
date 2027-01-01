@@ -129,6 +129,10 @@ Beside the rules of the contract's head, four a change must keep:
 
 **Another part's work** is added to `PARTS` in `src/start.ts`: its ops with their parsers, its consumers and its producer of items.
 
+## A question asked as a job
+
+Only where `AssistantStart.jobs` has `answer_from_record` (Civicsmith's own tests). `src/jobs.ts` says which runs and by what way; `src/searching.ts` and `src/question-words.ts` search, and `src/searching-further.ts` once more by an AI's other words, for new pages alone; `src/record-looks.ts` is the one way by which the program itself looks, each look counted and kept with what it is of; `src/exchange.ts` keeps the papers and the state of the exchange, as the words `exchange`, gives out the message, takes each reply and sets the answer, and its `stage` says whether the first look or the second goes on. The desk, the gate and `comesOf` ask there by `work.job`, and with `null` nothing of it is reached.
+
 ## Dependencies
 
 `fleet/agent`; `found/ai-gate` and `found/jurisdictions` (types); `found/calc` (whether an estimate is above the one shown); `found/civil-time` (when a standing question's last day is over); `intake/fetch`, `capture`, `gathering`, `acquisition`, `member-sign-ins`, `text` (what a look may send), `withholding` and `file-safety` (a type); `kernel/authority`, `credentials`, `grammar`, `instance` (the team's time zone, which the gate lets every run read), `notice`, `ops`, `provenance` (a type), `scheduler`, `store`, `work`; `slice/answer-check`, `run-kinds` and `run-web`, cut from it; `slice/ai-accounts` (that a member was told of a recipient) and `ai-catalog` (types), `ai-use` (its seam), `basis` (a type), `bias`, `contradiction-acts`, `understanding`, `renditions`, `litigation-holds`, `plan-replies` and `standing` (each a slot's types), `guides`, `inquiry`, `looks`, `project-stances` (who may read a project, and what is seen), `projects` (whether one is open), `steps`. No third-party dependency.

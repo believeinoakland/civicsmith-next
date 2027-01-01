@@ -99,9 +99,14 @@ const nameOfKind = (kind: Kind): Phrase => codeWord("credentials", kind);
 
 const STANDS = { pending: "plain", approved: "good", revoked: "attention" } as const;
 
-/** A key registered as theirs: what it is, whether a signature under it would be accepted now, and revoking it. */
+/** A key registered as theirs: what it is, whether a signature under it would be accepted now, that this browser doesn't
+ *  have it, where that is known of one that has a file, and revoking it. Whether its file was saved nobody can tell. */
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
-const keyRow = ({ key, kind, status, registeredBy, member, at, accepted, why }: KeyEntry, isKept: boolean): View =>
+const keyRow = (
+  { key, kind, status, registeredBy, member, at, accepted, why }: KeyEntry,
+  isKept: boolean,
+  isNowhereHere: boolean,
+): View =>
   row({
     key,
     mark: withIcon("signed"),
@@ -120,6 +125,9 @@ const keyRow = ({ key, kind, status, registeredBy, member, at, accepted, why }: 
     says: [
       accepted || why === null || status === "revoked" ? null : said(codeWord("credentials", why)),
       registeredBy === member || status === "revoked" ? null : [space, said("screen.account.key-not-yours")],
+      isNowhereHere && kind === "personal" && status !== "revoked"
+        ? [space, said("screen.account.key-nowhere-here")]
+        : null,
     ],
     end: status === "revoked" ? null : act(OPS.revokeOwnKey, { args: () => ({ key }) }),
   });
@@ -190,8 +198,12 @@ function keptKeyShown(view: Keys, member: Actor): View | null {
   );
 }
 
-const keyFile = (text: string, file: string): View =>
-  together(layout("note", said("screen.account.key-file-says")), toKeep({ text: `${text}\n`, file, shown: false }));
+/** A key's file, to be taken away; `once` where the page alone has the key. */
+const keyFile = (text: string, file: string, once: { readonly once?: true } = {}): View =>
+  together(
+    layout("note", said("screen.account.key-file-says")),
+    toKeep({ text: `${text}\n`, file, shown: false, ...once }),
+  );
 
 /** Keeps a key in this browser. What stands here that can't be read is removed first, since no key is written over. */
 function keepHere(view: Keys, member: Actor, key: MemberKey): void {
@@ -412,7 +424,17 @@ function registered(view: Keys, member: Actor, made: Held): View {
     together(
       done("screen.account.key-registered", ending(made.key.key)),
       layout("note", said("screen.account.key-waits")),
-      made.file === null ? null : keyFile(made.key.text, made.file),
+      made.file === null
+        ? null
+        : together(
+            isKept
+              ? null
+              : layout(
+                  "note",
+                  said(view.device.own ? "screen.account.key-only-here" : "screen.account.key-only-here-shared"),
+                ),
+            keyFile(made.key.text, made.file, isKept ? {} : { once: true }),
+          ),
       isKept
         ? null
         : view.device.own
@@ -448,7 +470,16 @@ export function signingKeys(view: Keys): View | null {
       layout("note", said("screen.account.keys-says")),
       state(
         readings.keys,
-        (keys) => layout("sheet", ...keys.map((one) => keyRow(one, String(one.key) === String(keptOne)))),
+        (keys) =>
+          layout(
+            "sheet",
+            ...keys.map((one) => {
+              const isKept = String(one.key) === String(keptOne);
+              // One made on this visit is still on the page, which says so.
+              const isMade = String(one.key) === String(made?.key.key);
+              return keyRow(one, isKept, kept.is === "read" && !isKept && !isMade);
+            }),
+          ),
         {
           none: (keys) => keys.length === 0,
           empty: empty("screen.account.keys-none"),

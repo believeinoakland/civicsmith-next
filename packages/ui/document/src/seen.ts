@@ -208,6 +208,8 @@ export type Memory = {
    *  next begin empty. */
   readonly names: number;
   readonly testified: number;
+  /** The match the member is about to say is wrong, and whom it is a match to. */
+  readonly wrong: { readonly match: string; readonly entity: string } | null;
   /** Whether the member is writing why it was brought in, where that is asked for; and how many times they said so here,
    *  by which the line for the next begins empty. */
   readonly reasoning: boolean;
@@ -305,6 +307,7 @@ export const BEGINS: Memory = {
   transcribe: null,
   names: NAMES,
   testified: 0,
+  wrong: null,
   reasoning: false,
   reasoned: 0,
   stating: STATES_NOTHING,

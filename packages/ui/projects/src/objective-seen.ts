@@ -13,7 +13,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type Looking, lookedFor } from "./looking.ts";
-import { askPersons, type Naming } from "./naming.ts";
+import { askPersons, type Naming, type Persons } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, pageAt, type Turned } from "./parts.ts";
 import {
@@ -55,7 +55,7 @@ export type Reads = {
   readonly flow?: Answer<"readProgression">;
   readonly pursuit?: Answer<"pursuit">;
   readonly words?: Answer<"aspirationWords">;
-  readonly persons?: Answer<"personsNamed">;
+  readonly persons?: Persons;
   readonly found?: Answer<"search">;
   /** The reader's own projects, by which they take part in one whose aspiration meets another's; and what a proposal
    *  was worked out from. */
@@ -195,7 +195,7 @@ export function asks(
       memory.wordsOn !== null && {
         words: look(OPS.aspirationWords, { of: memory.open, after: pageAt(memory.wordsOn), limit: PAGE }),
       }),
-    ...askPersons(memory.naming),
+    ...askPersons(memory.naming, now),
     ...(found !== null && { found }),
     ...(memory.open !== null && !isGoal(memory.open) && { own: look(OPS.ownProjects, {}) }),
     ...(memory.resting !== null && {

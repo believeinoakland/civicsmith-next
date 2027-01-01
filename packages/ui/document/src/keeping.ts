@@ -918,7 +918,8 @@ function covered(view: DocumentView, { document, capture, limitedTo }: HeldDocum
           layout("small", said("screen.document.shown-elsewhere")),
           act(OPS.redactDocument, {
             on: document,
-            reason: "none",
+            // Each thing covered has its own reason, in a field above.
+            reason: "own",
             args: () =>
               covers.length === 0
                 ? { missing: "screen.document.covers-needed" }

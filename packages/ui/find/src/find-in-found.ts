@@ -34,6 +34,7 @@ import {
   type Reads,
   tableKey,
 } from "./find-in-seen.ts";
+import { quoted } from "./find-results.ts";
 import {
   AT,
   asText,
@@ -164,9 +165,10 @@ const DOING: Readonly<Record<Doing, readonly [label: Phrase, means: Phrase]>> = 
   cite: ["screen.find-in.cite", "screen.find-in.cite-means"],
 };
 
-/** What was found as it was written, a term in it marked. */
-function words({ read, words: as }: Match, term: string | null): View {
+/** What was found as it was written, marked among the words around it, or a term in it where nothing is around it. */
+function words({ read, words: as, around }: Match, term: string | null): View {
   if (read.as === "column") return written(read.header ?? as);
+  if (around !== undefined) return quoted(around);
   const from = read.as !== "term" || term === null ? -1 : as.toLowerCase().indexOf(term.toLowerCase());
   return from < 0 || term === null ? written(as) : foundIn(as, [{ from, to: from + term.length }]);
 }
@@ -229,11 +231,12 @@ function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<st
       ...(held === undefined ? [] : standsSo(held)),
       recordedThere(one),
       one.recordedMore ? said("screen.find-in.recorded-more") : null,
-      ...done.flatMap(({ key, doing, inText }) =>
+      ...done.flatMap(({ key, doing, inText, apart }) =>
         key === one.key
           ? [
               strong(said(doing === "cite" ? "screen.find.cited" : "screen.find-in.recorded-now")),
               ...inTextSaid(doing, inText),
+              ...(apart ? [said("screen.find-in.dated-apart")] : []),
             ]
           : [],
       ),
@@ -277,11 +280,14 @@ function matches(view: FindInView, given: Found, all: readonly Match[], names: R
     surface(all.slice(0, at + 1)),
     layout(
       "box",
-      recording[open.doing].form(view, one, held, (inText) =>
+      recording[open.doing].form(view, one, held, (inText, apart) =>
         remember({
           open: null,
           settledBy: null,
-          done: [...done, { key: one.key, doing: open.doing, ...(inText !== undefined && { inText }) }],
+          done: [
+            ...done,
+            { key: one.key, doing: open.doing, ...(inText !== undefined && { inText }), ...(apart && { apart }) },
+          ],
         }),
       ),
     ),
@@ -332,7 +338,9 @@ const reachOf = (kind: Kind, { notRead: lacking }: Found): View | null =>
       : null;
 
 /** What could not be read whole, and so may hold more: each document, for what and why. */
-function notRead(given: Found): View | null {
+export function notRead(
+  given: Pick<Found, "notRead" | "recordedUnread" | "recordedUntold" | "documents">,
+): View | null {
   const { notRead: lacking, recordedUnread, recordedUntold } = given;
   return lacking.length + recordedUnread.length + recordedUntold.length === 0
     ? null

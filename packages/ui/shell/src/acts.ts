@@ -22,6 +22,7 @@ import {
   several,
 } from "./view.ts";
 import {
+  asAsked,
   asksReason,
   forGood,
   frictionOf,
@@ -58,6 +59,8 @@ type Standing = {
   partly: boolean;
   unreached: boolean;
   missing: Phrase | null;
+  /** Whether that was found only once the act was under way, by what it does first: it can't be worked out anew. */
+  missedLate: boolean;
   receipt: { readonly by: string; readonly at: string } | null;
   /** Of an act on a set, the items refused, each with why. */
   itemsRefused: readonly { readonly item: string; readonly refusal: RefusalCame }[];
@@ -80,6 +83,7 @@ const begun = (): Standing => ({
   partly: false,
   unreached: false,
   missing: null,
+  missedLate: false,
   receipt: null,
   itemsRefused: [],
   cut: null,
@@ -110,6 +114,13 @@ const unlessStopped = (error: unknown): void => {
   if (!(error instanceof Stopped)) throw error;
 };
 
+/** What an act's answer gave of something the screen asks (`answers`), and how much the screen had asked as the act was
+ *  sent. */
+export type AlsoAnswered = NonNullable<ReturnType<NonNullable<AnyActOptions["answers"]>>> & { readonly since: number };
+
+/** What the member did, by which everything is read again: an act, one of which a part was not done, or a look. */
+export type Did = "act" | "part" | "look";
+
 /** What the acts of one screen are pressed against. */
 export type ActDesk = {
   readonly program: Program;
@@ -119,14 +130,20 @@ export type ActDesk = {
   readonly phone: () => boolean;
   readonly moment: (at: string) => string;
   readonly redraw: () => void;
-  /** After an act was answered: everything the screen reads is read again. */
-  readonly settled: (op: string) => void;
+  /** After an act was answered: everything the screen reads is read again, but what the answer itself gave of it. */
+  readonly settled: (also: AlsoAnswered | null, did: Did) => void;
+  /** Whether a field of the screen's is for words of the member's own: a password never is. */
+  readonly isForWords: (name: string) => boolean;
+  /** Before that, what an act that changed something took from those fields, by their names. */
+  readonly took: (words: ReadonlyMap<string, string>) => void;
+  /** How much the screen has asked until now. */
+  readonly asks: () => number;
   /** The same after an act that was not done though a step of it was; what the member typed in secret stays. */
-  readonly reread: (op: string) => void;
+  readonly reread: () => void;
   readonly sessionOver: () => void;
   readonly signedIn: (device: SignsIn, opens: string | null) => void;
   readonly signedOut: () => void;
-  readonly pressed: (op: string, answered: boolean) => void;
+  readonly pressed: (op: string, answered: boolean, key?: string) => void;
   readonly sound: (kind: "press" | "refused") => void;
   readonly later: (run: () => void, after: number) => void;
   /** What tells this screen's acts from those of another on the same page. */
@@ -217,6 +234,11 @@ export class Acts {
     return [...this.#standing.values()].some(({ open, busy }) => open || busy);
   }
 
+  /** Whether an act stands open with a reason that the member wrote. */
+  get holdsReason(): boolean {
+    return [...this.#standing].some(([key, at]) => at.open && at.reason.trim() !== "" && this.#drawn.has(key));
+  }
+
   /** Forgets the passwords typed, as the screen is taken away. */
   forgetSecrets(): void {
     for (const at of this.#standing.values()) at.password = "";
@@ -230,7 +252,12 @@ export class Acts {
 
   /** The member gave something more, by which what an open act would refuse may be another. */
   givenMore(): void {
-    if ([...this.#drawn.values()].some(({ options, opens }) => !sameWords(opens, this.#forGood(options))))
+    const lacking = [...this.#standing.values()].filter(({ missing }) => missing !== null);
+    for (const at of lacking) if (at.missedLate) at.missing = null;
+    if (
+      lacking.length > 0 ||
+      [...this.#drawn.values()].some(({ options, opens }) => !sameWords(opens, this.#forGood(options)))
+    )
       this.#desk.redraw();
     for (const [key, at] of this.#standing) {
       if (!at.open || at.busy || at.foresight.is === "none") continue;
@@ -256,7 +283,8 @@ export class Acts {
     const offered = this.#desk.offers()?.get(name);
     if (offered === undefined) return nothing;
     const opens = this.#forGood(options);
-    const op = opens.length === 0 ? offered : neverUndoneHere(offered);
+    const weighed = asAsked(offered, options.reason);
+    const op = opens.length === 0 ? weighed : neverUndoneHere(weighed);
     const labeled = typeof options.label === "string" ? options.label : (options.label?.key ?? "");
     const key = JSON.stringify([place, name, options.on ?? "", labeled, options.key ?? ""]);
     if (this.#drawn.has(key)) throw new Error(`two acts of ${name} stand alike on one screen: give one a key`);
@@ -270,6 +298,9 @@ export class Acts {
       ...[...opens, ...(options.warns ?? [])].flatMap((one) => [{ is: "text", text: " " } as const, sayIt(one)]),
     );
     const at = this.#standing.get(key);
+    // What is missing is said as it is now, so that the line goes, or says what is next, as the member gives it.
+    if (at !== undefined && at.missing !== null && !at.missedLate && !at.busy)
+      at.missing = this.#judge(() => this.#lacking(at, op, options));
     const needs = this.#needsOf(op, options);
     const free = needs.is === "read" && needs.value?.length === 0;
     const larger = this.#desk.phone() && heldOnPhone(op, options.phone === "larger");
@@ -359,6 +390,7 @@ export class Acts {
         type: "button",
         class: "cs-btn",
         "data-act": op.name,
+        "data-key": options.key ?? null,
         "data-tone": options.tone ?? null,
         "data-weighed": weight !== "reversible",
         "data-done": at.answered !== "no",
@@ -451,7 +483,8 @@ export class Acts {
           ]),
         ];
       case "missing":
-        return at.missing === null
+        // Said from what the member has given by now, and not from when it was last asked.
+        return at.missing === null && this.#judge(() => "missing" in this.#argsOf(at, options))
           ? [element("p", { class: "cs-state", role: "status" }, [sayIt(foresight.missing)])]
           : [];
       case "unread":
@@ -480,6 +513,7 @@ export class Acts {
     const close = (): void => this.#close(key);
     const typed = (name: "reason" | "password") => (_: Event, field: HTMLElement) => {
       at[name] = (field as HTMLInputElement).value;
+      if (at.missing !== null) this.#desk.redraw();
     };
     const fields = [
       ...(at.bearing === null ? [] : [bearingAsked(at.bearing, id, () => this.#desk.redraw())]),
@@ -617,16 +651,55 @@ export class Acts {
     this.#desk.redraw();
   }
 
-  /** The arguments of an act, or what is missing; and whether the reason the member gave was taken for them. */
+  /** What the shell itself asks for an act and the member has not given; `null` where nothing. */
+  #owed(at: Standing, op: OpDescription, options: AnyActOptions): Phrase | null {
+    const asks = asksOf(op, options, at);
+    if (asks.reason && at.reason.trim() === "") return "screen.shell.reason-needed";
+    if (asks.password && at.password === "") return "screen.shell.password-needed";
+    return at.bearing !== null && !isAnswered(at.bearing) ? "screen.shell.bears-needed" : null;
+  }
+  /** Whether a screen is asked for an act's arguments while it is drawn, only to know what is missing. What it remembers
+   *  at that draws nothing anew, or it would be asked again without end. */
+  isJudging = false;
+  #judge<T>(judges: () => T): T {
+    this.isJudging = true;
+    try {
+      return judges();
+    } finally {
+      this.isJudging = false;
+    }
+  }
+  /** That, or else what the screen says is missing. */
+  #lacking(at: Standing, op: OpDescription, options: AnyActOptions): Phrase | null {
+    const owed = this.#owed(at, op, options);
+    if (owed !== null) return owed;
+    const made = this.#argsOf(at, options);
+    return "missing" in made ? made.missing : null;
+  }
+
+  /** The arguments of an act, or what is missing; whether the reason the member gave was taken for them, and what was
+   *  taken from the screen's fields for words, by their names. */
   #argsOf(
     at: Standing,
     options: AnyActOptions,
   ):
-    | { readonly args: unknown; readonly given: Given; readonly tookReason: () => boolean }
+    | {
+        readonly args: unknown;
+        readonly given: Given;
+        readonly tookReason: () => boolean;
+        readonly words: ReadonlyMap<string, string>;
+      }
     | { readonly missing: Phrase } {
     let took = false;
+    const words = new Map<string, string>();
     const { reason, password } = at;
-    const given = Object.defineProperty({ ...this.#desk.given({ reason, password }) }, "reason", {
+    const own = this.#desk.given({ reason, password });
+    const typed = (name: string): string => {
+      const is = own.typed(name);
+      if (this.#desk.isForWords(name)) words.set(name, is);
+      return is;
+    };
+    const given = Object.defineProperty({ ...own, typed }, "reason", {
       get: () => {
         took = true;
         return reason;
@@ -634,7 +707,7 @@ export class Acts {
     }) as Given;
     const args: unknown = options.args(given);
     const missing = missingIn(args);
-    return missing === null ? { args, given, tookReason: () => took } : { missing };
+    return missing === null ? { args, given, tookReason: () => took, words } : { missing };
   }
 
   // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
@@ -678,9 +751,9 @@ export class Acts {
       // Once the act was answered, what is said of it stands in the place of this.
       if (this.#standing.get(key) === at) {
         at.refused = { came: { code: "failed" }, op: null, whole: false };
-        this.#desk.pressed(op.name, false);
+        this.#desk.pressed(op.name, false, options.key);
         this.#desk.sound("refused");
-        if (at.partly) this.#desk.reread(op.name);
+        if (at.partly) this.#desk.reread();
       }
       this.#desk.redraw();
       throw error;
@@ -695,14 +768,8 @@ export class Acts {
     at.receipt = null;
     at.itemsRefused = [];
     at.cut = null;
-    at.missing =
-      asks.reason && at.reason.trim() === ""
-        ? "screen.shell.reason-needed"
-        : asks.password && at.password === ""
-          ? "screen.shell.password-needed"
-          : at.bearing !== null && !isAnswered(at.bearing)
-            ? "screen.shell.bears-needed"
-            : null;
+    at.missedLate = false;
+    at.missing = this.#owed(at, op, options);
     const made = at.missing === null ? this.#argsOf(at, options) : null;
     if (made !== null && "missing" in made) at.missing = made.missing;
     if (made === null || "missing" in made) return this.#desk.redraw();
@@ -712,10 +779,14 @@ export class Acts {
     if (options.first === undefined) dropped();
     at.busy = true;
     this.#desk.redraw();
-    if (options.every !== undefined) return this.#sendEach(key, at, op, options, options.every(made.args as never));
+    if (options.every !== undefined) {
+      const every = options.every(made.args as never);
+      return this.#sendEach(key, at, op, options, every, made.words);
+    }
     let came: Came;
     let by: OpDescription | null = op;
     let whole = true;
+    let since = 0;
     let args = made.args;
     try {
       if (options.first !== undefined) {
@@ -732,8 +803,9 @@ export class Acts {
       }
       at.missing = missingIn(args);
       if (at.missing !== null) {
+        at.missedLate = true;
         at.busy = false;
-        if (at.partly) this.#desk.reread(op.name);
+        if (at.partly) this.#desk.reread();
         return this.#desk.redraw();
       }
       if (at.bearing !== null) {
@@ -741,6 +813,7 @@ export class Acts {
         if (said.is !== "read") throw new Stopped(op.name, said, null);
         at.bearing = null;
       }
+      since = this.#desk.asks();
       came = await this.#desk.program.send(
         op.name,
         args,
@@ -767,7 +840,8 @@ export class Acts {
       }
     }
     at.busy = false;
-    this.#came(key, at, { op, by, whole, args }, options, came);
+    const told = { op, by, whole, args, words: made.words, since: options.next === undefined ? since : null };
+    this.#came(key, at, told, options, came);
   }
 
   /** Sends an act for each of several, and tells of them together: what was refused, and where the program stopped
@@ -779,6 +853,7 @@ export class Acts {
     op: OpDescription,
     options: AnyActOptions,
     every: readonly { readonly item: string; readonly args: unknown }[],
+    words: ReadonlyMap<string, string>,
   ): Promise<void> {
     const refused: { readonly item: string; readonly refusal: RefusalCame }[] = [];
     let last: { readonly came: Came; readonly args: unknown } | null = null;
@@ -803,10 +878,10 @@ export class Acts {
     if (last !== null) await options.once?.(this.#stepping(mayGoUnsaid, () => {})).catch(unlessStopped);
     at.busy = false;
     if (last !== null)
-      return this.#came(key, at, { op, by: op, whole: true, args: last.args, refused, cut }, options, last.came);
+      return this.#came(key, at, { op, by: op, whole: true, args: last.args, words, refused, cut }, options, last.came);
     at.itemsRefused = refused;
     at.cut = cut;
-    this.#desk.pressed(op.name, false);
+    this.#desk.pressed(op.name, false, options.key);
     this.#desk.sound("refused");
     this.#desk.redraw();
   }
@@ -831,6 +906,8 @@ export class Acts {
       by,
       whole,
       args,
+      words,
+      since = null,
       refused = null,
       cut = null,
     }: {
@@ -838,6 +915,11 @@ export class Acts {
       readonly by: OpDescription | null;
       readonly whole: boolean;
       readonly args: unknown;
+      /** What was taken from the screen's fields for words, by their names. */
+      readonly words: ReadonlyMap<string, string>;
+      /** How much the screen had asked as the act was sent; of one sent for each of several, or with a step after
+       *  it by which its answer may be old, it is not told. */
+      readonly since?: number | null;
       /** Of an act sent for each of several: those refused, and where it was cut short. */
       readonly refused?: Standing["itemsRefused"] | null;
       readonly cut?: Standing["cut"];
@@ -857,8 +939,8 @@ export class Acts {
       at.password = "";
       if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
       if (came.is === "refused" && by === op) options.refused?.(came.refusal);
-      if (at.partly) this.#desk.reread(op.name);
-      this.#desk.pressed(op.name, false);
+      if (at.partly) this.#desk.reread();
+      this.#desk.pressed(op.name, false, options.key);
       this.#desk.sound("refused");
       return this.#desk.redraw();
     }
@@ -867,12 +949,12 @@ export class Acts {
     if (didNone(op, came.value)) {
       at.itemsRefused = refusedOf(written);
       at.password = "";
-      if (at.partly) this.#desk.reread(op.name);
-      this.#desk.pressed(op.name, false);
+      if (at.partly) this.#desk.reread();
+      this.#desk.pressed(op.name, false, options.key);
       this.#desk.sound("refused");
       return this.#desk.redraw();
     }
-    this.#desk.pressed(op.name, true);
+    this.#desk.pressed(op.name, true, options.key);
     const [member, stamped] = [textIn(came.value, "by"), textIn(came.value, "at")];
     const now: Standing = {
       ...begun(),
@@ -883,6 +965,8 @@ export class Acts {
       cut,
     };
     this.#standing.set(key, now);
+    // Before the screen goes on, which may be to another page. A look keeps nothing of what it was given.
+    if (op.nature !== "look") this.#desk.took(words);
     if (now.answered === "for_now")
       this.#desk.later(() => {
         now.answered = "no";
@@ -894,6 +978,12 @@ export class Acts {
     }
     if (options.ends === true) return this.#desk.signedOut();
     (options.then as ((answer: unknown) => void) | undefined)?.(came.value);
-    this.#desk.settled(op.name);
+    const answers = options.answers as ((answer: unknown) => Omit<AlsoAnswered, "since"> | null) | undefined;
+    const also = since === null ? null : (answers?.(came.value) ?? null);
+    const isWhole = now.itemsRefused.length === 0 && cut === null;
+    this.#desk.settled(
+      also === null || since === null ? null : { ...also, since },
+      op.nature === "look" ? "look" : isWhole ? "act" : "part",
+    );
   }
 }

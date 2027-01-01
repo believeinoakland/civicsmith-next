@@ -13,12 +13,12 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, wake } from "./access.ts";
-import { type Account, liveAccount, ownersList, putLast } from "./account.ts";
+import { type Account, liveAccount, ownersList, putLast, putLeft } from "./account.ts";
 import { unitOf } from "./amounts.ts";
 import { isMeasurable, isOneCurrency, isWellFormed } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { destroyForLoans, openSignIn, sealForLoans, secretId } from "./outside.ts";
-import { memberOf, placeIn } from "./owners.ts";
+import { keyOf, memberOf, placeIn } from "./owners.ts";
 import { json, MACHINE, type Put } from "./running.ts";
 import { putChange } from "./settings.ts";
 import type { AiState } from "./state.ts";
@@ -205,7 +205,7 @@ export async function endLoan(
   if (state.row(sql`SELECT 1 AS held FROM ${LOAN} WHERE account = ${account} AND project = ${project}`) === null)
     return refuse("not_lent");
   state.write(ctx.caller, (put) => {
-    dropLoan(put, account, project);
+    dropLoan(put, account, project, ctx.caller);
     putChange(state, put, held.value.owner, ctx.caller, "loan_ended", account, null);
   });
   const { loanSecret } = held.value;
@@ -213,9 +213,12 @@ export async function endLoan(
   return accept(await answered(state, ctx, account));
 }
 
-/** Ends a loan. Its place on the project's list stays as a row, by which the project's owners are told one left. */
-const dropLoan = (put: Put, account: string, project: string): void =>
+/** Ends a loan. Its place on the project's list stays as a row, by which those it concerns are told that one left, but for
+ *  whoever ended it. */
+function dropLoan(put: Put, account: string, project: string, by: Actor): void {
   put(sql`DELETE FROM ${LOAN} WHERE account = ${account} AND project = ${project}`);
+  putLeft(put, account, by, keyOf({ kind: "project", project: project as ProjectId }));
+}
 
 /** Ends every loan whose lender left the project or the team, so that one who comes back lends anew, and answers whether
  *  there was one. Where it cannot be read whether they have joined, the loan serves nobody and is left be. */
@@ -233,7 +236,7 @@ export function endLeftLoans(state: AiState): boolean {
       !hasJoinedAnew(state, owner.member, loan)
     )
       continue;
-    state.write(MACHINE, (put) => dropLoan(put, String(row.account), project));
+    state.write(MACHINE, (put) => dropLoan(put, String(row.account), project, MACHINE));
     hasEnded = true;
   }
   return hasEnded;
@@ -261,7 +264,7 @@ export function endUnlendable(
 ): void {
   if (isApi(kind ?? "pay_per_use", way)) return;
   for (const { project } of state.rows(sql`SELECT project FROM ${LOAN} WHERE account = ${account} ORDER BY project`)) {
-    dropLoan(put, account, String(project));
+    dropLoan(put, account, String(project), by);
     putChange(state, put, owner, by, "loan_ended", account, null);
   }
 }

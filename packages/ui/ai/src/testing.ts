@@ -498,6 +498,7 @@ function sending(test: AiTest, [holds]: Reads["tests"]["each"]): View | null {
                 layout(
                   "acts",
                   act(OPS.sendTestResults, {
+                    key: id,
                     label: "screen.test-ai.send",
                     tone: "primary",
                     phone: "larger",
@@ -505,6 +506,7 @@ function sending(test: AiTest, [holds]: Reads["tests"]["each"]): View | null {
                     args: () => ({ test: id }),
                   }),
                   act(OPS.keepTestResults, {
+                    key: id,
                     label: "screen.test-ai.send-not",
                     reason: "none",
                     args: () => ({ test: id }),

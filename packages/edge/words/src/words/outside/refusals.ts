@@ -106,7 +106,7 @@ export const OUTSIDE_REFUSALS = {
     "Try again tomorrow, or ask an administrator to invite you directly.",
   ],
   handle_malformed: [
-    "A handle is 2 to 41 small letters, digits and hyphens, and begins with a letter or a digit.",
+    "A handle is 2 to 41 lower-case letters, digits and hyphens, and begins with a letter or a digit.",
     "Choose another handle.",
   ],
   handle_reserved: ["That handle is kept for the founder.", "Choose another handle."],

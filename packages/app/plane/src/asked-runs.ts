@@ -4,8 +4,8 @@
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { PackageOps } from "@civicsmith/kernel-ops";
 import { myAi, type ServedBy } from "@civicsmith/slice-ai-use";
-import { type AssistantRunState, type requestJudge, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
-import { ANALYSIS_WORK_KINDS } from "@civicsmith/substrate-analysis-proposals";
+import { type requestJudge, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
+import type { AssistantRunState } from "@civicsmith/slice-run-states";
 import type { AskedRun, AskedRunReader, AssistsReader } from "@civicsmith/ui-feed";
 import { told } from "./asked.ts";
 
@@ -30,6 +30,7 @@ const ENDS: { readonly [E in RunEnds]: Ended } = {
   stopped: "run_stopped",
   bound: "run_bound",
   refused: "run_refused",
+  declined: "run_declined",
   unreadable: "run_broke_off",
   too_long: "run_broke_off",
   form_refused: "run_broke_off",
@@ -76,9 +77,9 @@ type Reads = {
 };
 /** Whether the assistant could take a request: its route would, as `slice/assistant` judges it, and an account serves the
  *  member for the part that does that work, by the page that tells them what serves them, as the assistant's panel goes by
- *  it. That the member has as many runs open as they may passes, so it is said as they ask. */
+ *  it. Whether work in analysis may be handed over for this member is the route's to judge too (`handOverJudge`). That the
+ *  member has as many runs open as they may passes, so it is said as they ask. */
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const assistsReader =
   ({ ops, judge }: Reads): AssistsReader =>
   (ctx) => {
@@ -92,7 +93,6 @@ export const assistsReader =
       const page = asked.get(project) ?? served(project);
       asked.set(project, page);
       const mine = await page;
-      if (!mine.ok || !serves(mine.value.serving[part])) return false;
-      return mine.value.suggestions || !ANALYSIS_WORK_KINDS.some(({ name }) => name === request.kind);
+      return mine.ok && serves(mine.value.serving[part]);
     };
   };

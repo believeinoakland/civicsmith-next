@@ -71,9 +71,11 @@ function namedIn(all: readonly AiAttention[]): {
   const projects = all.flatMap((one) =>
     one.about === "loan_limit"
       ? [String(one.loan.project)]
-      : one.about === "left_list" && one.list.kind === "project"
-        ? [String(one.list.project)]
-        : [],
+      : one.about === "project_without"
+        ? [String(one.project)]
+        : one.about === "left_list" && one.list.kind === "project"
+          ? [String(one.list.project)]
+          : [],
   );
   return { questions: [...new Set(questions)], projects: [...new Set(projects)] };
 }
@@ -255,7 +257,19 @@ function saysOf(one: AiAttention, waits: Waits, known: Known): ViewPart {
     case "term":
       return layout("stack", called(planNamed(known, one.plan)), quotedTerm(one.term));
     case "left_list":
-      return together(said("screen.ai.left-list"), space, ownerNamed(known, one.list), called("."));
+      return together(
+        said(one.list.kind === "project" ? "screen.ai.left-list-project" : "screen.ai.left-list"),
+        space,
+        ownerNamed(known, one.list),
+        called("."),
+      );
+    case "project_without":
+      return together(
+        said("screen.ai.project-without"),
+        space,
+        ownerNamed(known, { kind: "project", project: one.project }),
+        called("."),
+      );
     case "account_removed":
       return sentences(
         said({ key: "screen.ai.removed-with-ai", values: { name: one.removed.name, ai: one.aiName } }),

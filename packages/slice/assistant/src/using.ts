@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import type { LookGiven } from "@civicsmith/slice-looks";
-import type { ToolGiven, WordsOf } from "@civicsmith/slice-run-kinds";
+import type { MembersOnlyUncounted, ToolGiven, WordsOf } from "@civicsmith/slice-run-kinds";
 import { sentByRun, showDocument, tryAddress } from "@civicsmith/slice-run-web";
 import { hasCapture, keepCapture } from "./captures.ts";
 import { keepTold, mayHaveTold, noting, type ToldOf } from "./carried.ts";
@@ -16,7 +16,7 @@ import type { AtWork } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
 import { directedAt, openingAt } from "./openings.ts";
 import { carryOn, owe } from "./owed.ts";
-import { aiMayHave, isOld, rest } from "./read.ts";
+import { isOld, mayStillHave, rest } from "./read.ts";
 import { leftOf, spend } from "./spent.ts";
 import { once, runIn, type State } from "./state.ts";
 import { USED, WORK } from "./tables.ts";
@@ -92,33 +92,13 @@ async function usesOnce(
   const entered = await enters(state, held, step, true);
   if (entered === null) return HALT;
   const { ctx, run } = entered;
-  const { answer, pass } = run.work;
   const before = usedAs(state, run, call.id);
   if (before !== null && before !== "asked") return { said: before };
   const tool = toolNamed(looksWith(state, run), call.tool);
   if (tool === null) return { said: saidOf({ ok: false, code: "op_not_for_part" }) };
   if (call.takes === null) return { said: saidOf({ ok: false, code: "arguments_malformed" }) };
-  const bound = countsTo(tool.use);
   if (before === null) {
-    const counted = state.transact(ctx, (tx): Outcome<boolean, "gone"> => {
-      const now = stillAt(state, held, step);
-      if (now === null) return refuse("gone");
-      const spent = [bound, ...(tool.use === "read" ? (["pages"] as const) : [])].find(
-        (one) => leftOf(state, now)[one] <= 0,
-      );
-      if (spent !== undefined) {
-        // The AI goes on to write from what it has; that is checked and shown, and the run ends for this bound.
-        const short = { bound: spent, at: "look", answer };
-        runIn(tx, sql`UPDATE ${WORK} SET short = coalesce(short, ${written(short)}) WHERE n = ${run.n}`);
-        return accept(false);
-      }
-      runIn(
-        tx,
-        sql`INSERT INTO ${USED} (n, answer, id, project, step, pass, op, use, state, pages, at) VALUES (${run.n}, ${answer}, ${call.id}, ${run.project}, ${step}, ${pass}, ${call.tool}, ${tool.use}, 'asked', 0, ${state.instant()})`,
-      );
-      spend(tx, run, answer, bound, 1);
-      return accept(true);
-    });
+    const counted = counts(state, ctx, held, run, tool, call, "look");
     if (!counted.ok) return HALT;
     if (!counted.value) return { said: saidOf({ ok: false, code: "bound_spent" }) };
   }
@@ -128,11 +108,42 @@ async function usesOnce(
     const brought =
       tool.use === "capture"
         ? await captures(state, ctx, held, run, tool, call)
-        : await reads(state, held, run, tool, call.takes, told);
+        : await reads(state, ctx, held, run, tool, call.takes, told);
     if (brought === null) return HALT;
     return (await kept(state, ctx, held, run, tool, call, brought, told)) ?? HALT;
   });
 }
+/** Counts a use before it goes to the door, where its bounds bear it: `false` where one is spent, for which the run ends once
+ *  what is made of all that it has is checked and shown. `gone`: the run is at that step no more. */
+export const counts = (
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  run: AtWork,
+  tool: ToolGiven,
+  call: Pick<Parameters<Desk["use"]>[2], "id" | "tool">,
+  at: "look" | "compose",
+): Outcome<boolean, "gone"> =>
+  state.transact(ctx, (tx): Outcome<boolean, "gone"> => {
+    const { answer, pass, step } = run.work;
+    const now = stillAt(state, held, step);
+    if (now === null) return refuse("gone");
+    const bound = countsTo(tool.use);
+    const spent = [bound, ...(tool.use === "read" ? (["pages"] as const) : [])].find(
+      (one) => leftOf(state, now)[one] <= 0,
+    );
+    if (spent !== undefined) {
+      const short = { bound: spent, at, answer };
+      runIn(tx, sql`UPDATE ${WORK} SET short = coalesce(short, ${written(short)}) WHERE n = ${run.n}`);
+      return accept(false);
+    }
+    runIn(
+      tx,
+      sql`INSERT INTO ${USED} (n, answer, id, project, step, pass, op, use, state, pages, at) VALUES (${run.n}, ${answer}, ${call.id}, ${run.project}, ${step}, ${pass}, ${call.tool}, ${tool.use}, 'asked', 0, ${state.instant()})`,
+    );
+    spend(tx, run, answer, bound, 1);
+    return accept(true);
+  });
 /** What was said of a use before; `asked` for one that a stop cut off, which is asked again and not counted again. */
 function usedAs(state: State, run: AtWork, id: string): string | "asked" | null {
   const [row] = state.rows(sql`SELECT state, code FROM ${USED} WHERE n = ${run.n} AND id = ${id}`);
@@ -147,8 +158,9 @@ async function atDoor(state: State, held: Held, op: string, args: JsonValue): Pr
 }
 
 /** A look at the record or the open web. */
-async function reads(
+export async function reads(
   state: State,
+  ctx: CallContext,
   held: Held,
   run: AtWork,
   tool: ToolGiven,
@@ -159,11 +171,11 @@ async function reads(
   const answered = await atDoor(state, held, nameOfOp(tool.op), takes);
   if (!answered.ok) return { ...NONE, answered, given: NOBODY_ASKED.has(answered.code) };
   if (tool.reads === null) return { ...NONE, answered };
-  if (!mayHaveTold(state, run, told)) return backWith("subject_absent");
+  if (!mayHaveTold(state, ctx, run, told)) return backWith("subject_absent");
   const { own, look, ...of } = tool.reads(takes, answered.value);
   // Held to again here, since a limit may have come while the op was answering, or a letter's file given way.
   // canon:hjk254 — The assistant never reads material under a keep-away limit
-  if (aiMayHave(state, run, of.documents).size < new Set(of.documents).size) return backWith("subject_absent");
+  if (!mayStillHave(state, ctx, run, [of])(of)) return backWith("subject_absent");
   if (of.documents.some((document) => isOld(state, document, read))) return backWith("subject_absent");
   if (own !== null)
     showDocument(
@@ -246,8 +258,20 @@ function pagesOf(own: ReadInRun["own"]): number {
   return Math.min(own.parts.length, Math.max(1, Math.ceil(written / PAGE)));
 }
 
+/** How an empty look stands that left out nothing but texts for members alone. */
+const MEMBERS_ONLY: MembersOnlyUncounted = "members_only_uncounted";
+/** What a look bears out of an answer, `null` where it can't be told whether anything was there. One that left uncounted
+ *  only what members alone may read found nothing, and whoever shows a sentence on it says so beneath. */
+// canon:ej0xnp — The assistant answers only from what the team holds
+function lookedAs({ level, state, condition, subject }: LookGiven): ReadInRun["looked"] {
+  const isUntold = state === "looked_indeterminate";
+  if (isUntold && (condition as string | null) !== MEMBERS_ONLY) return null;
+  const isEmpty = isUntold || state === "looked_absent";
+  return { level, found: !isEmpty, of: subject.kind === "entity" ? subject.entity : null };
+}
+
 /** Keeps what came of a use, where the run is still at it; what a stretch that is over brought is dropped. */
-async function kept(
+export async function kept(
   state: State,
   ctx: CallContext,
   held: Held,
@@ -290,10 +314,7 @@ async function kept(
           takes: call.takes as Json,
           answer: answered.value,
           own,
-          looked:
-            look === null || look.state === "looked_indeterminate"
-              ? null
-              : { level: look.level, found: look.state !== "looked_absent" },
+          looked: look === null ? null : lookedAs(look),
         },
         call.id,
       );

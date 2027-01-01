@@ -17,6 +17,7 @@ export const ENTRY_SCREEN_WORDS = {
   "screen.join.handle-malformed": {
     en: "A handle is 2 to 41 lower-case letters, digits and hyphens, and begins with a letter or a digit. Choose another.",
   },
+  "screen.join.handle-other": { en: "Choose another handle first." },
   "screen.join.handle-reserved": { en: "This handle is kept for the founder. Choose another." },
   "screen.setup.claim-does": {
     en: "You become the founder, the first administrator, and are signed in on this device.",

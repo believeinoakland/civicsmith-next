@@ -40,6 +40,7 @@ import {
   taken,
   thing,
   together,
+  toKeep,
 } from "../../contract.ts";
 
 const ref = <A, T extends JsonValue, N extends "look" | "authored">(name: string): OpRef<A, T, string, N> =>
@@ -591,7 +592,42 @@ const leading = defineScreen<Nothing, { readonly open: boolean }>({
     ),
 });
 
+/** What is lost as it is left: texts shown only now, or what the member writes; and acts told apart by their keys. */
+const losing = defineScreen<{ readonly numbers: readonly number[] }, Nothing>({
+  id: "losing",
+  at: ["app", "losing", ":subject"],
+  frame: "working",
+  title: "screen.shell.path",
+  memory: {},
+  asks: () => ({ numbers: look(numbers, {}) }),
+  draw: ({ address: { subject }, readings }) =>
+    together(
+      state(readings.numbers, (all) => called(`of ${all.length}`)),
+      link("/app/rows", called("Away")),
+      ...(subject === "once"
+        ? [
+            toKeep({ text: "first-secret", file: "first.txt", once: true }),
+            toKeep({ text: "second-secret", file: "second.txt", once: true }),
+          ]
+        : [
+            field({ name: "note", label: "screen.shell.reason", takes: "lines" }),
+            searchBox(
+              { name: "sought", label: "screen.shell.search" },
+              press({ label: "screen.shell.search", means: "screen.shell.search-holds", does: () => {} }),
+            ),
+            act(giving, {
+              args: ({ typed }) =>
+                typed("note") === "" ? { missing: "screen.shell.reason-needed" } : { name: typed("note") },
+            }),
+            act(reasoned, { reason: "none", args: () => ({ words: "", reason: "" }) }),
+          ]),
+      act(plain, { key: "one", label: "screen.shell.keep-draft", args: () => ({ id: "one" }) }),
+      act(plain, { key: "two", label: "screen.shell.keep-draft", args: () => ({ id: "two" }) }),
+    ),
+});
+
 export const MORE: readonly AnyScreen[] = [
+  losing,
   beside,
   leading,
   pausing,

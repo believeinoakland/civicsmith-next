@@ -24,6 +24,7 @@ import {
   identifier,
   layout,
   link,
+  lit,
   look,
   moment,
   type Phrase,
@@ -110,7 +111,11 @@ type Memory = {
   readonly bringing: string | null;
   readonly brought: { readonly link: string; readonly came: CaptureOutcome } | null;
   /** Of the form that was last refused for what was entered, what was wrong with which field. */
-  readonly faults: { readonly of: "request" | "sweep"; readonly each: readonly FieldFault[] } | null;
+  readonly faults: {
+    readonly of: "request" | "sweep";
+    readonly each: readonly FieldFault[];
+    readonly nth: number;
+  } | null;
 };
 type FieldFault = { readonly field: string; readonly fault: string };
 export type Watching = ScreenView<Reads, Memory>;
@@ -498,6 +503,29 @@ function marked({ memory: { faults } }: Watching, form: "request" | "sweep", fie
   );
 }
 
+/** The fields of each form that may be marked, as they stand one beneath another. */
+const FIELDS = {
+  request: ["title", "description", "addresses"],
+  sweep: ["title", "scope", "pages", "terms", "budget.perRun", "budget.backlog"],
+} as const;
+/** What a refusal marks; each is counted, so that a second one brings the member back to a field marked before. */
+const refusedAnew = ({ faults }: Memory, of: "request" | "sweep", came: RefusalCame): Memory["faults"] => ({
+  of,
+  each: faultsOf(came),
+  nth: (faults?.nth ?? 0) + 1,
+});
+/** A field with what was wrong with it beneath. The first of them is lit and brought into view, the keyboard with it,
+ *  since the button that was pressed stands at the form's end. */
+// canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
+function withFault(view: Watching, form: "request" | "sweep", field: string, shown: View): View {
+  const wrong = marked(view, form, field);
+  const { faults } = view.memory;
+  if (wrong === null || faults === null) return shown;
+  return FIELDS[form].find((name) => faults.each.some((one) => one.field === name)) === field
+    ? lit(row({ key: `wrong-${form}-${faults.nth}`, words: shown, says: wrong }), { brings: "keyboard" })
+    : together(shown, wrong);
+}
+
 const lines = (view: Watching, name: string, label: Phrase, help: Phrase): View =>
   field({ name: of(view, name), label, help, takes: "lines" });
 const cadence = <T extends string>(view: Watching, name: string, all: readonly T[], words: (one: T) => View): View =>
@@ -529,18 +557,30 @@ function asking(view: Watching): View {
                 projectNamed(project, [view.readings.project], "screen.add.the-project"),
               ),
         ),
-        field({ name: of(view, "title"), label: "screen.watched.what", takes: "line", ownWords: true }),
-        marked(view, "request", "title"),
-        field({
-          name: of(view, "description"),
-          label: "screen.watched.more-of-it",
-          help: "screen.leads.optional",
-          takes: "lines",
-          ownWords: true,
-        }),
-        marked(view, "request", "description"),
-        lines(view, "addresses", "screen.watched.where-to", "screen.watched.where-to-help"),
-        marked(view, "request", "addresses"),
+        withFault(
+          view,
+          "request",
+          "title",
+          field({ name: of(view, "title"), label: "screen.watched.what", takes: "line", ownWords: true }),
+        ),
+        withFault(
+          view,
+          "request",
+          "description",
+          field({
+            name: of(view, "description"),
+            label: "screen.watched.more-of-it",
+            help: "screen.leads.optional",
+            takes: "lines",
+            ownWords: true,
+          }),
+        ),
+        withFault(
+          view,
+          "request",
+          "addresses",
+          lines(view, "addresses", "screen.watched.where-to", "screen.watched.where-to-help"),
+        ),
         cadence(view, "cadence", TIMES, op),
         ...weighing(view, false),
         pageField(view),
@@ -571,7 +611,7 @@ function asking(view: Watching): View {
             },
             label: "screen.watched.ask-it",
             tone: "primary",
-            refused: (came) => remember({ faults: { of: "request", each: faultsOf(came) } }),
+            refused: (came) => remember({ faults: refusedAnew(memory, "request", came) }),
             then: () => remember({ recorded: memory.recorded + 1, turnedRequests: [], faults: null }),
           }),
         ),
@@ -593,29 +633,38 @@ function defining(view: Watching): View {
       "panel",
       form(
         paragraph(said("screen.watched.sweep-is")),
-        field({ name: of(view, "name"), label: "screen.watched.name", takes: "line", ownWords: true }),
-        marked(view, "sweep", "title"),
-        lines(view, "sites", "screen.watched.sites", "screen.watched.sites-help"),
-        marked(view, "sweep", "scope"),
-        lines(view, "pages", "screen.watched.pages", "screen.watched.pages-help"),
-        marked(view, "sweep", "pages"),
-        lines(view, "terms", "screen.watched.keeps", "screen.watched.keeps-help"),
-        marked(view, "sweep", "terms"),
+        withFault(
+          view,
+          "sweep",
+          "title",
+          field({ name: of(view, "name"), label: "screen.watched.name", takes: "line", ownWords: true }),
+        ),
+        withFault(view, "sweep", "scope", lines(view, "sites", "screen.watched.sites", "screen.watched.sites-help")),
+        withFault(view, "sweep", "pages", lines(view, "pages", "screen.watched.pages", "screen.watched.pages-help")),
+        withFault(view, "sweep", "terms", lines(view, "terms", "screen.watched.keeps", "screen.watched.keeps-help")),
         cadence(view, "turns", TURNS, op),
-        field({
-          name: of(view, "per-run"),
-          label: "screen.watched.most-run",
-          help: "screen.watched.most-run-help",
-          takes: "number",
-        }),
-        marked(view, "sweep", "budget.perRun"),
-        field({
-          name: of(view, "backlog"),
-          label: "screen.watched.most-waiting",
-          help: "screen.watched.most-waiting-help",
-          takes: "number",
-        }),
-        marked(view, "sweep", "budget.backlog"),
+        withFault(
+          view,
+          "sweep",
+          "budget.perRun",
+          field({
+            name: of(view, "per-run"),
+            label: "screen.watched.most-run",
+            help: "screen.watched.most-run-help",
+            takes: "number",
+          }),
+        ),
+        withFault(
+          view,
+          "sweep",
+          "budget.backlog",
+          field({
+            name: of(view, "backlog"),
+            label: "screen.watched.most-waiting",
+            help: "screen.watched.most-waiting-help",
+            takes: "number",
+          }),
+        ),
         saving(view),
         layout(
           "acts",
@@ -646,7 +695,7 @@ function defining(view: Watching): View {
             },
             label: "screen.watched.define-it",
             tone: "primary",
-            refused: (came) => remember({ faults: { of: "sweep", each: faultsOf(came) } }),
+            refused: (came) => remember({ faults: refusedAnew(memory, "sweep", came) }),
             then: () => remember({ recorded: memory.recorded + 1, turnedSweeps: [], faults: null }),
           }),
         ),

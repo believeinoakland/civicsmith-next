@@ -106,7 +106,8 @@ const askFields = {
   lanes: orNull(list(text)),
   on: orNull(fields({ from: text, to: text })),
 };
-const ask = fields({ ...askFields, join: orNull(word("all", "any")) });
+const searchFields = { ...askFields, join: orNull(word("all", "any")) };
+const ask = any(fields(searchFields), fields({ ...searchFields, tally: (value) => value === false }));
 /** One that says by which reading. */
 const readAsk = fields({ ...askFields, join: word("all", "any") });
 const paged = { after: orNull(text), limit: ((value) => typeof value === "number") as Check };

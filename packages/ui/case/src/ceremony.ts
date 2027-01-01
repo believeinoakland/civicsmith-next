@@ -62,8 +62,10 @@ import { OPS } from "./ops.ts";
 import {
   AT,
   asked,
+  asNow,
   at,
   courtOver,
+  isAgain,
   isIn,
   isOwner,
   note,
@@ -160,11 +162,14 @@ const faultAt = ({ check, part }: CaseFault): Step =>
   part === "acknowledgment" ? "bias" : part !== null ? "leaves" : (FAULT_AT[check] ?? "what");
 
 /** Which steps nothing waits at any more, the one the owner is at, and those ahead. Until the case is checked, none is
- *  told as done. */
+ *  told as done; and while any of what tells it is from before an act of the reader's, that alone is said. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 function whereNow(view: CeremonyView, draft: Draft): View {
   const checked = checkedIn(view);
   const prepared = valueIn(preparedIn(view));
   const isPublished = draft.stands.as === "published";
+  const { check, prepared: preparing, against: decided } = view.readings;
+  if (!isPublished && [check, preparing, decided].some(isAgain)) return small(said("screen.shell.since-read"));
   const isHeld = prepared?.state.is === "held" && isMine(prepared, view.me);
   const theirs = theirsIn(view);
   const waiting = new Set<Step>([
@@ -243,8 +248,8 @@ function before(view: CeremonyView, draft: Draft): View {
       "stack",
       unreadSaid(read),
       rows.length === 0 ? null : layout("sheet", ...rows),
-      checked === null ? null : checked.ready ? note("screen.publish.before-ready") : null,
-      checked !== null && !checked.ready && rows.length === 0 ? note("screen.case.needs-untold") : null,
+      checked === null ? null : checked.ready ? note(asNow(read, "screen.publish.before-ready")) : null,
+      checked !== null && !checked.ready && rows.length === 0 ? note(asNow(read, "screen.case.needs-untold")) : null,
       checked !== null && !checked.foreseen ? small(said("screen.case.not-foreseen")) : null,
       layout("acts", checkingAgain(view, "before", view.memory.opens)),
       small(said("screen.publish.before-writes-nothing")),

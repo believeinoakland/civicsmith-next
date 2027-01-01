@@ -19,6 +19,7 @@ import {
 import type { Found, FoundNamed, Searched } from "./find-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, laneNamed, valueShown } from "./parts.ts";
+import { type ApartRead, apartAsks, besideIn } from "./told-apart.ts";
 
 export type FoundRecord = Extract<Searched, { readonly of: "records" }>["hits"][number]["found"];
 /** What the ids that found records name are called. */
@@ -74,8 +75,18 @@ const accountsIn = (lanes: readonly Answer<"search">["lanes"][number][]): readon
     ),
   ),
 ];
-type Beside = { readonly labels: Answer<"labelsOf"> } | { readonly account: Answer<"readObservation"> };
-/** A search, with what those are called whom the records it finds name; and with each account of a member's that it finds
+type Beside =
+  | { readonly labels: Answer<"labelsOf"> }
+  | { readonly account: Answer<"readObservation"> }
+  | { readonly apart: ApartRead };
+/** The team's things found, as far as their kinds and names tell them apart. */
+const teamsIn = (lanes: readonly Answer<"search">["lanes"][number][]) =>
+  lanes.flatMap((lane) =>
+    lane.searched && lane.of === "team"
+      ? lane.hits.map(({ item, type, title }) => ({ id: asText(item), kind: type, name: title }))
+      : [],
+  );
+/** A search, with what those are called whom the records it finds name; with what each determination found is of; and with each account of a member's that it finds
  *  read at its owner, who tells whether it was taken back, among the accounts that the answer names. */
 // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
 export const withNames = (search: Ask<Found>): Ask<FoundNamed> =>
@@ -83,6 +94,7 @@ export const withNames = (search: Ask<Found>): Ask<FoundNamed> =>
     each<Found, Beside>(search, ({ lanes }) => {
       const ids = namedIn(lanes);
       return [
+        ...apartAsks(teamsIn(lanes)).map((ask) => taken(ask, (apart): Beside => ({ apart }))),
         ...(ids.length === 0
           ? []
           : [taken(look(OPS.labelsOf, { ids: ids.slice(0, ASKED) }), (labels): Beside => ({ labels }))]),
@@ -93,9 +105,17 @@ export const withNames = (search: Ask<Found>): Ask<FoundNamed> =>
     }),
     ({ given, each: all }): FoundNamed => {
       const read = all.flatMap((one) => (one.is === "read" ? [one.value] : []));
+      const teams = teamsIn(given.lanes ?? []);
+      const beside = besideIn(
+        teams,
+        all.map((one) =>
+          one.is !== "read" ? one : "apart" in one.value ? { is: "read", value: one.value.apart } : { is: "waiting" },
+        ),
+      );
       return {
         given: {
           ...given,
+          ...(beside !== undefined && { beside }),
           observations: [...given.observations, ...read.flatMap((one) => ("account" in one ? [one.account] : []))],
         },
         each: read.flatMap((one) => ("labels" in one ? [{ is: "read" as const, value: one.labels }] : [])),

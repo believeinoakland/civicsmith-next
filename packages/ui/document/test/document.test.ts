@@ -1074,7 +1074,10 @@ test("whoever concludes is asked of the persons named, and of what is limited on
           each: [
             yes({
               given: asked,
-              each: state === "surfaced" ? [yes({ persons: [{ person: "ENT-1", label: "R. Poe" }] })] : [],
+              each:
+                state === "surfaced"
+                  ? [yes({ given: { persons: [{ person: "ENT-1", label: "R. Poe" }] }, each: [] })]
+                  : [],
             }),
           ],
         }),

@@ -7,17 +7,24 @@
 // canon:3n3ar6 — A wizard runs from a wizard script for every team, with no AI and no key
 
 import type { ScreenWordKey } from "@civicsmith/edge-words";
+import type { Rung } from "@civicsmith/ui-shell";
 
 /** Every screen that has a name of its own. */
 export type ScreenId = ScreenWordKey extends infer K ? (K extends `screen.${infer S}.title` ? S : never) : never;
 type Word = Extract<ScreenWordKey, `screen.wizards.${string}`>;
 
+/** A button the guide rings for a step: answered, its act makes the step done, unless it only `leads` to the one that does. */
+export type Led = Rung & { readonly leads?: true };
+/** What is rung for a step that says nothing else: its act, whichever button of it. */
+export const byAct = (act: string | null): readonly Led[] => (act === null ? [] : [{ op: act }]);
 /** A step: its screen; the act it leads to, by its op's name, which the test holds to the acts there are, or `null` where
  *  the member only looks, where a later step sends the form that this one fills in, or where other acts of that op stand on
- *  the page, whose buttons would be rung too; what it is and why, by their words; and the wizard it may take them through. */
+ *  the page, whose buttons would be rung too; the buttons to ring, the first of them that is there, which are no part of the
+ *  text a team copies; what it is and why, by their words; and the wizard it may take them through. */
 export type LibraryStep = {
   readonly screen: ScreenId;
   readonly act: string | null;
+  readonly rings: readonly Led[];
   readonly what: Word;
   readonly why: Word;
   readonly trip: string | null;
@@ -43,7 +50,18 @@ const step = (
   what: Word,
   why: Word,
   trip: string | null = null,
-): LibraryStep => ({ screen, act, what, why, trip });
+): LibraryStep => ({ screen, act, rings: byAct(act), what, why, trip });
+/** The same with the buttons to ring where the act's op alone doesn't tell which. */
+const ringing = (rings: readonly Led[], made: LibraryStep): LibraryStep => ({ ...made, rings });
+/** On Add, something is captured from its address or brought in as a file: whichever way stands open. */
+const BROUGHT: readonly Led[] = [{ op: "capture_address" }, { op: "finish_upload" }];
+/** On a plan, one act chooses an option, declines it, says that it is done or blocked, or takes that back: a button each. */
+const CHOSEN: readonly Led[] = [{ op: "decide_options", key: "chosen" }];
+/** On the list of proceedings its name is made first, and it is registered on its own page. */
+const REGISTERED: readonly Led[] = [
+  { op: "register_proceeding" },
+  { op: "create_entity", key: "proceeding", leads: true },
+];
 
 export const LIBRARY: readonly LibraryWizard[] = [
   // canon:dbccz9 — Set up and claim
@@ -149,7 +167,10 @@ export const LIBRARY: readonly LibraryWizard[] = [
       // canon:bxw3rv — Look first: is the record already public?
       step("find", null, "screen.wizards.get-record-1-what", "screen.wizards.get-record-1-why"),
       // canon:vrw2gx — If you find it, capture it from its address
-      step("add", "capture_address", "screen.wizards.get-record-2-what", "screen.wizards.get-record-2-why"),
+      ringing(
+        BROUGHT,
+        step("add", "capture_address", "screen.wizards.get-record-2-what", "screen.wizards.get-record-2-why"),
+      ),
       // canon:3xqb4q — If not, choose the office that holds the records
       step("request", null, "screen.wizards.get-record-3-what", "screen.wizards.get-record-3-why"),
       // canon:6s8hvq — Say plainly what records you want
@@ -176,7 +197,10 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:7bppem — Capture the claim where the government made it: a budget, a report to council, a press release
-      step("add", "capture_address", "screen.wizards.check-claim-1-what", "screen.wizards.check-claim-1-why"),
+      ringing(
+        BROUGHT,
+        step("add", "capture_address", "screen.wizards.check-claim-1-what", "screen.wizards.check-claim-1-why"),
+      ),
       // canon:3s3he4 — Point at the words that make the claim
       step("document", "mark_citable", "screen.wizards.check-claim-2-what", "screen.wizards.check-claim-2-why"),
       // canon:cm5sj2 — Open the question: do the government's own records support the claim?
@@ -233,9 +257,20 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:ahv56s — Capture a filing, or the court's register page
-      step("add", "capture_address", "screen.wizards.proceeding-1-what", "screen.wizards.proceeding-1-why"),
+      ringing(
+        BROUGHT,
+        step("add", "capture_address", "screen.wizards.proceeding-1-what", "screen.wizards.proceeding-1-why"),
+      ),
       // canon:9vgjnx — Register the proceeding from its caption: the court, the number, and a neutral label
-      step("proceeding", "register_proceeding", "screen.wizards.proceeding-2-what", "screen.wizards.proceeding-2-why"),
+      ringing(
+        REGISTERED,
+        step(
+          "proceeding",
+          "register_proceeding",
+          "screen.wizards.proceeding-2-what",
+          "screen.wizards.proceeding-2-why",
+        ),
+      ),
       // canon:jahj37 — Add the parties by role
       step("proceeding", "record_line", "screen.wizards.proceeding-3-what", "screen.wizards.proceeding-3-why"),
       // canon:59psmp — Follow its register: on a schedule, or by your own capture where the register needs a login
@@ -254,7 +289,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:0s1e4r — Capture the budget, financial report or contract
-      step("add", "capture_address", "screen.wizards.money-1-what", "screen.wizards.money-1-why"),
+      ringing(BROUGHT, step("add", "capture_address", "screen.wizards.money-1-what", "screen.wizards.money-1-why")),
       // canon:b8nxwe — Start a money trail
       step("money", "create_money_set", "screen.wizards.money-2-what", "screen.wizards.money-2-why"),
       // canon:dpybr6 — Read just the figures you need, each with its stage and period
@@ -355,6 +390,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     name: "screen.wizards.invite",
     says: "screen.wizards.invite-says",
     required: false,
+    administrators: true,
     starts: "members",
     begins: 1,
     steps: [
@@ -422,7 +458,10 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:6pgppp — Choose the option, and say when to be reminded
-      step("plan", "decide_options", "screen.wizards.start-send-1-what", "screen.wizards.start-send-1-why"),
+      ringing(
+        CHOSEN,
+        step("plan", "decide_options", "screen.wizards.start-send-1-what", "screen.wizards.start-send-1-why"),
+      ),
       // canon:w13n5m — See what starting does, and anything that would stop it
       step("send", null, "screen.wizards.start-send-2-what", "screen.wizards.start-send-2-why"),
       // canon:rrq204 — Start the action, addressed to the office by role
@@ -447,7 +486,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:7e8w68 — Choose a public comment as the option, and the meeting or comment period it is for
-      step("plan", "decide_options", "screen.wizards.comment-1-what", "screen.wizards.comment-1-why"),
+      ringing(CHOSEN, step("plan", "decide_options", "screen.wizards.comment-1-what", "screen.wizards.comment-1-why")),
       // canon:2xbee1 — Start the comment, addressed to the body that holds the meeting
       step("send", "start_option", "screen.wizards.comment-2-what", "screen.wizards.comment-2-why"),
       // canon:g2jwjn — Choose "For the team" or "As myself"
@@ -470,7 +509,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:mpfgej — Choose the demand as the option
-      step("plan", "decide_options", "screen.wizards.demand-1-what", "screen.wizards.demand-1-why"),
+      ringing(CHOSEN, step("plan", "decide_options", "screen.wizards.demand-1-what", "screen.wizards.demand-1-why")),
       // canon:q6hvce — See what starting does: the window the law gives the body to correct its act
       step("send", null, "screen.wizards.demand-2-what", "screen.wizards.demand-2-why"),
       // canon:5mxc8j — Start the demand, addressed to the body by role
@@ -497,7 +536,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
     begins: 1,
     steps: [
       // canon:nt2kxk — Choose a referral to the oversight body as the option
-      step("plan", "decide_options", "screen.wizards.refer-1-what", "screen.wizards.refer-1-why"),
+      ringing(CHOSEN, step("plan", "decide_options", "screen.wizards.refer-1-what", "screen.wizards.refer-1-why")),
       // canon:20s0k8 — Start the referral, addressed to the oversight body by role
       step("send", "start_option", "screen.wizards.refer-2-what", "screen.wizards.refer-2-why"),
       // canon:py1sj3 — Write what happened and ask the body to look into it

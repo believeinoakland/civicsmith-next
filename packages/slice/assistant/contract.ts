@@ -11,7 +11,7 @@
 // It never accepts, concludes or captures. What a run would add to the record it proposes at the op of the package that
 // keeps such things, which holds it apart until a member acts and alone says what became of it. Others have: what a run
 // may be asked and each kind may use (`slice/run-kinds`); whether an AI's words may be shown (`slice/answer-check`); a
-// run's searches, pages read and addresses shown (`slice/run-web`); which AIs are offered (`slice/ai-catalog`); where a
+// run's searches, pages read and addresses shown (`slice/run-web`); how a run stands, in types (`slice/run-states`); which AIs are offered (`slice/ai-catalog`); where a
 // run looked (`slice/looks`). No provider or engine is named here.
 //
 // It lives in the head, beside the account and credential it works by. The conversation is kept by the member's device,
@@ -79,8 +79,8 @@
 // wait does. In a team's copy put back a run that had not ended reads as ended, `credential_ended`.
 //
 // Rule: silence. The worker is silent once it has asked nothing for ten minutes and no call is under way, while its
-// bearer's hour lasts. A call is under way from its leave until it is told of, 25 minutes at most: the longest one may
-// last (`CALL_MINUTES` of `fleet/agent`), as long for the statement before it, and five more.
+// bearer's hour lasts. A call is under way from its leave until told of, 25 minutes at most: twice `CALL_MINUTES` of
+// `fleet/agent`, the statement before it included, and five more.
 //
 // Rule: what a refusal to choose an account becomes.
 //
@@ -97,14 +97,14 @@
 // One of the team's has no member to wait for, so where a member would have to answer it ends, `refused` by the code.
 //
 // Rule: what counts to a bound. A call counts from its leave, with the bytes it sends and the most tokens and searches
-// it may take. Once it is told of, each figure metered takes the place of what was held for it; of one not stated what
-// was held goes on counting, or a provider that states none would never spend the bound; told of again, only what was
-// left unsaid counts. One that nobody tells of within an hour counts as made, with what was held, its cost not known.
-// Its account is told of each call first, so that one it would not take is told again; of one nobody tells of, that
-// what it took isn't known. While one may be under way its step's room is kept, whatever became of the run. A use of a
-// tool counts before it goes to the door, one at a time, by the worker's id for it, and the gate judges the bound
-// without it. It is given back where a parser or the gate refused it, its holder had the proposal, or the address was
-// asked for before; not where the web refused or failed. One answer's pages may pass their bound.
+// it may take. Once told of, each figure metered replaces what was held for it; one not stated counts on as held, or a
+// provider that states none would never spend the bound; told again, only what was left unsaid counts. One untold for
+// an hour counts as made, as held, its cost not known. Its account is told first, so that one it would not take is told
+// again; of one untold, that what it took isn't known. While one may be under way its step's room is kept, whatever
+// became of the run. A use of a tool counts before it goes to the door, one at a time, by the worker's id for it, and
+// the gate judges the bound without it. It is given back where a parser or the gate refused it, its holder had the
+// proposal, or the address was asked for before; not where the web refused or failed. One answer's pages may pass their
+// bound.
 //
 // Rule: proposing. Before a proposal goes out it is written as being sent, and the run is asked once more whether it
 // goes on. One that a stop left so is looked for among its owner's open ones (`ToolGiven` of `slice/run-kinds`), and
@@ -136,12 +136,19 @@
 // transaction. What a stretch that is over still sends is counted and dropped, but for a proposal that went out. A step
 // given in twice is answered twice alike, and done once. Of two answers to one wait one goes on.
 //
+// Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question without an
+// earlier turn goes another way: the program searches and reads, as the run and by its door, and keeps each look as one of
+// an AI's; the AI is handed one message and names sentences, and is asked again by `found/ai-exchange` alone; and the
+// answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
+// begun again goes on from what is held, and searches anew only where something of that went.
+//
 // Rule: what a refusal tells. What was wrong goes as a fact (`RefusalFact` of `kernel/ops`): which bound and its most,
 // which text and its size, what of `shown` is another now. What a package beneath told of its refusal is passed on
 // whole. Nothing tells of a thing hidden from the caller.
 
-import type { Agent, Bound, Bounds, Desk, StepName } from "@civicsmith/fleet-agent";
+import type { Agent, Bound, Bounds, Desk } from "@civicsmith/fleet-agent";
 import type { AiPart, Figure } from "@civicsmith/found-ai-gate";
+import type { JobName } from "@civicsmith/found-ai-jobs";
 import type { ContactFinder } from "@civicsmith/found-jurisdictions";
 import type { Transcriber } from "@civicsmith/intake-acquisition";
 import type { Capturing } from "@civicsmith/intake-capture";
@@ -168,7 +175,6 @@ import type {
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type {
-  AiCredentialId,
   ContextAbsent,
   ExploringFor,
   ExploringRuns,
@@ -224,14 +230,13 @@ import type {
   wordsForgetters,
 } from "@civicsmith/kernel-work";
 import type {
-  AccountAbsent,
   AccountCode,
   AccountLine,
   AccountOwner,
   AiAccountId,
   SuggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
-import type { AiId, Estimate, Recipient, UseTotals } from "@civicsmith/slice-ai-catalog";
+import type { AiId, Recipient, UseTotals } from "@civicsmith/slice-ai-catalog";
 import type {
   AccountsForWork,
   ActEstimate,
@@ -241,10 +246,8 @@ import type {
   ProviderTrouble,
 } from "@civicsmith/slice-ai-use";
 import type { AccusingFinder, RunResult } from "@civicsmith/slice-answer-check";
-import type { Bar } from "@civicsmith/slice-basis";
 import type {
   Bias,
-  LensStamp,
   RemadeElsewhere,
   RemadeUnknown,
   RemakeOutcome,
@@ -270,6 +273,13 @@ import type {
   ToolUse,
   WorkTaken,
 } from "@civicsmith/slice-run-kinds";
+import type {
+  AssistantRunState,
+  RunConditions,
+  RunEndedCode,
+  RunStanding,
+  RunWaitsCode,
+} from "@civicsmith/slice-run-states";
 import type { AddressTried, RunWeb, WebSearched } from "@civicsmith/slice-run-web";
 import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing";
 import type { Steps, StepUnderWay } from "@civicsmith/slice-steps";
@@ -400,7 +410,9 @@ export type ExploringAccount = {
  *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for
  *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
  *  none, which must see what the work is of (`mayHandOver`); and what each package gave to remove the words that an AI
- *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. */
+ *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. `jobs` are those that may start through the
+ *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. */
+// canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export type AssistantStart = {
@@ -450,6 +462,7 @@ export type AssistantStart = {
   ) => { readonly project: ProjectId | null; readonly limitedTo: readonly Id<string>[] } | null;
   readonly mayHandOver: (ctx: CallContext, request: WorkRequest, project: Id<string> | null) => Promise<boolean>;
   readonly wordsForgetters: () => ReturnType<typeof wordsForgetters>;
+  readonly jobs?: readonly JobName[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -645,130 +658,6 @@ export const startRun: Op<
 
 // ---- a run ----
 
-/** The conditions a run was formed under: its part, and the version of the instructions its AI was told, one but where
- *  the main program was renewed while the run went on, and then each in turn, with the digest of what an asking package
- *  had its AI told in their place; the lens in force; the question as it stood, for a run over one, by a digest of its
- *  words that only this copy can make again, so that two runs show whether it was the same; the bar of the project,
- *  `null` where it has none, and `withheld` from a member who may no longer read the project; the run it does again; and
- *  the credential it was opened under. */
-// canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
-// canon:mfjdra — An AI run records the lens it was formed under
-export type RunConditions = {
-  readonly part: AiPart;
-  readonly instructions: readonly string[];
-  readonly told: Sha256Hex | null;
-  readonly lens: LensStamp;
-  readonly question: Sha256Hex | null;
-  readonly bar: Bar | "withheld" | null;
-  readonly remakes: RunId | null;
-  readonly credential: AiCredentialId;
-};
-
-/** What stood in the way as an account was chosen or was to pay for a call, as the refusal of `slice/ai-use` told it
- *  then: its code; the account; whose that is, who set what it serves and its limits, `null` where that is a project
- *  hidden from the member, now or then; and the limit reached, without how much it is. With `limit_reached` no limit is the provider's own, which nobody here can
- *  change. It is told to the run's own member alone, and a team's copy leaves it out. */
-// canon:7h7gk4 — When the AI can't go on
-// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-// canon:m8v6tg — A refusal never names a project the caller cannot see
-export type StoppedBy = {
-  readonly code: ChooseCode | AccountAbsent | SecretUnreadable;
-  readonly account: AiAccountId;
-  readonly payer: AccountOwner | null;
-  readonly limit: NonNullable<ChooseDetail["limit"]> | null;
-};
-
-/** Why a run waits. Nothing done is lost meanwhile, and nothing more is spent.
- *
- *  - `estimate`: a member handed a request over and is still to see what it would take.
- *  - `payer`: another owner's account would pay from here on, and the member has not agreed; with what it would add.
- *  - `recipient`: what is sent would go to somebody the member was not told of.
- *  - `provider_down`: it is down or very slow. The member may wait, pick another account, or set an instant after which
- *    the run moves by itself if it is still down. Of each other account, `payerAgreed` says that its owner may pay
- *    with nothing more asked of the member (`AccountsForWork.others` of `slice/ai-use`).
- *  - `member`: nobody is there, and the provider of each account named rules out unattended work on it, in the words
- *    given, and no other account serves the run. It goes on by itself once its member is there again (`attendRun`).
- *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps or an
- *    account is to be found anew; `by` is the account that was refused for that, `null` where none was.
- *  - `captures`: requests the run made in its last look are still to end; its next step waits for all of them.
- *  - `login`: a source asks for a sign-in, at `address`, which is `null` while what may have shown it is what the member
- *    may not see now (rule: what is held of a run's words). `directed` is the place the member directed the run to use, which their open
- *    page then opens for it with no more asked of them (`openRunLogin`); `null` where they directed none
- *    (`directRunLogin`).
- *  - `paused`: nobody waits for the run, and it goes on by itself once its provider answers. */
-// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-// canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-// canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
-export type RunWait =
-  | { readonly for: "estimate" }
-  | {
-      readonly for: "payer";
-      readonly next: { readonly account: AiAccountId; readonly payer: AccountOwner; readonly adds: Estimate };
-    }
-  | { readonly for: "recipient"; readonly recipient: Recipient }
-  | {
-      readonly for: "provider_down";
-      readonly others: readonly {
-        readonly account: AccountLine;
-        readonly ai: AiId;
-        readonly adds: Estimate;
-        readonly payerAgreed: boolean;
-        readonly recipientToTell: Recipient | null;
-      }[];
-      readonly movesAt: Instant | null;
-    }
-  | { readonly for: "member"; readonly ruledOut: NonNullable<ChooseDetail["ruledOut"]> }
-  | { readonly for: "until"; readonly until: Instant | null; readonly by: StoppedBy | null }
-  | { readonly for: "captures"; readonly until: Instant }
-  | { readonly for: "login"; readonly address: string | null; readonly directed: SourcePlace | null }
-  | { readonly for: "paused" };
-
-/** How a run ended: it did what it was asked; another pass would have added nothing; a bound stopped it, which it
- *  names; its member stopped it; its AI's answers could not be read; more was to be sent than its AI takes, or its
- *  provider did not take the form it was asked in, neither of which is the account's fault or the member's; no account
- *  served it, or something it rests on was withdrawn, by the code, with the account whose setting or limit it was
- *  (`by`), `null` where it was none's; it gave no sign of life; or its credential ended or its member left. A bound
- *  names one that was spent, `null` where the call may not see all that it counted (rule: what a call may see of a
- *  run), and `at` the step it was in. */
-// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
-export type RunEnd =
-  | {
-      readonly why:
-        | "finished"
-        | "nothing_new"
-        | "stopped"
-        | "unreadable"
-        | "too_long"
-        | "form_refused"
-        | "no_sign_of_life"
-        | "credential_ended";
-    }
-  | { readonly why: "bound"; readonly bound: Bound | null; readonly at: RunStepName }
-  | { readonly why: "refused"; readonly code: ForeignCode; readonly by: StoppedBy | null };
-
-/** What a run is doing, in the words of its table. */
-export type RunStepName = Exclude<StepName, "transcribe">;
-
-/** Where a run stands: at work, with the step and the pass; waiting, since when; between two readings of a standing
- *  question, since the last; or ended, when and how. */
-export type AssistantRunState =
-  | { readonly state: "working"; readonly step: RunStepName; readonly pass: number }
-  | { readonly state: "between_readings"; readonly since: Instant }
-  | { readonly state: "waiting"; readonly wait: RunWait; readonly since: Instant }
-  | { readonly state: "ended"; readonly at: Instant; readonly end: RunEnd };
-
-/** Where a run stands as anybody who sees it is told: neither what it waits for nor by what code it was refused, which
- *  tell who pays, who receives and where a sign-in is asked. */
-// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-export type RunStanding =
-  | Exclude<AssistantRunState, { readonly state: "waiting" | "ended" }>
-  | { readonly state: "waiting"; readonly since: Instant }
-  | {
-      readonly state: "ended";
-      readonly at: Instant;
-      readonly end: Exclude<RunEnd, { readonly why: "refused" }> | { readonly why: "refused" };
-    };
 /** The bounds that count what an account's AI was used for, which are its member's to see alone. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 export type UseBound = Extract<Bound, "calls" | "tokens" | "sent">;
@@ -1323,10 +1212,6 @@ export const standingReading: (assistant: Assistant) => StandingReader = standin
 
 // ---- what it puts before members ----
 
-/** What an item about a run that waits says. */
-export type RunWaitsCode = Exclude<RunWait["for"], "captures" | "paused" | "until">;
-/** What an item about a run that ended says. */
-export type RunEndedCode = RunEnd["why"];
 /** What an item about a find says. */
 export type FindCode = FindSignal["bears"];
 /** The kinds of item, for the composition root to bind.
@@ -1430,7 +1315,7 @@ export const assistantGate: (assistant: Assistant) => AssistantGate<GateCode> = 
 /** Takes the handle, and returns the assistant's route. In the member's own call it opens for the request, which is
  *  held here with the run, a run that waits (`RunWait`'s `estimate`); or refuses, by a code of `StartCode`. The run is
  *  over the question or project that the request concerns, one the member has joined where there are several, else over
- *  the team's record. Where it could not read what the request concerns it is `request_absent`, before anything is paid
+ *  the team's record. Where it could not read what the request concerns or names it is `request_absent`, before anything is paid
  *  for. Given again, a request keeps its run while that goes on; once it has ended, however it did, another opens, and
  *  what the first proposed stands. Beside this, only a member's recording a reply starts a run for work a package asks
  *  for (`replyRuns`). */

@@ -2,7 +2,7 @@
 // afresh from the tables at every look.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import type { AccountsHeld, AccountWaits } from "../contract.ts";
@@ -41,13 +41,14 @@ function* ofAccount(catalog: Catalog.CatalogNow, held: Account): Generator<Accou
 }
 
 /** What an owner's list, removed accounts and AIs' objections leave to tell. */
-function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<AccountWaits> {
+function* ofOwner(state: AiState, { caller }: CallContext, owner: C.AccountOwner): Generator<AccountWaits> {
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   for (const { account, generation, opening, toldOfLooks } of objectionsTo(state, owner))
     yield { about: "objection", account, connecting: generation, opening, toldOfLooks };
   // Neither which account left, why nor when is said, and its name here is a digest.
   // canon:m8v6tg — A refusal never names a project the caller cannot see
-  for (const left of ownersList(state, owner).left) yield { about: "left_list", left, list: owner };
+  for (const { left, by } of ownersList(state, owner).left)
+    if (by !== caller) yield { about: "left_list", left, list: owner };
   for (const row of state.rows(
     sql`SELECT account, name, plan, removed_at, removed_with FROM ${ACCOUNT} WHERE owner = ${keyOf(owner)} AND removed_with IS NOT NULL ORDER BY removed_at, account`,
   ))
@@ -63,14 +64,39 @@ function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<AccountWaits
     };
 }
 
+/** Each project the caller has joined and doesn't own whose list lost an account of another member's or another project's,
+ *  and which has none now: who works there by it is told so, as its owners are by the list. A team's account that is no
+ *  longer opened to projects goes on serving their members as the team's, so it is none of these. Whoever had it leave,
+ *  and whose it is, know. */
+// canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
+function* ofJoined(state: AiState, { caller }: CallContext): Generator<AccountWaits> {
+  for (const row of state.rows(
+    sql`SELECT DISTINCT owner FROM ${LISTED} WHERE owner LIKE ${"project:%"} ORDER BY owner`,
+  )) {
+    const owner = ownerOf(String(row.owner));
+    if (owner.kind !== "project" || state.given.joined(owner.project, caller) !== true) continue;
+    if (ownersNow(state, owner).includes(caller)) continue;
+    const { accounts, left } = ownersList(state, owner);
+    if (accounts.length > 0) continue;
+    const served = left.flatMap(({ left: name, held, by }) =>
+      held === null || held.owner.kind === "team" || by === caller || isOwn(held, caller)
+        ? []
+        : [{ account: held.account, left: name }],
+    );
+    if (served.length > 0) yield { about: "project_without", project: owner.project, served };
+  }
+}
+const isOwn = ({ owner }: Account, caller: Actor): boolean => owner.kind === "member" && owner.member === caller;
+
 function waitsOf(state: AiState, ctx: CallContext, catalog: Catalog.CatalogNow) {
   const waits: AccountWaits[] = [];
   const owned = ownersFor(state, ctx).map((owner) => {
     const accounts = liveAccounts(state, owner);
     for (const held of accounts) waits.push(...ofAccount(catalog, held));
-    waits.push(...ofOwner(state, owner));
+    waits.push(...ofOwner(state, ctx, owner));
     return { owner, accounts };
   });
+  waits.push(...ofJoined(state, ctx));
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
   if (ctx.sight.administers)
     for (const held of accountsBeyondTeam(state))

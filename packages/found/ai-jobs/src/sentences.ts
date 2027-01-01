@@ -112,6 +112,13 @@ export function sentencesIn(text: string): readonly Unnumbered[] {
     .map((run) => ({ ...run, line: inLine(text.slice(run.from, run.to)) }))
     .filter(({ line }) => line !== "");
 }
+/** One of them together with the one behind it, as the text has both. */
+export function withNext(text: string, sentence: string): string | null {
+  const all = sentencesIn(text);
+  const at = all.findIndex(({ from, to }) => text.slice(from, to) === sentence);
+  const [one, next] = [all[at], all[at + 1]];
+  return one === undefined || next === undefined ? null : text.slice(one.from, next.to);
+}
 /** The same, each with its number, which `atOf` gives, from 1. */
 export const sentencesOf = (text: string, atOf: (number: number) => string): readonly Sentence[] =>
   sentencesIn(text).map((one, n) => ({ ...one, at: atOf(n + 1) }));

@@ -13,6 +13,15 @@
       "path": "../../found/ai-gate"
     },
     {
+      "path": "../../found/ai-exchange"
+    },
+    {
+      "path": "../../found/ai-jobs"
+    },
+    {
+      "path": "../find"
+    },
+    {
       "path": "../../found/calc"
     },
     {
@@ -125,6 +134,9 @@
     },
     {
       "path": "../renditions"
+    },
+    {
+      "path": "../run-states"
     },
     {
       "path": "../run-kinds"

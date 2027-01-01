@@ -289,7 +289,15 @@ test("the reading a project stands on is the one shown there, until the member c
 
 // canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
 test("a question raised by the machine and left by everybody says so, and never as a member's reason", () => {
-  const raised = { from: "machine", run: null, instances: ["INFO-9"], more: false, why: "alike", takenUp: null };
+  const raised = {
+    from: "machine",
+    run: null,
+    askedBy: null,
+    instances: ["INFO-9"],
+    more: false,
+    why: "alike",
+    takenUp: null,
+  };
   const { says } = drawn({
     readings: read({
       state: "deferred",

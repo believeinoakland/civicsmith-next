@@ -352,7 +352,11 @@ const throughWebsite = (view: Members): View => {
           }),
           memory.websiteKey === null
             ? null
-            : layout("stack", paragraph(said("screen.setup.website-key-made")), toKeep({ text: memory.websiteKey })),
+            : layout(
+                "stack",
+                paragraph(said("screen.setup.website-key-made")),
+                toKeep({ text: memory.websiteKey, once: true }),
+              ),
           layout(
             "acts",
             act(OPS.createWebsiteKey, {

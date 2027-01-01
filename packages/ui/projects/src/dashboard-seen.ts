@@ -1,7 +1,7 @@
 // What a project's dashboard reads and remembers.
 
 import { type Address, type Ask, each, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
-import { askPersons, type Naming } from "./naming.ts";
+import { askPersons, type Naming, type Persons } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { pageAt, type Turned } from "./parts.ts";
 import { type Beside, MOST, projectOf } from "./project-seen.ts";
@@ -27,7 +27,7 @@ export type Reads = {
    *  asked only then. */
   readonly copies?: Copies;
   /** Whom a question being taken up names, once it is known to name somebody. */
-  readonly persons?: Answer<"personsNamed">;
+  readonly persons?: Persons;
 };
 export type Memory = {
   /** Where the member's feed was turned to. */
@@ -53,7 +53,13 @@ export const legsOn = ({ basis }: Answer<"readQuestion">, documents: readonly st
       : [],
   );
 
-export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
+export function asks(
+  address: Address,
+  memory: Memory,
+  _me: unknown,
+  _beside: unknown,
+  now: () => number,
+): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = projectOf(address);
   const { comparing } = memory;
   const whole = { project, after: null, limit: MOST };
@@ -76,7 +82,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     milestones: look(OPS.milestones, whole),
     court: look(OPS.courtNotice, {}),
     zone: look(OPS.teamZone, {}),
-    ...askPersons(memory.naming),
+    ...askPersons(memory.naming, now),
     story: each(look(OPS.readProject, { project }), ({ objective }) =>
       objective === null || objective.scope.about.length === 0
         ? []

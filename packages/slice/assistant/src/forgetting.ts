@@ -151,7 +151,7 @@ function holders(state: State, went: Went): readonly Of[] {
   ];
 }
 
-const EITHER_WAY: readonly WordsKind[] = ["answered", "sent_back", "sent"];
+const EITHER_WAY: readonly WordsKind[] = ["answered", "sent_back", "sent", "exchange"];
 /** Whether a use of a tool read what went. */
 const hasRead = (of: Rests | undefined, { document, until }: Went): boolean =>
   of?.rows.some(({ sort, what, at }) => sort === "document" && what === document && (until === null || at <= until)) ===

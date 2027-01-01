@@ -1,6 +1,8 @@
 // Chains: each step cited and graded, the weakest setting the chain's grade; checking one, attaching a source to a step
 // somebody only declared, asking a question from one, and going on from its end.
 
+import { codeWord } from "@civicsmith/edge-words";
+import { type Chosen, personsToTick } from "@civicsmith/ui-apart";
 import {
   act,
   called,
@@ -12,9 +14,11 @@ import {
   grade,
   hunch,
   layout,
+  link,
   list,
   paragraph,
   press,
+  type Reading,
   row,
   said,
   section,
@@ -29,15 +33,17 @@ import {
 } from "@civicsmith/ui-shell";
 import { choosing } from "./choosing.ts";
 import { joinedSteps, joinedWalk, keyOf, letterOf, relationOf, weigh, wordOf } from "./explore-joined.ts";
-import { type Path, type Step, stepWord, type Walked } from "./explore-kinds.ts";
+import { isSum, type Path, type Step, stepWord, type Walked } from "./explore-kinds.ts";
 import {
   citedBy,
   dayOf,
   type ExploreView,
+  endsOf,
   type OpenedChain,
   type Passed,
   passedIn,
   passedShown,
+  sumsIn,
 } from "./explore-seen.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -48,6 +54,7 @@ import {
   isDocument,
   joined,
   line,
+  moneyAt,
   orNull,
   placeOf,
   sentences,
@@ -68,13 +75,50 @@ export const untoldSaid = (steps: readonly Step[]): View | null =>
 const isLead = ({ lead, hops }: Path): boolean =>
   lead && hops.some(({ presented, untold }) => presented.presented !== "graded" && untold === undefined);
 
+/** What a step that is a figure of money says: its amount, how far it had gone and its period, for it may only have been
+ *  planned or committed, which is never told as paid. Where that isn't read it is a figure of money, and that is said. */
+// canon:dpybr6 — Read just the figures you need, each with its stage and period
+export function sumSaid(view: ExploreView, { id }: Pick<Step, "id">): View {
+  const read = sumsIn(view)(asText(id));
+  if (read.is !== "read")
+    return joined([
+      said("screen.explore.step-paid"),
+      said(read.is === "waiting" ? "screen.shell.loading" : "screen.person.graph-stage-unread"),
+    ]);
+  const { figure, currency, stage, phase, period } = read.value;
+  const dates = period.period;
+  return joined([
+    called(figure.includes(currency) || /\p{Sc}/u.test(figure) ? figure : `${figure} ${currency}`),
+    said(codeWord("money", stage ?? phase)),
+    period.fiscal !== null
+      ? called(period.fiscal.label)
+      : dates === null
+        ? null
+        : dates.precision === "day"
+          ? day(dates.value)
+          : called(dates.value.replace("T", " ")),
+  ]);
+}
+/** That a figure wasn't found in the words cited for it, or its year or day wasn't. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function sumDoubted(view: ExploreView, { id }: Pick<Step, "id">): View | null {
+  const read = sumsIn(view)(asText(id));
+  const doubts = read.is !== "read" ? undefined : read.value.inText;
+  const all = [
+    doubts?.amount === false ? said("screen.money.amount-not-found") : null,
+    doubts?.period === false ? said("screen.money.year-not-found") : null,
+  ].filter((one) => one !== null);
+  return all.length === 0 ? null : together(called(", "), joined(all));
+}
+
 /** The words of one step: what it says, the way it was read, and that a member's reading or nothing backs it where that
  *  is so. */
 // canon:pgsq3s — The member sees steps marked "declared, not evidenced" or "hunch"; such a chain is a lead
-const stepSaid = (hop: Step): View =>
+const stepSaid = (view: ExploreView, hop: Step): View =>
   together(
     called(hop.forward ? " → " : " ← "),
-    said(wordOf(hop)),
+    isSum(hop) ? link(moneyAt(asText(hop.id)), sumSaid(view, hop)) : said(wordOf(hop)),
+    isSum(hop) ? sumDoubted(view, hop) : null,
     hop.states === undefined ? null : together(called(", "), said("screen.explore.stated")),
     hop.presented.presented === "declared" && hop.untold === undefined
       ? together(called(", "), said("screen.explore.declared"))
@@ -83,18 +127,18 @@ const stepSaid = (hop: Step): View =>
     called(hop.forward ? " → " : " ← "),
   );
 /** A chain in one line. */
-const chainSaid = (hops: readonly Step[], passed: (id: string) => Passed): View =>
+const chainSaid = (view: ExploreView, hops: readonly Step[], passed: (id: string) => Passed): View =>
   together(
     ...hops.flatMap((hop, at) => [
       ...(at === 0 ? [strong(passedShown(passed(asText(hop.leaves))))] : []),
-      stepSaid(hop),
+      stepSaid(view, hop),
       strong(passedShown(passed(asText(hop.reaches)))),
     ]),
   );
 
 /** How sure a chain is: as sure as its weakest step. */
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
-const chainGrade = ({ hops, grade: weakest }: Pick<Path, "hops" | "grade">): View =>
+const chainGrade = (view: ExploreView, { hops, grade: weakest }: Pick<Path, "hops" | "grade">): View =>
   weakest === null || weakest.letter === null
     ? gap("unrated")
     : grade({
@@ -102,12 +146,13 @@ const chainGrade = ({ hops, grade: weakest }: Pick<Path, "hops" | "grade">): Vie
         letter: weakest.letter,
         because: list(
           hops.map((hop) =>
-            line(said(wordOf(hop)), letterOf(hop) === null ? gap("unrated") : called(letterOf(hop) ?? "")),
+            line(
+              isSum(hop) ? sumSaid(view, hop) : said(wordOf(hop)),
+              letterOf(hop) === null ? gap("unrated") : called(letterOf(hop) ?? ""),
+            ),
           ),
         ),
       });
-
-const endOf = ({ hops }: Pick<Path, "hops">): string => asText(hops.at(-1)?.reaches ?? hops[0]?.leaves ?? "");
 
 /** Where on the screen a chain stands: among every one found from the start or between the two ends, as the most direct of
  *  those, as the one the member built, or among those shorter than it. */
@@ -121,15 +166,15 @@ export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
   const key = `${stands} ${keyOf(path)}`;
   const direct = stands === "direct";
   const isOpen = (one: OpenedChain | null): boolean => one?.at === key;
-  const end = passed(endOf(path));
+  const end = passed(endsOf(path)[1]);
   const declared = hops.filter(
     ({ presented, states, alone }) =>
       alone === undefined && (presented.presented === "declared" || states !== undefined),
   );
   return row({
     key,
-    mark: chainGrade(path),
-    words: chainSaid(hops, passed),
+    mark: chainGrade(view, path),
+    words: chainSaid(view, hops, passed),
     beneath: line(
       direct ? said("screen.explore.most-direct") : null,
       said({ key: "screen.explore.steps", values: { count: hops.length } }),
@@ -190,14 +235,14 @@ export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
               tone: "quiet",
               label: "screen.explore.question",
               means: "screen.explore.question-means",
-              on: memory.asking === key,
-              does: () => remember({ asking: memory.asking === key ? null : key, question: null }),
+              on: isOpen(memory.asking),
+              does: () => remember({ asking: isOpen(memory.asking) ? null : { at: key, path }, question: null }),
             }),
           ),
       isOpen(memory.checking) ? checked(view, path) : null,
       isOpen(memory.opened) ? sourcesOf(view, path) : null,
       memory.sourcing === key ? attaching(view, key, declared) : null,
-      memory.asking === key ? questionFrom(view, key, path) : null,
+      isOpen(memory.asking) ? questionFrom(view, key, path) : null,
     ),
   });
 }
@@ -290,7 +335,7 @@ function sourcesOf(view: ExploreView, { hops }: Path): View {
       return row({
         key: asText(hop.id),
         mark: letter === null ? gap("unrated") : grade({ scale: "connection", letter }),
-        words: chainSaid([hop], passed),
+        words: chainSaid(view, [hop], passed),
         beneath:
           hop.states !== undefined
             ? null
@@ -340,7 +385,7 @@ function attaching(view: ExploreView, chain: string, declared: readonly Step[]):
           ...declared.map((hop) =>
             layout(
               "stack",
-              paragraph(chainSaid([hop], passed)),
+              paragraph(chainSaid(view, [hop], passed)),
               layout(
                 "acts",
                 act(OPS.attachStepSource, {
@@ -366,11 +411,13 @@ function attaching(view: ExploreView, chain: string, declared: readonly Step[]):
 
 /** Asking a question of the team's about what a chain joins, in the member's own words. */
 // canon:87nzj6 — The member opens a question from a chain; no finding rests on a declared or hunch step
+// canon:b2hfhj — There is one entity per person across every role and every source
 function questionFrom(view: ExploreView, chain: string, path: Path): View {
-  const { memory, remember } = view;
+  const { memory, readings, remember } = view;
   const passed = passedIn(view);
-  const ends = [asText(path.hops[0]?.leaves ?? ""), endOf(path)].map(passed);
-  const persons = ends.filter(({ person }) => person);
+  const ends = endsOf(path).map(passed);
+  const told = [readings.apartFrom, readings.apartTo] as readonly (Reading<Chosen> | undefined)[];
+  const persons = ends.map((end, nth) => ({ ...end, apart: asked(told[nth]) })).filter(({ person }) => person);
   const fields = `question-${chain}`;
   if (memory.question !== null)
     return layout(
@@ -403,7 +450,12 @@ function questionFrom(view: ExploreView, chain: string, path: Path): View {
             name: `${fields}-persons`,
             label: "screen.explore.question-persons",
             help: "screen.explore.question-persons-help",
-            takes: { any: persons.map(({ id, name }) => ({ value: id, words: called(name ?? "") })) },
+            takes: {
+              any: personsToTick({
+                given: { persons: persons.map(({ id, name }) => ({ person: id, label: name })) },
+                each: persons.map(({ apart }) => apart),
+              }).choices,
+            },
             choices: "plain",
           }),
       layout(

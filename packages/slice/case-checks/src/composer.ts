@@ -16,7 +16,7 @@ import { Telling } from "./told-as.ts";
 import { accept, isObject, orElse, refuse } from "./values.ts";
 
 export const composerOf = (state: State): DraftComposer => ({
-  compose: async (ctx, draft) => {
+  compose: async (ctx, draft, checked) => {
     const checking = state as unknown as C.Checking;
     const made = await composeCase(checking, ctx, {
       draft,
@@ -28,6 +28,10 @@ export const composerOf = (state: State): DraftComposer => ({
     if (!made.ok) return refuse(made.code === "case_too_large" ? "composed_too_large" : "not_composed");
     const judged = await judgeCase(checking, ctx, made.value);
     if (!judged.ok) return refuse("not_composed");
+    if (checked !== undefined) {
+      const answer = orElse(() => state.draftCheck?.(ctx, made.value, judged.value) ?? null, null);
+      if (answer !== null) checked(answer);
+    }
     const missing = missingOf(made.value, judged.value);
     const { cites, absent } = made.value;
     const { making } = compositionOf(made.value);

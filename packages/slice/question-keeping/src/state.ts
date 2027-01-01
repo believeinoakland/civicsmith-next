@@ -37,7 +37,7 @@ import type * as C from "../contract.ts";
 import { INQUIRY, INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
 import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
 import { leftBy } from "./left.ts";
-import { isTold, madeIn, raisedOf, tellingTo, WORDS_REMOVED, whyTold } from "./raised.ts";
+import { isTold, madeIn, raisedForTold, raisedOf, tellingTo, WORDS_REMOVED, whyTold } from "./raised.ts";
 import { STATES } from "./states.ts";
 import {
   ACT,
@@ -68,6 +68,8 @@ export class State {
   readonly wakes = new Map<PackageName, () => Promise<void>>();
   /** What says, for each package above that keeps members' work on questions by no edge, whether it does on one. */
   readonly workReaders = new Map<PackageName, C.WorkReader>();
+  /** What answers whom a run works for, to a call that may see the run. */
+  raisedFor: C.RaisedFor | null = null;
   constructor(given: C.QuestionKeepingStart) {
     this.given = given;
   }
@@ -297,6 +299,7 @@ function raisedFor(state: State, ctx: CallContext, question: string, asked: Id<s
   const why = raised === null ? null : (raised.code ?? whyTold(state, ctx, raised));
   return {
     run: learnt ? (orNull(row.run) as C.MachineRaised["run"]) : null,
+    askedBy: learnt && raised !== null ? raisedForTold(state, ctx, raised) : null,
     instances: instances.slice(0, INSTANCES_SHOWN),
     more: instances.length > INSTANCES_SHOWN,
     why: learnt ? why : null,
@@ -324,7 +327,7 @@ function originOf(
   if (origin.from !== "division")
     return {
       from: "machine",
-      ...(raised() ?? { run: null, instances: [], more: false, why: null, takenUp: null }),
+      ...(raised() ?? { run: null, askedBy: null, instances: [], more: false, why: null, takenUp: null }),
     };
   const sees = (id: C.QuestionId) => heldAndVisible(state.given.record, ctx, id).ok;
   const siblings = state

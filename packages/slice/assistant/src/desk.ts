@@ -15,6 +15,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, describeOp } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AccountsForWork, Chosen } from "@civicsmith/slice-ai-use";
+import type * as States from "@civicsmith/slice-run-states";
 import { searchBy } from "@civicsmith/slice-run-web";
 import { recordProduct } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
@@ -34,6 +35,8 @@ import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
 import { choosesAgain, comes, type Entered, ends, enters, hasNoRoom, stillAt } from "./entering.ts";
+import { givesOut, messageOf, prepares } from "./exchange.ts";
+import { wayOf } from "./jobs.ts";
 import { move } from "./moves.ts";
 import { directed } from "./openings.ts";
 import { carryOn } from "./owed.ts";
@@ -74,13 +77,13 @@ async function goesOn(
     const { work } = run;
     const did = must(work.stepName === null ? refuse("absent") : accept(work.stepName), "the step of a run at work");
     writes(tx);
-    const next = nextStep(run.part, { did, pass: work.pass }, came);
+    const next = nextStep(run.part, { did, pass: work.pass }, came, wayOf(run));
     const over = overBy(run, next, leftOf(state, run).passes, did);
     if (over !== null) {
       ends(state, tx, run, over);
       return accept(false);
     }
-    const to = next as { readonly step: C.RunStepName; readonly pass: number };
+    const to = next as { readonly step: States.RunStepName; readonly pass: number };
     must(move(state, tx, run.n, { event: "step_done", did, next: to }), "a step that was done");
     const until = did === "look" ? waitsFor(state, run) : null;
     if (until !== null) move(state, tx, run.n, { event: "waits", wait: { for: "captures", until } });
@@ -99,8 +102,8 @@ function overBy(
   { work }: AtWork,
   next: ReturnType<typeof nextStep>,
   passes: number,
-  did: C.RunStepName,
-): C.RunEnd | null {
+  did: States.RunStepName,
+): States.RunEnd | null {
   const isEnd = "end" in next;
   if (!isEnd && next.pass <= work.pass && (work.short === null || next.step !== "send")) return null;
   if (isEnd && next.end === "unreadable") return { why: "unreadable" };
@@ -132,6 +135,15 @@ async function next(state: State, held: Held, did: Parameters<Desk["next"]>[1]):
     at = await enters(state, held, null, true);
     if (at === null) return HALT;
     const { ctx, run } = at;
+    if (run.work.job !== null) {
+      const ready = await prepares(state, held, at);
+      if (ready === "halted") return HALT;
+      if (ready === "searched") continue;
+      if (ready !== null) {
+        if (!(await goesOn(state, ctx, held, run.work.step ?? "", ready))) return HALT;
+        continue;
+      }
+    }
     if (run.work.stepName !== "send") return orders(state, held, at);
     const sending = run.work.step ?? "";
     settles(state, ctx, run);
@@ -152,7 +164,15 @@ function searchesBy(state: State, run: AtWork, { adapter }: Chosen): Asks["searc
 
 async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<StepOrder | typeof HALT> {
   const { work } = run;
-  if (work.asks !== null) return orderOf(state, ctx, run, work.asks);
+  if (work.asks !== null) {
+    // Given out again after a release, it may be another message than was told of.
+    if (work.job !== null)
+      state.transact(ctx, (tx) => {
+        tellsVersion(tx, run, givesOut(state, tx, run));
+        return accept(true);
+      });
+    return orderOf(state, ctx, run, work.asks);
+  }
   const step = must(work.step === null ? refuse("absent") : accept(work.step), "the step a run is at");
   const spent = firstSpent(leftOf(state, run), ["minutes", "calls", "tokens", "sent"]);
   if (spent !== null) {
@@ -187,26 +207,20 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     if (now === null || now.work.asks !== null) return refuse("not_so");
     keepChosen(state, tx, now, chosen);
     runIn(tx, sql`UPDATE ${WORK} SET asks = ${written(asks)} WHERE n = ${run.n}`);
-    tellsVersion(tx, now);
+    tellsVersion(tx, now, now.work.job === null ? INSTRUCTIONS_VERSION : givesOut(state, tx, now));
     return accept(true);
   });
   if (!given.ok) state.given.accounts.end(chosen.hold);
   const now = stillAt(state, held, step);
   return now === null || now.work.asks === null ? HALT : orderOf(state, ctx, now, now.work.asks);
 }
-const atOf = ({ work }: AtWork): C.RunStepName => work.stepName ?? "compose";
+const atOf = ({ work }: AtWork): States.RunStepName => work.stepName ?? "compose";
 /** Keeps which version of the instructions the AI is told, each once and in turn. */
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
-function tellsVersion(tx: Transaction, run: AtWork) {
-  if (run.instructions.at(-1) !== INSTRUCTIONS_VERSION)
-    runIn(
-      tx,
-      sql`UPDATE ${RUN} SET instructions = ${written([...run.instructions, INSTRUCTIONS_VERSION])} WHERE n = ${run.n}`,
-    );
-  runIn(
-    tx,
-    sql`UPDATE ${ANSWER} SET instructions = ${INSTRUCTIONS_VERSION} WHERE n = ${run.n} AND answer = ${run.work.answer}`,
-  );
+function tellsVersion(tx: Transaction, run: AtWork, version: string) {
+  if (run.instructions.at(-1) !== version)
+    runIn(tx, sql`UPDATE ${RUN} SET instructions = ${written([...run.instructions, version])} WHERE n = ${run.n}`);
+  runIn(tx, sql`UPDATE ${ANSWER} SET instructions = ${version} WHERE n = ${run.n} AND answer = ${run.work.answer}`);
 }
 /** Ties each document that a run had captured to the step it does, before each order, so that a stop leaves none out. */
 async function bringsToStep(state: State, ctx: CallContext, run: AtWork): Promise<void> {
@@ -221,6 +235,20 @@ async function bringsToStep(state: State, ctx: CallContext, run: AtWork): Promis
 function orderOf(state: State, ctx: CallContext, run: AtWork, asks: Asks): StepOrder {
   const { work } = run;
   const name = atOf(run) as StepOrder["name"];
+  if (work.job !== null) {
+    const { told, said } = messageOf(state, run).message;
+    return {
+      step: asks.step,
+      part: run.part,
+      name,
+      ai: asks.ai,
+      told,
+      asked: said,
+      soFar: [],
+      tools: [],
+      answer: null,
+    };
+  }
   const sentBack = name === "mend" ? wordsOf(state, run, work.answer, "sent_back") : null;
   const taken = workOf(state, run)?.told ?? null;
   return {
@@ -239,7 +267,8 @@ function orderOf(state: State, ctx: CallContext, run: AtWork, asks: Asks): StepO
 function askedNow(state: State, ctx: CallContext, run: AtWork, sentBack: Json | null): JsonValue {
   const { answer } = run.work;
   const { asked, given } = askedOf(state, run, answer) ?? { asked: null, given: null };
-  const said = asked !== null && "before" in asked ? { ...asked, before: tellable(state, run, asked.before) } : asked;
+  const said =
+    asked !== null && "before" in asked ? { ...asked, before: tellable(state, ctx, run, asked.before) } : asked;
   return {
     asked: said,
     request: given,
@@ -336,7 +365,7 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
         call.step,
         makes === "waits"
           ? { wait: { for: "until", until: null, by: null } }
-          : refusedEnd(code, OF_ACCOUNT.has(code) ? stoppedBy(code as C.StoppedBy["code"], asks.on) : null),
+          : refusedEnd(code, OF_ACCOUNT.has(code) ? stoppedBy(code as States.StoppedBy["code"], asks.on) : null),
       );
     return HALT;
   }
@@ -398,8 +427,12 @@ async function told(
   if (counted !== null) await keepSearches(state, counted, call, entered !== null);
   if (entered === null || counted === null) return HALT;
   const what = call.trouble?.what;
-  if (what !== "too_long" && what !== "form_refused") return { go: true };
-  await comes(state, entered.ctx, held, step, { end: { why: what } });
+  // The statement to an account may be refused and the work not. And what passed the check goes out, though its AI
+  // declines to mend the rest.
+  const isDeclined = call.ended === "refused" && call.opening === null && entered.run.work.stepName !== "mend";
+  const why = what === "too_long" || what === "form_refused" ? what : isDeclined ? "declined" : null;
+  if (why === null) return { go: true };
+  await comes(state, entered.ctx, held, step, { end: { why } });
   return HALT;
 }
 

@@ -41,7 +41,8 @@ test("a working screen has a masthead, a band, a rail and the work, and opens wi
   const order = await tab.run<string[]>(
     "[...document.querySelector('.cs-frame').children].map((one) => one.className.split(' ')[0])",
   );
-  assert.deepEqual(order, ["cs-mast", "cs-band", "cs-rail", "cs-main", "cs-tabs"]);
+  // Between the work and the tabs stands the line that says when the page is being read again, empty until then.
+  assert.deepEqual(order, ["cs-mast", "cs-band", "cs-rail", "cs-main", "mk-reread", "cs-tabs"]);
   assert.equal(await tab.run("getComputedStyle(document.querySelector('.cs-rail')).width"), "184px");
   const path = await tab.run<string>("document.querySelector('main').firstElementChild.innerText");
   // The screen a place leads to is that place, so no step leads back to where the member is.
@@ -1000,8 +1001,8 @@ test("a guide is told which screen is drawn and which act was pressed, and rings
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("undoable")));
   await tab.until(q("[data-docks=assistant]"));
-  assert.equal(await tab.run("guideDesk.ring('capture_address')"), false);
-  assert.equal(await tab.run("guideDesk.show(true); guideDesk.ring('undoable')"), true);
+  assert.equal(await tab.run("guideDesk.ring([{ op: 'capture_address' }])"), false);
+  assert.equal(await tab.run("guideDesk.show(true); guideDesk.ring([{ op: 'undoable' }])"), true);
   await tab.until(shows("Panel guide", ".cs-dock"));
   // The assistant, opened meanwhile, stands before it, and once that is closed the guide is there again.
   await tab.run(press("[data-docks=assistant]"));
@@ -1010,7 +1011,7 @@ test("a guide is told which screen is drawn and which act was pressed, and rings
   await tab.until(shows("Panel guide", ".cs-dock"));
   await tab.until(q(`${button("undoable")}.cs-target`));
   assert.equal(await tab.run(`document.activeElement === ${q(button("undoable"))}`), false);
-  await tab.run("guideDesk.ring('undoable', true)");
+  await tab.run("guideDesk.ring([{ op: 'undoable' }], true)");
   assert.ok(await tab.run(`document.activeElement === ${q(button("undoable"))}`));
   await tab.run(press(button("undoable")));
   await tab.until(q(`${button("undoable")}[data-done]:not(.cs-target)`));

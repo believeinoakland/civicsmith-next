@@ -34,6 +34,12 @@ function eachStands(words: string, rests: readonly SentenceRests[], readings: Re
   return unaccounted(words, (word) => ground.words.has(word) || looking.has(word), ground.keys, readings).length === 0;
 }
 
+/** Whether a sentence that the program took out of a paper whole still stands there, among what may be read. */
+const standsQuoted = ({ words, says, rests }: AnswerSentence, readings: Readings): boolean =>
+  says === "quote" &&
+  words === rests.map((rest) => (rest.on === "words" ? rest.quote : "")).join(" ") &&
+  readings.rested(rests).ok;
+
 const wordsStand = (words: string, readings: Readings): boolean => {
   if (unaccounted(words, () => false, NO_GROUND.keys, readings).length === 0) return true;
   // What they rest on isn't named, so it is one text that was read, and never words picked out of many: of a sentence
@@ -66,7 +72,10 @@ export function resultWithout(
   const sentences = (all: readonly AnswerSentence[], beside: string | null): AnswerSentence[] =>
     kept(
       all,
-      (one) => judgeSentence(one, beside, readings, null).failed === null && eachStands(one.words, one.rests, readings),
+      (one) =>
+        judgeSentence(one, beside, readings, null).failed === null &&
+        // That nothing was found on a thing is a closed form, of which a look that stands bears out each word.
+        (one.says === "not_held" || eachStands(one.words, one.rests, readings)),
     );
   const text = (words: string, rests: readonly SentenceRests[]): boolean =>
     judge(words, "text", rests, readings, null).failed.length === 0 && eachStands(words, rests, readings);
@@ -90,7 +99,11 @@ export function resultWithout(
   const left = ((): RunResult => {
     const both = { withheld: [], suggests };
     if (result.is === "answer") {
-      const stay = sentences(result.sentences, null);
+      const isPapersOwn = result.searched !== undefined;
+      if (isPapersOwn) leftOut = true;
+      const stay = isPapersOwn
+        ? kept(result.sentences, (one) => standsQuoted(one, readings))
+        : sentences(result.sentences, null);
       return {
         ...both,
         is: result.is,
@@ -99,6 +112,7 @@ export function resultWithout(
         offers: kept(result.offers, ({ on }) => on !== null && readings.all.some((one) => one.names(on.id))),
         legal: result.legal && stay.some(speaksOfLaw),
         determinations: kept(result.determinations, (one) => isDetermination(one, readings)),
+        ...(isPapersOwn ? { searched: { withheld: true } } : {}),
       };
     }
     if (result.is === "draft") {

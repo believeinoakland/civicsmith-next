@@ -17,6 +17,7 @@ import { heldDocument, linksOf, SUGGESTION_FREE_WORDS, suggestHeldCapture } from
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { FLAG_FREE_WORDS, flagForRedaction } from "@civicsmith/intake-withholding";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { correspondence } from "@civicsmith/slice-action";
 import {
   ACTION_FREE_WORDS,
@@ -56,7 +57,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import { openSuggestedResponses, RESPONSE_FREE_WORDS, suggestResponse } from "@civicsmith/slice-docket-inbox";
 import { FILINGS_FREE_WORDS, openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
-import { findInThis, search } from "@civicsmith/slice-find";
+import { browse, findInThis, search } from "@civicsmith/slice-find";
 import { FOLLOW_FREE_WORDS, openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
 import {
   GUIDE_FREE_WORDS,
@@ -86,7 +87,7 @@ import { reevaluationOf } from "@civicsmith/slice-reevaluation";
 import { openRegisterProposals, proposeForRegisters, REGISTERS_FREE_WORDS } from "@civicsmith/slice-register-imports";
 import { REGISTERS_WAIT, registers } from "@civicsmith/slice-register-list";
 import { readRow, searchRegisters } from "@civicsmith/slice-registers";
-import { type ToolGiven } from "@civicsmith/slice-run-kinds";
+import type { MembersOnlyUncounted, ToolGiven } from "@civicsmith/slice-run-kinds";
 import { readWebPage, searchWeb } from "@civicsmith/slice-run-web";
 import { alikeSteps, openStepProposals, proposeStep, readStep, STEP_FREE_WORDS, steps } from "@civicsmith/slice-steps";
 import { openStandingProposals, proposeStanding, STANDING_FREE_WORDS } from "@civicsmith/slice-sweeps";
@@ -322,6 +323,9 @@ const WITH_ITS_WORK: readonly unknown[] = [
   ...[...ofJudging<unknown>(pairsToJudge), trialEvaluation, readWorkbook, readOfficeActs],
   ...[readActionPlan, plans, planTimeline, legalBeside],
 ];
+/** What no part has, so that no AI is offered it: the program itself goes through the list of documents by it, in a run that is
+ *  asked as a job (`slice/assistant`). */
+const BY_THE_PROGRAM: readonly unknown[] = [browse];
 const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
@@ -386,13 +390,18 @@ const LOOKS: readonly (readonly [op: unknown, level: LookGiven["level"]])[] = [
   [concerns, "meaning"],
   [namingDocuments, "content"],
 ];
-/** The look one of them was, or `null` where it can't be said whether the thing is there: nothing was found, and
- *  something was left out or more is still to be read. */
+/** How an empty look stands that left out nothing but texts for members alone. */
+const MEMBERS_ONLY: MembersOnlyUncounted = "members_only_uncounted";
+/** The look one of them was, or `null` where nothing was found and more is still to be read. Every answer to an AI says
+ *  that texts for members weren't counted, whether or not there is any: so that nothing was found is logged as what it
+ *  is, with that condition, and never as "not there". */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
 function lookOf(level: LookGiven["level"], now: () => Instant, args: Json, answer: Json): LookGiven | null {
   const entity = textAt(args, "entity");
   const isFound = itemsOf(answer).length > 0;
-  const isWhole = at(args, "after") === null && at(answer, "next") === null && at(answer, "membersOnly") === null;
+  const isWhole = at(args, "after") === null && at(answer, "next") === null;
+  const isCounted = isFound || at(answer, "membersOnly") === null;
   if (entity === null || (!isFound && !isWhole)) return null;
   return {
     at: now(),
@@ -401,9 +410,10 @@ function lookOf(level: LookGiven["level"], now: () => Instant, args: Json, answe
     authority: { kind: "run", act: "" as Id<string> },
     subject: { kind: "entity", entity: entity as Id<string> },
     // What was found is not named: a document limited to some projects would hide the look from everybody else.
-    state: isFound ? "partial" : "looked_absent",
+    state: isFound ? "partial" : isCounted ? "looked_absent" : "looked_indeterminate",
     governed: false,
-    ...{ condition: null, bound: null, result: null, change: null, detail: null },
+    condition: isCounted ? null : (MEMBERS_ONLY as string as ForeignCode),
+    ...{ bound: null, result: null, change: null, detail: null },
   };
 }
 
@@ -676,8 +686,8 @@ const PROPOSALS: readonly Proposal[] = [
     },
   ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
-  // It comes with its work alone, since a member who hasn't switched suggestions on is given none, and no run's call
-  // says whose it is (`handOverJudge`). Its owner has the project of the run itself.
+  // It comes with its work alone, since a member who hasn't switched suggestions on is given none they didn't ask for, and no
+  // run's call says whose it is (`handOverJudge`). Its owner has the project of the run itself.
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   [
     proposeToAnalysis,
@@ -829,7 +839,9 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
   });
   const apart = new Set([...PUBLISHED, ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op)]);
   const holding = (file: string | null) => (file === null ? [] : known.holding(file as Sha256Hex));
-  const plain = new Set([...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK].filter((op) => !apart.has(op)));
+  const plain = new Set(
+    [...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK, ...BY_THE_PROGRAM].filter((op) => !apart.has(op)),
+  );
   return [
     ...[...plain].map((op) => reads(op, plainly(ofRecord))),
     ...PUBLISHED.map((op) => reads(op, plainly(ofPublic))),

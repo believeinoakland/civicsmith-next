@@ -65,6 +65,18 @@
 // it says who has it. What no sentence may say, such as a cause, a likelihood or whether a rule was followed, no
 // instruction may either.
 //
+// Rule: that nothing was found. A look bears out one closed form of sentence and no more: that nothing, or no thing of one
+// listed kind ("contract", "mention"), was found on the body it was for; and beside it that the documents were searched.
+//
+//  - The body is named whole, as its own entry, read in this run, writes its label or an alias, and no other entry that
+//    was read has that name. Nothing else is told: no second name, no word of how or when, and no place but the documents
+//    and their text. "Is not held" and "has none" pass for more: a scan whose text nobody read may have it.
+//  - The look was at what the documents say (`content`), and came back empty; no look of the run's for that body, at any
+//    level, found something; and no document's words that the run read name it, nor what was answered beside a document.
+//  - It is never so in words for a field, nor in what is proposed: where was looked is told beneath an answer alone.
+//
+// That a source says that something is absent is the source's to say, and is judged as all that it says.
+//
 // Rule: what stands about a sentence. What a source says in one sentence is told as what it says; that another place of
 // it says otherwise is not looked for. But three things beside it are:
 //
@@ -93,6 +105,7 @@ import {
   checkAnswer as checkAnswerImpl,
   checkJoiningWords as checkJoiningWordsImpl,
   checkProposed as checkProposedImpl,
+  sentenceAround as sentenceAroundImpl,
 } from "./src/answer.ts";
 import { guideRules as guideRulesImpl } from "./src/guide.ts";
 import { resultWithout as resultWithoutImpl, wordsWithout as wordsWithoutImpl } from "./src/without.ts";
@@ -106,8 +119,8 @@ export type SentenceRests =
   | { readonly on: "words"; readonly document: Id<string>; readonly address: string; readonly quote: string }
   | { readonly on: "held"; readonly id: Id<string> }
   | { readonly on: "look"; readonly level: SearchLevel; readonly found: boolean };
-/** A sentence of the assistant's, and what it rests on: a quote; a figure; what a rule says; that something is not
- *  held, at the levels looked at; or what ties the others together. */
+/** A sentence of the assistant's, and what it rests on: a quote; a figure; what a rule says; that nothing
+ *  was found on a thing, where it was looked for; or what ties the others together. */
 export type AnswerSentence = {
   readonly words: string;
   readonly says: "quote" | "figure" | "rule" | "not_held" | "joins";
@@ -151,6 +164,46 @@ export type SentenceWithheld =
  *  document shows it; or it was made from one that was found, after as many such as a run may try. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
+/** Beside an answer that the program put together of the papers' own sentences, which an AI only named: how far they
+ *  answer and what was looked through. Every number is of what the run was answered, and of nothing else.
+ *
+ *  - `answers`: whether they answer every part of the question, some, or none, by the pages that were read and never by
+ *    the whole record; `null` where that isn't settled, and then nothing is said of it. `notAnswered` are, with "some",
+ *    the question's own words that nothing answers.
+ *  - `differ`: the places, among the sentences, of those that give one thing differently. `notes`: of a sentence that
+ *    may be taken for more than it is, that it asks something, or that it is a row of a table.
+ *  - `counted`: days that the program counted between two that the sentences give. `mayBeMore`: the question asks for
+ *    what no number of pages settles, as "which" and "the latest" do.
+ *  - `words`: what was searched for, and which of it an AI thought of (`byAi`).
+ *  - `read`: how many pages were read, and of how many papers; where a paper has none, each of its passages is one.
+ *  - `notRead`: how many more pages were found and not read, with `isMore` where there are others still; `isCut`, that
+ *    some search was cut short or not made, so that a page that answers may not be among those found; `unsearched`, what
+ *    of the question no search was made for; `withoutText`, how many papers give no text that can be read, `null` where
+ *    nobody can tell; `isBeside`, that papers read also hold text beside their own which wasn't read, as a comment;
+ *    `isAllSearchable`, that all text in scope could be searched, `false` too where that can't be told. With any of these
+ *    it is never said that everything was read. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+// canon:ej0xnp — The assistant answers only from what the team holds
+export type AnswerSearched = {
+  readonly answers: "all" | "some" | "none" | null;
+  readonly notAnswered: readonly string[];
+  readonly differ: readonly number[];
+  readonly notes: readonly { readonly at: number; readonly why: "asks" | "table_row" }[];
+  readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
+  readonly mayBeMore: boolean;
+  readonly words: readonly { readonly says: string; readonly byAi: boolean }[];
+  readonly read: { readonly pages: number; readonly papers: number };
+  readonly notRead: {
+    readonly pages: number;
+    readonly isMore: boolean;
+    readonly isCut: boolean;
+    readonly unsearched: readonly string[];
+    readonly withoutText: number | null;
+    readonly isBeside: boolean;
+    readonly isAllSearchable: boolean;
+  };
+};
+
 /** What a run came to, after the check. A sentence that failed it is left out, never reworded, and `withheld` says why,
  *  once for each. An answer with none left says that it could not be established. The one question back, and the words
  *  of an interview's next question, are the AI's own and rest on nothing, so they are checked as `checkJoiningWords`
@@ -163,6 +216,9 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    what a law or rule says, which is information and no advice. `determinations` are those the run read that bear
  *    on what was asked, by their ids and with no word of the AI's on them: whoever shows the answer shows there what
  *    Civicsmith itself states, as each reads then, to a reader who may see it.
+ *    `searched` stands only where the sentences are the papers' own, whole, named by an AI that wrote none: by it
+ *    `resultWithout` knows that nothing but where they stand is to be judged. `withheld` is what is left of it for whoever
+ *    may see no more all that the run read, since each number would tell of the rest.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
  *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in
@@ -187,6 +243,7 @@ export type RunResult = {
       readonly offers: readonly { readonly act: OpName; readonly on: ItemRef | null }[];
       readonly legal: boolean;
       readonly determinations: readonly Id<string>[];
+      readonly searched?: AnswerSearched | { readonly withheld: true };
     }
   | {
       readonly is: "draft";
@@ -209,7 +266,8 @@ export type RunResult = {
 
 /** One thing that a run read, as the check goes by it: every document that some of its words are of; a document's own
  *  words, each stretch with the address of its place, where it gave them, else `null`; the answer whole; and, where it
- *  was a look, the level and whether anything was found, else `null`. What it read of the open web is none: nothing an
+ *  was a look, the level, whether anything was found, and the entity it looked for, `null` where it was for none; else
+ *  `null`. What it read of the open web is none: nothing an
  *  answer says rests on that. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 export type ReadInRun = {
@@ -219,7 +277,7 @@ export type ReadInRun = {
     readonly parts: readonly { readonly address: string; readonly words: string }[];
   } | null;
   readonly answered: JsonValue;
-  readonly looked: { readonly level: SearchLevel; readonly found: boolean } | null;
+  readonly looked: { readonly level: SearchLevel; readonly found: boolean; readonly of: Id<string> | null } | null;
 };
 /** Takes a text, and returns each stretch outside a quotation that says that somebody broke or followed a rule,
  *  or calls them a liar or the like, `null`
@@ -329,6 +387,15 @@ export const checkProposed: (
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
 
+/** Takes words given as a document's own (`quote` of `ProposedText`) and what was read, and returns all of each sentence
+ *  that they reach into, as the first document that has them is written there, its line breaks too, where they are
+ *  less than it says: what an AI whose quote is withheld as `rests_on_nothing` is to give instead, a heading above it
+ *  too. `null` where no part that was read has the words, where they stand by themselves, or where that is over 1,000
+ *  characters. Nothing that would be withheld passes by it. */
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+export const sentenceAround: (words: string, against: Pick<CheckedAgainst, "read">) => string | null =
+  sentenceAroundImpl;
+
 /** Takes what a run came to, what of its readings its member may read now, what they asked, and why they may not read
  *  the rest: that they have left the project the run was over, or, still in it, may no longer see something that it
  *  read; and returns it as that member may read it. It is asked where the run had read anything that is not among those
@@ -338,6 +405,8 @@ export const checkProposed: (
  *  those readings, and it passes the check against them alone; and each word of it stands in what it rests on, in what
  *  the member asked, or in the list of words that only join others. Of any other it can't be told what it rests on,
  *  since its AI had read the rest before it wrote, so it is left out: a sentence that only joins others most of all.
+ *  Of an answer with `searched` a sentence stays where it stands, as it is quoted, among those readings: the program set
+ *  it there from the paper, so there is nothing of an AI's to judge; and `searched` goes, which counts as left out.
  *  The question back, and the words of the interview's next question, stay by `wordsWithout`, and are `null` otherwise.
  *  An address suggested stays where one of those readings, or the member, shows it; an act offered stays where what it
  *  is on is among them, and one on nothing goes, and a determination where it is among them. `legal` stays only where

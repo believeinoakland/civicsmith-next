@@ -8,6 +8,7 @@ import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
+import * as determining from "@civicsmith/slice-determinations";
 import * as finding from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as inquiry from "@civicsmith/slice-inquiry";
@@ -101,6 +102,7 @@ test("each op is asked for by its own name", () => {
     ...watches,
     ...citing,
     ...content,
+    ...determining,
     ...questionReading,
     ...registerImports,
     ...registerList,
@@ -475,7 +477,7 @@ test("what is found is recorded by the act of its own kind, and nothing is until
   assert.deepEqual(foundIn([person, body, date, period]).acts, ["ask_standing"]);
   for (const [one, doing, op] of [
     [person, "person", "record_person_fact"],
-    [date, "dated", "record_dated_facts"],
+    [date, "dated", "ask_for_date"],
     [period, "norm", "declare_norm"],
     [body, "cite", "cite_leg"],
   ] as const)
@@ -617,10 +619,11 @@ test("a chain whose dates don't settle the day is never said to hold", () => {
 // canon:87nzj6 — The member opens a question from a chain; no finding rests on a declared or hunch step
 test("a chain that stands twice on the screen is acted on where the member opened it alone", () => {
   const step = hop("REL-1", "ENT-1", "ENT-2", GRADED);
+  const path = { hops: [step], grade: null, lead: false, undetermined: false };
   const { acts } = drawn(explore, {
     subject: "ENT-1",
-    memory: { trail: ["ENT-1", "ENT-2"], steps: { "ENT-2": [step] }, asking: "built REL-1" },
-    readings: { around: walked({ paths: [{ hops: [step], grade: null, lead: false, undetermined: false }] }) },
+    memory: { trail: ["ENT-1", "ENT-2"], steps: { "ENT-2": [step] }, asking: { at: "built REL-1", path } },
+    readings: { around: walked({ paths: [path] }) },
   });
   assert.deepEqual(acts, ["open_question"]);
 });

@@ -4,6 +4,7 @@
 import type { Entity, EntityKind } from "@civicsmith/substrate-entities";
 import {
   type Ask,
+  type Choice,
   called,
   each,
   look,
@@ -15,7 +16,7 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import type { Apart, ApartAsked, Chosen, Found, NameHeld, WhoNames, WhoTold } from "../contract.ts";
+import type { Apart, ApartAsked, Chosen, Found, NameHeld, PersonsNamed, WhoNames, WhoTold } from "../contract.ts";
 import { entityNamed, gapless, inLine, kindWord, labelSaid } from "./names.ts";
 import { OPS } from "./ops.ts";
 import { askWho, whoSaid } from "./who.ts";
@@ -142,3 +143,34 @@ export function chosenApart(
     ? inLine(kindWord(kind), apartSaid({ identifiers, registered, who: others.value.who }, naming))
     : null;
 }
+
+// ---- those whom some words may name ----
+
+export const askPersons = <T extends PersonsNamed>(
+  ask: Ask<T>,
+  now: () => number,
+): Ask<{ readonly given: T; readonly each: readonly Reading<Chosen>[] }> =>
+  each(ask, ({ persons }) => persons.map(({ person }) => askChosen(person, now)));
+
+/** Whether it is still on its way whether another has the name of somebody chosen. */
+const isOnItsWay = (chosen: Reading<Chosen> | undefined): boolean =>
+  chosen?.is === "waiting" || (chosen?.is === "read" && chosen.value.others.is === "waiting");
+
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const personsToTick = ({
+  given: { persons, truncated },
+  each: chosen,
+}: {
+  readonly given: PersonsNamed;
+  readonly each: readonly (Reading<Chosen> | undefined)[];
+}): { readonly choices: readonly Choice[]; readonly more: View | null } => ({
+  choices: persons.map(({ person, label }, nth) => ({
+    value: person,
+    words: inLine(
+      label === null ? said("screen.subject.no-name") : called(label),
+      isOnItsWay(chosen[nth]) ? said("screen.subject.who-waiting") : chosenApart(chosen[nth], labelSaid),
+    ),
+  })),
+  more: truncated === true ? said("screen.apart.more-named") : null,
+});

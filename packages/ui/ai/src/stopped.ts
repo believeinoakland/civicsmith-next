@@ -6,7 +6,8 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { AccountOwner } from "@civicsmith/slice-ai-accounts";
 import type { Recipient } from "@civicsmith/slice-ai-catalog";
-import type { RunEnd, StoppedBy, WaitAnswered } from "@civicsmith/slice-assistant";
+import type { WaitAnswered } from "@civicsmith/slice-assistant";
+import type { RunEnd, StoppedBy } from "@civicsmith/slice-run-states";
 import {
   type Arguments,
   act,

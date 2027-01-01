@@ -6,6 +6,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { SideAsked } from "@civicsmith/slice-contradiction";
 import type { TurnedOut } from "@civicsmith/slice-contradiction-acts";
 import type { TargetLimited } from "@civicsmith/slice-question-reading";
+import { type Chosen, personsToTick } from "@civicsmith/ui-apart";
 import {
   type Arguments,
   act,
@@ -42,6 +43,7 @@ import { type Candidate, standingsIn, type TensionView } from "./contradiction.t
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
+import type { With } from "./seen.ts";
 import { asking, betweenProjects } from "./unseen.ts";
 
 type Respect = NonNullable<Candidate["difference"]>["respects"][number]["respect"];
@@ -427,20 +429,26 @@ const doContradict = (view: TensionView, one: Candidate): View | null =>
 
 /** The names of the persons a question may not name unsaid, as they are ticked beside the question's field. */
 const personsField = (question: string): string => `persons-${question}`;
-type Named = Answer<"personsNamed">["persons"];
+type Named = With<Answer<"personsNamed">, Chosen>;
 /** Saying of each person in no public role whom a question names that they are meant; nothing where it names none. */
-const meantField = (question: string, persons: Named): View | null =>
-  persons.length === 0
+// canon:b2hfhj — There is one entity per person across every role and every source
+function meantField(question: string, named: Named): View | null {
+  const { choices, more } = personsToTick(named);
+  return choices.length === 0
     ? null
-    : field({
-        name: personsField(question),
-        label: "screen.contradiction.names-persons",
-        help: "screen.contradiction.names-persons-help",
-        takes: { any: persons.map(({ person, label }) => ({ value: person, words: called(label) })) },
-        choices: "plain",
-      });
+    : together(
+        field({
+          name: personsField(question),
+          label: "screen.contradiction.names-persons",
+          help: "screen.contradiction.names-persons-help",
+          takes: { any: choices },
+          choices: "plain",
+        }),
+        more === null ? null : layout("small", more),
+      );
+}
 /** Those of them the member ticked. */
-const meantOf = (question: string, persons: Named, { ticked }: Given): readonly string[] =>
+const meantOf = (question: string, { given: { persons } }: Named, { ticked }: Given): readonly string[] =>
   persons.map(({ person }) => String(person)).filter((one) => ticked(personsField(question)).includes(one));
 /** Writing a question, one line, and saying of each person in no public role whom it names that they are meant. */
 // canon:cvxbqn — Informing once, at the act, is respect
@@ -459,12 +467,12 @@ function questionField(
       ownWords: true,
       paused: (value) => remember({ asked: value.trim() === "" ? null : { field: name, words: value.trim() } }),
     }),
-    memory.asked?.field !== name ? null : state(readings.persons, ({ persons }) => meantField(name, persons)),
+    memory.asked?.field !== name ? null : state(readings.persons, (named) => meantField(name, named)),
   );
 }
 /** The persons the member said they mean to name, of those the question names as it stands. */
 const personsMeant = ({ memory, readings: { persons } }: TensionView, name: string, given: Given): readonly string[] =>
-  memory.asked?.field === name && persons.is === "read" ? meantOf(name, persons.value.persons, given) : [];
+  memory.asked?.field === name && persons.is === "read" ? meantOf(name, persons.value, given) : [];
 
 /** Taking it up, which is where a member goes who finds that the two do contradict each other, or can't tell. */
 // canon:pqp298 — A tension mark opens a short clarifier
@@ -797,7 +805,7 @@ function turnedOut(view: TensionView, kind: Kind | null, one: Candidate, given: 
 const personsInIt = ({ readings: { personsInIt: read } }: TensionView): Named => {
   const asked = read?.is === "read" ? read.value.each[0] : undefined;
   const named = asked?.is === "read" ? asked.value.each[0] : undefined;
-  return named?.is === "read" ? named.value.persons : [];
+  return named?.is === "read" ? named.value : { given: { persons: [], truncated: false }, each: [] };
 };
 
 /** Concluding the question it became, which only this act does. */
@@ -902,7 +910,7 @@ function concluding(view: TensionView, one: Candidate): View {
                   };
                 },
                 names: (item) => {
-                  const person = personsInIt(view).find((one) => String(one.person) === item);
+                  const person = personsInIt(view).given.persons.find((one) => String(one.person) === item);
                   return person === undefined
                     ? statedBy(item, "screen.document.a-document", standingsIn(view))
                     : called(person.label);

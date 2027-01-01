@@ -47,10 +47,10 @@ function drawn(me: MemberFacts, subject: string | null) {
 const [START, DOES] = ["screen.wizards.start", "screen.wizards.administrator-does"] as const;
 
 // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
-test("only an administrator is offered to say who the team is, and anybody else reads whose it is", () => {
+test("only an administrator is offered to say who the team is or to invite, and anybody else reads whose it is", () => {
   const [member, administrator] = [drawn(MEMBER, null), drawn(ADMINISTRATOR, null)];
-  assert.deepEqual([member.times(DOES), administrator.times(DOES)], [1, 0]);
-  assert.equal(administrator.times(START) - member.times(START), 1);
+  assert.deepEqual([member.times(DOES), administrator.times(DOES)], [2, 0]);
+  assert.equal(administrator.times(START) - member.times(START), 2);
 
   // Its steps are read by everybody, and a copy is the team's own.
   const whole = [MEMBER, READER, ADMINISTRATOR].map((me) => drawn(me, "team-identity"));

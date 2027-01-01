@@ -39,9 +39,14 @@ export type Memory = {
   /** Where the words stand that say how settled the figure being recorded is, if not where the match is: which match it is
    *  for, and what is looked for and chosen. */
   readonly settledBy: { readonly key: string; readonly looking: Looking; readonly chosen: Chosen | null } | null;
-  /** What was recorded here, by the match it was recorded from; and of a date or a fact about a person, whether the
-   *  passage was found to state it as it was entered. */
-  readonly done: readonly { readonly key: string; readonly doing: Doing; readonly inText?: boolean | null }[];
+  /** What was recorded here, by the match it was recorded from; of a date or a fact about a person, whether the passage
+   *  was found to state it as it was entered; and whether a date isn't kept with the question chosen for it (`apart`). */
+  readonly done: readonly {
+    readonly key: string;
+    readonly doing: Doing;
+    readonly inText?: boolean | null;
+    readonly apart?: true;
+  }[];
   /** The standing question asked here last, once it is kept. */
   readonly kept: Answer<"askStanding"> | null;
 };

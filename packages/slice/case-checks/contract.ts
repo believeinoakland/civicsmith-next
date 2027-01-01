@@ -248,6 +248,7 @@ import {
 import { startCaseChecks as startCaseChecksImpl } from "./src/start.ts";
 import {
   registerDeterminations as registerDeterminationsImpl,
+  registerDraftCheck as registerDraftCheckImpl,
   registerOutwardActs as registerOutwardActsImpl,
 } from "./src/state.ts";
 import { whatWent as whatWentImpl } from "./src/went.ts";
@@ -798,8 +799,9 @@ export const acknowledgedAfter: (
 
 // ---- the slots higher packages fill ----
 
-// `slice/action-dates` fills the first of these and `slice/success-records` the second. Until each has, no case is
-// prepared: the parts it would give can't be read, and are wanted as such.
+// `slice/action-dates` fills that of the outward acts and `slice/success-records` that of the determinations. Until both
+// have, no case is prepared: the parts they would give can't be read, and are wanted as such. `slice/case-preparation`
+// fills that of the check, without which a save of a draft doesn't answer it.
 
 /** What `slice/action-dates` says of a project's outward acts for its case: each act its record of actions is to hold,
  *  by its id, which a draft cites, and in the case document's form, none confidential, weighed inside or a counsel
@@ -867,6 +869,18 @@ export const registerOutwardActs: (
   checking: Checking,
   given: OutwardActsForCases,
 ) => Outcome<true, OutwardActsRegistered> = registerOutwardActsImpl;
+
+/** What `slice/case-preparation` makes of a case that the composer composed and judged for a draft just written: what its
+ *  `checkCase` would answer this caller of it with the thinking `closed`, or `null` where that can't be told by it, as
+ *  to whoever is no owner. It waits for nothing and keeps nothing; a throw is `null`. */
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+export type DraftCheck = (ctx: CallContext, composed: CaseComposed, judged: CaseJudged) => JsonValue | null;
+/** One is already registered. */
+export type DraftCheckRegistered = "draft_check_registered";
+/** Takes the handle and that, and registers it; there is one. Until it is, no act on a draft answers the check, and it
+ *  is asked for by itself. */
+export const registerDraftCheck: (checking: Checking, check: DraftCheck) => Outcome<true, DraftCheckRegistered> =
+  registerDraftCheckImpl;
 
 /** What shows something of a determination or an outcome, by the record's own ids: a piece of a document, a question,
  *  or a calculation. */

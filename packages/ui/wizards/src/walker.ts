@@ -109,6 +109,9 @@ export const BLANK: Memory = {
 };
 
 export const stepOf = ({ wizard, at }: Walk): Step => wizard.steps[at] as Step;
+/** Whether an act that was answered, by its op and the key its screen gave it, is what makes a step done. */
+const isDoneBy = (one: Step["rings"][number], op: string, key: string | undefined): boolean =>
+  one.leads !== true && one.op === op && (one.key === undefined || one.key === key);
 /** What has to be chosen before the step's page can be opened, or `null` where it can be. */
 export function lacksOf({ walk, held }: Pick<Memory, "walk" | "held">): Kind | null {
   if (walk === null) return null;
@@ -147,12 +150,12 @@ export class Walker {
       this.#set({ here, held: holding(held, screen, about), isAway: false });
       this.#ring();
     });
-    desk.onAct((op, answered) => {
+    desk.onAct((op, answered, key) => {
       if (!answered) return;
       if (CHANGES_WIZARDS.test(op)) void this.#read();
       const { walk, here } = this.#now;
       if (here !== null && !GUIDES.includes(op)) this.#records({ screen: here.screen, act: op });
-      if (walk !== null && stepOf(walk).act === op)
+      if (walk !== null && stepOf(walk).rings.some((one) => isDoneBy(one, op, key)))
         this.#set({ walk: { ...walk, done: new Set([...walk.done, walk.at]) }, isAway: false });
     });
   }
@@ -281,8 +284,8 @@ export class Walker {
   // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
   show(): void {
     const { walk } = this.#now;
-    const act = walk === null ? null : stepOf(walk).act;
-    if (act !== null) this.#set({ isAway: this.#desk?.ring(act, true) === false });
+    const rings = walk === null ? [] : stepOf(walk).rings;
+    if (rings.length > 0) this.#set({ isAway: this.#desk?.ring(rings, true) === false });
   }
 
   // ---- its own ----
@@ -317,8 +320,8 @@ export class Walker {
   #ring(): void {
     const { walk, here } = this.#now;
     if (walk === null || this.tripOf(walk) !== null) return;
-    const { screen, act } = stepOf(walk);
-    if (here?.screen === screen && act !== null && !walk.done.has(walk.at)) this.#desk?.ring(act);
+    const { screen, rings } = stepOf(walk);
+    if (here?.screen === screen && rings.length > 0 && !walk.done.has(walk.at)) this.#desk?.ring(rings);
   }
 
   /** Reads the team's own wizards, and how often each of all was finished. What can't be read leaves what was known: the

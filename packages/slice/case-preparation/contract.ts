@@ -117,7 +117,7 @@ import type {
   RuleMovement,
   RuleOf,
 } from "@civicsmith/slice-case-check-forms";
-import type { CaseJudged, Checking } from "@civicsmith/slice-case-checks";
+import type { CaseJudged, Checking, DraftCheck } from "@civicsmith/slice-case-checks";
 import type { CaseDocument, CaseTooLarge, FindingRole } from "@civicsmith/slice-case-document";
 import type {
   CaseDraftId,
@@ -144,6 +144,7 @@ import type { OpenedTo } from "@civicsmith/slice-project-stances";
 import type { EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { OwedFile, Publication } from "@civicsmith/slice-publication";
 import type { DemandKindReader, ReviewCopies } from "@civicsmith/slice-review-copies";
+import { draftCheck as draftCheckImpl } from "./src/checking.ts";
 import {
   agreeToCase as agreeToCaseImpl,
   CASE_PREPARATION_PACKAGE as CASE_PREPARATION_PACKAGE_IMPL,
@@ -344,6 +345,13 @@ export const checkCase: Op<
   OwnerRefused | DraftPublished | DraftAside | CaseTooLarge,
   "look"
 > = checkCaseImpl;
+
+/** Takes the handle, and returns what an act that wrote a draft answers of the check (`DraftWritten.checked` of
+ *  `slice/case-drafts`), for the composition root to give `slice/case-checks` (`registerDraftCheck`): what `checkCase`
+ *  answers this owner with the thinking `closed`, of the case that was just composed for the draft's copy; or `null`
+ *  where it would refuse them, or compose the case otherwise, as where the draft moved or a new case has its id. */
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+export const draftCheck: (preparing: Preparing) => DraftCheck = draftCheckImpl;
 
 // ---- a case prepared, checked and held ----
 

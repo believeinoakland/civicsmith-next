@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { DRAFTING_WORK } from "./declare.ts";
 import { judgeParts, type Put, writeParts } from "./drafting.ts";
 import { type Draft, entered, isSession, reach, WRITES } from "./drafts.ts";
-import { evidenceOf } from "./evidence.ts";
+import { evidenceWritten } from "./evidence.ts";
 import { leavesWords, tellingTo } from "./free-words.ts";
 import {
   asideProposal,
@@ -207,7 +207,7 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
       else takeFromAside(tx, shelf, held, ctx.caller, taken.uptake, theirs);
     });
     const { id } = reached.value.draft;
-    return accept({ draft: id, stamps: judged.value.stamps, drawn: await evidenceOf(shelf, ctx, id, "draw") });
+    return accept({ draft: id, stamps: judged.value.stamps, ...(await evidenceWritten(shelf, ctx, id)) });
   }
   const { code } = judged;
   if (code === "keep_unknown" || code === "question_unknown" || code === "entry_unknown" || code === "comment_unknown")

@@ -9,6 +9,7 @@ import { despiteHold, whenExpunged } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
+  type Actor,
   askHold,
   askHoldOf,
   type ExpungeGround,
@@ -83,6 +84,7 @@ export const RUN_SAYS = [
   "run_stopped",
   "run_bound",
   "run_refused",
+  "run_declined",
   "run_broke_off",
 ] as const satisfies readonly C.AskedRunSays[];
 
@@ -121,6 +123,13 @@ export const memberRoute: typeof C.memberRoute = (feed) => {
       });
     },
   };
+};
+
+/** Who asked for a request, done, removed since or not; `null` for one that was never taken. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+export const askerOf: typeof C.askerOf = (feed, request) => {
+  const [row] = State.of(feed).rows(sql`SELECT asker FROM ${ASKED} WHERE request = ${request}`);
+  return row === undefined ? null : (String(row.asker) as Actor);
 };
 
 // ---- giving one to the assistant ----
@@ -199,10 +208,13 @@ export async function startAssistantRun(state: State, ctx: CallContext, { item }
 
 // ---- how one goes ----
 
+/** Removes requests: what each asked, all it named and who had it. That one was made, by whom and when, stays, naming
+ *  nothing: what the assistant proposed for it may be kept, and is told by who asked (`askerOf`). */
 function remove(tx: Transaction, requests: readonly string[]): void {
   const named = JSON.stringify(requests);
-  for (const table of [ASKED_WHAT, ASKED_OF, ASKED_HANDED, ASKED_LINE, ASKED])
+  for (const table of [ASKED_WHAT, ASKED_OF, ASKED_HANDED, ASKED_LINE])
     runIn(tx, sql`DELETE FROM ${table} WHERE request IN (SELECT value FROM json_each(${named}))`);
+  runIn(tx, sql`UPDATE ${ASKED} SET names = 0 WHERE request IN (SELECT value FROM json_each(${named}))`);
 }
 const naming = (tx: Transaction, id: string): readonly string[] =>
   runIn(tx, sql`SELECT request FROM ${ASKED_OF} WHERE id = ${id}`).map(({ request }) => String(request));

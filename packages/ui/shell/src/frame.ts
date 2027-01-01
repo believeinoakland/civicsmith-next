@@ -58,6 +58,10 @@ export type FrameState = {
   readonly panel: Panelled | null;
   readonly menuOpen: boolean;
   readonly askPace: boolean;
+  /** What is said of the page being read again after the member did something; `null` while there is nothing to say. */
+  readonly reread: Phrase | null;
+  /** Whether a question stands over the page, which is then out of reach. */
+  readonly under: boolean;
   readonly look: {
     readonly theme: Theme;
     readonly pace: Pace;
@@ -489,6 +493,7 @@ function working(at: FrameState, width: number): Content {
     {
       class: `cs-frame cs-shell${panel === null ? "" : " with-dock"}${icons ? " rail-icons" : ""}${panel !== null && at.look.dockSide === "left" ? " dock-left" : ""}`,
       "data-frame": "working",
+      inert: at.under,
       "data-rail": at.look.rail,
       "data-dock": wide,
     },
@@ -510,6 +515,7 @@ function working(at: FrameState, width: number): Content {
         [crumbs(at), ...(at.askPace ? [paceAsked(at)] : []), at.body],
         { key: "main" },
       ),
+      reread(at),
       ...(panel === null ? [] : [dock({ ...at, look: { ...at.look, dock: wide } }, panel, most)]),
       element(
         "nav",
@@ -539,6 +545,49 @@ function working(at: FrameState, width: number): Content {
     { key: "working" },
   );
 }
+
+/** The line at the foot of the work by which a member knows that what stands there is being read again. It stands there
+ *  empty too, so that it is read out as it is filled. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const reread = (at: FrameState): Content =>
+  element("p", { class: "mk-reread", role: "status" }, at.reread === null ? [] : [sayIt(at.reread)], { key: "reread" });
+
+/** The question asked over the page of a member who leaves it while something on it would be lost. Nothing of that is in
+ *  it: only that there is such a thing. */
+export const leaveAsked = (given: {
+  readonly says: readonly Phrase[];
+  readonly stay: () => void;
+  readonly leave: () => void;
+}): Content =>
+  element(
+    "div",
+    { class: "mk-scrim" },
+    [
+      element(
+        "div",
+        { class: "cs-dialog", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "leave-says" },
+        [
+          element(
+            "div",
+            { id: "leave-says" },
+            given.says.map((one) => element("p", {}, [sayIt(one)])),
+          ),
+          element("div", { class: "mk-acts" }, [
+            button({ "data-tone": "primary", "data-first": true }, [sayIt("screen.shell.leave-stay")], given.stay),
+            button({}, [sayIt("screen.shell.leave-anyway")], given.leave),
+          ]),
+        ],
+      ),
+    ],
+    {
+      key: "leave-asked",
+      on: {
+        keydown: (event) => {
+          if ((event as KeyboardEvent).key === "Escape") given.stay();
+        },
+      },
+    },
+  );
 
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
 const paceAsked = (at: FrameState): Content =>
@@ -586,7 +635,7 @@ function outside(at: FrameState): Content {
     const name = calledOutside(at.team);
     return element(
       "div",
-      { class: "cs-frame", "data-frame": "published" },
+      { class: "cs-frame", "data-frame": "published", inert: at.under },
       [
         element("header", { class: "cs-pubhead" }, [
           ...logoOf(at.team),
@@ -599,6 +648,7 @@ function outside(at: FrameState): Content {
         element("main", { class: "mk-pubmain", "data-screen": at.screen, tabindex: "-1" }, [crumbs(at), at.body], {
           key: "main",
         }),
+        reread(at),
         element("footer", { class: "cs-pubfoot" }, [
           element("span", {}, at.foot === null ? [] : [at.foot]),
           credit(at),
@@ -609,7 +659,7 @@ function outside(at: FrameState): Content {
   }
   return element(
     "div",
-    { class: "cs-frame mk-plain", "data-frame": at.frame },
+    { class: "cs-frame mk-plain", "data-frame": at.frame, inert: at.under },
     [
       element(
         "main",
@@ -622,6 +672,7 @@ function outside(at: FrameState): Content {
         ],
         { key: "main" },
       ),
+      reread(at),
     ],
     { key: at.frame },
   );

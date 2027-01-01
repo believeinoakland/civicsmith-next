@@ -60,7 +60,10 @@ export function toldTo(state: State, ctx: CallContext, run: Run, answer: number,
   const seesRest = unseen.size === 0 && seesAsked(state, ctx, run, answer);
   if (seesRest && old.size === 0) return WHOLE;
   // What of a letter's old file was held goes before the step is begun anew, so with none held an answer rests on none.
-  const isAnew = seesRest && !allWordsOf(state, run, answer, "used").some(({ id }) => old.has(id));
+  const held = allWordsOf(state, run, answer, "used").map(({ id }) => id);
+  const isAnew = seesRest && !held.some((id) => old.has(id));
+  // So does an answer of the papers' own sentences on nothing else that went: that took all of it along, and it was made anew.
+  const isOfHeld = !held.some((id) => unseen.has(id) || old.has(id)) && seesAsked(state, ctx, run, answer);
   const position = run.project === null ? null : state.given.position(ctx, run.project);
   const left = run.project !== null && position !== "joined" && position !== "owner";
   const readable = readingsOf(state, run, answer, (use) => !unseen.has(use) && !old.has(use));
@@ -68,7 +71,7 @@ export function toldTo(state: State, ctx: CallContext, run: Run, answer: number,
   return {
     // One that proposes keeps, over its passes, what an earlier one suggested.
     result: (result) =>
-      isAnew && result.is !== "proposed"
+      (result.is === "answer" && result.searched !== undefined ? isOfHeld : isAnew && result.is !== "proposed")
         ? result
         : resultWithout(result, readable, typed, left ? "left_project" : "no_longer_seen"),
     words: (said) => (said !== null && wordsWithout(said, readable, typed) ? said : null),

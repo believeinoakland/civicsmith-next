@@ -901,7 +901,7 @@ export const standOn: Op<
  *  determination. `againstOffice` is read by nobody and kept nowhere: it may be left out, and goes once nothing sends
  *  it. The question is not moved, nor its own conclusion. The version is
  *  read, and its digest kept, before the entry is written: accepted by this act and then cut short, it stays accepted,
- *  and the act is made again. Rung: reasoned; no machine concludes. */
+ *  and the act is made again. Rung: reversible, `withdrawConclusion` undoing it; no machine concludes. */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs

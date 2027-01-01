@@ -17,7 +17,7 @@ import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type { HolderAt, Line, Structure } from "@civicsmith/substrate-organisations";
 import type { PersonAt } from "@civicsmith/substrate-people";
-import type { Ask, Reading, RemovedFrom, View, ViewPart } from "@civicsmith/ui-shell";
+import type { Ask, Choice, Reading, RemovedFrom, View, ViewPart } from "@civicsmith/ui-shell";
 import {
   alikeIn as alikeInImpl,
   apartIn as apartInImpl,
@@ -25,8 +25,10 @@ import {
   apartSaid as apartSaidImpl,
   askApart as askApartImpl,
   askChosen as askChosenImpl,
+  askPersons as askPersonsImpl,
   chosenApart as chosenApartImpl,
   lookForWhom as lookForWhomImpl,
+  personsToTick as personsToTickImpl,
 } from "./src/apart.ts";
 import {
   bandOf as bandOfImpl,
@@ -112,6 +114,32 @@ export const chosenApart: (
   chosen: Reading<Chosen> | undefined,
   naming?: (names: WhoNames, id: string) => View,
 ) => View | null = chosenApartImpl;
+
+/** The persons whom some words may name, as `personsNamed` of `slice/inquiry` answers them or as a screen holds them: who
+ *  each is, `null` for one with no name in the record; and whether more names were possible than were looked for. */
+export type PersonsNamed = {
+  readonly persons: readonly { readonly person: string; readonly label: string | null }[];
+  readonly truncated?: boolean;
+};
+
+/** Takes a screen's own ask of them and the clock, and asks beside it what tells each from another of their name
+ *  (`askChosen`), in their order. */
+export const askPersons: <T extends PersonsNamed>(
+  ask: Ask<T>,
+  now: () => number,
+) => Ask<{ readonly given: T; readonly each: readonly Reading<Chosen>[] }> = askPersonsImpl;
+
+/** Takes what came of that, and answers the boxes by which a member says which of them they mean (`any` of a `field`): each
+ *  by their name and, where another has it, what tells them apart, in plain words; that this is still being read, or
+ *  couldn't be (rule: what is told); and `more`, that there may be more than are listed, `null` where there aren't. The
+ *  value of a box is the person's id, so that one ticked meanwhile stays ticked. */
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+// canon:b2hfhj — There is one entity per person across every role and every source
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const personsToTick: (read: {
+  readonly given: PersonsNamed;
+  readonly each: readonly (Reading<Chosen> | undefined)[];
+}) => { readonly choices: readonly Choice[]; readonly more: View | null } = personsToTickImpl;
 
 /** What is asked of a person who is named by themselves, to tell them from another who may be the same: the record of
  *  them, and who they are today. */

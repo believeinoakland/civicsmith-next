@@ -54,7 +54,7 @@ import type {
   NotASession,
   PositionReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -745,11 +745,17 @@ export type PartWrite = {
 
 /** What an act that writes a draft answers: the draft; the stamp each part it wrote now has; and whether the evidence
  *  this act drew into the copy stands there (`Drawn` of `slice/review-copies`), `false` too where another act on the
- *  draft overtook it. The words are kept whether or not it does. */
+ *  draft overtook it. The words are kept whether or not it does.
+ *
+ *  `checked` tells an owner who wrote parts or took them up what `checkCase` of `slice/case-preparation` answers them
+ *  with the thinking `closed`, from the one composition that this act made for the copy; it is kept nowhere. It is left
+ *  out where that can't be told by it, as where the check couldn't be made, another act on the draft overtook this one,
+ *  or a new case has its id already: then it is asked for by itself. */
 export type DraftWritten = {
   readonly draft: CaseDraftId;
   readonly stamps: readonly { readonly part: DraftPart; readonly stamp: PartStamp }[];
   readonly drawn: boolean;
+  readonly checked?: JsonValue;
 };
 
 /** What the words of a draft may be refused for. */
@@ -1276,7 +1282,9 @@ export type LinksEnd =
  *    beside another's words.
  *  - `evidence`: with `draw`, once the act is committed, draws the evidence again as the caller may see it, and answers
  *    whether it stands. It is kept only if nothing was taken away meanwhile. With `ask` it draws nothing, and only
- *    answers. That it can't be drawn is `false`, and so is a throw, since the words are kept by then.
+ *    answers. That it can't be drawn is `false`, and so is a throw, since the words are kept by then. `checked`, where
+ *    it is given, is told the case checked as it was composed for this (`DraftWritten`), if that can be told and nothing
+ *    overtook it.
  *  - `links`: how many links of the draft are live, and the name on the one by which its last change came: `through` as
  *    `copyJoined` was given it, or `null`, and `named` is then `null`. While any is live only an owner may do what ends
  *    them.
@@ -1299,7 +1307,12 @@ export type LinksEnd =
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type CopyKeeper = {
   readonly takeAway: (tx: Transaction, of: DraftAt) => void;
-  readonly evidence: (ctx: CallContext, of: DraftAt, what: "draw" | "ask") => Promise<boolean>;
+  readonly evidence: (
+    ctx: CallContext,
+    of: DraftAt,
+    what: "draw" | "ask",
+    checked?: (answer: JsonValue) => void,
+  ) => Promise<boolean>;
   readonly links: (of: DraftAt, through: string | null) => { readonly live: number; readonly named: ReaderName };
   readonly endLinks: (tx: Transaction, of: DraftAt, how: LinksEnd) => number;
   readonly comments: (of: DraftAt, asked: readonly string[]) => readonly boolean[];

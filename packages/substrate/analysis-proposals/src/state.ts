@@ -166,6 +166,8 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
-/** Whether a member has switched the suggestions on, as the reader answers now; off while there is no reader. */
+/** Whether the assistant may suggest something to a member, for the request named or for none, as the reader answers now;
+ *  never while there is no reader. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-export const suggestionsOn = (state: ProposalsState, member: Actor): boolean => state.suggestions?.(member) === true;
+export const mayBeSuggested = (state: ProposalsState, member: Actor, request: string | null): boolean =>
+  state.suggestions?.(member, request) === true;
