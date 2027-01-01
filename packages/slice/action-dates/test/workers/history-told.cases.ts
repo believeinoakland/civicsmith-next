@@ -2,7 +2,15 @@
 // nothing of it, and of the day that they read themselves as though there were no other.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { askForDate, attest, chooseGoverning, holdEvent, holdEventFound, splitEvent } from "@civicsmith/substrate-time";
+import {
+  askForDate,
+  attest,
+  chooseGoverning,
+  holdEvent,
+  holdEventFound,
+  setStatus,
+  splitEvent,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, TIPS, type Who } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -113,6 +121,49 @@ export const Cases = casesObject({
     assert.equal(before.length, 1);
     await w.done("ann", splitEvent, { event, attestations: [attestation], reason: "It is another meeting." });
     assert.deepEqual([await passed(w, action, "ann"), await passed(w, action, "cy")], [before, []]);
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a hidden paper that states an event's status keeps the line from nobody, unless it put an event on again": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master"), { project: null, kind: "other" });
+    const passage = cited((await bring(w, "They meet on the 26th.", { limitedTo: [TIPS] })).document);
+    const [about, on] = [{ kind: "meeting", status: "scheduled" }, day("2026-12-26")];
+    const rest = { where: null, concerns: [], within: null };
+    const testimony = { basis: "The clerk said so.", date: on };
+    const found = await w.done("ann", holdEventFound, {
+      ...{ ...about, ...rest, passage, directness: "direct" },
+      date: { passage, kind: "meeting", value: on, method: "read" },
+    });
+    const { attestations } = await w.done("ann", attest, { event: found.id, attestation: { testimony } });
+    const governs = { event: found.id, attestation: String(attestations.at(-1)?.id), reason: "The clerk knows." };
+    await w.done("ann", chooseGoverning, governs);
+
+    const again = await w.done("ann", holdEvent, { ...about, ...rest, attestation: { testimony } });
+    const off = { testimony: { basis: "The clerk put it off.", date: null } };
+    await w.done("ann", setStatus, { event: again.id, status: "postponed", attestation: off });
+    const date = { passage, kind: "meeting", value: on, method: "typed" };
+    const { id: datedFact } = await w.done("ann", askForDate, date as never);
+    const hidden = { datedFact, passage };
+    await w.done("ann", setStatus, { event: again.id, status: "scheduled", attestation: hidden });
+
+    const before = async (precedes: string) =>
+      (await stated(w, action, { basis: { basis: "dependency", precedes, lead: 1, why: "They are read before it." } }))
+        .clock;
+    const [first, second] = [await before(found.id), await before(again.id)];
+    await w.pass(8 * DAY);
+    const told = async (who: Who) => [
+      (await passed(w, action, who)).map((one) => String(one.on)).sort(),
+      (await items(w, who)).map(([id]) => id).sort(),
+    ];
+    const both = [first, second].map(String).sort();
+    const itemOf = (clock: string) => `action-date-1:${clock} 2026-12-25`;
+    assert.deepEqual(await told("ann"), [both, both.map(itemOf)]);
+    assert.deepEqual(await told("cy"), [[String(first)], [itemOf(String(first))]]);
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

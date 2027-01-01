@@ -24,8 +24,9 @@ import {
 } from "@civicsmith/slice-action";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { byKey } from "./basis.ts";
 import { goesOn, inOrder } from "./dates.ts";
-import { overAt } from "./days.ts";
+import { type Days, overAt } from "./days.ts";
 import { PACKAGE_NAME, recordReceived, remindMe, settleClock, stateClock } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clockById, clocksOpen, type HeldClock, SLOTS } from "./held.ts";
@@ -34,7 +35,7 @@ import { raisedBy } from "./passed.ts";
 import { reminderOf } from "./reminders.ts";
 import { repliedTo } from "./replied.ts";
 import { readingOf, seenOf } from "./shown.ts";
-import { daysDue } from "./stands.ts";
+import { daysDue, dueOf } from "./stands.ts";
 import { isSession, placeAfter, positionAt, type State } from "./state.ts";
 import { REMINDER } from "./tables.ts";
 import { teller } from "./teller.ts";
@@ -150,6 +151,7 @@ function passedAs(owedBy: C.OwedBy, day: string, replied: C.ClockShown["replied"
     ? ({ code: "reply_recorded_undated", values: { day } } as const)
     : ({ code: "reply_recorded", values: { day, came: replied.on } } as const);
 }
+const isOver = (state: State, days: Days | null): days is Days => days !== null && overAt(days) <= state.instant();
 /** One for each open date that the call reads as passed, where no adopted duty tells it to them (`teller`). It waits for no
  *  line of the consumer's, which goes by the day that the whole record reads, so that its coming tells nobody of that. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -161,12 +163,15 @@ const passedDates = (state: State): ItemProducerSpec => ({
     const eyes = new Eyes(state, ctx);
     const open = clocksOpen(state).map((date) => ({ by: String(date.clock), date }));
     return paged(state, "passed", { after, limit }, open, async ({ date }) => {
+      // A day that the date states itself is read of nothing, so of one still to come nothing else is asked.
+      const isStated = date.event === null && !byKey(date.basis);
+      if (isStated && !isOver(state, daysDue(dueOf(state, ctx, date.basis)))) return null;
       const action = eyes.sight(date.action) !== "sees" ? null : eyes.action(date.action);
       if (action === null || !goesOn(eyes, date.action)) return null;
       // How it stands is dear to ask, so the days go first.
       const seen = seenOf(eyes, date);
       const days = daysDue(seen.due);
-      if (days === null || overAt(days) > state.instant()) return null;
+      if (!isOver(state, days)) return null;
       const { due, stands } = readingOf(eyes, date, true, seen);
       if (stands !== "overdue" || teller(eyes, date) !== null) return null;
       // One moved later has passed again, and is another; one moved earlier has been told already.

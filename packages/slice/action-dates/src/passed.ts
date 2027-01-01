@@ -2,7 +2,7 @@
 // the consumer's, by the whole record's eyes; here is the one answer to whether a call may be told of it.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { datedFactOf, eventAttestedOnce, eventOf } from "@civicsmith/substrate-time";
+import { datedFactOf, eventAttestedOnce, eventOf, eventOffs } from "@civicsmith/substrate-time";
 import { byKey } from "./basis.ts";
 import { type Days, overAt } from "./days.ts";
 import { Eyes } from "./eyes.ts";
@@ -14,15 +14,18 @@ import { DEED } from "./tables.ts";
 import { jsonOf } from "./values.ts";
 
 /** The papers by which an event gives its day, as the whole record reads it now: of the attestation that governs, and of
- *  the one that states its status, since one put off or canceled gives none. None where a member's word or a source's row
- *  says both, and `null` where that can't be told. */
+ *  the one that states its status where one before it put the event off or canceled it, since whoever doesn't see the later
+ *  one reads no day; else its status hides nothing of the day. None where a member's word or a source's row says both, and
+ *  `null` where that can't be told. */
 export function papersOf(state: State, event: Id<string>): readonly string[] | null {
   const { time, whole } = state.given;
   const held = eventOf(time, whole(), event);
-  if (!held.ok) return null;
+  const offs = eventOffs(time, whole(), event, true);
+  if (!held.ok || offs === null) return null;
   const { attestations, statusBy } = held.value;
   const saying = [attestations.find(({ governs }) => governs)];
-  if (statusBy !== null) saying.push(attestations.find(({ id }) => id === statusBy));
+  const wasOff = offs.stated.slice(1).some((one) => !("off" in one) || one.off);
+  if (statusBy !== null && wasOff) saying.push(attestations.find(({ id }) => id === statusBy));
   const papers: string[] = [];
   for (const one of saying) {
     // After a parting the other event may hold what states the status.
