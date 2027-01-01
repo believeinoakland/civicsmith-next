@@ -1,4 +1,4 @@
-# Port B: where it stands (1 January 2027, 15:00 UTC)
+# Port B: where it stands (1 January 2027, 15:20 UTC)
 
 For a session that starts with nothing but this repository. Port B #29 (`session_01RAN5en3Cer3S7AAxNCyXrW`) followed Port B #28, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stopped at half of its context. Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model, money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -8,15 +8,17 @@ For a session that starts with nothing but this repository. Port B #29 (`session
 
 **Who is there:** Arch #44 is `session_01RAN5enZaWunbJ1uh59TzGN`, Port #48 `session_01RAN5emgnaMJQgx3JXzuvE6`; look by list_sessions who follows them. The case's packages are Port's. Items are numbered by Arch alone, and **Arch closes the notices of a landing itself, after its folds**: it is given their ids at the merge. New notices on an item whose notice is about to close are raised only after that, or they close with it.
 
-`b18-<x>` to `b29-<x>` below are folders under `scratch/port-b29/units/` on branch **claude/port-b29-scratch**. What came last stands at the end of `scratch/port-b29/runs/todo-port-b29.md` there, which governs where it is newer than this page (its hours after 14:30 run ahead of the clock). In every unit's folder `arch-answers.md` governs over `paper-read.md`, and that over `paper.md`; none is drawn again.
+`b18-<x>` to `b29-<x>` below are folders under `scratch/port-b29/units/` on branch **claude/port-b29-scratch**. What came last stands at the end of `scratch/port-b29/runs/todo-port-b29.md` there, which governs where it is newer than this page (its hours between 14:30 and 14:50 are guesses and run ahead of the clock). In every unit's folder `arch-answers.md` governs over `paper-read.md`, and that over `paper.md`; none is drawn again.
 
 **Merging is allowed.** Asked whether Port B may merge its own later pull requests, Bob typed to Port B #17 on 30 December 2026: "Why are you asking to merge? You have standing approval to do development." So its own, each read by somebody else and green on today's `main`, are merged by `bg.sh` without asking him. Should the permission check refuse one, it is left alone and Bob is told in one line.
 
 **Bob's words of 1 January 2027 (item [1384](rulings/1384.md)) go before any older order:** "Keep development going in this and all other sessions. Have the sessions refresh themselves at 50% or greater. The biggest priorities are working through notices and walking to identify those areas of the workflow that are working correctly and identifying flaws, filing them as notices, and working through them. You have plenty of tokens - but don't waste them." And, as Port #43 passed it on: "Questions should only be posted in the viewer, not here in the sessions."
 
+**Newest, as Arch #44 passed it on (1 January 2027, about 15:02 UTC):** "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build." Where older words differ, this goes before them: no walk is run or asked for.
+
 ## Landed since the last page: item 1395
 
-Units 1, 3 and 5 of Arch's order, with the mend of `standsOn` in it: pull request @PR1395@, final head @HEAD1395@, merged @TIME@ UTC. Needless runs of ours: 15.
+Units 1, 3 and 5 of Arch's order, with the mend of `standsOn` in it: pull request 1466, final head 1b5bc1336a, merged 15:14 UTC on 1 January 2027. Needless runs of ours: 15.
 
 What follows its landing:
 
@@ -25,27 +27,30 @@ What follows its landing:
 3. **`nj1rr41cy` stays open:** its second report is met, its first isn't. The words "not built yet" of `2pb6vf` can go (`b29-force/left.md`).
 4. **`readEvent` (`b29-raised/id-stands.md`, weight 4):** who knew one of two joined events is answered under the id of the other, and so learns that there was another. Arch decided its way (b): the answer goes by the id by which the caller knew the event. It is raised on `readEvent` of `substrate/time`; look that it didn't close with 1395. It lands together with the joining screen (below, "Then", 2).
 
-## First: land item 1398, the shell
+## First, in Arch's order (15:08 UTC): 1398 out; unit 9; 9a read blind and its first landing begun beside unit 9; then 1400
 
-Unit 7 with Port's claude/br-looking and claude/br-save-once, one landing, ours. **On claude/sm-b29-shell, ce0ff75d13** (93dcba6693 with 1395's last head taken in), parts A (the shell), B (our screens) and D (the acts' rungs) are joined, each read by somebody else. No whole suite has run, and no needless run is counted so far. `b29-shell/arch-answers.md` governs. Types over the whole were running on that head at 15:00 UTC; look in the todo how they ended.
+**A. Land item 1398, the shell:** unit 7 with Port's claude/br-looking and claude/br-save-once. `b29-shell/arch-answers.md` governs. **The one head is claude/sm-b29-rest, e6728407c6:** parts A, B and D and "who asked", all read; Port's settled landing of 1396 and 1397 (dc811caca0), joined; and part C with B's rest, built and not read, with a few cases still to write (`b29-shell/left-c.md`, in order). Types over all are green there. No whole suite has run. claude/sm-b29-shell, -asked, -rungs and -screens are joined in it.
 
-In this order:
+1. Write the cases and make the searches that `left-c.md` names.
+2. Somebody else reads part C, the merge with Port's head, the joining commits and 93dcba6693. Then name Port the head that holds 1398's `ui/action`: its item 1399 waits for it.
+3. Once Port's landing of 1396 and 1397 is on `main`, take `main` in, before any run. Until then nothing of ours goes onto `main` that changes `pnpm-lock.yaml`.
+4. `pnpm install`, types over all, biome, `package-keys --check`, `canon merged --dry-run`. **The one list,** made anew from the diff, held against "To run" in every `left-*.md`; each suite once, `ui/shell` in `ci` alone.
+5. **The description,** joined from `pr-a.md`, `pr-b.md`, `pr-c.md`, `pr-d.md` and `pr-asked.md` into `b29-shell/pr.md`, with an `ids.txt`; GitHub takes 65,536 characters. What Port's two branches bring is in `scratch/p48/units/units/` of claude/p48-scratch.
+6. **Tell Arch:** the guard on leaving is some 260 lines against the 240 agreed, and what it doesn't cover; the texts for `w872jp`, `21ce86`, `5cnh6y`, the three guide steps and the ruling that narrows 1274; the ids; the needless runs (none so far). **Tell Port** the screens that change: nearly all.
+7. Afterward raise `b29-raised/part-shell.md` on `ui/shell`: its contract stands near 99,970 of 100,000 bytes, so its next change parts it first.
 
-1. **Wait for Port's landing of 1396 and 1397 as one,** on top of 1395. Then take `main` in, before any run. Against claude/br-rest-after as it stood at 14:48 UTC three files of `edge/words` conflict (`CLAUDE.md`, `screens.ts`, `unmet-types.ts`). Somebody else reads how they were settled.
-2. **Part C,** by `b29-shell/paper.md` section 6 and `paper-read.md`: `ui/action`, `ui/matter`, `ui/case`, which Port leaves to this landing. The ticks by more than a name; the six places that look at `again` (`paper-read.md` names them); `once` for `ui/case` ceremony-key.ts:264 and review-sharing.ts:108. Of `ui/published` three lines, as Port agreed: docket.ts:343 (`once`), parts.ts:210 and :220 (days).
-3. **B's rest** (`b29-shell/left-b.md`): `ui/home` (the tick, F29, F5) and `ui/document` keeping.ts (`reason: "own"`).
-4. Both read by somebody else, with the joining commits and 93dcba6693. Then `pnpm install`, types over all, biome, `package-keys --check`, `canon merged --dry-run`.
-5. **The one list,** made anew from the diff as `b28-joint/list.md` says, held against "To run" in `left-a.md`, `left-b.md` and `left-d.md`; each suite once, `ui/shell` in `ci` alone. Nothing in the tree is edited while it runs.
-6. **The description,** joined from `pr-a.md`, `pr-b.md`, `pr-d.md` and part C's into `b29-shell/pr.md`, with an `ids.txt`; GitHub takes 65,536 characters. What br-looking and br-save-once bring is in `units/` of claude/p48-scratch. Then the pull request and the merge.
-7. **Tell Arch:** the guard on leaving is some 260 lines against the 240 agreed, and what it doesn't cover (`pr-a.md`, "Not covered"); the canon's texts for `w872jp`, `21ce86` and the three guide steps; the ids; the needless runs. **Tell Port** the screens that change: nearly all.
-8. **Afterwards raise `b29-raised/part-shell.md`** on `ui/shell`: its contract stands at 99,973 of 100,000 bytes, so its next change parts it first.
+**B. The AI order, item 1401** (`b29-drive/brief.md`, Arch's words). It goes before the numbers below, and the limit of item 1313 is ended for all packages:
+
+1. **Unit 9, part A** on claude/sm-b29-told, by `b29-told` (`arch-answers.md` over `paper-read.md` over `paper.md`; `left-a.md` says what stands); then **part B**, the screens, on A's contracts. Who asked isn't in it any more: it is in 1398.
+2. **9a, the driver,** for one job end to end, answering from the record: `b29-drive/paper.md`, drawn and not read yet, under `arch-answers.md` there, which answers its questions. It is read blind before a line of code. Arch's page `ai-answering-faults.md` (pull request 1467) has the words, and nobody of ours opens claude/arch44-answering.
+3. **9b,** then each model's own protocol, then the gate (unit 10) only when a job is to be tested.
+
+**C. Item 1400, the ids of joined events, with the screen that joins them** (claude/sm-b28-join-screen, 063806372c): `b29-known-id`, `arch-answers.md` over `paper-read.md` over `paper.md`; some 138 lines and 215 of cases. The screen never lands without it, nor before Port's two notices on `RuleUnshown` (`slice/case-check-forms`) and `DraftEvent` (`slice/case-drafts`), its mends of `b28-joined/rest.md`, and `normsRead` and `composeCase`. What its reader didn't read to the end stands at the end of `paper-read.md`. `njtpakgw0`, `readEvent` of `substrate/time` and `ActsOfTable` of `substrate/datasets` close with it.
 
 ## Then, in order
 
 The order is Arch's and stands in [`notices-order.md`](../engineering/slices/port/owed/notices-order.md), which governs where the two differ.
 
-1. **Unit 9, what an AI is given and told:** only after 1398 has landed, by builders who haven't the shell in hand. By `b29-told/paper.md` (the cut is its section 8, what stays open section 9), `paper-read.md` (its blind reading was under way; if it isn't there, have it read first) and `arch-answers.md`. Some 630 lines and 520 of cases. Part A goes first. One thing is tried by the reader: whether a name missing on one question beside another tells of a hidden project's run. If so, the name is left out and it goes back to Arch.
-2. **The screen that joins and parts two events,** claude/sm-b28-join-screen (063806372c), **together with `readEvent` by the known id;** it isn't in 1396. The paper is being drawn, `b29-known-id/paper.md`; then it is read blind and its size told to Arch. It lands with unit 9 or 10, or by itself if it stays small. Before it: `main` into its branch (`b28-joint/screen.md`), and Port's mends of `b28-joined/rest.md` on `main`. Raised for Port and reached only through this screen: `normsRead` of `slice/norm-answers`, `composeCase` of `slice/case-checks`. Ours with it: `ActsOfTable` of `substrate/datasets` (weight 2). `njtpakgw0` closes with it.
 3. **Unit 10, the gate, F1, for both AI jobs** (`b23-gate/paper-read.md`): G2a, G2b beside G3, G4 and G5 are left (some 790 lines and 500 of cases). G2a merges claude/sm-b22-gate (68c11a7c72, read by nobody). By it Arch asks 300 fresh questions. `ask` is never run with a real program by a builder. What counts as misleading is Bob's pass mark: the summary gives two counts and calls them neither "misleading" nor "passed". It closes `ns711nf6g`.
 4. **Setting a proposed passage aside:** a unit of its own after unit 10, by Arch's word; the flaw stays open until then.
 5. **The flaws raised by #28:** `moneyMoved` and `Target` first, since a page may tell something stale or too firm by them; `Match` before any screen matches a payment; `InForceAnswer` when the contract of `substrate/norms` is next split; `eventIdsSeen` (with `ngmcxzp3d`) before anything purges; `sequence`, `splitEvent`, and `Pair` of `slice/contradiction-acts`. By #29: `askChosen` of `ui/apart` (five choices by the name alone), each when its package is opened.
