@@ -42,3 +42,6 @@
 - 23:43 ARCH: published cases also for a plain question: draw-plain.md, NEXT SLOT (after 1418's reader), its first part to Arch.
 - 23:46 UNIT 3 LOWER BUILT (claude/sm-b33-b2-suit), read by me (src). PLAIN's drawer going.
 - TO ARCH with the next message: unit 3's words told to an AI (judgments model-uses.ts, argument `kind` of the list of proceedings): "The kind of proceeding, as registered; `kind_not_listed` for one that the team's places don't list; null for every kind."
+- 23:49 1418 MENDED in part, 6b25b31ad (eventLost in time; obligations, money, calendar); still open weight 5 in norms, norm-binding, analysis, datasets, organisations: MENDER 2 going (b33-held/mend-2.md). THEN b33-held/read.md over BOTH (since c2ed6d424). due.mjs runs: 75 packages. found-since.md (understanding) to raise, same-day, unasked-limit.
+- 23:50 ARCH: unit 3's words yes, mended as Arch has them (pushed). HANDOVER MUST SAY: substrate/time (99,627 bytes) is SPLIT before it is opened again. Understanding's found-since.md: a notice.
+- 23:50 B3 JOINED 324ed1b02e (types 232 ok; 9 suites due; landing.md, ids.txt in b33-ai/). Its app/plane commit READ BY ME. JUDGE-REDRAW going. Plain question's build goes on top, then one reader of landing.md.
