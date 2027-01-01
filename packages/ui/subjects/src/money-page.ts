@@ -54,7 +54,7 @@ import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
 export type FormName = "read" | "bring" | "start" | "checks";
-export type WhomKey = "payer" | "payee" | "body" | "concern" | "holder" | "contract" | "of";
+export type WhomKey = "payer" | "payee" | "body" | "concern" | "holder" | "contract" | "of" | "event";
 export type Memory = {
   readonly form: FormName | "";
   /** How many times a form was sent, so that its fields begin blank for the next. */
@@ -70,6 +70,8 @@ export type Memory = {
   readonly settledBy: Looking<Source>;
   /** The figure held already of which that is being said; empty for none. */
   readonly settling: string;
+  /** The figure held already that is being tied to an event, and whom it names, whose events are offered. */
+  readonly tying: { readonly fact: string; readonly of: readonly string[] } | null;
   /** What the member chose for the sums of one check, by the place, the contract and the check that it is chosen for
    *  (`checkKey`). */
   readonly counts: Readonly<Record<string, SumChosenAsked>>;
@@ -105,6 +107,7 @@ export const BEGUN: Memory = {
     holder: NOWHERE,
     contract: NOWHERE,
     of: NOWHERE,
+    event: NOWHERE,
   },
   kind: "",
   phase: "",
@@ -112,6 +115,7 @@ export const BEGUN: Memory = {
   settled: "",
   settledBy: NOWHERE,
   settling: "",
+  tying: null,
   counts: {},
   naming: null,
   beside: [],
@@ -141,6 +145,7 @@ export const cleared = (memory: Memory): Partial<Memory> => ({
   settled: "",
   settledBy: NOWHERE,
   settling: "",
+  tying: null,
 });
 
 /** What was chosen in the form for the sums of a contract is for the answer that stands there: it goes with the contract,
@@ -218,7 +223,7 @@ export type Reads = {
   /** The checks of a contract again, by what the member chose for one of them. */
   readonly [K in `counts-${string}`]?: ChecksRead;
 } & {
-  /** What happened to each that the figure being read names, which that figure may be tied to. */
+  /** What happened to each that the figure being read, or tied, names, which that figure may be tied to. */
   readonly [K in `events-${string}`]?: EventsRead;
 } & {
   /** Each of the two that are compared: neither need stand on the page that the list is turned to. */
@@ -270,8 +275,10 @@ export const askFact = (fact: string, most = SOURCES_MOST, but: readonly string[
   return taken(
     namedWith(
       look(OPS.readFact, { fact }),
-      ({ fact: one, adjustments, standings }) =>
-        factIds([one, ...adjustments, ...standings.map(({ standing }) => ({ ...one, standing }))]),
+      ({ fact: one, adjustments, standings, ties }) => {
+        const ids = factIds([one, ...adjustments, ...standings.map(({ standing }) => ({ ...one, standing }))]);
+        return { ...ids, events: [...(ids.events ?? []), ...ties.map(({ event }) => event)] };
+      },
       (read) => askCalled(others(read), told(read)),
     ),
     ({ beside, ...read }) => ({ ...read, ...calledBy(others(read.given), told(read.given), beside) }),
