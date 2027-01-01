@@ -406,10 +406,12 @@ export type ProposalUnknown = "proposal_unknown";
  *  by `createCalculation` and an explanation of lint by `noteLint`, both of `substrate/analysis`, a table's types or
  *  structure by `declareTable` of `substrate/datasets`), refused with that act's codes, the uptake judged by
  *  `kernel/work`'s `judgeUptake` and kept, in the act's own transaction. The member's reason is kept with the uptake,
- *  and is the method note of a calculation it makes. The assistant never accepts. Rung: reasoned, the heaviest of the
- *  acts it performs. */
+ *  and is the method note of a calculation it makes, which is of the project over which the run was that sent its recipe,
+ *  or of none where the member takes no part in that. The assistant never accepts. Rung: reasoned, the heaviest of the acts
+ *  it performs. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const acceptAnalysisProposal: Op<
   Acceptance<AnalysisProposal> & { readonly reason: string },
   { readonly made: CalculationId | TableKey | null },

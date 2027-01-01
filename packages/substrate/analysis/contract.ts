@@ -1548,12 +1548,16 @@ export const sheetHeldAs: (
 ) => Promise<Outcome<string | null, WorkbookUnknown>> = above.sheetHeldAs;
 
 /** What a package above has done here as a member takes up what it holds proposed. What it makes: a calculation of a
- *  recipe, under that note on its method, with no threshold, evidence or focus; or a note against a finding of lint.
+ *  recipe, under that note on its method, with no threshold or evidence, made in `project` where the caller takes part in it; or a note against a finding of lint.
  *  `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks it as taken up,
  *  given the transaction and the calculation made, `null` for a note. */
 export type AnalysisTaking<C extends string> = {
   readonly makes:
-    | { readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>; readonly methodNote: string }
+    | {
+        readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>;
+        readonly methodNote: string;
+        readonly project: Id<string> | null;
+      }
     | {
         readonly noted: {
           readonly calculation: string;
