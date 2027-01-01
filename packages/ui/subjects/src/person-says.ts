@@ -260,6 +260,13 @@ const naming = ({ entity, more, view }: Part): View =>
   );
 
 const plain = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Whether a text has a name, letter for letter but for capitals, spaces and punctuation, and not as a part of a longer
+ *  word or number. */
+const hasName = (text: string, name: string): boolean =>
+  new RegExp(
+    `(?<!\\p{Ll})(?<!\\p{N}(?=\\p{N}))${[...plain(name)].join("[^\\p{L}\\p{N}]*")}(?!\\p{Ll})(?!(?<=\\p{N})\\p{N})`,
+    "u",
+  ).test(text.toLowerCase());
 const isOpen = (one: Resolution | Unresolved): one is Unresolved => "unresolved" in one;
 /** What tells a reference from every other: two with the same words at one place differ by the source's own key, or by
  *  the name they carry. */
@@ -418,7 +425,7 @@ function passageNames(entity: Entity, view: PersonView): View {
             const { passage, excerpt } = source;
             if (excerpt === null) return { missing: "screen.person.names-passage-needed" };
             if (plain(text) === "") return { missing: "screen.person.names-needed" };
-            if (!plain(excerpt.text).includes(plain(text))) return { missing: "screen.person.names-not-there" };
+            if (!hasName(excerpt.text, text)) return { missing: "screen.person.names-not-there" };
             if (basis === "") return { missing: "screen.person.testify-needed" };
             return {
               document: passage.document,

@@ -222,6 +222,8 @@ test("a member says that a passage names them only by a name that the passage sh
   });
   const missing = (name: string) => ({ missing: `screen.${name}` });
   assert.deepEqual(sent(SOURCE, "Tobias Fenn"), missing("person.names-not-there"));
+  // A part of a word is no name that stands there.
+  assert.deepEqual(sent(SOURCE, "Fen"), missing("person.names-not-there"));
   assert.deepEqual(sent(SOURCE, "—"), missing("person.names-needed"));
   assert.deepEqual(sent(SOURCE, "T. Fenn", " "), missing("person.testify-needed"));
   assert.deepEqual(sent({ ...SOURCE, excerpt: null }, "T. Fenn"), missing("person.names-passage-needed"));
