@@ -623,7 +623,8 @@ export type SentenceUnknown = "sentence_unknown";
  *  lists held for the text's language, which a profile may extend, none being held here of words that a rule was broken,
  *  which are refused and not pointed out, so that `asserts_breach` is a profile's phrase or a proposal; or, for a name, by one the record holds among those
  *  who acted; or because somebody who looked the text through proposed it, labeled the assistant's work where it is
- *  (`machine`), with why as its `phrase`, a text of nothing where none is given or told. Whoever pointed it out, the member resolves it. */
+ *  (`machine`), with why as its `phrase`, a text of nothing where none is given or told. What
+ *  stands in quotation marks is no position of the sentence's own. Whoever pointed it out, the member resolves it. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
 // canon:n32n8k — In testimony prepared as the team's act, a sentence stating a policy position is pointed out for removal
 // canon:xnx12s — A notice or demand asks only for what the rule requires, the remedy and the legal routes, and the system drafts nothing for the team's benefit

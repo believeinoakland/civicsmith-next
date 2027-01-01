@@ -20,7 +20,7 @@
 // A machine's own words, why it judged a pair so or recommended a respect, are told only to a call that may see all that
 // its run had read (rule: on what a machine's words rest, `kernel/work`). To any other a text of nothing stands there, as
 // where the machine gave none; and `null` for why a recommendation was set aside, but to whoever wrote that. Once
-// something the run had read is expunged, those words and that reason go for good; all else stays.
+// something the run had read is expunged, those words and that reason go as it did; all else stays.
 //
 // What a refusal names is told in its facts, an id in its items, with what a package beneath told; and nothing in either
 // tells of a thing hidden from the caller.
@@ -245,8 +245,8 @@ export type RegistrationRefused = "registration_refused";
  *  a side of which is a passage of it, an amount read from it, by any declaration of its table, or a rule whose words
  *  are its, with all that is on it, since any may repeat it; and it from what shows a difference; leaving a tombstone
  *  for each table, all in one transaction. Nobody is answered any of it once the thing is gone; a member who saw both
- *  sides is told so at one that stands. Where it was confidential and a litigation hold stands by then, the removal
- *  waits for its release. A document taken out of use, or an observation only withdrawn, removes nothing: its candidates
+ *  sides is told so at one that stands. All of it goes as the thing went, for good or into a locked copy. A document
+ *  taken out of use, or an observation only withdrawn, removes nothing: its candidates
  *  stay, the side held no longer.
  *
  *  **A letter that stays while its file gives way** (`originalsOf` of `kernel/record`): its candidates stay as they
@@ -352,23 +352,23 @@ export type SidesOne = "sides_one";
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_read" };
 
-/** A side as a member meets it: the side; its words exactly as held, an amount whose print is not given by its digits,
- *  after `~` where its source calls it approximate; `null` with why where they cannot be given, and whether more stands
- *  there than was read or is given, or may (`readInPart`), so none is said to be empty or to agree; the document it
- *  is in and its title, `null` for what is in none; the date the document states of itself, and what that is of;
- *  its kind; how settled its source says it is (`standing`), with the source's own words and their passage, `null`
- *  where that is the table's row an amount is from, and both `null` where a document's words are kept inside the team and
- *  the call is no member's; and of a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion
- *  the project is named only here, to a call that may read its thinking.
+/** A side as a member meets it: its words exactly as held, an amount whose print is not given by its digits, after `~`
+ *  where its source calls it approximate; `null` with why where they cannot be given; and whether more stands there than
+ *  was read or is given, or may (`readInPart`), so none is said to be empty or to agree; the document it is in and its
+ *  title, `null` for what is in none; the date it states of itself, and what that is of; its kind; how settled its source
+ *  says it is (`standing`), with the source's own words and their passage, `null` where that is the table's row an amount
+ *  is from, and both `null` where a document's words are kept inside the team and the call is no member's; and of a claim
+ *  or a conclusion, the member who concluded or wrote the version. Of a conclusion the project is named only here, to a
+ *  call that may read its thinking.
  *
  *  An amount's standing is as its money fact has it, a passage's or a rule's as its document says of what it holds,
- *  never read from a date or a kind; `null` for a claim or a conclusion, which has none. It is `not_stated` only where
- *  somebody who looked, or whoever recorded the amount, found that the source says nothing; and `not_read` where nobody
- *  is known to have, or the call may not see the passage that says it; `standingRemoved` is as `MoneyFact` has it, and
- *  left out of a `ToDisclose`.
+ *  never read from a date or a kind; `null` for a claim or a conclusion. `not_stated`: somebody who looked, or whoever
+ *  recorded the amount, found that the source says nothing; `not_read`: nobody is known to have, or the call may not see
+ *  the passage that says it. `standingRemoved` is as `MoneyFact` has it, and never in a `ToDisclose`.
  *
  *  `notInText`: the passage cited for an amount was found not to have it (`MoneyFact.inText`): `words` are the
- *  recorder's, never told as the source's. */
+ *  recorder's, never told as the source's. `beneathNotInText`: it cites none, and the figure it rests on in the end was
+ *  found so (`MoneyFact.beneath`); never both. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
@@ -379,6 +379,7 @@ export type SideShown = {
   readonly side: AsData<Side>;
   readonly words: string | null;
   readonly notInText?: true;
+  readonly beneathNotInText?: true;
   readonly wordsAbsent: WordsAbsent | null;
   readonly readInPart: boolean;
   readonly document: { readonly id: Id<string>; readonly title: string | null } | null;
@@ -1149,7 +1150,7 @@ export const recommendationsOpen: (
 
 /** Takes the hold and a limit, and returns the questions to be handed back by `handBack` of `slice/citing`, since a
  *  side of the candidate each was taken up as was expunged or purged, so nobody is answered it again: listed from
- *  the turn that hears of it, though the candidate's removal waits for a litigation hold, and until noted, so a
+ *  the turn that hears of it, before the candidate goes, and until noted, so a
  *  turn which was stopped loses none. Until then nobody can conclude it. Internal: no sight. */
 export const questionsToHandBack: (acting: CandidatesHold, limit: number) => readonly QuestionId[] =
   questionsToHandBackImpl;
@@ -1352,8 +1353,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  other projects only that it was. What a side says goes with the side. A project's asking or response is removed only by
  *  a member taking part in it, who need see no more of the candidate than `conflictResponses` answers them, whether or not
  *  the conflict still stands. All other words need both sides seen; those of a judgment of no conflict are named by its
- *  id. Under a litigation hold the confidential ground waits; of one project's own words alone that is a hold on the
- *  project, else any in the team. It asks for the password. Rung: terminal; it can never be undone. */
+ *  id. Of one project's own words alone a hold on it is asked, else any: `slice/litigation-holds`, "what is covered,
+ *  and what is locked". It asks for the password. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1419,10 +1420,10 @@ export const tensionsOn: (
 
 /** One conflict that a case resting on a finding must disclose, as whoever publishes may be told it: how it stands;
  *  the side the finding holds, which is its claim, the project's own conclusion or what a leg names, or the amount read
- *  from that passage where it was found not to have it (`notInText`), with which leg, or `null` for the first two; and the other
- *  side, how a member explained it and the question it was taken up as, or that
- *  the other side is one they may not see, and then nothing more. `otherLimited`: they see the other side and not every
- *  member may, so the case states it as a record not shown, with nothing of what it is or whose. */
+ *  from that passage where that says `notInText` or `beneathNotInText`, with which leg, or `null` for the first two; and
+ *  the other side, how a member explained it and the question it was taken up as, or that they may not see the other
+ *  side, and then nothing more. `otherLimited`: they see it and not every member may, so the case states it as a record
+ *  not shown, with nothing of what it is or whose. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable

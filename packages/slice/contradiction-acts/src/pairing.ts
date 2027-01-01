@@ -313,6 +313,16 @@ async function* pairsOf(reads: Reads, key: PairingKey, about: AboutAsked | null)
   }
 }
 
+/** Which sides are amounts whose year or day wasn't found in the words cited for it, or for the figure that it rests on. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function yearsUnfound(reads: Reads, pair: Pick<Formed, "a" | "b">): readonly ("a" | "b")[] {
+  return (["a", "b"] as const).filter((name) => {
+    const side = pair[name];
+    const fact = "amount" in side ? reads.fact(side.amount) : null;
+    return (fact?.inText ?? fact?.beneath)?.period === false;
+  });
+}
+
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:6yqdpr — "No candidates" is never printed bare
 async function runKey(reads: Reads, key: PairingKey, about: AboutAsked | null): Promise<Ran> {
@@ -341,19 +351,29 @@ async function runKey(reads: Reads, key: PairingKey, about: AboutAsked | null): 
       : "none_in_conflict";
   };
   const pairs: C.Pair[] = [];
-  let unread = 0;
+  let [unread, doubted] = [0, 0];
   for (const { a: one, b: other, ...rest } of formed) {
     const [a, b] = [await reads.side(one), await reads.side(other)];
     if (a === null || b === null) throw new TypeError("contradiction-acts: a pair was formed of a side nobody sees");
     // By the silence of what was not read nothing is said of a pair.
     // canon:8ghvb1 — Undetermined is a first-class answer
     if (a.readInPart || b.readInPart) unread += 1;
+    const yearUnfound = yearsUnfound(reads, { a: one, b: other });
+    if (yearUnfound.length > 0) doubted += 1;
     // canon:d932kp — Two projects' conclusions that cannot both hold are paired, shown only once the test corpus holds such a case
-    if (!isAwaiting) pairs.push({ ...rest, through: asData(rest.through), a, b });
+    if (isAwaiting) continue;
+    pairs.push({
+      ...{ ...rest, through: asData(rest.through), a, b },
+      ...(yearUnfound.length > 0 && { yearUnfound }),
+    });
   }
   const removed = togetherOf(formed.map((one) => one.removed ?? []));
   const counted = { formed: formed.length, truncated, unstated, unread, toldApart, none: none() };
-  const report = { key, ran: true, ...counted, ...(removed.length > 0 && { removed }) };
+  const report = {
+    ...{ key, ran: true, ...counted },
+    ...(doubted > 0 && { yearUnfound: doubted }),
+    ...(removed.length > 0 && { removed }),
+  };
   return { report, pairs };
 }
 

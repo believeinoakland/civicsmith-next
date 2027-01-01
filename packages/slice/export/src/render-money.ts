@@ -56,10 +56,14 @@ export function standingOf(source: Source, { id, standing: told }: MoneyFact) {
 
 const foundAs = (has: boolean | null) => (has === null ? "undetermined" : has ? "yes" : "no");
 /** Whether the words cited for a fact have its amount, and its year or day; nothing of one that cites no passage. What is
- *  `no` there is its recorder's word, and not its source's. */
+ *  `no` there is its recorder's word, and not its source's. `beneathOf` tells it of the figure that one read from another
+ *  rests on in the end, which says nothing of that one's own, and nothing where there is none or that one cites no words. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export const inTextOf = ({ inText }: { readonly inText?: FigureInText }) =>
   inText === undefined ? null : { amount: foundAs(inText.amount), period: foundAs(inText.period) };
+
+export const beneathOf = ({ beneath }: Pick<MoneyFact, "beneath">) =>
+  beneath === undefined ? null : inTextOf({ inText: beneath });
 
 /** A fact as an item states it beside its standard's fields: every axis, the figure as held, how settled it
  *  is, and its sides. */
@@ -76,6 +80,7 @@ export function factTold(
   return held({
     figure,
     inText: inTextOf(fact),
+    beneath: beneathOf(fact),
     standing: held(standingOf(source, fact)),
     kind: fact.kind,
     phase: fact.phase,
