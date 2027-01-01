@@ -54,7 +54,8 @@ import { leaningOn, waiting } from "./waiting.ts";
 import { putBack } from "./working.ts";
 
 /** The ways on from a question: bringing in a source for it, what is held and not vouched for yet, asking the record,
- *  what it is connected with, and, where a project's reading of it is shown, that project's cases (`ui/case`). */
+ *  what it is connected with, the plans about it with opening one (`ui/matter`), and, where a project's reading of it is
+ *  shown, that project's cases (`ui/case`). */
 const waysOn = (question: string, project: string | null): View =>
   layout(
     "links",
@@ -62,6 +63,8 @@ const waysOn = (question: string, project: string | null): View =>
     link(screenAddress(AT.held, { subject: question }), withIcon("hold", said("screen.question.to-held"))),
     link(screenAddress(AT.ask, { subject: question }), withIcon("search", said("screen.question.to-ask"))),
     link(screenAddress(AT.explore, { subject: question }), withIcon("connection", said("screen.question.to-explore"))),
+    // canon:k78vkr — The member opens a plan while the inquiry is still young, and sees what it rests on
+    link(screenAddress(AT.plans, { subject: question }), withIcon("plan", said("screen.plan.begin"))),
     project === null
       ? null
       : link(`/app/case/${encodeURIComponent(project)}`, withIcon("case", said("screen.question.to-case"))),

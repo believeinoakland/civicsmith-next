@@ -29,6 +29,7 @@ export const AT = {
   ask: ["app", "ask", ":subject"],
   explore: ["app", "explore", ":subject"],
   matter: ["app", "matter", ":subject", ":within"],
+  plans: ["app", "action-plan", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** The address of a document as this question leads to it, so that what is found there is for the question. */

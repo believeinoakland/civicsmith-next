@@ -39,7 +39,7 @@ export function drawn({ memory, readings = {}, within = null }: Given) {
     });
     return found;
   };
-  return { keys, acts: actsIn(view), says: (key: string) => keys.includes(key), options };
+  return { keys, acts: actsIn(view), says: (key: string) => keys.includes(key), options, text: JSON.stringify(view) };
 }
 
 export const leg = (key: string, over: object = {}) => ({
