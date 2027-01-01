@@ -1806,6 +1806,16 @@ function toldWords(say: Say, { of, period, standing }: FigureTold) {
     standing: standingWords(say, standing),
   };
 }
+/** A figure's line, and beneath it what of it is a member's word and not its source's. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+const figureLine = (say: Say, line: string, { amountEntered, periodEntered }: FigureTold): Item =>
+  item(
+    line,
+    listed([
+      ...(amountEntered === true ? [say("label.figure_amount_entered")] : []),
+      ...(periodEntered === true ? [say("label.figure_period_entered")] : []),
+    ]),
+  );
 const inPeriod = (why: FigureLeftOutWhy): why is LeftOutCode =>
   why === "period_crosses_edge" || why === "period_coarser";
 
@@ -1817,7 +1827,7 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
     const { input, count, listed: counted, leftOut, chosen } = one;
     const words = figureCounts(say, one);
     const isCarried = !inputs.some(({ name, carried }) => name === input && carried !== true);
-    const some = (all: number, lines: readonly string[]): readonly Block[] =>
+    const some = (all: number, lines: readonly Item[]): readonly Block[] =>
       isCarried
         ? listed([
             ...lines,
@@ -1842,7 +1852,7 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
                 first,
                 some(
                   count,
-                  counted.map((figure) => say("label.figure_told", toldWords(say, figure))),
+                  counted.map((figure) => figureLine(say, say("label.figure_told", toldWords(say, figure)), figure)),
                 ),
               ),
               ...rest,
@@ -1852,12 +1862,12 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
             line,
             some(
               leftOut.count,
-              leftOut.listed.map((figure) =>
-                say("label.figure_left_out", {
-                  ...toldWords(say, figure),
-                  why: say(inPeriod(figure.why) ? `left_out_of_period.${figure.why}` : `figure_left_out.${figure.why}`),
-                }),
-              ),
+              leftOut.listed.map((figure) => {
+                const why = say(
+                  inPeriod(figure.why) ? `left_out_of_period.${figure.why}` : `figure_left_out.${figure.why}`,
+                );
+                return figureLine(say, say("label.figure_left_out", { ...toldWords(say, figure), why }), figure);
+              }),
             ),
           ),
         ),

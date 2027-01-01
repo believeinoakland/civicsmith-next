@@ -351,6 +351,8 @@ const told = {
   ),
   period: orNull(figurePeriod),
   standing,
+  amountEntered: orAbsent(yes),
+  periodEntered: orAbsent(yes),
 };
 type LeftOutFigure = InputFigures["leftOut"]["listed"][number];
 const inputFigures: Shape<InputFigures> = object<InputFigures>({
@@ -427,7 +429,8 @@ function periodsAmiss({ recipe, settings: { weekBegins, fiscalYears }, results }
 /** The most figures an input lists on either side. */
 const FIGURES_LISTED = 100;
 /** Where the figures told aren't what their type says of them together: an input stated twice, more listed than there
- *  are, or any listed of an input that is not carried, whose rows no one else is shown. */
+ *  are, or any listed of an input that is not carried, whose rows no one else is shown; or one said to be what a member
+ *  entered that is no money fact, the only ones that are held to the words cited for them. */
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 function figuresAmiss({ inputs, figures = [] }: RecipeCalculation): string | null {
   const met = new Set<string>();
@@ -438,6 +441,13 @@ function figuresAmiss({ inputs, figures = [] }: RecipeCalculation): string | nul
     const most = inputs.some(({ name, carried }) => name === input && carried !== true) ? 0 : FIGURES_LISTED;
     if (listed.length > Math.min(count, most)) return `${at}.listed`;
     if (leftOut.listed.length > Math.min(leftOut.count, most)) return `${at}.leftOut.listed`;
+    for (const [list, its] of [
+      ["listed", listed],
+      ["leftOut.listed", leftOut.listed],
+    ] as const)
+      for (const [n, { of, amountEntered, periodEntered }] of its.entries())
+        if ((of === null || !("fact" in of)) && (amountEntered ?? periodEntered) !== undefined)
+          return `${at}.${list}[${n}].${amountEntered === undefined ? "periodEntered" : "amountEntered"}`;
   }
   return null;
 }
