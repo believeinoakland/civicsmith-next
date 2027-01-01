@@ -1,0 +1,17 @@
+{
+  "name": "@civicsmith/slice-filing-facts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b ."
+  },
+  "dependencies": {
+    "@civicsmith/slice-filings": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

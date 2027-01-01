@@ -17,11 +17,11 @@ import {
   type BlankFilled,
   disclosuresFor,
   exhibitsFor,
-  FILINGS_PAGE_MAX,
   type RuleOtherwise,
   rulesToldOtherwise,
   stampFor,
-} from "@civicsmith/slice-filings";
+} from "@civicsmith/slice-filing-facts";
+import { FILINGS_PAGE_MAX } from "@civicsmith/slice-filings";
 import { type PressureAt, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import type { InBandStamp } from "@civicsmith/slice-public-read";
 import { timeline } from "@civicsmith/substrate-time";

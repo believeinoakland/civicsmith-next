@@ -169,13 +169,15 @@ import type {
   BlankFilled,
   Exhibit,
   FaceDisclosure,
+  RuleOtherwise,
+  VenueStandard,
+} from "@civicsmith/slice-filing-facts";
+import type {
   Filings,
   FilingsPage,
-  RuleOtherwise,
   TemplateNotOffered,
   TemplateRetired,
   TemplateUnknown,
-  VenueStandard,
 } from "@civicsmith/slice-filings";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";

@@ -1024,6 +1024,9 @@ importers:
       '@civicsmith/slice-export':
         specifier: workspace:*
         version: link:../../slice/export
+      '@civicsmith/slice-filing-facts':
+        specifier: workspace:*
+        version: link:../../slice/filing-facts
       '@civicsmith/slice-filing-templates':
         specifier: workspace:*
         version: link:../../slice/filing-templates
@@ -7912,6 +7915,9 @@ importers:
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../determinations
+      '@civicsmith/slice-filing-facts':
+        specifier: workspace:*
+        version: link:../filing-facts
       '@civicsmith/slice-filing-templates':
         specifier: workspace:*
         version: link:../filing-templates
@@ -9033,6 +9039,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/filing-facts:
+    dependencies:
+      '@civicsmith/slice-filings':
+        specifier: workspace:*
+        version: link:../filings
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2

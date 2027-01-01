@@ -2,7 +2,7 @@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
-import { statementOutside } from "@civicsmith/slice-filings";
+import { statementOutside } from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { keyOf } from "./values.ts";

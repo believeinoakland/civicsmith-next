@@ -1,6 +1,7 @@
-// The words of the codes of `slice/filings`.
+// The words of the codes of `slice/filings`, and of what it takes of `slice/filing-facts`.
 
 import type { SentenceFault } from "@civicsmith/slice-case-judging";
+import type * as Facts from "@civicsmith/slice-filing-facts";
 import type * as Filings from "@civicsmith/slice-filings";
 import { type AnswerOf, type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
@@ -22,17 +23,17 @@ type Told =
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | Told
-  | At<Filings.BlankFilled, "why">
-  | Filings.PassageRemoved["why"]
-  | At<Filings.AccountPoint, "point">
-  | At<Filings.Exhibit, "borneOut">
-  | At<Filings.Exhibit, "atVenue">
-  | At<Filings.TextNotice, "notice">
-  | Filings.StatedAs
+  | At<Facts.BlankFilled, "why">
+  | Facts.PassageRemoved["why"]
+  | At<Facts.AccountPoint, "point">
+  | At<Facts.Exhibit, "borneOut">
+  | At<Facts.Exhibit, "atVenue">
+  | At<Facts.TextNotice, "notice">
+  | Facts.StatedAs
   | At<Filings.OutgoingShown, "template.since">
   | At<Filings.TextListed, "is">
   | At<Filings.TextListed, "sent.asApproved">
-  | Exclude<Filings.FaultShown["code"], SentenceFault["code"]>
+  | Exclude<Facts.FaultShown["code"], SentenceFault["code"]>
   | At<Filings.PointedOut, "for">
   | At<Filings.PointedOut, "by">
   | At<Filings.OutgoingFile, "format">
@@ -120,7 +121,7 @@ export const filingsStatementPlacedStands = vocabulary<Codes<At<Filings.Statemen
     "No case of your team's states that this rule was not followed, and none that your team accepted from another does so of what is certain to be the same act. A letter says so only once a case does.",
 });
 
-export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "from">>>()({
+export const filingsBlankFilledFrom = vocabulary<Codes<At<Facts.BlankFilled, "from">>>()({
   member: "A member filled it in.",
   team: "From what your team recorded about itself",
   profile: "From what is known of the place",
