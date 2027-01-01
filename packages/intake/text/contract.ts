@@ -1119,8 +1119,8 @@ export const unitsHeld: (
 ) => Outcome<UnitsHeld, DocumentUnknown | DocumentNotInUse | NoText | ReadingReplaced> = follow.unitsHeld;
 
 /** Takes the handle and at most `ACQUISITION_PAGE_MAX` readings, more being a defect that throws, and returns how many
- *  units are held of each (`UnitsHeld.held`), in the order given; `null` for one that is no document's current
- *  reading, or is still landing as its first. Internal: it applies no sight. */
+ *  units are held of each (`UnitsHeld.held`), in that order; `null` for one that is no document's current one or
+ *  still lands as its first. Internal: it applies no sight; one out of use counts. */
 export const unitsCounted: (text: TextKeeping, readings: readonly ReadingId[]) => readonly (number | null)[] =
   follow.unitsCounted;
 
