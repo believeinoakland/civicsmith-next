@@ -156,6 +156,9 @@ export const namedByJudged =
       labels: [act.office, ...act.actors.map(({ entity }) => entity)].map(String),
       events: act.event === null ? [] : [String(act.event)],
       norms: norms.flatMap(({ norm, inForce }) => [String(norm), ...inReason(inForce)]),
+      undone: norms.flatMap(({ norm, inForce }) =>
+        inForce === null ? [] : [{ norm: String(norm), office: String(act.office) }],
+      ),
       pieces: [
         ...act.shownBy.map(plain),
         ...norms.flatMap(({ rows }) =>

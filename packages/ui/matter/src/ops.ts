@@ -143,7 +143,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof norms, "namesOfNorms" | "normsIn"> &
   Pick<typeof duties, "namesOfObligations" | "obligationsOf" | "occurrencesOf"> &
   Pick<typeof organisations, "readLine"> &
-  Pick<typeof time, "eventsFor" | "readEvent">;
+  Pick<typeof time, "eventPutRight" | "eventsFor" | "readEvent">;
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
@@ -179,6 +179,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   escalationHistory: opRef("escalation_history"),
   escalations: opRef("escalations"),
   evaluateResponse: opRef("evaluate_response"),
+  eventPutRight: opRef("event_put_right"),
   eventsFor: opRef("events_for"),
   expungeFromDeterminations: opRef("expunge_from_determinations"),
   expungeFromEscalation: opRef("expunge_from_escalation"),
