@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { recordConsent, recordDisclosure } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { calledOutside, FILINGS_PAGE_MAX } from "../../contract.ts";
 import { world } from "./world.ts";
@@ -57,10 +57,9 @@ export const Cases = casesObject({
       const shared = await bringing(w, "The fees.", null, "office", "https://www.dropbox.com/s/k3y/fees.pdf");
       assert.deepEqual(await called(shared), [null, "https://www.dropbox.com", true]);
 
-      await limit(w, linked.document, [TIPS]);
-      assert.deepEqual(await called(linked.document, "cy"), [null, null, false]);
-      await limit(w, named.document, [TIPS]);
-      assert.deepEqual(await called(named.document, "cy"), [null, null, false]);
+      const { document: limited } = await bring(w, "A note on the pier.", { name: "note.txt", limitedTo: [TIPS] });
+      assert.deepEqual(await called(limited), ["note.txt", null, false]);
+      assert.deepEqual(await called(limited, "cy"), [null, null, false]);
       const documents = Array.from({ length: FILINGS_PAGE_MAX + 1 }, () => page);
       assert.equal(await w.refused("ann", calledOutside, { documents }), "arguments_malformed");
     },
