@@ -2231,6 +2231,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1368** [The order in which the seven areas of AI work are brought near 100%](rulings/1368.md). 1 January 2027, Bob
 - **1369** [Nobody judges test answers for now that no program can judge](rulings/1369.md). 1 January 2027, Bob
 - **1370** [Why table questions are answered wrongly, and what the program proves by itself](rulings/1370.md). 1 January 2027, a session, under Bob's delegation
+- **1371** [Of the locked copies only the taking out for a lawyer is built, and a complete copy doesn't carry them](rulings/1371.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
