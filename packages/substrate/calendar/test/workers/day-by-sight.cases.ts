@@ -6,7 +6,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { read, run, sql } from "@civicsmith/kernel-store";
 import { attest, holdEvent, registerDayReader } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareProgression, overdueRaised, placeInStage, readInstance } from "../../contract.ts";
+import {
+  declareProgression,
+  dischargeStage,
+  overdueRaised,
+  placeInStage,
+  readInstance,
+  takeOutOfStage,
+} from "../../contract.ts";
 import { RAISED } from "../../src/tables.ts";
 import {
   act,
@@ -19,6 +26,7 @@ import {
   PROJECT_B,
   value,
   type World,
+  whole,
   world,
   writing,
   wrote,
@@ -171,5 +179,51 @@ export const Cases = casesObject({
       assert.deepEqual(told(w.ctx.ann), [["Council", "2026-12-01"]]);
       assert.deepEqual(told(w.ctx.bo), [["Council", "2026-12-02"]]);
       assert.deepEqual(await both(w.ctx.bo), [["Council"], ["Council"]]);
+    },
+
+  // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a stage is told as overdue no more once a scan finds something placed in it, for whoever sees that, or finds it excused or gone, and anew once that is taken out":
+    async (s) => {
+      const w = await world(s);
+      const { body, given, met, told, both } = await begun(w);
+      const bodies = [await body("Council"), await body("Parks"), await body("Port")];
+      for (const one of bodies) await met(one, await given(["2026-12-01"]));
+      const scan = async (day: number) => {
+        w.clock.set(Date.UTC(2026, 11, day, 17, 0));
+        await fireOnce(w);
+      };
+      const agree = async () => {
+        for (const ctx of [w.ctx.ann, w.ctx.bo]) {
+          const [raised, reads] = await both(ctx);
+          assert.deepEqual(raised, reads);
+        }
+      };
+      await fireOnce(w);
+      const { items, next } = value(overdueRaised(w.calendar, w.ctx.ann, null, 10));
+      assert.equal(items.length, 3);
+
+      const [council, parks, port] = bodies.map((one) => ({ progression: "meetings", entity: one, stage: "minutes" }));
+      const reason = "It is so.";
+      const minutes = { ...council, item: document(w), reason };
+      await wrote(w, placeInStage, minutes);
+      await wrote(w, placeInStage, { ...parks, item: document(w, PROJECT_A), reason });
+      await wrote(w, dischargeStage, { ...port, document: document(w), reason });
+      await scan(22);
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [[], [["Parks", "2026-12-01"]]]);
+      await agree();
+
+      await wrote(w, takeOutOfStage, minutes);
+      await scan(23);
+      const anew = value(overdueRaised(w.calendar, w.ctx.ann, next, 10)).items.map(({ entity: one }) => one);
+      assert.deepEqual(anew, [bodies[0]]);
+      await agree();
+
+      const meeting = { key: "meeting", name: "meeting", after: [], holds: "any", timing: null, required: "always" };
+      const basis = { statement: "No minutes are kept.", cites: whole(document(w)) };
+      const without = { key: "meetings", name: "Meetings", follows: ["body"], stages: [meeting], basis, revises: 1 };
+      await wrote(w, declareProgression, without);
+      await scan(24);
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [[], []]);
     },
 });

@@ -438,9 +438,10 @@ type Sight = {
 
 /** Reads a stage's rows in order, as one sight has them: at each, what was raised ends where its event was off, held on
  *  another day or on none the sight reads, due on another or no longer there, or where the stage is timed from one placed
- *  before it, which has come to hold a day the sight reads; and the first event the stage is then timed from raises it,
- *  if its due day has passed and nothing the sight sees stands against it. What is hidden from the sight is asked first,
- *  since whether an event was off is told only to one who reads its day. */
+ *  before it, which has come to hold a day the sight reads, or where the stage is excused or something the sight sees
+ *  stands against its being overdue, as what was placed in it since; and the first event the stage is then timed from
+ *  raises it, if its due day has passed and nothing of that stands against it. What is hidden from the sight is asked
+ *  first, since whether an event was off is told only to one who reads its day. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -456,13 +457,16 @@ function readAs({ sees, event, day, passed, held, lost }: Sight, rows: readonly 
       })
       .find(({ anchor }) => !wasOff(anchor, sees));
     const isStill = stands !== null && from?.as === stands.as && countedBy(from.anchor) === countedBy(stands.anchor);
-    if (!isStill || from === undefined || !passed(from.anchor)) stands = null;
-    if (!observed.scanned || observed.excused || from === undefined || !passed(from.anchor)) continue;
-    if (observed.held.some(held)) continue;
     // What the stage was timed from till it was withdrawn stands against its being overdue by what came after that.
     // canon:8ghvb1 — Undetermined is a first-class answer
-    if (observed.withdrawn?.some((one) => !one.before.includes(from.anchor.item) && lost(one))) continue;
-    if (stands !== null) continue;
+    const isOverdue =
+      from !== undefined &&
+      passed(from.anchor) &&
+      !observed.excused &&
+      !observed.held.some(held) &&
+      !observed.withdrawn?.some((one) => !one.before.includes(from.anchor.item) && lost(one));
+    if (!isStill || !isOverdue) stands = null;
+    if (!observed.scanned || !isOverdue || stands !== null) continue;
     stands = { position, ...from };
     raised.add(position);
   }
