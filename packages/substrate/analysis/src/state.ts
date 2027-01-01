@@ -64,6 +64,7 @@ export class AnalysisState {
   readonly captures: CaptureReader;
   readonly #keptFrom: KeptReader;
   readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
+  readonly figures: AnalysisStart["figures"];
   readonly sheets: SheetEngine | null;
   readonly #clock: Clock;
   /** Whether analysis has served a call: from then on its slots are closed. */
@@ -90,6 +91,7 @@ export class AnalysisState {
     this.fence = given.fence;
     this.captures = given.captures;
     this.#keptFrom = given.keptFrom;
+    this.figures = given.figures;
     this.sheets = given.sheets;
     this.#clock = given.clock;
   }
