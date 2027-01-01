@@ -12,7 +12,7 @@ import { liesOf } from "./condition-read.ts";
 import { readBy } from "./event-keys.ts";
 import { type Days, forceBehind, forceReader, mayReadEnded } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
-import { documentsOfLine, linesFound, linesPassed } from "./lines.ts";
+import { boundsKnown, documentsOfLine, linesFound, linesPassed } from "./lines.ts";
 import {
   countedOf,
   dueDays,
@@ -57,6 +57,10 @@ export function standsOnRead(
   const on = new Set<string>();
   const take = (ids: readonly string[]): void => {
     for (const id of ids) on.add(id);
+  };
+  // Any one of several ways to see a thing is enough: where none is taken already, the first.
+  const takeWay = (ways: readonly (readonly string[])[]): void => {
+    if (!ways.some((way) => way.every((id) => on.has(id)))) take(ways[0] ?? []);
   };
   // Of an event of which the call sees only what was withdrawn, the papers by which it saw it too: whoever sees that event
   // by another paper reads otherwise, and would learn here that one that they can't see was withdrawn.
@@ -105,7 +109,10 @@ export function standsOnRead(
   const takeLines = (trigger: Occurrence["trigger"]): void => {
     const found = linesFound(state, ctx, fields, trigger);
     if (found === null) return;
-    for (const line of found) take(documentsOfLine(state, ctx, line));
+    for (const line of found) {
+      take(documentsOfLine(state, ctx, line));
+      boundsKnown(state, ctx, line).forEach(takeWay);
+    }
     [...found.flatMap(({ dated }) => dated), ...linesPassed(state, ctx, fields, trigger, found)].forEach(takeDated);
   };
   const sourceInForce = forceReader(state, ctx, fields)(days).read;
@@ -192,9 +199,7 @@ export function standsOnRead(
     }
     // Of what was matched before an event had a paper, or was one with another, whoever sees that alone is told nothing.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-    for (const one of match === null ? over : [match])
-      for (const ways of readBy(state, ctx, of, one))
-        if (!ways.some((way) => way.every((id) => on.has(id)))) take(ways[0] ?? []);
+    for (const one of match === null ? over : [match]) readBy(state, ctx, of, one).forEach(takeWay);
   }
   return { on: [...on].sort() as Id<string>[], sourceInForce };
 }
