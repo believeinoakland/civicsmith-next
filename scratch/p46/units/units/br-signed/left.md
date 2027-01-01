@@ -24,3 +24,5 @@ Branch claude/br-signed, on the join of item 1392 (7016dce087), origin/main take
 - A reaction that was filed as contesting says nothing of it in public (41fn5w lists what one shows). For Arch to change if meant otherwise.
 
 **To say on `nyjexs2q5` as it is closed:** its cause isn't the cause. Both lines were counted; the walked words were refused for the name "Harbour Office", which stands nowhere in the case, and rightly. What was broken beside it is the day in a form that no sentence's date is read from, and that is mended.
+
+**`n3njz16vz` (ui/published) stays open for one thing:** its 3-6 also asks that the page say the file's size. The kind and the name are done. The size isn't in what slice/public-read answers of an entry.
