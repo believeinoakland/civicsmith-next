@@ -1421,6 +1421,8 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.place-run": { en: "run {number}, counting the first as 0" },
   "screen.published.place-cell": { en: "cell {cell} of sheet {sheet}" },
   "screen.published.place-range": { en: "cells {range} of sheet {sheet}" },
+  "screen.published.place-cell_alone": { en: "cell {cell}" },
+  "screen.published.place-cells_alone": { en: "cells {range}" },
   "screen.published.place-slide": { en: "slide {number}" },
   "screen.published.place-shape": { en: "shape {number}, counting the first as 0" },
   "screen.published.place-paragraph": { en: "paragraph {number}, counting the first as 1" },

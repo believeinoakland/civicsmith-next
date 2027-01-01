@@ -4,6 +4,7 @@
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
 import { thingsUnnamed } from "@civicsmith/slice-case-facts";
+import { NO_SHEET } from "./case-home.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { numberIn } from "./left-out-stated.ts";
 import { inTelling, isReadingTold, type Open, piecesOf } from "./open-said.ts";
@@ -233,12 +234,19 @@ const openIn = (open: Open): readonly string[] => [
   ...(open.unsettledOn === null ? [] : [word("screen.published.rule-open-unsettled", { day: open.unsettledOn })]),
 ];
 
+/** A place in a document: cells of a file of one table by theirs, and any other as its reader names it. */
+const placeNamed = (place: NonNullable<Extract<LeftOutThing, { readonly is: "document" }>["place"]>): string =>
+  "sheet" in place && place.sheet === NO_SHEET
+    ? place.kind === "sheet-range"
+      ? word("screen.document.cells", { cells: place.range })
+      : word("screen.document.cell", { cell: place.cell })
+    : safe(place.ref);
 /** What a thing that the case doesn't hold is called. */
 function thingNamed(thing: LeftOutThing): string {
   if (thing.is === "published_finding")
     return word("screen.published.left_out-published", { case: thing.case, edition: thing.edition });
   if (thing.is === "document")
-    return [safe(thing.title), ...(thing.place === null ? [] : [safe(thing.place.ref)])].join(" · ");
+    return [safe(thing.title), ...(thing.place === null ? [] : [placeNamed(thing.place)])].join(" · ");
   const { citedAs, portion } = thing;
   return [safe(citedAs), ...(portion === null ? [] : [word("screen.published.left_out-portion", { portion })])].join(
     " · ",
