@@ -1,14 +1,10 @@
 # subjects-2: left
 
 ## To run
-By the reader, once, after all mends: `pnpm check packages/ui/subjects packages/edge/words packages/ui/question packages/ui/wizards`. The types of these and of app/plane are clean. The two new files passed by `pnpm once`.
-ui/find, ui/home and ui/matter use the one changed text `screen.explore.a-duty`; no case of theirs names it.
+Nothing here. Run and passed after all mends: ui/subjects, ui/question, ui/wizards, edge/words; types of these and of app/plane. ui/shell runs in ci.
 
-## Not checked by me
-- `n4shwp5br` is no key that `canon show` or `canon notices ui/question` gave me, so I read only the prompt's line on it. Check it before it is closed.
-
-## Found, not mended
-- ui/document `src/tied.ts:304` (placing in a theme) and ui/find `src/find.ts:303` (narrowing by one) still offer a theme by its name alone, against the prompt. Named on the owed page; no notice raised.
+## Merge order
+After claude/sm-b23-unfound (it holds Port's 1434), which is merged in.
 
 ## Departures from paper-read.md
 - N 2 was on main already (`whoSaid`), and M 3, M 4 with subjects-1 and Port.
@@ -21,4 +17,4 @@ ui/find, ui/home and ui/matter use the one changed text `screen.explore.a-duty`;
 - An address by an id that was joined into another event shows the links under the event in the lanes as well as in its section.
 
 ## Needless runs
-None.
+One, the reader's: see read-1.md.

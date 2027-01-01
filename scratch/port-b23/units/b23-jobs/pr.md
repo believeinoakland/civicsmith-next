@@ -38,7 +38,7 @@ Items 1337, 1359, 1361, 1367, 1370, 1374, 1375, 1380 and 1381. What callers take
 23. **A row without a cell for the order is passed over only where the list is cut, and the outcome then isn't whole.** *Tradeoff:* an empty cell there makes the first five not whole.
 24. **What changes nothing is `null` in a result's recipe:** an order of one figure, `most` 1 beside one figure or one first or last, a names column given as its own group. *Tradeoff:* the recipe shown isn't letter by letter what the AI gave.
 25. **Cells that look alike are told for a column's conditions together.** *Tradeoff:* an "is not Acme" beside them hides one.
-26. **A counted row that is as much as others together is told where any of these is counted too,** and not only where all are. With "All" kept and one of its parts left out by a condition, the other parts are counted twice as well. It is told for a count too. *Tradeoff:* more that is only chance is told.
+26. **A counted row that is as much as others together is told where any of these is counted too,** and not only where all are. With "All" kept and one of its parts left out by a condition, the other parts are counted twice as well. It is told for a count too. In a sum also one that stands above its parts, or adds up rows and their sum. *Tradeoff:* more that is only chance is told.
 27. **Equal cells are equal also where an accent is written as a sign of its own.** *Tradeoff:* none seen.
 
 ### Names and days
@@ -47,7 +47,12 @@ Items 1337, 1359, 1361, 1367, 1370, 1374, 1375, 1380 and 1381. What callers take
 30. **What every other day gives stands in `daysToGoBy`, and not in the result:** every other column of days, also where it gives the same or nothing, and for days to group or order by too. *Tradeoff:* the caller needs the table at hand and sifts, and the recipe is carried out again.
 31. **"The amounts change" is held against all groups that either outcome shows, before any limit or first few.** A group that the other day merely drops from the first five has no other amount. *Tradeoff:* each column of days is worked out twice.
 32. **Where the other day needs a name that nobody read, nothing comes out by it.** *Tradeoff:* nobody judges that day until the names are read.
-33. **A column is one that a recipe goes by as days where most of its cells are days, or where the recipe took, compared or ordered its days.** Else a column of 2 days among "pending" was gone by without a word. Only the first kind is set beside another as a rival. *Tradeoff:* a rival of which fewer cells are days isn't named.
+33. **A column is one that a recipe goes by as days where most of its cells are days, or where the recipe took or compared its days, or these make the groups, the names or the order.** Else a column of 2 days among "pending" was gone by without a word. Only the first kind is set beside another as a rival. *Tradeoff:* a rival of which fewer cells are days isn't named.
+
+### A recipe carried out again
+39. **`carriedOut` carries a result's recipe out on any table with its columns, by the same code as a result.** The gate holds a recipe against other tables by it. *Tradeoff:* one more function in the contract that no member's page needs.
+40. **No message hangs on the digest that a caller hands in:** the names to read are mixed by a lot of the program's own. What the gate asks is then what the product asks. *Tradeoff:* the lot is a plain sum of signs, and no secret.
+41. **`RulesTold.short` goes,** since no job tells it (Arch). *Tradeoff:* a later short question brings it back, with a new version.
 
 ### What a member reads
 34. **Where a thing stands is told by the part of the recipe (`stands.said`), and each sentence says which part it is about (`about`).** *Tradeoff:* a page finds the word within the sentence by the column's name.
@@ -73,13 +78,12 @@ All were held against the two pages by a script, letter by letter: both askings 
 - **`fahg3b`:** what a recipe can't say by itself is now also joining conditions by "or", asking whether a cell is empty, and giving only the first few. "Keeping rows that no column names" goes.
 - `3sjajj` is cited by `daysToGoBy`; its "Not built yet" still holds of the menu. `18vwa4` needs no change.
 
-**Asked of Arch besides:** `RulesTold.short` is told by no job now. Keep it for the driver, or take it out?
-
 ## Old cases changed
 - `table-recipe`, `table-figures` and `table-names` are out: they held marked rows or the question on what came out. What still holds stands in `recipe-asked` and `recipe-out`, which are longer than drawn for that reason.
 - `told`: its case of a table is out, for the same reason.
 - `editions-apart`: all out but the refusal by 41 parts. `two-editions`: what held five labels, `was` and `now`, or answers for the second edition is out. `long-sentences`: the last case answers in the new form.
-- New: `own` in `found/ai-exchange`; `editions-asked`, `editions-again`, `editions-in-parts`, `copies`, `marks`, `columns`, `conditions`, `recipe-asked`, `recipe-out`, `names-read`, `days-to-go-by` in `found/ai-jobs`; `recipe-words` in `edge/words`.
+- `names-read`: the order of its three names and the pin of that message, by the new lot; `pin`: without `short`.
+- New: `own` in `found/ai-exchange`; `editions-asked`, `editions-again`, `editions-in-parts`, `copies`, `marks`, `columns`, `conditions`, `recipe-asked`, `recipe-out`, `names-read`, `days-to-go-by`, `twice-and-days`, `carried-out-again` in `found/ai-jobs`; `recipe-words` in `edge/words`.
 
 ## Notices
 - `nqg5j491f` (`nxra50` on `found/ai-exchange`): met. What is new in the entry, a stronger AI and a choice put to the member, is marked there as not built, and nothing in the package says otherwise.
@@ -87,7 +91,7 @@ All were held against the two pages by a script, letter by letter: both askings 
 - The merge raises no contract notice (`canon merged --dry-run`).
 
 ## Tests
-Types of all that depends on the three packages; the suites of `found/ai-exchange`, `found/ai-jobs` and `edge/words` pass.
+Types of all that depends on the three packages; the suites of `found/ai-exchange` and `edge/words` passed at 32375d0cf6. Of `found/ai-jobs` the two newest files pass; its whole suite, and that of `edge/words`, which rests on its contract, are still to run on the last code (0c63d1f6e2).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

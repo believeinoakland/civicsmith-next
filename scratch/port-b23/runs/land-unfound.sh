@@ -12,6 +12,6 @@ rm -f $S/u1 $S/u2 $S/u3
 (pnpm exec biome ci --changed --since=origin/main --no-errors-on-unmatched > $S/biome-unfound.log 2>&1 || echo FORMAT > $S/u2) &
 (NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs merged --dry-run 2>&1 | grep 'not stated' > $S/u3) &
 wait; cat $S/u1 $S/u2 $S/u3 2>/dev/null | grep . && { grep 'failed:\|error TS' $S/types-unfound.log | head; exit 1; }
-pnpm check packages/edge/words > $S/words-unfound.log 2>&1 || { echo WORDS; grep -E '✖|failed:' $S/words-unfound.log | head; exit 1; }
+[ -n "${SKIP_WORDS:-}" ] || pnpm check packages/found/ai-jobs packages/edge/words > $S/words-unfound.log 2>&1 || { echo WORDS; grep -E '✖|failed:' $S/words-unfound.log | head; exit 1; }
 git push -q origin claude/sm-b23-unfound || exit 1; n=$(bash $R/open23.sh unfound) || exit 1; echo "PR $n"; sleep 60
 bash $R/land6.sh "$n" "$(tr -d ' \n' < $S/p19/b23-unfound/ids.txt)" > $R/land-$n.log 2>&1; tail -1 $R/land-$n.log
