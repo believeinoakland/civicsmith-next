@@ -225,7 +225,7 @@ export const outlook = (view: ProjectView): View =>
 // ---- the ways on ----
 
 /** What else the team keeps for this project, each at an address that leads back to it, and then what stands on pages of
- *  the team's. A timeline is of whom the objective is about: while it names nobody, that is said. */
+ *  the team's. A timeline is of whom the objective is about: while it names nobody that the reader can see, that is said. */
 // canon:ncvm6t — The member opens the timeline for a project, person, proceeding or contract
 export const ways = (view: ProjectView): View => {
   const project = projectOf(view.address);
