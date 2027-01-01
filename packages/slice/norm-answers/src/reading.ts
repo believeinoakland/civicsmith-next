@@ -262,8 +262,8 @@ function datedOf(state: State, eyes: Eyes, working: Working): C.ActDated | null 
   return { zone: working.list.zone, days: tellsAll(toldOf(state, eyes, by), by) ? act : null };
 }
 /** The outcomes it had, the newest first, each with every document it rested on or changed by. */
-export const eachHad = (state: State, pair: Pair) =>
-  spellingsOf(state, pair)
+export const eachHad = (state: State, pair: Pair, spelled = spellingsOf(state, pair)) =>
+  spelled
     .flatMap((one) => state.rows(sql`SELECT * FROM ${HAD} WHERE pair = ${one}`))
     .sort((one, other) => Number(other.n) - Number(one.n))
     .map((row) => {

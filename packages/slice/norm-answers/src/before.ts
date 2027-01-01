@@ -2,12 +2,13 @@
 // until then alone, so that nothing which came to count later, and that the call may not see, changes the answer.
 import { sql } from "@civicsmith/kernel-store";
 import { gate } from "@civicsmith/slice-project-stances";
+import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { isSeen, toldOf } from "./counts.ts";
 import { handedKept } from "./handed.ts";
 import { pairFrom } from "./named.ts";
 import { eachHad, tellsAll } from "./reading.ts";
-import { spellingsOf } from "./spelling.ts";
+import { pairNamed, spellingsOf } from "./spelling.ts";
 import { rowsOf } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACT, ASKED, TURNED } from "./tables.ts";
@@ -21,7 +22,14 @@ export const wasTold: typeof C.wasTold = (handle, ctx, of, that, before) => {
   if (!given.ok) return false;
   const eyes = { ctx, gate: given.value };
   const pair = pairFrom(state, of);
-  const spelled = spellingsOf(state, pair);
+  // Of two events joined since the withdrawal each goes by what was held of it alone: only who sees a paper that the call
+  // doesn't see can have joined them.
+  const then = (event: string) => eventWithdrawn(state.given.time, ctx, event)[0]?.event;
+  const its = then(of.event);
+  const spelled = spellingsOf(state, pair).filter((one) => {
+    const held = pairNamed(state, one);
+    return its === undefined || (held !== null && then(held.event) === its);
+  });
   const isTold = (documents: readonly string[]) => tellsAll(toldOf(state, eyes, documents), documents);
   const stood = spelled
     .flatMap((one) =>
@@ -41,7 +49,7 @@ export const wasTold: typeof C.wasTold = (handle, ctx, of, that, before) => {
     ),
   );
   return (
-    isTold(eachHad(state, pair).flatMap(({ had, documents }) => (had.until < before ? documents : []))) &&
+    isTold(eachHad(state, pair, spelled).flatMap(({ had, documents }) => (had.until < before ? documents : []))) &&
     asked.every(({ question }) => isSeen(state, ctx, String(question)))
   );
 };
