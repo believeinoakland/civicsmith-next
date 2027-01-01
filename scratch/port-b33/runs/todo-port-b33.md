@@ -22,7 +22,7 @@
 - BUILDERS: 1 (claude/sm-b33-ownday, on the joint) and 2 (claude/sm-b33-panel, on rows 2fbdf018d). B2's drawer still going.
 - 23:27 ARCH: n30maq06q (published case on a project kept from AI) HELD till Bob's answer; builder 1 told. 1418's head to Arch once more when 1399 is in.
 - 23:30 ARCH: hold on n30maq06q LIFTED (item 1421; arch-answers.md 6).
-- 23:32 B2: list.md + paper-1.md (units 1-3) drawn. BLIND READER of 1-3 (blind-1.md) and DRAWER of pages (draw-2.md) going. Four run: builders 1, 2 of B3, these two.
+- 23:32 B2: list.md + paper-1.md (units 1-3) drawn. BLIND READER of 1-3 (blind-1.md) and DRAWER of pages  going. Four run: builders 1, 2 of B3, these two.
 - 23:32 1418 wide types at c2ed6d424: see line above in todo? exit 0 if 'types 0'
 - 23:33 1418 wide types OK (134, 0 failed). ARCH on B2: ng31cwckv, nqq16ja2k, nb6vty59d close once the blind reader looked wider (name them then); n03m4ys80 -> raise a flaw on expungeMemberWords, built apart (5qbxm3: out of sight at once, one constant sentence, a locked copy); analysis-proposals yes; units 1-3 on 1418's head, parked; B3 lands first. ITEM 1422 (Bob): "Again, a project non hidden can be read by an AI, as can any other of the team's work.": widen nothing yet, narrow nothing.
 - 23:33 RAISED on expungeMemberWords (b33-raised/member-words.md). To draw when a slot is free: how kernel/members locks a copy (who keeps locked copies for the other packages?), apart from B2.
@@ -34,3 +34,11 @@
 - 23:38 PANEL READ 00a45f68a, sound (reader's mends read by me). OWNDAY's reader going.
 - 23:38 ARCH on the two refusals (arch-answers.md 7, 8): draw (b33-b3/draw-two.md), read, build in B3 if ~60 lines. NEXT FREE SLOTS: draw-two, B2 unit builders, judge-redraw, acts-draw.
 - 23:39 B2's units 1-3 READ (paper-1-read.md governs). draw-two.md going. Asked Arch on 3c and a notice. BUILD BRIEF b33-b2/build.md: unit 2 (analysis) can start now on c2ed6d424; unit 1 (datasets, money, obligations) after the 1418 mender, who changes obligations; unit 3's lower half any time.
+- 23:39 Arch answered B2 (b33-b2/arch-answers.md). RAISED: LeavesLocked, bindWorkbookInput. Trees sm-b33-b2-rests (unit 2), sm-b33-b2-suit (unit 3 lower) made on c2ed6d424; prompts by b33-b2/build.md as slots free.
+- 23:40 B2's PAGES drawn: b33-b2/paper-2.md (163 lines; units 4-6 mostly on main already; joining page ~175 lines after 1399, 1418 AND P1). To be read blind when 1399 is in. ui/projects is Port #51's: ask for A-7 and the objective's aims then. BUILDER of unit 2 going (claude/sm-b33-b2-rests). Next slots: unit 3 lower (sm-b33-b2-suit), judge-redraw, acts-draw, 1418's reader (first of all, when the mender is back).
+- 23:41 Port's point has its notice: nw8en5kxb (time eventKnownAs), for the joining page's drawing of time; nmmpxp948 still closes with 1418 (the mender may meet nw8en5kxb too: look).
+- 23:42 OWNDAY READ d580923c3, sound (fleet/agent taken back; n0tbg9zbq for Arch to close). B3's JOINT: claude/sm-b33-ai, tree /home/user/sm-b33-ai = ownday + panel (+rows). To do there: landing.md from b32-b3/pr.md, b33-b3/pr-1.md, pr-2.md; draw-two's build; old-case search; 1418 in; types; Arch; list. BUILDER of unit 3 lower going.
+- 23:43 two.md drawn: part 1 (published case judged by nothing it names) goes into B3 (I READ IT AGAINST THE CODE: right; ownday's reader was wrong, Arch told), part 2 (handOverJudge, 90 lines, 2 contracts) to B2. JOINER of B3 going (b33-ai/join.md). Asked Arch: read_case for plain questions?
+- 23:43 ARCH: published cases also for a plain question: draw-plain.md, NEXT SLOT (after 1418's reader), its first part to Arch.
+- 23:46 UNIT 3 LOWER BUILT (claude/sm-b33-b2-suit), read by me (src). PLAIN's drawer going.
+- TO ARCH with the next message: unit 3's words told to an AI (judgments model-uses.ts, argument `kind` of the list of proceedings): "The kind of proceeding, as registered; `kind_not_listed` for one that the team's places don't list; null for every kind."
