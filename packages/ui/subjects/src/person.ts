@@ -19,7 +19,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
+import { askApart, lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { askRules } from "./due-rules.ts";
 import { askPlaces } from "./from-places.ts";
 import { askOrigins, originSaid } from "./office-origins.ts";
@@ -64,7 +64,7 @@ import type {
   WhomKey,
 } from "./person-page.ts";
 import { askPowers, powersOn } from "./person-powers.ts";
-import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
+import { CANDIDATES, othersIn, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
 import { sectorOn } from "./person-sector.ts";
 import { askStatedNamed } from "./person-stated.ts";
@@ -203,17 +203,25 @@ function askMore(
         documents: all.map(({ cites }) => cites.document),
       })),
       factsWent: taken(look(OPS.personFactsRemoved, { person: id }), ({ removed }) => removed),
-      identity: named(look(OPS.identityOf, { person: id }), (cluster) => ({
-        entities: [...("records" in cluster ? cluster.records : []), ...cluster.claims.flatMap(({ a, b }) => [a, b])],
-        documents: cluster.claims.flatMap(passagesOf).map(({ document }) => document),
-      })),
-      claims: named(look(OPS.claimsOfPerson, { person: id }), ({ standing, withdrawn }) => {
-        const all = [...standing, ...withdrawn];
-        return {
-          entities: all.flatMap(({ a, b }) => [a, b]),
-          documents: all.flatMap(passagesOf).map(({ document }) => document),
-        };
-      }),
+      identity: namedWith(
+        look(OPS.identityOf, { person: id }),
+        (cluster) => ({
+          entities: [...("records" in cluster ? cluster.records : []), ...cluster.claims.flatMap(({ a, b }) => [a, b])],
+          documents: cluster.claims.flatMap(passagesOf).map(({ document }) => document),
+        }),
+        (cluster) => othersIn(cluster, id).flatMap((one) => askApart(one, now)),
+      ),
+      claims: namedWith(
+        look(OPS.claimsOfPerson, { person: id }),
+        ({ standing, withdrawn }) => {
+          const all = [...standing, ...withdrawn];
+          return {
+            entities: all.flatMap(({ a, b }) => [a, b]),
+            documents: all.flatMap(passagesOf).map(({ document }) => document),
+          };
+        },
+        (claims) => othersIn(claims, id).flatMap((one) => askApart(one, now)),
+      ),
       // One more than is shown is asked for, to tell whether there are others.
       candidates: named(look(OPS.samePersonCandidates, { person: id, limit: CANDIDATES + 1 }), (all) => ({
         entities: all.map(({ person }) => person),

@@ -194,7 +194,7 @@ export function whoSaid(
   });
   const unsure = untoldIn(given).map((line): View => {
     const other = naming(names, line.to.entity);
-    if (given.of === "person") return together(other, called(", "), period(line.valid));
+    if (given.of === "person") return together(other, dot, period(line.valid));
     return together(
       said(codeWord("organisations", line.kind)),
       gapless,

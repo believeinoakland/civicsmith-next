@@ -284,7 +284,7 @@ const linksKey = (norm: string): string => `links ${norm}`;
 const standsSaid = ({ answer: { state: is, why }, date }: StandingAnswer): View =>
   together(
     is === "undetermined"
-      ? undetermined(said(codeWord("judgments", why)))
+      ? together(said("screen.proceeding.stands-whether"), gapless, undetermined(said(codeWord("judgments", why))))
       : together(said(codeWord("judgments", is)), gapless, said(codeWord("judgments", why))),
     // The day it was asked for, since a day begins later in one place than in another.
     called(" · "),
@@ -326,6 +326,7 @@ function linksOf(decision: string, asked: Reading<JudgedAsked> | undefined): rea
               : end(one.to),
           ),
           passageNamed(names, placed(one.cites, one.placeUndetermined)),
+          gradeOf(one.grade),
           recordedBy(one.by, one.at),
         ),
         gapless,

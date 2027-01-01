@@ -858,7 +858,11 @@ export function dateShown(date: string): View {
 export function period({ valid }: Valid): View {
   const [from, to] = [dateOf(valid.from), dateOf(valid.to)];
   if (from === null && to === null)
-    return undetermined(said(byEvent(valid.from) || byEvent(valid.to) ? "screen.subject.event-undated" : NO_DATES));
+    return together(
+      said("screen.subject.when-held"),
+      gapless,
+      undetermined(said(byEvent(valid.from) || byEvent(valid.to) ? "screen.subject.event-undated" : NO_DATES)),
+    );
   return periodSaid({ valid });
 }
 /** The same in plain words, for a list to choose from, where nothing explains itself. */

@@ -167,7 +167,7 @@ export const CONTRADICTION_PACKAGE: PackageDeclaration<MeaningScope> = CONTRADIC
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CONTRADICTION_READINGS: OwnerReadings = CONTRADICTION_READINGSImpl;
 
-/** A candidate's id kind: prefix `CTD`, opaque and drawn at random, so that an id told to a project that sees one
+/** A candidate's id kind: prefix `CTD`, opaque and drawn at random, so an id told to a project that sees one
  *  side says nothing of the other. */
 // canon:a7ncz0 — The id grammar
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
@@ -183,7 +183,7 @@ export type Contradictions = Branded<object, "Contradictions">;
  *  with `UNSEEN_ITEMS`), dimensions and work (bound with no kind); the handles of the packages whose records a side is,
  *  or that tell what became of one; datasets' readers of what a table was read from; authority's readers; the kinds of
  *  lawful demand; the clock and the randomness; and the scheduler's own context, admitted by the composition root once
- *  the whole Durable Object is started. That one sees the whole record, so that a conflict stands alike whoever is told
+ *  the whole Durable Object is started. That one sees the whole record, so a conflict stands alike whoever is told
  *  of it; nothing is written under it, nor is what is read shown to anybody who may not see it. What a document is
  *  called and the dates it states are read through ops alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -368,7 +368,7 @@ export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_
  *  left out of a `ToDisclose`.
  *
  *  `notInText`: the passage cited for an amount was found not to have it (`MoneyFact.inText`): `words` are the
- *  recorder's, not the source's. */
+ *  recorder's, never told as the source's. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
@@ -709,7 +709,7 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  learn of, which says nothing of any other; for each of the caller's own projects that may ask the others to resolve
  *  it, how that asking stands; what the call is told went of what was read (`removed`; `removedNotes` of
  *  `kernel/passages`); and whether a member's first act on it opens it to everybody who sees both sides
- *  (`firstActOpens`), so that a screen says so first.
+ *  (`firstActOpens`), so a screen says so first.
  *
  *  One that a run over a hidden project judged is answered only to those who see that project too, until one of these
  *  opens it: any act of a member that `candidateHistory` keeps, an expunging of its words, a recommendation set aside
@@ -1148,8 +1148,8 @@ export const recommendationsOpen: (
 }>[] = recommendationsOpenImpl;
 
 /** Takes the hold and a limit, and returns the questions to be handed back by `handBack` of `slice/citing`, since a
- *  side of the candidate each was taken up as was expunged or purged, so that nobody is answered it again: listed from
- *  the turn that hears of it, though the candidate's removal waits for a litigation hold, and until noted, so that a
+ *  side of the candidate each was taken up as was expunged or purged, so nobody is answered it again: listed from
+ *  the turn that hears of it, though the candidate's removal waits for a litigation hold, and until noted, so a
  *  turn which was stopped loses none. Until then nobody can conclude it. Internal: no sight. */
 export const questionsToHandBack: (acting: CandidatesHold, limit: number) => readonly QuestionId[] =
   questionsToHandBackImpl;
@@ -1201,7 +1201,7 @@ export type LiesAt = { readonly question: QuestionId; readonly leg: LegKey | nul
  *  was asked. It says nothing else of the other side, nor of any reason given, which speaks of both.
  *
  *  How it stands: `stands`; `side_found_wrong`: it ended with the project's own side found wrong; `ended`: it ended
- *  otherwise, and how is not told. One that ended stays, so that what was said between the projects can still be read.
+ *  otherwise, and how is not told. One that ended stays, so what was said between the projects can still be read.
  *
  *  A duty or a plurality is told so, and a lead never, but to a project that asked to resolve it while it was a duty:
  *  to that one it has `ended`. */
@@ -1350,7 +1350,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  words is told that they were expunged and by whom, and why where the member named those words; of a response, the
  *  other projects only that it was. What a side says goes with the side. A project's asking or response is removed only by
  *  a member taking part in it, who need see no more of the candidate than `conflictResponses` answers them, whether or not
- *  the conflict still stands. All other words need both sides seen; of a judgment of no conflict, by its id. Under a litigation hold the confidential ground waits; of one project's own words alone that is a hold on the
+ *  the conflict still stands. All other words need both sides seen; those of a judgment of no conflict are named by its
+ *  id. Under a litigation hold the confidential ground waits; of one project's own words alone that is a hold on the
  *  project, else any in the team. It asks for the password. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1417,10 +1418,10 @@ export const tensionsOn: (
 
 /** One conflict that a case resting on a finding must disclose, as whoever publishes may be told it: how it stands;
  *  the side the finding holds, which is its claim, the project's own conclusion or what a leg names, or the amount read
- *  from that passage where it doesn't have it (`notInText`), with which leg, or `null` for the first two; and the other
+ *  from that passage where it was found not to have it (`notInText`), with which leg, or `null` for the first two; and the other
  *  side, how a member explained it and the question it was taken up as, or that
  *  the other side is one they may not see, and then nothing more. `otherLimited`: they see the other side and not every
- *  member may, so that the case states it as a record not shown, with nothing of what it is or whose. */
+ *  member may, so the case states it as a record not shown, with nothing of what it is or whose. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
@@ -1439,7 +1440,7 @@ export type ToDisclose = {
   | { readonly standing: "unseen" }
 );
 /** One page of a finding's conflicts, at most 200, each a duty not resolved or a conflict held irreconcilable; the
- *  position to read the next page after, or `null` at the end, so that their number never stops a case; and `whole`,
+ *  position to read the next page after, or `null` at the end, so their number never stops a case; and `whole`,
  *  `false` where any of this page could not be read: it is read again then, and no case is signed until it is. `removed`
  *  is what went of these conflicts, or, on the first page, of one that a leg's passage is found to be in no more: for
  *  whoever prepares, never in a case. */

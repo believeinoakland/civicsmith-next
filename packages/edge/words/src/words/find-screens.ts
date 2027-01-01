@@ -9,6 +9,8 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const FIND_SCREEN_WORDS = {
   "screen.find.a-record": { en: "A record" },
+  "screen.find.account-back": { en: "{member} took this back on" },
+  "screen.find.account-unread": { en: "Whether the member took this back hasn't been read." },
   "screen.find.answered": { en: "This was answered" },
   "screen.find.any-of-them": { en: "What follows holds at least one of them." },
   "screen.find.any-of-your-words": { en: "What follows holds at least one of your words." },
@@ -217,6 +219,8 @@ export const FIND_SCREEN_WORDS = {
   "screen.find.look-more": {
     en: "There may be more than is shown here. Type more of its name to find the one you mean.",
   },
+  "screen.find.leads-apart": { en: "Leads are never looked in here. They stand on" },
+  "screen.find.leads-open": { en: "Leads" },
   "screen.find.look-words-needed": { en: "Type what to look for first." },
   "screen.find.look-none": {
     en: "Nothing that was searched matches “{words}”. Try another word. A document whose text hasn't been read whole may hold it all the same.",
@@ -755,6 +759,13 @@ export const FIND_SCREEN_WORDS = {
     en: "Once something is reached, longer ways to it are not listed. Where two ways to it are equally long, only one of them is followed further.",
   },
   "screen.explore.not-named": { en: "something with no name in the record yet" },
+  "screen.explore.money-on-it": {
+    en: "No connection is drawn from here by the kinds you follow, on that day. But there is money in the record that names this.",
+  },
+  "screen.explore.money-unread": {
+    en: "No connection is drawn from here by the kinds you follow, on that day. Whether money is recorded on this could not be read just now.",
+  },
+  "screen.explore.see-money": { en: "See the money recorded on it" },
   "screen.explore.nothing-joined": {
     en: "The record joins nothing to this by the kinds you follow, on that day. That says nothing of what is not in the record.",
   },

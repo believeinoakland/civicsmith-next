@@ -30,7 +30,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { Law } from "./choosing.ts";
 import { chooseRule } from "./due-rules.ts";
-import { displacedBy, forceSaid } from "./due-working.ts";
+import { displacedBy } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -47,7 +47,7 @@ import {
   wentIn,
 } from "./parts.ts";
 import { type DutyDraft, type More, type Part, turning } from "./person-page.ts";
-import { byRule } from "./person-rule.ts";
+import { byRule, inForceSaid } from "./person-rule.ts";
 import { sourceIn } from "./person-stating.ts";
 import { citations, LAWS, normIn, otherRule, provision } from "./standard-page.ts";
 import { KINDS as EVENT_KINDS } from "./timeline-forms.ts";
@@ -98,7 +98,7 @@ export function dutiesOn(part: Part): ViewPart {
                       "norm" in source
                         ? inLine(normIn({ is: "read", value: read }, source.norm), provision(source.path))
                         : said(codeWord("obligations", source.kind)),
-                      forceSaid(inForce, (norm) => otherRule({ is: "read", value: read }, norm)),
+                      inForceSaid(inForce, (norm) => otherRule({ is: "read", value: read }, norm)),
                     ],
                   }),
                 ),

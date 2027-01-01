@@ -4,7 +4,7 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { Line } from "@civicsmith/substrate-organisations";
-import type { ClaimKind, IdentityClaim } from "@civicsmith/substrate-people";
+import type { ClaimKind, ClaimsOn, IdentityClaim, IdentityCluster } from "@civicsmith/substrate-people";
 import {
   act,
   type Choice,
@@ -19,6 +19,7 @@ import {
   moment,
   type Phrase,
   press,
+  type Reading,
   row,
   said,
   section,
@@ -32,6 +33,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { apartOf } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   atTimes,
@@ -49,7 +51,7 @@ import {
   spaceWord,
   wordFor,
 } from "./parts.ts";
-import { type Part, unasked } from "./person-page.ts";
+import { type ClaimsRead, type IdentityRead, type Part, unasked } from "./person-page.ts";
 import { enteredFrom, sourceIn, whomIn } from "./person-stating.ts";
 
 type BasisName = "identifiers" | "corroborated" | "name" | "memberWord";
@@ -83,10 +85,31 @@ const nameDoubt = (inText: boolean | null | undefined): ViewPart =>
       ? null
       : undetermined(said("screen.person.name-untold"));
 
+/** The records besides this one that claims name, or that they join to it, as many as are told apart at once. */
+export const othersIn = (claims: ClaimsOn | IdentityCluster, self: string): readonly string[] => {
+  const all =
+    "standing" in claims
+      ? [...claims.standing, ...claims.withdrawn].flatMap(({ a, b }) => [a, b])
+      : [...claims.claims.flatMap(({ a, b }) => [a, b]), ...("records" in claims ? claims.records : [])];
+  return [...new Set(all)].filter((one) => one !== self).slice(0, CANDIDATES);
+};
+/** What tells one of them from another of that name, `null` where it isn't asked or is on its way. */
+type Apart = (id: string) => ViewPart;
+const apartIn = (claims: Reading<ClaimsRead | IdentityRead>, self: string): Apart => {
+  if (claims.is !== "read") return () => null;
+  const { given, beside = [] } = claims.value;
+  const others = othersIn(given, self);
+  // Each was asked two things, in the order of these.
+  return (id) => {
+    const at = others.indexOf(id);
+    return at < 0 ? null : apartOf(beside.slice(at * 2, at * 2 + 2));
+  };
+};
+
 /** One claim, with what the record says of what it rests on, and its withdrawal or the act that withdraws it. */
 // canon:j4vmk8 — Where two records may be the same person, the member records a graded claim; records are never merged
 // canon:cm48q0 — Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
-function claimRow(names: Names, claim: IdentityClaim, self: string): View {
+function claimRow(names: Names, claim: IdentityClaim, self: string, apart: Apart = () => null): View {
   const { ground, inText, withdrawn } = claim;
   const because = said(codeWord(ground.bears ? "people.claim-because" : "people.claim-though", ground.found));
   // A claim between two other records names them both.
@@ -106,6 +129,12 @@ function claimRow(names: Names, claim: IdentityClaim, self: string): View {
       because,
     ],
     beneath: [
+      ...(second === null
+        ? [apart(first)]
+        : [first, second].map((one) => {
+            const told = apart(one);
+            return told === null ? null : together(labelSaid(names, one), called(": "), told);
+          })),
       together(said({ key: "screen.person.claimed-by", values: { member: claim.by } }), gapless, moment(claim.at)),
       ...passagesOf(claim).map((passage, nth) =>
         inLine(passageNamed(names, passage), nameDoubt(nth === 0 ? inText?.a : inText?.b)),
@@ -410,6 +439,7 @@ export function sameOn(part: Part): ViewPart {
   if (identity === undefined || claims === undefined) return null;
   const cluster = identity.is === "read" ? identity.value.given : null;
   // Both tell of the same claims, so one letter is told of once.
+  const [apart, joinedBy] = [apartIn(claims, entity.id), apartIn(identity, entity.id)];
   const went = [cluster, claims.is === "read" ? claims.value.given : null].flatMap((one) => one?.removed ?? []);
   return section(
     "screen.person.same",
@@ -420,13 +450,13 @@ export function sameOn(part: Part): ViewPart {
         together(
           standing.length === 0
             ? note("screen.person.same-none")
-            : layout("sheet", ...standing.map((claim) => claimRow(names, claim, entity.id))),
+            : layout("sheet", ...standing.map((claim) => claimRow(names, claim, entity.id, apart))),
           withdrawn.length === 0
             ? null
             : fold(
                 "withdrawn-claims",
                 { key: "screen.person.withdrawn", values: { count: withdrawn.length } },
-                layout("sheet", ...withdrawn.map((claim) => claimRow(names, claim, entity.id))),
+                layout("sheet", ...withdrawn.map((claim) => claimRow(names, claim, entity.id, apart))),
               ),
         ),
       ),
@@ -443,8 +473,15 @@ export function sameOn(part: Part): ViewPart {
               note("screen.person.same-through"),
               layout(
                 "sheet",
-                ...between.map((claim) => claimRow(names, claim, entity.id)),
-                ...through.map((one) => row({ key: one, mark: withIcon("subject"), words: entityNamed(names, one) })),
+                ...between.map((claim) => claimRow(names, claim, entity.id, joinedBy)),
+                ...through.map((one) =>
+                  row({
+                    key: one,
+                    mark: withIcon("subject"),
+                    words: entityNamed(names, one),
+                    beneath: [joinedBy(one)],
+                  }),
+                ),
               ),
             );
       }),

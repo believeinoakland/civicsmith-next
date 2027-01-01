@@ -26,7 +26,8 @@ import { accept, asJson, type Field, inField, must, refuse } from "./values.ts";
 
 /** An act's id: its package, its place among the acts on the action's dates, so that acts of one instant are told in the
  *  order done, and what makes it the only one. Whoever sees one sees the action, and all its acts with it but those told
- *  to one project alone, or by what a run had read, which are not counted, so that no gap tells of them. */
+ *  to one project alone, or by what a run had read, and that a date passed (`isPassingTold`), which are not counted, so
+ *  that no gap tells of them. */
 function newAct(state: State, before: number): string {
   const bytes = new Uint8Array(16);
   state.given.randomness.fill(bytes);
@@ -50,11 +51,12 @@ export function did(
     readonly as?: "met" | "waived" | "open";
     readonly day?: string | null;
     readonly wrote?: string | null;
+    readonly papers?: readonly string[] | null;
   },
 ): string {
   const [{ before = 0 } = {}] = runIn(
     tx,
-    sql`SELECT count(*) AS before FROM ${DEED} WHERE action = ${at.action} AND project IS NULL AND proposal IS NULL`,
+    sql`SELECT count(*) AS before FROM ${DEED} WHERE action = ${at.action} AND project IS NULL AND proposal IS NULL AND did <> 'date_passed'`,
   );
   const act = newAct(state, Number(before));
   must(
@@ -62,6 +64,7 @@ export function did(
       ...{ act, action: at.action, clock: at.clock, did: deed.did, as_what: deed.as ?? null, day: deed.day ?? null },
       ...{ by_actor: by?.caller ?? null, at: state.instant(), wrote: deed.wrote ?? null },
       ...{ project: at.project ?? null, proposal: at.proposal ?? null, aside_by: at.asideBy ?? null },
+      day_by: deed.papers == null ? null : canonicalJson([...new Set(deed.papers)].sort()),
     }),
     "a line of the history",
   );
