@@ -219,8 +219,8 @@ export const requestOf = ({ request: id, kind, receiver, ask, subject }: Held): 
   ...{ id, kind, receiver, ask, subject },
 });
 /** What the call may do with a request beside marking it done, which its item and the page of what it is about offer alike:
- *  nothing of one that is done, can't be done now, or that the assistant has, at work or waiting; and taking it only
- *  where it isn't theirs yet, since whoever asked has it already. */
+ *  nothing of one that is done, can't be done now, or that the assistant has, at work or waiting. Whoever
+ *  asked may take what they have already, which keeps it from the others. */
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
 export async function mayOf(
   ctx: CallContext,
@@ -233,7 +233,7 @@ export async function mayOf(
   const isTheirs = isFree && has === ctx.caller;
   return {
     start: isTheirs && (await assists(requestOf(of))),
-    take: isFree && !isTheirs && mayTake(ctx, told),
+    take: isFree && mayTake(ctx, told),
     passOn: isTheirs && projects.length > 0,
     letGo: isTheirs && isTaken && (shared.length > 0 || of.asker !== ctx.caller),
   };

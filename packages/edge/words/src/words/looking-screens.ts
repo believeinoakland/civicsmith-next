@@ -22,6 +22,7 @@ export const LOOKING_SCREEN_WORDS = {
   "screen.find-in.dated-apart": {
     en: "It stands by itself. It isn't kept with the question you chose, which may not cite this document.",
   },
+  "screen.queue.keep-mine": { en: "Keep it for myself" },
   "screen.find-in.zone-unread": {
     en: "Your team's time zone couldn't be read, and a month or a year can't be placed without it. Give a whole day, or try again.",
   },

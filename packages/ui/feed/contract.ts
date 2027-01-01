@@ -1146,7 +1146,8 @@ export const FEED_ITEMS: {
    *  else who passed it on, else the same as `summary`. Its values are `words`, what was asked in the asker's own words, which
    *  may be `null`; of `by_`, `by`; of `passed_on`, `from`; and, of a run that has ended, `proposed`. Among its options are
    *  `start_assistant_on`, where the assistant could take it, again too once a run of its for it has ended; and, of one
-   *  that is shared, `forward_asked` and `let_go_asked`, as each could be done now. */
+   *  that is shared, `take_asked`, by which whoever asked keeps it from the others, `forward_asked` and `let_go_asked`,
+   *  as each could be done now. */
   // canon:6mjkke — Your queue
   readonly workAsked: ItemKind<AskedSays | AskedSaysOfOther | AskedOver | AskedRunSays | "passed_on">;
   /** Work that another asked for and nobody has taken: to the joined members of a project it concerns, while it can be done.

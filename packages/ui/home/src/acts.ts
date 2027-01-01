@@ -111,7 +111,16 @@ const PRESSED: readonly Row[] = [
     op: OPS.startAssistantOn,
     draw: (_, item) => act(OPS.startAssistantOn, { on: item.id, tone: "quiet", args: () => ({ item: item.id }) }),
   },
-  { op: OPS.takeAsked, draw: (_, item) => act(OPS.takeAsked, { on: item.id, args: () => ({ item: item.id }) }) },
+  {
+    op: OPS.takeAsked,
+    draw: (_, item) =>
+      act(OPS.takeAsked, {
+        on: item.id,
+        // What the reader has already they only keep from the others.
+        ...(item.kind === "work_asked" && { label: "screen.queue.keep-mine", tone: "quiet" }),
+        args: () => ({ item: item.id }),
+      }),
+  },
   {
     op: OPS.letGoAsked,
     draw: (_, item) => act(OPS.letGoAsked, { on: item.id, tone: "quiet", args: () => ({ item: item.id }) }),

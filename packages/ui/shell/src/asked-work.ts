@@ -260,7 +260,14 @@ function requestRow(here: AskedView, one: AskedShown, me: string): View {
       ? act(ASKED_OPS.markItemsDone, { names: () => whatAsked(one, me), args: () => ({ items: [item] }) })
       : null,
     mayStart ? act(ASKED_OPS.startAssistantOn, { tone: "quiet", names: called, args }) : null,
-    mayTake ? act(ASKED_OPS.takeAsked, { ...(isTheirs && { tone: "quiet" }), names: called, args }) : null,
+    // What the reader has already they only keep from the others.
+    mayTake
+      ? act(ASKED_OPS.takeAsked, {
+          ...(isTheirs && { label: "screen.queue.keep-mine", tone: "quiet" }),
+          names: called,
+          args,
+        })
+      : null,
     mayLetGo ? act(ASKED_OPS.letGoAsked, { tone: "quiet", names: called, args }) : null,
     run === null ? null : openAssistant(caseOf(one)),
   ].filter((each) => each !== null);
