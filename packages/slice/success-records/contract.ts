@@ -110,7 +110,7 @@
 // event behind one is withdrawn as above, and no other stands, it states nothing of that breach (`withdrawn`). A cure that
 // not all the project sees, by its document, its later act or the event of either, one linked only since its event was
 // withdrawn for the project among them, changes nothing of what is stated and is told by nothing: whoever sees it is
-// told before they let the words out (`apart`), since nobody else can know that the record shows more.
+// told before they let the words out (`apart`) where these name no other cure, since nobody else can know that.
 //
 // Rule: what is said of the act. The event is read as though it held only those attestations that rest on no document, or
 // on documents that count in the project (open to every member, or limited to projects of which it is one), the project
