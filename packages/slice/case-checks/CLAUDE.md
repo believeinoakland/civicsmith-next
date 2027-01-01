@@ -36,7 +36,7 @@ Eight rules a change must keep.
 
 1. One table of checks, one function for each check, typed over the union so that a check, a cause or a want that lacks in it does not compile. The composer, `judgeCase` and `judgeCaseNow` all go by it.
 2. What can't be read is a fault or a want, never a pass and never an empty part.
-3. Of a document, a source, a credit or an hour it works out nothing: it states what `slice/case-evidence` answers, and of a document's custody and author what provenance keeps.
+3. Of a document, a source, a credit or an hour it works out nothing: it states what `slice/case-evidence` answers, and of a document's custody and author what provenance keeps. Of what a member was handed it tells the arrival that `intake/sources` names (`HandedIn`), and never the words they wrote of it, but for an office's name.
 4. Whether a source is withheld is judged first, and what may be shown of one is asked last, in the turn that answers.
 5. Nothing the preparing owner may not see is put in a case. It is wanted (`in_your_sight`), not left out in silence.
 6. Whatever a second judging would refuse has a cause (`CHECK_VOIDS`), and the cause is taken from the owner's feed where there is one, so that a change undone is still found.

@@ -72,14 +72,22 @@ export const LEARNED_FROM = table("learned_from", "append-only", LOCKED, ["entry
 
 /** Every statement of who gave one arrival, by the arrival's name; the one made last governs. Its document, its
  *  instant, who brought it and whether it came through the inbox (`pulled`) stand beside the name, which alone doesn't
- *  tell them once the document is expunged. One of a document that was expunged says in a part neither who made it nor
+ *  tell them once the document is expunged. `office` is the name of an office or a public body that gave it, which is no
+ *  source: `source` is then `null`, as where nobody did. One of a document that was expunged says in a part neither who made it nor
  *  why, which nobody is told any more. */
-export const GIVER = table("giver", "mutable", LOCKED, ["statement"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, arrival TEXT NOT NULL, arrived TEXT NOT NULL, brought_by TEXT, pulled INTEGER NOT NULL, source TEXT, by_member TEXT, at TEXT NOT NULL, reason TEXT, opened TEXT)`,
-  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  sql`CREATE INDEX ${t}_by_arrival ON ${t} (arrival)`,
-  sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
-]);
+export const GIVER = table(
+  "giver",
+  "mutable",
+  LOCKED,
+  ["statement"],
+  (t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, arrival TEXT NOT NULL, arrived TEXT NOT NULL, brought_by TEXT, pulled INTEGER NOT NULL, source TEXT, by_member TEXT, at TEXT NOT NULL, reason TEXT, opened TEXT)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`CREATE INDEX ${t}_by_arrival ON ${t} (arrival)`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN office TEXT`],
+);
 
 /** Each member's word on whether they know who a source is; their latest governs. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it

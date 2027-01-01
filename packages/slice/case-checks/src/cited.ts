@@ -531,8 +531,7 @@ export async function titleOf(making: Making, document: Id<string>): Promise<str
   const one = making.stated(document);
   const read = await call(making.state.given.ops, making.ctx, heldDocument, { document });
   if (one === null || !read.ok) return null;
-  const { rests, withheld } = one.source;
-  const { name, address } = read.value;
-  const at = rests === "no_source" && !withheld && address !== null ? addressGiven(one, address) : null;
-  return nameTold(making, one, name) ?? at ?? one.stated;
+  const { address } = one.source.called;
+  const at = address !== null ? addressGiven(one, address) : null;
+  return nameTold(making, one) ?? at ?? one.stated;
 }

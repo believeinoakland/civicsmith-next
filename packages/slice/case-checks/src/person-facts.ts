@@ -78,11 +78,14 @@ export function nameFree(view: View, name: string, offices: readonly string[]): 
   const contactsIn = contactsOutside(view, offices);
   return [name, nameRead(name)].some((one) => contactsIn(one).length > 0) ? null : name;
 }
-/** What the case may call a document by the name it is held under, `null` for none. */
-export const nameTold = ({ state, asked }: Making, { covers }: Stated, name: string | null): string | null =>
-  name === null || covers.publicBy !== null
+/** What the case may call a document, by the name of its file as the arrival told of has it, `null` for none. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function nameTold({ state, asked }: Making, { covers, source }: Stated): string | null {
+  const { name } = source.called;
+  return name === null || covers.publicBy !== null
     ? name
     : nameFree(state.given.jurisdiction().view, name, asked.draft.parts.offices.words ?? []);
+}
 /** Those that stand in what members observed, which the case carries whole and in their words: no look covers anything in it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function contactsObserved(

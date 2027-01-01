@@ -132,11 +132,14 @@ const COPY: Check = record({
   left: listOf(record({ what: text, count: (value) => typeof value === "number" })),
 });
 const ARRIVAL: Check = either(
-  record({
-    came: oneOf("given"),
-    from: text,
-    where: orNull(either(record({ address: text }), record({ custody: text }))),
-  }),
+  record(
+    {
+      came: oneOf("given"),
+      from: text,
+      where: orNull(either(record({ address: text }), record({ custody: text }))),
+    },
+    { gave: oneOf("office", "person", "no_one") },
+  ),
   record(
     {
       came: oneOf("own_browser"),

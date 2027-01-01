@@ -32,7 +32,7 @@ import {
   REMOVED,
 } from "./tables.ts";
 import { documentsOf, tell } from "./telling.ts";
-import { json, jsonOrNull, msOf, written } from "./values.ts";
+import { json, jsonOrNull, msOf, textOrNull, written } from "./values.ts";
 import { governing, itemOf, senderHeld } from "./view.ts";
 
 /** Why what an entry was learned from isn't put back: an item of it is known only to have been expunged; or it couldn't
@@ -267,7 +267,8 @@ const putGiver: Put = (putting, row) => {
   if (arrival.document !== row.document) return false;
   const here = one(tx, sql`SELECT * FROM ${GIVER} WHERE statement = ${row.statement ?? null}`);
   if (here !== undefined) {
-    if (!isSame(here, row, ["document", "arrival", "arrived", "pulled", "source", "at"])) return false;
+    const said = { ...row, office: row.office ?? null };
+    if (!isSame(here, said, ["document", "arrival", "arrived", "pulled", "source", "office", "at"])) return false;
     runIn(
       tx,
       sql`UPDATE ${GIVER} SET brought_by = ${here.brought_by ?? row.brought_by ?? null}, by_member = ${here.by_member ?? row.by_member ?? null}, reason = ${reasonOf(here.reason, wordsCut(tx, row.reason))} WHERE statement = ${row.statement ?? null}`,
@@ -277,7 +278,7 @@ const putGiver: Put = (putting, row) => {
   if (typeof row.source === "string") touched.add(row.source);
   runIn(
     tx,
-    sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, pulled, source, by_member, at, reason, opened) VALUES (${row.statement ?? null}, ${row.document ?? null}, ${row.arrival ?? null}, ${row.arrived ?? null}, ${row.brought_by ?? null}, ${row.pulled ?? null}, ${row.source ?? null}, ${row.by_member ?? null}, ${row.at ?? null}, ${wordsCut(tx, row.reason)}, ${opened})`,
+    sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, pulled, source, office, by_member, at, reason, opened) VALUES (${row.statement ?? null}, ${row.document ?? null}, ${row.arrival ?? null}, ${row.arrived ?? null}, ${row.brought_by ?? null}, ${row.pulled ?? null}, ${row.source ?? null}, ${row.office ?? null}, ${row.by_member ?? null}, ${row.at ?? null}, ${wordsCut(tx, row.reason)}, ${opened})`,
   );
   return true;
 };
@@ -439,10 +440,18 @@ function unheldIn(state: SourcesState, rows: readonly Row[]): ReadonlyMap<string
   return unheld;
 }
 
-/** Who gives each arrival of some documents now, by whichever statement governs. */
-const giversNow = (state: SourcesState, documents: ReadonlySet<string>): ReadonlyMap<string, readonly string[]> =>
+/** Who gives each arrival of some documents now, by whichever statement governs: a source, or none with the name of an
+ *  office or without. */
+type Giving = { readonly source: string | null; readonly office: string | null };
+const giversNow = (state: SourcesState, documents: ReadonlySet<string>): ReadonlyMap<string, readonly Giving[]> =>
   new Map(
-    [...documents].map((document) => [document, governing(state, { document }).map(({ source }) => String(source))]),
+    [...documents].map((document) => [
+      document,
+      governing(state, { document }).map(({ source, office }) => ({
+        source: textOrNull(source),
+        office: textOrNull(office),
+      })),
+    ]),
   );
 
 /** Writes what a part holds beside what is held here, judges which consents what came to light puts in doubt, and says
@@ -471,8 +480,8 @@ export function putBack(state: SourcesState, rows: readonly LockedRow[], opened:
     tell(tx, [...putting.shown], false);
     for (const [document, now] of giversNow(state, documents)) {
       const before = gave.get(document) ?? [];
-      if (now.length === before.length && now.every((source, at) => source === before[at])) continue;
-      const known = [...now, ...before].some((source) => source !== "null" && isKnown(rungOnAll(state, source)));
+      if (written(now) === written(before)) continue;
+      const known = [...now, ...before].some(({ source }) => source !== null && isKnown(rungOnAll(state, source)));
       tell(tx, [document], known);
     }
     judgeDoubts(state, tx);

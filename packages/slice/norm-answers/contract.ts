@@ -122,8 +122,12 @@
 //
 // So in a team of one such a paper never comes to count. Members are told apart by their handles alone: that two are one
 // person Civicsmith can't know, and it checks nothing of that. Outside the team a word that nobody agreed to isn't told, and
-// the paper counts for nothing there; nor does one whose source the team doesn't name (`isSourceUnnamed`), since by whom and
-// when it was given would tell of them. What shows that something was done never counts by being handed over.
+// the paper counts for nothing there; nor does one whose words may tell of a source the team doesn't name (`OfficesGiven`,
+// `mayTell`). What shows that something was done never counts by being handed over.
+//
+// That an office gave a paper is a fact of its arrival, which `intake/sources` keeps (`OfficesGiven`). Where it stands there
+// it is shown here, and the day alone is asked. Where nobody has said who gave it, what the member who brought the paper in
+// says here is recorded there too; what anybody else says isn't. Taking a word back here leaves what stands there.
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 //
 // Rule: what nobody laid. A document tied to the act that nobody here laid or left out is `unread`, for each question
@@ -316,11 +320,27 @@ export type PlaceGiven = {
   readonly corrected: (place: string, from: string, to: string) => readonly string[];
 };
 
+/** Which office gave a document, as `intake/sources` keeps it: `given`, its name, `null` for
+ *  none or where the call may not see all that the document was made from; `mayTell`, whether words on who handed it
+ *  over may be told outside the team; and `give`, which
+ *  records for the member who brought the document in that the office they name gave it, and why they say so, where
+ *  nothing is said of who did, and does nothing otherwise. The shapes of its `officeGiven`, `mayTellHanded` and `giveOffice`. */
+// canon:d5fzkw — Source and disclosure
+export type OfficesGiven = {
+  readonly given: (ctx: CallContext, document: Id<string>) => string | null;
+  readonly mayTell: (document: Id<string>, from: string) => boolean;
+  readonly give: (
+    ctx: CallContext,
+    document: Id<string>,
+    said: { readonly office: string; readonly why: string },
+  ) => void;
+};
+
 /** What norm-answers is given: `view` of the active profiles, by which a norm's list is found; `whole`, the
  *  scheduler's own call, which sees all, for what is shown to nobody; and `writes`, a number that has grown wherever
  *  anything was written (`writesSoFar` of `kernel/store`), by which what was worked out is worked out anew;
  *  `activeMembers`, every member active now; and `isSourceUnnamed`, whether a person gave a document whom the team may not
- *  name in public (`restsOf` of `intake/sources`). */
+ *  name in public, as far as the call may see (that of `intake/sources`), and `offices`, which offices gave what there. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NormAnswersStart = {
   readonly store: PackageStore;
@@ -342,7 +362,8 @@ export type NormAnswersStart = {
   readonly contribute: ContributeReader;
   readonly joined: JoinedReader;
   readonly activeMembers: () => readonly Actor[];
-  readonly isSourceUnnamed: (document: Id<string>) => boolean;
+  readonly isSourceUnnamed: (ctx: CallContext, document: Id<string>) => boolean;
+  readonly offices: OfficesGiven;
   readonly jurisdiction: () => Jurisdiction;
   readonly view: () => View;
   readonly place: PlaceGiven;
@@ -606,12 +627,16 @@ export type ReadsAs =
   { readonly value: AsJson<ValueRead>; readonly day: string | null } | { readonly why: NotReadCode };
 /** What is said of how a paper laid as the keeper's writing reached the team (rule: a paper that an office handed over):
  *  from whom and on what day, by which member and when; who agreed; and what the caller may do there now: say so, or
- *  another; agree; and take back each of these words by its act. `closed`, why nobody may say or agree: a person gave it
- *  whom the team doesn't name, or the team is of one. */
+ *  another; agree; and take back each of these words by its act. `known` is the office that is said to have given it
+ *  already, `null` for none. `closed`, why nobody may say or agree: a person gave it
+ *  whom the team doesn't name, or the team is of one. Whoever may not see what the paper was made from is asked as
+ *  though nothing were hidden; what they say of one that such a person gave still counts nowhere outside the team
+ *  (`mayTell`). */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type HandedShown = {
   readonly said: (HandedWord & { readonly from: AnswerWritten; readonly on: string }) | null;
   readonly agreed: HandedWord | null;
+  readonly known: string | null;
   readonly maySay: boolean;
   readonly mayAgree: boolean;
   readonly mayTakeBack: readonly AnswerActId[];
@@ -850,7 +875,8 @@ export type HandedSaidAlready = "handed_said_already";
 /** What is given as whom it came from is the handle of a member. */
 // canon:hpw9ba — The capturing member is never recorded as the source
 export type HandedByMember = "handed_by_member";
-/** What is given as the day is no whole day, or a later one than that on which the copy came in. */
+/** What is given as the day is no whole day, or a later one than that on which the copy came in, or an earlier one than the
+ *  paper's own, where the words that give this were pointed at. */
 export type HandedDayRefused = "handed_day_refused";
 /** The word named doesn't stand there now: it was changed or taken back, or the paper's file is another. */
 export type HandedChanged = "handed_changed";

@@ -48,6 +48,9 @@ const whyNot = (answer: MayPublish): readonly string[] =>
 type Goes = Extract<MayPublish, { readonly may: true }>;
 const goes = (answer: MayPublish): Goes => (answer.may ? answer : assert.fail(JSON.stringify(answer.why)));
 
+/** Where a letter came from, which is said of one that somebody gave: its address may be theirs. */
+const SENT = { origin: "A letter to the team" } as const;
+
 export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a filing fits an entry as it was stated only where the summary and the origin that the entry carries are its own":
@@ -110,13 +113,13 @@ export const Cases = casesObject({
     const twice = await w.read(text);
     await w.pass(1000);
     await w.read(text);
-    const { filing: either } = await w.file(w.states("response"), w.on(twice, "not_told"));
+    const { filing: either } = await w.file(w.states("response", SENT), w.on(twice, "not_told"));
     assert.deepEqual(await told(either), { ...LISTED, untold: true });
 
     // Nobody has said who gave it; then somebody did, takes it back, and agrees anew.
     const words = w.letter();
     const letter = await w.read(words);
-    const { filing } = await w.file(w.states("response"), w.on(letter));
+    const { filing } = await w.file(w.states("response", SENT), w.on(letter));
     assert.deepEqual(await told(filing), { ...LISTED, untold: true });
     const { arrivals } = await w.done("ann", arrivalsToName, { document: letter });
     const source = await w.gave(letter, arrivals[0]?.at ?? "");
@@ -156,7 +159,7 @@ export const Cases = casesObject({
     await w.read(words);
     const second = (await w.done("ann", arrivalsToName, { document: letter })).arrivals.at(-1);
     const came = { of: letter, at: second?.at ?? "" };
-    const { filing: again } = await w.file(w.states("response"), w.on(letter, came));
+    const { filing: again } = await w.file(w.states("response", SENT), w.on(letter, came));
     assert.deepEqual(await told(again), { ...LISTED, untold: true });
     for (const as of ["whole", "receipt"] as const)
       assert.equal(goes(await judge(w, { filing: again, as })).withdrawnOnce, true);
@@ -165,7 +168,7 @@ export const Cases = casesObject({
     // Of one that the docket doesn't owe nothing says that it came.
     const from = { who: "other", name: "Kim Lee" } as const;
     const other = await w.read(w.letter());
-    const { filing: unowed } = await w.file(w.states("response", { from }), w.on(other));
+    const { filing: unowed } = await w.file(w.states("response", { ...SENT, from }), w.on(other));
     const { arrivals: its } = await w.done("ann", arrivalsToName, { document: other });
     const giver = await w.gave(other, its[0]?.at ?? "");
     await w.pass(1000);
@@ -201,9 +204,9 @@ export const Cases = casesObject({
   "what is known of a standard that is sold is asked anew as a filing is placed, and says whether a receipt is for it":
     async (state, env) => {
       const w = await world(state, env);
-      const { filing } = await w.file(w.states("response"), w.on(await w.read(w.letter())));
+      const { filing } = await w.file(w.states("response", SENT), w.on(await w.read(w.letter())));
       const document = await w.read(w.letter());
-      const { filing: other } = await w.file(w.states("response"), w.on(document));
+      const { filing: other } = await w.file(w.states("response", SENT), w.on(document));
       const [whole, receipt] = [
         await weighing(w, { filing: other, as: "whole" }),
         await weighing(w, { filing: other, as: "receipt" }),
