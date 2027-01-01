@@ -10,15 +10,20 @@ import { dayBand } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** Whether something had happened by an instant: it had (`yes`), its first moment was still to come (`no`), or that can't
- *  be told (`unsure`); or what was recorded of the event that says so was withdrawn, so that it can't (`withdrawn`). */
-export type Came = "yes" | "no" | "unsure" | "withdrawn";
+ *  be told (`unsure`); or what was recorded of the event that says so was withdrawn, so that it can't (`withdrawn`); or an
+ *  amount that it was said to be paid by was found not to be in the passage that it comes from (`unfound`). */
+export type Came = "yes" | "no" | "unsure" | "withdrawn" | "unfound";
 
 /** Whether something dated had happened by the instant: a day once it is that local day, a time of day once it comes, and
  *  what may have been on any of several days once the last of these is here. What has no day that says so is left to be
  *  told undated, and doesn't wait. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
-function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: string): Exclude<Came, "withdrawn"> {
+function cameBy(
+  state: ObligationsState,
+  when: AsJson<DateTime> | null,
+  asOf: string,
+): Exclude<Came, "withdrawn" | "unfound"> {
   const span = when === null ? null : bounds(when);
   if (when === null || span === null || "refused" in span) return "yes";
   if (when.precision !== "day" && when.precision !== "edtf")
@@ -50,11 +55,19 @@ function cameOn(
 const isPaid = ({ withdrawn, phase, stage }: MoneyFact): boolean =>
   withdrawn === null && phase === "actual" && (stage === "paid" || stage === "collected");
 
+/** Whether a payment's amount, or that of the figure that it was read from, was found not to be in its passage. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function isAmountUnfound(state: ObligationsState, by: CallContext, { inText, source }: MoneyFact): boolean {
+  if (inText?.amount === false) return true;
+  const from = "fact" in source ? factOf(state.money, by, source.fact) : null;
+  return from?.ok === true && isAmountUnfound(state, by, from.value);
+}
+
 /** Whether what a match names had happened by the instant. A payment had only where every fact of it says that the money
  *  went; where one doesn't, that can't be told, whatever its day, since a member said that it was paid and the figure
  *  doesn't deny it. A fact dated by an event goes by that day; one dated by its accounting period alone, which says when it
- *  was booked, by the first of the period. An exception waits for nothing. The facts may be read by another sight (`by`)
- *  than what dates them. */
+ *  was booked, by the first of the period. One that may have happened, with an amount that wasn't found, is told as such
+ *  (`unfound`). An exception waits for nothing. The facts may be read by another sight (`by`) than what dates them. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -67,14 +80,16 @@ export function matchCame(
 ): Came {
   if (match.event !== null) return cameOn(state, matchDate(state, ctx, match), asOf);
   const facts = match.payment ?? [];
-  const isDoubted = facts.map((id) => factOf(state.money, by, id)).some((read) => read.ok && !isPaid(read.value));
-  if (isDoubted) return "unsure";
+  const figures = facts.map((id) => factOf(state.money, by, id)).flatMap((read) => (read.ok ? [read.value] : []));
+  if (!figures.every(isPaid)) return "unsure";
   const each = facts.map((id): Came => {
     const read = factDate(state, ctx, id, by);
     const [came, { from }] = [cameOn(state, read, asOf), read];
     return from.length === 0 && came === "unsure" ? "yes" : came;
   });
-  return (["no", "withdrawn", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
+  const came = (["no", "withdrawn", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
+  if (came === "no" || came === "withdrawn") return came;
+  return figures.some((figure) => isAmountUnfound(state, by, figure)) ? "unfound" : came;
 }
 
 /** The measured evidence as it bears on a duty at the instant: without what measures something still to come, so that it
