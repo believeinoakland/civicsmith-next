@@ -11370,7 +11370,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.not-written": { en: "Nobody has written this yet." },
   "screen.case.of-project": { en: "Drafts and cases" },
   "screen.case.offices-help": {
-    en: "Write each telephone number, street address or email address in the draft that belongs to an office or an organization on a line of its own, as it is written there. An email address at an office or organization that Civicsmith already knows needs no line. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
+    en: "Write each telephone number, street address or email address in the draft that belongs to an office or an organization on a line of its own, as it is written there. An email address at an office or organization that Civicsmith already lists needs no line. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
     protected: true,
   },
   "screen.case.outside": { en: "Drafts are written and read by those who have joined this project.", protected: true },
