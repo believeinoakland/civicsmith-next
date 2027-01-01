@@ -2,9 +2,9 @@
 // earned at each read, and the fact as answered.
 import type { Figure } from "@civicsmith/found-calc";
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type AsJson,
   type CitedPassage,
@@ -14,10 +14,18 @@ import {
   mentionsOf,
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
+import {
+  type Event,
+  type EventId,
+  type EventWithdrawal,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+} from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
   AdoptedBinding,
+  EventTie,
   FactSource,
   FigureAttestation,
   MoneyFact,
@@ -32,7 +40,10 @@ import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { standingOf, standingRemoved } from "./standing.ts";
 import { type MoneyState, runIn, type Standing } from "./state.ts";
-import { ATTESTATION, CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
+import { ATTESTATION, CONCERN, EVENT_TIE, FACT, WITHDRAWAL } from "./tables.ts";
+
+/** Whether an id is an event's. */
+export const isEvent = (id: string): boolean => id.startsWith("EVT-");
 
 /** How deep a chain of facts resting on facts is followed to the fact a reading rests on. */
 const SOURCE_DEPTH_MAX = 32;
@@ -230,11 +241,143 @@ export function gradeOf(state: MoneyState, ctx: CallContext, row: Row): MoneyGra
   return { reading: readingGrade(state, row), parties: partiesGrade(state, ctx, row) };
 }
 
-/** What a fact concerns, in the order held. */
-export function concernsOf(state: MoneyState, fact: string): readonly Id<string>[] {
+/** An id by which something that a fact concerns is kept, and when it was: an event joined into another since is kept by
+ *  the id that it had. */
+type Kept = { readonly id: string; readonly at: Instant };
+
+/** What members said last of a fact and each event, the latest first, by the event's id as it is held. One taken back was
+ *  kept (`at`) when what is taken back was, so that its end is told to those alone who were told of it. */
+function tiesHeld(
+  state: MoneyState,
+  fact: string,
+): readonly (Kept & { readonly tied: boolean; readonly by: Actor; readonly said: Instant })[] {
+  const acts = state.rows(
+    sql`SELECT event, tied, author, made_at, (SELECT made_at FROM ${FACT} WHERE id = ${fact}) AS recorded_at FROM ${EVENT_TIE} WHERE fact = ${fact} ORDER BY position DESC`,
+  );
+  const last = new Map<string, Row>();
+  for (const row of acts) if (!last.has(text(row.event))) last.set(text(row.event), row);
+  return [...last].map(([id, row]) => {
+    const tied = Number(row.tied) === 1;
+    const begun = tied ? row : acts.find((one) => one.event === row.event && Number(one.tied) === 1);
+    const at = text(begun?.made_at ?? row.recorded_at) as Instant;
+    return { id, at, tied, by: text(row.author) as Actor, said: text(row.made_at) as Instant };
+  });
+}
+
+/** What a fact concerns, the one holder of it: the events that members tied to it, the latest first; then what it was
+ *  recorded with, in the order given, but for an event that a member spoke of since. */
+// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+export function concernsKept(state: MoneyState, fact: string): readonly Kept[] {
+  const ties = tiesHeld(state, fact);
+  const spoken = new Set(ties.map(({ id }) => id));
+  const recorded = state
+    .rows(
+      sql`SELECT c.target, f.made_at FROM ${CONCERN} c JOIN ${FACT} f ON f.id = c.fact WHERE c.fact = ${fact} ORDER BY c.write_order`,
+    )
+    .map((row): Kept => ({ id: text(row.target), at: text(row.made_at) as Instant }));
+  return [...ties.filter(({ tied }) => tied), ...recorded.filter(({ id }) => !spoken.has(id))];
+}
+
+/** The ids that a fact concerns as they are kept, for what goes by no call's sight. */
+export const concernsOf = (state: MoneyState, fact: string): readonly Id<string>[] =>
+  concernsKept(state, fact).map(({ id }) => id as Id<string>);
+
+/** The event kept by an id, as the call is told it: the one that stands now, or what was withdrawn of it for the call;
+ *  `null` where it sees neither, or where the event was joined into another and the call didn't know it when it was kept:
+ *  that it sees the other tells it nothing of this. The one place that asks. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventTold(
+  state: MoneyState,
+  ctx: CallContext,
+  { id, at }: Kept,
+): { readonly event: Event } | { readonly event: null; readonly withdrawn: readonly EventWithdrawal[] } | null {
+  const event = eventOf(state.time, ctx, id);
+  const withdrawn = event.ok ? [] : eventWithdrawn(state.time, ctx, id);
+  if (!event.ok && withdrawn.length === 0) return null;
+  const isKnown =
+    (event.ok && !event.value.aliases.some(isEvent)) || knownBy(state.time, ctx, id as Id<string>, at).length > 0;
+  if (!isKnown) return null;
+  return event.ok ? { event: event.value } : { event: null, withdrawn };
+}
+
+/** The facts that concern any of these, withdrawn ones too, the other way round of `concernsOf`. Few at any time, since no
+ *  fact written from a table names anything here. */
+export function factsNamed(state: MoneyState, targets: readonly string[]): readonly string[] {
+  const asked = canonicalJson(targets);
   return state
-    .rows(sql`SELECT target FROM ${CONCERN} WHERE fact = ${fact} ORDER BY write_order`)
-    .map((row) => text(row.target) as Id<string>);
+    .rows(
+      sql`SELECT c.fact FROM ${CONCERN} c WHERE c.target IN (SELECT value FROM json_each(${asked})) AND NOT EXISTS (SELECT 1 FROM ${EVENT_TIE} t WHERE t.fact = c.fact AND t.event = c.target) UNION SELECT t.fact FROM ${EVENT_TIE} t WHERE t.event IN (SELECT value FROM json_each(${asked})) AND t.tied = 1 AND t.position = (SELECT max(l.position) FROM ${EVENT_TIE} l WHERE l.fact = t.fact AND l.event = t.event)`,
+    )
+    .map((row) => text(row.fact));
+}
+
+/** The facts that concern any of these, as `factsNamed`, for a call: an event by every id of those joined into it, of which
+ *  the call finds no fact by one that it isn't told of (`eventTold`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: readonly string[]): readonly string[] {
+  const joined = targets.filter(isEvent).flatMap((target) => {
+    const event = eventOf(state.time, ctx, target);
+    const others = event.ok ? event.value.aliases.filter(isEvent) : [];
+    return event.ok && others.length > 0 ? [{ target, ids: [event.value.id, ...others] as readonly string[] }] : [];
+  });
+  const isJoined = (target: string) => joined.some((one) => one.target === target);
+  const found = new Set(
+    factsNamed(
+      state,
+      targets.filter((target) => !isJoined(target)),
+    ),
+  );
+  for (const { ids } of joined)
+    for (const fact of factsNamed(state, ids))
+      if (concernsKept(state, fact).some((kept) => ids.includes(kept.id) && eventTold(state, ctx, kept) !== null))
+        found.add(fact);
+  return [...found];
+}
+
+/** What a fact concerns as the call is told it, an event once and by the id that stands, whatever ids it is kept by; and
+ *  whether the event that would date it was withdrawn for the call: of its events in order, the first with a day that the
+ *  call sees dates it, unless one before it was withdrawn. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function concernsTold(
+  state: MoneyState,
+  ctx: CallContext,
+  fact: string,
+): { readonly seen: readonly Id<string>[]; readonly events: readonly Event[]; readonly isDayWithdrawn: boolean } {
+  const [seen, events]: [Id<string>[], Event[]] = [[], []];
+  // Whether the event that dates the fact is the call's, once one is found that does or would.
+  let dated: "told" | "withdrawn" | null = null;
+  for (const kept of concernsKept(state, fact)) {
+    const id = kept.id as Id<string>;
+    if (!isEvent(id)) {
+      const isLine = id.startsWith("LIN-");
+      if (isLine ? state.slots.lines?.(ctx, id) === true : entityOf(state.entities, ctx, id).ok) seen.push(id);
+      continue;
+    }
+    const told = eventTold(state, ctx, kept);
+    if (told === null) continue;
+    if (told.event === null) dated ??= "withdrawn";
+    else if (!seen.includes(told.event.id)) {
+      seen.push(told.event.id);
+      events.push(told.event);
+      if (told.event.when !== null) dated ??= "told";
+    }
+  }
+  return { seen, events, isDayWithdrawn: dated === "withdrawn" };
+}
+
+/** What members said last of a fact and each event that the call is told of, the latest first. Of one that two ids name,
+ *  since another was joined into it, what made the fact stand to it as it does for the call. */
+export function tiesOf(state: MoneyState, ctx: CallContext, fact: string): readonly EventTie[] {
+  const ties = tiesHeld(state, fact);
+  if (ties.length === 0) return [];
+  const standing = new Set<string>(concernsSeen(state, ctx, fact));
+  const told = new Set<EventId>();
+  return ties.flatMap(({ tied, by, said, ...kept }) => {
+    const event = eventTold(state, ctx, kept)?.event?.id;
+    if (event === undefined || told.has(event) || tied !== standing.has(event)) return [];
+    told.add(event);
+    return [{ event, tied, by, at: said }];
+  });
 }
 
 /** What a fact concerns that the call may see, in the order held: an event time shows it, a line the line reader finds
@@ -242,11 +385,7 @@ export function concernsOf(state: MoneyState, fact: string): readonly Id<string>
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function concernsSeen(state: MoneyState, ctx: CallContext, fact: string): readonly Id<string>[] {
-  return concernsOf(state, fact).filter((id) => {
-    if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
-    if (id.startsWith("LIN-")) return state.slots.lines !== null && state.slots.lines(ctx, id);
-    return entityOf(state.entities, ctx, id).ok;
-  });
+  return concernsTold(state, ctx, fact).seen;
 }
 
 /** Whether the words a fact was read from are kept from the call: by the passage it rests on in the end; or, of a row of a
@@ -270,6 +409,7 @@ export function isUnquoted(state: MoneyState, ctx: CallContext, row: Row): boole
 export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): MoneyFact {
   const id = text(row.id);
   const inquiry = textOrNull(row.inquiry);
+  const { seen, isDayWithdrawn } = concernsTold(state, ctx, id);
   const fact: MoneyFact = {
     id: id as MoneyFactId,
     figure: json<AsJson<Figure>>(row.figure),
@@ -286,7 +426,8 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: 
     payee: json<Party>(row.payee),
     balanceClass: textOrNull(row.balance_class) as MoneyFact["balanceClass"],
     buys: row.buys === null ? null : json<MoneyFact["buys"]>(row.buys),
-    concerns: concernsSeen(state, ctx, id),
+    concerns: seen,
+    ...(isDayWithdrawn && { dayWithdrawn: true }),
     source: json<FactSource>(row.source),
     ...inTextOf(row),
     method: text(row.method) as MoneyFact["method"],

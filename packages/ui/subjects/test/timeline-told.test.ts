@@ -172,7 +172,7 @@ test("one who shares a name is told apart in the row, in what was put right and 
   });
   const put: EventPutRight = {
     participants: [{ was: signer("ENT-8"), now: signer("ENT-7"), by: ANN, at: AT, reason: "Another Fenn." }],
-    ...{ joined: [], parted: [], recorded: [], withdrawn: null },
+    ...{ joined: [], parted: [], recorded: [], withdrawn: null, undone: [] },
   };
   /** How often what tells one apart stands there: each says once since when they are followed. */
   const told = (concerned: boolean, signatory: boolean, before: boolean) =>

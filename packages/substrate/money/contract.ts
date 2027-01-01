@@ -51,14 +51,7 @@
 import type { Figure, FigureStanding } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type {
-  DimensionHold,
-  EndGrades,
-  FindField,
-  Grade,
-  RelationshipKindName,
-  SearchLevel,
-} from "@civicsmith/kernel-dimension";
+import type { DimensionHold, EndGrades, FindField, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type {
   Branded,
   Id,
@@ -191,7 +184,7 @@ export type TeamFiscalYearReader = () => { readonly start: string; readonly name
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export type ContributeReader = (ctx: CallContext) => boolean;
 
-/** What money is given at startup. `authorityChain` and `followFlow` walk through `traverse`. */
+/** What money is given at startup. `followFlow` walks through `traverse`. */
 export type MoneyStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -384,7 +377,8 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
 /** Takes the handle, and answers the source `substrate/time`'s `registerTimelineSource` is filled with, under the name
  *  `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the first
  *  dated event it concerns (an amount's date is its event's, never its period), or nowhere while that event is put off
- *  and its new day not known, or once it is canceled, with its parties, in "what they did". */
+ *  and its new day not known, once it is canceled, or where it was withdrawn for the call (`dayWithdrawn`), with its
+ *  parties, in "what they did". */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 export const moneyLane: (money: Money) => TimelineSource = handle.moneyLane;
 
@@ -617,10 +611,11 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period;
  *  how settled its source says the figure is, and what went of that (`standingRemoved`, as `Removed` has it) until
  *  somebody says something later; its debt part; its payer and payee; a balance's class; what it buys; what it concerns
- *  (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was recorded while
- *  asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its withdrawal, or `null`. It is
- *  never a total, nor marked as the team's own. `membersOnly` says that the words it was read from are left out, being
- *  kept from the call (rule: what is kept inside the team). */
+ *  (events, entities, lines), the event that a member tied last (`tieToEvent`) first, each by the id that stands; its
+ *  source and method; its grade; its attestations; the inquiry it was recorded while asking, shown only to who may see
+ *  it (`null` otherwise); who recorded it and when; and its withdrawal, or `null`. It is never a total, nor marked as
+ *  the team's own. `membersOnly` says that the words it was read from are left out, being kept from the call (rule: what
+ *  is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:m6baa1 — Money fact
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
@@ -650,6 +645,8 @@ export type MoneyFact = {
   readonly balanceClass: BalanceClass | null;
   readonly buys: { readonly what: string; readonly quantity: AsJson<Figure> | null } | null;
   readonly concerns: readonly Id<string>[];
+  /** The event that would date it was withdrawn for the call: no other in `concerns` stands in for it. */
+  readonly dayWithdrawn?: true;
   readonly source: FactSource;
   /** Absent of one that cites no passage. */
   readonly inText?: FigureInText;
@@ -665,8 +662,9 @@ export type MoneyFact = {
 
 /** A fact as read, with the signed adjustments of it answered beside it, never netted into it; the figure it states,
  *  with its other states; the facts that may state the same payment, of all that the call may see; and what members
- *  said of its standing since it was recorded, oldest first, as far as the call may see it. `removed` is of the fact it
- *  adjusts and of its adjustments. */
+ *  said of its standing since it was recorded, oldest first, as far as the call may see it; and `ties`, of each event
+ *  the call sees, what a member said last, the latest first. `removed` is of the fact it adjusts and of its
+ *  adjustments. */
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 // canon:5nm0qr — A figure's revision history is evidence
 export type FactRead = {
@@ -675,6 +673,7 @@ export type FactRead = {
   readonly states: StatesHeld;
   readonly mayBeOne: MayBeOne;
   readonly standings: readonly StandingSaid[];
+  readonly ties: readonly EventTie[];
 } & Removed;
 
 // ---- what an act or a read is given ----
@@ -959,6 +958,24 @@ export const stateStanding: Op<
   "authored"
 > = declare.stateStanding;
 
+/** What a member said last of whether a fact is tied to an event (`tied`), by `tieToEvent`: whose act it is, never what
+ *  the source says, and when. */
+export type EventTie = { readonly event: EventId; readonly tied: boolean; readonly by: Actor; readonly at: Instant };
+
+/** Takes a standing fact and an event the call sees, and ties the one to the other, as where an event was recorded
+ *  after the fact; with `tied` false, takes that back, or an event named as the fact was recorded. It is the caller's
+ *  act: the latest on the two governs, and every one is kept. The event tied last stands first in `concerns`, so it
+ *  dates the fact before any other. `act_standing`: for the caller it stands so already, first of the fact's events, or
+ *  not at all. An event joined into another is that one. No reason is asked. Rung: reversible, by the same act. */
+// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+// canon:j63jg6 — Who does what in money: the member, the system and the assistant
+export const tieToEvent: Op<
+  { readonly fact: string; readonly event: string; readonly tied: boolean },
+  { readonly fact: MoneyFactId },
+  ArgumentsMalformed | NotAMember | FactUnknown | FactWithdrawn | EventUnknown | ActStanding,
+  "authored"
+> = declare.tieToEvent;
+
 /** One row of a bound table, as `substrate/datasets` gives it, unchecked: the row's key (the decimal form of the row
  *  number its sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as the
  *  table holds it, a cell held undetermined left out, but for one of `standing`, which is given in the words read
@@ -1176,7 +1193,7 @@ export const factsOutside: (
   asked: LimitAsked,
 ) => (fact: Id<string>) => StandsOutside | null = resting.factsOutside;
 
-/** Takes the handle and ids, and answers the standing facts that name any of them as what they concern, in id order.
+/** Takes the handle and ids of entities or lines, and answers the standing facts that concern any, in id order.
  *  Internal: it applies no sight; what a call is told went of them is `factsWent`'s to answer. */
 export const factsConcerning: (money: Money, targets: readonly Id<string>[]) => readonly MoneyFactId[] =
   resting.factsConcerning;
@@ -1205,23 +1222,24 @@ export const concernsWithdrawn: (
 ) => readonly { readonly event: EventId; readonly at: Instant; readonly before: readonly Id<string>[] }[] =
   together.concernsWithdrawn;
 
-/** A position in the feed of facts recorded and withdrawn. Positions only increase, and those given to what is done
+/** A position in the feed of what is done to facts. Positions only increase, and those given to what is done
  *  follow the clock, so that a team's copy put back goes on past every position read before. */
 export type FactPosition = Branded<number, "FactPosition">;
 
-/** What was done to a fact, which of the two, and when. */
+/** What was done to a fact, and when: `tied` of a tie taken back too. */
 export type FactChanged = {
   readonly position: FactPosition;
   readonly fact: MoneyFactId;
-  readonly did: "recorded" | "withdrawn";
+  readonly did: "recorded" | "withdrawn" | "tied";
   readonly at: Instant;
 };
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
- *  in order each fact recorded, in whatever way it entered, and each withdrawal, so one withdrawn is told twice; and
- *  `next`, the position to read after: the one given where nothing followed. Only a purge of the whole store removes a
- *  fact, so none is told as gone; that a document a fact rests on was expunged or limited is told by the record and by
- *  `intake/capture`, never here. Internal: it applies no sight. */
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and
+ *  returns in order each fact recorded, in whatever way it entered, each withdrawal, and each act by which one is tied
+ *  to an event or parted from it, so one is told more than once; and `next`, the position to read after: the one given
+ *  where nothing followed. Only a purge of the whole store removes a fact, so none is told as gone; that a document a
+ *  fact rests on was expunged or limited is told by the record and by `intake/capture`, never here. Internal: it
+ *  applies no sight. */
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const factsChangedAfter: (
   money: Money,
@@ -1401,9 +1419,9 @@ export const setsIncluding: (
 
 /** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and
  *  answers a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded,
- *  withdrawn or gone with an expunged document or a file, an act on a fact in a set, what was said of facts that may be
- *  one figure, or a fiscal year by which a held fact's period is placed. Two texts have no order. Read before a run and
- *  kept with it, it tells afterward whether another is due. */
+ *  withdrawn, tied to an event or gone with an expunged document or a file, an act on a fact in a set, what was said of
+ *  facts that may be one figure, or a fiscal year by which a held fact's period is placed. Two texts have no order.
+ *  Read before a run and kept with it, it tells afterward whether another is due. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = together.moneyMoved;
 
@@ -1552,44 +1570,6 @@ export const setsOf: Op<
   ArgumentsMalformed | EntityUnknown | VocabularyUnknown | PositionMalformed,
   "look"
 > = declare.setsOf;
-
-/** One hop of a chain of authority: the event authorized, the event authorizing it, the relation's id and the
- *  content it cites, and its grade. */
-// canon:1h5dck — Chain of authority
-export type AuthorityHop = {
-  readonly to: EventId;
-  readonly from: EventId;
-  readonly relation: Id<string>;
-  readonly cites: readonly Id<string>[];
-  readonly grade: Grade;
-};
-
-/** The chain of authority read from each event a fact concerns: the authorizing events held toward it, each hop cited
- *  and graded, with the level searched; where none is held it says so, never "unauthorized". A walk cut by a bound
- *  says which: `nodes` where it stopped at the node bound, `fanout` or `hub` where an event's set was left unwalked
- *  (past the fan-out bound, or too common to walk) while the rest was walked, `depth` where its last level was left
- *  unexpanded; where several met it, the first of these. `removed` is what the call is told went of the chains' events,
- *  or of what said that one authorizes another. */
-// canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
-// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
-// canon:n3kccs — A hub is named "too common to walk" by its measured size
-export type AuthorityChain = {
-  readonly fact: MoneyFactId;
-  readonly chains: readonly {
-    readonly event: EventId;
-    readonly hops: readonly AuthorityHop[];
-    readonly held: boolean;
-    readonly cut: "depth" | "fanout" | "hub" | "nodes" | null;
-  }[];
-  readonly level: SearchLevel;
-  readonly removed: readonly RemovedNote[];
-};
-
-/** Takes a fact, and answers its chain of authority: the `authorizes` relations that `substrate/time` holds, walked by
- *  traverse's `walk` within its bounds from each event the fact concerns, and only up, to what authorized it. */
-// canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
-export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, ArgumentsMalformed | FactUnknown, "look"> =
-  declare.authorityChain;
 
 /** Takes the entity a flow is followed from, the entity it must reach (or `null` for every flow within the depth), a
  *  moment, and a depth (or `null` for traverse's default), and answers traverse's

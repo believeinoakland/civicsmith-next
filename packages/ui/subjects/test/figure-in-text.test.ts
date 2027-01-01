@@ -93,7 +93,7 @@ test("another state of a figure, one compared and one in the picture each say th
   });
   const stands = {
     states: { states: [state(ONE), state(TWO, { inText: NOT_FOUND })], others: [], said: [], removed: [] },
-    ...{ mayBeOne: { facts: [], more: false }, standings: [], removed: [] },
+    ...{ mayBeOne: { facts: [], more: false }, standings: [], ties: [], removed: [] },
   };
   assert.equal(table([rowOf(figure(), { stands })]).says(AMOUNT), 1);
 
@@ -189,7 +189,7 @@ test("of two that can never be one amount nothing is asked, and of two that a lo
   const beside = (label: FactLabel, sources: Row["sources"] = {}, own: Partial<MoneyFact> = {}) => {
     const stands = {
       states: { states: [], others: [TWO], said: [], removed: [] },
-      ...{ mayBeOne: { facts: [], more: false }, standings: [], removed: [] },
+      ...{ mayBeOne: { facts: [], more: false }, standings: [], ties: [], removed: [] },
     };
     return table([rowOf(figure(own), { stands, labels: [{ id: TWO, label }], sources })]).of(OPS.sayWhetherSame).length;
   };
@@ -243,7 +243,7 @@ test("a trail says how many of its figures were withdrawn, only where each was r
           fact.id,
           read({
             given: {
-              ...{ fact, adjustments: [], standings: [], removed: [], mayBeOne: { facts: [], more: false } },
+              ...{ fact, adjustments: [], standings: [], ties: [], removed: [], mayBeOne: { facts: [], more: false } },
               states: { states: [], others: [], said: [], removed: [] },
             },
             names: NAMES,

@@ -6,17 +6,20 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { type EventId, eventWithdrawn } from "@civicsmith/substrate-time";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
 import {
-  concernsOf,
+  concernsKept,
   concernsSeen,
+  eventTold,
   factRow,
   factSeen,
   factSight,
+  factsNamedTo,
   factsNamingParty,
   factView,
+  isEvent,
   withdrawnOf,
 } from "./facts.ts";
 import { hypothesisFence } from "./judge.ts";
@@ -25,7 +28,7 @@ import { periodNow, rowNow, rowUndetermined } from "./period.ts";
 import { askedRemoved, datesRemoved, factsRemoved, togetherRemoved } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
-import { CONCERN, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
+import { EVENT_TIE, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
 
 /** Standing facts as the call may see them, and whether any was left out because it may not. One gone with what it was
  *  read from is nobody's, and is no reason to withhold what the others give, but the call is told that it went. */
@@ -63,7 +66,7 @@ export function standingFactsOn(
     state,
     ctx,
     state.rows(
-      sql`SELECT * FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(concerning)}))) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND (${kind} IS NULL OR kind = ${kind}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+      sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamedTo(state, ctx, concerning))})) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND (${kind} IS NULL OR kind = ${kind}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
     ),
   );
 }
@@ -82,7 +85,7 @@ export function factsWent(
       state,
       ctx,
       state.rows(
-        sql`SELECT * FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(asked.concerning)}))) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+        sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamedTo(state, ctx, asked.concerning))})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
       ),
     );
   if ("together" in asked) {
@@ -148,7 +151,7 @@ function periodsNow(state: MoneyState, whole: () => CallContext): readonly Accou
 }
 
 /** Each event that a fact concerns of which what the call saw was withdrawn, and nothing else of it is seen; with when that
- *  was done last, and what the fact concerns before it, as the call sees it. */
+ *  was done last, and what the fact concerns before it, as the call is told it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function concernsWithdrawn(
@@ -157,29 +160,31 @@ export function concernsWithdrawn(
   fact: MoneyFactId,
 ): ReturnType<typeof C.concernsWithdrawn> {
   const state = MoneyState.of(money).serve();
-  const all = concernsOf(state, fact);
-  const withdrawn = all.flatMap((id, order) => {
-    const marks = id.startsWith("EVT-") ? eventWithdrawn(state.time, ctx, id) : [];
+  const all = concernsKept(state, fact).map(({ id, at }) => {
+    const told = isEvent(id) ? eventTold(state, ctx, { id, at }) : null;
+    const marks = told?.event === null ? told.withdrawn : [];
     const [last] = marks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
-    return last === undefined ? [] : [{ event: id as string as EventId, at: last.at, order }];
+    const named = isEvent(id) ? (told?.event?.id ?? null) : id;
+    return { named: named as Id<string> | null, last };
   });
-  if (withdrawn.length === 0) return [];
+  if (all.every(({ last }) => last === undefined)) return [];
   const seen = new Set(concernsSeen(state, ctx, fact));
-  return withdrawn.map(({ event, at, order }) => ({
-    ...{ event, at, before: all.slice(0, order).filter((one) => seen.has(one)) },
-  }));
+  return all.flatMap(({ last }, order) => {
+    const before = all.slice(0, order).flatMap(({ named }) => (named !== null && seen.has(named) ? [named] : []));
+    return last === undefined ? [] : [{ event: last.event as EventId, at: last.at, before: [...new Set(before)] }];
+  });
 }
 
-/** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn or gone
- *  with what it was read from, an act on a fact in a set, and what was said of facts; with the periods held
+/** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn, tied
+ *  to an event or gone with what it was read from, an act on a fact in a set, and what was said of facts; with the periods held
  *  undetermined, as they are read now. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function moneyMoved(money: Money, whole: () => CallContext): string {
   const state = MoneyState.of(money).serve();
   const [last] = state.rows(
-    sql`SELECT (SELECT max(position) FROM ${FACT}) AS recorded, (SELECT max(withdrawn_position) FROM ${FACT}) AS withdrawn, (SELECT max(seq) FROM ${SET_ACT}) AS acted, (SELECT max(seq) FROM ${SAME_SAID}) AS said`,
+    sql`SELECT (SELECT max(position) FROM ${FACT}) AS recorded, (SELECT max(withdrawn_position) FROM ${FACT}) AS withdrawn, (SELECT max(seq) FROM ${SET_ACT}) AS acted, (SELECT max(seq) FROM ${SAME_SAID}) AS said, (SELECT max(position) FROM ${EVENT_TIE}) AS tied`,
   );
-  const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said].map((one) =>
+  const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said, last?.tied].map((one) =>
     one == null ? null : Number(one),
   );
   return sha256(canonicalJson([...at, periodsNow(state, whole)] as unknown as JsonValue));
