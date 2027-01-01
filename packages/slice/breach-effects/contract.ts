@@ -47,6 +47,12 @@
 // event that it states directly, in which that office is its author, sender or signatory; and its day, by the dates it
 // gives of when it was made or given out, every one of which has to lie after the act. A day on which both lie doesn't tell.
 //
+// Whoever could see the event of either act, and sees it no more since that was withdrawn as recorded by mistake
+// (`eventWithdrawn` of `substrate/time`), isn't told which came first: to them the cure doesn't stand (`order_untold`) until
+// a member puts right what it goes by. Of an act so withdrawn no norm is known to them to be broken or kept: a part of its harm reads `undetermined`. Nothing is said to be withheld, and it is the same whether
+// or not a paper that they may not see holds the event still. An event withdrawn so that told whose a document is tells it
+// to them no more (`not_the_office`).
+//
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds. None writes back words expunged meanwhile.
 
@@ -552,9 +558,9 @@ export type BreachRestored = Pick<NormShown, "norm" | "portion"> & {
  *  order, what settles it; and whether what the breaches of those norms did was all put right, over the parts of each
  *  wherever in the line it is read (rule: where a breach is read): so what was recorded as harm of one that the evidence
  *  clears is asked for until it is settled as measuring zero. For "no breach" nothing of the harm is asked. `null` for no
- *  such determination. It answers at once. Internal: it applies the call's sight to cures alone, so that one hidden
- *  from the caller shows nothing restored to them; and `addressedSeen` is what `addressed` is by what the call sees of
- *  the parts, `undetermined` where it would read as put right, or as none recorded, while a part is kept from it. */
+ *  such determination. It answers at once. Internal: it applies the call's sight to cures, so that one hidden
+ *  from the caller shows nothing restored to them, and to an act whose event was withdrawn for them, of which nothing is
+ *  settled; and `addressedSeen` is what `addressed` is by what the call sees of the parts, `undetermined` where it would read as put right, or as none recorded, while a part is kept from it. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage

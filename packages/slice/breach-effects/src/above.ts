@@ -15,7 +15,7 @@ import {
   replacedBy,
   statementsOn,
 } from "./kept.ts";
-import { isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
+import { isBreach, isCleared, isWithdrawn, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
 import { idOf, State } from "./state.ts";
 import { dayOf } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
@@ -36,7 +36,7 @@ export const breachEnded: typeof C.breachEnded = (handle, ctx, determination, no
   const isClearedNow = (one: Asked): boolean => {
     const under = readUnderIn(line, one);
     const now = under === null ? undefined : normIn(under, one);
-    return now !== undefined && isCleared(now);
+    return now !== undefined && isCleared(now) && !isWithdrawn(state, ctx, newest.event);
   };
   const restored = norms.map((one) => ({
     norm: one.norm,

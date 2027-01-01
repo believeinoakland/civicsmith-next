@@ -18,6 +18,7 @@ import {
   curesPart,
   eventNow,
   type InLine,
+  isWithdrawn,
   lineOf,
   type NormInLine,
   normIn,
@@ -53,13 +54,14 @@ const notCure = (reason: string, thing: string) =>
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:8ghvb1 — Undetermined is a first-class answer
 function judgeFollowed(
-  state: State,
+  { state, ctx }: Eyes,
   breach: InLine,
   by: InLine,
   norm: NormInLine,
   { order, by: said }: Pick<Sequence, "order" | "by">,
 ): Judged<{ readonly followed: D.DeterminationId }, C.NotACure> {
   const not = (reason: string) => notCure(reason, by.determination);
+  if (isWithdrawn(state, ctx, by.event)) return not("order_untold");
   if (!curesPart(normIn(by, norm), norm)) return not("not_compliant");
   if (officeNow(state, by.office) !== officeNow(state, breach.office)) return not("another_office");
   if (order === "after" || eventNow(state, by.event) === eventNow(state, breach.event)) return not("not_after");
@@ -145,7 +147,7 @@ async function judgeOf(state: State, ctx: CallContext, { kept, later }: On, { cu
   const order = read.ok ? read.value : ({ order: "undetermined", by: null } as const);
   return (on: On): Judged<CureKept["by"], LinkRefused> => {
     if (on.later === null) throw new TypeError("breach-effects: a later act that was given is gone");
-    return judgeFollowed(state, on.kept, on.later, on.norm, order);
+    return judgeFollowed(on.eyes, on.kept, on.later, on.norm, order);
   };
 }
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
