@@ -107,3 +107,8 @@
 - 12:16 F2 SOUND cb010ee1b8 (reader's two commits read by me: right), JOINED. Raised: determinations DeterminationListed (w4), PORT asked to take it in 1396. slice/projects takes substrate/time as a dependency (lock).
 - 12:37 J2b BUILT 664891725b (no needless run). TWO CODE READERS going: R-A (obligations, forms, analysis, datasets, ui pages; tree sm-b28-went), R-B (norms, norm-binding, time keptAt/atRemoved, calendar; tree + branch sm-b28-normsread). THEN join both, J3, F1 + its reader, revert the screen, old-case search, list.
 - 12:39 J3 BUILT f70a2dd85b (no needless run), its CODE READER going (+ plan-replies sight.ts:159). Owed page: understanding + organisation-forms by left-j3.md. Running: F1, R-A, R-B, J3's reader.
+- 12:46 R-B SOUND, its 769889864a (norm-binding) on claude/sm-b28-normsread: to join.
+- 12:46 J2 + R-B's commit + main 388dd1a1a2 in the joint. Wait for 1394 on main before the list.
+- 12:46 J2 + R-B's commit + main 388dd1a1a2 in the joint. Wait for 1394 on main before the list.
+- 12:48 F1 BUILT aaebcf2f89 (1 needless: 8 OF OURS in all), joint taken in; its CODE READER going. THREE NOTICES (beneath): left-f1.md (a)-(c).
+- 12:48 DESCRIPTION worker going: p19/b28-joint/pr.md, ids.txt, findings.md.
