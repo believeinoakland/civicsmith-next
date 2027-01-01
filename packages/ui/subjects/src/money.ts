@@ -434,7 +434,7 @@ export const moneyTrail: Screen<Reads, Memory> = {
         WHOM.flatMap((key) =>
           whom[key].words === "" || whom[key].chosen !== null
             ? []
-            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key))]],
+            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key), now)]],
         ),
       ),
       ...Object.fromEntries(followed(trail).map((key) => [`flow-${key}`, askMoneyOf(key)])),

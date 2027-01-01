@@ -279,10 +279,11 @@ export function holdOver(q: Pick<Question, "over">): WholeStore | OneBundle {
 
 /** Whether a question is over no project, and so its member's alone. */
 export const isAlone = (q: Pick<Question, "over">): boolean => projectOf(q) === null;
-/** What is asked of a question as it is cleared. */
-export const askingOf = (q: Pick<Question, "id" | "member" | "over">): HoldAsking => ({
+/** What is asked of a question as it is cleared. With `own` false it isn't said whose alone it is: any hold then locks it,
+ *  and nobody is waited for. */
+export const askingOf = (q: Pick<Question, "id" | "member" | "over">, own = true): HoldAsking => ({
   over: holdOver(q),
-  ...(isAlone(q) ? { own: { member: q.member, thing: q.id } } : {}),
+  ...(own && isAlone(q) ? { own: { member: q.member, thing: q.id } } : {}),
 });
 
 /** Whether a hold keeps a question, or may where that can't be told. */

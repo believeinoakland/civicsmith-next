@@ -360,9 +360,11 @@ function momentSaid(view: PlanView, known: Known, { is }: Moment): View {
   const clock = (valueIn(dates) as Answer<"clocks"> | null)?.items.find(
     (one) => String(one.clock) === String(is.clock),
   );
-  return clock === undefined
-    ? line(named, said("screen.plan.line-date"))
-    : line(named, wordsOf({ gone: "expunged", ...clock.says }), clock.due === null ? null : basisSaid(clock.due));
+  if (clock === undefined) return line(named, said("screen.plan.line-date"));
+  const { says, due, isDueUnfound } = clock;
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const from = isDueUnfound === true ? said("screen.action.day-not-found") : due === null ? null : basisSaid(due);
+  return line(named, wordsOf({ gone: "expunged", ...says }), from);
 }
 
 /** Whether an option that may still be started has dates of its own: they stand at the option, and no line of time holds

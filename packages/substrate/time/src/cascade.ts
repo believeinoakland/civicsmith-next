@@ -13,12 +13,13 @@ import { runIn, type TimeState } from "./state.ts";
 import { EVENT } from "./tables.ts";
 
 /** One fact whose dependents a cascade is set off over: a moved event, by every id that gives its date (`idsOfEvent`),
- *  and whether the caller is told of it; or a corrected participant with its event. `readers` are those it is told to
+ *  and whether the caller is told of it; one that gained or lost somebody, or that was parted from another, so too; or a
+ *  corrected participant with its event. `readers` are those it is told to
  *  whenever it is asked later. */
 export type Moved =
   | {
       readonly event: EventId;
-      readonly cause: "date_moved";
+      readonly cause: "date_moved" | "participant_corrected";
       readonly ids: readonly EventId[];
       readonly isTold: boolean;
       readonly readers: Readers;
@@ -42,7 +43,7 @@ const answeringTo = (event: EventId): Statement =>
 
 /** Sets off the cascade over each fact, in the caller's transaction, and answers what it reached: a moved event's
  *  dependents, by whichever of its ids they cite it; a corrected participant's, and its event's, which may rest on who
- *  took part without citing the participant. Of a date that only what is hidden from the caller tells of (`isTold`)
+ *  took part without citing the participant; and those of an event that was parted, or that gained or lost somebody. Of a date that only what is hidden from the caller tells of (`isTold`)
  *  nothing is answered. Whom each is told to is kept with it (`keepReaders`). The dependents the record names in another
  *  team-wide scope, which this commit cannot flag, are answered beside the flagged ones. No project scope is read in
  *  time's commit, so every fact is also answered unreached in another scope, which the record's feed carries each to. */
@@ -53,28 +54,30 @@ const answeringTo = (event: EventId): Statement =>
 export function setOff(state: TimeState, tx: Transaction, ctx: CallContext, moved: readonly Moved[]): CascadeReach {
   const flagged = new Set<string>();
   const named = new Set<string>();
-  const unreached: { fact: EventId | ParticipantId; why: "other_scope" }[] = [];
+  const beyond = new Set<EventId | ParticipantId>();
   for (const one of moved) {
-    const isTold = one.cause === "participant_corrected" || one.isTold;
-    const facts = one.cause === "participant_corrected" ? [one.fact] : one.ids;
-    const sources = one.cause === "participant_corrected" ? [one.fact, ...idsOfEvent(tx, one.event)] : one.ids;
+    const isOfEvent = "ids" in one;
+    const isTold = !isOfEvent || one.isTold;
+    const facts = isOfEvent ? one.ids : [one.fact];
+    const sources = isOfEvent ? one.ids : [one.fact, ...idsOfEvent(tx, one.event)];
+    const readers = one.cause === "date_moved" ? one.readers : { ...one.readers, cause: one.cause };
     for (const source of sources) {
       const since = state.now();
       const reached = must(
         cascade(state.record, tx, ctx, { cause: one.cause, source: source as Id<string> }),
         "the cascade over a held event or participant",
       );
-      keepReaders(tx, source, { since, until: state.now() }, one.readers);
+      keepReaders(tx, source, { since, until: state.now() }, readers);
       if (!isTold) continue;
       for (const bundle of reached.flagged) flagged.add(bundle);
       for (const bundle of reached.unreached) named.add(bundle);
     }
-    if (isTold) for (const fact of facts) unreached.push({ fact, why: "other_scope" });
+    if (isTold) for (const fact of facts) beyond.add(fact);
   }
   return {
     flagged: [...flagged].sort() as Id<string>[],
     named: [...named].filter((bundle) => !flagged.has(bundle)).sort() as Id<string>[],
-    unreached,
+    unreached: [...beyond].map((fact) => ({ fact, why: "other_scope" })),
   };
 }
 

@@ -43,6 +43,7 @@ import {
   inLine,
   kindWord,
   type Named,
+  type Names,
   named,
   namedBeside,
   only,
@@ -146,9 +147,13 @@ function since({ valid }: Line): ViewPart {
   const from = dateOf(valid.valid.from);
   return from === null ? null : together(gapless, said("screen.subject.since"), gapless, dateShown(from));
 }
-/** Says who somebody is today, what of it can't be told, and nothing where the record has nothing to say of it. */
+/** Says who somebody is today, what of it can't be told, and nothing where the record has nothing to say of it. `naming`
+ *  names whom that is by: in a list to choose from in plain words, where nothing may explain itself. */
 // canon:3j471j — People
-export function whoSaid({ given, names }: Named<Who>): ViewPart {
+export function whoSaid(
+  { given, names }: Named<Who>,
+  naming: (names: Names, id: string) => View = entityNamed,
+): ViewPart {
   if (given.of === "office" && given.at.holder === null) {
     if (!("begun" in given.at))
       return together(
@@ -164,7 +169,7 @@ export function whoSaid({ given, names }: Named<Who>): ViewPart {
         gapless,
         ...begun.flatMap((line, nth) => [
           nth === 0 ? null : called(", "),
-          "entity" in line.from ? entityNamed(names, line.from.entity) : said("screen.subject.no-name"),
+          "entity" in line.from ? naming(names, line.from.entity) : said("screen.subject.no-name"),
           since(line),
         ]),
       ),
@@ -180,15 +185,15 @@ export function whoSaid({ given, names }: Named<Who>): ViewPart {
       return together(
         said("screen.subject.held-by"),
         gapless,
-        "entity" in line.from ? entityNamed(names, line.from.entity) : null,
+        "entity" in line.from ? naming(names, line.from.entity) : null,
         since(line),
       );
     if (given.of === "organization")
-      return together(said(codeWord("organisations", line.kind)), gapless, entityNamed(names, line.to.entity));
-    return together(entityNamed(names, line.to.entity), since(line));
+      return together(said(codeWord("organisations", line.kind)), gapless, naming(names, line.to.entity));
+    return together(naming(names, line.to.entity), since(line));
   });
   const unsure = untoldIn(given).map((line): View => {
-    const other = entityNamed(names, line.to.entity);
+    const other = naming(names, line.to.entity);
     if (given.of === "person") return together(other, called(", "), period(line.valid));
     return together(
       said(codeWord("organisations", line.kind)),

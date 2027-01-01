@@ -466,23 +466,7 @@ test("a sentence of an item asks only for the values its package gives with that
     noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version", "act", "who", "day"],
     hypothesis_offered: ["statement", "false_alarms", "how"],
     identity_claim_withdrawn: ["by", "person", "other", "reason"],
-    own_tie_matched: [
-      "member",
-      "entity",
-      "ties",
-      "told",
-      "paid",
-      "entities",
-      "facts",
-      "holds",
-      "belongs_to",
-      "educated_at",
-      "credentialed_by",
-      "owns_interest_in",
-      "acts_for",
-      "related_to",
-      "associate_of",
-    ],
+    own_tie_matched: ["member", "entity", "ties", "told", "paid", "entities", "facts"],
   };
   for (const [kind, { says }] of Object.entries(ITEMS))
     for (const [code, en] of Object.entries(says))

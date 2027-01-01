@@ -10,6 +10,7 @@ import { dutiesEnded, normEnded } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { SENT } from "./ended.ts";
 import { type HeldClock, type Slot, wordsIn } from "./held.ts";
+import { isUnfound } from "./stands.ts";
 import type { State } from "./state.ts";
 
 /** The action that something is of, and that one's project. */
@@ -93,6 +94,10 @@ export class Eyes {
   /** Whether a thing that a date names is kept from the call. */
   hides(at: On, id: Id<string> | null): boolean {
     return id !== null && (!this.sees(id) || this.#tells(at, id));
+  }
+  /** Whether the day of a date was found missing from the words cited for it (`isUnfound`). */
+  unfound({ clock, basis }: HeldClock): boolean {
+    return this.#once(`unfound ${clock}`, () => isUnfound(this.state, this.ctx, basis));
   }
   /** What a member wrote of a date, `null` once it is expunged or where the call may not read it. */
   written(at: On, slot: Slot): { readonly written: Written; readonly hidden: boolean } {

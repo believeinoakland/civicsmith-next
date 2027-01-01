@@ -38,10 +38,12 @@ import {
   standing,
   withinLoops,
 } from "./events.ts";
+import { keepNamed } from "./links.ts";
 import { type Brought, type Done, doneUnder, keepUnder, saidBy } from "./marks.ts";
 import { type DateHeld, dateHeld, inZone, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
+import { notOwnOf } from "./pieces.ts";
 import { boundedList, idText, isObject, json, keysAre, markFits, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT, PARTICIPANT, STATED, WITHIN } from "./tables.ts";
@@ -110,6 +112,25 @@ function sourceRow(state: TimeState, ctx: CallContext, value: unknown): SourceRo
   };
 }
 
+/** What a source's row states of an event's status or place: as it is read, and as the row's own event has it, in whose
+ *  place the next comes. They are two where the event was split and the two were joined again, each with its own. */
+function statedByRow(
+  state: TimeState,
+  tx: Transaction,
+  event: EventId,
+  part: "status" | "place",
+  row: AttestationId,
+): { readonly last: Row | undefined; readonly own: Row | undefined } {
+  const all = runIn(
+    tx,
+    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = ${part} AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC`,
+  );
+  const [last, next] = all;
+  if (next === undefined) return { last, own: last };
+  const others = notOwnOf(state, tx, event, row);
+  return { last, own: all.find(({ seq }) => !others.includes(Number(seq))) };
+}
+
 /** Brings an event to the status a source's row now states, as the latest stated, in place of the one the row stated
  *  before. A status stated again is the same statement, so one a member stated since stands, and what the event was put
  *  off from is kept: its new day is no less known for the row being read twice. */
@@ -124,13 +145,10 @@ function bringStatus(
   status: EventStatus,
   before: readonly DatedAttestation[],
 ): void {
-  const [stated] = runIn(
-    tx,
-    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC LIMIT 1`,
-  );
-  if (stated !== undefined && json(stated.value) === status) return;
+  const { last, own } = statedByRow(state, tx, event, "status", row);
+  if (last !== undefined && [last, own ?? last].every(({ value }) => json(value) === status)) return;
   holdStated(state, tx, ctx, event, row, { status }, before, true);
-  if (stated !== undefined) runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
+  if (own !== undefined) runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(own.seq)}`);
 }
 
 /** Keeps whether the row writes its date plainly, so that the zone held with it is known for the team's. */
@@ -166,16 +184,13 @@ function bringPlace(
   place: Where,
 ): void {
   if (place === null) return;
-  const [stated] = runIn(
-    tx,
-    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'place' AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC LIMIT 1`,
-  );
+  const { last, own } = statedByRow(state, tx, event, "place", row);
   const now = canonicalJson(place as unknown as JsonValue);
-  if (stated !== undefined && text(stated.value) === now) return;
+  if (last !== undefined && [last, own ?? last].every(({ value }) => text(value) === now)) return;
   holdStated(state, tx, ctx, event, row, { place }, undefined, true);
-  if (stated === undefined) return;
-  runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
-  const was = text(stated.value) === "null" ? null : text(stated.value);
+  if (own === undefined) return;
+  runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(own.seq)}`);
+  const was = text(own.value) === "null" ? null : text(own.value);
   logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another place");
 }
 
@@ -196,6 +211,14 @@ function heldFor(tx: Transaction, attestation: string, { entity, role }: Stated,
   if (named.length > 0) return named;
   return held.filter((one) => one.entity === entity && !alike.some((other) => other.entity === one.stated));
 }
+
+/** Whether a member withdrew somebody whom the row names in a role, and nobody stands for them there: with the vote it
+ *  states, where it names them with several. */
+const isWithdrawn = (tx: Transaction, attestation: string, { entity, role, vote }: Stated, isOnce: boolean): boolean =>
+  runIn(
+    tx,
+    sql`SELECT vote FROM ${PARTICIPANT} WHERE attestation = ${attestation} AND role = ${role} AND stated = ${entity} AND replaced_by = ''`,
+  ).some((one) => isOnce || one.vote === vote);
 
 /** Brings the participants held for somebody the row names once to the vote it states: one is corrected, unless one has
  *  that vote already, and any other of the same entity gives way to it, so that nobody is left voting twice. Where a
@@ -226,7 +249,7 @@ function bringVote(
 
 /** Brings a participant the row states into the event: its vote corrected where the row stated another before; put
  *  in the place of the one the row stated before in a role only one holds; or, where the event holds nobody so,
- *  added. Answers what a cascade is set off over where one was corrected. A row that states one entity in a role
+ *  added, unless a member withdrew them as having taken no part. Answers what a cascade is set off over where one was corrected. A row that states one entity in a role
  *  with two votes says nothing of which is the later, so each is held. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -241,9 +264,12 @@ function bringParticipant(
 ): readonly Moved[] {
   const { entity, role, vote } = part;
   const alike = stated.filter((one) => one.role === role);
-  if (alike.every((one) => one.entity !== entity || one.vote === vote)) {
+  const isOnce = alike.every((one) => one.entity !== entity || one.vote === vote);
+  const isOut = isWithdrawn(tx, own.attestation, part, isOnce);
+  if (isOnce) {
     const held = heldFor(tx, own.attestation, part, alike);
     if (held.length > 0) return bringVote(state, tx, ctx, held, part);
+    if (isOut) return [];
     if (HELD_BY_ONE.includes(role) && alike.length === 1) {
       const before = runIn(
         tx,
@@ -260,7 +286,7 @@ function bringParticipant(
     tx,
     sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.event = ${own.event} AND (p.entity = ${entity} OR (p.stated = ${entity} AND p.attestation = ${own.attestation})) AND p.role = ${role} AND p.vote IS ${vote} AND p.replaced_by IS NULL`,
   ).some((row) => attestationSeen(open, ctx, row));
-  if (!isPresent)
+  if (!isPresent && !isOut)
     holdParticipant(state, tx, ctx, { event: own.event, entity, role, attestation: own.attestation, vote });
   return [];
 }
@@ -457,7 +483,7 @@ export async function importSourceRowsRun(
         continue;
       const [larger] = runIn(
         tx,
-        sql`SELECT event FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.within}`,
+        sql`SELECT id, event FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.within}`,
       );
       const up = larger === undefined ? null : standing(state, larger.event, tx);
       if (up === null || up === own.event) continue;
@@ -476,7 +502,10 @@ export async function importSourceRowsRun(
           "the source's row states it within an event within it",
         );
         keep({ keptOut: true });
-      } else holdWithin(tx, own.event, up, own.attestation);
+      } else {
+        holdWithin(tx, own.event, up, own.attestation);
+        keepNamed(state, tx, { event: own.event, by: own.attestation }, { larger: up, of: text(larger?.id) });
+      }
     }
     const cascade = changed.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, changed);
     const corrected = changed.filter(({ cause }) => cause === "participant_corrected").map(({ event }) => event);

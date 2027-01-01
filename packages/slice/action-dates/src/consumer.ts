@@ -14,7 +14,8 @@ import { endedOf } from "./ended.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksOpen, type HeldClock } from "./held.ts";
 import { isToNote, noteProfile } from "./profile.ts";
-import { readingOf } from "./shown.ts";
+import { readingOf, seenOf } from "./shown.ts";
+import { daysDue } from "./stands.ts";
 import type { State } from "./state.ts";
 import { DEED } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -60,10 +61,13 @@ export function* passing(state: State): Generator<Passing> {
   const eyes = new Eyes(state, state.given.whole());
   const running = clocksOpen(state)
     .flatMap((date) => {
-      const { days, stands } = readingOf(eyes, date, false);
-      if (days === null || !["pending", "possibly_overdue", "overdue"].includes(stands)) return [];
-      const told = toldOf(state, date.clock);
-      return told !== null && told.day >= days.last ? [] : [{ date, days, over: overAt(days) }];
+      const seen = seenOf(eyes, date);
+      const days = daysDue(seen.due);
+      // How it stands may ask what a passage gives, so it isn't asked at each wake of one that was told.
+      const told = days === null ? null : toldOf(state, date.clock);
+      if (days === null || (told !== null && told.day >= days.last)) return [];
+      const { stands } = readingOf(eyes, date, false, seen);
+      return ["pending", "possibly_overdue", "overdue"].includes(stands) ? [{ date, days, over: overAt(days) }] : [];
     })
     .sort((a, b) => (a.over < b.over ? -1 : a.over > b.over ? 1 : 0));
   const isOver = overForAll(eyes);
@@ -80,10 +84,11 @@ function due(state: State, now: Instant): Instant | null {
   return null;
 }
 /** Whether something beneath may move a date with nobody here told of it: the event it goes by; what a rule is counted
- *  by, which is the rule itself, a closure and the office's calendar; or the end of the law it rests on, by which it goes
- *  and, corrected, comes back. */
-const isMovable = ({ event, basis, law }: HeldClock): boolean =>
-  event !== null || law !== null || basis.basis === "rule";
+ *  by, which is the rule itself, a closure and the office's calendar; the end of the law it rests on, by which it goes
+ *  and, corrected, comes back; or the text of the document it cites, which may be read later, or anew, and by which its day
+ *  is found there or missing. */
+const isMovable = ({ document, event, basis, law }: HeldClock): boolean =>
+  document !== null || event !== null || law !== null || basis.basis === "rule";
 const DAY = 24 * 60 * 60 * 1000;
 /** So while one is open the dates are looked at again: each day while it is still to be told, since it may be due earlier
  *  now; and one that was told, or of which nothing can be told, after as long again as that has stood, since it may be due

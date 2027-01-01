@@ -20,6 +20,7 @@ import {
   strong,
   subsection,
   together,
+  undetermined,
   type View,
   type ViewPart,
   withIcon,
@@ -27,6 +28,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import {
+  dayDoubt,
   documentSaid,
   dot,
   gapless,
@@ -44,6 +46,16 @@ import {
 import { onceMore, type Part } from "./person-page.ts";
 import { removedOn } from "./person-removed.ts";
 
+/** What is said beneath a fact that its passage wasn't found to state, or of which this can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const statedDoubt = ({ kind, inText }: PersonFact): ViewPart => {
+  if (kind === "birth" || kind === "death") return dayDoubt(inText);
+  return inText === false
+    ? said("screen.subject.words-not-found")
+    : inText === null
+      ? undetermined(said("screen.subject.words-untold"))
+      : null;
+};
 const factRow = (names: Names, fact: PersonFact): View =>
   row({
     key: fact.id,
@@ -52,7 +64,8 @@ const factRow = (names: Names, fact: PersonFact): View =>
     end: gradeOf(fact.grade),
     beneath: [
       period(fact.valid),
-      passageNamed(names, fact.cites),
+      inLine(passageNamed(names, fact.cites), statedDoubt(fact)),
+      together(said({ key: "screen.person.recorded-by", values: { member: fact.by } }), gapless, moment(fact.at)),
       fact.withdrawn === null
         ? act(OPS.withdrawPersonFact, {
             key: fact.id,

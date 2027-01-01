@@ -43,6 +43,15 @@ function reasonAt(state: State, { kind, which }: Omit<ReasonAt, "project">): Rea
   return row === undefined ? null : { kind, which, project: String(row.project) };
 }
 
+/** What a reason is named by where the call sees others that go with it and not its project: the published case it is of,
+ *  so that what goes is never taken for one member's own; or, said of a finding, the statement. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function publicNameOf(state: State, { kind, which }: ReasonAt): Id<string> {
+  if (kind === "let_in") return which.slice(0, which.lastIndexOf("#")) as Id<string>;
+  const [row] = state.rows(sql`SELECT case_id FROM ${NUMBERS} WHERE said = ${which}`);
+  return String(row?.case_id ?? which) as Id<string>;
+}
+
 type Asked = {
   readonly places: readonly C.ReasonPlace[];
   readonly ground: ExpungeGround;
@@ -71,14 +80,18 @@ export async function expungeRun(state: State, ctx: CallContext, { places, groun
   if ("ok" in first) return first;
   const projects = [...new Set(first.map((one) => one.project as Id<string>))];
   const [project, ...more] = projects;
-  // One answer covers one act, so of several projects it is asked of the whole team, and a hold on any of them covers it
-  // too, where the call sees them all.
+  // One answer covers one act, so of several projects it is asked of the whole team, and a hold on any of them that the
+  // call sees covers it too.
   const over = project === undefined || more.length > 0 ? null : project;
   const target = over === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: over } as const);
   // Whoever sees the published case may not see its project, and then no hold on that is told them.
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  const unseen = !projects.every((one) => sees(ctx, one));
-  const asking = { over: target, ground: ground.ground, about: projects, unseen };
+  const unseen = !projects.some((one) => sees(ctx, one));
+  const about = first.map((one) => {
+    const project = one.project as Id<string>;
+    return unseen || sees(ctx, project) ? project : publicNameOf(state, one);
+  });
+  const asking = { over: target, ground: ground.ground, about: [...new Set(about)], unseen };
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   return askHoldOf(state.given.store, asking, (hold) => {
     const now = found();

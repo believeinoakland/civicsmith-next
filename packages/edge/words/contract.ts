@@ -15,6 +15,7 @@
 // `TEAM_COPY_WORDS`, `FEED_WORDS`, `BROWSER_TOOL_WORDS`) are for whoever builds them: in a browser, reading one of the
 // four throws.
 
+import type { RecipePart, TableRecipe } from "@civicsmith/found-ai-jobs";
 import type { Branded } from "@civicsmith/kernel-grammar";
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
 import type { OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
@@ -36,6 +37,7 @@ import {
   placeholdersOf as placeholdersOfImpl,
   withWords as withWordsImpl,
 } from "./src/list.ts";
+import { recipeWords as recipeWordsImpl } from "./src/recipe-words.ts";
 import { findWord as findWordImpl, say as sayImpl, words as wordsImpl } from "./src/say.ts";
 import type { VOCABULARIES } from "./src/words/codes/index.ts";
 import type { MARKS } from "./src/words/marks.ts";
@@ -203,6 +205,20 @@ export type ItemKindKeys = { readonly name: WordKey; readonly says: (code: strin
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export const itemKindWords: (kind: Pick<ItemKindDescription, "name" | "says">) => ItemKindKeys | null =
   itemKindWordsImpl;
+
+// ---- a table's recipe ----
+
+/** A sentence on what was done with a table. `about`: the part of the recipe that it says, so that a column of it
+ *  (`DaysSaid` of `found/ai-jobs`) is found in the sentence on that part: that on `always` says `any` too, that on `take`
+ *  the column taken and that of the groups. `null` for what the program says of the table and of what came out. */
+export type RecipeSaid = { readonly about: RecipePart | null; readonly says: Said };
+
+/** Takes what came of a question about a table, with the table's headings in their order, and returns what the program did, a
+ *  sentence for each thing, for the member who asked: which rows were kept, what an AI read for that, what was taken of them, in
+ *  which order and how many; by which day it goes; and what may be missing or counted twice. Where nothing came out it is one
+ *  sentence that says why. No word of an AI stands in it: a screen sets those beside it, as the AI's. */
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+export const recipeWords: (made: TableRecipe, headings: readonly string[]) => readonly RecipeSaid[] = recipeWordsImpl;
 
 // ---- the programs' words ----
 

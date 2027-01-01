@@ -5,10 +5,9 @@ import { compareInstants, type Instant, instantAt, type Outcome } from "@civicsm
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type ClockHeld, courseOf, takeReminder } from "@civicsmith/slice-action-dates";
+import { type ClockHeld, courseOf, isDateUnfound, takeReminder } from "@civicsmith/slice-action-dates";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { eventOf as eventHeld, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import type { DateHeld, Named, OptionHeld, PlanRows, StatesHeld } from "./rows.ts";
@@ -28,14 +27,10 @@ function idAt(basis: unknown, ...path: readonly string[]): string | null {
 }
 /** The event a basis counts from or comes before. */
 export const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
-/** Whether the event that a date goes by holds a day that the passage cited for it was found not to give. */
+/** Whether a date goes by a day that the passage cited for it, the date's own or an event's, was found not to give. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function isByUnfound({ eyes: { state, ctx } }: Door, { basis }: DateHeld): boolean {
-  const { time } = state.given;
-  const event = eventOf(basis);
-  const read = event === null ? null : eventHeld(time, ctx, event);
-  return read?.ok === true && isDayUnfound(time, ctx, read.value);
-}
+export const isByUnfound = ({ eyes: { state, ctx } }: Pick<Door, "eyes">, { basis }: DateHeld): boolean =>
+  isDateUnfound(state.given.dates, ctx, basis);
 /** The document whose passage states the day, `null` for a basis that cites none. */
 export const citedBy = (basis: unknown): string | null => idAt(basis, "cites", "document");
 /** Everything a basis names that a call may not see. */
@@ -55,8 +50,10 @@ export function namedBy(basis: unknown): readonly Named[] {
 const whyOf = (rows: PlanRows, eyes: Eyes, { why }: DateHeld): string | null =>
   why === null ? null : writtenAt(rows, eyes, why).words;
 
-/** The date a basis gives now, by what the call may see; `null` where the event it goes by is withheld. One that can't
- *  be counted any more, its rule or its office having gone, is undetermined. */
+/** The date a basis gives now, by what the call may see; `null` where the event it goes by is withheld, or the
+ *  passage it cites is and was found not to give the day, which would else tell what that says. One that can't be counted
+ *  any more, its rule or its office having gone, is undetermined. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
 function counted(rows: PlanRows, eyes: Eyes, date: DateHeld): DueDate | null {
   const { basis } = date;
@@ -65,6 +62,9 @@ function counted(rows: PlanRows, eyes: Eyes, date: DateHeld): DueDate | null {
   const ask: DueAsk = basis.basis === "dependency" ? { ...basis, why: whyOf(rows, eyes, date) ?? "" } : basis;
   const event = eventOf(basis);
   if (event !== null && !eyes.sees({ kind: "event", id: event }, rows)) return null;
+  const document = citedBy(basis);
+  if (document !== null && !eyes.sees({ kind: "document", id: document }, rows) && isByUnfound({ eyes }, date))
+    return null;
   const answer = dueDate(eyes.state.given.calendar, eyes.ctx, ask);
   if (answer.ok) return answer.value;
   const gone = answer.code === "event_unknown" || answer.code === "when_stale";
@@ -107,8 +107,11 @@ export function daysOfDue(
   };
 }
 
-/** How an entry of a clock stands while it is neither settled nor taken back, and its day can be told. */
-const NOT_SETTLED: ReadonlySet<string> = new Set<ClockHeld["stands"]>(["pending", "possibly_overdue", "overdue"]);
+/** How an entry of a clock with a day stands while it is neither settled nor taken back: "undetermined" where that day
+ *  wasn't found in the words cited for it. */
+const NOT_SETTLED: ReadonlySet<string> = new Set<ClockHeld["stands"]>([
+  ...(["pending", "possibly_overdue", "overdue", "undetermined"] as const),
+]);
 /** Whether an entry is owed no more since its law ended; one met, waived or taken back is not, though its law ended too. */
 const isEnded = ({ stands }: ClockHeld): boolean => stands === "source_ended";
 /** The entry of the option's action that is the same date: due the same certain day and not settled, the first stated
@@ -127,7 +130,7 @@ function onClock({ rows, eyes }: Door, option: OptionHeld, date: DueDate | null)
   return same.find(({ stands }) => NOT_SETTLED.has(stands)) ?? same.find(isEnded) ?? null;
 }
 
-/** A date as it is now for a door: when it is due, `null` where that turns on an event withheld, and the entry of its
+/** A date as it is now for a door: when it is due, `null` where that turns on something withheld, and the entry of its
  *  action's clock that is the same date, or `null`; or else in `over` one by which it is owed no more, its law having
  *  ended. */
 export type DateNow = {

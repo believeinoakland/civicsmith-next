@@ -144,7 +144,8 @@ function answering(view: TextView, action: Action, text: Text | null, isAsked: b
     "screen.send.answer-by",
     isAsked ? note(said("screen.send.answer-by-needed")) : null,
     state(readings.clocks, ({ items, next }) => {
-      const open = items.filter(({ stands }) => stands === "pending");
+      // No text may name one whose day isn't in the words cited for it, so none is offered.
+      const open = items.filter(({ stands, isDueUnfound }) => stands === "pending" && isDueUnfound !== true);
       const daySaid = ({ says, due }: (typeof open)[number]): View =>
         due === null ? wordsOf(says) : line(wordsOf(says), dueInLine(due as DueTold));
       const stands = open.find(({ clock }) => String(clock) === now);

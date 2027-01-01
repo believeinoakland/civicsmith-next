@@ -1323,6 +1323,10 @@ export const ACTS = {
   withdraw_alias: ["Take back this name", "It stays readable, marked as taken back."],
   withdraw_identifier: ["Take back this identifier", "It stays readable, marked as taken back."],
   withdraw_relation: ["Take back this relation", "It stays readable, marked as taken back."],
+  withdraw_proceeding: [
+    "Withdraw this proceeding as entered twice",
+    "It is kept, and points to the one that stands. Correct it to have it stand again.",
+  ],
   correct_proceeding: ["Correct this proceeding", "What was entered before is kept."],
   link_judgment: ["Link this decision to a rule", "It is shown with both."],
   record_treatment: ["Record what a later decision did", "It changes whether the earlier decision still stands."],
@@ -1494,6 +1498,11 @@ export const ACTS = {
     "Choose which source sets the date",
     "When it happened is worked out anew, and what depends on it is told.",
   ],
+  withdraw_participant: ["Say that they took no part", "What was entered is kept. Add them again to take this back."],
+  part_events: [
+    "Part these two events",
+    "Each has again what was its own when they were joined. What rests on either is marked for a new look.",
+  ],
   correct_participant: ["Correct who took part", "What was entered before is kept."],
   decide_question: ["Decide", "Your decision is recorded."],
   declare_progression: ["Say which stages this goes through", "Things can be placed in its stages."],
@@ -1517,7 +1526,7 @@ export const ACTS = {
   set_event_status: ["Say what became of this event", "It is shown as canceled, postponed or moved."],
   set_event_where: ["Enter where it was", "It is shown with the event."],
   split_event: ["These are two events", "What each rests on is divided between them."],
-  withdraw_event_relation: ["Take back this relation", "It stays readable, marked as taken back."],
+  withdraw_event_relation: ["Take back this relation", "It is no longer shown. The record keeps it, with your reason."],
   withdraw_recurrence: ["Withdraw this repeating date", "It stays readable, marked as withdrawn."],
   mute_item: ["Mute this", "It leaves your own list. Everybody else still sees it."],
   mute_kinds: [

@@ -157,14 +157,18 @@
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
 // one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
 // and is none (`other_day`), and so is one that says what was not done "on" a day, whichever, that names a day to which
-// no word leads that bounds it and that isn't the writing's own, or that names two days in one sentence that make no
-// span. "By", "as of", "on or before" and "through" a day take that day in, where no hour follows it, and so does "up to
-// and including" it; "before" it doesn't, nor do "until", "to" and "up to", which may not: of these the day must be later
-// than the last one looked at. A span, "from" a day "to" another or "between" two, counts only where it holds every day
-// looked at, from the first to the last, as several do that leave none out together, and where its sentence says itself
-// that the thing wasn't done: "from" takes its day in, its end is read by the words just named, and "between" takes in
-// neither of its days, unless "inclusive" stands after them. Where the first day isn't known, it tells nothing, and why
-// is the reason that the day isn't known. None reaches past the day that the writing bears.
+// no word leads that bounds it and that isn't the writing's own, standing apart from the rest. "By", "as of", "on or
+// before" and "through" a day take that day in, where no hour stands beside it, and so does "up to and including" it;
+// "before" it doesn't, nor do "until", "to" and "up to", which may not: of these the day must be later than the last one
+// looked at. A span, "from" a day, or "for the period" from it, "to" another, "between" two, or "since" one, counts only
+// where it holds every day looked at, from the first to the last, as several do that leave none out together: "from"
+// takes its day in, its end is read by the words just named, "since" doesn't take its day in, and "between" neither of
+// its two, unless "inclusive" stands after them; "since" a day, and "from" one "to date", reach to the writing's own day.
+// It can't be told what days a writing speaks of (`day_unsettled`) where the sentence of a span doesn't say itself that
+// the thing wasn't done, where spans are parted by other words or stand in sentences that differ in more, which may be
+// of two acts, and where nothing but a mark parts a span or such a day from another, but for "as of". Years ("in 2025-26")
+// are words that aren't known. Where the first day isn't known, a span tells nothing, and why is the reason that the day
+// isn't known. None reaches past the day that the writing bears.
 // A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
 // one that counts more outranks them, and they outrank one that counts less. An item found that isn't accounted for,
 // with a word in the paragraph that names the act by which the thing is undone or lost, keeps a yes from being known

@@ -24,7 +24,7 @@ const any = (each: readonly Stands[]): Stands =>
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 const isRegulated = ({ basis: { basis } }: DateHeld): boolean => basis === "rule" || basis === "commitment";
 /** Whether a date falls before a day. One for which nothing is owed any more falls nowhere; and of one
- *  that goes by an event's day that no paper gives (`isByUnfound`) it can't be told. */
+ *  that goes by a day that no paper gives (`isByUnfound`) it can't be told. */
 function isBefore(door: Door, option: OptionHeld, date: DateHeld, day: string | null): Stands {
   const { due, over } = dateNow(door, option, date);
   if (over !== null || (due !== null && "nothingOwed" in due)) return null;

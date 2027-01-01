@@ -24,6 +24,7 @@ export const time = vocabulary<Met>()({
   issued: "Issued",
   published: "Published",
   received: "Received",
+  filed: "Filed",
   hearing: "Hearing",
   period_covered: "Period it covers",
   edited: "Last edited",
