@@ -6,12 +6,14 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import {
   type InForceAnswer,
+  type InForceUndone,
   inForce,
   type NormId,
   normOf,
   portionOf,
   type Relation,
   relationsAt,
+  undoneOn,
 } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { type CodesOf, isLawKind, parseReadProvision } from "./declare.ts";
@@ -52,6 +54,12 @@ function standing(state: LawState, ctx: CallContext, relation: Relation, date: s
   if (answer === "not_in_force" || answer === "overridden") return { stands: "out", removed };
   if (answer === "in_force" && (version === null || version === relation.from.norm)) return { stands: "read", removed };
   return { stands: "limited", removed };
+}
+
+/** What counts no more of what had borne on an in-force answer; none where that can't be given. */
+function undoneOf(state: LawState, ctx: CallContext, ask: Parameters<typeof undoneOn>[2]): InForceUndone {
+  const undone = undoneOn(state.norms, ctx, ask);
+  return undone.ok ? undone.value : [];
 }
 
 /** Reads the provision on the date. The version read is the one the in-force read names where it names one of law's
@@ -98,9 +106,12 @@ export async function readProvisionRun(
   // the read version's own words, dated with it.
   let limited = false;
   const relatedRemoved: RemovedNote[] = [];
+  const relatedUndone = new Map<string, InForceUndone[number]>();
   const onTheDate = (one: Relation): boolean => {
     const { stands, removed } = standing(state, ctx, one, args.value.date);
     relatedRemoved.push(...removed);
+    for (const went of undoneOf(state, ctx, { ...one.from, date: args.value.date, asRule: true }))
+      relatedUndone.set(went.event, went);
     if (stands === "limited") limited = true;
     return stands !== "out";
   };
@@ -130,6 +141,7 @@ export async function readProvisionRun(
   // The record cannot tell which terms a provision uses, so a reading with no definition linked says so.
   if (definitions.length === 0) limits.push("no_definition_linked");
   if (limited) limits.push("related_undetermined");
+  const undone = undoneOf(state, ctx, { norm: asked, path, date: args.value.date });
   return accept({
     norm: read.norm,
     path,
@@ -139,6 +151,8 @@ export async function readProvisionRun(
     definitions,
     references,
     relatedRemoved: oneEach(relatedRemoved),
+    ...(undone.length > 0 && { undone }),
+    ...(relatedUndone.size > 0 && { relatedUndone: [...relatedUndone.values()] }),
     limits,
   });
 }

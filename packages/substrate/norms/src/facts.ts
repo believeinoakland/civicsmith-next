@@ -279,7 +279,7 @@ function forceJudged<K extends string>(
     args.value.detail,
   );
   if (!judged.ok) return judged;
-  const detail = eventsKnown(state, ctx, answered(judged.value, false));
+  const detail = eventsKnown(state, ctx, answered(judged.value, "force"));
   // A passage the force's detail names is the norm's own: seen by the caller, and covered by its restriction.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const named = namedPassages(detail.names);

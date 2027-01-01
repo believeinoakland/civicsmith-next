@@ -127,12 +127,20 @@ function passedOn({ code, items, facts }: { readonly code: string } & OffendingI
   });
 }
 
-/** What a side waits for, as `substrate/contracts` tells it: of each state, what it says and how settled. */
+/** What a side waits for, as `substrate/contracts` tells it: of each state, what it says, how settled, and whether the words
+ *  cited have it. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 const waitsFor = (waits: WaitsOn): MoneyWaitsOn =>
   "states" in waits
     ? {
         why: waits.why,
-        states: waits.states.map(({ fact, figure, standing }) => ({ fact, figure, standing: standing.standing })),
+        states: waits.states.map(({ fact, figure, standing, inText, beneath }) => ({
+          fact,
+          figure,
+          standing: standing.standing,
+          ...(inText !== undefined && { inText }),
+          ...(beneath !== undefined && { beneath }),
+        })),
       }
     : waits;
 

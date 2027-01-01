@@ -39,7 +39,16 @@ import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
-import { enactmentTakenBack, endTakenBack, ofEvents, signOn, statedEndTakenBack } from "./taken-back.ts";
+import {
+  enactmentTakenBack,
+  endTakenBack,
+  ofEvents,
+  signOn,
+  statedEndTakenBack,
+  type Taking,
+  undoneAmong,
+  withUndone,
+} from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -802,19 +811,26 @@ function* overridesOn(
 }
 
 /** All that took back a vote by which it is told whether a version stood, or a portion of it: that enacted it, or that ended
- *  it, a part of it or an override of it. */
-function undoingsOf(state: NormsState, ctx: CallContext, norm: Row): readonly C.Undoing[] {
-  const { ends, doubts } = relationEnds(state, ctx, norm, { path: null, asRule: true });
+ *  it, a part of it or an override of it, where that reaches what is asked: of the whole of it and every part, unless less
+ *  is. `taking`: how what took an event back is read. */
+function undoingsOf(
+  state: NormsState,
+  ctx: CallContext,
+  norm: Row,
+  asked: Asked = { path: null, asRule: true },
+  taking?: Taking,
+): ReturnType<typeof ofEvents> {
+  const { ends, doubts } = relationEnds(state, ctx, norm, asked);
   const all = [
-    ...enactmentTakenBack(state, ctx, norm),
-    ...statedEndTakenBack(state, ctx, norm),
+    ...enactmentTakenBack(state, ctx, norm, taking),
+    ...statedEndTakenBack(state, ctx, norm, taking),
     ...[...ends, ...doubts].flatMap((one) =>
-      "first" in one && !one.moves ? endTakenBack(state, ctx, norm, one, WHOLE) : [],
+      "first" in one && !one.moves ? endTakenBack(state, ctx, norm, one, WHOLE, taking) : [],
     ),
-    ...overridesSeen(state, ctx, norm, { path: null, asRule: true }).flatMap(({ by, event }) =>
+    ...overridesSeen(state, ctx, norm, asked).flatMap(({ by, event }) =>
       event === null
-        ? revisionRows(state, ctx, by, WHOLE).flatMap((one) => enactmentTakenBack(state, ctx, one))
-        : ofEvents(state, ctx, [event]),
+        ? revisionRows(state, ctx, by, WHOLE).flatMap((one) => enactmentTakenBack(state, ctx, one, taking))
+        : ofEvents(state, ctx, [event], taking),
     ),
   ];
   return [...new Map(all.map((one) => [`${one.relation} ${one.next ?? ""} ${one.after ?? ""}`, one])).values()];
@@ -889,7 +905,11 @@ const instrumentRows = (state: NormsState, ctx: CallContext, row: Row): readonly
 /** One version's own answer, and whether it holds what is asked about: always where that is the whole. */
 type VersionAnswer = { readonly id: C.NormId; readonly answer: C.InForceAnswer; readonly holds: boolean };
 
-/** Each version's own answer on a date: of what is asked where it holds that, else of the whole of it. */
+/** What is asked of one of the versions: the same where it holds that, else the whole of it. */
+const askedOf = (row: Row, asked: Asked, holding: readonly Row[]): Asked =>
+  holding.includes(row) ? asked : { ...WHOLE, ...alike(asked) };
+
+/** Each version's own answer on a date, as `askedOf` asks it. */
 const answersAt = (
   state: NormsState,
   ctx: CallContext,
@@ -899,9 +919,8 @@ const answersAt = (
   date: string,
 ): readonly VersionAnswer[] =>
   rows.map((row) => {
-    const holds = holding.includes(row);
-    const its = holds ? asked : { ...WHOLE, ...alike(asked) };
-    return { id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, its, date), holds };
+    const answer = versionAt(state, ctx, row, askedOf(row, asked, holding), date);
+    return { id: text(row.id) as C.NormId, answer, holds: holding.includes(row) };
   });
 
 /** Whether an answer is undetermined by what another law, or a later vote, did to the version, or to a part of it, or by
@@ -972,14 +991,17 @@ export const inForceTurns: typeof C.inForceTurns = (norms, ctx, { norm, path, as
   return accept({ days: [...new Set(days.filter(calendarDate))].sort() });
 };
 
-/** What was in force on a date: of the norm alone where it has no key, else of its instrument's versions. */
+/** The versions that compete for what is asked: of the norm alone where it has no key, else its instrument's; those of them
+ *  that hold the portion asked about; and the norm asked of, `null` for none. */
 // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
-// canon:7twzkr — The in-force read writes nothing
-export function inForceOf(
+function versionsAsked(
   state: NormsState,
   ctx: CallContext,
   ask: C.InForceAsk,
-): Outcome<C.InForceAnswer, C.NormUnknown | C.PortionUnknown | C.DateMalformed> {
+): Outcome<
+  { readonly competing: readonly Row[]; readonly holding: readonly Row[]; readonly asked: C.NormId | null },
+  C.NormUnknown | C.PortionUnknown | C.DateMalformed
+> {
   if (!calendarDate(ask.date)) return refuse("date_malformed");
   const path = ask.path;
   let held: readonly Row[];
@@ -993,10 +1015,35 @@ export function inForceOf(
   const rows = countedOf(held, asked, ask);
   const holding = path === null ? rows : rows.filter((row) => listsPortion(state, ctx, row, path));
   if (path !== null && holding.length === 0) return refuse("portion_unknown");
-  const competing = competingOf(rows);
+  return accept({ competing: competingOf(rows), holding, asked });
+}
+
+/** What was in force on a date, by the versions that compete for it. */
+// canon:7twzkr — The in-force read writes nothing
+export function inForceOf(
+  state: NormsState,
+  ctx: CallContext,
+  ask: C.InForceAsk,
+): Outcome<C.InForceAnswer, C.NormUnknown | C.PortionUnknown | C.DateMalformed> {
+  const read = versionsAsked(state, ctx, ask);
+  if (!read.ok) return read;
+  const { competing, holding, asked } = read.value;
   const answer = amongVersions(answersAt(state, ctx, competing, ask, holding, ask.date), asked);
   return accept(withRemoved(state, ctx, () => bearingOn(state, ctx, competing, ask, ask.date), answer));
 }
+
+export const undoneOn: typeof C.undoneOn = (norms, ctx, ask) => {
+  const state = NormsState.of(norms).serve();
+  if ("events" in ask)
+    return calendarDate(ask.date)
+      ? accept(undoneAmong(ofEvents(state, ctx, ask.events, withUndone), ask.date))
+      : refuse("date_malformed");
+  const read = versionsAsked(state, ctx, ask);
+  if (!read.ok) return read;
+  const { competing, holding } = read.value;
+  const all = competing.flatMap((row) => undoingsOf(state, ctx, row, askedOf(row, ask, holding), withUndone));
+  return accept(undoneAmong(all, ask.date));
+};
 
 export function inForce(
   norms: C.Norms,
@@ -1011,7 +1058,7 @@ export async function inForceAtRun(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-): Answer<C.InForceAnswer, C.ArgumentsMalformed | C.NormUnknown | C.PortionUnknown | C.DateMalformed> {
+): Answer<C.InForceTold, C.ArgumentsMalformed | C.NormUnknown | C.PortionUnknown | C.DateMalformed> {
   const args = parseInForceAt(given);
   if (!args.ok) return args;
   const { norm, instrument, date } = args.value;
@@ -1022,9 +1069,11 @@ export async function inForceAtRun(
     if (!parsed.ok) return refuse("arguments_malformed");
     path = parsed.path;
   }
-  return norm !== null
-    ? inForceOf(state, ctx, { norm: norm as C.NormId, path, date })
-    : inForceOf(state, ctx, { instrument: instrument as never, path, date });
+  const ask: C.InForceAsk =
+    norm !== null ? { norm: norm as C.NormId, path, date } : { instrument: instrument as never, path, date };
+  const answer = inForceOf(state, ctx, ask);
+  const undone = undoneOn(state as unknown as C.Norms, ctx, ask);
+  return answer.ok && undone.ok && undone.value.length > 0 ? accept({ ...answer.value, undone: undone.value }) : answer;
 }
 
 /** The read calendar's slot takes: the in-force read over a whole norm, by the day the date-time falls on in its zone; a
