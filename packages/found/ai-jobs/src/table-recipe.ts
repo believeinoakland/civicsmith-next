@@ -13,13 +13,15 @@ import {
   type Shape,
   type Values,
 } from "@civicsmith/found-ai-exchange";
-import type { CameOut, Handed, Made, RecipePart, TableRecipe, TableRow, Take } from "../contract.ts";
-import { daysOf, outOf, type Recipe, readyOf, sameOf, type Worked } from "./carried-out.ts";
+import type { Came, Handed, Made, RecipePart, TableRecipe, TableRow, Take } from "../contract.ts";
+import { asWritten } from "./as-written.ts";
+import { daysOf, outOf, type Recipe, readyOf, sameOf } from "./carried-out.ts";
 import { columnsSaid } from "./columns.ts";
 import { LONGEST_WORDS, limitOf, mostOf, notOffered, placedLimit, type Read } from "./conditions.ts";
 import { aiWords, Findings } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
-import { type Answer, answersOf, besideOf, inOneList, TEXT_IN_PARTS } from "./parts.ts";
+import { areAllRead, inMessages, jobOfNames, mostAboutNames, nameAt, namesKept, namesToRead } from "./names-to-read.ts";
+import { type Answer, answersOf, besideOf, haveEnded, TEXT_IN_PARTS } from "./parts.ts";
 import { sentencesOf } from "./sentences.ts";
 import { tableOf } from "./table.ts";
 
@@ -297,23 +299,11 @@ export function tableRecipe(
   };
   // Of a table without a row that counts nothing can be asked.
   const jobs = ready.rows.length === 0 || letters.length === 0 ? [] : [job];
+  const mostMore = jobs.length === 0 ? 0 : mostAboutNames(columns);
 
   const placeOf = (letter: string): number => letters.indexOf(letter);
   const placeOrNone = (letter: string): number | null => (letter === "none" ? null : placeOf(letter));
-  const inputOf = new Map(table.rows.map(({ id }, n) => [id, input.rows[n]] as const));
-  const callerOf = (row: string): string => inputOf.get(row)?.id ?? row;
-  /** A cell as the caller wrote it. */
-  const writtenAt = (row: string, letter: string): string => inputOf.get(row)?.cells[placeOf(letter)] ?? "";
-  function cameOf({ is, isWhole, lines }: NonNullable<Worked["came"]>, { group, of }: Recipe): CameOut {
-    if (is === "figure") return { is, isWhole, figure: lines[0]?.figure ?? "" };
-    if (is === "rows") return { is, isWhole, rows: lines.map(({ row }) => callerOf(row)) };
-    if (is === "names")
-      return { is, isWhole, names: lines.map(({ row, rows }) => ({ cell: writtenAt(row, of), rows: rows.length })) };
-    return {
-      ...{ is, isWhole },
-      groups: lines.map(({ row, figure }) => ({ cell: writtenAt(row, group), figure: figure ?? "" })),
-    };
-  }
+  const { callerOf, writtenAt, cameOf } = asWritten(table, input.rows);
   const placed = (recipe: Recipe): TableRecipe["recipe"] => ({
     always: recipe.always.map((one) => conditions.placed(one)),
     any: recipe.any.map((some) => some.map((one) => conditions.placed(one))),
@@ -324,7 +314,8 @@ export function tableRecipe(
     most: recipe.most === "none" ? null : recipe.most,
   });
 
-  return inOneList(jobs, ([came]) => {
+  /** What the answers came to, without the names that they leave to be read. */
+  function settled(came: Came | undefined) {
     const answerOf = answersOf(jobs[0], came);
     const values: Values = new Map(
       IDS.flatMap((id) => {
@@ -337,6 +328,29 @@ export function tableRecipe(
     const stops = ({ code, isOnce }: Omit<Finding, "says">): boolean =>
       isFlaw(code) && isOnce !== true && !["left_out", "held_against_proof", "figure_not_read"].includes(code);
     const hasFault = (id: Id): boolean => answerOf(id).findings.some(stops);
+    const cant = isGiven(values.get("can't")) && !hasFault("can't") ? aiWords(textOf(values, "can't") ?? null) : null;
+    const isAtFault = cant === null && values.size === IDS.length && IDS.some(hasFault);
+    const recipe = recipeOf(values);
+    const readings = recipe === null || isAtFault ? [] : namesToRead(ready, recipe);
+    const asked = inMessages(readings, digest).map((reading) => {
+      const heading = table.columns.find(({ letter }) => letter === reading.column)?.heading ?? "";
+      return { reading, ...jobOfNames({ rules, digest }, VERSION, { title, member, heading }, reading) };
+    });
+    const isTooMuch = asked.length > mostMore || asked.some(({ length }) => beyond("text", length) !== null);
+    return { answerOf, cant, isAtFault, recipe, readings, isTooMuch, asked: isTooMuch ? [] : asked };
+  }
+
+  function resultOf([came]: readonly Came[], second: readonly Came[]): TableRecipe {
+    const { answerOf, cant, isAtFault, recipe, readings, isTooMuch, asked } = settled(came);
+    const said = asked.flatMap(({ reading: { column, looksFor, names }, job }, n) => {
+      const answer = answersOf(job, second[n]);
+      return names.map((name, place) => {
+        const { value } = answer(nameAt(place));
+        return { column, looksFor, name, keeps: value === "keep" ? true : value === "leave" ? false : null };
+      });
+    });
+    const kept = namesKept(said);
+    const areRead = areAllRead(readings, kept);
     /** What is told of an answer: not what says nothing without its words, and no reading of it in the AI's own words. */
     const toldOf = (id: Id, { findings, ...answer }: Answer): Answer => ({
       ...answer,
@@ -352,10 +366,7 @@ export function tableRecipe(
         () => null,
         (other) => (isId(other) ? PARTS[other] : other),
       );
-    const cant = isGiven(values.get("can't")) && !hasFault("can't") ? aiWords(textOf(values, "can't") ?? null) : null;
-    const recipe = recipeOf(values);
-    const worked = recipe === null ? null : outOf(ready, recipe, null);
-    const isAtFault = cant === null && values.size === IDS.length && IDS.some(hasFault);
+    const worked = recipe === null ? null : outOf(ready, recipe, areRead ? kept : null);
     const out = isAtFault || recipe === null ? null : (worked?.came ?? null);
     /** The rows that what came out is made of. */
     const made = new Set(out?.lines.flatMap(({ rows }) => rows));
@@ -377,7 +388,9 @@ export function tableRecipe(
             ? "at_fault"
             : worked === null
               ? "not_answered"
-              : worked.notCarried,
+              : isTooMuch
+                ? "too_much_to_read"
+                : worked.notCarried,
       apart: stands?.apart ?? [],
       twice: (stands?.twice ?? []).map(({ row, letter, of }) => ({
         ...{ row: callerOf(row), column: placeOf(letter), of: of.map(callerOf) },
@@ -386,7 +399,20 @@ export function tableRecipe(
         ...{ row: callerOf(row), column: placeOf(column), why },
       })),
       sums: [...sums.lines].map(callerOf),
-      read: [],
+      read: readings.flatMap(({ column, looksFor, names }) => {
+        if (isTooMuch) return [];
+        const many = new Map<string, { readonly cell: string; readonly rows: number }>();
+        for (const { id } of ready.rows) {
+          const { text } = table.cellOf(id, column);
+          const before = many.get(text);
+          many.set(text, { cell: before?.cell ?? writtenAt(id, column), rows: (before?.rows ?? 0) + 1 });
+        }
+        const cells = names.flatMap((name) => {
+          const one = many.get(name);
+          return one === undefined ? [] : [{ ...one, keeps: kept(column, looksFor, name) }];
+        });
+        return [{ column: placeOf(column), looksFor: { byAi: looksFor }, cells }];
+      }),
       absent:
         recipe === null
           ? []
@@ -405,5 +431,9 @@ export function tableRecipe(
                 .map(({ id }) => ({ row: callerOf(id), cell: writtenAt(id, column) })),
             })),
     };
-  });
+  }
+  return {
+    ...{ ok: true, jobs, mostMore, resultOf },
+    more: (first) => (haveEnded(jobs, first) ? settled(first[0]).asked.map(({ job }) => job) : null),
+  };
 }

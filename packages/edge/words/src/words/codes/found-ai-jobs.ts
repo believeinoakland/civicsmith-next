@@ -17,6 +17,7 @@ type Met = Codes<
   // One line for each job.
   | (AiJobs.Take | AiJobs.RecipePart | AiJobs.ProposedRecipe["sort" | "order"] | AiJobs.DoneApart | AiJobs.NotCarried)
   | AiJobs.PassedOver["why"]
+  | AiJobs.DaysSaid["part"]
 >;
 
 export const aiJobs = vocabulary<Met>()({

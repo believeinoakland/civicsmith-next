@@ -11,6 +11,7 @@ import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -14134,6 +14135,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
@@ -14146,6 +14148,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof RECIPE_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
@@ -14154,6 +14157,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...INSTALL_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...RECIPE_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

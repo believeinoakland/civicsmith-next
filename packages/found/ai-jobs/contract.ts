@@ -19,6 +19,7 @@
 
 import type { CodeName, Job, Outcome } from "@civicsmith/found-ai-exchange";
 import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
+import { daysToGoBy as daysToGoByImpl } from "./src/days-gone-by.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
 import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
@@ -384,8 +385,9 @@ export type CameOut = { readonly isWhole: boolean } & (
 );
 /** Why nothing came out of a recipe. `not_answered`: a part of it has no usable answer, or the table has no row that counts.
  *  `no_column_tells`: the AI says that the table can't answer (`TableRecipe.cant`). `at_fault`: code finds a fault in it.
- *  `names_unread`: a name that had to be read has no answer. `too_much_to_read`: there are too many of them. `amount_unread`, `day_unread`: no cell of the column that is taken is
- *  read as a number, or as a day, in the whole table or in the rows kept. `units_mixed`: some of the amounts to be added or put in
+ *  `names_unread`: a name that had to be read has no answer. `too_much_to_read`: there are too many of them, and nobody was asked
+ *  about one. `amount_unread`, `day_unread`: no cell of the column that is taken is read as a number, or as a day, in the whole
+ *  table or in the rows kept. `units_mixed`: some of the amounts to be added or put in
  *  order have "$" and others don't. `order_unread`: the cells that the order goes by can't be put in one. `order_not_of_groups`:
  *  groups are to be in the order of a column that isn't their own. `not_calculated`: `found/calc` made no exact figure of it. */
 export type NotCarried =
@@ -438,7 +440,7 @@ export type TableRecipe = {
   /** Lines that only add up others, left out before anything else. */
   readonly sums: readonly string[];
   /** Each column that was read, for each thing looked for: every cell asked about, whether it was kept (`null`: no usable answer),
-   *  and how many rows have it. */
+   *  and how many of the rows that count have it. Asked about is only a cell on which the other conditions leave a row to hang. */
   readonly read: readonly {
     readonly column: number;
     readonly looksFor: AiWords;
@@ -470,3 +472,43 @@ export const tableRecipe: (
     readonly question: string;
   },
 ) => Made<TableRecipe> = tableRecipeImpl;
+
+/** Where a recipe names a column: in one of its conditions, by its place, or as the column that it groups by, takes from or puts
+ *  in order by. What is said of the recipe names the column there. */
+export type DaysSaid =
+  | { readonly part: "always"; readonly condition: number }
+  | { readonly part: "any"; readonly group: number; readonly condition: number }
+  | { readonly part: "group" | "of" | "sort" };
+/** A column of days as one to go by: its earliest and its latest cell, and for an example its cell in the first row of what comes
+ *  out by it, each as it is written. */
+export type DaysShown = {
+  readonly column: number;
+  readonly span: readonly [string, string];
+  readonly example: string;
+};
+/** A column of days that a recipe goes by, and what comes out by every other one. */
+export type DaysToGoBy = DaysShown & {
+  /** Where it stands in the result, beside its heading: the rows with its cells, as in `TableRecipe.days`, and the places in the
+   *  recipe. */
+  readonly stands: { readonly rows: readonly string[]; readonly said: readonly DaysSaid[] };
+  /** Every other column of days, in the table's order: what the same recipe gives if it goes by that one wherever it went by this.
+   *  It may be one that the recipe goes by elsewhere. */
+  readonly others: readonly (DaysShown & {
+    readonly came: CameOut | null;
+    /** Why `came` is `null`, and `null` where it isn't. `names_unread`: names would have to be read that weren't. */
+    readonly notCarried: NotCarried | null;
+    /** Whether that is the same figure, groups, names or rows, in the same order. `null` where nothing comes out. */
+    readonly isSame: boolean | null;
+    /** Whether a figure is another one: that of the whole, or of any group that either outcome gives, also where the other leaves
+     *  it out. `null` where nothing comes out, or no figure. */
+    readonly isOtherFigure: boolean | null;
+  })[];
+};
+/** For each column of days that a recipe goes by, what would come out by every other. It takes the recipe's result and the table
+ *  that it was made from. It asks no AI and keeps nothing. Where nothing came out, or the recipe goes by no day, the list is
+ *  empty; where the table has no other column of days, `others` is. */
+// canon:3sjajj — What was decided for a member in an AI's work is changed where it stands in the data, by pressing it
+export const daysToGoBy: (
+  made: Pick<TableRecipe, "recipe" | "came" | "days" | "read">,
+  table: { readonly headings: readonly string[]; readonly rows: readonly TableRow[] },
+) => readonly DaysToGoBy[] = daysToGoByImpl;

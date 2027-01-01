@@ -320,19 +320,19 @@ export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Wor
   return worked({ came: { is, isWhole, lines }, cut, apart, twice });
 }
 
-/** The columns of days that a recipe goes by, each with its earliest and its latest cell. One is a column of days where more than
- *  half of its filled cells are read as days. */
+/** The earliest and the latest cell of a column of days, as they are written, or `null` for any other column. One is a column of
+ *  days where more than half of its filled cells are read as days. */
+export function spanOf({ filled, different }: ColumnFacts): readonly [string, string] | null {
+  if (2 * filled.filter(({ day }) => day !== null).length <= filled.length) return null;
+  const inOrder = different.filter(({ day }) => day !== null).sort((one, other) => compareKeys(one.day, other.day, 1));
+  const [first, last] = [inOrder[0], inOrder.at(-1)];
+  return first === undefined || last === undefined ? null : [first.text, last.text];
+}
+/** The columns of days that a recipe goes by, each with its span. */
 export function daysOf({ columns }: Ready, { always, any, group, of, sort }: Recipe) {
   const used = new Set([...[...always, ...any.flat()].map(({ column }) => column), group, of, sort]);
-  return columns.flatMap(({ letter, filled, different }) => {
-    const days = filled.filter(({ day }) => day !== null);
-    if (!used.has(letter) || 2 * days.length <= filled.length) return [];
-    const inOrder = different
-      .filter(({ day }) => day !== null)
-      .sort((one, other) => compareKeys(one.day, other.day, 1));
-    const [first, last] = [inOrder[0], inOrder.at(-1)];
-    return first === undefined || last === undefined
-      ? []
-      : [{ column: letter, span: [first.text, last.text] as const }];
+  return columns.flatMap((one) => {
+    const span = used.has(one.letter) ? spanOf(one) : null;
+    return span === null ? [] : [{ column: one.letter, span }];
   });
 }

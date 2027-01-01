@@ -23,6 +23,12 @@ const TESTS = {
   read: "read",
 } as const;
 export type Test = keyof typeof TESTS;
+const isTest = (one: string): one is Test => Object.hasOwn(TESTS, one);
+/** A test by its name in a result. */
+const testNamed = (name: RowCondition["test"]): Test | null =>
+  Object.keys(TESTS)
+    .filter(isTest)
+    .find((one) => TESTS[one] === name) ?? null;
 type SizeTest = "less than" | "at most" | "more than" | "at least" | "between";
 /** One condition, put right: a column by its letter; a value of one text, a list of them, or none, as its test asks. A day is
  *  YYYY-MM-DD, a number has no sign but its minus and its point, and a word is the cell's own where a cell has it. */
@@ -56,8 +62,7 @@ const testOf = (said: string): Test | null => {
     .toLowerCase()
     .replace(/’/g, "'")
     .replace(/[\s_-]+/g, " ");
-  const known = Object.keys(TESTS).find((one): one is Test => one === own);
-  return known ?? (Object.hasOwn(SAID, own) ? (SAID[own] ?? null) : null);
+  return isTest(own) ? own : Object.hasOwn(SAID, own) ? (SAID[own] ?? null) : null;
 };
 
 type Fields = { readonly [name: string]: JsonValue };
@@ -174,6 +179,9 @@ const SIZES: { readonly [T in SizeTest | "is"]: (sides: readonly number[]) => bo
 const isSize = (test: Test): test is SizeTest => test !== "is" && Object.hasOwn(SIZES, test);
 export const listed = (value: Condition["value"]): readonly string[] =>
   value === null ? [] : typeof value === "string" ? [value] : value;
+/** The value of a condition or a limit, from a list of its texts. */
+const valueFrom = (test: Test, values: readonly string[]): string | readonly string[] =>
+  test === "is one of" || test === "between" ? values : (values[0] ?? "");
 /** On which side of a value a cell stands, or `null` where its form doesn't tell. */
 function sideOf({ day, amount }: Pick<Cell, "day" | "amount">, one: Value): number | null {
   if (one.is === "day") return day === null ? null : day < one.text ? -1 : day > one.text ? 1 : 0;
@@ -373,18 +381,21 @@ export class Conditions {
       some.map((one) => ({
         ...{ column: one.column, at: this.letters.indexOf(one.column), meets: this.tested(one, names) },
         isOfFilled: one.test !== "is empty" && one.test !== "isn't empty",
+        isRead: one.test === "read",
       }));
     const [every, groups] = [ready(always), any.map(ready)];
     return ({ cells }) => {
-      /** `isOpen`: as if an empty cell met every test but those that ask whether it is empty. */
+      /** `isOpen`: as if an empty cell met every test but those that ask whether it is empty. Then so does a name that nobody
+       *  read, since the row was left out without it. */
       const held = (isOpen: boolean): Met => {
         const met = (some: ReturnType<typeof ready>): Met =>
           all(
-            some.map(({ column, at, meets, isOfFilled }) => {
+            some.map(({ column, at, meets, isOfFilled, isRead }) => {
               const cell = cells[at];
               if (cell === undefined) return { keeps: false, on: null };
               if (isOpen && isOfFilled && cell.text === "") return { keeps: true, on: column };
               const keeps = meets(cell);
+              if (isOpen && isRead && keeps === null) return { keeps: true, on: null };
               return { keeps, on: keeps === null ? column : null };
             }),
           );
@@ -425,6 +436,15 @@ export class Conditions {
       values: isSize(test) ? values : values.map((one) => (this.isAbsent(letter, one) ? { byAi: one } : one)),
     };
   }
+  /** What `placed` was given, out of a result. */
+  taken(placed: RowCondition): Condition {
+    const [column, test] = [this.letters[placed.column], testNamed(placed.test)];
+    if (column === undefined || test === null) throw new Error("a condition is on a column that the table hasn't");
+    if (placed.test === "read") return { column, test, value: placed.looksFor.byAi };
+    if (!("values" in placed)) return { column, test, value: null };
+    const values = placed.values.map((one) => (typeof one === "string" ? one : one.byAi));
+    return { column, test, value: valueFrom(test, values) };
+  }
 }
 
 /** A limit on what was worked out. `"none"` where there is none. */
@@ -446,6 +466,12 @@ export const isWithin = ({ test, value }: Limit, amount: Decimal): boolean =>
       .flatMap((one) => sideOf({ day: null, amount }, one) ?? []),
   );
 export const placedLimit = ({ test, value }: Limit): ResultLimit => ({ test: TESTS[test], values: listed(value) });
+/** What `placedLimit` was given, out of a result. */
+export function limitTaken({ test: name, values }: ResultLimit): Limit {
+  const test = testNamed(name);
+  if (test === null || !(test === "is" || isSize(test))) throw new Error("a limit has a test that no limit has");
+  return { test, value: valueFrom(test, values) };
+}
 
 /** How many are given at most, or `"none"`. */
 export const mostOf = (given: JsonValue): Read<number | "none"> => {

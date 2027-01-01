@@ -196,7 +196,7 @@ test("parts left out that can only be one thing are that, and a question that no
   assert.equal(nobody.parts.cant.faults[0]?.code, "not_reached");
 });
 
-test("an AI sees its condition in its own words, a word that no cell has stops nothing, and names to read wait", () => {
+test("an AI sees its condition in its own words, and a word that no cell has stops nothing", () => {
   const early = { column: "B", test: "<", value: 5 };
   const { sent, result } = driven({ ...LIST, always: [early] }, { always: [IS_OAK] });
   assert.ok(sent[1]?.said.includes('Your answer: [{"column":"B","test":"less than","value":"5"}]\n'));
@@ -208,9 +208,6 @@ test("an AI sees its condition in its own words, a word that no cell has stops n
   assert.ok(absent.sent[1]?.said.includes("isn't in the source you gave: 'Zoo'."));
   assert.deepEqual(absent.result.came, { is: "figure", isWhole: true, figure: "0" });
   assert.deepEqual(absent.result.absent, [{ column: 0, words: { byAi: "Zoo" } }]);
-
-  const read = driven({ ...LIST, always: [{ column: "A", test: "read", value: "choirs" }] }).result;
-  assert.deepEqual([read.came, read.notCarried, read.read, read.passed], [null, "names_unread", [], []]);
 });
 
 test("a result has the cells of the days that it goes by, beside each row that it is made of", () => {
