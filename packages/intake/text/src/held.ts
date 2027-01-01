@@ -1,7 +1,7 @@
 // What stands in the tables of one text, read back and written: its units, its pages, its account and what is told of it
 // whole. Whoever asks says which text; none of this asks whether it may be given.
 import { type ListNumber, type Unread, unitKinds } from "@civicsmith/found-formats";
-import { canonicalExtent, type Extent, extentRelation, type PdfPageExtent } from "@civicsmith/found-passages";
+import { canonicalExtent, type Extent, type PdfPageExtent, type Rect } from "@civicsmith/found-passages";
 import type {
   Counters,
   OcrLine,
@@ -16,7 +16,7 @@ import { type Chain, machineReadKinds, stepCovers } from "@civicsmith/found-text
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { overlap } from "./places.ts";
+import { standsIn } from "./places.ts";
 import type { Body, State, Writing } from "./state.ts";
 import { BESIDE, LINES, MISSED, PAGE, PICTURE_TRY, READING, SAYS, UNIT } from "./tables.ts";
 import { packed, unpacked } from "./values.ts";
@@ -297,8 +297,10 @@ const pageOf = (row: Row): PageKept => ({
   record: unpacked(String(row.record)) as PageRecord,
   digestChecked: row.digest_checked === null ? null : row.digest_checked === 1,
 });
-/** A page as a piece speaks of it whole: its account, and the lines an engine read there. */
-export type PageStated = { readonly kept: PageKept; readonly lines: readonly OcrLine[] };
+/** A line as it is kept: as its reader gave it, or, of a page's own text, its rectangle alone. */
+export type LineKept = OcrLine | Rect;
+/** A page as a piece speaks of it whole: its account, and the lines read there. */
+export type PageStated = { readonly kept: PageKept; readonly lines: readonly LineKept[] };
 /** One page of a text, `null` where the text never came to it. */
 export function pageAt(state: State, body: Body, page: number): PageKept | null {
   const [row] = state.rows(sql`SELECT * FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page = ${page}`);
@@ -332,8 +334,8 @@ export function* pagesIn(state: State, body: Body, from = 0): Generator<PageKept
     after = Number(rows.at(-1)?.page);
   }
 }
-/** Writes a page's account, and with it the lines an engine read there. */
-export function writePage(w: Writing, body: Body, page: PageKept, lines: readonly OcrLine[]): void {
+/** Writes a page's account, and with it the lines read there. */
+export function writePage(w: Writing, body: Body, page: PageKept, lines: readonly LineKept[]): void {
   const { record, half, digestChecked } = page;
   w.run(
     sql`INSERT OR REPLACE INTO ${PAGE[body.side]} (body, page, document, half, record, digest_checked) VALUES (${body.body}, ${record.page}, ${body.document}, ${half ? 1 : 0}, ${packed(record)}, ${digestChecked === null ? null : digestChecked ? 1 : 0})`,
@@ -341,45 +343,84 @@ export function writePage(w: Writing, body: Body, page: PageKept, lines: readonl
   writeLines(w, body, pageSpot(record.page), lines);
 }
 export const pageSpot = (page: number): string => spotOf({ kind: "pdf-page", ref: "", page });
-export function writeLines(w: Writing, body: Body, spot: string, lines: readonly OcrLine[]): void {
+export function writeLines(w: Writing, body: Body, spot: string, lines: readonly LineKept[]): void {
   w.run(sql`DELETE FROM ${LINES[body.side]} WHERE body = ${body.body} AND spot = ${spot}`);
   for (let first = 0; first < lines.length; first += LINES_A_ROW)
     w.run(
       sql`INSERT INTO ${LINES[body.side]} (body, spot, first, document, lines) VALUES (${body.body}, ${spot}, ${first}, ${body.document}, ${packed(lines.slice(first, first + LINES_A_ROW))})`,
     );
 }
-/** The lines an engine read of a page or a picture, in order, from one on, each with its number. */
-export function* linesIn(state: State, body: Body, spot: string, from = 0): Generator<readonly [number, OcrLine]> {
+const linesOfText = (text: string): readonly string[] => text.split("\n").filter((line) => /\S/u.test(line));
+/** The lines of a page as they are kept. Where they are all of its own text, which the PDF's reader gave, each is kept as
+ *  its rectangle alone, since its words stand in the page's one unit. */
+export function keptLines(
+  { page, producers }: PageRecord,
+  units: readonly { readonly text: string }[],
+  lines: readonly OcrLine[],
+): readonly LineKept[] {
+  const [unit, other] = units;
+  if (unit === undefined || other !== undefined || producers.some(({ program }) => program === "ocr-worker"))
+    return lines;
+  const own = linesOfText(unit.text);
+  const isOwn = lines.every(
+    ({ text, confidence, source: { page: of, ref, space } }, at) =>
+      text === own[at] && confidence === "none" && of === page && ref === undefined && space === "user",
+  );
+  return isOwn && own.length === lines.length ? lines.map(({ source }) => source.rect) : lines;
+}
+/** The lines read of a page or a picture, in order, from one on, each with its number, and whether it is of the page's own
+ *  text. */
+export function* linesIn(
+  state: State,
+  body: Body,
+  spot: string,
+  from = 0,
+): Generator<{ readonly n: number; readonly line: OcrLine; readonly isOwn: boolean }> {
   let row = from - (from % LINES_A_ROW);
+  let own: { readonly page: number; readonly texts: readonly string[] } | null = null;
+  const ownAt = (n: number, rect: Rect): OcrLine => {
+    if (own === null) {
+      const [unit] = unitsOf(state, body, { among: { by: "spot", is: spot } });
+      own = { page: unit?.page ?? 0, texts: linesOfText(unit?.text ?? "") };
+    }
+    const text = own.texts[n] ?? "";
+    return { text, confidence: "none", source: { kind: "pdf-page", page: own.page, rect, space: "user" } };
+  };
   for (;;) {
     const [kept] = state.rows(
       sql`SELECT lines FROM ${LINES[body.side]} WHERE body = ${body.body} AND spot = ${spot} AND first = ${row}`,
     );
     if (kept === undefined) return;
-    for (const [i, line] of (unpacked(String(kept.lines)) as readonly OcrLine[]).entries())
-      if (row + i >= from) yield [row + i, line];
+    for (const [i, line] of (unpacked(String(kept.lines)) as readonly LineKept[]).entries()) {
+      const n = row + i;
+      if (n < from) continue;
+      yield "text" in line ? { n, line, isOwn: false } : { n, line: ownAt(n, line), isOwn: true };
+    }
     row += LINES_A_ROW;
   }
 }
-/** The lines an engine read that stand in a rectangle of a page, each at its place: `isInside` for one wholly in it, and
- *  not for one that crosses its edge. One whose place in the page's own space isn't known has none, and may be there. */
-export function* linesAt(
+/** The lines that stand in a rectangle of a page, each with what of its own lies there, and whether another crosses its
+ *  edge or may stand in it, as one may whose place in the page's own space isn't known. Of the page's own text there are
+ *  none where others stand between them in the text: joined, they would read as words that nobody wrote. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+// canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
+export function linesAt(
   state: State,
   body: Body,
   { page, rect }: PdfPageExtent,
-): Generator<{ readonly place: Extent | null; readonly text: string; readonly isInside: boolean }> {
-  if (rect === undefined) return;
-  const at: Extent = { kind: "pdf-page", ref: "", page, rect, space: "user" };
-  for (const [, { text, source }] of linesIn(state, body, pageSpot(page))) {
-    if (source.space !== "user") {
-      yield { place: null, text, isInside: false };
-      continue;
-    }
-    const ref = source.ref ?? `p. ${page + 1}`;
-    const place: Extent = { kind: "pdf-page", ref, page, rect: source.rect, space: "user" };
-    const isInside = ["same", "narrower"].includes(extentRelation(at, place));
-    if (isInside || overlap(source.rect, rect)) yield { place, text, isInside };
+): { readonly lines: readonly { readonly place: Extent; readonly text: string }[]; readonly isCrossed: boolean } {
+  const lines: { readonly n: number; readonly place: Extent; readonly text: string }[] = [];
+  let [isCrossed, isApart] = [false, false];
+  if (rect === undefined) return { lines, isCrossed };
+  for (const { n, line, isOwn } of linesIn(state, body, pageSpot(page))) {
+    const { ref = `p. ${page + 1}`, rect: its, space } = line.source;
+    const stands = space === "user" ? standsIn(its, rect) : "across";
+    if (stands === "across") isCrossed = true;
+    if (stands === "across" || stands === "out") continue;
+    isApart ||= isOwn && lines.length > 0 && lines.at(-1)?.n !== n - 1;
+    lines.push({ n, place: { kind: "pdf-page", ref, page, rect: stands.part, space: "user" }, text: line.text });
   }
+  return isApart ? { lines: [], isCrossed } : { lines, isCrossed };
 }
 /** Each program that read any of a text, once. */
 export function producersOf(state: State, body: Body): readonly PageProducer[] {

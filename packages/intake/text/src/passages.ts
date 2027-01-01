@@ -143,12 +143,12 @@ const partOf = (unit: UnitKept, chain: Chain | null): C.PassagePart => {
   const { kind, says, place, text, machineRead, hidden } = indexed(unit, chain);
   return { kind, says, place, text, machineRead, hidden } as C.PassagePart;
 };
-/** The lines an engine read inside a rectangle of a page. Of one that crosses its edge `read` tells (`readAt`). */
-function* linesWithin(state: State, body: Body, rect: PdfPageExtent, isMachines: boolean): Generator<C.PassagePart> {
-  for (const { place, text, isInside } of linesAt(state, body, rect))
-    if (isInside)
-      yield { kind: "body", says: "document", place, text, machineRead: isMachines, hidden: false } as C.PassagePart;
-}
+/** The lines that stand in a rectangle of a page. Of one that crosses its edge `read` tells (`readAt`). */
+const linesWithin = (state: State, body: Body, rect: PdfPageExtent, isMachines: boolean): readonly C.PassagePart[] =>
+  linesAt(state, body, rect).lines.map(
+    ({ place, text }) =>
+      ({ kind: "body", says: "document", place, text, machineRead: isMachines, hidden: false }) as C.PassagePart,
+  );
 /** What stands at a place of a sheet, block of rows by block of rows, each cut to the place. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 function* cellsAt(state: State, body: Body, place: Extent, chain: Chain | null): Generator<C.PassagePart> {
@@ -205,12 +205,8 @@ function* partsAt(state: State, body: Body, place: Extent): Generator<C.PassageP
   if (isOfSheet(place)) return yield* cellsAt(state, body, place, chain);
   if (place.kind === "envelope") return yield* envelopeAt(state, body, place, machineRead(chain, null));
   if (place.kind === "pdf-page" && place.rect !== undefined) {
-    let isPlaced = false;
-    for (const line of linesWithin(state, body, place, machineRead(chain, place.page))) {
-      isPlaced = true;
-      yield line;
-    }
-    if (isPlaced) return;
+    const lines = linesWithin(state, body, place, machineRead(chain, place.page));
+    if (lines.length > 0) return yield* lines;
     // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
     for (const unit of unitsAt(state, body, pageWhole(place))) yield partOf(unit, chain);
     return;

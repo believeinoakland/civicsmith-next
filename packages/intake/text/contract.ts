@@ -699,10 +699,10 @@ export const unitsNamed: (
 ) => readonly (UnitShown | null)[] = reads.unitsNamed;
 
 /** Takes a document, a page or a picture beside its text, by its place, and a position (or `null`) with a limit, and
- *  answers the lines an OCR engine read there, each with the engine's confidence or "none" and the rectangle it came
- *  from, of the page's image or of the picture's own; none where no engine read. The lines of a page are never those of
- *  a picture beside its text. Those of a page or a picture that is kept from the call (`keptFrom`) are refused as
- *  `not_a_session`. Admitted to a member's session and to the assistant. */
+ *  answers the lines read there, each with its rectangle and an OCR engine's confidence or "none"; none where their
+ *  places aren't known. The lines of a page are never those of a picture beside its text. Those of a page or a picture
+ *  that is kept from the call (`keptFrom`) are refused as `not_a_session`. Admitted to a member's session and to the
+ *  assistant. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:jp2ka4 — A machine reading of a page image carries the rectangle of the image it read
 // canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
@@ -905,14 +905,14 @@ export type PassageText = {
 };
 
 /** Takes the handle, the call's context, a document and a place in it, and returns the text there in the document's
- *  current reading, or refuses. A rectangle of a page gives the lines or words the reading places inside it, and where
- *  it places none, the whole page's text, which `parts` says by its place. The words an engine read in a picture
- *  beside the text are given at the picture's own place, cited as text, and at no other: not at a page or a rectangle
- *  of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading a picture changes the
- *  words, the cap and `machineRead` of no place but its own; of a place that shows it, it may change `read` alone. Where
- *  no text stands there `parts` is empty, and `read` tells a place that holds none from one that was not read: whoever
- *  shows or keeps the passage says which. A place that is kept from the call (`keptFrom`), or whose text
- *  here is of a wider place that is, is refused as `not_a_session`. */
+ *  current reading, or refuses. A rectangle of a page gives the lines the reading places inside it, and where it places
+ *  none, or ones apart in the page's own text, the whole page's text, which `parts` says by its place. The words an
+ *  engine read in a picture beside the text are given at the picture's own place, cited as text, and at no other: not
+ *  at a page or a rectangle of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading
+ *  a picture changes the words, the cap and `machineRead` of no place but its own; of a place that shows it, it may
+ *  change `read` alone. Where no text stands there `parts` is empty, and `read` tells a place that holds none from one
+ *  that was not read: whoever shows or keeps the passage says which. A place that is kept from the call (`keptFrom`),
+ *  or whose text here is of a wider place that is, is refused as `not_a_session`. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain

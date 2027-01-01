@@ -44,10 +44,13 @@ function textAt(text: TextKeeping, ctx: CallContext, passages: readonly CitedPas
     }
     const all = [...parts.value];
     const own = all.filter(({ says }) => says === "document");
-    for (const { text: words, hidden, machineRead } of own.length > 0 ? own : all) {
-      if (!hidden) pieces.push(words);
-      isWhole &&= !hidden && !machineRead;
-    }
+    const given = own.length > 0 ? own : all;
+    const shown = given.flatMap(({ text: words, hidden }) => (hidden ? [] : [words]));
+    // The lines of a page follow each other in its text, and are no pieces of it that something may part.
+    if (given.every((one) => one.place.kind === "pdf-page" && one.place.rect !== undefined))
+      pieces.push(...(shown.length === 0 ? [] : [shown.join("\n")]));
+    else pieces.push(...shown);
+    isWhole &&= given.every(({ hidden, machineRead }) => !hidden && !machineRead);
     isWhole &&= parts.value.read === "whole" && !showsRead(text, document, place);
   }
   return { pieces, isWhole };
