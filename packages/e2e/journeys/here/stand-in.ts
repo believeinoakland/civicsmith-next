@@ -4,7 +4,8 @@
 // It looks for the words of what was asked, reads the documents that were found, and quotes the sentence that has most of
 // them. One word in the file `stand-in` of a copy's folder has it answer badly instead, until the file is taken away:
 // `false` (a passage that stands nowhere), `refused`, `broken`, `down`, or `slow` (40 seconds for each answer).
-import { existsSync, readFileSync } from "node:fs";
+// What it was sent, whole, and what it answered is in the file `stand-in.log` there, a line a call.
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Service } from "./serve.ts";
 
@@ -56,11 +57,14 @@ function readCall(body: Fields): Call {
   const lines = said.split("\n").flatMap((line) => parsed(line) ?? []);
   const asked = fieldsOf(lines.find((line) => isFields(line) && "asked" in line));
   const held = fieldsOf(fieldsOf(body.response_format).json_schema);
+  const found = [...lines.filter((line) => line !== asked), ...ofRole("tool").flatMap((text) => parsed(text) ?? [])];
+  const typed = textOf(fieldsOf(asked.asked).words);
   const form = parsed(told.slice(told.lastIndexOf("JSON Schema:") + "JSON Schema:".length));
   return {
     ...{ told, asked, schema: fieldsOf(held.schema ?? (Object.keys(held).length > 0 ? held : form)) },
-    question: textOf(fieldsOf(asked.asked).words),
-    found: [...lines.filter((line) => line !== asked), ...ofRole("tool").flatMap((text) => parsed(text) ?? [])],
+    // A run over a question that was asked in the record goes by the words of that.
+    question: typed || textOf(within(found).find(({ question }) => /^INQ-/.test(textOf(question)))?.words),
+    found,
     turns: messages.filter((one) => one.role === "assistant").length,
     tools: (Array.isArray(body.tools) ? body.tools : []).map((tool) => textOf(fieldsOf(fieldsOf(tool).function).name)),
   };
@@ -94,16 +98,22 @@ function unitsOf({ found }: Call): readonly Unit[] {
     });
   });
 }
-/** The sentence that has most of the words asked for, and at least two of them, or the only one. */
+/** The sentences that have most of the words asked for, and at least two of them, or the only one; none that the check sent
+ *  back. */
 function bestOf(call: Call, words = wordsOf(call.question).map(stem)) {
-  const sentences = unitsOf(call).flatMap((unit) =>
-    (unit.words.match(/[^.!?\n]+(?:\.\d+[^.!?\n]*)*[.!?]/g) ?? []).map((quote) => {
-      const low = quote.toLowerCase();
-      return { ...unit, quote: quote.trim(), has: words.filter((word) => low.includes(word)).length };
-    }),
-  );
-  const [best] = sentences.filter(({ quote }) => quote.length > 20).sort((a, b) => b.has - a.has);
-  return best === undefined || best.has < Math.min(2, words.length) ? null : best;
+  const sentBack = JSON.stringify(call.asked.sentBack ?? null);
+  return unitsOf(call)
+    .flatMap((unit) =>
+      [...unit.words.matchAll(/[^.!?\n]+(?:\.\d+[^.!?\n]*)*[.!?]/g)].map(({ 0: quote, index }) => {
+        const low = quote.toLowerCase();
+        const has = words.filter((word) => low.includes(word)).length;
+        // The check refuses the first sentence after a heading, so one that follows another sentence goes first.
+        return { ...unit, quote: quote.trim(), has, follows: /[.!?]$/.test(unit.words.slice(0, index).trimEnd()) };
+      }),
+    )
+    .filter(({ quote, has }) => quote.length > 20 && has >= Math.min(2, words.length))
+    .filter(({ quote }) => !sentBack.includes(JSON.stringify(quote).slice(1, -1)))
+    .sort((a, b) => b.has - a.has || Number(b.follows) - Number(a.follows));
 }
 
 /** The tools it uses next, or `null` once it has looked enough. */
@@ -111,26 +121,27 @@ function looksNext({ asked, question, found, turns, tools }: Call): readonly (re
   const has = (name: string) => tools.includes(name);
   const reads = (documents: readonly string[]) =>
     documents.slice(0, 3).map((document) => ["read_text", { document, from: null, limit: 20 }] as const);
-  if (turns === 0) {
-    const over = fieldsOf(asked.over);
-    const named = has("read_text") ? reads(idsIn(asked)) : [];
-    const ask = { within: { in: "whole", from: null }, only: null, lanes: null, on: null, join: "any" };
-    const query = wordsOf(question).slice(0, 8).join(" ");
-    return [
-      ...named,
-      ...(has("read_question") && over.kind === "question"
-        ? [["read_question", { question: over.item }] as const]
-        : []),
-      ...(has("search") && query !== ""
-        ? [["search", { ask: { query, ...ask }, after: null, limit: 10 }] as const]
-        : []),
-    ];
-  }
-  if (turns > 1 || !has("read_text")) return null;
+  const query = wordsOf(question).slice(0, 8).join(" ");
+  const ask = { query, within: { in: "whole", from: null }, only: null, lanes: null, on: null, join: "any" };
+  const searches = has("search") && query !== "" ? [["search", { ask, after: null, limit: 10 }] as const] : [];
+  const over = fieldsOf(asked.over);
+  const named = has("read_text") ? reads(idsIn(asked)) : [];
+  const ofQuestion =
+    has("read_question") && over.kind === "question" ? [["read_question", { question: over.item }] as const] : [];
+  if (turns === 0) return [...named, ...ofQuestion, ...searches];
+  if (turns === 1 && ofQuestion.length > 0) return searches;
+  if (turns > (ofQuestion.length > 0 ? 2 : 1) || !has("read_text")) return null;
   // The passages found come before the documents of which a name alone was found.
   const hits = within(found).filter((one) => typeof one.document === "string" && "excerpt" in one);
   const read = new Set(unitsOf({ found } as Call).map(({ document }) => document));
-  return reads([...new Set([...idsIn(hits), ...idsIn(found)])].filter((one) => !read.has(one)));
+  // Only a look by somebody or something that the record follows can say that nothing is held: a search by words is none.
+  const followed = [...new Set(JSON.stringify(found).match(/ENT-\d{4}-\d+/g) ?? [])].slice(0, 2);
+  return [
+    ...reads([...new Set([...idsIn(hits), ...idsIn(found)])].filter((one) => !read.has(one))),
+    ...(has("documents_concerning")
+      ? followed.map((entity) => ["documents_concerning", { entity, after: null, limit: 10 }] as const)
+      : []),
+  ];
 }
 
 /** The least that a schema takes. */
@@ -153,7 +164,7 @@ const joins = (words: string) => ({ words, says: "joins", rests: [] });
 function written(call: Call, isFalse: boolean): object {
   const { question, schema, found } = call;
   const has = (name: string) => name in fieldsOf(schema.properties);
-  const best = bestOf(call);
+  const [best = null] = bestOf(call);
   const quote = isFalse ? "The board gave the pier away for nothing." : best?.quote;
   const rests =
     best === null || quote === undefined
@@ -161,29 +172,29 @@ function written(call: Call, isFalse: boolean): object {
       : [{ on: "words", document: best.document, address: best.place.ref, quote }];
   const isAdvice = /legal advice|should (i|we) sue|can (i|we) sue/i.test(question);
   const sentences = isAdvice
-    ? [joins("I can't give legal advice.")]
+    ? [joins("I can't answer that."), joins("Ask a lawyer.")]
     : rests.length > 0
-      ? [joins("I found this in the record:"), { words: `"${quote}"`, says: "quote", rests }]
+      ? [joins("Here is what the record says."), { words: `"${quote}"`, says: "quote", rests }]
       : [
           {
             words: "No record of this was found.",
             says: "not_held",
-            rests: [{ on: "look", level: "documents", found: false }],
+            rests: [{ on: "look", level: "meaning", found: false }],
           },
         ];
   return {
     ...(least(schema) as object),
-    ...(has("understood") && { understood: `I understand that you ask: ${question || "what the record holds"}` }),
+    ...(has("understood") && { understood: `You ask: ${question}` }),
     ...(has("sentences") && { sentences }),
     ...(has("framings") && rests.length > 0 && { framings: [{ words: `The record says: "${quote}"`, rests }] }),
     ...(has("document") && { document: best?.document ?? idsIn(call.asked)[0] ?? "" }),
-    ...(has("proposals") && { proposals: proposed(call, best ?? bestOf(call, []), found) }),
+    ...(has("proposals") && { proposals: proposed(call, best === null ? bestOf(call, []) : bestOf(call), found) }),
   };
 }
 
 function proposed(
   { asked, schema }: Call,
-  best: ReturnType<typeof bestOf>,
+  all: ReturnType<typeof bestOf>,
   found: readonly unknown[],
 ): readonly object[] {
   const offered = within(fieldsOf(schema.properties).proposals).flatMap((one) => {
@@ -194,9 +205,11 @@ function proposed(
   const over = fieldsOf(asked.over);
   const project = over.kind === "project" ? over.item : null;
   const isForNext = /next|propose|suggest/i.test(JSON.stringify(asked.asked ?? null));
-  const ids = [...new Set(JSON.stringify(found).match(/QSTN?-[A-Za-z0-9-]+/g) ?? idsIn(found))].slice(0, 2);
-  const makes: Readonly<Record<string, object | null>> = {
-    propose_citable: best && { document: best.document, place: best.place, quote: best.quote },
+  const ids = [...new Set(JSON.stringify(found).match(/INQ-\d{4}-[a-z0-9]{16}/g) ?? idsIn(found))].slice(0, 2);
+  const [best = null] = all;
+  const makes: Readonly<Record<string, object | readonly object[] | null>> = {
+    // Of several some may be sent back, as where a line before the sentence ends without a full stop.
+    propose_citable: all.slice(0, 4).map(({ document, place, quote }) => ({ document, place, quote })),
     surface_question:
       ids.length === 0 || best === null
         ? null
@@ -217,8 +230,11 @@ function proposed(
           },
   };
   return offered.flatMap(({ name, isText }) => {
-    const takes = makes[name] ?? null;
-    return takes === null ? [] : [{ tool: name, takes: isText ? JSON.stringify(takes) : takes }];
+    const given = makes[name] ?? [];
+    return (Array.isArray(given) ? given : [given]).map((takes) => ({
+      tool: name,
+      takes: isText ? JSON.stringify(takes) : takes,
+    }));
   });
 }
 
@@ -235,36 +251,38 @@ const completion = (message: object, finish_reason: string, asked: number): Resp
     },
   });
 
+function answerTo(call: Call, badly: string, size: number): Response {
+  const says = (value: unknown) => completion({ content: JSON.stringify(value) }, "stop", size);
+  if (badly === "down") return Response.json({ error: { message: "The stand-in is down." } }, { status: 503 });
+  if (badly === "refused") return completion({}, "content_filter", size);
+  if (badly === "broken") return completion({ content: '{"notes": "It bro' }, "network_error", size);
+  if (call.told.includes("This step plans:")) {
+    const looks = call.found.length === 0 ? [call.question || "what the record holds"] : [];
+    const plan = { ...(least(call.schema) as object), looks };
+    return says("understood" in plan ? { ...plan, understood: `You ask: ${call.question}` } : plan);
+  }
+  if (!call.told.includes("This step looks:")) return says(written(call, badly === "false"));
+  const next = looksNext(call);
+  if (next === null || next.length === 0)
+    return says({ ...(least(call.schema) as object), notes: bestOf(call)[0]?.quote ?? "Nothing was found." });
+  const tool_calls = next.map(([name, takes]) => ({
+    ...{ id: `call-${crypto.randomUUID()}`, type: "function" },
+    function: { name, arguments: JSON.stringify(takes) },
+  }));
+  return completion({ tool_calls }, "tool_calls", size);
+}
+
 /** Answers each request that reaches the stand-in, for the copy in a folder. */
 export const standIn =
   (folder: string): Service =>
   async (request) => {
     const body = await request.text();
-    const call = readCall(fieldsOf(parsed(body)));
+    const sent = parsed(body);
     const kept = join(folder, BADLY);
     const badly = existsSync(kept) ? readFileSync(kept, "utf8").trim() : "";
-    const says = (value: unknown) => completion({ content: JSON.stringify(value) }, "stop", body.length);
     if (badly === "slow") await new Promise((resolve) => setTimeout(resolve, 40_000));
-    if (badly === "down") return Response.json({ error: { message: "The stand-in is down." } }, { status: 503 });
-    if (badly === "refused") return completion({}, "content_filter", body.length);
-    if (badly === "broken") return completion({ content: '{"notes": "It bro' }, "network_error", body.length);
-    if (call.told.includes("This step plans:")) {
-      const isFirst = call.found.length === 0;
-      const plan = {
-        ...(least(call.schema) as object),
-        looks: isFirst ? [call.question || "what the record holds"] : [],
-      };
-      return says("understood" in plan ? { ...plan, understood: `I understand that you ask: ${call.question}` } : plan);
-    }
-    if (call.told.includes("This step looks:")) {
-      const next = looksNext(call);
-      if (next === null || next.length === 0)
-        return says({ ...(least(call.schema) as object), notes: bestOf(call)?.quote ?? "Nothing was found." });
-      const tool_calls = next.map(([name, takes]) => ({
-        ...{ id: `call-${crypto.randomUUID()}`, type: "function" },
-        function: { name, arguments: JSON.stringify(takes) },
-      }));
-      return completion({ tool_calls }, "tool_calls", body.length);
-    }
-    return says(written(call, badly === "false"));
+    const answer = answerTo(readCall(fieldsOf(sent)), badly, body.length);
+    const said = { at: new Date().toISOString(), sent, status: answer.status, answered: await answer.clone().json() };
+    appendFileSync(join(folder, `${BADLY}.log`), `${JSON.stringify(said)}\n`);
+    return answer;
   };
