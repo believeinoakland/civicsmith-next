@@ -16,3 +16,36 @@
 03:00:42 ended
 03:02:20 found/rule-questions bounded FAILED 1
 03:02:20 stopped
+03:03:46 found/rule-questions bounded passed
+03:03:56 found/rule-questions brought passed
+03:04:06 found/rule-questions handed passed
+03:04:17 found/rule-questions questions passed
+03:04:26 slice/case-facts brought passed
+03:04:36 slice/case-facts calculation-shape passed
+03:04:45 slice/case-facts handed passed
+03:04:55 slice/case-facts money-words passed
+03:05:05 slice/case-document edition FAILED 1
+03:05:06 slice/public-docket original passed
+03:05:06 stopped
+03:05:57 slice/case-document edition passed
+03:06:07 slice/case-document evidence passed
+03:06:16 slice/case-document handed passed
+03:06:26 slice/case-document held-to passed
+03:06:35 slice/case-document open-words passed
+03:06:45 slice/case-document over-container passed
+03:06:55 slice/case-document undone FAILED 1
+03:06:55 stopped
+03:07:26 slice/case-document undone passed
+03:07:38 slice/case-judging open-words FAILED 1
+03:07:38 stopped
+03:09:08 slice/case-judging open-words passed
+03:09:19 slice/case-judging undone passed
+03:09:31 tool/case-checker over-container passed
+03:09:44 tool/case-checker specification passed
+03:09:57 slice/renditions declared passed
+03:10:14 slice/renditions docket-photo passed
+03:10:19 slice/publication publication passed
+03:10:46 slice/question-reading duty-hidden passed
+03:11:06 slice/question-reading sold-section FAILED 1
+03:11:24 slice/renditions renditions passed
+03:11:24 stopped

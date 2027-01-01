@@ -35,3 +35,7 @@
 - 03:10 CONTEXT 41%: NOTHING NEW. To finish: joint's list -> PR 1387 -> merge; walk stories 1,2,3 -> notices by a worker. Left for Port #44: stories 4, 5, 6 of walk 2, the case's walk, notices. Arch and Port B told.
 - 03:20 bounded FAILED once: an OLD slip in known.ts (GOES_ON matched only the whole list): mended 1 word; list goes on. Not avoidable.
 - 03:22 ARCH #41: raise AI-1 and AI-2 (they go to Port B's unit 8; 1313 lifted for it). AI-2's notice says what must stay refused: words the page doesn't have in that order, or cut so that they mean something else; what would let such through is Bob's. PROMPT OF #44 must name: Arch #41 session_01RAN5emhqZu7kEiEgXmz6Ed; item 1384 with both of Bob's messages; owed/notices-order.md. Arch folds when I say 1387 is merged.
+- 03:30 slice/case-document edition FAILED (older case, £72,000): AVOIDABLE 3 in all. runs/goon.sh <tree> <unit> <list> lets a list go on.
+- 03:38 case-document undone FAILED (a made-up name that is no handle): AVOIDABLE 4.
+- 03:40 STARTED THE LANDER of the case's list (one worker; tally in units/br-case-holds/runs-told.md). Then: PR 1387 with body.md, ids-joint.txt by merge26.sh AFTER Arch has folded (merge first without ids, tell Arch, then notices-done).
+- 03:45 WALK 2 story 3 DONE (27 of 28; units/walk-2/3/findings.md). STARTED the filer of notices (units/walk-2/notices.md); stories 2, 1 to follow by word to it.

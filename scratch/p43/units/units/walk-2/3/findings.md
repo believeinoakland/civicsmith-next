@@ -39,3 +39,60 @@ Step numbers: as the plan's rows, 1.1 is the first thing of the first row.
 - WORKS 6.1 Plan what to do lists a question just asked with "asked in the project, which doesn't draw on it yet", and opens a plan on it (k78vkr). Guide "Pick up a plan": 4 steps; where the button isn't there it says so.
 - F22 (3) no way from a question to a plan: the question's page has neither a link to nor an act for a plan (dp99nh: "A plan can be opened from any question with one act").
 - F23 (1, known: nhxerzkbg, filed there as weight 3) option with a day that its passage lacks: "The Harbour Master answers the board: October 15, 2026 | The body itself said when this is due." And worse than the notice says: at the plan's head, "Undetermined, because something it turns on can't be told | A date that this option hangs on has passed."
+- WORKS 6.2 the option written from what the plan offers, chosen, with a reminder offered; "Choose at least one matter it serves". 6.3 a scenario of two phases, checkpoint of 14 days = January 14, 2027, the second phase waits for the Harbour Master's duty, "Started" since it stands Overdue (vx2p7p). 6.4 action started from the option, with why it goes first; guide "Start and send" says at each step where to go on. 6.5 the option's false day, once put on the action: "Undetermined ... wasn't found" in the action and in the plan's own "Started" and "What happens when". 6.6 action abandoned, scenario set aside, plan closed (9setwz).
+## 7. Matter (the contracts rule)
+- WORKS 7.1 the contract brought to "Is the contract for more than £50,000?": "If the rest were sure, it would read: YES | Read there: £72,000 | Held against: £50,000", and what isn't sure is said (vq682y, y0t5qf; part 2 of ncxmcpcwh mended but for the statement's "GBP 50,000").
+- **F24 (2)** "Open the document in another tab to mark a passage | What you have chosen here stays." opens the document in the SAME tab, and what was chosen in the form is gone. Cause: ui/shell start.ts `#followed` (888-912) takes over every link of the program without looking at its `target` ("_blank" by `linkBeside`, layout.ts). Made twice.
+- Known, seen again: ncxmcpcwh 1 (the preview "this isn't the kind of document" before the words of its kind are pointed at), 3 ("Needed to tell: the signed contract" after it was brought).
+- F25 (4) Matter, "What it rests on": "Checked on January 1, 2027" where the team's clock had December 31.
+- F26 (4) Matter: what was chosen for "The words that show what kind of document it is" stands above that heading, and the same passage can be taken twice.
+- F27 (3) Find lists the determination as "No title"; neither the project nor its questions' list leads to it by a name.
+- WORKS 7.2 the Clerk's certificate (handed over): "Not known, because only a copy fetched from the public body's own site counts here"; the minutes: "the passage holds words that Civicsmith can't read surely", with the sentences. Nothing is told as broken or followed.
+## 8. Queue (phone), the town's page changed
+- WORKS 8.1 Ben compares both texts one above the other ("21 days" / "14 days. Notice was posted"), folds away and shows again, keeps the version cited (6g50yn, 7awm24). 8.2 "This is for the whole team, not for you alone ..."; leaves it for later with a reason: gone from Ben's and Ann's Home and Queue; Ann sees "By ben | After the board's sitting of 12 January." under What you answered and brings it back to both (225wjw). 8.3 Cleo looks now: the change is noticed in her queue under her question; "A newer copy · The same words, at the same place".
+- F28 (3) right after "Look now" found a changed page (new copy of 11:10 PM listed beneath) the document still says "Unchanged at its source as of December 31, 2026 at 10:41 PM."; only on opening it again "Changed at its source".
+- F29 (3) queue item "This has changed at its source. About a document": the page isn't named; two links "See to it on its page" that lead to two different pages; "This bears on no project that could set it aside" of a question asked in Cleo's own project. In "Compare the two" both copies are linked as "a document".
+## 9. Objective, project (phone, Ann; Ben)
+- WORKS 9.1 objective stated, a goal opened, "served by this project By ann", and the way to untie it; Cleo's citation moved to the newer copy. 9.2 Ann makes Ben an owner at once as the sole owner; the rules of each vote are told before; Ben's vote to remove her is told to her in her queue and on the page with who, why, "1 of 2 have voted".
+- F30 (3) a vote to remove an owner can't be taken back by whoever began it, nor declined by whom it is about: no act on the page or in the queue (kernel/authority has `voteOwnerRemoval` alone). It stays in Ann's queue as a TO DO whose one button ends her ownership. The canon is silent (qhktnd, bwh1tx): a question rather than a flaw.
+- F31 (4) in Ann's queue the button on the vote about herself reads "Vote to remove this owner" (the page has "Vote to stop being an owner").
+- WORKS 9.3 closing the project, with a reason; what closing leaves is said before; opened again with a reason: plans, actions, questions, owners all there; both in "What was done with this project". Fay (administrator, not in it): "Hidden ... Administrators can see that it exists, what it is called and who owns it", no more.
+- F32 (3) "What is still open is kept beside your reason", but closed it says "What was still open when it was closed: Can't be worked out", with no why, while two requests under way, a plan and dates were open; and nothing of them is told before closing (ui/projects project-life.ts:346-352 tells the objective's gaps alone, which a project without conditions hasn't).
+- F33 (4) Request records on a phone scrolls sideways (452 of 390 px): "Fingerprint of the stamped text (SHA-256)" in the letter's approval doesn't wrap.
+## 10. Gil (outside), last
+- WORKS 10.1 project, objective, actions, plan, letter, request, the three papers kept to Pier 7 (document and file), lead, matter, Cleo's question: each "There is no such ... that you can see", as of an id that doesn't exist; Find, Queue, Home, the Clerk's page tell nothing of them (8vc2p7). He has the newcomer's welcome, with the team's focus. Ann's questions of Pier 7 are seen by the whole team, as the page says before one is asked.
+
+# How to get there, item and place for each flaw (main c8aa3b89c5). Made twice or more, or read in the code as well: F2, F4, F7, F12, F19, F20, F23, F24, F32. All others seen once.
+No open notice has any of them unless named here (looked in ui/*, slice/action*, slice/plans, slice/filings, slice/determinations, slice/looks, slice/following, intake/capture, intake/text, found/images, found/passages, 03:20 UTC).
+| No | As whom, the way | Should, item | Place |
+|---|---|---|---|
+| F1 | Cleo: Add > A file or photo > "I made it myself", C > Open it > Why this copy has grade C | "because a member made it"; a way on for one's own photo; y8kt8x, t5casm | edge/words codes/intake-capture.ts:66 `in_person`; the held text of ui/document |
+| F2 | same, Document | the photo on its page, or a word where it is | ui/document (the picture is drawn in keeping.ts "a photo" alone) |
+| F3 | same | the custody shown; y8kt8x | ui/document record.ts reads no `deviceOrSetting`, custody, attestation |
+| F4 | same, with `pothole-tar-lane.jpg` (progressive) | why in words a member can use ("save it again as ..."); a safe view | found/images codecs/dct.ts refuses 0xc2 (known limit, stated in contracts); the safe view here is the walk's own drawer, so that half may be its fault |
+| F5 | Fay: Your team > Who your team is | members only chosen; 8b7npp | ui/settings |
+| F6 | Cleo: Add > See held captures | nothing of figures said of a photo | edge/words find-screens.ts:206, ui/intake held.ts |
+| F7 | Document > The other document, Which theme; Request records > Which office; press with nothing typed | say what to type | ui/document picking.ts; ui/action choosing.ts:83; look at ui/find, ui/matter, ui/projects, ui/question too |
+| F8 | Document (minutes of 14 Sept) > Find in this > "vote" | words around each | ui/find |
+| F9 | Cleo writes a lead, Find its words | say that leads aren't looked in, as it does of questions and watched addresses | ui/find; slice/find |
+| F10 | Find, nothing typed | tell the two apart (rtc5ed) | ui/find |
+| F11 | Question > Find one the team has > a PDF's page | a link to mark lines | ui/question citing.ts |
+| F12 | Question > Themes and what relies on this > Place a passage in a theme > See | the theme | ui/question seen.ts:694, `themesAt` |
+| F13, F14 | Request records > A template > Begin; Change the letter | the team's language filled; the letter as it reads | ui/action text-prepare.ts |
+| F15 | Request records, after "Record that you sent this" with another wording | "the words differ, or could not be compared" | edge/words action-screens.ts:850 |
+| F16 | Request records > Record that you sent it | a link to Add | ui/action |
+| F17 | Ben, Ann: Queue, after Add from Pier 7 with "Keep it to this project" | under Pier 7; 3e8sf3 | slice behind ui/home queue.ts:74 |
+| F18 | Ann brings her own letter in, Queue | not asked of what a member made | the item "It is not established who issued this document" (edge/words items.ts:1181) |
+| F19 | Ann: request sent 30 Dec, its date put on with the day 30 Dec; Pier 7 > See every action and date; also on Project | "Undetermined, because ..."; 8ghvb1 | ui/action actions.ts:184 (`next === null`) |
+| F20 | Ann: Action > Add a date by hand > A date the office stated itself > passage "This answers your application", day 15 Dec 2026 > Add > How this was worked out | the day not found said there, and not that the body said it; 9080e6, fgdedr | ui/action due.ts `basisSaid` |
+| F21 | the same page | one of the two | ui/action |
+| F22 | Question page | an act or link "Plan what to do"; dp99nh | ui/question |
+| F23 | Plan > Write it > date the body stated, false passage, day past | nhxerzkbg, open, weight 3: raise it | slice/plans, ui/matter plan-options.ts; the start page's "Dates of the option" too |
+| F24 | Matter > Bring a passage > document with no passage marked > the link | another tab; vq682y | ui/shell start.ts:888-912 |
+| F25, F26 | Matter | the team's day; the chosen beneath its heading | ui/matter |
+| F27 | Find > the determination | a name | slice/find, ui/find |
+| F28, F29 | Cleo: Document > Look now; Queue | as said above | ui/document versions.ts; ui/home queue.ts |
+| F30, F31 | Ben: Pier 7 > Vote to remove this owner; Ann: Queue | as said above | kernel/authority, ui/home |
+
+**Not reached:** a reminder of a date (offered, not set); a checkpoint judged (its day is 14 January); an action ended as resolved (it was abandoned instead); the answer a day later. **My own mistakes, no flaws:** Capture needs its second press; a ticked matter that I unticked; the made-up duty of the lease falls due by the seed's own choice of a rule.
+**Left in the copy:** s3 stopped, its folder kept. Two photos, one brought in by me as a plain JPEG (scripts/pothole-baseline.jpg, not of the walk's papers).

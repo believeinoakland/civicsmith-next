@@ -6,3 +6,23 @@
 - Should: the act that brings the budget or the claim in is rung, by file too (a0ngsg, 1sxerg; item 1354).
 - Code: ui/wizards/src/library.ts:152, 179, 236, 257 know `capture_address` alone; ui/intake's file form marks its button with no `data-act` or `data-leads` of it. So "Get a record", "Check a claim" and "Follow a proceeding" have it too. No open notice on ui/wizards or ui/intake.
 - Picture 1-1-guide-file.png. Nothing logged.
+
+## 1-2. Money. A figure or a year that its passage doesn't have is told as the source's own, without a word. Weight 1 (untrue of a government), by one wrong key
+- Get there: Money trail of Pier 7 > Read a figure > passage "Harbour fair", budget-2026-27.xlsx (it prints 9000, and "Year 2026-27") > "£90,000", Spending, Proposed, FY2026-27 > Read a figure. The same with "£9,000" and the year "2031-32".
+- Stands there: "Spending … Proposed FY2026-27 £90,000 … Capture C", and beneath the table "Each column says what the figure's own source says." The passage is never shown beside it; the row opened says only "Typed by a member". Nothing says that the passage has no such number, or year.
+- Should: as a day, a person's fact and a rule's words have since the first walk: held against the passage's text, and where it isn't there told as the member's reading (s9p9w3, whose body names words, days and facts of a person and not figures; zmnmcn "as the source printed it"). Nothing refused.
+- Code: substrate/money `recordFact` keeps no answer of it; ui/subjects/src/money-figures.ts. Open notices of substrate/money and of moneyTrail (nsexq9g6s, nfsry6s34): none has it.
+- Made twice. Picture 1-2-ninety-thousand.png. Nothing logged. The £ isn't printed in the workbook either; the form asks for it, so that alone isn't told here.
+
+## 1-3. Money. "Nobody has said whether they are one amount", yet saying so is always refused; only "two separate amounts" is taken. Weight 2
+- Get there: Money trail "Pier 7 decking" > pick both rows (contract £72,000.00, Committed, 1 September; minutes £72,000, Adopted, 14 September) > Compare the two > They are one amount, told more than once > a reason ("The minutes approve this very contract at this price.").
+- Stands there: "Undetermined, because what is recorded of the two differs, or one document gives both, and nobody has said whether they are one amount"; then "Refused. These figures can't be recorded as one amount: what their sources say of them differs. In: Proposed, adopted, adjusted or actual / In: How far the money has gone / In: Period. Compare what is named here. If they are separate amounts, say that instead."
+- So the page waits for a word that it never takes, and sends the member to the other button, which is untrue: it is one price of one contract. A price approved and then signed is always so.
+- Should: the difference named (stage and day), and a way to say that both state one price; or, where a plan and a commitment are never one amount by design, no button and no "nobody has said", but that the two are stages of one thing (pzv6rp, 08rvry).
+- Code: substrate/money/src/alike.ts (phase, stage, period hold two apart), substrate/money-sums/src/questions.ts; ui/subjects/src/money-checks.ts offers it. What is left of the first walk's F4, whose "They state two payments" is gone. No open notice. Seen by Ben too. Picture 1-3-compare.png
+
+## 1-4. A contract's own page, and Explore from it: "The record joins nothing here yet", while £72,000 is recorded on it. Weight 3, untrue of the record
+- Get there: Money trail "Pier 7 decking" > the row of £72,000.00 opened > "What it is about: Contract No. 2026-14" > its page. Then Explore connections there.
+- Stands there: "The record joins nothing here yet. A connection comes when a document names this beside something else, or when you add a fact below." Explore: "The record joins nothing to this by the kinds you follow, on that day", with Money among the kinds. "Its money", in the closed fold "Follow from here", has the £72,000 from the City to Dray and Sons on this very contract.
+- Should: the figure that concerns the contract is among its connections by money, or the page says that there is money recorded on it, with the way there (56qa64, 4f0xx6, 9yzbj1). "Front door: Explore connections on any … contract".
+- Code: substrate/traverse knows money as from payer to payee alone, never by what it concerns; ui/subjects/src/person-graph.ts says "nothing". Same kind as the first walk's F20, which is mended between two parties. No open notice on substrate/traverse, ui/find, ui/subjects. Picture 1-4-contract-page.png
