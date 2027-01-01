@@ -137,7 +137,7 @@
 // given in twice is answered twice alike, and done once. Of two answers to one wait one goes on.
 //
 // Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question without an
-// earlier turn goes another way: the program searches and reads, as the run and by its door, and keeps each look as one of
+// earlier turn that doesn't begin as a request to write something goes another way: the program searches and reads, as the run and by its door, and keeps each look as one of
 // an AI's; the AI is handed one message and names sentences, and is asked again by `found/ai-exchange` alone; and the
 // answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
 // begun again goes on from what is held, and searches anew only where something of that went.

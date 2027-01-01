@@ -24,6 +24,9 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
   "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
+  "screen.assistant.ask-to-write": {
+    en: "If you wanted something written, ask again and begin with what to do, such as “Write” or “Summarize”.",
+  },
   "screen.assistant.days-counted": { en: "Calendar days from the one to the other, counted by Civicsmith: {days}." },
   "screen.assistant.may-be-more": { en: "Other papers may have more." },
   "screen.assistant.also-unshown": { en: "Such sentences not shown here: {count}" },

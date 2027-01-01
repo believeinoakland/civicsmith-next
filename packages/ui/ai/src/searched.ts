@@ -110,6 +110,8 @@ export function searchedShown(
         mayBeMore ? said("screen.assistant.may-be-more") : null,
       ),
     ),
+    // A request that wasn't seen to be one was searched for as a question, and nothing was written.
+    answers === "none" ? paragraph(said("screen.assistant.ask-to-write")) : null,
     notAnswered.length === 0 ? null : paragraph(said("screen.assistant.nothing-found-for"), space, quoted(notAnswered)),
     counted === null
       ? null
