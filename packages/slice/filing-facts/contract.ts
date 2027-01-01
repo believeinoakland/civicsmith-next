@@ -80,7 +80,8 @@
 // doesn't see, or that is gone, no more than that something is withheld (`whole`); and not even that where no page tells
 // it so: of a calculation that measures a duty that it sees, since the duty answers as if there were none, of evidence
 // that was taken out again or is in no accepted account, of what a determination names no more, and of one whose act's
-// event was withdrawn for it.
+// event was withdrawn for it. Such a number goes out, and once the text is approved the owners of its project who see the
+// calculation are told (`FILINGS_ITEMS` of `slice/filings`).
 //
 // Not found: a number said by no number, as by "both", or got by taking one from another, as from "12 of 14"; one that a
 // sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; what an exhibit

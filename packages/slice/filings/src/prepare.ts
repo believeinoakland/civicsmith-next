@@ -15,7 +15,7 @@ import { bareWords, parted } from "./cutting.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { actOnAction, actOnText, type Eyes } from "./eyes.ts";
 import { blanksGiven, givenSeen, passagesGiven } from "./from-record.ts";
-import { documentsIn, fillsHeld, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
+import { documentsIn, fillsHeld, isShortQuoted, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
 import { withViews } from "./opinion.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
 import { quotedEarlier, withQuotations } from "./quoted.ts";
@@ -97,7 +97,8 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
       const from = changed.length > 0 ? { changed: documentsOf(changed) } : ("member" as const);
       // What a member changed goes whole with any document whose words it was made from.
       const of = [...new Set(changed.flatMap((one) => one.of))];
-      const whole = of.length === 0 ? [] : [{ of, bare: bareWords(value) }];
+      const isShort = changed.every((one) => one.isShort);
+      const whole = of.length === 0 ? [] : [{ of, bare: bareWords(value), isShort }];
       fills.push({ name, value, from, acts: [], through: [], passages: whole });
     }
   }
@@ -111,10 +112,15 @@ function partsOf({ value, passages }: ReturnType<typeof fillsHeld>[number]): rea
     value ?? "",
     passages.map(({ length }) => length),
   );
-  return passages.map(({ of }, at) => ({ of, bare: bareWords(words[at] ?? "") }));
+  return passages.map(({ of, isShort }, at) => ({ of, bare: bareWords(words[at] ?? ""), isShort }));
 }
-/** Documents that a blank names as what it was filled from, with those whose words these are. */
-type Changed = { readonly documents: readonly Id<string>[]; readonly of: readonly Id<string>[] };
+/** Documents that a blank names as what it was filled from, with those whose words these are; and whether those are a
+ *  short quotation in the member's own. */
+type Changed = {
+  readonly documents: readonly Id<string>[];
+  readonly of: readonly Id<string>[];
+  readonly isShort: boolean;
+};
 const documentsOf = (changed: readonly Changed[]) => [...new Set(changed.flatMap((one) => one.documents))];
 /** What a member changed in what they state: the passage that stood there in the version before, however little of it is
  *  left, and each of which it holds words that the record gives now. */
@@ -125,10 +131,14 @@ const changedIn = (
 ): readonly Changed[] => [
   ...(was === undefined || was.value === null || passagesIn(was).length === 0
     ? []
-    : [{ documents: documentsIn(was), of: was.passages.flatMap((one) => one.of) }]),
+    : [{ documents: documentsIn(was), of: was.passages.flatMap((one) => one.of), isShort: isShortQuoted(was) }]),
   ...given
     .filter(({ words }) => holdsPassage(value, words))
-    .map(({ document, passages }) => ({ documents: [document], of: passages.flatMap((one) => one.of) })),
+    .map(({ document, passages }) => ({
+      documents: [document],
+      of: passages.flatMap((one) => one.of),
+      isShort: false,
+    })),
 ];
 /** The date of the action by which an answer is asked for. */
 function answerStated({ eyes }: Place, { answerBy }: C.TextAsked) {

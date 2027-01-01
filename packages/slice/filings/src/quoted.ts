@@ -10,9 +10,9 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { contentNamed } from "@civicsmith/slice-content";
 import type { QuotedName } from "../contract.ts";
 import { Quotable } from "./accusing.ts";
-import { bareWords } from "./cutting.ts";
+import { bareWords, isFew } from "./cutting.ts";
 import type { Eyes } from "./eyes.ts";
-import { documentsIn, fillsHeld, fillsKept, passagesIn, said, versionsHeld, writtenBy } from "./held.ts";
+import { documentsIn, fillsHeld, fillsKept, isShortQuoted, passagesIn, said, versionsHeld, writtenBy } from "./held.ts";
 import { sentencesAt } from "./splitting.ts";
 import { runIn, type State } from "./state.ts";
 import { WORDS } from "./tables.ts";
@@ -71,8 +71,8 @@ function textsOf({ state, ctx }: Eyes, [document, pieces]: readonly [Document, Q
   });
 }
 
-/** A part of a quotation, with the documents whose passage it is. */
-type Found = { readonly part: Stretch; readonly of: readonly Document[] };
+/** A part of a quotation, with the documents whose passage it is, and whether that quotation has a few letters in all. */
+type Found = { readonly part: Stretch; readonly of: readonly Document[]; readonly isShort: boolean };
 /** What is found of a quotation, by what tells of its parts whose each is: those parts; or, where it is none, what is
  *  found of the quotations within it. */
 function foundIn(
@@ -82,9 +82,10 @@ function foundIn(
 ): readonly Found[] {
   const parts = saidIn(words, quotation);
   const each = ofEach(parts, quotation);
+  const isShort = isFew(bareWords(parts.map((one) => words.slice(one.from, one.to)).join(" ")).length);
   const found = parts.flatMap((part, at): readonly Found[] => {
     const of = [...new Set(each[at] ?? [])];
-    return of.length === 0 ? [] : [{ part, of }];
+    return of.length === 0 ? [] : [{ part, of, isShort }];
   });
   return found.length > 0 ? found : quotationsIn(words, quotation).flatMap((one) => foundIn(words, one, ofEach));
 }
@@ -94,20 +95,27 @@ const ofKnown = (known: Known, words: string, { from, to }: Stretch): readonly D
   const mine = told(words.slice(from, to));
   return known.flatMap((one) => (one.said === mine ? one.of : []));
 };
+/** What was found within the value of another blank: of which documents, and whether none of it has more than a few letters. */
+type Within = { readonly of: readonly Document[]; readonly isShort: boolean };
 /** Words with what was found in them set apart, in blanks named from the place `first` on; and by the name of each other
- *  blank in whose value some of it stands the documents of that. */
+ *  blank in whose value some of it stands what that is. */
 function setApart(open: string, laid: ReturnType<typeof filledAt>, found: readonly Found[], first: number) {
   const { words, spans, opens, closes } = laid;
   const quoted: (BlankKept & { readonly name: QuotedName })[] = [];
-  const within = new Map<string, readonly Document[]>();
+  const within = new Map<string, Within>();
   let [said, from] = ["", 0];
-  for (const { part, of: documents } of found) {
-    for (const span of spans.filter((one) => meets(one, part)))
-      within.set(span.blank, [...new Set([...(within.get(span.blank) ?? []), ...documents])]);
+  for (const { part, of: documents, isShort } of found) {
+    for (const span of spans.filter((one) => meets(one, part))) {
+      const before = within.get(span.blank) ?? { of: [], isShort: true };
+      within.set(span.blank, {
+        of: [...new Set([...before.of, ...documents])],
+        isShort: before.isShort && isShort,
+      });
+    }
     for (const mine of around(words, part, spans)) {
       const name = quotedName(first + quoted.length);
       const value = words.slice(mine.from, mine.to);
-      const passages = [{ of: documents, bare: bareWords(value) }];
+      const passages = [{ of: documents, bare: bareWords(value), isShort }];
       quoted.push({ name, value, from: { changed: documents }, acts: [], through: [], passages });
       said += `${open.slice(from, opens(mine.from))}{{${name}}}`;
       from = closes(mine.to);
@@ -183,7 +191,7 @@ export function withQuotations(
     ),
   );
   const { quoted, within, ...apart } = setApart(open, laid, found, 0);
-  return { words: apart.words, fills: [...fills.map((one) => quoting(one, within.get(one.name) ?? [])), ...quoted] };
+  return { words: apart.words, fills: [...fills.map((one) => quoting(one, within.get(one.name))), ...quoted] };
 }
 /** Sets apart in the versions before what a text is found to quote only now, as where its sentence cited nothing yet, so
  *  that it goes from those too. Each reads as it did. */
@@ -207,10 +215,12 @@ export function quotedEarlier(state: State, tx: Transaction, text: string, now: 
     for (const one of fills) {
       const { blank, value, from, passages } = one;
       // What was set apart as one document's may be found now in another too, and goes with either.
-      const documents = (within.get(blank) ?? []).filter((it) => !passagesIn(one).includes(it));
-      if (value === null || documents.length === 0) continue;
-      const kept = { ...one, name: blank, value, passages: passages.map(({ of }) => ({ of, bare: "" })) };
-      const anew = quoting(kept, documents);
+      const inside = within.get(blank);
+      const of = (inside?.of ?? []).filter((it) => !passagesIn(one).includes(it));
+      if (value === null || inside === undefined || of.length === 0) continue;
+      const before = passages.map(({ of, isShort }) => ({ of, bare: "", isShort }));
+      const kept = { ...one, name: blank, value, passages: before };
+      const anew = quoting(kept, { of, isShort: inside.isShort });
       if (anew !== kept) keepPassages(state, tx, { text, version: version.version, blank }, anew.passages ?? []);
     }
     if (more.length === 0) continue;
@@ -227,13 +237,15 @@ export function quotedEarlier(state: State, tx: Transaction, text: string, now: 
   }
 }
 /** A value that fills a blank, with a quotation in it: no blank stands within a value, so it goes whole with the document,
- *  as a passage that a member changed does. One that the record filled with passages goes with those already. */
-function quoting(one: BlankKept, documents: readonly Document[]): BlankKept {
-  if (documents.length === 0 || one.name === STATEMENT) return one;
-  const { from, value } = one;
+ *  as a passage that a member changed does. One that the record filled with passages goes with those already. In the
+ *  letter as it was sent it stays like a short quotation by itself where it holds nothing else of a document. */
+function quoting(one: BlankKept, within: Within | undefined): BlankKept {
+  if (within === undefined || one.name === STATEMENT) return one;
+  const { from, value, passages = [] } = one;
   const isOwn = from === "member" || (typeof from === "object" && "changed" in from);
-  if (!isOwn && (one.passages ?? []).length > 0) return one;
-  const before = isOwn ? [...documentsIn(one), ...(one.passages ?? []).flatMap((each) => each.of)] : [];
-  const of = [...new Set([...before, ...documents])];
-  return { ...one, from: isOwn ? { changed: of } : from, passages: [{ of, bare: bareWords(value) }] };
+  if (!isOwn && passages.length > 0) return one;
+  const before = isOwn ? [...documentsIn(one), ...passages.flatMap((each) => each.of)] : [];
+  const of = [...new Set([...before, ...within.of])];
+  const isShort = within.isShort && (before.length === 0 || isShortQuoted({ passages }));
+  return { ...one, from: isOwn ? { changed: of } : from, passages: [{ of, bare: bareWords(value), isShort }] };
 }

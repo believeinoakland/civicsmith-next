@@ -170,6 +170,14 @@
 // stands in the text and in its earlier versions. Found in several documents it goes with any. Nothing that is merely like one is taken for it, nor the words of a finding, a determination, a case or an account.
 // The member reads and gives it back as their own words. Within what fills a blank it takes the whole value along.
 //
+// One of under 16 letters and digits in all stays in a letter that was sent, since what goes can't be brought back and so few
+// may stand there for another reason: in the version and the approved file that were sent, and in the document that holds
+// the letter; and so does what a member filled a blank with and quotes nothing longer in. That document is then named to
+// whoever reads the text (`passageElsewhere`), once what is quoted is expunged; where something else goes from it, it says at
+// its head that a few of the words may still stand there. They can expunge the whole letter. From every other version it
+// goes, and from that one too once its sending is taken back, since nothing was sent then.
+// canon:1kgn89 — A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
+//
 // Once that document is held no more, the passage is shown to nobody and no version with it is approved
 // (`passage_removed`); in the place of a quotation a blank stands (`QuotedName`), which no version may take over. Soon after it goes from every version and approved file, sent ones too, by the same act and on its
 // ground, the way that the document went: for good, or into a locked copy. The rest stays, with the place where it was
@@ -854,7 +862,8 @@ export type StatementPlaced = {
  *  as of a scan, a venue's form, a text not read yet, one that a passage was taken out of, or a version since expunged;
  *  which documents that the call may see might still hold some of a passage taken out of the letter sent, as told when it
  *  went, each of which goes only by an act of its own: the letter's own document too where a few of the passage's words
- *  stand once more in it, or a machine read pages beneath a typed letter, legible in part alone or not known to be whole;
+ *  stand once more in it, or a machine read pages beneath a typed letter, legible in part alone or not known to be whole,
+ *  and where a quotation of under 16 letters of a document expunged stays in it;
  *  whether something it rests on moved since the version was written (rule: what moved), and that the event of an act beneath it was withdrawn, where that is so for the call; whether
  *  anything is withheld; and how it read. Where `words` is `null`, its sentences, blanks, lines and exhibits are none, since they would say
  *  some of it again. It stays a draft until a member approves it. */
@@ -1289,8 +1298,10 @@ export const expungeFromFilings: Op<
 export type UnsentCode = "approved_unsent" | "approved_basis_moved";
 /** That an approved text speaks of a rule of which its breach was since put right, or of which something tells otherwise how
  *  it stood, by what not everyone in the project sees; that the text doesn't say so, and whoever wrote it may not know. Or that something it rests on moved (rule: what moved),
- *  which whoever approved it may not see. */
-export type OwnersToldCode = "approved_rule_put_right" | "approved_rule_otherwise" | "approved_rests_moved";
+ *  which whoever approved it may not see. Or that it says a number under ten over a count of people by race or the like
+ *  (rule: a small number of people, of `slice/filing-facts`), which whoever approved it may not see either. */
+export type OwnersToldCode =
+  "approved_rule_put_right" | "approved_rule_otherwise" | "approved_rests_moved" | "approved_small_count";
 /** The kinds of item filings puts before members, for the composition root to bind to the catalog. First, a To-do for each
  *  approval standing of the latest version of a text not sent (rule: how a text stands), while its action goes on, to
  *  the member who approved it alone, while they see the text. It names the text and its action, and leaves by
@@ -1299,7 +1310,7 @@ export type OwnersToldCode = "approved_rule_put_right" | "approved_rule_otherwis
  *
  *  Second, a To-do for an owner of the action's project for whom `otherwise` of `beforeApproving` holds something: one for
  *  each of the first two codes, each rule told an instance; and of the third, naming nothing, for one who didn't approve it
- *  themself, where by their sight what it rests on moved; while the latest version has an approval standing, by whomever, the
+ *  themself, where by their sight what it rests on moved; and of the fourth, naming nothing, where they see the count; while the latest version has an approval standing, by whomever, the
  *  text isn't sent and its action goes on. It goes by that owner's own sight, and says what the text's page says to them.
  *  Nobody else is told that there is one, or that none could be: not who wrote the text, nor an owner who doesn't see what
  *  it goes by. It holds nothing up, since that would tell. Each owner has one of their own, which leaves also by the

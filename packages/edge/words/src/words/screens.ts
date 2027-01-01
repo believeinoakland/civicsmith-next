@@ -3569,7 +3569,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.remove-letter-of": { en: "A letter of the action" },
   "screen.document.remove-letters": {
-    en: "These letters hold words of it. The passage goes from each with the document, and one that isn't sent can't be sent as it is.",
+    en: "These letters hold words of it. The words go from each with the document, but a quotation of under 16 letters that a member typed stays in a letter already sent. A letter that isn't sent can't be sent as it is.",
   },
   "screen.document.remove-letters-unseen": {
     en: "A letter that you can't see may quote it too, and loses the passage alike.",

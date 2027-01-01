@@ -32,7 +32,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     calculation_differs: "The calculation {calculation} comes to something else now than the edition says.",
     issue_flagged: "A problem was flagged in another team's work that the edition rests on.",
     gap_found: "Something was found missing from another team's work that the edition rests on.",
-    outcome_over: "The edition states an outcome that your team stands by no longer.",
+    outcome_over: "The edition states an outcome that your team's record doesn't bear out any more.",
     act_withdrawn: "The edition states an act of an office, and the record of that act was withdrawn since.",
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
@@ -152,7 +152,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
   ELSEWHERE,
 );
 
-/** An outcome that an edition states and that the team stands by no longer, or an act whose event was withdrawn: what the
+/** An outcome that an edition states and that the team stands by no longer or can't tell any more, or an act whose event was withdrawn: what the
  *  edition says, and why it is over. */
 export const caseChecksOverIs = vocabulary<Codes<At<CaseChecks.OutcomeOver, "is">>>()({
   success: "It says that something changed for the better.",
