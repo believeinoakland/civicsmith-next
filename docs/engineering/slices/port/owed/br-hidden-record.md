@@ -36,3 +36,10 @@
 - `found/rule-questions` `QuestionRead` -> none: `brought` is new; `slice/case-facts` says it, `slice/case-document` holds it and `slice/case-checks` passes it on in this change.
 - `found/rule-questions` `NotReadCode` -> none: `kind_not_shown` is new; `edge/words` says it and `slice/case-document` takes it in this change.
 - `found/rule-questions` `readLaid` -> none: it reads a writing of the record's keeper too; `slice/norm-answers` shows what it gives as it does any other reading.
+- `found/rule-questions` `DocumentLaid` -> none: `had` may be `handed`; `slice/norm-answers` gives it, and `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `slice/case-checks` and `ui/published` take it in this change.
+- `found/rule-questions` `QuestionRead` -> none: `handed` is new, as `brought` is.
+- `found/rule-questions` `NotReadCode` -> none: `handing_unsaid` and `handing_unagreed` are new; `edge/words` says them, and a writing of the record's keeper reads so where it read `not_from_body`.
+- `slice/norm-answers` `startNormAnswers` -> none: `activeMembers` and `isSourceUnnamed` are new; `app/plane` gives them in this change.
+- `slice/norm-answers` `LaidShown` -> none: `handed` is new; `ui/matter` shows it, with the acts `sayHanded`, `agreeHanded` and `takeBackHanded`.
+- `slice/case-facts` `civicsmithSays` -> none: beside a question that rests on a paper handed over it says so.
+- `slice/case-checks` `CarriedInCase`, `DeterminationsForCases` -> none: `isUnnamed` is new in both, and may be left out; `slice/success-records` gives and takes it in this change.

@@ -303,7 +303,13 @@ const settling =
     return {
       brings: brought,
       holdBack: holds.flatMap(({ rules }) =>
-        rules.flatMap(({ of: rule, holdBack }) => holdBack.map((document) => ({ ...rule, document }))),
+        rules.flatMap(({ of: rule, holdBack, unnamed }) =>
+          holdBack.map((document) => ({
+            ...rule,
+            document,
+            ...(unnamed.includes(document) && { isUnnamed: true as const }),
+          })),
+        ),
       ),
     };
   };

@@ -561,15 +561,18 @@ export type ActSaid = {
   readonly leftOut: number;
 };
 /** Takes a list, what was worked out by it, and the act, and returns the whole of what Civicsmith says: the sentences of
- *  the list with their blanks filled; what is missing, the day that a thing is held against included, or was shown two ways; how the act compares with a rule that
- *  doesn't bind the office or isn't known to; the last day of each record; how many documents were left out as being
- *  about another act; and the outcome's own sentence, whichever it is, on the list's part and with what wasn't looked at. It begins with the act and the office, in quotation marks and said to
- *  be the team's words for them, and joins none of them to a sentence of its own: two teams name one act otherwise, and all
- *  that Civicsmith says of it after is the same. Neither those words nor a document's can end their quotation: a quotation
- *  mark in them, or what is drawn as one, is made a single one, and a line break a space. A sentence of the list with a blank that nothing was read
- *  for gives way to the question and how it reads. It is the one place where an outcome is worded, so a letter, a case and a
- *  page say the same. It says that a rule was not followed, and never that somebody broke one or meant to. Its
- *  words are the format's, and change with it. Of a list and a working that aren't of one version it throws. */
+ *  the list with their blanks filled, and beside one that rests on a paper that an office handed to the team, that the team
+ *  says so, by whom, on what day, and that two members vouch for it, unnamed; what is missing, the day that a thing is held
+ *  against included, or was shown two ways; how the act compares with a rule that doesn't bind the office or isn't known to;
+ *  the last day of each record; how many documents were left out as being about another act; and the outcome's own sentence,
+ *  on the list's part and with what wasn't looked at. It begins with the act and the office, in quotation marks and said to
+ *  be the team's words, and joins none of them to a sentence of its own: two teams name one act otherwise, and all that
+ *  Civicsmith says of it after is the same. Nothing quoted can end its quotation: a quotation mark in it, or what is drawn
+ *  as one, is made a single one, and a line break a space. A sentence of the list with a blank that nothing was read for
+ *  gives way to the question and how it reads. It is the one place where an outcome is worded, so a letter, a case and a
+ *  page say the same. It says that a rule was not followed, and never that somebody broke one or meant to. Its words are
+ *  the format's, and change with it. Of a list and a working that aren't of one version it throws. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
 export const civicsmithSays: (list: RuleList, worked: Worked, act: ActSaid) => string = civicsmithSaysImpl;
@@ -597,7 +600,8 @@ export type RuleGiven = {
  *  a member's word alone; where a question has something unread or removed, is none of the list's or is answered in two
  *  entries; where the rule's words are `null`; and where what is stated comes to another outcome than `comes`, or to none,
  *  as what a cover hides may make it. Which reason the case then gives (`WhyUntold`) is the caller's to say, as is that
- *  nothing else counts in the record, and that how the rule stood rests on nothing that can't be published. */
+ *  nothing else counts in the record, and that how the rule stood rests on nothing that can't be published. Who handed a
+ *  paper over is no part of it until a second member agreed. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 export const stateRule: (

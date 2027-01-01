@@ -30,6 +30,7 @@ import { asJson, orElse } from "./values.ts";
 
 /** Why a document may not go for a rule, for the owner's notices (`RuleUnstated`); `not_told` where it is out of the
  *  call's sight, when no reason is given at all. */
+type HeldFrom = "covered" | "not_included" | "source_unnamed";
 type WhyNot = NonNullable<ReturnType<C.StatedInCase["whyNot"]>>;
 type Read = WordsRead<Id<string>>;
 const ruleKey = ({ determination, norm, portion }: RuleOf): string => JSON.stringify([determination, norm, portion]);
@@ -53,7 +54,7 @@ export class Judgement {
   /** Held back from every rule, and why. */
   readonly #all = new Map<string, WhyNot>();
   /** Held back from one rule, and why: for what its copy covers, or, of a rule left out, since only passages of it may go. */
-  readonly #from = new Map<string, { readonly document: string; readonly why: "covered" | "not_included" }>();
+  readonly #from = new Map<string, { readonly document: string; readonly why: HeldFrom }>();
   /** Of which only passages may go: held back from every rule but as what holds the rule's own words. */
   readonly #passages = new Set<string>();
   /** Where each was last reached. */
@@ -139,7 +140,7 @@ export class Judgement {
     this.#all.set(document, why);
     return true;
   }
-  holdFrom(rule: RuleOf, document: string, why: "covered" | "not_included" = "covered"): boolean {
+  holdFrom(rule: RuleOf, document: string, why: HeldFrom = "covered"): boolean {
     const key = heldKey(rule, document);
     if (this.#from.has(key)) return false;
     this.#from.set(key, { document, why });
@@ -310,7 +311,9 @@ export function carriedIn(
     mayGo: (document, rule) => judged.mayGo(document, rule),
     listed: (document) => {
       const one = isCarried(document) ? making.stated(document) : null;
-      return one === null ? null : { sha256: one.stated, copy: one.grade };
+      return one === null
+        ? null
+        : { sha256: one.stated, copy: one.grade, ...(one.source.withheld && { isUnnamed: true as const }) };
     },
     asCarried: (read) => {
       const its = judged.isKept(read.passage.document) ? null : wordsOf(read);
@@ -480,7 +483,8 @@ function needs({ state, ctx, asked, of }: Asking, { making, chain }: Beginning, 
   );
   if (answer === null) return null;
   let isMore = false;
-  for (const { document, ...rule } of answer.holdBack) isMore = judged.holdFrom(rule, document) || isMore;
+  for (const { document, isUnnamed, ...rule } of answer.holdBack)
+    isMore = judged.holdFrom(rule, document, isUnnamed === true ? "source_unnamed" : "covered") || isMore;
   isMore = judged.takesAsked() || isMore;
   return isMore ? "more" : answer.brings;
 }

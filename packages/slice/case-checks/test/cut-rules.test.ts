@@ -9,6 +9,8 @@ import { namesAny } from "../src/stated.ts";
 const [MINUTES, CONTRACT] = ["the minutes", "the contract"];
 const HIDDEN = "510-555-0142";
 const read = (document: string, words: string) => ({ passage: { document, extent: {} }, words, text: "own" });
+/** By whom it was handed over, in a member's words. */
+const HANDED = { handed: { from: `The clerk, ${HIDDEN}`, on: "2026-03-11", agreed: true } };
 /** A rule of which each place of words names a telephone number, all but the last read in the minutes. */
 const RULE = {
   ...{ norm: "LAW-1", title: "A rule", citedAs: "R 1", portion: null, heldIn: [], rows: [] },
@@ -20,7 +22,7 @@ const RULE = {
       laid: [
         {
           ...{ laid: "laid-1", day: null, votes: null, elsewhere: [], through: "whole" },
-          of: { document: MINUTES, as: "minutes", marks: [], copy: "B", had: "from_body", dated: null },
+          of: { document: MINUTES, as: "minutes", marks: [], copy: "B", had: HANDED, dated: null },
           shows: read(MINUTES, `Call ${HIDDEN}.`),
           sums: { each: [{ read: read(MINUTES, "$5"), said: `The fee of ${HIDDEN}` }], through: "whole" },
         },
@@ -30,7 +32,14 @@ const RULE = {
   ],
   leftOut: [{ question: "price", document: CONTRACT, why: "another_act", says: `It is of ${HIDDEN}.` }],
   by: { corrected: [], level: "city", act: null, place: {}, actShownBy: [], dated: [] },
-  worked: { reads: [{ shown: [], gave: [{ by: "laid-1", why: "words_unknown", sentences: [`Call ${HIDDEN}.`] }] }] },
+  worked: {
+    reads: [
+      {
+        ...{ shown: [], handed: [{ calls: "the minutes", from: `The clerk, ${HIDDEN}`, on: "2026-03-11" }] },
+        gave: [{ by: "laid-1", why: "words_unknown", sentences: [`Call ${HIDDEN}.`] }],
+      },
+    ],
+  },
   says: `The minutes say: "Call ${HIDDEN}."`,
 };
 
@@ -50,7 +59,7 @@ test("a number read where nobody looked is in no passage, no word on a sum and n
   const kept = JSON.stringify(made).match(/[^"]*510-555-0142[^"]*/g);
   // The rule's words are held in no document here, and what is said of the contract was looked through.
   assert.deepEqual(kept, [`The rule gives ${HIDDEN}.`, `It is of ${HIDDEN}.`]);
-  assert.equal(JSON.stringify(made).split("[left out]").length - 1, 6);
+  assert.equal(JSON.stringify(made).split("[left out]").length - 1, 8);
   // What the act is called, whom it was with and who acted may have been read there too.
   const thing = { name: HIDDEN, numbers: [{ scheme: "city/contract/form", value: HIDDEN }] };
   const named = { kind: "award", office: thing, concerned: [thing], parties: [thing], rows: thing.numbers };

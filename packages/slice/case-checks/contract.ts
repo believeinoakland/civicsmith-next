@@ -846,7 +846,7 @@ export type RecordEvidence =
  *    undone (`null`), since that holds back nothing of the breach; `true` for one that wasn't reached yet, which
  *    is reached and judged before anything is composed.
  *  - `listed`: the fingerprint by which the case lists a document and the letter that its `Material` states of its
- *    capture, not lowered where its source is withheld; `null` where the case doesn't list it.
+ *    capture, not lowered where its source is withheld, with whether it is; `null` where the case doesn't list it.
  *  - `asCarried`: words read in a document as they stand in what travels of it: the same; or those of the part they stand
  *    in, with what is covered marked; `waits` while its copy or its text isn't there yet; and `null` where they can't be
  *    given, as where the copy leaves that part out, or an area of the photo is covered.
@@ -870,7 +870,7 @@ export type CarriedInCase = {
   readonly shows: (evidence: RecordEvidence) => boolean;
   readonly listed: (
     document: Id<string>,
-  ) => { readonly sha256: Sha256Hex; readonly copy: "A" | "B" | "C" | null } | null;
+  ) => { readonly sha256: Sha256Hex; readonly copy: "A" | "B" | "C" | null; readonly isUnnamed?: true } | null;
   readonly asCarried: (read: WordsRead<Id<string>>) => WordsRead<Id<string>> | "waits" | null;
   readonly ruleWords: (
     norm: Id<string>,
@@ -925,7 +925,8 @@ export type RulesHad = {
  *    `slice/case-evidence` (`registerRuleEvidence`).
  *  - `settles` answers at once, and alike for whoever prepares the case, of each rule that it would state: `brings`, the
  *    documents that the statement of an outcome names and, beside an outcome, those of the rule's own words, and the document that shows an act undone; and
- *    `holdBack`, those by which it can't be stated as they travel (rule: the rules of a case). It asks `mayGo` of every
+ *    `holdBack`, those by which it can't be stated as they travel (rule: the rules of a case), `isUnnamed` for one that an
+ *    office is said to have handed over while the case doesn't name its source. It asks `mayGo` of every
  *    document that the outcome, how the rule stood, of which bodies the office is part, or what is said of the act rests
  *    on. Of a determination that no finding of the case rests on, and that only an outcome carried names, it answers only
  *    while that outcome goes: where the breach, or the later act of a cure, isn't chosen or doesn't read so as stated, where the case can't show the
@@ -1036,7 +1037,7 @@ export type DeterminationsForCases = {
     within?: CallContext,
   ) => {
     readonly brings: readonly RuleEvidence[];
-    readonly holdBack: readonly (RuleOf & { readonly document: Id<string> })[];
+    readonly holdBack: readonly (RuleOf & { readonly document: Id<string>; readonly isUnnamed?: true })[];
   } | null;
   readonly read: (
     ctx: CallContext,

@@ -36,7 +36,9 @@ export function handedShown(of: Of, laid: Laid): View | null {
     "stack",
     strong(said("screen.matter.handed")),
     word === null
-      ? small(said("screen.matter.handed-unsaid"))
+      ? closed === null
+        ? small(said("screen.matter.handed-unsaid"))
+        : null
       : paragraph(
           line(
             naming("screen.matter.handed-by", wordsOf(word.from)),
