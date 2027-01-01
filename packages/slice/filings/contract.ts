@@ -917,6 +917,14 @@ export const texts: Op<
  *  the same cite stated as an opinion changes nothing (`checkSentences` of `slice/case-judging`). */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type SentenceContradictedHeld = "sentence_contradicted_held";
+/** A sentence, however it is stated, says a number from one to nine, and beneath what it cites stands, or once stood, a
+ *  calculation that goes by people's race, ethnicity, sex, age or the like over a list that isn't known to have been
+ *  public, or of which that can't be told (rule: a small number of people, of `slice/filing-facts`, which says what isn't
+ *  found); facts give each (`sentence`). No reason lets it stand: the member says "fewer than ten", gives a wider group,
+ *  counts in a list that was public, by a recipe over that list and not a workbook, or cites for a number that counts
+ *  something else only what shows that. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+export type SentenceSmallCount = "sentence_small_count";
 /** A sentence pointed out is not resolved, or not for a reason that came since; facts give each (`sentence`). */
 export type SentenceUnresolved = "sentence_unresolved";
 /** The team's own words accuse, or give themselves out as Civicsmith's (rule: words that
@@ -956,6 +964,7 @@ export type ApproveRefused =
   | WordsRemoved
   | TextWithheld
   | SentenceContradictedHeld
+  | SentenceSmallCount
   | SentenceUnresolved
   | WordsAccuse
   | StatementNotCurrent

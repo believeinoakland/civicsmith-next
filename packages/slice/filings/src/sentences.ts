@@ -117,8 +117,13 @@ export const accusesOf = (accused: ReturnType<typeof accusedIn>, sentence: strin
 const isAskedOf = (as: StatedAs, code: NonNullable<C.SentenceShown["faults"]>[number]["code"]): boolean =>
   (as !== "opinion" && as !== "question") || (code !== "sentence_unsupported" && code !== "sentence_fact_not_cited");
 /** A sentence as its page reads it, with the first word that nothing shows, for which its approver is asked why it stays
- *  (`lacks`): `null` too for one that can't be checked for the call. */
-type SentenceFound = { readonly shown: C.SentenceShown; readonly lacks: string | null };
+ *  (`lacks`), and the small number of people by race or the like that it says and may not (`smallCount` of
+ *  `slice/filing-facts`): both `null` too for one that can't be checked for the call. */
+type SentenceFound = {
+  readonly shown: C.SentenceShown;
+  readonly lacks: string | null;
+  readonly smallCount: string | null;
+};
 /** The sentences of a version as its page reads them; none where its words are gone. */
 export const sentencesShown = async (eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> =>
   (await sentencesFound(eyes, of)).map(({ shown }) => shown);
@@ -135,7 +140,7 @@ export async function sentencesFound(eyes: Eyes, of: VersionHeld): Promise<reado
   if (text === null) throw new TypeError("filings: a version of no text");
   const accused = accusedIn(eyes, of, text.purpose);
   return read.map((one, place): SentenceFound => {
-    const { faults, lacks, whole } = found[place] as SentenceChecked;
+    const { faults, lacks, smallCount, whole } = found[place] as SentenceChecked;
     if (!whole) eyes.withheld = true;
     const shown = {
       ...{ words: one.words, as: one.mark?.as ?? "fact" },
@@ -150,7 +155,7 @@ export async function sentencesFound(eyes: Eyes, of: VersionHeld): Promise<reado
       accuses: accusesOf(accused, one.words),
       resolved: resolvedShown(eyes, of.act, one),
     };
-    return { shown, lacks: whole ? lacks : null };
+    return { shown, lacks: whole ? lacks : null, smallCount: whole ? smallCount : null };
   });
 }
 

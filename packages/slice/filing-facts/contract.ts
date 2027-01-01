@@ -67,6 +67,26 @@
 // the team says that it did, no more than that the team asked it; an opinion and a question may say it freely. No point of an account gives a harm's amount that
 // wasn't found in the words cited for it, or rests on such a one.
 //
+// Rule: a small number of people. A calculation that goes by a column of people's race, ethnicity, sex, age or the like
+// (`ToldBy` of `substrate/like-cases`; of a declared table, by `personHeading` of `found/jurisdictions`), over anything
+// not known to have been public (`wasPublic` of `slice/renditions`), tells numbers that may leave the team from ten up
+// alone. So a sentence that says a number from one to nine, of whatever it says it, goes out only where all that it cites
+// is known to hold no such calculation; which numbers the calculation gives isn't asked. What can't be told is not known:
+// a workbook, unless all that it was made of was public, a calculation that can't be read back, and what is held no more.
+// It is asked of everything on which a finding of the team's own rests, or ever rested, in whatever account; of every
+// calculation and question that a determination, or one whose place it took, ever named, or a harm of either; of what
+// measures a duty; and through every question beneath, whether or not what is cited still stands. Of what a published or
+// an accepted case states, nothing. Where the call sees the calculation the number is told (`smallCount`); of what it
+// doesn't see, or that is gone, no more than that something is withheld (`whole`); and not even that where no page tells
+// it so: of a calculation that measures a duty that it sees, since the duty answers as if there were none, of evidence
+// that was taken out again or is in no accepted account, of what a determination names no more, and of one whose act's
+// event was withdrawn for it.
+//
+// Not found: a number said by no number, as by "both", or got by taking one from another, as from "12 of 14"; one that a
+// sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; what an exhibit
+// shows; and a column whose heading doesn't say what stands under it, as "R" over B and W.
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+//
 // Rule: how a blank is filled. From the record, the profile or the team. The venue is that of whom the action speaks to (`kindForOffice` of
 // `slice/action`); one that the profile can't know, or that can't be told to be the one, is `undetermined`. The record fills one by itself
 // only from what whoever sees the action may see: what its action says itself, a determination of that action's project, and what
@@ -129,6 +149,7 @@ import type { StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { BasisHeld, QuestionReading } from "@civicsmith/slice-question-reading";
+import type { Renditions } from "@civicsmith/slice-renditions";
 import type { CoverReader, CreditNotYours } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
@@ -213,7 +234,8 @@ export const FILING_FACTS_PACKAGE: PackageDeclaration<MeaningScope> = FILING_FAC
 export type FilingFacts = Branded<object, "FilingFacts">;
 
 /** What it is given at startup: its holds on ops and the record; the handles it reads by, that on sources telling whether a
- *  giver may be named outside (`source_unnamed`), of whom nothing is told without it; the active profiles read as one;
+ *  giver may be named outside (`source_unnamed`), of whom nothing is told without it, and that on renditions which documents
+ *  were public, none without it; the active profiles read as one;
  *  authority's readers; the reader of a member's cover; the team's jurisdiction, in whose zone a day is read; the context
  *  of the scheduler's own calls, which sees every project and is shown to nobody; and the clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -239,6 +261,7 @@ export type FilingFactsStart = {
   readonly time: Time;
   readonly analysis: Analysis;
   readonly likeCases: LikeCases;
+  readonly renditions?: Renditions;
   readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;
@@ -606,10 +629,14 @@ export type SentenceAsked = {
 };
 /** What the check finds of a sentence, as far as the call may see what it cites; `lacks`, of one of fact, the first figure,
  *  day, name or quotation in it that is neither in what it cites nor in what is taken as shown, `null` for none and of any
- *  other; `whole`, whether the call may see all that it cites, and else the check can't be made for this call. */
+ *  other; `smallCount`, however it is stated, the first number from one to nine in it, as it says it, where no text may say
+ *  one on what it cites, `null` for none (rule: a small number of people); `whole`, whether the call may see all that it
+ *  cites, and of a sentence with such a number all that stands beneath that too,
+ *  and else the check can't be made for this call. */
 export type SentenceChecked = {
   readonly faults: readonly FaultShown[];
   readonly lacks: string | null;
+  readonly smallCount: string | null;
   readonly whole: boolean;
 };
 /** The one check of sentences against what they cite, by which a case's account is held to its evidence (`checkSentences` of

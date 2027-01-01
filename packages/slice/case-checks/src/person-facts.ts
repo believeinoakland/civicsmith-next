@@ -2,7 +2,7 @@
 // and their race, ethnicity, sex, age or the like, which no program reads in a sentence. So it is found where a
 // calculation goes by such a fact, and where somebody is named in a case that gives one, and an owner says of the rest.
 
-import { contactsInName, personHeading, type View } from "@civicsmith/found-jurisdictions";
+import { contactsInName, type View } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
@@ -16,6 +16,7 @@ import { type Making, type Stated, thingKey } from "./making.ts";
 import { accountsOf, type Observed } from "./observed.ts";
 import { calculationIn } from "./once.ts";
 import { saidBy } from "./own-matter.ts";
+import { factReader, headingsBeneath } from "./people-list.ts";
 import { itsWords } from "./persons.ts";
 import { addressGiven, withoutLink } from "./quoted.ts";
 import { standingOf } from "./standing.ts";
@@ -134,18 +135,16 @@ export function contactsObserved(
   );
 }
 
-/** The columns by which a calculation goes whose headings read as a fact about a person. Of a workbook nobody can tell
- *  by which it goes, so any of its tables' count. */
-function factsIn(making: Making, reads: ReturnType<typeof personHeading>, one: CaseDocument["calculations"][number]) {
+/** The columns by which a calculation goes, or one that it takes in, whose headings read as a fact about a person. Of a
+ *  workbook nobody can tell by which it goes, so any of its tables' count. */
+function factsIn(making: Making, one: CaseDocument["calculations"][number]): readonly string[] {
   const held = calculationIn(making.state, { of: making.ctx }, one.calculation);
-  if (reads === null || !held.ok) return [];
+  const isFact = factReader(making);
+  if (isFact === null || !held.ok) return [];
   const headings = held.value.inputs.flatMap((one) => ("table" in one ? one.table.fields : []));
   const goesBy = new Set(one.recipe === null ? [] : textsIn(one.recipe));
-  const names = new Set(headings.map(({ name }) => String(name)));
-  return [...names].filter((name) => {
-    const is = one.recipe === null || goesBy.has(name) ? reads(name) : null;
-    return is === "fact" || is === "both";
-  });
+  const names = headings.map(({ name }) => String(name)).filter((name) => one.recipe === null || goesBy.has(name));
+  return [...new Set([...names, ...headingsBeneath(making, one.calculation)])].filter(isFact);
 }
 const textsIn = (value: unknown): readonly string[] =>
   typeof value === "string"
@@ -156,12 +155,11 @@ const textsIn = (value: unknown): readonly string[] =>
 
 /** What of a case may give such a fact, as far as a program finds it. */
 function foundIn(making: Making, { calculations, people, personFacts = [] }: CaseDocument): readonly PersonFactFound[] {
-  const reads = personHeading(making.state.given.jurisdiction().view);
   const isSaid = (id: Id<"CALC">): boolean =>
     personFacts.some(({ cites }) => cites.some((one: Cite) => one.to === "calculation" && one.calculation === id));
   return [
     ...calculations.flatMap((one): PersonFactFound[] => {
-      const headings = isSaid(one.calculation) ? [] : factsIn(making, reads, one);
+      const headings = isSaid(one.calculation) ? [] : factsIn(making, one);
       return headings.length === 0 ? [] : [{ calculation: one.calculation, headings }];
     }),
     ...(personFacts.length === 0 ? [] : people).flatMap((one): PersonFactFound[] =>

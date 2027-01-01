@@ -2376,6 +2376,10 @@ export const REFUSALS = {
     "A sentence says something other than what it cites.",
     "Rewrite it. It can't be sent as it stands.",
   ],
+  sentence_small_count: [
+    "A sentence says a number under ten, and it cites something that rests, or once rested, on a count of people by race, sex, age or the like in a list that isn't known to have been public, or on a workbook, of which that can't be told.",
+    "Say “fewer than ten”, give a wider group, or count in a list that was public. Where a workbook counted in such a list, have Civicsmith count in the list itself, without the workbook. A number that counts something else goes into a sentence of its own that cites what shows it. Each sentence is named here.",
+  ],
   sentence_unknown: [
     "The letter has no such sentence, or one is named twice.",
     "Read it again as it now stands, then decide.",

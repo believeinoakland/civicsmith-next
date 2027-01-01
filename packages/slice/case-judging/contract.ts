@@ -61,6 +61,7 @@ import {
 import { recordsNamed as recordsNamedImpl } from "./src/records.ts";
 import { checkStated as checkStatedImpl, readStatedParts as readStatedPartsImpl } from "./src/rules.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
+import { countsSaid as countsSaidImpl } from "./src/stated.ts";
 import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 // ---- sentences ----
@@ -115,6 +116,13 @@ export type SentenceFault = {
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export const checkSentences: (sentences: readonly Sentence[], evidence: SentenceEvidence) => readonly SentenceFault[] =
   checkSentencesImpl;
+/** Takes a sentence, and returns each whole number by which it may count something in its author's own words, in
+ *  figures or written out in English, with how it is said there: no date or time, span of time, amount of money or
+ *  percentage, edition, nor what bears a number, as a section, a page or somebody's age; and nothing of what it
+ *  quotes. Of whom or what each is a count isn't told. Never throws. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+export const countsSaid: (sentence: string) => readonly { readonly said: string; readonly count: number }[] =
+  countsSaidImpl;
 
 // ---- the case document ----
 

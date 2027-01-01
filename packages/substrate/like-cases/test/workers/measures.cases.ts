@@ -286,16 +286,17 @@ export const Cases = casesObject({
       const told = ({ id }: { readonly id: string }) => value(whatItTells(like, ctx, id as CalculationId));
       const states = await measured(w, table.key, { kind: "outcome_share", ended: ["overdue"] });
       assert.equal(shareOf(states), 1);
-      assert.deepEqual(told(states), { states: true, people: [], measured: true, ofActs: true });
+      assert.deepEqual(told(states), { states: true, people: [], declared: [], measured: true, ofActs: true });
       assert.deepEqual(told(await measured(w, uses, DENIED)), {
         states: false,
         people: [],
+        declared: [],
         measured: true,
         ofActs: true,
       });
       const reasons = { table: uses as TableKey, column: "reason" };
       const missing = await measured(w, uses, { kind: "reasons_repeated" });
-      assert.deepEqual(told(missing), { states: false, people: [reasons], measured: true, ofActs: true });
+      assert.deepEqual(told(missing), { states: false, people: [reasons], declared: [], measured: true, ofActs: true });
 
       const period = { value: "2026", precision: "edtf", zone: "America/Los_Angeles" };
       const acts = inputOf("mine", { table: uses as TableKey });
@@ -314,7 +315,7 @@ export const Cases = casesObject({
         },
       });
       const race = { table: uses as TableKey, column: "subject_class" };
-      assert.deepEqual(told(own), { states: false, people: [race], measured: false, ofActs: true });
+      assert.deepEqual(told(own), { states: false, people: [race], declared: [], measured: false, ofActs: true });
       const over = await calculated(w, {
         kind: "difference",
         period,
@@ -326,7 +327,7 @@ export const Cases = casesObject({
           output: "apart",
         },
       });
-      assert.deepEqual(told(over), { states: true, people: [race], measured: false, ofActs: true });
+      assert.deepEqual(told(over), { states: true, people: [race], declared: [], measured: false, ofActs: true });
       assert.deepEqual(await w.done("ann", whatCalculationTells, { calculation: over.id }), told(over));
       // Under a measure's kind a member's own steps are no measure.
       const { give } = await w.done("ann", composeMeasure, { asked: { table: uses, measures: DENIED, within: [] } });

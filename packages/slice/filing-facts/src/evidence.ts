@@ -1,20 +1,22 @@
 // What each thing that a sentence cites holds, as a call may see it, and the one check of sentences against it. The
 // check is `slice/case-judging`'s, by which a case's account is held to its evidence, and there is no second one.
 import { passageParts } from "@civicsmith/intake-text";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { type EntryShown, entryOf } from "@civicsmith/slice-action";
 import { type CaseDocument, caseEvidence, type Evidence } from "@civicsmith/slice-case-document";
-import { checkSentences } from "@civicsmith/slice-case-judging";
-import { findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { checkSentences, countsSaid } from "@civicsmith/slice-case-judging";
+import { everNamed, findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
+import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
+import { evidenceOn } from "@civicsmith/slice-question-reading";
+import { CALCULATION_ID } from "@civicsmith/substrate-analysis";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actDayTold } from "./act-day.ts";
 import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
-import { accountOfDetermination } from "./points.ts";
+import { accountOfDetermination, harmsOf } from "./points.ts";
 import {
   accountOf,
   citeSeen,
@@ -23,10 +25,13 @@ import {
   determinationWhole,
   documentImported,
   documentPublished,
+  idsWithin,
+  isActWithdrawn,
 } from "./rests.ts";
 import { Eyes } from "./sight.ts";
+import { tellsOfFew } from "./small-counts.ts";
 import type { State } from "./state.ts";
-import { calculationTexts, occurrenceTexts } from "./worked-out.ts";
+import { calculationTexts, measuredBy, occurrenceTexts } from "./worked-out.ts";
 
 /** The part of a language's tag by which its lists are found. */
 export const primaryOf = (language: string): string => language.split("-")[0]?.toLowerCase() ?? "";
@@ -75,12 +80,24 @@ function inDocument(document: CaseDocument | null, finding: string): readonly Ev
   );
 }
 
+type Held = Extract<RestsOnHeld, { from: "held" }>;
+type Target = NonNullable<ReturnType<typeof accountOf>>["legs"][number]["target"];
+/** Where a leg stood, or how its account does, of which no page tells a call that something of it is withheld: what was
+ *  taken out again, and what is in no account that was accepted. Any other state is told of. */
+const UNTOLD: ReadonlySet<string | null> = new Set(["withdrawn", "held_without", "considering", "rejected"]);
+
 /** What a cite holds: nothing where it stands no more. */
 class Reading {
   private readonly eyes: Eyes;
   private readonly state: State;
   /** Whether the text of a document asked for is not read, or not all of it. */
   unread = false;
+  /** Whether a calculation that the call sees stands, or ever stood, beneath what was asked for, and isn't known to tell
+   *  nothing of a few people by race or the like (`tellsOfFew`): then no number from one to nine goes out on it. */
+  few = false;
+  /** Whether something stands there that the call doesn't see, or that is held no more, beneath which such a one may
+   *  stand: then whether such a number may go out can't be told. */
+  kept = false;
   constructor(eyes: Eyes) {
     this.eyes = eyes;
     this.state = eyes.state;
@@ -99,14 +116,100 @@ class Reading {
     return entity === null ? null : (this.entity(entity)?.label ?? null);
   }
 
+  /** Notes what one calculation beneath may tell. Of one that the call doesn't see it is said only where it may be told
+   *  that something is withheld there (`isTold`). */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  private calculation(calculation: Id<"CALC">, isTold: boolean): void {
+    const tells = tellsOfFew(this.eyes, calculation);
+    this.few ||= tells === "may";
+    this.kept ||= tells === "unseen" && isTold;
+  }
+  /** The same of a question of the team's, by all that was ever connected to it, whatever a member made of that since: a
+   *  sentence may say a number of it whatever the legs are worth, and neither a leg nor a cite says which account it was
+   *  drawn from. */
+  // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+  async beneath(question: Id<string>, isTold = true, seen: Set<string> = new Set()): Promise<void> {
+    const once = `${question} ${isTold}`;
+    if (seen.has(once)) return;
+    seen.add(once);
+    const { inquiries, reading, whole } = this.state.given;
+    const legs = questionOf(inquiries, this.eyes.ctx, question).ok ? evidenceOn(reading, whole(), question) : null;
+    if (legs === null || !legs.ok) {
+      this.kept ||= isTold;
+      return;
+    }
+    for (const { target, from, state } of legs.value)
+      await this.beneathLeg(target, isTold && !UNTOLD.has(from) && !UNTOLD.has(state), seen);
+  }
+  /** The same of one leg. One of a kind that isn't named here may hold anything. */
+  private async beneathLeg(target: Target, isTold: boolean, seen: Set<string>): Promise<void> {
+    switch (target.kind) {
+      case "calculation":
+        return this.calculation(target.calculation, isTold);
+      case "inquiry":
+        return this.beneath(target.inquiry, isTold, seen);
+      case "occurrence": {
+        const measured = await measuredBy(this.eyes, target);
+        this.kept ||= measured === null && isTold;
+        for (const one of measured ?? []) this.calculation(one, false);
+        return;
+      }
+      // Words, a citation, two names and a day hold no calculation; and what was published is out already.
+      case "content":
+      case "standard":
+      case "derived_connection":
+      case "published_case":
+      case "imported_finding":
+        return;
+      default:
+        target satisfies never;
+        this.kept ||= isTold;
+    }
+  }
+  /** The same of a finding of a prepared case, and of the account that its check pinned, which may be gone. */
+  async beneathFinding({ finding, version }: Held): Promise<void> {
+    if (accountOf(this.state, finding, version) === null) this.kept = true;
+    await this.beneath(finding);
+  }
+  /** The same of a determination, by each id of a calculation or a question that it or a harm of it holds anywhere, or
+   *  that it, or one whose place it took, ever named, or a harm of that one. Of what it names no more nothing is said to
+   *  be withheld; nor, where its act's event was withdrawn for the call, of what else the whole record has, which would
+   *  tell who has it still. */
+  // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+  private async beneathDetermination(id: string, harms: readonly unknown[]): Promise<void> {
+    const whole = determinationWhole(this.state, id);
+    if (whole === null) {
+      this.kept = true;
+      return;
+    }
+    const { norms, cause, rests } = whole;
+    const idsIn = (one: unknown) => [...idsWithin(one, CALCULATION_ID), ...idsWithin(one, INQUIRY_ID)];
+    const named = idsIn([norms, cause, harms]);
+    const before = [...everNamed(this.state.given.determinations, id)];
+    for (let at = whole.supersedes?.determination; at !== undefined; ) {
+      before.push(...idsIn((await harmsOf(this.eyes, at)).whole));
+      at = determinationWhole(this.state, at)?.supersedes?.determination;
+    }
+    const held = rests.filter((one) => one.from === "held");
+    for (const one of held) await this.beneathFinding(one);
+    const told = new Set<string>(isActWithdrawn(this.eyes, id) ? [] : named);
+    const done = new Set<string>(held.map(({ finding }) => finding));
+    for (const one of new Set([...named, ...before].filter((each) => !done.has(each)))) {
+      const calculation = parseId(CALCULATION_ID, one);
+      if (calculation.ok) this.calculation(calculation.value, told.has(one));
+      else await this.beneath(one, told.has(one));
+    }
+  }
+
   async finding(rests: RestsOnHeld): Promise<readonly Evidence[]> {
+    // What a published or an accepted case states was judged before it went out.
     if (rests.from === "published") return inDocument(documentPublished(this.state, rests.at), rests.finding);
     if (rests.from === "accepted")
       return inDocument(await documentImported(this.eyes, rests.finding), String(rests.finding.finding));
     return this.heldFinding(rests);
   }
   /** A finding of a prepared case, at the version its check pinned. */
-  private async heldFinding({ finding, version }: Extract<RestsOnHeld, { from: "held" }>) {
+  private async heldFinding({ finding, version }: Held) {
     const account = accountOf(this.state, finding, version);
     if (account === null || !this.eyes.sees(finding)) return [];
     const legs: Evidence[] = [];
@@ -121,7 +224,7 @@ class Reading {
     return this.given((ctx) => questionOf(this.state.given.inquiries, ctx, id));
   }
   /** What a leg of such a finding holds. */
-  private async leg(target: NonNullable<ReturnType<typeof accountOf>>["legs"][number]["target"]) {
+  private async leg(target: Target) {
     const { eyes, state } = this;
     if (target.kind === "content") {
       if (!eyes.sees(target.document)) return null;
@@ -156,12 +259,17 @@ class Reading {
   }
 
   /** What a determination says of its act: its points, as an account gives them, who took part and when, and what it
-   *  found by each norm. What is still uncertain of it, the questions that it waits on among that, shows nothing. */
-  async determination(id: string): Promise<readonly Evidence[]> {
+   *  found by each norm. What is still uncertain of it, the questions that it waits on among that, shows nothing. Of one that
+   *  doesn't stand, `null`, and only what stands beneath it is noted. */
+  async determination(id: string, stands: boolean): Promise<readonly Evidence[] | null> {
     const { eyes, state } = this;
     const whole = determinationWhole(state, id);
     const beneath = (whole?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : []));
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
+    // What else is kept of one that stands no more keeps nothing from the check, since it bears out nothing.
+    if (!stands) eyes.withheld = false;
+    await this.beneathDetermination(id, account?.harms ?? []);
+    if (!stands) return null;
     if (account === null) return [];
     const { act, norms, cause } = account.held;
     // What put the breach right was linked by a member, and is of another act or another paper, which a sentence cites itself.
@@ -245,26 +353,36 @@ function noted(entry: EntryShown): readonly (string | null)[] {
 
 /** What one cite holds for a call; `null` for one that stands no more, which bears out nothing. `whole` is whether the
  *  call may see all of what it holds, and `unread` whether some of its document's text isn't read. */
-type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boolean; readonly unread: boolean };
+type Holds = {
+  readonly parts: readonly Evidence[] | null;
+  readonly whole: boolean;
+  readonly unread: boolean;
+  /** As in `Reading`. */
+  readonly few: boolean;
+  readonly kept: boolean;
+};
 async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds> {
   const { state, ctx } = eyes;
   // Eyes of its own, since what is withheld beneath one cite says nothing of another.
   const own = eyes.action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
-  if (own === null || !citeSeen(own, { on: cite, thing })) return { parts: [], whole: false, unread: false };
+  if (own === null || !citeSeen(own, { on: cite, thing }))
+    return { parts: [], whole: false, unread: false, few: false, kept: true };
   const reading = new Reading(own);
   const read = async (): Promise<readonly Evidence[] | null> => {
     if ("finding" in cite) {
       const { rests, because } = findingStands(state.given.determinations, cite.finding);
-      return because.length > 0 ? null : reading.finding(rests);
+      // No reason that its approver gives lets a small number stand, and its falling doesn't either.
+      if (rests.from === "held") await reading.beneathFinding(rests);
+      return because.length === 0 ? reading.finding(rests) : null;
     }
     if ("determination" in cite) {
-      if (determinationFor(own, cite.determination)?.standing.is !== "live") return null;
-      return reading.determination(cite.determination);
+      const stands = determinationFor(own, cite.determination)?.standing.is === "live";
+      return reading.determination(cite.determination, stands);
     }
     return reading.entry(cite.entry);
   };
   const parts = await read();
-  return { parts, whole: !own.withheld, unread: reading.unread };
+  return { parts, whole: !own.withheld, unread: reading.unread, few: reading.few, kept: reading.kept };
 }
 
 /** The names any sentence may use, whatever it cites: the team's, those of whom the action speaks to, its partners' and
@@ -352,10 +470,13 @@ export async function checked(
     // What is borne out by what was read stays so: what wasn't may only hold what is missing.
     else if (found.length > 0 && one.cites.some((cite) => holds.get(keyOf(cite))?.unread === true))
       found.push({ code: "document_unread", said: null });
+    const few = countsSaid(one.words).find(({ count }) => count >= 1 && count <= 9);
+    const held = one.cites.map((cite) => holds.get(keyOf(cite)));
     return {
       faults: found,
       lacks: one.as === "fact" ? (lacks.get(at) ?? null) : null,
-      whole: one.cites.every((cite) => holds.get(keyOf(cite))?.whole === true),
+      smallCount: held.some((each) => each?.few !== false) ? (few?.said ?? null) : null,
+      whole: held.every((each) => each?.whole === true && (few === undefined || !each.kept)),
     };
   });
 }

@@ -133,6 +133,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     no_result: "because no cell of its workbook gives a result",
     acts_table:
       "because it goes by acts of an office, or by events that somebody picked, or whether it does can't be told now, and no case can carry that",
+    people_list:
+      "because it goes by people's race, sex, age or the like, in a list that isn't known to have been public, and no figure from such a list may be published. Say where anybody can get the list, rest the finding on a list that was public, or count without that.",
     kept_in_part: "because it comes to something else now, and only part of what it came to is kept. Make it again.",
     signed_account: "A signed account",
     observation: "What a member saw or heard",
