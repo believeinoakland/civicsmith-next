@@ -562,6 +562,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
   const cited = duty?.is === "read" ? duty.value.given.passagesRemoved : [];
   const isWithdrawn = duty?.is === "read" && duty.value.given.withdrawn !== null;
   const doubt = duty?.is === "read" ? dueDoubt(duty.value.given) : null;
+  const isUnfound = duty?.is === "read" && duty.value.given.versions.at(-1)?.dueInText === false;
   return state(timesOf(view), ({ all, outside, notOwed, untold, removed }) => {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     const cut = untold === null ? null : note(untold === "waiting" ? "screen.shell.loading" : "screen.due-date.unread");
@@ -601,8 +602,9 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
           : null,
         liesSaid(each, each.labels),
         doubtBeside(each) ?? endedSaid(derivation.sourceEnded),
-        // Where that leaves open how it stands, the reason beside it says so already.
-        each.reason === "due_day_not_found" ? null : doubt,
+        // Where that leaves open how it stands, the reason beside it says so already; but it is also the reason where the
+        // day of an event wasn't found, and then it tells nothing of this one.
+        each.reason === "due_day_not_found" && isUnfound ? null : doubt,
       ].filter((one) => one !== null);
       return row({
         key: each.key,

@@ -4466,7 +4466,9 @@ test("which acts count and which don't stands before the number, and a list behi
     JSON.stringify(at),
   );
   assert.ok(text.includes('"part":"3","whole":"11"') && keys.includes("screen.calculation.measure-by-untold"));
-  assert.equal(text.split("%").length, 2);
+  // The result and its one step in the method say the share; the list behind it says none.
+  assert.equal(text.split("89.9%").length, 3);
+  assert.equal(text.split("%").length, 3);
   // Nor is it worked out again over another table.
   assert.ok(!keys.includes("screen.calculation.work") && act(OPS.acceptCalculation));
   // While what counts can't be read, no number stands without it.
