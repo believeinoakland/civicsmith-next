@@ -498,7 +498,7 @@ export const TEAM_COPY = {
   "lacks.held_copies":
     "Where a locked copy of something removed stays for a litigation hold, it is left out. Until such a hold ends, keep every Civicsmith that it stood in, even once your team's record is in another. This is said of every copy, hold or none.",
   "lacks.cover_names":
-    "Which cover name goes with whose handle is left out. An administrator gives each member one anew after a move.",
+    "Which cover name goes with whose handle is left out. An administrator gives each member one anew after a move. What was sent or published under a cover name goes along as it went out, so whoever compares it with who wrote it may still tell whose it is.",
   "lacks.own_ties": "The ties members declared are left out. Each member declares theirs anew after a move.",
   "lacks.people_contacts":
     "Addresses and other contacts that documents state of people are left out. They are recorded anew after a move, from the same documents.",

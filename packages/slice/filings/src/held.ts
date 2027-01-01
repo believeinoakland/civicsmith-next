@@ -380,6 +380,19 @@ export type ApprovalHeld = {
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;
 };
+/** A stamp as its row keeps it: of an author credited by their cover without the cover. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const stampKept = ({ author, ...stamp }: ApprovalHeld["stamp"]): string =>
+  JSON.stringify({ ...stamp, author: author.level === "cover" ? { level: author.level } : author });
+/** A stamp read from its row: a cover is the one that the roster had of the approval's author at that instant, `null`
+ *  where it isn't held here, as in a team's copy put back without the covers. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+function stampOf(state: State, { stamp: kept, by_actor: by, at }: Row): ApprovalHeld["stamp"] {
+  const stamp = jsonOf<ApprovalHeld["stamp"]>(kept);
+  if (stamp.author.level !== "cover") return stamp;
+  const name = state.given.cover(String(by) as Actor, String(at) as Instant);
+  return { ...stamp, author: { level: "cover", name } };
+}
 const plainOf = (kept: unknown): Sha256Hex | null =>
   textOf(kept)?.includes(".") === false ? (textOf(kept) as Sha256Hex) : null;
 /** Whether a fingerprint is the one that is kept, plain or under a secret; `false` too where that secret isn't here. */
@@ -400,7 +413,7 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
     ...{
       fingerprint: plainOf(row.fingerprint),
       kept: textOf(row.fingerprint),
-      stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp),
+      stamp: stampOf(state, row),
     },
     ...{ print: jsonOf<Print>(row.print), stakeSince: textOf(row.stake_since) as Instant | null },
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },

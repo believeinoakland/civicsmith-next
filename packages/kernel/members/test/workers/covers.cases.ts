@@ -12,6 +12,7 @@ import {
   ADMINISTRATOR_ENDED_ITEMS,
   COVER_GIVEN_ITEMS,
   type Cover,
+  coverReader,
   endorseAdministrator,
   enroll,
   giveCover,
@@ -180,6 +181,12 @@ export const Cases = casesObject({
     refusedWith(await give("fay", "ann", "Blue"), "cover_held");
 
     assert.equal((await w.look("session:ann", ownFacts, {})).cover, "Green");
+    // What she chose by her cover before this one was given was under another, which isn't here.
+    const cover = coverReader(w.root);
+    const earlier = value(parseInstant("2020-01-01T00:00:00.000Z"));
+    const later = value(parseInstant("2040-01-01T00:00:00.000Z"));
+    assert.deepEqual([cover(actor("ann"), later), cover(actor("ann"), earlier)], ["Green", null]);
+    assert.equal(cover(actor("cal"), earlier), "cover of cal", "one that came with the invitation was always theirs");
     assert.deepEqual(await told("ann"), [["cover_given", "Green", "cover_who_sees"]]);
     assert.deepEqual([await told("bea"), await told("cal")], [[], []]);
     assert.deepEqual(await told("fay"), before, "nor is an administrator told that one was given");

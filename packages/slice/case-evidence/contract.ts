@@ -36,9 +36,11 @@
 // `outside` among it. It tells only what the caller sent or may see. That something was withheld from the caller is
 // told by no fact.
 //
-// Rule: whose words. A reason, a cover or handle kept with a level, and how a source knows stand in this package's own
-// rows and nowhere else: neither an item, a feed nor a pin repeats them. Where they were expunged that is said, and
-// never that none was given.
+// Rule: whose words. A reason, and how a source knows, stand in this package's own rows and nowhere else: neither an
+// item, a feed nor a pin repeats them. Where they were expunged that is said, and never that none was given. The cover
+// that a level shows isn't kept here: with the member's handle beside it, a copy of the team's record would pair the
+// two. It is the one the roster had as the level was chosen, asked at each read. Where the roster has none of then, as
+// in a copy put back without the covers, the level is in force no more, and its member is asked again.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { RedactRefusal } from "@civicsmith/found-redaction";
@@ -849,7 +851,7 @@ export type CreditChosen = { readonly level: CreditLevel };
  *  **What is in force** is what its member chose for this edition. Until they do, it is what the last published edition
  *  of the same case showed for the very same observation, or for that member's word for the very same document, and
  *  `kept` is that edition's number: the same level, under the same cover or handle, whether or not they have since left
- *  the team or changed their cover. It is never kept from an edition before that one, from another case, or for
+ *  the team, but for a cover that isn't held here (rule: whose words). It is never kept from an edition before that one, from another case, or for
  *  anything else: not for an observation that edition didn't state, which is where a departed member's can no longer be
  *  used, nor for the publisher's own, which is asked each time. It holds a place and answers nothing: the case waits
  *  until its member has been asked again (the want `credit_asked`), and for no answer.
@@ -1014,8 +1016,8 @@ export type CreditHeld = {
 };
 
 /** Takes the handle, a draft and contributions to its case, and returns how each is credited in the edition it would
- *  be, in the order asked, with what that rests on. It answers at once. A name is the cover as the roster has it, or
- *  the handle, read as the member chose, and as the edition it is kept from showed it; one expunged is none in force.
+ *  be, in the order asked, with what that rests on. It answers at once. A name is the handle, or the cover the roster had as the
+ *  member chose, as the edition it is kept from showed it; one expunged, or a cover not held here, is none in force.
  *  A contribution whose observation or document was expunged since is left out, and what it is pinned by never stands.
  *  Internal: it applies no sight. */
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
@@ -1342,8 +1344,8 @@ export const creditsPublished: (
 
 // ---- removing what may not be held ----
 
-/** Words held here that no other act takes away: the reasons for how a contribution is credited, and the cover or
- *  handle kept with it, by the contribution and never by its member, `everything_else` being every member's in that
+/** Words held here that no other act takes away: the reasons for how a contribution is credited, with the
+ *  level, by the contribution and never by its member, `everything_else` being every member's in that
  *  draft; or what was said of how a source knows. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
@@ -1399,7 +1401,7 @@ export const expungeFromEvidence: Op<
 > = expungeFromEvidenceImpl;
 
 /** Takes a contribution of the caller's own, the ground and why, and removes for good every reason they gave for how it
- *  is credited and the cover or handle kept with it, as `expungeFromEvidence` does, a reason that begins with a web
+ *  is credited, with the level, as `expungeFromEvidence` does, a reason that begins with a web
  *  address refused alike. No level is then in force for it until they choose again, one kept from an edition published
  *  included. Admitted to a session of the member whose contribution it is, who need be no owner nor have joined the
  *  project. Rung: terminal; it asks for the password, and can never be undone. */

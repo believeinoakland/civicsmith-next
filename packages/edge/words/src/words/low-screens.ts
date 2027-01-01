@@ -15,6 +15,7 @@ export const LOW_SCREEN_WORDS = {
   "screen.account.cover-none": {
     en: "You have no cover name here. An administrator can give you one. Your work shows your handle.",
   },
+  "screen.letter.cover-not-here": { en: "By a cover name that isn't held here" },
   "screen.members.cover-give": { en: "Give them a cover name" },
   "screen.members.cover-give-before": {
     en: "If they had a cover name before your team moved, cases already published credit that one and go on doing so. A reduced copy of the record doesn't hold it, so it can't be looked up here. An administrator who locked a part of a complete copy brings the names back by opening it. If one may still do that, don't give a name here first, since the one you give stays.",
@@ -25,7 +26,7 @@ export const LOW_SCREEN_WORDS = {
   },
   "screen.members.cover-none": { en: "None here" },
   "screen.team.copy-lacks-covers": {
-    en: "Which cover name goes with whose handle is left out of a reduced copy. A complete copy holds it only if an administrator chose a passphrase in time, locked in the parts of those who did.",
+    en: "Which cover name goes with whose handle is left out of a reduced copy. A complete copy holds it only if an administrator chose a passphrase in time, locked in the parts of those who did. What was sent or published under a cover name goes along as it went out, so whoever compares it with who wrote it may still tell whose it is.",
     protected: true,
   },
   "screen.team.copy-lacks-own": {

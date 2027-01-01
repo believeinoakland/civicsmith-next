@@ -148,7 +148,11 @@ export function printed(line: FaceLine, named: Named): Printed {
 
 /** Who approved something, as they chose to be credited. */
 export const creditSaid = (credit: Approval["stamp"]["author"]): Bit =>
-  "name" in credit ? { name: credit.name } : word(codeWord("basis", credit.level));
+  !("name" in credit)
+    ? word(codeWord("basis", credit.level))
+    : credit.name === null
+      ? word("screen.letter.cover-not-here")
+      : { name: credit.name };
 
 /** What the stamp says: the team and what it has at stake; who wrote it and when; the bar of its project; and the digest
  *  by which anybody can check the bytes. */

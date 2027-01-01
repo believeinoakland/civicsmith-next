@@ -214,10 +214,13 @@ export const reviewCopiesRebuild: (copies: ReviewCopies) => OwnerRebuild = revie
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindReader = () => readonly string[];
 
-/** The cover the roster has of a member, or `null` for none. Whoever holds it tells it to its own member alone, or states
- *  it where that member chose to be credited by it. */
+/** The cover the roster has of a member, or `null` for none; given an instant, the one they had then, and `null` where
+ *  theirs was given to them later. Whoever holds it tells it to its own member alone, or states it where that member chose
+ *  to be credited by it. What is kept of such a choice is the instant and never the cover, or a copy of the team's record
+ *  would show the two together. */
 // canon:31kwke — Attribution level
-export type CoverReader = (member: Actor) => string | null;
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export type CoverReader = (member: Actor, at?: Instant) => string | null;
 
 /** What review-copies is given at startup: the handle of `slice/case-drafts`; its store handle, which names no project
  *  yet; its holds on ops, the scheduler, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of withholding, which

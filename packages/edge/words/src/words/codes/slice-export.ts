@@ -71,7 +71,7 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   earlier_parts: "The locked parts of an earlier copy that was put back here are left out, opened or not.",
   held_copies: "Where a locked copy of something removed stays for a litigation hold, it is left out.",
   cover_names:
-    "Which cover name goes with whose handle is left out. An administrator gives each member one anew after a move.",
+    "Which cover name goes with whose handle is left out. An administrator gives each member one anew after a move. What was sent or published under a cover name goes along as it went out, so whoever compares it with who wrote it may still tell whose it is.",
   own_ties: "The ties members declared are left out. Each member declares theirs anew after a move.",
   people_contacts:
     "Addresses and other contacts that documents state of people are left out. They are recorded anew after a move, from the same documents.",

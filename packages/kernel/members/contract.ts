@@ -406,14 +406,17 @@ export type ActiveMembersReader = () => readonly Actor[];
 export const activeMembersReader: (root: MembersRoot) => ActiveMembersReader = activeMembersReaderImpl;
 
 /** Answers the cover an administrator gave a member, or `null` for one who has none here (rule: covers) and for a handle
- *  no member holds. It asks no caller and judges nothing: whoever holds it shows a cover only where the member let it stand for them, and never beside their
- *  handle. */
+ *  no member holds. Given an instant, it answers the cover the member had then, and `null` where theirs was given to them
+ *  later (`giveCover`): what they had before isn't here. A package that keeps, by a member's handle, that they chose to be
+ *  named by their cover keeps the instant in place of the cover, which would pair the two in every copy of the team's
+ *  record, and asks for the cover here each time it is shown. It asks no caller and judges nothing: whoever holds it shows
+ *  a cover only where the member let it stand for them, and never beside their handle. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
-export type CoverReader = (member: Actor) => Cover | null;
+export type CoverReader = (member: Actor, at?: Instant) => Cover | null;
 
 /** Takes this package's hold, and returns the reader of members' covers, for the packages that show one in a member's
- *  place: a tie the member disclosed under it (`substrate/organisations`), or the name on a file they save
- *  (`slice/case-drafts`). */
+ *  place: a tie the member disclosed under it (`substrate/organisations`), what a case credits them for
+ *  (`slice/case-evidence`), or a letter they approve (`slice/filings`). */
 export const coverReader: (root: MembersRoot) => CoverReader = coverReaderImpl;
 
 /** Answers whether a member is active and holds the contribute capability now, an administrator holding it always:
