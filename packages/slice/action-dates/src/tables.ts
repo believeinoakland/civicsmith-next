@@ -31,8 +31,8 @@ const table = (
  *  of `words`; the entry that states it for the other side, the document it cites and the event it goes by, each out of
  *  the basis; whose it is; the law of the action it cites; who proposed it; which date of a rule it takes up (`proposed.ts`);
  *  and the step its action was started for, which never changes, so that a step finds its dates. Who stated it, and
- *  when, is its act's. `day_missing` is 1 where the passage it cites was found, as the date was stated, not to give its
- *  day, and `NULL` for every other. */
+ *  when, is its act's. `day_missing` is 1 where the passage it cites was found, as the date or one like it on its action
+ *  was stated, not to give its day, and `NULL` for every other. */
 export const CLOCK = table(
   "clock",
   (t) => [

@@ -1,6 +1,6 @@
 // Writing an option, one again or one taken up from a proposal, and deciding what the team does with some. What an option
 // states is judged in one place, at once, for a member's act and for the package above alike.
-import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AddresseeAsked, judgeAddressee, type Wording } from "@civicsmith/slice-action";
@@ -164,6 +164,9 @@ const textsOfTo = (to: ToHeld | null): readonly [WordsAt | null, WordsAt | null]
 };
 const plain = (words: string): Wording => ({ words, drafted: null });
 
+const isAlike = (one: ClockBasis, other: ClockBasis): boolean =>
+  canonicalJson(one as unknown as JsonValue) === canonicalJson(other as unknown as JsonValue);
+
 /** Writes the texts of what an option states under an act, each that reads as before staying the act's that wrote it, and
  *  answers what is to be held. */
 function held(act: Writing, judged: StatesJudged, before: StatesHeld | null, { rows, eyes }: Door): StatesHeld {
@@ -206,7 +209,11 @@ function held(act: Writing, judged: StatesJudged, before: StatesHeld | null, { r
       }
       const why = basis.why === null ? null : put(`why_${date}`, basis.why, was?.why ?? null);
       // An event keeps its own; of a passage it is asked once as the date is written, for where it can't be told later.
-      const isMissing = citedBy(basis.basis) !== null && isDateUnfound(eyes.state.given.dates, eyes.ctx, basis.basis);
+      // The same basis sent again keeps what was found, where that can't be told now.
+      const isSame = was !== null && isAlike(was.basis, basis.basis);
+      const isMissing =
+        citedBy(basis.basis) !== null &&
+        isDateUnfound(eyes.state.given.dates, eyes.ctx, basis.basis, isSame && was.dayMissing === true);
       return { ...its, basis: basis.basis, why, ...(isMissing && { dayMissing: true }) };
     }),
   };

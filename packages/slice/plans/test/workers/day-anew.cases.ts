@@ -51,6 +51,8 @@ export const Cases = casesObject({
       assert.deepEqual(await now(), [["undetermined"], [null]]);
       await writes(w, plan.plan, dated(date, null), made.option);
       assert.deepEqual(await now(), [["undetermined"], [null]]);
+      await writes(w, plan.plan, dated(date, by("2026-12-24")), made.option);
+      assert.deepEqual(await now(), [["undetermined"], [null]], "the same basis sent again");
       // Another day is asked for itself, and of that nothing can be told.
       await writes(w, plan.plan, dated(date, by("2026-12-23")), made.option);
       assert.deepEqual(await now(), [["holds"], [{ day: "2026-12-23" }]]);

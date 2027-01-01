@@ -53,6 +53,29 @@ export const Cases = casesObject({
     assert.deepEqual([...(await told(w)).keys()].sort(), passed);
   },
 
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a date stated again while its paper can't be read keeps what was found of that day, and another day doesn't": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const gives = passagesOf(w);
+    const action = await opened(w, await entity(w, "office", "Harbour Master", "ann"));
+    const { document } = await bring(w, "The office answers soon.");
+    gives.set(document, false);
+    const first = await stated(w, action, promised(document, "2026-12-24"));
+    gives.set(document, null);
+    const again = await stated(w, action, promised(document, "2026-12-24"));
+    const other = await stated(w, action, promised(document, "2026-12-23"));
+    await w.pass(4 * DAY);
+    assert.deepEqual(await read(w, action, [first, again, other]), [
+      ["undetermined", true, "2026-12-24"],
+      ["undetermined", true, "2026-12-24"],
+      ["overdue", false, "2026-12-23"],
+    ]);
+    assert.deepEqual([...(await told(w)).keys()], [other.clock]);
+  },
+
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "who may not see the paper is told the same of its date once it can't be read": async (state, env) => {
     const w = world(state, env);
