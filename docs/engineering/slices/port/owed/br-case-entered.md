@@ -23,6 +23,9 @@
 - `slice/contradiction` * -> none: the other items' comments are shorter, and promise the same.
 - `slice/question-reading` `flagOf`, `FlagEvent` -> none: an event whose day moved, or a participant corrected, by a paper that the call may not see isn't `seen`, as an act on a withheld thing wasn't before; `slice/reevaluation` leaves out every event not `seen`, and closes none.
 - `slice/question-reading` `isFlagEventTold` -> none: new; `slice/reevaluation` asks it of what was closed in this change.
+- `slice/question-reading` `underivedMoves` -> none: new; `slice/reevaluation` asks it of what was closed in this change.
+- `slice/question-reading` `LegCondition`, `LegConditionCode`, `FindingResolved` -> none: the shapes are as they were. `underived` is told to a call by what it may see itself, and `dutyGone` is said of a connection too; `slice/reevaluation`, `slice/success-records` and `slice/case-evidence` go by both in this change, and the screens draw what they are given.
+- `slice/case-evidence` `ConnectionUnderived` -> none: the same code; a connection that the papers of the case's own project still derive isn't refused by it any more, so `slice/case-checks` asks for it to be cited again less often.
 - `slice/case-words` `FixedWordKey` -> none: "contradiction.not_in_text" is new; `slice/case-document` says it in this change.
 - `slice/case-document` `CarriedSide`, `DisclosedContradiction` -> none: `notInText` is new and may be left out; `slice/case-checks` states it, and `ui/published` and `ui/case` tell it in this change.
 - `slice/case-checks` `whatMoved` -> none: what it answers has the form it had; `slice/case-preparation` takes `untold` as before.
