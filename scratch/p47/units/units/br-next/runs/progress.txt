@@ -25,3 +25,5 @@
 13:06:53 group 12 begins: 2 packages
 13:09:41 group 12 passed
 13:09:41 group 13 begins: 2 packages
+13:18:13 group 13 passed
+13:18:13 ended

@@ -53,3 +53,7 @@
 - 12:53 ARCH: the office's published number in stateRule and on a determination's page goes WITH 1397, by one function (slice/case-document, slice/determinations, tool/case-checker): #48's, after the reader of br-split-filings. Entry of slice/filing-facts folded; its key comes.
 - 12:53 ARCH: slice/filing-facts = k53axc, folded with twelve keys; g137f4 keeps y8zgab q23br9 frq2dt s4een1 07m27g hpvkta until 1396 is on main: THEN tell Arch (it takes them off with xcm3zz, hch085) and run package-keys on both packages before 1397's ci.
 - 12:57 1397 READ 1, 79de2afcf1 (two of weight 2 mended in the To-do: each owner has an item of their own, which only they end). LEFT for #48: read 79de2afcf1 (owners-told.ts, its case, two texts); the office's numbers in stateRule + determination's page; tell Arch that 'done' ends only one's own. NO WORKER RUNS NOW but 1394's list.
+- 13:15 Port B: 1395 joined (claude/sm-b28-joint 9b0bc24895), its list waits for 1394 ON MAIN; Port B #29 follows. hearsLine added to after-1395.md.
+- 13:18 1394's LIST PASSED WHOLE (118 packages); pull request 1460 (head 02ab76bf25) open, merge26.sh runs without ids. Avoidable: 9. Main has 1459 (documents).
+- 13:25 1394 ON MAIN: 1460, a2a298afe5, 13:24 UTC; Arch and Port B told. Handover: 1461.
+- 13:27 1461 (the handover) merged. Port #47 deleted its hourly task and starts Port #48.
