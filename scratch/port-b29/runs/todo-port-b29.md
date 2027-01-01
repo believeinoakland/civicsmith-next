@@ -205,3 +205,4 @@
 - 15:15 1395 MERGED: PR 1466, 15:14:47 UTC, merge 36f66183b0. ARCH + PORT TOLD (ids, src, 15 needless). #30 RAISES once Arch has closed them: left-f1.md (a)-(c), b29-raised/kept-id.md.
 - 15:16 ITEM 1402 (from Bob by way of Arch #44): addresses, phone numbers, email addresses that an investigation needs are KEPT like other information, published only where already public AND material. Over 400, 756, 1207, 1218. Build nothing new on 'never kept'; Arch sends the order. 1395's folds are in the canon; its record follows.
 - 15:17 PAGE = PR 1468 (read, mended by its reader, its edits read by me); lander running. No worker runs. #29 STOPS once it has merged; BOB starts #30 with the short prompt.
+- 15:18 ARCH: 1395's notices ARE CLOSED, so #30 raises its four now (left-f1.md (a)-(c), kept-id.md). n3x6ybnyc and n4v5zecds STAY OPEN: today's walk joined new reports to them; read these. Arch's record is PR 1469.
