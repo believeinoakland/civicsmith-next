@@ -43,7 +43,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf, standardsOf } from "@civicsmith/world/substrate-policies";
 import { tiesOf } from "@civicsmith/world/substrate-ties";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { answersOf } from "@civicsmith/world-determinations";
+import { answersOf } from "@civicsmith/world-answers";
 import {
   caseDraftsOf,
   DOORS,
