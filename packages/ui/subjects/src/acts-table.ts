@@ -183,7 +183,8 @@ function standsSaid(
 function emptyWhy(table: Table, row: ActRow, column: string): View {
   if (column === "subject") return said("screen.calculation.acts-no-subject");
   const beside = column === "reason" || column === "decision" ? cellIn(table, row, `${column}_said`) : null;
-  if (beside === "none_stated") return said(codeWord("acts-table", beside));
+  if (beside === "none_stated" || beside === "not_found" || beside === "not_checked")
+    return said(codeWord("acts-table", beside));
   return beside === "not_looked_for" ? gap("nobody") : cellSaid(table, row.row, column, null);
 }
 

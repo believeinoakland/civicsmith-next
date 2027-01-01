@@ -53,6 +53,7 @@ import {
   parsePlace,
   parseReadTheme,
   parseRules,
+  parseStepSources,
   parseThemes,
   parseThemesOf,
   parseWithdraw,
@@ -62,6 +63,7 @@ import {
   readTheme,
   recordFileMemberships,
   setAsideThemeProposal,
+  stepSources,
   systemRules,
   THEME_ID,
   themes,
@@ -71,7 +73,7 @@ import {
   withdrawStepSource,
 } from "./declare.ts";
 import { chooseRun, derivationDue, deriveChanged, deriveRun } from "./derive.ts";
-import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun } from "./evidenced.ts";
+import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun, stepSourcesRun } from "./evidenced.ts";
 import { forgetThemeWords, tiesExpunged } from "./expunged.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -258,6 +260,13 @@ export function startTies(
       ops,
       withdrawStepSource,
       served(parseWithdraw, (ctx, args) => withdrawRun(state, ctx, args, ["step_source"])),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      stepSources,
+      served(parseStepSources, (ctx, args) => stepSourcesRun(state, ctx, args)),
       null,
       null,
     ),

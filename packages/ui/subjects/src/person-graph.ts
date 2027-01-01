@@ -7,25 +7,30 @@ import type { Walked } from "@civicsmith/substrate-traverse";
 import {
   type Ask,
   type Connection,
+  called,
   type GraphThing,
   graph,
   layout,
   link,
   look,
+  type Reading,
   said,
   section,
   state,
   together,
   type View,
 } from "@civicsmith/ui-shell";
+import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
+  dateShown,
   exploreFrom,
   type Ids,
+  inLine,
   kindWord,
   type Named,
   type Names,
-  named,
+  namedWith,
   note,
   UNTOLD,
   wentIn,
@@ -72,9 +77,13 @@ const OTHERS: Readonly<Record<string, readonly [WordKey, GraphThing["is"]]>> = {
 export const centerOf = ({ trail }: Memory, entity: string): string => trail.at(-1) ?? entity;
 
 /** Asks what is joined to the center as things stand, and what each of it is called, the trail's things among it. */
-export function askGraph(entity: string, memory: Memory, now: () => number): Ask<Named<Walked>> {
+export type GraphRead = Named<Walked> & {
+  /** What each figure of money that a step is of is called, where there is any. */
+  readonly beside?: readonly Reading<FactLabels>[];
+};
+export function askGraph(entity: string, memory: Memory, now: () => number): Ask<GraphRead> {
   const center = centerOf(memory, entity);
-  return named(
+  return namedWith(
     // The moment is the hour begun, so that drawing the screen again asks nothing new.
     look(OPS.explore, { from: center, to: null, kinds: null, at: hourBegun(now()), depth: STEPS }),
     (walked): Ids => {
@@ -84,6 +93,12 @@ export function askGraph(entity: string, memory: Memory, now: () => number): Ask
         ...stepsShown(center, walked).steps.flatMap(({ leaves, reaches }) => [leaves, reaches]),
       ];
       return { entities: all.filter(isEntity), documents: all.filter(isDocument), events: all.filter(isEvent) };
+    },
+    (walked) => {
+      const ids = stepsShown(center, walked)
+        .steps.filter(isMoney)
+        .map(({ id }) => id as string);
+      return ids.length === 0 ? [] : [look(OPS.factLabelsOf, { ids: [...new Set(ids)] })];
     },
   );
 }
@@ -140,6 +155,25 @@ function thingAt(names: Names, id: string, stopped: boolean): GraphThing {
 }
 
 const OWNER = "@civicsmith/";
+const isMoney = ({ owner }: Hop): boolean => owner === `${OWNER}substrate-money`;
+/** What stands on a step of money: its amount, how far it had gone and its period; for it may only have been planned or
+ *  committed, which is never told as paid. Where that isn't read it is a figure of money, and that is said. */
+// canon:dpybr6 — Read just the figures you need, each with its stage and period
+function moneySaid(id: string, labels: Reading<FactLabels>): View {
+  const label = labels.is === "read" ? (labels.value.find((one) => one.id === id)?.label ?? null) : null;
+  if (label === null)
+    return inLine(
+      said("screen.explore.step-paid"),
+      said(labels.is === "waiting" ? "screen.shell.loading" : "screen.person.graph-stage-unread"),
+    );
+  const { figure, stage, phase, period } = label;
+  const dates = period.period?.value ?? null;
+  return inLine(
+    called(figure),
+    said(codeWord("money", stage ?? phase)),
+    period.fiscal != null ? called(period.fiscal.label) : dates === null ? null : dateShown(dates),
+  );
+}
 /** The lines that say that somebody holds or held an office, a post or a membership. */
 const POSITIONS: ReadonlySet<string> = new Set([
   "holds",
@@ -202,7 +236,7 @@ function drawnAs({ owner, kind, presented }: Hop): Drawn {
   return presented.presented === "graded" ? drawn : { ...drawn, kind: "lead" };
 }
 
-function connection(hop: Hop): Connection {
+function connection(hop: Hop, labels: Reading<FactLabels>): Connection {
   const { kind, word, more = null } = drawnAs(hop);
   const [from, to] = hop.forward ? [hop.leaves, hop.reaches] : [hop.reaches, hop.leaves];
   const { presented } = hop;
@@ -211,7 +245,7 @@ function connection(hop: Hop): Connection {
     from,
     to,
     kind,
-    word: said(word),
+    word: isMoney(hop) ? moneySaid(hop.id, labels) : said(word),
     // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
     // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
     grade:
@@ -240,7 +274,8 @@ export function connectionsOn({ entity, more, view: { memory, remember, liking }
     "screen.person.connections",
     together(
       wentIn(more.graph, ({ given }) => given.removed, liking.language),
-      state(more.graph, ({ given, names }) => {
+      state(more.graph, ({ given, names, beside = [] }) => {
+        const labels: Reading<FactLabels> = beside[0] ?? { is: "waiting" };
         const { steps, cut } = stepsShown(center, given);
         // A center too common to walk, or a look that was cut, says nothing of what is there.
         const missed = cut || given.truncated !== null || given.hubs.some(({ node }) => node === center);
@@ -257,7 +292,7 @@ export function connectionsOn({ entity, more, view: { memory, remember, liking }
           graph({
             trail: memory.trail.length === 0 ? [entity.id] : (memory.trail as [string, ...string[]]),
             things: [...things].map((id) => thingAt(names, id, stopped.has(id))),
-            steps: steps.map(connection),
+            steps: steps.map((hop) => connection(hop, labels)),
             choose: (trail) => remember({ trail }),
           }),
           missed ? note("screen.person.graph-cut") : null,

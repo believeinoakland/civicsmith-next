@@ -25,8 +25,8 @@ type Told =
 type Met = Codes<Told | At<InterestChecks.CheckEnd, "side">>;
 
 export const interestChecks = vocabulary<Met>()({
-  payer: "Who paid",
-  payee: "Who was paid",
+  payer: "From whom the money comes",
+  payee: "To whom the money goes",
   name: "Name",
   denominator: "Who is counted",
   reason: "Your reason",
@@ -35,10 +35,10 @@ export const interestChecks = vocabulary<Met>()({
   from_sector: "The first fact: which sector",
   from_event_role: "The first fact: which part somebody took in an event",
   from_money: "The first fact: which kind of money",
-  from_side: "The first fact: who paid, or who was paid",
+  from_side: "The first fact: from whom the money comes, or to whom it goes",
   to_line: "The second fact: which kind of tie",
   to_sector: "The second fact: which sector",
   to_event_role: "The second fact: which part somebody took in an event",
   to_money: "The second fact: which kind of money",
-  to_side: "The second fact: who paid, or who was paid",
+  to_side: "The second fact: from whom the money comes, or to whom it goes",
 });

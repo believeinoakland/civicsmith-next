@@ -699,18 +699,17 @@ Each question was asked once. The questions aren't those of the first round, so 
 
 ## 30. One account, one cheap model (1 January 2027)
 
-By item [1373](../../../../harvest/rulings/1373.md): most teams will have a single account, in which one model is cheap and the others cost much more. So every job goes up these steps, and stops at the first that settles it.
+By items [1373](../../../../harvest/rulings/1373.md) and [1374](../../../../harvest/rulings/1374.md): most teams will have a single account, in which one model is cheap and the others cost much more. So every job goes up these steps, and stops at the first that settles it.
 
 | Step | Who | Costs |
 |---|---|---|
 | 1. All that code can do | the program | nothing |
 | 2. The one small thing that needs reading | the cheap model | well under a cent |
 | 3. What can be proved wrong goes back once | the cheap model | the same again |
-| 4. What the member's own words leave open | the member, one simple choice | a moment |
-| 5. What is still in doubt, and is a matter of reading | the strong model of the same account, within the team's limit | many times more |
-| 6. What is left | the member, with what is good and what is doubtful told apart | |
+| 4. What is still in doubt | the strong model of the same account, judiciously, within the team's limit | many times more |
+| 5. Only what that can't settle | the member: one simple choice, or what is good and what is doubtful told apart | a moment |
 
-**What calls for step 5** has to be something that the program sees: a proof that fails twice, or a cheap check that disagrees. In the 86 answers of Luna and Haiku in the new form to table questions that can be answered, 7 were wrong. The proofs point at 2 answers, one of them wrong. That another day gives another result points at 12, three of them wrong.
+**What calls for step 4** has to be something that the program sees: a proof that fails twice, or a cheap check that disagrees. In the 86 answers of Luna and Haiku in the new form to table questions that can be answered, 7 were wrong. The proofs point at 2 answers, one of them wrong. That another day gives another result points at 12, three of them wrong.
 
 **A cheap check that fits one account:** the same model asked twice, the columns in another order, and what comes out compared. On ten old questions Luna's answers were often not wrong the same way: of 20 pairs with a wrong answer in them 16 differed. In the new form it is untried (`q4cp20kfw`). Elsewhere a second asking did harm (§14, §17), since its answer replaced the first. Here it replaces nothing: a difference only says "look again".
 
@@ -721,4 +720,4 @@ By item [1373](../../../../harvest/rulings/1373.md): most teams will have a sing
 > - **"publicdate"**, for example 2 June 2014. The last book is then *Harbor Songs*.
 > - **Show me both**
 
-It is asked only where the answers differ, and under the result, not before it. Before anybody builds such a choice, its words are read by somebody who doesn't know the program.
+It is asked only where the answers differ and the strong model can't tell either which is meant, or the team's limit allows none, and under the result, not before it. Before anybody builds such a choice, its words are read by somebody who doesn't know the program.

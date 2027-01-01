@@ -989,7 +989,10 @@ export const REFUSALS = {
     "Join it first, or choose a project you have joined.",
   ],
   password_wrong: ["That is not your password.", "Check it and try again."],
-  period_malformed: ["The period does not begin before it ends, or its dates can't be read.", "Check both dates."],
+  period_malformed: [
+    "The period can't be read, or doesn't begin before it ends.",
+    "Check its dates, or the name of its year.",
+  ],
   questions_unready: [
     "Nothing can yet tell whether a question exists, so no task over one can begin.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
@@ -3104,7 +3107,7 @@ export const REFUSALS = {
   already_accepted: ["This calculation is already accepted.", "There is nothing more to do."],
   binding_roles_refused: [
     "The columns are not matched up in a way the money can be read by.",
-    "Say which columns hold the amount, who paid, who was paid, and the kind of money.",
+    "Say which columns hold the amount, from whom the money comes, to whom it goes, and its kind.",
   ],
   binding_unknown: ["There is no such matching of a table's columns that you can see.", "Go back to the table."],
   binding_withdrawn: ["That matching of columns has been withdrawn.", "Match the columns again."],
@@ -3318,7 +3321,7 @@ export const REFUSALS = {
     "Choose one from the list for this fund.",
   ],
   binding_refused: [
-    "Nobody has matched up this table's columns, or this row does not say who paid or was paid.",
+    "Nobody has matched up this table's columns, or this row does not say from whom the money comes or to whom it goes.",
     "Match the columns first, or enter the figure by hand.",
   ],
   bindings_unreadable: [
@@ -3331,11 +3334,11 @@ export const REFUSALS = {
   ],
   figures_wait: [
     "Sources give more than one figure for the same thing, and nobody has said which counts.",
-    "Choose which counts. Where two figures may be one payment, say on their pages whether they are.",
+    "Choose which counts. Where two figures may be one amount, say on their pages whether they are.",
   ],
   choice_unknown: [
-    "What was chosen to count isn't one of these figures, or two were chosen for one payment.",
-    "Choose one of the figures named for each payment.",
+    "What was chosen to count isn't one of these figures, or two were chosen for one amount.",
+    "Choose one of the figures named for each amount.",
   ],
   detector_unknown: ["There is no such check on money, or no such version of it.", "Choose one from the list."],
   fact_unknown: ["There is no such figure that you can see.", "Choose it again."],
@@ -3353,8 +3356,8 @@ export const REFUSALS = {
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   not_one_figure: [
-    "These figures can't state one payment: what their sources say of them differs.",
-    "Compare what is named here, or say that they are two.",
+    "These figures can't be recorded as one amount: what their sources say of them differs.",
+    "Compare what is named here. If they are separate amounts, say that instead.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [
@@ -3374,7 +3377,7 @@ export const REFUSALS = {
   same_standing: ["That is what your team says of these figures already.", "There is nothing more to do."],
   stage_mismatch: [
     "That stage does not fit this kind of money.",
-    "A stage is given for money already committed, spent or collected, and only then.",
+    "A stage is given for money already committed, spent, billed, paid or collected, and only then.",
   ],
   adopting_act_refused: [
     "What is named as adopting this is neither a rule your team holds nor a dated event that took place.",

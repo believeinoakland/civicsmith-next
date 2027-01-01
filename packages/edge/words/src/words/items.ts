@@ -1294,9 +1294,9 @@ export const ITEMS = {
       tie_and_project:
         "Declared ties to {entity}: {ties}. The project has been told of {told}. By kind: positions {holds}, memberships {belongs_to}, schools {educated_at}, credentials {credentialed_by}, interests owned {owns_interest_in}, acting for it {acts_for}, relatives {related_to}, associates {associate_of}.",
       matched_subject:
-        "The project concerns it by name, and {paid} of its figures name it as paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+        "The project concerns it by name, and in {paid} of its figures money goes to it, be it planned, committed or paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
       matched_vendor:
-        "Figures of the project that name it as paid: {paid}. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+        "Figures of the project in which money goes to it, be it planned, committed or paid: {paid}. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
     },
   },
   noticed_finding: {

@@ -59,6 +59,8 @@ export type Memory = {
   readonly made: Readonly<Record<FormKey, number>>;
   /** The day it is asked about; empty for none. */
   readonly day: string;
+  /** Whether it was to be asked with no day given. */
+  readonly dayless: boolean;
   /** The provision it is asked of; empty for the whole rule. */
   readonly path: string;
   /** What adopted it: another rule or something that happened. */
@@ -79,6 +81,7 @@ export type Memory = {
   readonly turnedAside: Turned;
   readonly turnedTemporal: Turned;
   readonly turnedReferential: Turned;
+  readonly turnedCourt: Turned;
   /** The pages turned to of the acts set beside the rule. */
   readonly turnedActs: Turned;
   /** The pages turned to of what each office took part in, by the office, to find its decision that relied on the rule. */
@@ -114,6 +117,7 @@ export const BEGUN: Memory = {
     ...{ portion: 0, override: 0 },
   },
   day: "",
+  dayless: false,
   path: "",
   adoptedBy: "",
   kind: "",
@@ -127,6 +131,7 @@ export const BEGUN: Memory = {
   turnedAside: [],
   turnedTemporal: [],
   turnedReferential: [],
+  turnedCourt: [],
   turnedActs: [],
   turnedDecisions: {},
 };
@@ -166,6 +171,8 @@ export type Reads = {
   readonly cited?: Cited;
   readonly temporal?: Relations;
   readonly referential?: Relations;
+  /** What a decision says of a rule, seen from either. */
+  readonly court?: Relations;
   readonly versions?: Bundle<NormRead, { readonly all: readonly Norm[] }>;
   readonly inForce?: Bundle<InForceAnswer, Beside>;
   readonly events?: EventsRead;

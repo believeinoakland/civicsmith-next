@@ -19,7 +19,8 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type Chosen, type Looking, lookedFor } from "./choosing.ts";
-import { type Group, type Hop, kindsOf, type Path, type Walked } from "./explore-kinds.ts";
+import { type Stated, statedAsks } from "./explore-joined.ts";
+import { type Group, kindsOf, type Path, type Step, type Walked } from "./explore-kinds.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isDocument, isQuestion, namedAs } from "./parts.ts";
 
@@ -33,7 +34,8 @@ export type Passed = {
   /** Whether the record has nothing by this id that the caller may see, which is all it says of something hidden. */
   readonly absent?: true;
 };
-export type Named<T> = { readonly given: T; readonly each: readonly Reading<readonly Passed[]>[] };
+/** A walk, the sources of its declared steps (`joinedWalk`), and what the things it passes are called. */
+export type Named<T> = { readonly given: T; readonly each: readonly Reading<readonly Passed[] | Stated>[] };
 
 export type Reads = {
   /** What the start is called. */
@@ -43,6 +45,8 @@ export type Reads = {
   readonly between: Named<Walked>;
   /** Shorter paths between the ends of a chain the member built. */
   readonly shorter: Named<Walked>;
+  /** The sources of the declared steps of that chain. */
+  readonly stated: Stated;
   readonly looked: Answer<"search">;
   readonly checked: Answer<"verifyChain">;
   /** The documents the steps of the chain that is opened cite. */
@@ -69,7 +73,7 @@ export type Memory = {
   /** The centers one after another, `[]` for the start alone; the steps that led from each to the next; and what each
    *  is called. */
   readonly trail: readonly string[];
-  readonly steps: Readonly<Record<string, readonly Hop[]>>;
+  readonly steps: Readonly<Record<string, readonly Step[]>>;
   readonly kept: readonly Passed[];
   /** The chain that is checked, the one whose sources are shown, the one a source is attached to, and the passage. */
   readonly checking: OpenedChain | null;
@@ -215,17 +219,21 @@ export function namesOf(ids: readonly string[]): readonly Ask<readonly Passed[]>
   ];
 }
 
-/** Everything a walk names, with what it is called. */
+/** The sources of a walk's declared steps, and then everything it names, with what it is called. */
 const naming = (walk: Ask<Walked>): Ask<Named<Walked>> =>
-  each(walk, ({ paths, hubs }) =>
-    namesOf([
-      ...paths.flatMap(({ hops }) => hops.flatMap(({ leaves, reaches }) => [asText(leaves), asText(reaches)])),
-      ...hubs.map(({ node }) => asText(node)),
-    ]),
-  );
+  each<Walked, readonly Passed[] | Stated>(walk, ({ paths, hubs }) => {
+    const hops = paths.flatMap((path) => path.hops);
+    return [
+      ...statedAsks(hops),
+      ...namesOf([
+        ...hops.flatMap(({ leaves, reaches }) => [asText(leaves), asText(reaches)]),
+        ...hubs.map(({ node }) => asText(node)),
+      ]),
+    ];
+  });
 
 /** The chain a member built by going from one center to the next. */
-export const builtOf = (address: Address, memory: Memory): readonly Hop[] =>
+export const builtOf = (address: Address, memory: Memory): readonly Step[] =>
   trailOf(address, memory)
     .slice(1)
     .flatMap((key) => memory.steps[key] ?? []);
@@ -239,10 +247,9 @@ const checkedAs = ({ hops }: Path): readonly unknown[] =>
   );
 
 /** What the steps of a chain cite, by the ids of documents. */
-export const citedBy = (hops: readonly Hop[]): readonly string[] => [
+export const citedBy = (hops: readonly Step[]): readonly string[] => [
   ...new Set(hops.flatMap(({ cites }) => cites.map(asText)).filter(isDocument)),
 ];
-export const keyOf = ({ hops }: Pick<Path, "hops">): string => hops.map(({ id }) => id).join(" ");
 
 export function asks(address: Address, memory: Memory, now: () => number) {
   const { to, settings, looking, checking, opened } = memory;
@@ -253,6 +260,7 @@ export function asks(address: Address, memory: Memory, now: () => number) {
   // Nothing is walked until the day to walk on is known.
   const walks = memory.today !== null || settings.on !== null;
   const built = builtOf(address, memory);
+  const [stated] = statedAsks(built);
   const inquiry = start !== null && isQuestion(start) ? start : null;
   const walk = (from: string, end: string | null, depth: number) =>
     naming(look(OPS.explore, { from, to: end, kinds, at, depth, inquiry }));
@@ -268,6 +276,7 @@ export function asks(address: Address, memory: Memory, now: () => number) {
       start !== null &&
       center !== undefined &&
       built.length > 1 && { shorter: walk(start, center, Math.min(built.length, FARTHEST)) }),
+    ...(stated !== undefined && { stated }),
     ...(looked !== null && { looked }),
     ...(checking !== null && { checked: look(OPS.verifyChain, { chain: checkedAs(checking.path) }) }),
     ...(start !== null &&
@@ -289,7 +298,7 @@ export function passedIn({ readings, memory }: ExploreView): (id: string) => Pas
   const { start, around, between, shorter } = readings;
   const read = [around, between, shorter]
     .flatMap((one) => (one?.is === "read" ? one.value.each : []))
-    .flatMap((one) => (one.is === "read" ? one.value : []));
+    .flatMap((one) => (one.is === "read" && !("steps" in one.value) ? one.value : []));
   const all = new Map(
     [...memory.kept, ...(start?.is === "read" ? start.value : []), ...read].map((one) => [one.id, one]),
   );

@@ -5,7 +5,7 @@ import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { InForceAnswer } from "@civicsmith/substrate-norms";
-import type { InForceRead, Occurrence } from "@civicsmith/substrate-obligations";
+import type { InForceRead, Obligation, Occurrence } from "@civicsmith/substrate-obligations";
 import {
   called,
   explained,
@@ -21,8 +21,10 @@ import {
   undetermined,
   type View,
   type ViewPart,
+  written,
 } from "@civicsmith/ui-shell";
 import { dateShown, gapless, inLine, wordFor } from "./parts.ts";
+import { recordedBy } from "./standard-page.ts";
 
 export type DueTold = AsJson<DueDate>;
 type Settled = Extract<DueTold, { readonly due: unknown }>;
@@ -251,18 +253,22 @@ export const basisSaid = (told: DueTold): View =>
 const extendedNotes = ({ notes, extension }: Trace): Trace["notes"] =>
   extension === undefined || "undetermined" in extension ? notes : [...notes, ...extension.notes];
 
-/** How it was worked out, whichever way it was; `cited` is the passage that states a stated day. */
-export function workedOut(told: DueTold, cited: ViewPart = null): View {
+/** How it was worked out, whichever way it was; `cited` is the passage that states a stated day, and `doubt` what is said
+ *  where that passage wasn't found to give it, so that whose day it is never stands without this. */
+export function workedOut(told: DueTold, cited: ViewPart = null, doubt: ViewPart = null): View {
   const basis = basisSaid(told);
-  if ("nothingOwed" in told) return together(basis, layout("note", said(codeWord("calendar", told.nothingOwed))));
+  const doubted = doubt === null ? null : layout("note", doubt);
+  if ("nothingOwed" in told)
+    return together(basis, doubted, layout("note", said(codeWord("calendar", told.nothingOwed))));
   if ("undetermined" in told)
     return together(
       paragraph(basis),
+      doubted,
       undetermined(becauseOf(told.why)),
       ...(told.also ?? []).map((why) => undetermined(becauseOf(why))),
     );
-  if ("refused" in told) return together(paragraph(basis), undetermined(said("screen.due-date.not-read")));
-  const due = together(strong(said("screen.due-date.falls-due")), gapless, dueSaid(told.due, notesOf(told)));
+  if ("refused" in told) return together(paragraph(basis), doubted, undetermined(said("screen.due-date.not-read")));
+  const due = together(strong(said("screen.due-date.falls-due")), gapless, dueSaid(told.due, notesOf(told)), doubted);
   if (told.basisKind === "dependency")
     return list(
       [
@@ -330,6 +336,26 @@ export const dueInLine = (told: DueTold): View =>
       : "undetermined" in told
         ? undetermined(becauseOf(told.why))
         : undetermined(said("screen.due-date.not-read"));
+
+/** The words of its source that a duty or a power was entered by, with who entered them and when, and that its text wasn't
+ *  found to have them or that this can't be told; neither where it rests on no paper: on another duty, or on a practice
+ *  that cites nothing. */
+// canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function clauseSaid({
+  adoption: { clause, by, at, inText },
+  fields: { source },
+}: Pick<Obligation, "adoption"> & { readonly fields: Pick<Obligation["fields"], "source"> }): View {
+  const hasPaper = source.kind !== "dependency" && !(source.kind === "practice" && source.cites.length === 0);
+  const doubt = !hasPaper
+    ? null
+    : inText === false
+      ? said("screen.subject.words-not-found")
+      : inText === null
+        ? undetermined(said("screen.subject.words-untold"))
+        : null;
+  return together(written(clause), layout("note", inLine(doubt, recordedBy(by, at))));
+}
 
 /** The rule that displaced another, or may have, as an answer names it. */
 export const displacedBy = (read: InForceRead): readonly string[] =>
