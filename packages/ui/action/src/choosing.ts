@@ -169,6 +169,8 @@ export type Office = {
   readonly stands: Reading<Answer<"officesAsHeld">> | undefined;
   readonly holder: Reading<Answer<"holderAt">> | undefined;
   readonly labels: Reading<Answer<"labelsOf">> | undefined;
+  /** Whether what stands beside it says already who holds it. */
+  readonly isHolderTold?: boolean;
 };
 type Begun = Extract<Answer<"holderAt">, { readonly begun: unknown }>["begun"][number];
 const DOUBTS = {
@@ -212,7 +214,7 @@ const begunToHold = (begun: readonly Begun[], labels: Office["labels"]): View =>
 /** How an office stands in the record: whether anybody confirmed it, that it is really another, and who holds it today, or
  *  who began to, by what is left where something of that went. */
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
-export function officeStands(view: InLanguage, { stands, holder, labels }: Office): View {
+export function officeStands(view: InLanguage, { stands, holder, labels, isHolderTold = false }: Office): View {
   const one = valueOf(stands)?.[0];
   const holds = valueOf(holder);
   const told = line(
@@ -223,9 +225,9 @@ export function officeStands(view: InLanguage, { stands, holder, labels }: Offic
         : one.readAs !== null
           ? together(said("screen.places.office-really"), space, subjectNamed(labels, String(one.readAs)))
           : said(one.latest === null ? "screen.action.office-unconfirmed" : "screen.action.office-confirmed"),
-    isUnread(holder)
+    !isHolderTold && isUnread(holder)
       ? said("screen.action.holder-unread")
-      : holds === null
+      : isHolderTold || holds === null
         ? null
         : holds.holder !== null
           ? together(said("screen.action.held-by"), space, subjectNamed(labels, String(holds.holder)))

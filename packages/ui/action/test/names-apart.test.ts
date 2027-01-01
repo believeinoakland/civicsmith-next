@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Entity } from "@civicsmith/substrate-entities";
-import type { Chosen, Found } from "@civicsmith/ui-apart";
+import type { HolderAt } from "@civicsmith/substrate-organisations";
+import type { Chosen, Found, WhoTold } from "@civicsmith/ui-apart";
 import { keysIn, type Reading } from "@civicsmith/ui-shell";
 import { action } from "../src/action.ts";
 import { startAction } from "../src/start-action.ts";
@@ -18,11 +19,14 @@ const [ONE, OTHER, LIBRARY] = [clerk("ENT-1"), clerk("ENT-2"), { ...clerk("ENT-3
 const FOUND: Found = { items: [ONE, OTHER, LIBRARY], next: null, who: { [ONE.id]: UNREAD, [OTHER.id]: UNREAD } };
 const chosen = (shared: boolean) =>
   yes({ entity: ONE, others: { is: "read", value: { shared, who: null } } } satisfies Chosen);
+const WAITING: Reading<never> = { is: "waiting" };
 const COURT = yes({ tell: false, told: [] });
 
-/** How often the page tells an office from another, and how often it says that this couldn't be read. */
-const told = (memory: Partial<WhomView["memory"]>, readings: Readonly<Record<string, Reading<never>>>) => {
-  const keys: readonly string[] = keysIn(
+const keysOf = (
+  memory: Partial<WhomView["memory"]>,
+  readings: Readonly<Record<string, Reading<never>>>,
+): readonly string[] =>
+  keysIn(
     whomTo({
       liking: { language: "en" },
       memory: { whom: "office", to: null, about: null, looking: null, texts: {}, ...memory },
@@ -30,6 +34,9 @@ const told = (memory: Partial<WhomView["memory"]>, readings: Readonly<Record<str
       readings: { court: COURT, ...readings },
     }),
   );
+/** How often the page tells an office from another, and how often it says that this couldn't be read. */
+const told = (memory: Partial<WhomView["memory"]>, readings: Readonly<Record<string, Reading<never>>>) => {
+  const keys = keysOf(memory, readings);
   return ["screen.subject.added-on", "screen.apart.others-unread"].map(
     (key) => keys.filter((one) => one === key).length,
   );
@@ -59,6 +66,28 @@ test("so are the offices that the record suggests for something, and what they a
     "apart:ENT-9": chosen(true),
   };
   assert.deepEqual(told({ about: ABOUT }, readings), [2, 1]);
+  const isComing = (suggestedApart: Reading<never>) =>
+    keysOf({ about: ABOUT }, { ...readings, suggestedApart }).filter((key) => key === "screen.subject.who-waiting");
+  const coming = yes({ entity: ONE, others: WAITING } satisfies Chosen);
+  assert.deepEqual(
+    [yes({ given, each: [coming, chosen(false)] }), yes({ given, each: [WAITING, WAITING] }), WAITING].map(
+      (reading) => isComing(reading).length,
+    ),
+    [1, 2, 2],
+  );
+});
+
+test("who holds the one chosen is said once: with what tells it apart, or else with how the office stands", () => {
+  const at: HolderAt = { holder: null, undetermined: "no_line_covers", lines: [], removed: [] };
+  const who: WhoTold = { given: { of: "office", at }, names: { entity: () => null, document: () => "unseen" } };
+  const holder = yes({ given: {}, more: { holder: yes({ given: at, each: [] }) } });
+  const says = (others: Chosen["others"]) =>
+    keysOf({ to: TO }, { holder, "apart:ENT-1": yes({ entity: ONE, others } satisfies Chosen) }).filter((key) =>
+      ["screen.action.holder-none", "screen.subject.who-holds"].includes(key),
+    );
+  assert.deepEqual(says(yes({ shared: true, who: yes(who) })), ["screen.subject.who-holds"]);
+  for (const others of [yes({ shared: true, who: UNREAD }), yes({ shared: false, who: null }), WAITING])
+    assert.deepEqual(says(others), ["screen.action.holder-none"]);
 });
 
 test("what tells them apart is asked for whoever is chosen on the page, and for nobody of a form that isn't open", () => {

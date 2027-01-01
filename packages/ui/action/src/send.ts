@@ -473,7 +473,7 @@ export const startAndSend: Screen<Reads, Memory> = {
   memory: { ...EMPTY_TEXT, start: {} },
   asks: ({ subject, within }, memory, me, _beside, now) =>
     (within === null
-      ? askTexts(subject ?? "", memory)
+      ? askTexts(subject ?? "", memory, now)
       : { option: askOption(subject ?? "", within, memory, me, now) }) as unknown as {
       readonly [K in keyof Reads]: Ask<Reads[K]>;
     },

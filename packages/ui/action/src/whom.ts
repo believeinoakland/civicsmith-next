@@ -7,7 +7,7 @@ import { choosingSubject, chosenShown, holderIn, officeStands, officesSuggested 
 import { givenOf, type InLanguage, maybe, note, small, valueOf } from "./parts.ts";
 import { paused, type Texted } from "./start-judged.ts";
 import { type Memory, MOST, type StartView, type Whom } from "./start-seen.ts";
-import { type ApartRead, apartHere, suggestedApart } from "./told-apart.ts";
+import { type ApartRead, apartHere, suggestedApart, tellsHolder } from "./told-apart.ts";
 
 type Kept = Pick<Memory, "whom" | "to" | "about" | "looking" | "texts">;
 /** What a screen on which somebody is chosen reads and keeps. */
@@ -103,6 +103,7 @@ export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
                     stands: maybe(readings.office),
                     holder: givenOf(holder),
                     labels: valueOf(holder)?.each[0],
+                    isHolderTold: tellsHolder(readings, to.id),
                   }),
               apartHere(readings, to.id),
             ],

@@ -54,6 +54,7 @@ import {
 import { statingTier } from "./started.ts";
 import { blankSaid, documentWords, nameToCome, prose, rulesOtherwise, sentenceRead } from "./text-parts.ts";
 import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
+import { apartOffered } from "./told-apart.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
 type Judged = NonNullable<ReturnType<typeof judgingOf>>["refusedFor"][number];
@@ -313,7 +314,15 @@ export function signing(view: TextView, action: Action, text: Text, may: boolean
               field({
                 name: "signer",
                 label: "screen.send.signature-whose",
-                takes: { one: left.map(({ of }) => ({ value: String(of), words: subjectNamed(labels, String(of)) })) },
+                takes: {
+                  one: left.map(({ of }) => ({
+                    value: String(of),
+                    words: line(
+                      subjectNamed(labels, String(of)),
+                      apartOffered(valueOf(view.readings.whole)?.more[`apart:${of}`]),
+                    ),
+                  })),
+                },
                 choices: "plain",
               }),
               field({

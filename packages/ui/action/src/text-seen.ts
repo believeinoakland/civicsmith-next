@@ -29,6 +29,7 @@ import { askHeld, type Looking, type Passage } from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { documentsNamed } from "./outgoing.ts";
 import { type Bundle, bundled, type Labels, maybe, valueOf } from "./parts.ts";
+import { type ApartReads, askApart } from "./told-apart.ts";
 
 export type Text = Answer<"readOutgoing">["text"];
 export type Sentence = Text["sentences"][number];
@@ -44,7 +45,8 @@ type Held = Answer<"heldDocument">;
 type Documents = { readonly [document: `document:${string}`]: Held };
 
 export type TextReads = {
-  readonly whole: Whole;
+  /** The action, and what tells each of its partners from another of its name, where there is more than one. */
+  readonly whole: Whole & Bundle<unknown, ApartReads>;
   readonly own: Answer<"ownProjects">;
   readonly court: Answer<"courtNotice">;
   readonly zone: Answer<"teamZone">;
@@ -213,12 +215,22 @@ export const firstOf = ({ items }: Answer<"texts">): string | null =>
   (items.find(({ sent }) => sent === null) ?? items[0])?.text ?? null;
 
 /** What is read of an action whose text is prepared. */
-export function askTexts(action: string, memory: TextMemory): { readonly [K in keyof TextReads]: Ask<TextReads[K]> } {
+export function askTexts(
+  action: string,
+  memory: TextMemory,
+  now: () => number,
+): { readonly [K in keyof TextReads]: Ask<TextReads[K]> } {
   const { anew, template, looking, library } = memory;
   const purpose = purposeOf(memory);
   const held = askHeld(looking, "document", ["documents"]) ?? askHeld(looking, "cites", ["passages"]);
   return {
-    whole: bundled(refreshed(look(OPS.readAction, { action })), around),
+    whole: bundled(refreshed(look(OPS.readAction, { action })), (read) => {
+      const { partners } = read.action;
+      return {
+        ...around(read),
+        ...askApart(partners.length < 2 ? [] : partners.map(({ of }) => ({ id: String(of) })), now),
+      };
+    }),
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
     zone: look(OPS.teamZone, {}),

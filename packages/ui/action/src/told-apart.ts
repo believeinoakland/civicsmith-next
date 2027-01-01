@@ -2,7 +2,7 @@
 // what they were chosen for.
 
 import { askChosen, type Chosen, chosenApart, labelSaid } from "@civicsmith/ui-apart";
-import { type Ask, each, look, type Reading, type View } from "@civicsmith/ui-shell";
+import { type Ask, each, look, type Reading, said, type View } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
 
 /** Each of those chosen, by the id of the one it is of. */
@@ -20,6 +20,23 @@ export const askApart = (
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export const apartHere = (readings: ApartRead, id: string): View | null =>
   chosenApart(readings[`apart:${id}`], labelSaid);
+/** Whether that says of an office who holds it. */
+export function tellsHolder(readings: ApartRead, id: string): boolean {
+  const reading = readings[`apart:${id}`];
+  const others = reading?.is === "read" ? reading.value.others : null;
+  return (
+    others?.is === "read" &&
+    others.value.shared &&
+    others.value.who?.is === "read" &&
+    others.value.who.value.given.of === "office"
+  );
+}
+/** Says it of one that the record names and that is still to be chosen: also that it is still being read, so that nobody is
+ *  taken for the only one of a name before that is known. */
+export const apartOffered = (reading: Reading<Chosen> | undefined): View | null =>
+  reading?.is === "waiting" || (reading?.is === "read" && reading.value.others.is === "waiting")
+    ? said("screen.subject.who-waiting")
+    : chosenApart(reading, labelSaid);
 
 /** The offices that the record suggests for something, each with what tells it from another of its name. */
 export type SuggestedApart = { readonly given: Answer<"suggestOffices">; readonly each: readonly Reading<Chosen>[] };
@@ -29,4 +46,4 @@ export const askSuggestedApart = (about: string, now: () => number): Ask<Suggest
   );
 /** Says it of the one that stands in this place among them. */
 export const suggestedApart = (reading: Reading<SuggestedApart | undefined> | undefined, nth: number): View | null =>
-  reading?.is === "read" ? chosenApart(reading.value?.each[nth], labelSaid) : null;
+  apartOffered(reading?.is === "read" ? reading.value?.each[nth] : reading);
