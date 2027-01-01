@@ -86,7 +86,7 @@ The order of work is Bob's: item 1255, and item 1384 with the words above; withi
 1. claude/br-case-holds, item 1387: the case, the litigation holds and the undoing, one landing. What is open of its list, the pull request, ci, the merge without ids; then tell Arch, which folds; then close its notices, and the 15 citations of 84qp3v; then tell Port B, whose units 1 to 7 land after it.
 2. The second walk, on commit c8aa3b89c5, branch claude/walk-2: stories 4, 5 and 6, and the look a day later, by units/walk-2/plan.md and how.md. Copies and seed are made anew in your container. Each flaw is a notice before it is mended, and what works is written down as well.
 3. The case's walk, claude/walk-case, by units/walk-case/plan.md and how.md, once 1387 is on main.
-4. The notices: docs/engineering/slices/port/owed/notices-order.md says whose they are, units/walk-2/notices.md has the walk's, which go first.
+4. The notices: docs/engineering/slices/port/owed/notices-order.md says whose they are, units/walk-2/notices.md has the walk's, which are Port B's (item 1388). What your walks find you file as notices, and tell Arch and Port B.
 5. What stands under "After that" in the handoff. Before the trial installation, a real install, or anything of money or accounts, Bob is told (item 1160, reading 4); before the trial installation he also sees the list of acts that no screen asks for (units/walk/later.md).
 1 and 2 go on beside each other, with two walkers at most while suites run.
 Port B has its own packages: touch none that the handoff names there without asking it.

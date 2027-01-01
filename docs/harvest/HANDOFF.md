@@ -49,7 +49,7 @@ It holds the whole case (with item [1348](rulings/1348.md), an office's certific
 
 ### 2. The second walk: commit `c8aa3b89c5`, branch `claude/walk-2`, never merged
 
-**Where it stands:** stories 2 and 3 are walked, 1 is under way. STATE-WALK
+**Where it stands:** stories 1, 2 and 3 are walked (73 steps, one couldn't be made); 25 notices are new and 8 open ones have more (item 1388: all are Port B's). **Left: 4, 5 and 6, then the look a day later.** What works by area stands in `units/walk-2/notices.md`.
 
 **Left: stories 4, 5 and 6,** by `units/walk-2/plan.md` and `how.md`; two walkers at most while suites run. Story 6 has a stand-in for the AI, and no AI is asked. The copies, the release and the seed are in Port #43's container: how.md says how they are made anew (some 4 minutes) from the branch. **A day later,** 20 minutes, not before 24 hours, on the copy of your own story 6. Each walker writes `steps.md` and `findings.md`; one gatherer raises a notice for each flaw and keeps `units/walk-2/notices.md`, which says of each id whose it is; at the end `summary.md` has the table of areas: works, works but, fails, not reached. Flaws in packages of our joint are ours, the rest Port B's. Weight 1 is raised within minutes.
 
@@ -59,7 +59,7 @@ Once 1387 is on `main`. Four walks, some 3 hours with two walkers, by `units/wal
 
 ### 4. The notices
 
-[`notices-order.md`](../engineering/slices/port/owed/notices-order.md) has every notice that was open on 1 January, 303 before 1437, and whose it is; `units/walk-2/notices.md` has the walk's, which go first by the same rule: untrue or hidden, then blocked, then from the lowest layer up, each package opened once. Units 1 to 8 are Port B's. **Ours: unit 9,** `nj1rr41cy` (`units/br-one-judge/design.md`), with the kernel change for the installer's probe credential: after the case, before any real team's papers, a landing of its own. Its design wants a measurement, which is put to Bob first, in the viewer. Ask Arch, if its answer isn't in `todo-p43.md`: `intake/gathering` (`uploads.ts`, line 288) destroys without asking a hold; the like in `slice/assistant` stays, by `7z23py`.
+[`notices-order.md`](../engineering/slices/port/owed/notices-order.md) has every notice that was open on 1 January, 303 before 1437, and whose it is; `units/walk-2/notices.md` has the walk's, all Port B's (1388), which go first by the same rule: untrue or hidden, then blocked, then from the lowest layer up, each package opened once. Units 1 to 8 are Port B's. **Ours: unit 9,** `nj1rr41cy` (`units/br-one-judge/design.md`), with the kernel change for the installer's probe credential: after the case, before any real team's papers, a landing of its own. Its design wants a measurement, which is put to Bob first, in the viewer. Two that destroy without asking a hold stay so, by Arch: unfinished uploads (`intake/gathering`) and a run's words over no project (`slice/assistant`, `7z23py`).
 
 ### 5. After that
 
