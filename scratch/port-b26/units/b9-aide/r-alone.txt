@@ -1,0 +1,65 @@
+TAP version 13
+# Subtest: alone.cases.ts
+    # Subtest: a member's unattended work on their own subscription opens its sign-in under the run's own credential, and none is opened for a member away
+    ok 1 - a member's unattended work on their own subscription opens its sign-in under the run's own credential, and none is opened for a member away
+      ---
+      duration_ms: 3485.230282
+      type: 'test'
+      ...
+    # Subtest: news that no run can read is told with why, and what a reading was for as its question ends too
+    ok 2 - news that no run can read is told with why, and what a reading was for as its question ends too
+      ---
+      duration_ms: 2891.244332
+      type: 'test'
+      ...
+    # Subtest: a run that nobody else moves is moved: silent, down, set to switch, left open for a week, or cut short
+    ok 3 - a run that nobody else moves is moved: silent, down, set to switch, left open for a week, or cut short
+      ---
+      duration_ms: 2738.455496
+      type: 'test'
+      ...
+    # Subtest: a question that something new bears on is explored once a day where switched on, and what is found is offered and set aside
+    ok 4 - a question that something new bears on is explored once a day where switched on, and what is found is offered and set aside
+      ---
+      duration_ms: 3768.023445
+      type: 'test'
+      ...
+    # Subtest: a translation, a page to transcribe and a connection's test ask one AI once, counted, and nothing that is kept from AI
+    ok 5 - a translation, a page to transcribe and a connection's test ask one AI once, counted, and nothing that is kept from AI
+      ---
+      duration_ms: 3043.386632
+      type: 'test'
+      ...
+    # Subtest: a run that does another again says what came of that one's debt
+    ok 6 - a run that does another again says what came of that one's debt
+      ---
+      duration_ms: 2144.012861
+      type: 'test'
+      ...
+    # Subtest: a run paused while its provider is down is moved by whatever that comes to, and by its member's coming back
+    ok 7 - a run paused while its provider is down is moved by whatever that comes to, and by its member's coming back
+      ---
+      duration_ms: 2266.975267
+      type: 'test'
+      ...
+    # Subtest: a run heard of while the batch is at another is not taken for silent
+    ok 8 - a run heard of while the batch is at another is not taken for silent
+      ---
+      duration_ms: 2503.704212
+      type: 'test'
+      ...
+    1..8
+ok 1 - alone.cases.ts
+  ---
+  duration_ms: 26556.183553
+  type: 'test'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27000.758226

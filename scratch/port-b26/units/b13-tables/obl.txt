@@ -1,0 +1,390 @@
+==== substrate/obligations
+
+The contract of `substrate/obligations`: the obligations dimension. It holds the one obligation object: a duty, a
+prohibition or a power, who owes it and to whom, what it owes, the authority it rests on at its version, what sets
+it running, its due date's basis, its exceptions, its enforcer and observers, the matter it arises in and the
+statuses others reported for it. An obligation is held only by a member's act, adopting it from its source and
+naming the clause; its source is one of six kinds: a held norm, a court's source, a grand jury's or an audit's
+recommendation, measured practice, a dependency, or a contract's clause, cited by instrument key, version and section
+path. Occurrences are derived on read, as of a
+date the caller names; each change of an occurrence's state is recorded, append-only, in this package's own scope.
+It reads organisations for the obligor, the norms core for authority, `substrate/norm-binding` for whom a norm binds,
+contracts for clauses, time for events, the calendar for due dates, and money for the facts a pay obligation cites,
+each through what they publish; measured evidence, the proceedings `substrate/judgments` registers and the team's own
+triggers reach it only through the slots below. Team-wide, in the meaning scope.
+
+/** Takes the handle, the call's context and what `occurrencesOf` takes, and answers as that does, whatever the call's
+ *  class. Internal: read by packages that look by themselves for whether an occurrence came. */
+// canon: 4ahvgz, 0f52ww
+export const occurrencesFor: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly obligation: string; readonly asOf: string; readonly from: string | null; readonly to: string | null },
+) => Promise<Outcome<Occurrences, ArgumentsMalformed | DateMalformed | ObligationUnknown>>;
+
+/** Takes the handle, the call's context, an obligation's id, an occurrence's key and the instant it is read as of, and
+ *  answers that one occurrence as `occurrencesOf` derives it, whatever window it lies in and whatever the call's class,
+ *  with what a finding citing it is graded by; or refuses. One whose trigger the obligation's current version no longer
+ *  gives, or whose trigger the call may not see, is unknown; so is one whose event lies outside the trigger's condition
+ *  by what the amounts say now, which the detail then has (`outside`), so that whoever cited it can be told why; so is
+ *  one of a recurrence further after that instant than two years, or than `startObligations` says; and so is one of a
+ *  day on which the source is known not to have been in force, whose detail says what was recorded of it (`notOwed`), and
+ *  has it though nothing was. Of one that is both the detail has `outside` alone. Read by the package that keeps
+ *  questions, for a leg resting on an occurrence, and by `substrate/datasets`, for a table of a duty's acts. */
+// canon: 4ahvgz, 0f52ww
+export const occurrenceAt: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly obligation: string; readonly occurrence: string; readonly asOf: string },
+) => Promise<
+  Outcome<
+    OccurrenceRead,
+    DateMalformed | ObligationUnknown | OccurrenceUnknown | OccurrenceUnread,
+    { readonly unread?: readonly SourceUnread[]; readonly outside?: EventOutside; readonly notOwed?: NotOwed }
+  >
+>;
+
+/** Takes the handle, the call's context, an office (or `null` for every one), the powers asked for (left out for every
+ *  one; one that is no power the call may see has no uses, and isn't told of), the inclusive local days (each `null` for
+ *  open) and a limit (at most 5,000), and answers the held uses of powers the call may see, oldest first, those placed
+ *  nowhere last and answered whatever the days, as `usesOfPower` does, with whether more were held. An act is one use
+ *  of a power, though events since merged were each linked to it. Read by `substrate/datasets` when a member freezes
+ *  them into a table, by `substrate/patterns`, and by `substrate/office-acts`, by power. */
+// canon: 2pb6vf
+export const heldUses: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: {
+    readonly office: EntityId | null;
+    readonly powers?: readonly ObligationId[];
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly limit: number;
+  },
+) => Outcome<{ readonly uses: readonly HeldUse[]; readonly more: boolean }, DateMalformed | EntityUnknown>;
+
+---- what they refer to
+
+/** Obligations' handle: given by the composition root to the packages that depend on obligations
+ *  (`substrate/datasets`, the slices), and through which the slots below are filled. */
+export type Obligations = Branded<object, "Obligations">;
+
+export type {
+  ArgumentsMalformed,
+  ConditionLimit,
+  ConditionUndetermined,
+  DateMalformed,
+  Derivation,
+  DueBasis,
+  DueRead,
+  EventOutside,
+  InForceRead,
+  Match,
+  Matter,
+  MeasuredEvidence,
+  Modality,
+  NotOwed,
+  ObligationException,
+  ObligationFields,
+  ObligationId,
+  ObligationSource,
+  Occurrence,
+  OccurrenceKey,
+  OccurrenceState,
+  Occurrences,
+  OccurrenceTrigger,
+  Performance,
+  ReportedStatus,
+  SourceEnded,
+  SourceKind,
+  SourceUnread,
+  TextMalformed,
+  Transition,
+  TransitionCause,
+  Trigger,
+  TriggerCondition,
+  TriggerKind,
+  UndeterminedReason,
+  VocabularyUnknown,
+} from "@civicsmith/substrate-obligation-forms";
+
+export type {
+  ArgumentsMalformed,
+  ConditionLimit,
+  ConditionUndetermined,
+  DateMalformed,
+  Derivation,
+  DueBasis,
+  DueRead,
+  EventOutside,
+  InForceRead,
+  Match,
+  Matter,
+  MeasuredEvidence,
+  Modality,
+  NotOwed,
+  ObligationException,
+  ObligationFields,
+  ObligationId,
+  ObligationSource,
+  Occurrence,
+  OccurrenceKey,
+  OccurrenceState,
+  Occurrences,
+  OccurrenceTrigger,
+  Performance,
+  ReportedStatus,
+  SourceEnded,
+  SourceKind,
+  SourceUnread,
+  TextMalformed,
+  Transition,
+  TransitionCause,
+  Trigger,
+  TriggerCondition,
+  TriggerKind,
+  UndeterminedReason,
+  VocabularyUnknown,
+} from "@civicsmith/substrate-obligation-forms";
+
+export type {
+  ArgumentsMalformed,
+  ConditionLimit,
+  ConditionUndetermined,
+  DateMalformed,
+  Derivation,
+  DueBasis,
+  DueRead,
+  EventOutside,
+  InForceRead,
+  Match,
+  Matter,
+  MeasuredEvidence,
+  Modality,
+  NotOwed,
+  ObligationException,
+  ObligationFields,
+  ObligationId,
+  ObligationSource,
+  Occurrence,
+  OccurrenceKey,
+  OccurrenceState,
+  Occurrences,
+  OccurrenceTrigger,
+  Performance,
+  ReportedStatus,
+  SourceEnded,
+  SourceKind,
+  SourceUnread,
+  TextMalformed,
+  Transition,
+  TransitionCause,
+  Trigger,
+  TriggerCondition,
+  TriggerKind,
+  UndeterminedReason,
+  VocabularyUnknown,
+} from "@civicsmith/substrate-obligation-forms";
+
+/** No obligation has that id, or the call's sight may not see it. */
+export type ObligationUnknown = "obligation_unknown";
+
+/** One occurrence read by its key, for whatever cites it: the obligation and the version read; the instant; the
+ *  occurrence; what its trigger's date rests on; what its obligation's source rests on; and what could not be read
+ *  while it was derived.
+ *
+ *  `trigger` is, for an event, the grade of the attestation that governs its day, with the passage of the dated fact it
+ *  cites (none for a source's row or a member's testimony); for a registered source's item, the grade that source
+ *  states; and `null` for a date or a recurrence the obligation itself states, which rests on the obligation's source
+ *  and on nothing beside it.
+ *
+ *  `source` is, for a norm or an order, the passage of the portion named, or those its held text is in, its letter being
+ *  those passages' own; for a contract's clause its passage, read once and so C; for a recommendation or practice the
+ *  passages cited; and for a dependency, which no text states, the testimony of the member who wrote the version. */
+export type OccurrenceRead = {
+  readonly obligation: ObligationId;
+  readonly version: number;
+  readonly asOf: Instant;
+  readonly occurrence: Occurrence;
+  readonly trigger: OccurrenceGround | null;
+  readonly source: OccurrenceGround;
+  readonly unread: readonly SourceUnread[];
+};
+
+/** The occurrence named is not one the obligation derives. */
+export type OccurrenceUnknown = "occurrence_unknown";
+
+/** The occurrence named was not found, and it cannot be said to be none of the obligation's, since what starts them could
+ *  not all be read; `occurrenceAt`'s detail says what (`unread`). */
+export type OccurrenceUnread = "occurrence_unread";
+
+export type {
+  ArgumentsMalformed,
+  ConditionLimit,
+  ConditionUndetermined,
+  DateMalformed,
+  Derivation,
+  DueBasis,
+  DueRead,
+  EventOutside,
+  InForceRead,
+  Match,
+  Matter,
+  MeasuredEvidence,
+  Modality,
+  NotOwed,
+  ObligationException,
+  ObligationFields,
+  ObligationId,
+  ObligationSource,
+  Occurrence,
+  OccurrenceKey,
+  OccurrenceState,
+  Occurrences,
+  OccurrenceTrigger,
+  Performance,
+  ReportedStatus,
+  SourceEnded,
+  SourceKind,
+  SourceUnread,
+  TextMalformed,
+  Transition,
+  TransitionCause,
+  Trigger,
+  TriggerCondition,
+  TriggerKind,
+  UndeterminedReason,
+  VocabularyUnknown,
+} from "@civicsmith/substrate-obligation-forms";
+
+export type {
+  ArgumentsMalformed,
+  ConditionLimit,
+  ConditionUndetermined,
+  DateMalformed,
+  Derivation,
+  DueBasis,
+  DueRead,
+  EventOutside,
+  InForceRead,
+  Match,
+  Matter,
+  MeasuredEvidence,
+  Modality,
+  NotOwed,
+  ObligationException,
+  ObligationFields,
+  ObligationId,
+  ObligationSource,
+  Occurrence,
+  OccurrenceKey,
+  OccurrenceState,
+  Occurrences,
+  OccurrenceTrigger,
+  Performance,
+  ReportedStatus,
+  SourceEnded,
+  SourceKind,
+  SourceUnread,
+  TextMalformed,
+  Transition,
+  TransitionCause,
+  Trigger,
+  TriggerCondition,
+  TriggerKind,
+  UndeterminedReason,
+  VocabularyUnknown,
+} from "@civicsmith/substrate-obligation-forms";
+
+export type {
+  ArgumentsMalformed,
+  ConditionLimit,
+  ConditionUndetermined,
+  DateMalformed,
+  Derivation,
+  DueBasis,
+  DueRead,
+  EventOutside,
+  InForceRead,
+  Match,
+  Matter,
+  MeasuredEvidence,
+  Modality,
+  NotOwed,
+  ObligationException,
+  ObligationFields,
+  ObligationId,
+  ObligationSource,
+  Occurrence,
+  OccurrenceKey,
+  OccurrenceState,
+  Occurrences,
+  OccurrenceTrigger,
+  Performance,
+  ReportedStatus,
+  SourceEnded,
+  SourceKind,
+  SourceUnread,
+  TextMalformed,
+  Transition,
+  TransitionCause,
+  Trigger,
+  TriggerCondition,
+  TriggerKind,
+  UndeterminedReason,
+  VocabularyUnknown,
+} from "@civicsmith/substrate-obligation-forms";
+
+export type {
+  ArgumentsMalformed,
+  ConditionLimit,
+  ConditionUndetermined,
+  DateMalformed,
+  Derivation,
+  DueBasis,
+  DueRead,
+  EventOutside,
+  InForceRead,
+  Match,
+  Matter,
+  MeasuredEvidence,
+  Modality,
+  NotOwed,
+  ObligationException,
+  ObligationFields,
+  ObligationId,
+  ObligationSource,
+  Occurrence,
+  OccurrenceKey,
+  OccurrenceState,
+  Occurrences,
+  OccurrenceTrigger,
+  Performance,
+  ReportedStatus,
+  SourceEnded,
+  SourceKind,
+  SourceUnread,
+  TextMalformed,
+  Transition,
+  TransitionCause,
+  Trigger,
+  TriggerCondition,
+  TriggerKind,
+  UndeterminedReason,
+  VocabularyUnknown,
+} from "@civicsmith/substrate-obligation-forms";
+
+/** One held use of a power, as `substrate/datasets` freezes it into a table: the power, its office, the event, and
+ *  the event's kind. */
+export type HeldUse = {
+  readonly power: ObligationId;
+  readonly office: EntityId;
+  readonly event: EventId;
+  readonly kind: EventKind;
+};
+
+/** An entity named is unknown, or the call's sight may not see it. */
+export type EntityUnknown = "entity_unknown";
+
+not shown, of this contract: Occurrence, OccurrenceGround
+of other contracts: kernel/ops CallContext, kernel/grammar Outcome Branded Instant, substrate/obligation-forms Occurrences ArgumentsMalformed DateMalformed SourceUnread EventOutside NotOwed ObligationId Occurrence, substrate/entities EntityId, substrate/time EventId EventKind

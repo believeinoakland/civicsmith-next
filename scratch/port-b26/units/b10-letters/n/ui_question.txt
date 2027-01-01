@@ -1,0 +1,15 @@
+nnh01t5m1  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/ui/question/src/changing.ts (groundIn), packages/ui/question/src/head.ts (groundShown), packages/ui/question/test/concluding.test.ts (words are removed for good on a ground, and of a divided question those that stand now too)
+
+nx3ffqgn2  requirement  5ptd22  An axis with no load-bearing leg is unrated, and the answer says which legs are why  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      An axis with no load-bearing leg is unrated, and the answer says which legs are why. A finding may be published with strength stated as unrated.
+    body now:
+      An axis with no load-bearing leg is unrated, and the answer says which legs are why. A finding may be published with an axis stated as unrated, where at least one leg that supports it counts on another.
+  cited at: packages/ui/question/src/strength.ts (unratedOn), packages/ui/question/test/question.test.ts (an unrated axis names what carries nothing there, and an ungraded leg says that it carries nothing)

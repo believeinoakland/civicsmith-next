@@ -1,0 +1,168 @@
+## document
+contradictionQuestion .candidate.a.standingRemoved .candidate.b.standingRemoved .candidate.removed
+dismissLead .a.standingRemoved .b.standingRemoved .removed
+reopenCandidate .a.standingRemoved .b.standingRemoved .removed
+sayHowTheyDiffer .a.standingRemoved .b.standingRemoved .removed
+sayNoDifference .a.standingRemoved .b.standingRemoved .removed
+sayOneIsWrong .a.standingRemoved .b.standingRemoved .removed
+marksOn [].removed
+readCandidate .a.standingRemoved .b.standingRemoved .removed
+unseenConflicts .items[].side.standingRemoved
+search .lanes[].hits[].subject.removed
+adoptNewerCopy .leg.removed
+citeLeg .leg.removed
+readVersion .basis.legs[].removed
+readQuestion .basis.legs[].removed
+tablesRemoved .removed
+referencesRemoved .removed
+subjectsNamed .items[].removed
+factsRemoved .removed
+datesRemoved 
+connectionsOf .removed
+readTheme .removed
+## find
+search .lanes[].hits[].subject.removed
+citeLeg .leg.removed
+declareTable .editionsRemoved .standingRemoved
+declareNorm .period.start.removed .period.end.removed .removed
+readTheme .removed
+readEvent .removed .participantsRemoved
+explore .removed
+## home
+remindMe .clock.removed
+settleClock .clock.removed
+adoptNewerCopy .leg.removed
+dismissLead .a.standingRemoved .b.standingRemoved .removed
+answerStage .escalation.edges[].removed .escalation.attached[].dates[].removed .escalation.removed
+readEscalation .escalation.edges[].removed .escalation.attached[].dates[].removed .escalation.removed
+takeUpEscalation .escalation.edges[].removed .escalation.attached[].dates[].removed .escalation.removed
+readQuestion .basis.legs[].removed
+readProject .progress.needs[].removed .stage.life.left.gaps[].stage.removed
+## projects
+search .lanes[].hits[].subject.removed
+closeProject .life.left.gaps[].stage.removed
+gapsOf .gaps.items[].stage.removed .removed
+instancesOf .items[].lacks[].removed .items[].discharged[].removed .items[].removed
+projectLife .life.left.gaps[].stage.removed .history.items[].left.gaps[].stage.removed
+readProject .progress.needs[].removed .stage.life.left.gaps[].stage.removed
+reopenProject .life.left.gaps[].stage.removed
+readQuestion .basis.legs[].removed
+noticedFindings .items[].instances[].removed
+adoptNewerCopy .leg.removed
+readProgression .removed
+timeline .removed
+readTheme .removed
+## question
+adoptNewerCopy .leg.removed
+applyStatement .leg.removed
+changeLeg .leg.removed
+citeLeg .leg.removed
+compareVersionsOf .strength[].removed
+groupLegs .before.removed .after.removed
+narrowLeg .leg.removed
+readVersion .basis.legs[].removed
+restoreLeg .leg.removed
+marksOn [].removed
+search .lanes[].hits[].subject.removed
+readStance .lookAgain.causes[].cause.removed
+readQuestion .basis.legs[].removed
+strengthOf .removed
+whatIf .removed
+reevaluationOf .causes[].removed .closed[].cause.removed
+reevaluations .items[].causes[].removed
+readCalculation .targetRemoved .figuresRemoved
+subjectsNamed .items[].removed
+readNorm .norm.period.start.removed .norm.period.end.removed .norm.removed .whom.adoptionsRemoved .whom.impositionsRemoved .whom.commitmentsRemoved
+occurrencesOf .occurrences[].triggerRemoved .occurrences[].matchRemoved .occurrences[].derivation.sourceInForce.answer.reason.covered.start.removed .occurrences[].derivation.sourceInForce.answer.reason.covered.end.removed .occurrences[].derivation.sourceInForce.answer.removed .occurrences[].derivation.sourceInForce.period.start.removed .occurrences[].derivation.sourceInForce.period.end.removed .occurrences[].derivation.sourceInForce.period.longestExtension.removed .occurrences[].transitions[].derivation.sourceInForce.answer.removed .occurrences[].transitions[].derivation.sourceInForce.period.start.removed .occurrences[].transitions[].derivation.sourceInForce.period.end.removed .occurrences[].transitions[].derivation.sourceInForce.period.longestExtension.removed .undated[].triggerRemoved .undated[].matchRemoved .undated[].derivation.sourceInForce.answer.reason.covered.start.removed .undated[].derivation.sourceInForce.answer.reason.covered.end.removed .undated[].derivation.sourceInForce.answer.removed .undated[].derivation.sourceInForce.period.start.removed .undated[].derivation.sourceInForce.period.end.removed .undated[].derivation.sourceInForce.period.longestExtension.removed .undated[].transitions[].derivation.sourceInForce.answer.removed .undated[].transitions[].derivation.sourceInForce.period.start.removed .undated[].transitions[].derivation.sourceInForce.period.end.removed .undated[].transitions[].derivation.sourceInForce.period.longestExtension.removed .removed
+connectionsOf .removed
+readTheme .removed
+## subjects
+concerns .removed
+entityDirectory .items[].removed
+namingDocuments .removed
+readEntity .removed
+relationsOf [].removed
+subjectsNamed .items[].removed
+holderAt .removed
+linesOf .removed
+staffingAt .removed
+structureAt .removed
+identityOf .removed
+personAt .removed .linesRemoved
+personFactsRemoved .removed
+attest .removed .participantsRemoved
+datesRemoved 
+eventsFor .items[].removed .items[].participantsRemoved .removed
+holdEvent .removed .participantsRemoved
+readEvent .removed .participantsRemoved
+timeline .removed
+declareProgression .definition.removed
+dischargeStage .stages[].removed
+instancesFor .items[].stages[].removed
+placeInStage .stages[].removed
+readInstance .stages[].removed
+readProgression .removed
+checkCitations .removed
+correctProceeding .removed
+proceedings .items[].removed
+readProceeding .facet.removed .parties.removed
+registerProceeding .removed
+stillStanding .removed
+declareNorm .period.start.removed .period.end.removed .removed
+inForceAt .reason.covered.start.removed .reason.covered.end.removed .removed
+normsIn .items[].period.start.removed .items[].period.end.removed .items[].removed
+versionsOf [].period.start.removed [].period.end.removed [].removed
+readNorm .norm.period.start.removed .norm.period.end.removed .norm.removed .whom.adoptionsRemoved .whom.impositionsRemoved .whom.commitmentsRemoved
+authorityChain .removed
+fundTypeOf .removed
+moneyOf .items[].standingRemoved .removed
+readFact .fact.standingRemoved .adjustments[].standingRemoved .states.states[].standingRemoved .states.removed .removed
+readSet .removed
+setsOf .items[].removed
+contractChecks [].shareRemoved [].removed [].waitsOn[].states[].standingRemoved
+reconcile .removed
+declareTable .editionsRemoved .standingRemoved
+readTable .table.editionsRemoved .table.standingRemoved
+stateTableData .editionsRemoved .standingRemoved
+tablesHeld .items[].editionsRemoved .items[].standingRemoved
+calculationsOf .items[].targetRemoved .items[].figuresRemoved .removed
+createCalculation .targetRemoved .figuresRemoved
+readCalculation .targetRemoved .figuresRemoved
+trialEvaluation .targetRemoved .figuresRemoved
+arisingIn .obligations[].occurrences[].triggerRemoved .obligations[].occurrences[].matchRemoved
+declareObligation .removed
+occurrencesOf .occurrences[].triggerRemoved .occurrences[].matchRemoved .occurrences[].derivation.sourceInForce.answer.reason.covered.start.removed .occurrences[].derivation.sourceInForce.answer.reason.covered.end.removed .occurrences[].derivation.sourceInForce.answer.removed .occurrences[].derivation.sourceInForce.period.start.removed .occurrences[].derivation.sourceInForce.period.end.removed .occurrences[].derivation.sourceInForce.period.longestExtension.removed .occurrences[].transitions[].derivation.sourceInForce.answer.removed .occurrences[].transitions[].derivation.sourceInForce.period.start.removed .occurrences[].transitions[].derivation.sourceInForce.period.end.removed .occurrences[].transitions[].derivation.sourceInForce.period.longestExtension.removed .undated[].triggerRemoved .undated[].matchRemoved .undated[].derivation.sourceInForce.answer.reason.covered.start.removed .undated[].derivation.sourceInForce.answer.reason.covered.end.removed .undated[].derivation.sourceInForce.answer.removed .undated[].derivation.sourceInForce.period.start.removed .undated[].derivation.sourceInForce.period.end.removed .undated[].derivation.sourceInForce.period.longestExtension.removed .undated[].transitions[].derivation.sourceInForce.answer.removed .undated[].transitions[].derivation.sourceInForce.period.start.removed .undated[].transitions[].derivation.sourceInForce.period.end.removed .undated[].transitions[].derivation.sourceInForce.period.longestExtension.removed .removed
+readObligation .passagesRemoved .proposedBy.whyRemoved .inForce.answer.reason.covered.start.removed .inForce.answer.reason.covered.end.removed .inForce.answer.removed .inForce.period.start.removed .inForce.period.end.removed .inForce.period.longestExtension.removed .obligorBinding.removed .usesRemoved
+reviseObligation .removed
+explore .removed
+search .lanes[].hits[].subject.removed
+## case
+projectActions .items[].to.holderRemoved
+checkCase .notices[].removed
+readPrepared .notices[].removed
+whatToSign .requests[].to.holderRemoved
+restoreLeg .leg.removed
+search .lanes[].hits[].subject.removed
+candidates .items[].a.standingRemoved .items[].b.standingRemoved .items[].removed
+readCandidate .a.standingRemoved .b.standingRemoved .removed
+readProject .progress.needs[].removed .stage.life.left.gaps[].stage.removed
+readQuestion .basis.legs[].removed
+outcomesCarried .carried[].removed
+timeline .removed
+/home/user/sm-b7-pages/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/lib/typescript.js:52448
+    if (symbol.flags & 33554432 /* Transient */) return symbol.links;
+               ^
+
+TypeError: Cannot read properties of undefined (reading 'flags')
+    at getSymbolLinks (/home/user/sm-b7-pages/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/lib/typescript.js:52448:16)
+    at getExportsOfModule (/home/user/sm-b7-pages/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/lib/typescript.js:54385:19)
+    at Object.getExportsOfModuleAsArray [as getExportsOfModule] (/home/user/sm-b7-pages/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/lib/typescript.js:54329:27)
+    at Object.<anonymous> (/tmp/claude-0/s/149517234607/scratchpad/p19/b7-pages/rd/scan.cjs:6:52)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+
+Node.js v22.24.0

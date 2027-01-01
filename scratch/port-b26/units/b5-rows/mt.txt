@@ -1,0 +1,25 @@
+e664429eeb3bdc8d75b1d8f7ee8f5ad23891ab7d
+100644 54e7c2534c68c9addd2c4d544b11a36d1d91de8c 1	packages/substrate/norms/contract.ts
+100644 c55ab5fae56f601cf58809286d4cbc5bf5268d0c 2	packages/substrate/norms/contract.ts
+100644 f33fef84c081338ed1156729e888f6a6ca378023 3	packages/substrate/norms/contract.ts
+100644 9cc174e35b6504ccfaa912082943542af5c8d42d 1	packages/substrate/norms/src/kept.ts
+100644 2bebfd30e38b8c230ce43b27e81c7cbd1309fa0d 2	packages/substrate/norms/src/kept.ts
+100644 e34d9adb7e1e8540c68df029a420da3c187bff75 3	packages/substrate/norms/src/kept.ts
+
+Auto-merging packages/app/plane/src/compose.ts
+Auto-merging packages/app/plane/src/holds.ts
+Auto-merging packages/app/plane/src/own.ts
+Auto-merging packages/edge/words/src/words/outside/refusals.ts
+Auto-merging packages/edge/words/src/words/refusals.ts
+Auto-merging packages/edge/words/src/words/screens.ts
+Auto-merging packages/edge/words/test/unmet-types.ts
+Auto-merging packages/slice/case-evidence/contract.ts
+Auto-merging packages/substrate/analysis/contract.ts
+Auto-merging packages/substrate/datasets/contract.ts
+Auto-merging packages/substrate/datasets/src/datasets.ts
+Auto-merging packages/substrate/norms/CLAUDE.md
+Auto-merging packages/substrate/norms/contract.ts
+CONFLICT (content): Merge conflict in packages/substrate/norms/contract.ts
+Auto-merging packages/substrate/norms/src/kept.ts
+CONFLICT (content): Merge conflict in packages/substrate/norms/src/kept.ts
+Auto-merging pnpm-lock.yaml

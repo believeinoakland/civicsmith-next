@@ -1,0 +1,122 @@
+kernel/dimension DimensionDeclaration  changed  ← slice/contradiction (changed here), slice/find, slice/standing, slice/understanding (changed here)
+slice/action suggestOffices  changed  ← edge/words (changed here), ui/home
+slice/action-dates ActionDatesStart  changed  ← edge/words (changed here), ui/home
+slice/action-dates ClockProposed  changed  ← edge/words (changed here), ui/home
+slice/action-dates ClockShown  changed  ← edge/words (changed here), ui/home, slice/plans
+slice/action-keeping Addressee  changed  ← edge/words (changed here), ui/case, slice/action (changed here)
+slice/case-checks acknowledgedAfter  changed, its comment alone  ← edge/words (changed here), ui/case, app/plane (changed here)
+slice/case-checks CaseFault  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here), slice/case-signing (changed here)
+slice/case-checks CaseMoved  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-checks CaseNotice  changed  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-checks CasePins  changed, its comment alone  ← edge/words (changed here), ui/case
+slice/case-checks CHECK_VOIDS  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-checks composeCase  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-checks ConflictStated  changed, its comment alone  ← edge/words (changed here), ui/case
+slice/case-checks DeterminationsForCases  changed  ← edge/words (changed here), ui/case, slice/case-preparation (changed here), slice/case-signing (changed here), slice/success-records (changed here)
+slice/case-checks judgeCase  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-checks judgeCaseNow  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-checks MovedCause  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-checks MoveTold  changed, its comment alone  ← edge/words (changed here), ui/case
+slice/case-checks Waiting  changed, its comment alone  ← edge/words (changed here), ui/case
+slice/case-checks Wanted  changed, its comment alone  ← edge/words (changed here), ui/case
+slice/case-checks whatMoved  changed, its comment alone  ← edge/words (changed here), ui/case, slice/case-preparation (changed here)
+slice/case-evidence ConnectionBehind  changed  ← edge/words (changed here), ui/case, slice/case-checks (changed here)
+slice/content PortionEarns  changed  ← edge/words (changed here), ui/document, ui/home, ui/intake, ui/projects, ui/question, ui/settings, ui/subjects
+slice/contradiction askToResolve  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question
+slice/contradiction CandidateShown  changed  ← edge/words (changed here), ui/case, ui/document, ui/question, slice/contradiction-acts (changed here)
+slice/contradiction DifferenceToKeep  changed  ← edge/words (changed here), ui/case, ui/document, ui/question
+slice/contradiction Disclosures  changed  ← edge/words (changed here), ui/case, ui/document, ui/question
+slice/contradiction keepAct  changed  ← edge/words (changed here), ui/case, ui/document, ui/question, slice/contradiction-acts (changed here)
+slice/contradiction SideMarks  changed  ← edge/words (changed here), ui/case, ui/document, ui/question
+slice/contradiction SideShown  changed  ← edge/words (changed here), ui/case, ui/document, ui/question, slice/case-checks (changed here), slice/contradiction-acts (changed here), slice/determinations (changed here)
+slice/contradiction startContradiction  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question, app/plane (changed here), slice/contradiction-acts (changed here)
+slice/contradiction unseenConflicts  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question
+slice/contradiction-acts ContradictionActsStart  changed  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts KeyReport  changed  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts LegShowsNothing  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts Pair  changed  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts ShowsNothing  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts startContradictionActs  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, app/plane (changed here)
+slice/determinations ActShown  changed  ← edge/words (changed here), ui/case
+slice/determinations ComparisonShown  changed  ← edge/words (changed here), ui/case
+slice/determinations DETERMINATIONS_PACKAGE  changed, its comment alone  ← edge/words (changed here), ui/case, app/plane (changed here), slice/success-records (changed here)
+slice/determinations FigurePin  changed, its comment alone  ← edge/words (changed here), ui/case, slice/success-records (changed here)
+slice/determinations FigureRead  changed  ← edge/words (changed here), ui/case, slice/success-records (changed here)
+slice/determinations NormShown  changed  ← edge/words (changed here), ui/case, slice/escalation (changed here), slice/success-records (changed here)
+slice/determinations Row  changed  ← edge/words (changed here), ui/case
+slice/escalation beforeAttaching  changed  ← edge/words (changed here), ui/home
+slice/escalation EdgeShown  changed  ← edge/words (changed here), ui/home
+slice/following PolicyVersion  changed  ← edge/words (changed here), ui/find, ui/home, ui/intake, ui/subjects
+slice/projects gapsOf  changed  ← edge/words (changed here), ui/case, ui/home, ui/projects
+slice/projects InstanceRead  changed  ← edge/words (changed here), ui/case, ui/home, ui/projects
+slice/projects NeedProgress  changed  ← edge/words (changed here), ui/case, ui/home, ui/projects
+slice/question-reading LegShown  changed  ← edge/words (changed here), ui/ai, ui/case, ui/document, ui/find, ui/home, ui/intake, ui/projects, ui/question, ui/settings, slice/citing (changed here)
+slice/question-reading QuestionReadingStart  changed  ← edge/words (changed here), ui/ai, ui/case, ui/document, ui/find, ui/home, ui/intake, ui/projects, ui/question, ui/settings
+slice/question-reading StrengthShown  changed  ← edge/words (changed here), ui/ai, ui/case, ui/document, ui/find, ui/home, ui/intake, ui/projects, ui/question, ui/settings, slice/citing (changed here), slice/project-stances (changed here)
+slice/reevaluation Cause  changed  ← edge/words (changed here), ui/question, slice/determinations (changed here), slice/project-stances (changed here)
+slice/success-records determinationsForCases  changed  ← edge/words (changed here), ui/case, app/plane (changed here)
+slice/success-records OutcomeCarried  changed  ← edge/words (changed here), ui/case
+slice/understanding NoticedDecided  changed  ← edge/words (changed here), ui/home, ui/projects, ui/question, ui/settings, slice/projects (changed here)
+slice/understanding NoticedInstance  changed  ← edge/words (changed here), ui/home, ui/projects, ui/question, ui/settings
+substrate/analysis calculationForCase  changed, its comment alone  ← edge/words (changed here), ui/question, ui/subjects, slice/case-checks (changed here), slice/case-evidence (changed here), slice/determinations (changed here), slice/filings (changed here), slice/question-reading (changed here)
+substrate/analysis calculationsOf  changed  ← edge/words (changed here), ui/question, ui/subjects
+substrate/analysis occurrenceEvidence  changed, its comment alone  ← edge/words (changed here), ui/question, ui/subjects, app/plane (changed here)
+substrate/analysis Staled  changed, its comment alone  ← edge/words (changed here), ui/question, ui/subjects
+substrate/analysis StalePosition  changed, its comment alone  ← edge/words (changed here), ui/question, ui/subjects, slice/question-reading (changed here)
+substrate/analysis staleSince  changed, its comment alone  ← edge/words (changed here), ui/question, ui/subjects, slice/case-checks (changed here), slice/question-reading (changed here), slice/reevaluation (changed here)
+substrate/calendar placingsIn  changed  ← edge/words (changed here), ui/projects, ui/subjects
+substrate/entities entityByIdentifier  changed  ← edge/words (changed here), ui/document, ui/entry, ui/find, ui/intake, ui/projects, ui/question, ui/settings, ui/subjects, slice/follow-readings, slice/register-imports, slice/registers, substrate/datasets (changed here), substrate/money (changed here), substrate/people (changed here)
+substrate/entities registerEntitiesExpunged  changed  ← edge/words (changed here), ui/document, ui/entry, ui/find, ui/intake, ui/projects, ui/question, ui/settings, ui/subjects, app/plane (changed here), slice/question-reading (changed here), substrate/people (changed here), substrate/ties (changed here)
+substrate/judgments CitationsJudged  changed  ← edge/words (changed here), ui/subjects
+substrate/money AuthorityChain  changed  ← edge/words (changed here), ui/document, ui/find, ui/subjects
+substrate/money followFlow  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find
+substrate/norm-binding CommitmentsReader  changed  ← edge/words (changed here), ui/question, ui/subjects, substrate/obligations (changed here)
+substrate/norm-binding WhomItBinds  changed  ← edge/words (changed here), ui/question, ui/subjects
+substrate/obligation-forms Occurrence  changed, its comment alone  ← substrate/obligations (changed here)
+substrate/obligations Obligation  changed  ← edge/words (changed here), ui/question, ui/subjects, app/plane (changed here), slice/case-checks (changed here), slice/question-reading (changed here)
+substrate/obligations OccurrenceEvidence  changed  ← edge/words (changed here), ui/question, ui/subjects, substrate/analysis (changed here)
+substrate/obligations PowerRead  changed  ← edge/words (changed here), ui/question, ui/subjects
+substrate/obligations usesOfPower  changed  ← edge/words (changed here), ui/question, ui/subjects
+substrate/organisations RosterSource  changed  ← edge/words (changed here), ui/entry, ui/settings, ui/subjects, substrate/datasets (changed here)
+substrate/policies discretionOf  changed  ← edge/words (changed here), ui/subjects
+substrate/ties overlaps  changed  ← edge/words (changed here), ui/document, ui/find, ui/projects, ui/question, ui/subjects
+substrate/time eventIdsConcerning  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects, substrate/calendar (changed here), substrate/interest-checks, substrate/obligations (changed here)
+substrate/time EventsAsked  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects
+substrate/time eventsConcerning  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects, slice/case-checks (changed here), substrate/analysis (changed here), substrate/interest-checks, substrate/obligations (changed here), substrate/organisations (changed here)
+substrate/time eventsFor  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects, slice/follow-readings, substrate/obligations (changed here)
+substrate/time registerTimelineSource  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects, app/plane (changed here), slice/project-journal
+substrate/time statementsOf  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects
+substrate/time timeline  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects
+substrate/time Timeline  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects, slice/counsel-packets
+substrate/time TimelineAsk  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects
+substrate/time TimelineSource  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/projects, ui/subjects, slice/action-keeping (changed here), slice/docket-signing (changed here), slice/escalation (changed here), slice/project-journal, slice/steps (changed here), substrate/money (changed here)
+substrate/traverse Walked  changed  ← edge/words (changed here), ui/find, ui/subjects, substrate/money-sums, substrate/money (changed here)
+
+The merge would raise:
+contract notice on w16ang slice/action: slice/determinations.DeterminationHeld, determinationOf, determinationWhole
+contract notice on 3gmqax slice/action-dates: slice/determinations.DeterminationHeld, determinationOf, determinationWhole
+contract notice on tcra4d slice/action-keeping: slice/determinations.DeterminationHeld, determinationOf, determinationWhole
+contract notice on w4s90j slice/escalation: slice/determinations.DeterminationHeld, determinationOf, determinationWhole
+contract notice on mwd750 ui/projects: slice/question-reading.LegShown, StrengthShown, BasisShown, basisRead, legRead, strengthOf, whatIf, readQuestion
+contract notice on mwd750 ui/projects: slice/projects.InstanceRead, NeedProgress, Progress, progressOf, instancesOf, gapsOf, readProject
+contract notice on ntnpmt ui/action: slice/escalation.beforeAttaching, Attached, EdgeShown
+contract notice on ntnpmt ui/action: slice/action.suggestOffices
+contract notice on ntnpmt ui/action: slice/action-keeping.Addressee, ActionHeld, ActionBrief, ActionOutline
+contract notice on ntnpmt ui/action: slice/action-dates.ClockShown, ClockHeld, ClockProposed, clocks, clockOf, beforeStarting
+contract notice on a76290 ui/question: slice/reevaluation.Cause, Reevaluation, reevaluationOf, reevaluations, reachedFrom, causesOn, causesOnEach
+contract notice on mwd750 ui/projects: slice/understanding.NoticedInstance, NoticedFinding, noticedFindings, readNoticed
+contract notice on xqy2n0 ui/subjects: substrate/obligations.Obligation, readObligation, PowerRead, powersOf, usesOfPower
+contract notice on xqy2n0 ui/subjects: substrate/analysis.CalculationPage, calculationsOf
+contract notice on v08051 slice/contradiction: kernel/dimension.DimensionDeclaration
+contract notice on z4vtzf ui/find: substrate/traverse.Walked, explore, walk
+contract notice on xqy2n0 ui/subjects: substrate/traverse.Walked, explore, walk
+contract notice on xqy2n0 ui/subjects: substrate/money.AuthorityChain, authorityChain
+contract notice on xqy2n0 ui/subjects: substrate/time.Timeline, timeline
+contract notice on mwd750 ui/projects: substrate/time.Timeline, timeline
+contract notice on h0j44b ui/case: substrate/time.Timeline, timeline
+contract notice on xqy2n0 ui/subjects: substrate/time.eventsFor
+contract notice on xqy2n0 ui/subjects: substrate/norm-binding.WhomItBinds, whomItBinds
+contract notice on xqy2n0 ui/subjects: substrate/judgments.CitationsJudged, checkCitations, judgeCitations
+contract notice on 1jgapv slice/case-checks: substrate/time.eventsRemoved, EventsAsked
+contract notice on d0a7rw ui/document: slice/contradiction.CandidateShown, SideShown
+contract notice on d0a7rw ui/document: slice/contradiction.SideMarks

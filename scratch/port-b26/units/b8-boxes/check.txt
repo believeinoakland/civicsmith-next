@@ -1,0 +1,12 @@
+(node:6586) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b8-boxes
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats packages/found/redaction packages/found/reading
+
+Passed: 23 tasks in 1.5 minutes
+  17 had passed before (1 from the shared cache, 16 from this machine's)
+  6 ran, 0 failed
+  slowest: @civicsmith/found-formats#test 90 s, @civicsmith/found-redaction#test 47 s
+  6 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798372584618.log

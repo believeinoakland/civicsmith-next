@@ -1,0 +1,1323 @@
+[
+  {
+    "id": "nv691neya",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "nh6ewp",
+    "since": "cqtrxbx3z",
+    "sources": [
+      "cqtrxbx3z",
+      "cqahcvrzk",
+      "c7yg09qza",
+      "ck5as2mep"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T01:27:51.402Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cqtrxbx3z",
+    "diff": {
+      "before": {
+        "key": "nh6ewp",
+        "parent": "mb1nzj",
+        "pos": 7,
+        "kind": "design",
+        "standing": "settled",
+        "title": "The published form of an obligation-against-act finding",
+        "why": "",
+        "body": "In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads \"cause not established\". A recommendation is limited to a proposed action, never a policy position.",
+        "status": "current"
+      },
+      "after": {
+        "key": "nh6ewp",
+        "parent": "mb1nzj",
+        "pos": 7,
+        "kind": "design",
+        "standing": "settled",
+        "title": "The published form of an obligation-against-act finding",
+        "why": "",
+        "body": "In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads \"cause not established\". A recommendation is limited to a proposed action, never a policy position.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cqtrxbx3z",
+          "reason": "Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone."
+        },
+        {
+          "id": "cqahcvrzk",
+          "reason": "Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading."
+        },
+        {
+          "id": "c7yg09qza",
+          "reason": "Harvest map §6 item 976 (Bob, 27 December 2026, \"As recommended.\", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody."
+        },
+        {
+          "id": "ck5as2mep",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 740,
+          "declaration": "DeterminationsForCases"
+        },
+        {
+          "path": "packages/slice/case-checks/src/notices.ts",
+          "line": 249,
+          "declaration": "NOTICES.cause_not_established"
+        },
+        {
+          "path": "packages/slice/case-checks/src/office.ts",
+          "line": 82,
+          "declaration": "officeStated"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/against.cases.ts",
+          "line": 92,
+          "declaration": "Cases.a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/against.cases.ts",
+          "line": 193,
+          "declaration": "Cases.what an office did is said by a document's title where it is cited whole, by what a calculation came to, and by another finding's claim"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n56bnm5wb",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "wg6dga",
+    "since": "cb058fd1t",
+    "sources": [
+      "cb058fd1t"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T03:10:10.769Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cb058fd1t",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "wg6dga",
+        "parent": "vsa5rk",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both",
+        "why": "",
+        "body": "Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cb058fd1t",
+          "reason": "Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nf8zpwcbh",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "rh116q",
+    "since": "cb058fd1t",
+    "sources": [
+      "cb058fd1t"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T03:10:10.769Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cb058fd1t",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "rh116q",
+        "parent": "vsa5rk",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Outside the team, a group of fewer than ten people is given as \"fewer than ten\"",
+        "why": "",
+        "body": "In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as \"fewer than ten\", and no figure beside it lets the number be worked out.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cb058fd1t",
+          "reason": "Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "njtb640mn",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "23w6jr",
+    "since": "cb058fd1t",
+    "sources": [
+      "cb058fd1t",
+      "cdagt0xr0"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T03:10:10.769Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cb058fd1t",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "23w6jr",
+        "parent": "vsa5rk",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A person named for what they did is named without their race, ethnicity, sex, age or the like, unless the words a finding rests on state it",
+        "why": "",
+        "body": "The rule on comparisons changes nothing of whom a case names. A person named for what they did is named without their race, ethnicity, sex, age or the like, unless a document's own words that the finding rests on state it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cb058fd1t",
+          "reason": "Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both."
+        },
+        {
+          "id": "cdagt0xr0",
+          "reason": "Harvest map §6 item 984 (Bob, 27 December 2026, \"As recommended.\", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nmcctfnr1",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "6mfsp9",
+    "since": "cdagt0xr0",
+    "sources": [
+      "cdagt0xr0"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T04:50:14.893Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cdagt0xr0",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "6mfsp9",
+        "parent": "vsa5rk",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays",
+        "why": "The case tells nobody's race by name, and a reader can still count and check the figures it rests on.",
+        "body": "Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, their names, and whatever else tells who they are, are covered in the copy the case carries, and the case says that something is covered and why. The race, the age or the like stays visible. Officials named for what they did stay visible too. A member looks through the copy before it goes out. It is the same where a government has already published the document in full.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cdagt0xr0",
+          "reason": "Harvest map §6 item 984 (Bob, 27 December 2026, \"As recommended.\", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nr63xsc7f",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "vdyj3p",
+    "since": "cdagt0xr0",
+    "sources": [
+      "cdagt0xr0"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T04:50:14.893Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cdagt0xr0",
+    "diff": {
+      "before": {
+        "key": "vdyj3p",
+        "parent": "vsa5rk",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The documents a case relies on travel whole and unredacted, but for a person's home address",
+        "why": "",
+        "body": "The documents a case relies on travel whole and unredacted, with one exception for what a document says of a person. Where any document a published case carries has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.\n\nThe town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vdyj3p",
+        "parent": "vsa5rk",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The documents a case relies on travel whole and unredacted, but for a person's home address",
+        "why": "",
+        "body": "The documents a case relies on travel whole and unredacted, with two exceptions for what a document says of a person. The first is for a document that lists private persons with their race, ethnicity, sex, age or the like: what tells who they are is covered in the copy the case carries. The second is for a home address and a phone number. Where any document a published case carries has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.\n\nThe town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cdagt0xr0",
+          "reason": "Harvest map §6 item 984 (Bob, 27 December 2026, \"As recommended.\", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/src/copied.ts",
+          "line": 146,
+          "declaration": "coveredByForm"
+        },
+        {
+          "path": "packages/slice/case-checks/src/covered.ts",
+          "line": 27,
+          "declaration": "coveredTold"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/composing.cases.ts",
+          "line": 81,
+          "declaration": "Cases.a passage of a document in which something is covered is quoted as its copy has it, at an address of its own"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/judging.cases.ts",
+          "line": 216,
+          "declaration": "Cases.a person the case names without a basis is told to its owners by name, and so is where it tells what a copy covers"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nsa3v0dc5",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "k8jkfx",
+    "since": "cdagt0xr0",
+    "sources": [
+      "cdagt0xr0"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T04:50:14.893Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cdagt0xr0",
+    "diff": {
+      "before": {
+        "key": "k8jkfx",
+        "parent": "gmhdxy",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details",
+        "why": "",
+        "body": "A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.",
+        "status": "current"
+      },
+      "after": {
+        "key": "k8jkfx",
+        "parent": "gmhdxy",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details",
+        "why": "",
+        "body": "A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered, and, where it lists private persons with their race, ethnicity, sex, age or the like, what tells who they are. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cdagt0xr0",
+          "reason": "Harvest map §6 item 984 (Bob, 27 December 2026, \"As recommended.\", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/src/calculations.ts",
+          "line": 162,
+          "declaration": "workbookStated"
+        },
+        {
+          "path": "packages/slice/case-checks/src/calculations.ts",
+          "line": 254,
+          "declaration": "inputStated"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/beneath.cases.ts",
+          "line": 110,
+          "declaration": "Cases.a table is carried whose rows the case's covered copy shows, and one that tells more is named by its document alone"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/beneath.cases.ts",
+          "line": 162,
+          "declaration": "Cases.a member's workbook is stated by its cleaned copy, the cells its results stand in, and what checking it found"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/documents.cases.ts",
+          "line": 954,
+          "declaration": "Cases.a photo waits for a member to check it, and then goes as its copy"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nxykqczn6",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "rjqgja",
+    "since": "cdagt0xr0",
+    "sources": [
+      "cdagt0xr0"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T04:50:14.893Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cdagt0xr0",
+    "diff": {
+      "before": {
+        "key": "rjqgja",
+        "parent": "gmhdxy",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What a relied-on finding rests on travels whole in the case file, with its text and fingerprints",
+        "why": "",
+        "body": "Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with four exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for. A document with a person's home address or phone number printed in it travels as a copy in which the house number and street, or the number, are covered. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract.",
+        "status": "current"
+      },
+      "after": {
+        "key": "rjqgja",
+        "parent": "gmhdxy",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What a relied-on finding rests on travels whole in the case file, with its text and fingerprints",
+        "why": "",
+        "body": "Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with five exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for. A document with a person's home address or phone number printed in it travels as a copy in which the house number and street, or the number, are covered. A document that lists private persons with their race, ethnicity, sex, age or the like travels as a copy in which what tells who they are is covered. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract, covered in the same way.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cdagt0xr0",
+          "reason": "Harvest map §6 item 984 (Bob, 27 December 2026, \"As recommended.\", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/test/workers/documents.cases.ts",
+          "line": 199,
+          "declaration": "Cases.a document that holds a text that is sold goes along as its passages, whatever brings it in and whichever copy it is, though no leg names the standard"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/documents.cases.ts",
+          "line": 340,
+          "declaration": "Cases.a text that is sold is known in a file that sets pages in it, in an archive's and beside another text, and what is declared free from its address goes along whole"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/documents.cases.ts",
+          "line": 401,
+          "declaration": "Cases.an archive that a case relies on itself stays behind once a file in it is known to hold a text that is sold, and is cited as itself"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n02c468a6",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "pqeqn9",
+    "since": "ctz9ff2wy",
+    "sources": [
+      "ctz9ff2wy"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:34.005Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ctz9ff2wy",
+    "diff": {
+      "before": {
+        "key": "pqeqn9",
+        "parent": "fe3qs2",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A determination may rest on findings of a held case, and says so",
+        "why": "",
+        "body": "A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again and a member re-evaluates it. When the case is published, the determination re-pins to the published edition.",
+        "status": "current"
+      },
+      "after": {
+        "key": "pqeqn9",
+        "parent": "fe3qs2",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A determination may rest on findings of a held case, and says so",
+        "why": "",
+        "body": "A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "ctz9ff2wy",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 738,
+          "declaration": "DeterminationsForCases"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n6g2acx6s",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "e2accy",
+    "since": "ctz9ff2wy",
+    "sources": [
+      "ctz9ff2wy"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:34.005Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ctz9ff2wy",
+    "diff": {
+      "before": {
+        "key": "e2accy",
+        "parent": "2rxmp5",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A determination reads \"undetermined\" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply",
+        "why": "",
+        "body": "A determination reads \"undetermined\" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when a norm it names is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did. Every action resting on it is marked meanwhile.",
+        "status": "current"
+      },
+      "after": {
+        "key": "e2accy",
+        "parent": "2rxmp5",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A determination is worked out anew when what it rests on changes, and reads \"undetermined\" while something it needs has fallen away",
+        "why": "",
+        "body": "A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads \"undetermined\" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "ctz9ff2wy",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 494,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 736,
+          "declaration": "DeterminationsForCases"
+        },
+        {
+          "path": "packages/slice/case-checks/src/notices.ts",
+          "line": 298,
+          "declaration": "NOTICES.determination_left_out"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n38v5nvnb",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "ghfdbc",
+    "since": "ck5as2mep",
+    "sources": [
+      "ck5as2mep"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:37.477Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ck5as2mep",
+    "diff": {
+      "before": {
+        "key": "ghfdbc",
+        "parent": "3w90h4",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Whether a conclusion is a finding against an office is asked as it is written",
+        "why": "",
+        "body": "When a member writes a conclusion that rests on a rule, a duty or something an office did, Civicsmith asks whether it is a finding against that office. It names the offices it found, and puts the rule and the act side by side, with what bears on whether the rule applied, such as an amount and its limit. Nothing is chosen beforehand. A member who says yes names the office and what it is measured against, and writes the cause, the effect and the action recommended. One who can name nothing to measure it by concludes what happened, as a fact against nobody.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ghfdbc",
+        "parent": "3w90h4",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked",
+        "why": "",
+        "body": "A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:\n\n- that a norm was not followed;\n- how often the office followed a policy and how often it didn't, where its use was uneven;\n- how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.\n\nNo member is asked for a yes or a no. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "ck5as2mep",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/src/office.ts",
+          "line": 33,
+          "declaration": "officeAnswered"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/against.cases.ts",
+          "line": 93,
+          "declaration": "Cases.a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nxc3jd387",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "x4f8n3",
+    "since": "ck5as2mep",
+    "sources": [
+      "ck5as2mep"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:37.477Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ck5as2mep",
+    "diff": {
+      "before": {
+        "key": "x4f8n3",
+        "parent": "36t8tj",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A sentence the record contradicts is refused, and the refusal is final in any medium",
+        "why": "",
+        "body": "Every sentence of the case's account is checked against the evidence it cites. An unsupported sentence is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. The member may still state their own words as opinion or question.",
+        "status": "current"
+      },
+      "after": {
+        "key": "x4f8n3",
+        "parent": "36t8tj",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A sentence the record contradicts is refused, and the refusal is final in any medium",
+        "why": "",
+        "body": "Every sentence of the case's account is checked against the evidence it cites. An unsupported sentence is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. The member may still state their own words as opinion or question, but never that somebody broke a rule.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "ck5as2mep",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n7w54kcyf",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "c4q48b",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4",
+      "c9mm51nkg",
+      "csy192gka"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "c4q48b",
+        "parent": "py2pjh",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome",
+        "why": "",
+        "body": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states, and a case states no determination that a later one replaced. So once the team has judged that the norm is now kept, the harm put right is told by a success record, which needs no breach.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c4q48b",
+        "parent": "py2pjh",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome",
+        "why": "",
+        "body": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure, told as what it was: the norm followed by a later act, or the act undone by the office, never one as the other. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        },
+        {
+          "id": "c9mm51nkg",
+          "reason": "Harvest map §6 item 1010 (27 December 2026, a session, under Bob's delegation, items 208 and 243): how an escalation ends, now that the evidence decides whether a rule was broken (Bob, items 990, 991 and 995). A new determination of the same act can only show that there was no breach; a cure alone shows that one was put right."
+        },
+        {
+          "id": "csy192gka",
+          "reason": "Harvest map §6 item 1014 (27 December 2026, the discussion session, while Bob is away; question qxq2d4wdk stays open): an act that the office itself undid, shown by its own document in the record, is a cure too, told as \"undone\" and never as \"followed\"."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 539,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 735,
+          "declaration": "DeterminationsForCases"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/after.cases.ts",
+          "line": 113,
+          "declaration": "Cases.a published case ends what was acknowledged for its draft, and its outcomes are told until whoever keeps them heard"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ncky97hfy",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "62dj9f",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "62dj9f",
+        "parent": "3d7ykj",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context",
+        "why": "",
+        "body": "An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of \"no breach\" it says that a member judged again and found none, with both dates; who did and why stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.",
+        "status": "current"
+      },
+      "after": {
+        "key": "62dj9f",
+        "parent": "3d7ykj",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context",
+        "why": "",
+        "body": "An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of \"no breach\" it says that the evidence now shows none, with both dates; who ended the escalation, and their reason, stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 640,
+          "declaration": "OutwardActsReader"
+        }
+      ]
+    }
+  },
+  {
+    "id": "na4sck5pp",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "razm7v",
+    "since": "cwgfaq43q",
+    "sources": [
+      "cwgfaq43q"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:27:08.478Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cwgfaq43q",
+    "diff": {
+      "before": {
+        "key": "razm7v",
+        "parent": "3ra7ce",
+        "pos": 10,
+        "kind": "design",
+        "standing": "settled",
+        "title": "A cited register row travels as a labeled extract, with the register file's fingerprint and date",
+        "why": "A reader can then check the row against the very file it came from.",
+        "body": "A register row cited as evidence travels as a labeled extract of the register's file, with that file's fingerprint and date, and the case checker checks it. Where cells were left out of a register's answer as it came, the case states neither that answer's fingerprint nor its size, since what was left out could be found from them by trying.",
+        "status": "current"
+      },
+      "after": {
+        "key": "razm7v",
+        "parent": "3ra7ce",
+        "pos": 10,
+        "kind": "design",
+        "standing": "settled",
+        "title": "A cited register row travels as a labeled extract, with the register file's fingerprint and date",
+        "why": "A reader can then check the row against the very file it came from.",
+        "body": "A register row cited as evidence travels as a labeled extract of the register's file, with that file's fingerprint and date, and the case checker checks it. Once the document that the file was held as has been expunged, neither its fingerprint nor its size is stated, and the case says so. Where cells were left out of a register's answer as it came, the case states neither that answer's fingerprint nor its size, since what was left out could be found from them by trying.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cwgfaq43q",
+          "reason": "Harvest map §6 item 997 (a session, 27 December 2026, under Bob's delegation; pull request 1001): once a register's file is expunged as a document, a case that cites its rows states neither its fingerprint nor its size."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 394,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/src/materials.ts",
+          "line": 170,
+          "declaration": "extractsStated"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/documents.cases.ts",
+          "line": 923,
+          "declaration": "Cases.a register's row goes along as an extract, with the file it was read from and the limit on its use"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 434,
+          "declaration": "Cases.a reader's comment and a register's row removed for good are told as gone, and end a case made from its draft's words"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nf1nezz68",
+    "package": "1jgapv",
+    "kind": "flaw",
+    "subject": "RestsOnLeft",
+    "since": "report by vm:14587 2026-12-27T06:01:29.798Z",
+    "sources": [
+      "report by vm:14587 2026-12-27T06:01:29.798Z"
+    ],
+    "detail": "The timeline of a case that is being prepared (`timelineStated`, `src/timeline.ts`) tells whoever prepares what went of an event that stays, and nothing of an event that a letter alone attested, which went with a passage removed from the letter: it is gone from the timeline in silence (tnxf4b).\nWhat mends it: ask `eventsRemoved` of `substrate/time` of each one the case is about, `{ concerning, kind: null }` (any kind, with the pull request of `claude/sm-b5-two`), and hand it to whoever prepares as the rest of what went is; none of it goes into the case.",
+    "state": "open",
+    "at": "2026-12-27T06:01:29.798Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "1jgapv"
+  },
+  {
+    "id": "negv8yfwd",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "1jgapv",
+    "since": "c22md84g2",
+    "sources": [
+      "c22md84g2"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:21:23.789Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c22md84g2",
+    "diff": {
+      "before": {
+        "key": "1jgapv",
+        "parent": "z5e3v3",
+        "pos": 18,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/case-checks`: composing a case and judging it before anyone signs",
+        "why": "Every check has one home, so what a member is told beforehand is what signing asks again.",
+        "body": "The case composed from a draft and the record; every check that must hold before a signature, in one table, with what makes each void and what tells of it; what an owner acknowledged; and the slots by which outward acts and determinations enter a case. It keeps no case.",
+        "status": "current"
+      },
+      "after": {
+        "key": "1jgapv",
+        "parent": "z5e3v3",
+        "pos": 18,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/case-checks`: composing a case and judging it before anyone signs",
+        "why": "Every check has one home, so what a member is told beforehand is what signing asks again.",
+        "body": "The case composed from a draft and the record; the judging of every check that must hold before a signature, and of what has moved since; what an owner acknowledged; and the slots by which outward acts and determinations enter a case. The table of the checks, with what makes each void, and the words of what they find are `slice/case-check-forms`', beneath it. It keeps no case.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c22md84g2",
+          "reason": "Harvest map §6 items 528 (Bob: the packages over 100 KB are split) and 995: slice/case-checks is cut in two before what a case is held to changes there (docs/engineering/slices/port/owed/civicsmith-states-breach.md, job 5; pull request 1030). Technical, decided by the session under Bob's delegation (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n08q7k00x",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "4v8k5m",
+    "since": "cs767dc29",
+    "sources": [
+      "cs767dc29"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:43:32.347Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cs767dc29",
+    "diff": {
+      "before": {
+        "key": "4v8k5m",
+        "parent": "fe3qs2",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A held check is void as soon as anything it covered changes",
+        "why": "",
+        "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
+        "status": "current"
+      },
+      "after": {
+        "key": "4v8k5m",
+        "parent": "fe3qs2",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A held check is void as soon as anything it covered changes",
+        "why": "",
+        "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cs767dc29",
+          "reason": "Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 340,
+          "declaration": "CasePins"
+        },
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 493,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 510,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 655,
+          "declaration": "SlotMoved"
+        },
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 664,
+          "declaration": "OutwardActsForCases"
+        },
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 737,
+          "declaration": "DeterminationsForCases"
+        },
+        {
+          "path": "packages/slice/case-checks/src/checks.ts",
+          "line": 102,
+          "declaration": "derivedMoved"
+        },
+        {
+          "path": "packages/slice/case-checks/src/cited.ts",
+          "line": 407,
+          "declaration": "derivedMark"
+        },
+        {
+          "path": "packages/slice/case-checks/src/feeds.ts",
+          "line": 100,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/src/grounds.ts",
+          "line": 14,
+          "declaration": "groundsMark"
+        },
+        {
+          "path": "packages/slice/case-checks/src/moved.ts",
+          "line": 125,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/src/moved.ts",
+          "line": 426,
+          "declaration": "lookAt"
+        },
+        {
+          "path": "packages/slice/case-checks/src/now.ts",
+          "line": 25,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/src/unfree.ts",
+          "line": 623,
+          "declaration": "markOf"
+        },
+        {
+          "path": "packages/slice/case-checks/src/unfree.ts",
+          "line": 923,
+          "declaration": "bearsOnText"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/against.cases.ts",
+          "line": 94,
+          "declaration": "Cases.a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/documents.cases.ts",
+          "line": 431,
+          "declaration": "Cases.a file with others in it, or whose words nobody read, waits for the word of a member who opened it, only where the team holds a standard that is sold, and again once another is declared"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/judging.cases.ts",
+          "line": 43,
+          "declaration": "Cases.a case is ready once an owner says why it relies on what nothing confirms, and judged again tells only what moved"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/judging.cases.ts",
+          "line": 121,
+          "declaration": "Cases.that what resolved a conflict went with a letter's old file is told beside the finding, and is no part of what is acknowledged"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/legs.cases.ts",
+          "line": 258,
+          "declaration": "Cases.that an event met a duty is said by who matched them, over the documents of both, and is to be cited again once it is matched otherwise"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/legs.cases.ts",
+          "line": 335,
+          "declaration": "Cases.a use of a power that its member took back on a later day stands no more, and the case is told so"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/legs.cases.ts",
+          "line": 358,
+          "declaration": "Cases.a duty since withdrawn and an event since canceled are said to be so, and judging finds what the look finds"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/legs.cases.ts",
+          "line": 462,
+          "declaration": "Cases.what a case rests on is told its owner where something of it went with a letter's old file, and is in no text and no mark"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 185,
+          "declaration": "Cases.each thing done to what a case states is told as its cause, and nothing is where nothing was done"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 203,
+          "declaration": "Cases.a prepared case that carries a document whole is void once a standard that is sold is declared from it, and not by one declared elsewhere"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 227,
+          "declaration": "Cases.a conflict on what stood in a letter's old file is told of the finding whose leg cites it there"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 259,
+          "declaration": "Cases.what was served at the address of a standard that is sold is held to its passages and called no standard, once what held that is expunged too"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 287,
+          "declaration": "Cases.a prepared case is void once a standard that is sold comes in again from the address of a document it carries whole"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 305,
+          "declaration": "Cases.another case with its finding, a deletion, a removal and a change of who may prepare it are told as their causes"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 350,
+          "declaration": "Cases.a case is void once a person it names is known, or it is a member's own matter, and not by what was so before it"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 406,
+          "declaration": "Cases.a document deleted from the edition before voids no next edition that does without it"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/moved.cases.ts",
+          "line": 433,
+          "declaration": "Cases.a reader's comment and a register's row removed for good are told as gone, and end a case made from its draft's words"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n2tcj9kha",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "vby91z",
+    "since": "cs767dc29",
+    "sources": [
+      "cs767dc29"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:43:32.347Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cs767dc29",
+    "diff": {
+      "before": {
+        "key": "vby91z",
+        "parent": "kabevt",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Other material crosses only as evidence a finding of a signed case rests on",
+        "why": "",
+        "body": "Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vby91z",
+        "parent": "kabevt",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Other material crosses only as evidence a finding of a signed case rests on",
+        "why": "",
+        "body": "Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is. What an outcome stated on that finding was worked out from is such evidence too, whether or not the finding cites it; so is what shows a breach or a cure that the case names as an outcome. Nothing of it that may not stand outside the team crosses, and the case states no outcome that needs it or that it would change.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cs767dc29",
+          "reason": "Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/contract.ts",
+          "line": 696,
+          "declaration": "StatedInCase"
+        },
+        {
+          "path": "packages/slice/case-checks/src/notices.ts",
+          "line": 315,
+          "declaration": "NOTICES.timeline_left_out"
+        },
+        {
+          "path": "packages/slice/case-checks/src/slots.ts",
+          "line": 96,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-checks/src/timeline.ts",
+          "line": 54,
+          "declaration": "statedBy"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n6zffhjjz",
+    "package": "1jgapv",
+    "kind": "requirement",
+    "subject": "fp4kz9",
+    "since": "cs767dc29",
+    "sources": [
+      "cs767dc29"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:43:32.347Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cs767dc29",
+    "diff": {
+      "before": {
+        "key": "fp4kz9",
+        "parent": "0htb0r",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What the case file holds",
+        "why": "",
+        "body": "The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.",
+        "status": "current"
+      },
+      "after": {
+        "key": "fp4kz9",
+        "parent": "0htb0r",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What the case file holds",
+        "why": "",
+        "body": "The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); for each outcome that Civicsmith states of a rule, the published list of questions and the profile of its place, with its calendar and language, that the outcome was worked out by; and the versions of the grading method and the publication checks.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cs767dc29",
+          "reason": "Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-checks/src/calculations.ts",
+          "line": 44,
+          "declaration": "calculationsStated"
+        },
+        {
+          "path": "packages/slice/case-checks/test/workers/beneath.cases.ts",
+          "line": 42,
+          "declaration": "Cases.a stranger makes a calculation again from the files the case carries, and comes to what it states"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n3bgzmqxz",
+    "package": "1jgapv",
+    "kind": "contract",
+    "subject": "substrate/time.eventsRemoved, EventsAsked",
+    "since": "report by ci 2026-12-27T07:58:22.351Z",
+    "sources": [
+      "report by ci 2026-12-27T07:58:22.351Z"
+    ],
+    "detail": "In the contract of y74wrq:\nIts author says who must act, and how (merge b7010f2e7d56): `substrate/time` `eventsRemoved`, `EventsAsked` -> `slice/case-checks`: ask it, with `kind: null`, of whom the timeline of a case is about, and tell whoever prepares, as \"Owed by others\" says; none of it goes into the case.\n\nEventsAsked, changed.\nBefore:\n/** An event by its id; the events of a kind that concern an entity or that it takes part in; or those that stand in a * relation to an event. */ export type EventsAsked = | { readonly event: Id<string> } | { readonly concerning: Id<string>; readonly kind: EventKind } | { readonly to: Id<string>; readonly relation: EventRelationKind };\nAfter:\n/** An event by its id; the events of a kind (`null` for any) that concern an entity or that it takes part in; or those that stand in a * relation to an event. */ export type EventsAsked = | { readonly event: Id<string> } | { readonly concerning: Id<string>; readonly kind: EventKind | null } | { readonly to: Id<string>; readonly relation: EventRelationKind };",
+    "state": "open",
+    "at": "2026-12-27T07:58:22.351Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "y74wrq"
+  }
+]
