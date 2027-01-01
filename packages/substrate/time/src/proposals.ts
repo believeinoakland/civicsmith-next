@@ -1,5 +1,6 @@
 // What the assistant proposes in time, held apart and labeled as the machine's until a member takes it up; and the
 // member's act that takes one up, performing what it proposes as the member's own, the uptake kept.
+import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
@@ -18,11 +19,11 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { CitationRefused, CitedPassage, Page, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, Page, Unchecked } from "@civicsmith/substrate-entities";
 import type { CascadeReach, DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
 import { NOTHING_MOVED } from "./cascade.ts";
 import { mayCite } from "./citing.ts";
-import { type Given, holdFacts } from "./dated-facts.ts";
+import { daysInText, type Given, holdFacts } from "./dated-facts.ts";
 import { readDate } from "./dates.ts";
 import { DATED_FACT_KINDS, RELATION_KINDS, TIME_WORK_KIND } from "./declare.ts";
 import { attestParticipant, holdEventNow, inTransaction, relateEventsNow } from "./event-acts.ts";
@@ -309,12 +310,16 @@ export async function acceptTimeProposalRun(
   if (!first.ok) return first;
   const cited = await mayCite(state, ctx, [passageOf(first.value.content)]);
   if (!cited.ok) return cited;
+  const { content: before } = first.value;
+  const dated = "datedFact" in before ? before.datedFact : null;
+  const [inText = null] =
+    dated === null ? [] : await daysInText(state, ctx, [{ passage: dated.passage, value: dated.value as DateTime }]);
   if (!cited.value.isOfNow()) return acceptTimeProposalRun(state, ctx, given);
   const now = read();
   if (!now.ok) return now;
   const { content, uptake } = now.value;
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
-  return perform(state, ctx, content, cited.value.bounds[0] ?? null, taking);
+  return perform(state, ctx, content, { unchecked: cited.value.bounds[0] ?? null, inText }, taking);
 }
 
 /** What an act that moves no event's date made, by its id. */
@@ -327,7 +332,7 @@ function perform(
   state: TimeState,
   ctx: CallContext,
   proposal: TimeProposal,
-  unchecked: UncheckedBound | null,
+  { unchecked, inText }: Pick<Given, "unchecked" | "inText">,
   taking: Taking,
 ): Outcome<
   { readonly made: Id<string> | ParticipantId | null; readonly cascade: CascadeReach },
@@ -344,6 +349,7 @@ function perform(
       method: "taken up from a proposal",
       grade: { scale: "capture", letter: null },
       unchecked,
+      inText,
     };
     return inTransaction(state, ctx, (tx) => {
       const asked = { as: "proposal", id: taking.id } as const;

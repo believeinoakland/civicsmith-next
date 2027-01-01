@@ -511,6 +511,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       // Two hosts that each name one system, and any other that names none.
       systemOf: (address) => /^https:\/\/(agendas|permits)\./.exec(address)?.[1] ?? null,
       systemKnown: (system) => system === "agendas" || system === "permits",
+      systemsNamed: () => [
+        { system: "agendas", name: "The agendas" },
+        { system: "permits", name: "The permits" },
+      ],
     }),
   );
   /** The documents caught in a contradiction, and whether that can be told. */

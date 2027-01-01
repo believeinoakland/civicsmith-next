@@ -61,7 +61,8 @@ export function laidOf(rows: PlanRows, scenario: string, { key, starts }: PhaseH
 // ---- what has to be waited for ----
 
 /** An occurrence of a duty as its changes of state are read: the day of what set it running and of the first day it may
- *  be due, each `null` where none is known, and the second where nothing is owed; when it was first recorded; how it
+ *  be due, each `null` where none is known, and the second where nothing is owed, or its cited passage was found not to
+ *  give the day (`isDueUnfound`); when it was first recorded; how it
  *  stands now; that its source ended before it was due, else `null`; what set it running, as
  *  things a call must see to be told of it; and which it is, by its duty and its key. */
 type OccurrenceKnown = {
@@ -99,7 +100,10 @@ function setBy({ kind, ref }: Occurrence["trigger"]): readonly Named[] {
 }
 const known = (state: State, obligation: string, occurrence: Occurrence): OccurrenceKnown => ({
   triggered: occurrence.trigger.when?.value ?? null,
-  due: occurrence.state === "discharged" ? null : (daysOfDue((at) => state.today(at), occurrence.due)?.first ?? null),
+  due:
+    occurrence.state === "discharged" || occurrence.isDueUnfound === true
+      ? null
+      : (daysOfDue((at) => state.today(at), occurrence.due)?.first ?? null),
   known: occurrence.transitions[0]?.at ?? null,
   changes: occurrence.transitions,
   state: occurrence.state,

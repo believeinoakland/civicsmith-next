@@ -8,8 +8,8 @@ import { CONTACT, EXPUNGED, IDENTITY_CLAIM, PERSON_FACT, SOURCE_LINK } from "./t
 /** The most acts one read returns, and the most tombstones read at a time. */
 const MOST = 1000;
 
-/** The tables whose tombstones each stand for one act, a file's mark among them: that of the links a source link replaced
- *  goes with the link's. */
+/** The tables whose tombstones each stand for one act, a file's mark among them: those of the links a source link replaced
+ *  and of their readings go with the link's. */
 const ACTS: ReadonlySet<string> = new Set(
   [IDENTITY_CLAIM, PERSON_FACT, CONTACT, SOURCE_LINK, EXPUNGED.gaveWay].map(({ name }) => name),
 );

@@ -63,7 +63,8 @@ function endFound(
   const dated = (event: EventId): { readonly at: Place; readonly last: string | null } | null => {
     const by = eventListed(time, sight, event)?.attestations.find(({ governs }) => governs)?.by;
     const fact = by !== undefined && "datedFact" in by ? datedFactOf(time, sight, by.datedFact) : null;
-    if (fact === null) return null;
+    // By a paper found not to give the day nothing shows it.
+    if (fact === null || fact.inText === false) return null;
     const { document, extent } = fact.passage;
     return { at: { document, extent: extent as Extent }, last: lastOf(fact.value as unknown as DateTime) };
   };

@@ -27,6 +27,7 @@ import {
   eventListed,
   eventsConcerning,
   eventsOfDays,
+  isDayUnfound,
 } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { daysCalled } from "./called.ts";
@@ -95,12 +96,19 @@ class Showing {
   documents(all: readonly AttestationId[]): readonly Id<string>[] {
     return all.flatMap((one) => (this.may(one) ? (this.#on.get(one) ?? []).map(({ document }) => document) : []));
   }
-  /** The kind and the when as whoever is told nothing of the rest reads them. */
-  told(): Told {
+  /** The kind and the when as whoever is told nothing of the rest reads them; outside the team, no when that its passage
+   *  was found not to give, but where another that may be told does. */
+  told(as: As): Told {
     const { kind, kindBy, attestations } = this.event;
     const governing = attestations.find(({ governs }) => governs);
     const isKind = kindBy === null ? attestations.every(({ id }) => this.may(id)) : this.may(kindBy);
-    return { kind: isKind ? kind : null, when: governing && this.may(governing.id) ? dateGiven(this.event) : null };
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const telling = attestations.filter(({ id }) => this.may(id));
+    const isUnfound =
+      as === "outside" &&
+      isDayUnfound(this.#state.given.time, this.#ctx, { when: this.event.when, attestations: telling });
+    const isWhen = governing !== undefined && this.may(governing.id) && !isUnfound;
+    return { kind: isKind ? kind : null, when: isWhen ? dateGiven(this.event) : null };
   }
 }
 
@@ -237,7 +245,7 @@ export function detailsTold(
   naming.isCut = false;
   if (event === null) return finished(office, null, NONE, dated, naming, as);
   const showing = new Showing(state, ctx, event, goes);
-  const { kind, when } = told ?? showing.told();
+  const { kind, when } = told ?? showing.told(as);
   const details = eventDetails(time, ctx, event.id) ?? { concerns: [], within: [] };
   const isOurs = isOffice(state, of.office);
 
@@ -266,7 +274,7 @@ export function detailsTold(
       naming.from.push(...showing.documents(by));
     }
   }
-  const larger = largerTold(state, ctx, details.within, showing, naming, goes);
+  const larger = largerTold(state, ctx, details.within, showing, naming, goes, as);
   const act = { concerned, parties, larger, rows: naming.rows(event) };
   return finished(office, act, { kind, when }, dated, naming, as);
 }
@@ -280,6 +288,7 @@ function largerTold(
   showing: Showing,
   naming: Naming,
   goes: Goes,
+  as: As,
 ): Larger | null {
   const { time } = state.given;
   const [first] = all;
@@ -295,7 +304,7 @@ function largerTold(
     return null;
   }
   const its = new Showing(state, ctx, event, goes);
-  const { kind, when } = its.told();
+  const { kind, when } = its.told(as);
   if (kind !== event.kind || (when === null && dateGiven(event) !== null)) naming.isCut = true;
   naming.from.push(...showing.documents(first.by), ...its.documents(event.attestations.map(({ id }) => id)));
   return { kind, when, rows: naming.rows(event) };

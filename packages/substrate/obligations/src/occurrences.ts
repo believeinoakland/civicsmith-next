@@ -32,6 +32,7 @@ import {
   eventOf,
   eventsConcerning,
   eventsFor,
+  isDayUnfound,
   type LimitedTo,
   limitedTo,
 } from "@civicsmith/substrate-time";
@@ -54,6 +55,7 @@ import type {
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
+import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
@@ -63,7 +65,7 @@ import { type Governing, governingOf, matchesOf } from "./matches.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
-import { MATCH, TRANSITION } from "./tables.ts";
+import { MATCH, TRANSITION, VERSION } from "./tables.ts";
 
 /** How many pages of an entity's events a derivation reads before it says it stopped. */
 const EVENT_PAGES_MAX = 10;
@@ -132,13 +134,15 @@ function eventsByWindow(
 }
 
 /** What an event's occurrence rests on beside its date: the attestation that governs its when; its status with the
- *  attestation stating it; whether it was put off with no new day known; the ids of what was merged into it; and what the
- *  call is told went from it. Each is as the call reads the event. */
+ *  attestation stating it; whether it was put off with no new day known; whether the passage cited for its when was found
+ *  not to give it, and no other that may (`isDayUnfound` of `substrate/time`); the ids of what was merged into it; and
+ *  what the call is told went from it. Each is as the call reads the event. */
 export type EventRests = {
   readonly governing: AttestationId | null;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
   readonly putOff: boolean;
+  readonly isDayUnfound: boolean;
   readonly aliases: Event["aliases"];
   readonly removed: Event["removed"];
 };
@@ -159,11 +163,12 @@ export const eventTrigger = (event: Event): OccurrenceTrigger => ({
   label: null,
 });
 
-export const eventRests = (event: Event): EventRests => ({
+export const eventRests = (state: ObligationsState, ctx: CallContext, event: Event): EventRests => ({
   governing: event.attestations.find((one) => one.governs)?.id ?? null,
   status: event.status,
   statusBy: event.statusBy,
   putOff: event.putOff,
+  isDayUnfound: isDayUnfound(state.time, ctx, event),
   aliases: event.aliases,
   removed: event.removed,
 });
@@ -234,7 +239,7 @@ export async function triggersOf(
   if (!isOwed(fields)) return { items, unread, resting };
   const take = (event: Event): void => {
     items.push(eventTrigger(event));
-    resting.set(event.id, eventRests(event));
+    resting.set(event.id, eventRests(state, ctx, event));
   };
   if (t.kind === "event" && events === "concerning") {
     const read = eventsByWindow(state, ctx, t.entity, t.eventKind, from, to);
@@ -361,7 +366,7 @@ export async function instancesOf(
     if (!event.ok) return event.code === "event_unknown" ? null : { unread: refused(event.code) };
     if (event.value.kind !== t.eventKind || !namesEntity(event.value, ids)) return null;
     if (!isWithin(eventTrigger(event.value), days) && limitsOfEvent(state, event.value).length === 0) return null;
-    return { trigger: eventTrigger(event.value), resting: eventRests(event.value) };
+    return { trigger: eventTrigger(event.value), resting: eventRests(state, ctx, event.value) };
   };
   return { refs: named.value, read, unread: null };
 }
@@ -489,21 +494,32 @@ function metState(
   return { state: "undetermined", reason: isEndless(due) ? "due_not_computed" : "due_between_days" };
 }
 
-/** A date something is met on, with the events it was read from and what each read rests on. */
-type DatedRead = { readonly when: AsJson<DateTime> | null; readonly from: readonly DatedBy[] };
+/** A date something is met on, with the events it was read from and what each read rests on; and whether the passage cited
+ *  for the day of one of these was found not to give it; or that of one alone that isn't the last, by which it is no less
+ *  late. */
+type DatedRead = {
+  readonly when: AsJson<DateTime> | null;
+  readonly from: readonly DatedBy[];
+  readonly isDayUnfound: boolean;
+  readonly isLastFound?: boolean;
+};
+const UNDATED: DatedRead = { when: null, from: [], isDayUnfound: false };
+const datedOn = (state: ObligationsState, ctx: CallContext, event: Event): DatedRead => ({
+  ...{ when: placeOf(event), from: [datedBy(event)], isDayUnfound: isDayUnfound(state.time, ctx, event) },
+});
 
 /** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
  *  it is canceled, else its own period. The fact itself may be read by another sight (`by`) than its events. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId, by = ctx): DatedRead {
   const read = factOf(state.money, by, fact);
-  if (!read.ok) return { when: null, from: [] };
+  if (!read.ok) return UNDATED;
   for (const target of read.value.concerns) {
     if (!target.startsWith("EVT-")) continue;
     const event = eventOf(state.time, ctx, target);
-    if (event.ok && event.value.when !== null) return { when: placeOf(event.value), from: [datedBy(event.value)] };
+    if (event.ok && event.value.when !== null) return datedOn(state, ctx, event.value);
   }
-  return { when: read.value.period.period, from: [] };
+  return { ...UNDATED, when: read.value.period.period };
 }
 
 /** The date the money facts of a payment discharge it on, the latest of their own dates; `null` where one is placed
@@ -517,16 +533,21 @@ function paymentDate(
 ): DatedRead {
   let latest: { readonly at: number; readonly when: AsJson<DateTime> } | null = null;
   const from: DatedBy[] = [];
+  let [isUnfound, isLastFound] = [false, false];
   for (const fact of facts) {
     const read = factDate(state, ctx, fact, by);
     from.push(...read.from);
-    if (read.when === null) return { when: null, from };
+    isUnfound ||= read.isDayUnfound;
+    if (read.when === null) return { ...UNDATED, from };
     const span = bounds(read.when);
-    if ("refused" in span || span.latest === null) return { when: null, from };
+    if ("refused" in span || span.latest === null) return { ...UNDATED, from };
     const at = Date.parse(span.latest);
-    if (latest === null || at > latest.at) latest = { at, when: read.when };
+    if (latest === null || at > latest.at) {
+      latest = { at, when: read.when };
+      isLastFound = !read.isDayUnfound;
+    } else if (at === latest.at) isLastFound ||= !read.isDayUnfound;
   }
-  return { when: latest?.when ?? null, from };
+  return { when: latest?.when ?? null, from, isDayUnfound: isUnfound, isLastFound };
 }
 
 /** What a match names, but for an exception, which every sight sees. */
@@ -537,7 +558,7 @@ type Named = Pick<Match, "event" | "payment">;
 export function matchDate(state: ObligationsState, ctx: CallContext, match: Named, by = ctx): DatedRead {
   if (match.event === null) return paymentDate(state, ctx, match.payment ?? [], by);
   const event = eventOf(state.time, ctx, match.event);
-  return event.ok ? { when: placeOf(event.value), from: [datedBy(event.value)] } : { when: null, from: [] };
+  return event.ok ? datedOn(state, ctx, event.value) : UNDATED;
 }
 
 /** Whether the call may see what a match names: its event, or every money fact it pays with. */
@@ -679,6 +700,11 @@ export function dueDays(answer: DueDate): Band | null {
 const leastOf = (days: readonly (string | null)[]): string | null =>
   days.includes(null) ? null : ([...days].sort()[0] ?? null);
 
+/** What a version's row says of whether the passage cited for its stated day gives it. */
+const dueSaid = (state: ObligationsState, obligation: string, version: number): unknown =>
+  state.rows(sql`SELECT due_in_text FROM ${VERSION} WHERE obligation = ${obligation} AND version = ${version}`)[0]
+    ?.due_in_text;
+
 /** What answers, for one obligation, whether its source was in force on the day that sets an occurrence off, and whether
  *  it had ended before what that starts is due. */
 export type SourceForce = ForceReader;
@@ -726,7 +752,10 @@ export type Standing = {
  *  source is known to have ended before the due date, on every day that this may be, and by the instant, nothing is owed
  *  any more, and the derivation says the last day it was in force; but what was met stays met. Once the obligation is
  *  withdrawn, nothing falls due after that: whether it is overdue, or its source ended first, is asked of that instant, and
- *  what met it late stands as it did then, unless it was overdue by then. */
+ *  what met it late stands as it did then, unless it was overdue by then. By a day that the passage cited for it was found
+ *  not to give (`DueInText`), be it that of the event it is counted from or that met it, nothing is overdue, met or met
+ *  late: once it comes to that, it can't be told; nor can it, by the first two, once its source has ended, whether that
+ *  was before it was due. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -779,6 +808,9 @@ export function deriveOccurrence(
     rule: ruleOf(fields),
   };
   const { evidence, removed, read, unread } = evidenceFor(state, evidenceBy, ask);
+  const isDueUnfound =
+    dueInTextOf(fields, dueSaid(state, obligation, version)).dueInText === false ||
+    (resting?.isDayUnfound === true && timedFromTrigger(fields.due));
   /** What the matches that a sight sees, or else the evidence given, make of it by its dates, those of what dates a match by
    *  the reading's own (`own`). What a match names counts once it has surely happened by the instant (`matchCame`): until
    *  then what is due stands as without it, evidence that meets it counting meanwhile; and once it is overdue and it can't
@@ -792,7 +824,10 @@ export function deriveOccurrence(
     const { match } = governing;
     const came: Came = match === null ? "no" : matchCame(state, own, match, asOf, sight(match) ?? own);
     const isMet = match !== null && came === "yes";
-    const on = { governing, isMet, match: isMet ? matchRests(match) : null, evidence: null, dated: [], met: null };
+    const on = {
+      ...{ governing, isMet, match: isMet ? matchRests(match) : null, evidence: null, dated: [], met: null },
+      isMetUnfound: false,
+    };
     // canon:0sqc31 — Nothing is owed for a meeting that did not happen
     if ("nothingOwed" in due) return { ...on, match: null, state: "discharged", reason: null } as const;
     if (match !== null && match.exception !== null) return { ...on, state: "discharged", reason: null } as const;
@@ -804,14 +839,15 @@ export function deriveOccurrence(
         ? matchDate(state, own, match, sight(match) ?? own)
         : measured === undefined
           ? null
-          : { when: measured.when, from: [] };
+          : { ...UNDATED, when: measured.when };
+    const value = dueValue(due);
+    const met = read === null ? null : metState(read.when, due, dueReason);
     const its = {
       ...on,
       dated: read?.from ?? [],
       evidence: measured === undefined ? null : restOn(measured),
+      isMetUnfound: read !== null && read.isDayUnfound && !(met?.state === "met_late" && read.isLastFound === true),
     };
-    const value = dueValue(due);
-    const met = read === null ? null : metState(read.when, due, dueReason);
     // What was still to come when the obligation was withdrawn is called late by nothing that was done, or found, since.
     const isLateSince =
       met?.state === "met_late" &&
@@ -852,13 +888,18 @@ export function deriveOccurrence(
     const ended = none !== null || dueFrom === null ? null : reader.ended(dueFrom, dayOf(state, until));
     // What was met in time stays so, or would be so, if its amount were told to lie within.
     const wasMet = stands === "met";
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const isSettled = wasMet || stands === "met_late";
+    const isByUnfound = isDueUnfound
+      ? isSettled || stands === "overdue" || (ended !== null && stands === "pending")
+      : met.isMetUnfound && isSettled;
     return {
       none,
-      stands: why === null ? stands : "undetermined",
-      reason: why ?? met.reason,
+      stands: why === null && !isByUnfound ? stands : "undetermined",
+      reason: why ?? (isByUnfound ? "due_day_not_found" : met.reason),
       byAmount: why !== null,
-      sourceEnded: wasMet ? null : ended,
-      openByMet: wasMet && ended !== null,
+      sourceEnded: wasMet || isDueUnfound ? null : ended,
+      openByMet: wasMet && ended !== null && !isDueUnfound,
       ...{ inForce, holds, match: met.match, evidence: met.evidence, dated: met.dated },
     } satisfies Standing;
   };
@@ -888,6 +929,7 @@ export function deriveOccurrence(
       // Measured evidence counts only where no member's match does.
       matchRemoved: oneEach([...matchesRemoved(state, ctx, matches), ...(isMet ? [] : removed)]),
       due: due as unknown as DueRead,
+      ...(isDueUnfound && dueAt !== null ? { isDueUnfound } : {}),
       state: comesTo,
       reason: comesTo === "undetermined" ? reason : null,
       met: comesTo === "met" || comesTo === "met_late" ? dates.met : null,

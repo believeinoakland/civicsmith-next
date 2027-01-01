@@ -873,7 +873,8 @@ export type SideUncitable = "side_uncitable";
 /** Takes a candidate; the side the question is asked around; the question in the member's words, with the mark of a
  *  machine's draft; the project it is asked in, or `null`; what it is about; the persons in no public role the member
  *  means to name; and whether something limited to a project is cited knowingly; and opens a question of it, both sides
- *  its legs: the side asked around supports, the other cuts against, and the note of each says which side it is. An
+ *  its legs: the side asked around supports, the other cuts against, and neither has a note, since the member wrote
+ *  none: which side each is `contradictionQuestion` says. An
  *  amount is cited by the passage it was read from. Two conclusions on one question are cited as that question, once in
  *  each role.
  *
@@ -1062,7 +1063,7 @@ export const concludeCandidate: Op<
 
 /** How far one respect has been looked into, for a question opened of a candidate: that a recommendation names it,
  *  with the machine's reason; that a member said the two differ in it, and whether that is shown; and the questions
- *  that explored it, newest first, each with where it stands and its claim. With none of these nobody has looked. */
+ *  that explored it, newest first, each with where it stands, its words and its claim. With none of these nobody has looked. */
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
 export type RespectLookedInto = {
@@ -1072,6 +1073,7 @@ export type RespectLookedInto = {
   readonly explored: readonly {
     readonly question: QuestionId;
     readonly state: QuestionState;
+    readonly words: string;
     readonly claim: string | null;
   }[];
 };

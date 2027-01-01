@@ -61,6 +61,7 @@ export const PEOPLE_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-dimension"),
+    named("@civicsmith/kernel-notice"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
     named("@civicsmith/substrate-contracts"),
@@ -91,6 +92,7 @@ export const PEOPLE_EXPORT_CLASSES: typeof C.PEOPLE_EXPORT_CLASSES = Object.free
   contact: "never",
   source_link: "leaves_locked",
   source_link_removed: "leaves_locked",
+  source_link_read: "leaves_locked",
   person_removed: "administrators_only",
   contact_removed: "never",
 });
@@ -142,6 +144,9 @@ const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: 
 /** An act that another act of this package takes back. */
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that only notes what was read. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
 /** Declares an authored op, admitted in a member's own session. */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
@@ -166,22 +171,24 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-/** Declares a look, which members in their session and the assistant reach. */
+/** Declares a look, which members in their session and the assistant reach, or only members where nothing is told a model
+ *  of it. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  isMembersAlone = false,
 ): Op<A, T, Codes, LookNature> {
   return must(
     declareOp<A, "one", T, Codes, LookNature>({
       owner: PACKAGE_NAME,
       name,
-      classes: ["interface", "assistant"],
+      classes: isMembersAlone ? ["interface"] : ["interface", "assistant"],
       applies: "one",
       target: null,
       dryRun: false,
       nature: "look",
       parse,
-      model: MODEL_USES[name],
+      ...(!isMembersAlone && { model: MODEL_USES[name] }),
     }),
     `the op ${name}`,
   );
@@ -209,6 +216,8 @@ export const withdrawIdentityClaim: typeof C.withdrawIdentityClaim = authoredOp(
 
 export const parsePersonArgs = parser<Args<typeof C.identityOf>>({ person: "text" });
 export const identityOf: typeof C.identityOf = lookOp("identity_of", parsePersonArgs);
+
+export const claimsOfPerson: typeof C.claimsOfPerson = lookOp("claims_of_person", parsePersonArgs, true);
 
 export const parseCandidates = parser<Args<typeof C.samePersonCandidates>>({ person: "text", limit: "number" });
 export const samePersonCandidates: typeof C.samePersonCandidates = lookOp("same_person_candidates", parseCandidates);
@@ -250,6 +259,11 @@ export const linkSourceToPerson: typeof C.linkSourceToPerson = authoredOp("link_
 
 export const parseSourceLinksOf = parser<Args<typeof C.sourceLinksOf>>({ source: "text?", person: "text?" });
 export const sourceLinksOf: typeof C.sourceLinksOf = lookOp("source_links_of", parseSourceLinksOf);
+
+/** It adds a line to the log of the link's readings, and changes nothing else. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+export const parseReadSourceLink = parser<Args<typeof C.readSourceLink>>({ link: "text" });
+export const readSourceLink: typeof C.readSourceLink = authoredOp("read_source_link", parseReadSourceLink, OBSERVATION);
 
 // ---- expunging ----
 

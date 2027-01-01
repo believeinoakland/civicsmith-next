@@ -8,6 +8,7 @@ import { type At, type Codes, vocabulary } from "../../bind.ts";
 type Told =
   | "act"
   | "acting_for_not_public"
+  | "acting_for_not_recorded"
   | "acting_for_unnamed"
   | "amount"
   | "amounts"
@@ -28,6 +29,7 @@ type Told =
   | "place"
   | "practice_statement"
   | "reason"
+  | "sector_not_recorded"
   | "source_kind"
   | "source_why"
   | "sum"
@@ -98,6 +100,7 @@ export const obligations = vocabulary<
     due_between_days: "because its due date falls between two days",
     match_undated: "because what may have met it has no date",
     match_unsure: "because it isn't known whether what may have met it has happened",
+    due_day_not_found: "because a day that it goes by wasn't found in the words cited for it, as they were read",
     order_unsettled: "because it can't be told which came first",
     source_unread: "because part of what it rests on could not be read",
     measure_not_judged: "because what was worked out for it doesn't say whether it is enough",
@@ -139,12 +142,16 @@ export const obligations = vocabulary<
     trigger_kind: "What starts it",
     value_amount: "Amount",
     acting_for_not_public: "the one it is said to act for is no public body or office",
+    acting_for_not_recorded:
+      "it isn't recorded, that you can see, whether the one it is said to act for is part of government",
     acting_for_unnamed: "it is outside government, and the public body it acts for isn't named",
     no_tie_seen: "nothing that you can see ties it to the public body it is said to act for",
     not_office_or_body: "it is no office, body or organization",
     own_policy: "this is the organization's own policy",
     person_not_bound: "this law or order is held not to bind the person named",
     person_without_law: "a person is named, and what this comes from is no law or order",
+    sector_not_recorded:
+      "it is entered as an organization, and it isn't recorded, that you can see, whether it is part of government",
   },
   { "civil-time": ["law", "report", "contract", "body", "team"] },
 );

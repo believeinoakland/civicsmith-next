@@ -3,6 +3,7 @@
 import {
   act,
   called,
+  empty,
   field,
   form,
   type Given,
@@ -10,18 +11,23 @@ import {
   layout,
   link,
   type Missing,
+  moment,
   type Phrase,
+  paragraph,
   row,
   said,
   screenAddress,
+  section,
+  state,
   strong,
   together,
   type View,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import { type Adding, another, isKept, keptToProject, type Memory, named, openedFrom } from "./adding.ts";
 import { OPS } from "./ops.ts";
-import { AT } from "./parts.ts";
+import { AT, projectNamed, turning } from "./parts.ts";
 import { clockTyped, deviceZone } from "./when.ts";
 
 const RELAYS: readonly { readonly value: Memory["relays"]; readonly words: Phrase }[] = [
@@ -54,6 +60,66 @@ const recorded = (view: Adding): View =>
       }),
     ),
     another(view),
+  );
+
+/** What the member recorded before, with taking one back and opening one to the team, which are theirs alone. */
+// canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+export const accounts = ({ readings, memory, remember }: Adding): View =>
+  section(
+    "screen.add.accounts",
+    state(
+      readings.accounts,
+      ({ items, next, standings }) =>
+        together(
+          layout(
+            "sheet",
+            ...items.map(({ observation, words, at, keptTo, withdrawn }) =>
+              row({
+                key: observation,
+                mark: withIcon(withdrawn === null ? "accepted" : "sever"),
+                words: written(words),
+                beneath: [
+                  moment(at),
+                  keptTo === null
+                    ? said("screen.add.account-open")
+                    : together(said("screen.add.account-kept"), called(" "), projectNamed(keptTo, standings)),
+                ],
+                says:
+                  withdrawn === null
+                    ? layout(
+                        "acts",
+                        act(OPS.withdrawObservation, {
+                          key: observation,
+                          tone: "quiet",
+                          reason: "asked",
+                          args: ({ reason }) => ({ observation, reason }),
+                        }),
+                        keptTo === null
+                          ? null
+                          : act(OPS.openObservation, {
+                              key: observation,
+                              tone: "quiet",
+                              reason: "asked",
+                              args: ({ reason }) => ({ observation, reason }),
+                            }),
+                      )
+                    : paragraph(
+                        said("screen.add.account-taken-back"),
+                        called(" "),
+                        moment(withdrawn.at),
+                        called(": "),
+                        written(withdrawn.reason),
+                      ),
+              }),
+            ),
+          ),
+          turning("accounts", memory.turnedAccounts, next, (turnedAccounts) => remember({ turnedAccounts })),
+        ),
+      {
+        none: ({ items }) => items.length === 0 && memory.turnedAccounts.length === 0,
+        empty: empty("screen.add.accounts-none"),
+      },
+    ),
   );
 
 // canon:y550ez — Add

@@ -208,7 +208,7 @@ export type Trigger =
  *  recommendation is answered. So a contract's clause alone sets no legal deadline. A day is taken as a report's only of
  *  an obligation whose source is a recommendation, and as a contract's only of one whose source is a clause
  *  (`StatedDayRefused`). The same holds of how many days. That the passage cited states either is the member's to say, as
- *  of every citation. The day stands though the law or order is no longer in force, which `InForceRead` says beside it of
+ *  of every citation; a day is held against its words all the same (`DueInText`). The day stands though the law or order is no longer in force, which `InForceRead` says beside it of
  *  a source, and `substrate/norms` of a norm named here. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
@@ -245,6 +245,13 @@ export type DueBasis =
     }
   | { readonly basis: "window"; readonly date: AsJson<DateTime> | null }
   | { readonly basis: "dependency"; readonly lead: AsJson<Lead>; readonly why: string };
+
+/** Whether the passage cited for a due date's stated day gives that day, its own or its trigger's date, as its text was
+ *  read when the version was made: `null` where that can't be told. Of one found not to give it, the day is the member's
+ *  word, and is never told as the law's, the report's, the contract's or the body's own. How many days after a trigger
+ *  something is due is not held against the text. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type DueInText = boolean | null;
 
 /** What an obligation owes: the act, in words; for a pay obligation, the money facts it cites (an obligation never
  *  holds an amount); and, for a prohibition or a threshold set against money, the funds and entities it reaches. */
@@ -375,7 +382,10 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; it was due, and it
- *  can't be told whether what it was matched to had happened (`Match`); the order of the
+ *  can't be told whether what it was matched to had happened (`Match`); it was due, or was met, by a day that the passage
+ *  cited for it was found not to give, its own (`DueInText`) or that of the event it is counted from or that met it
+ *  (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it, nor, its source having
+ *  ended, that this was before it was due; the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
  *  calculation made for it doesn't say whether that was enough. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
@@ -388,6 +398,7 @@ export type UndeterminedReason =
   | "due_between_days"
   | "match_undated"
   | "match_unsure"
+  | "due_day_not_found"
   | "order_unsettled"
   | "source_unread"
   | "measure_not_judged";
@@ -410,7 +421,8 @@ export type DueRead = AsJson<DueDate>;
  *  What a match names counts once it has surely happened by the instant asked: an event on a day once that local day is
  *  here, one at a time of day once that comes, and one that may have been on any of several days once the last of these is
  *  here. Until then the occurrence stands as without the match, which is given beside it all the while: pending until it is
- *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, it is
+ *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, as where the
+ *  day still to come was found not to be in the passage cited for it, it is
  *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back.
  *
  *  A payment has happened only where every one of its money facts stands, not withdrawn, and is of what was actually paid
@@ -455,7 +467,8 @@ export type MatchTakenBack = {
 };
 
 /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
- *  date passed unmet; the first of the days that it may be due on passed unmet, and not the last; a member's match came to govern; measured evidence came to count; or its source, its in-force
+ *  date passed unmet; the first of the days that it may be due on passed unmet, and not the last, or a day passed that the passage cited
+ *  for it was found not to give; a member's match came to govern; measured evidence came to count; or its source, its in-force
  *  answer, its obligation's version, an amount that its condition goes by, or a match taken back changed what is derived. */
 export type TransitionCause =
   "first_derived" | "due_passed" | "due_may_have_passed" | "matched" | "evidence_read" | "source_changed";
@@ -522,6 +535,9 @@ export type Derivation = {
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
  *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
  *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
+ *  `isDueUnfound` is there only where the passage cited for the day it is due by was found not to give it, or that for the
+ *  day of the event it is counted from (`DueInText`, `isDayUnfound` of `substrate/time`), however it stands, before that day
+ *  too: "due" is then as a member read it, and is told as no law's, order's or paper's.
  *
  *  A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where
  *  that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden by a norm that binds whoever owes, it
@@ -550,6 +566,7 @@ export type Occurrence = {
   readonly triggerRemoved: Event["removed"];
   readonly matchRemoved: Event["removed"];
   readonly due: DueRead;
+  readonly isDueUnfound?: true;
   readonly state: OccurrenceState;
   readonly reason: UndeterminedReason | null;
   readonly met: AsJson<DateTime> | null;

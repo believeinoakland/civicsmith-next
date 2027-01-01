@@ -165,6 +165,11 @@ export function tallyOf(call: Call, ways: readonly Way[], scope: Scope): TextTal
       if (stalled !== null && stalled.next === null) nothingReads = stalled.code as NothingReads;
     }
   }
+  const isAll =
+    cuts.length === 0 &&
+    first.length === n &&
+    alone.underway + alone.not_yet + undetermined + whys.part.size + whys.held.size === 0 &&
+    [...whys.none.keys()].every((why) => why === "no_text");
   return {
     inScope: n,
     cuts,
@@ -180,5 +185,7 @@ export function tallyOf(call: Call, ways: readonly Way[], scope: Scope): TextTal
     readBetter: byWhy(better),
     nothingReads,
     ...(membersOnly === 0 ? {} : { membersOnly }),
+    // A caller told of no text kept inside the team is told that some was left out, so not all was searched for them.
+    allSearched: isAll && membersOnly === 0,
   };
 }

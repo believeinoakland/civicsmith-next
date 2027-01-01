@@ -22,10 +22,13 @@ import { type Doing, type FindInView, type Match, tableAt, tableKey } from "./fi
 import { OPS } from "./ops.ts";
 import { asked, cited, isProject, orNull, questionField, roleField, type Told } from "./parts.ts";
 
+/** What is called once a match is recorded; of a date, with whether the passage was found to give that day, `null` where
+ *  that can't be told. */
+type Done = (inText?: boolean | null) => void;
 /** An act that records a match: its op, by which it is offered at all, and the form for it. */
 type Recording = {
   readonly op: { readonly name: string };
-  readonly form: (view: FindInView, match: Match, held: Told | undefined, done: () => void) => View;
+  readonly form: (view: FindInView, match: Match, held: Told | undefined, done: Done) => View;
 };
 
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -107,7 +110,7 @@ const person: Recording = {
                 cites: passageOf(match),
               };
             },
-            then: done,
+            then: () => done(),
           }),
         ),
       ),
@@ -166,7 +169,7 @@ const dateStated: Recording = {
               facts: [{ passage: passageOf(match), kind, value, method: "typed", grade: held?.grade.letter ?? null }],
             };
           },
-          then: done,
+          then: ({ written: [fact] }) => done(fact?.inText),
         }),
       ),
     );
@@ -225,7 +228,7 @@ const norm: Recording = {
                   : null,
             };
           },
-          then: done,
+          then: () => done(),
         }),
       ),
     );
@@ -379,7 +382,7 @@ const money: Recording = {
                 inquiry: forWhich(given),
               };
             },
-            then: done,
+            then: () => done(),
           }),
         ),
       ),
@@ -458,7 +461,7 @@ const table: Recording = {
                 focus: within !== null && isProject(within) ? within : null,
               };
             },
-            then: done,
+            then: () => done(),
           }),
         ),
       );
@@ -492,7 +495,7 @@ const cite: Recording = {
             tone: "primary",
             args: (given) =>
               cited({ document, place }, given.chosen(of("in")) ?? forWhich(given), given.chosen(of("role"))),
-            then: done,
+            then: () => done(),
           }),
         ),
       ),

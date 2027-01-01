@@ -24,5 +24,14 @@ export function lastInstantOf(day: string, now: Date): string {
   return (begins <= now && now < ends ? now : ends).toISOString();
 }
 
+/** Whether an instant is the first or the last of its day by this device's clock, which is how a day given without a time
+ *  is recorded (`instantOf`, `lastInstantOf`): it is then said as the day alone. */
+// canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
+export function isDayAlone(instant: string): boolean {
+  const at = new Date(instant);
+  const [begins, ends] = [new Date(at).setHours(0, 0, 0, 0), new Date(at).setHours(23, 59, 59, 999)];
+  return at.getTime() === begins || at.getTime() === ends;
+}
+
 /** The zone this device's clock is set to. */
 export const deviceZone = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;

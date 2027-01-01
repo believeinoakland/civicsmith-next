@@ -80,7 +80,7 @@ export const Cases = casesObject({
     assert.equal(made.version, 1);
     assert.match(made.obligation, /^DUT-/);
     const read = await looked(w, readObligation, { obligation: made.obligation, at: "2026-03-01" });
-    assert.deepEqual(read.adoption, { by: "ann", at: "2026-03-09T16:00:00Z", clause: CLAUSE });
+    assert.deepEqual(read.adoption, { by: "ann", at: "2026-03-09T16:00:00Z", clause: CLAUSE, inText: null });
     assert.equal(read.proposedBy, null);
     assert.equal(read.withdrawn, null);
     assert.equal(read.versions.length, 1);
