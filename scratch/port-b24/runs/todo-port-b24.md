@@ -101,3 +101,7 @@
 - 03:10 gone BUILT 85c7ca8886, 0 needless; READER of gone + late's Arising going (read-1.md, read-2.md). pr.md of gone names notice-read-anew: it IS raised, nfaek133w
 - 03:14 unit 3 PARTLY BUILT 47f0054ba1 (0 needless), paper ready; BLIND READER going (paper-read.md, read-1.md). Word screen.due-date.day-not-found in edge/words src/words/subject-screens.ts: unit 4 uses that name + file. nx139b0s0 raised (csv in ui/published, ui/case: Port's). Queue: picture builder, reader places, reader files, reader rows, drawer 4, drawer 6
 - 03:20 unit 2 told BUILT fb60a85549 (code 545/173, tests 393), 2 NEEDLESS (own assertions; TOTAL #24: 5). Raised 3 (sendTestResults, shareCounts, beginOwnBrowserFetch): a small unit 'told-2' of like kind, after units 4+6. picture BUILDER going (b24-picture). told waits for READER
+- 03:24 anew READ: small mend (day_missing kept at stating; ~28+90), BUILDER going on sm-b24-anew (on gone's head). Fold asked: s9p9w3
+- 03:28 gone SOUND (8d571409f8 read by me) + late SOUND: both ready for the joint. Unit 4 DRAWER going
+- 03:33 unit 3 paper READ (paper-read.md governs; built part sound 47f0054ba1); BUILDER of the rest going
+- 03:38 anew BUILT 8a1da06665, 0 needless. READER of anew + unit 7 going, joins places into sm-b24-anew (then it = gone + anew + 7)
