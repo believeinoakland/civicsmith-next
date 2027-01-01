@@ -189,6 +189,7 @@ export const Cases = casesObject({
       note("n3", "B2");
       note("n4", "B3");
       note("n5", "B3");
+      note("n6", "B3");
       await removing(own, { over: over("B1") }, (tx, hold) => {
         value(run(tx, sql`DELETE FROM ${notes} WHERE id = 'n1'`));
         expunged(tx, notes, { id: "n2" }, UNLAWFUL, hold);
@@ -198,13 +199,15 @@ export const Cases = casesObject({
       await removing(own, { over: WHOLE }, (tx) => {
         value(run(tx, sql`DELETE FROM ${notes} WHERE id = 'n3'`));
       });
-      // Of two grounds in one commit each has its own way.
+      // Of two grounds in one commit each has its own way, and what goes by a plain statement is kept, whichever came first.
       await removing(own, { over: WHOLE }, (tx, hold) => {
-        expunged(tx, notes, { id: "n5" }, CONFIDENTIAL, hold);
         expunged(tx, notes, { id: "n4" }, UNLAWFUL, hold);
+        value(run(tx, sql`DELETE FROM ${notes} WHERE id = 'n6'`));
+        expunged(tx, notes, { id: "n5" }, CONFIDENTIAL, hold);
       });
       assert.deepEqual(copies(state), [
         ["notes", { id: "n3", body: "secret", bundle: "B2" }],
+        ["notes", { id: "n6", body: "secret", bundle: "B3" }],
         ["notes", { id: "n5", body: "secret", bundle: "B3" }],
       ]);
       // The one that was unlawful to hold is told; what was only cleared is not.
@@ -284,7 +287,7 @@ export const Cases = casesObject({
     const go = (id: string, asking: HoldAsking) =>
       removing(own, asking, (tx, hold) => void expunged(tx, notes, { id }, CONFIDENTIAL, hold));
     judge.says = "free";
-    await go("n1", { over: over("D1"), own: { member: ana, thing: "n1" } });
+    await go("n1", { over: over("D1"), own: { member: ana, thing: "D1" } });
     judge.says = "locked";
     await go("n2", { over: over("D2") });
     // What follows can't be told of any more, and is never refused.

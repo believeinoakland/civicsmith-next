@@ -29,7 +29,7 @@ import { type Kept, keptTables } from "./watch.ts";
 
 /** The commits in which something was locked. */
 const LOCKED = "store__locked";
-/** The ids a commit's removal was of as a whole: what it was asked over, whose own it was, what it follows. */
+/** The ids a commit's removal was of as a whole: what it was asked over, or a member's own thing, and what it follows. */
 const IDS = "store__locked_ids";
 /** One row for each row copied. */
 const ROWS = "store__locked_rows";
@@ -104,16 +104,14 @@ export function askedOf(
   follows: Id<string> | null,
   judged: LockJudged,
 ): Asked {
-  const ids = new Set([
-    ...(over.form === "bundle" ? [over.bundle] : []),
-    ...(own === null ? [] : [own.thing]),
-    ...(follows === null ? [] : [follows]),
-  ]);
+  const bundle = over.form === "bundle" ? [over.bundle] : [];
+  // A member's own thing may hang on a document that stays, which it then says nothing of.
+  const ids = new Set([...(own === null ? bundle : [own.thing]), ...(follows === null ? [] : [follows])]);
   const isHeld = judged !== "no_hold";
   const isFree = isHeld && (follows === null ? judged === "free" : wentForGood(state, follows));
   // Whoever is answered that a hold covers it, or that this can't be told, removes nothing as given in confidence.
   const isLocking = follows === null ? judged === "locked" : isHeld && !isFree;
-  return { isLocking, isFree, isHeld, ground, ids: [...ids], about: [...new Set([...ids, ...about])] };
+  return { isLocking, isFree, isHeld, ground, ids: [...ids], about: [...new Set([...ids, ...bundle, ...about])] };
 }
 // What follows a removal does as that did: the copy is looked for first, since an earlier part of the same thing may
 // have gone for good; of one that left neither word it can't be told, and the copy is kept.
@@ -151,8 +149,11 @@ export class Going {
   get destroys(): boolean {
     return this.grounds.size > 0 && !this.grounds.has("confidential");
   }
+  /** Whether a row that goes now is copied. Where the asking didn't say that its ground destroys, it is, whatever was
+   *  told since: another ground may follow, and what was copied for nothing goes as the commit ends. */
   get copies(): boolean {
-    return this.asked.isLocking && !this.destroys;
+    const { isLocking, ground } = this.asked;
+    return isLocking && (ground === null || this.grounds.has("confidential"));
   }
 }
 
@@ -214,14 +215,14 @@ export function runGuarded<T>(root: RootTransaction, text: string, work: () => T
   }
 }
 
-/** Has the rows an expunging is about to remove copied where the commit locks, and notes its ground. One that destroys,
- *  beside another that doesn't, is copied too where the table is guarded, and its copies go as the commit ends. */
+/** Has the rows an expunging is about to remove copied where the commit locks, and notes its ground. What goes on one
+ *  that destroys is copied only where the table is guarded already, and those copies go as the commit ends. */
 export function guardExpunging(root: RootTransaction, physical: string, key: Row, { ground, by }: Tombstone): void {
   const { store: state, going } = root;
   if (going === null) return;
   going.grounds.add(ground.ground);
   going.by ??= by;
-  if (ground.ground !== "confidential") going.keys.push({ physical, key });
+  if (ground.ground !== "confidential") return void going.keys.push({ physical, key });
   if (!going.copies) return;
   const kept = keptTables(state).find((one) => one.physical === physical);
   if (kept !== undefined) guard(root, kept);
@@ -278,12 +279,13 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
     state.exec(`DELETE FROM ${LOCKED} WHERE n = ?`, removal);
     return;
   }
+  // Written anew, since what was destroyed in the same commit may have taken the line, which had no copy yet.
   state.exec(
-    `UPDATE ${LOCKED} SET project = ?, by_actor = ?, at = ? WHERE n = ?`,
+    `INSERT OR REPLACE INTO ${LOCKED} (n, project, by_actor, at) VALUES (?, ?, ?, ?)`,
+    removal,
     handle.project,
     by ?? attribution.actor,
     at,
-    removal,
   );
   for (const id of asked.ids) state.exec(`INSERT INTO ${IDS} (removal, id) VALUES (?, ?)`, removal, id);
   for (const { digest, whose } of files)
