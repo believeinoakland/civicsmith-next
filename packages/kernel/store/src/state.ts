@@ -58,6 +58,8 @@ export class StoreState {
   memoryHolder: PackageName | null = null;
   /** The package named to export the record, or `null` while none is. */
   exporter: PackageName | null = null;
+  /** The package named to read locked copies, or `null` while none is. */
+  lockedReader: PackageName | null = null;
   /** The package named to put a copy back, or `null` while none is. */
   restorer: PackageName | null = null;
   /** The transaction open on this object, or `null`. */

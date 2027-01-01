@@ -18,6 +18,9 @@ import {
   joinTransaction,
   type LockAsked,
   type LockJudged,
+  lockedRemovals,
+  lockedRows,
+  nameLockedReader,
   type PackageStore,
   projectStore,
   type Row,
@@ -331,5 +334,67 @@ export const Cases = casesObject({
     assert.equal(await releaseLocked(own, 2), true);
     assert.equal(await releaseLocked(own, 2), false);
     assert.deepEqual([copies(state), isLocked(own, null)], [[], false]);
+  },
+
+  // canon:5q5z28 — A package's tables are private by default; exposing one widens its interface and must be justified
+  "the one reader named is given what is locked from an instant on, but no value of a table that never leaves": async (
+    state,
+  ) => {
+    const { store, own, notes, note } = setUp(state);
+    const secrets = value(
+      declareTable({
+        name: "secrets",
+        mode: "mutable",
+        key: ["id"],
+        purge: "clear",
+        exportClass: "never",
+        bundleColumn: null,
+        migrations: [{ step: 1, statements: (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, secret TEXT)`] }],
+      }),
+    );
+    const keeper = value(
+      bindPackage(store, { name: pkg("app-c"), scope: "corpus", tables: [secrets], idKinds: [], dependsOn: [] }),
+    );
+    note("n1", "B1");
+    value(
+      transact(keeper, attribution(), (tx) => {
+        value(run(tx, sql`INSERT INTO ${secrets} (id, secret) VALUES ('s1', 'hush')`));
+        return DONE;
+      }),
+    );
+    const reader = value(nameLockedReader(store, pkg("app-a"), []));
+    assert.deepEqual(nameLockedReader(store, pkg("app-b"), []), {
+      ok: false,
+      code: "locked_reader_named",
+      heldBy: pkg("app-a"),
+    });
+    assert.throws(() => lockedRows({} as typeof reader, 1, 0, 10), TypeError);
+    const start = "1970-01-01T00:00:00Z" as Parameters<typeof lockedRemovals>[1];
+    assert.deepEqual(lockedRemovals(reader, start, 0, 10), { removals: [], next: 0 });
+
+    await removing(own, { over: over("B1") }, (tx, hold) => {
+      value(run(joinTransaction(tx, keeper), sql`DELETE FROM ${secrets} WHERE id = 's1'`));
+      expunged(tx, notes, { id: "n1" }, CONFIDENTIAL, hold);
+    });
+    const { removals } = lockedRemovals(reader, start, 0, 10);
+    const [one] = removals;
+    assert.ok(one);
+    assert.deepEqual(
+      [removals.length, one.by, one.ground, one.ids, one.files, one.rows],
+      [1, ana, "confidential", ["B1"], [], 2],
+    );
+    assert.deepEqual(lockedRemovals(reader, "9999-01-01T00:00:00Z" as typeof start, 0, 10).removals, []);
+    assert.deepEqual(
+      lockedRows(reader, one.removal, 0, 10).rows.map(({ from, key, values }) => [
+        from?.table,
+        from?.exportClass,
+        key,
+        values,
+      ]),
+      [
+        ["secrets", "never", ["id"], null],
+        ["notes", notes.exportClass, ["id", "bundle"], { id: "n1", body: "secret", bundle: "B1" }],
+      ],
+    );
   },
 });

@@ -28,23 +28,23 @@ import { columnsOf, Handle, type RootTransaction, type StoreState, Tx, tableExis
 import { type Kept, keptTables } from "./watch.ts";
 
 /** The commits in which something was locked. */
-const LOCKED = "store__locked";
+export const LOCKED = "store__locked";
 /** The ids a commit's removal was of as a whole: what it was asked over, a member's own thing, or what it follows. */
-const IDS = "store__locked_ids";
+export const IDS = "store__locked_ids";
 /** One row for each row copied. */
-const ROWS = "store__locked_rows";
+export const ROWS = "store__locked_rows";
 /** Its values, each in a row of its own, as it was. No key is unique in it: the conflict word of a statement governs what
  *  its triggers add too, so that one would silently drop or replace a copy. */
-const VALUES = "store__locked_values";
+export const VALUES = "store__locked_values";
 /** The files it let go of, and whose each was. */
-const FILES = "store__locked_files";
+export const FILES = "store__locked_files";
 /** What went for good while a hold stood, so that what follows it does too. */
 const WENT = "store__locked_went";
 /** What `removedWhileHeld` tells. */
 const TOLD = "store__locked_told";
 
 const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS ${LOCKED} (n INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, by_actor TEXT, at TEXT)`,
+  `CREATE TABLE IF NOT EXISTS ${LOCKED} (n INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, by_actor TEXT, at TEXT, ground TEXT)`,
   `CREATE TABLE IF NOT EXISTS ${IDS} (removal INTEGER NOT NULL, id TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS ${IDS}__by_id ON ${IDS} (id)`,
   `CREATE TABLE IF NOT EXISTS ${ROWS} (n INTEGER PRIMARY KEY AUTOINCREMENT, removal INTEGER, table_name TEXT)`,
@@ -63,7 +63,7 @@ function makeTables(state: StoreState): void {
 }
 // The last made tells of all, since all are made in one commit. Nothing takes them away again, so they are looked for
 // until they are found, but for a commit that is still open and may be undone.
-function areMade(state: StoreState): boolean {
+export function areMade(state: StoreState): boolean {
   if (state.hasLockTables) return true;
   const are = tableExists(state, TOLD);
   if (state.open === null) state.hasLockTables = are;
@@ -297,11 +297,12 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
   }
   // Written anew, since what was destroyed in the same commit may have taken the line, which had no copy yet.
   state.exec(
-    `INSERT OR REPLACE INTO ${LOCKED} (n, project, by_actor, at) VALUES (?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO ${LOCKED} (n, project, by_actor, at, ground) VALUES (?, ?, ?, ?, ?)`,
     removal,
     handle.project,
     by ?? attribution.actor,
     at,
+    grounds.has("confidential") ? "confidential" : null,
   );
   for (const id of asked.ids) state.exec(`INSERT INTO ${IDS} (removal, id) VALUES (?, ?)`, removal, id);
   for (const { digest, whose } of files)
