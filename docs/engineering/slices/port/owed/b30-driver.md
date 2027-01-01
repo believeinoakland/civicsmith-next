@@ -6,3 +6,4 @@ The second landing of item 1407: the driver in `slice/assistant`, for the trial'
 
 - `slice/assistant` `RunConditions`, `StoppedBy`, `RunWait`, `RunEnd`, `RunStepName`, `AssistantRunState`, `RunStanding`, `RunWaitsCode`, `RunEndedCode` -> none: the types of how a run stands are in `slice/run-states`, word for word. `app/plane`, `edge/words` and `ui/ai` take them from there, all here. `slice/case-signing` has a `StoppedBy` of its own, and never took this one.
 - `slice/assistant` `*` -> none: its head names `slice/run-states`.
+- `slice/answer-check` `RunResult`, `resultWithout` -> none: an answer may have `searched`, which only `slice/assistant`'s driver gives, and no result of today has; `ui/ai` shows it with the lines under the answer. `slice/run-kinds` and `slice/run-web` only name other types.

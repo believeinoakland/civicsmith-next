@@ -1212,7 +1212,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/answer-check": {
     between_packages: ["AnswerUnreadable"],
-    shape: ["AnswerSentence", "RunResult", "SentenceRests"],
+    // The words beneath such an answer come with `ui/ai`'s lines under it.
+    shape: ["AnswerSearched", "AnswerSentence", "RunResult", "SentenceRests"],
   },
   "slice/aspirations": {
     starting: ["OpenGapsRegistered", "RegistrationRefused"],
