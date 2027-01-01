@@ -1,7 +1,10 @@
-// The texts of a copy's evidence that are the case's own words, each put as whoever shows the copy says.
-import type { CopyEvidence } from "@civicsmith/slice-review-copies";
+// The texts of a copy's evidence that are the case's own words, each put as whoever shows the copy says; and
+// the evidence without the names that stay inside.
+import { nameFinder } from "@civicsmith/slice-case-drafts";
+import { COVER_MARK, type Composed, type CopyEvidence } from "@civicsmith/slice-review-copies";
 import { isCode } from "./person-facts.ts";
-import { isSignedAccount, itsWords } from "./persons.ts";
+import { isSignedAccount, itsWords, mayNotName } from "./persons.ts";
+import type { Telling } from "./told-as.ts";
 import { isObject } from "./values.ts";
 
 type Facts = CopyEvidence["facts"];
@@ -25,7 +28,7 @@ function textsPut(
 
 /** The facts with each of these texts put by `as`, and each side of a contradiction that repeats one, or is of a material
  *  that `isOf` says. While the chain is unread nothing tells whether a side repeats a claim, and each is put. */
-export function wordsPut(
+function wordsPut(
   facts: Facts,
   isOne: Which,
   isOf: (material: unknown) => boolean,
@@ -44,6 +47,25 @@ export function wordsPut(
     sides: one.sides.map((side) => ("says" in side && isPut(side) ? { ...side, says: as(side.says) } : side)),
   }));
   return { ...made, contradictions: contradictions ?? null } as Facts;
+}
+
+/** The evidence of a copy without the names of those told of by title alone, wherever the case itself would give one: a
+ *  copy may be read before its owners put that right; and in a side of a contradiction that repeats such words. In a
+ *  member's signed account too, which the case prints as it stands: the owners are told of the name before they sign,
+ *  and may yet do without the account. A code of the case, in small letters and one word, is no text. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export function namesCut(
+  telling: Pick<Telling, "names" | "given" | "inside">,
+  evidence: Composed["evidence"],
+): Composed["evidence"] {
+  const finder = nameFinder(telling.names(), telling.given());
+  const isOwn = (text: string, path: readonly string[]): boolean =>
+    !/^[a-z_]+$/.test(text) && (mayNotName(path) || isSignedAccount(path));
+  const cut = (whole: string): string =>
+    finder(whole).reduceRight((text, { from, to }) => text.slice(0, from) + COVER_MARK + text.slice(to), whole);
+  return telling.inside().length === 0
+    ? evidence
+    : { ...evidence, facts: wordsPut(evidence.facts, isOwn, () => false, cut) };
 }
 
 /** Which document or account words are quoted from, as a leg's passage names it, and what was read before a rule; and

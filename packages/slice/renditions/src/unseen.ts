@@ -16,7 +16,7 @@ import { inUse } from "./viewer.ts";
 
 /** How what is kept was read: another word wherever more, or something else, is told of a file. By the words of which
  *  place's language streets were looked for is part of it. */
-const WAY = "unseen-1";
+const WAY = "unseen-2";
 /** What is kept of one file, in characters: a row holds no more than 2 MB. */
 const KEPT_MOST = 500_000;
 const COPY_BYTES = boundOf("document", "clean_bytes");

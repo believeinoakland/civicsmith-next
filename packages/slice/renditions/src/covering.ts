@@ -3,7 +3,7 @@
 import { detectFormat, officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
 import { cleanDocument } from "@civicsmith/found-images";
-import { type ContactFinder, contactFinder, headingLabel } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, headingLabel, outgoingContactFinder } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent, extentCovers } from "@civicsmith/found-passages";
 import {
   type CellBeside,
@@ -145,7 +145,8 @@ const lookingBy =
     return beside === null ? found : apart([...found, ...toldBeside(finder, text, beside)]);
   };
 
-export const finderOf = (state: RenditionsState): ContactFinder => contactFinder(state.given.jurisdiction().view);
+export const finderOf = (state: RenditionsState): ContactFinder =>
+  outgoingContactFinder(state.given.jurisdiction().view);
 
 type Opened = { readonly usable: Usable; readonly isPhoto: boolean; readonly file: Uint8Array | null };
 
