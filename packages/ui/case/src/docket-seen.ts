@@ -75,7 +75,7 @@ export type Reads = {
   readonly filingGrants?: Beside<Filing, Answer<"standingOf">>;
   /** What was listed as received on its case, in place of which a response may be sent. */
   readonly filingReceived?: Beside<Filing, Answer<"filings">>;
-  /** The messages in the inbox that name the number of a response, where it was sent to the docket. */
+  /** The messages in the inbox that name the number by which a response was sent. */
   readonly filingNamed?: Beside<Filing, Answer<"messagesNaming">>;
   /** Asked only while they are wanted: documents to file; by which arrival one came; an edition to delete from; an entry
    *  as it would be published; and what a deletion would do. */
@@ -245,9 +245,10 @@ const ofFiling = (filing: string): Partial<{ readonly [K in keyof Reads]: Ask<No
     filingCase: each(it, (one) => [withStanding(one.case)]),
     filingTold: each(it, (one) => [look(OPS.subjectsOf, { case: one.case, edition: one.edition })]),
     filingGrants: each(it, (one) => [look(OPS.standingOf, { case: one.case, after: null, limit: MOST })]),
-    filingNamed: each(it, ({ kind, item }) =>
-      item === null || kind !== "response" ? [] : [refreshed(look(OPS.messagesNaming, { item }))],
-    ),
+    filingNamed: each(it, ({ kind, item, document }) => {
+      const of = item ?? document;
+      return of === null || kind !== "response" ? [] : [refreshed(look(OPS.messagesNaming, { of }))];
+    }),
     filingReceived: each(it, (one) =>
       one.kind === "response"
         ? [look(OPS.filings, { case: one.case, stands: "received", after: null, limit: MOST })]

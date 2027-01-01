@@ -210,7 +210,7 @@ export const inbox: typeof C.inbox = lookOp({
 
 export const inboxItem: typeof C.inboxItem = lookOp({ name: "inbox_item", args: { item: text } });
 
-export const messagesNaming: typeof C.messagesNaming = lookOp({ name: "messages_naming", args: { item: text } });
+export const messagesNaming: typeof C.messagesNaming = lookOp({ name: "messages_naming", args: { of: text } });
 
 export const knocksTurnedAway: typeof C.knocksTurnedAway = lookOp({ name: "knocks_turned_away", args: {} });
 

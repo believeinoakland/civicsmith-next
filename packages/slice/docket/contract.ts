@@ -320,7 +320,7 @@ export type HomeDetails = "none" | "not_to_show";
 
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
  *  it came from, as the public docket is to say it, or `null` for the address the document was captured at, and, of what
- *  was sent by the docket's own form, for just that; whether it
+ *  was sent by the docket's own form and is no reaction, for just that; whether it
  *  contests the edition; whether, as the member reads it, it names a private person; and where it goes. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend

@@ -154,8 +154,8 @@ export type ContactSaid = { readonly key: string; readonly why: string };
  *  (`printedDetails` of `slice/renditions`), whosever it is, with its words and why a member says that it is no
  *  person's, `null` where nobody has: then it holds the document (`contact_unsaid`) until it is covered in a copy or
  *  somebody says why. `unread`: what no machine could look through, `all` of it or a `part`, a picture or figures under
- *  a heading that wasn't read: a member looks there; or `not_now`, where its file couldn't be had just then, which holds
- *  it until it can (`contacts_not_looked`). `readsStreets`, as `PrintedDetails` there has it. */
+ *  a heading that wasn't read: a member looks there; or `not_now`, where its file couldn't be had just then, or it was out
+ *  of use, which holds it until it can (`contacts_not_looked`). `readsStreets`, as `PrintedDetails` there has it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type ContactsLooked = {
@@ -188,7 +188,8 @@ export const contactsIn: (
  *    asked of these. Of a response the docket judges it;
  *  - `contact_unsaid`: a machine found in its text what reads as a street address or a telephone number, and nobody has
  *    said why it is no person's (`ContactsLooked`);
- *  - `contacts_not_looked`: it couldn't be looked through for these just now, since its file couldn't be had;
+ *  - `contacts_not_looked`: it couldn't be looked through for these just now, since its file couldn't be had, or
+ *    it was out of use then; it isn't said beside `document_not_in_use`;
  *  - `home_not_looked_for`, `home_to_cover`: it is a document the team adds in which nobody has looked for a home
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `private_list`: it is one that wasn't public and lists private persons by race, sex, age or the like (the same);

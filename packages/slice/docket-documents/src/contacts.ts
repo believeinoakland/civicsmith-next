@@ -24,8 +24,10 @@ export async function printsOf(
   const read = await Promise.all(
     [...fresh].map(async (document) => {
       const told = await printedDetails(renditions, ctx, document);
-      const none = !told.ok && told.code === "files_unavailable" ? "not_now" : null;
-      return [document, told.ok ? told.value : none] as const;
+      if (told.ok) return [document, told.value] as const;
+      // Of any other refusal it isn't known that no machine can read it: it was out of use, say, as it was asked for.
+      const isUnreadable = told.code === "not_looked_through" || told.code === "nothing_captured";
+      return [document, isUnreadable ? null : "not_now"] as const;
     }),
   );
   return new Map([...before, ...read]);

@@ -133,7 +133,7 @@ function provide(state: InboxState): ProvideCode | null {
 
   op(D.inbox, SESSION, null, (ctx, asked) => inbox.inbox(state, ctx, asked));
   op(D.inboxItem, SESSION, null, (ctx, { item }) => inbox.inboxItem(state, ctx, item));
-  op(D.messagesNaming, SESSION, null, (ctx, { item }) => accept(inbox.messagesNaming(state, ctx, item)));
+  op(D.messagesNaming, SESSION, null, (ctx, { of }) => accept(inbox.messagesNaming(state, ctx, of)));
   op(D.knocksTurnedAway, SESSION, null, () => accept(turnedAway(state)));
   op(
     D.pullItem,

@@ -58,7 +58,7 @@ export const ITEM = table(
 /** What an item's sender gave: the file, with the name and type they gave it, their words, and their contact, which
  *  stands nowhere else. `waits` is whether the file is still held for this item outside the record, and `stayed` that it
  *  was so where a copy was made, which carries no file that waits. `names`, one after another, are the ids of other items
- *  that a knock's own words or note name, `null` for none. */
+ *  that its sender's words or plain text name, `null` for none. */
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 export const CONTENT = table(
   "content",

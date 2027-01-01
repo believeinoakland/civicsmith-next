@@ -255,13 +255,23 @@ export function inboxItem(state: InboxState, ctx: CallContext, item: string): Ou
 export function messagesNaming(
   state: InboxState,
   ctx: CallContext,
-  item: string,
+  of: string,
 ): { readonly messages: readonly InboxId[] } {
   const view = new View(state, ctx);
+  const brought = state.rows(sql`SELECT * FROM ${ITEM} WHERE document = ${of}`).filter((row) => view.item(row));
+  const asked = new Set([of, ...brought.map((row) => String(row.item))]);
   const rows = state.rows(
-    sql`SELECT i.* FROM ${CONTENT} c JOIN ${ITEM} i ON i.item = c.item WHERE c.names IS NOT NULL AND instr(' ' || c.names || ' ', ' ' || ${item} || ' ') > 0 AND i.item <> ${item} AND i.expunged IS NULL ORDER BY i.received_ms DESC, i.seq DESC LIMIT 200`,
+    sql`SELECT i.*, c.names AS names FROM ${CONTENT} c JOIN ${ITEM} i ON i.item = c.item WHERE c.names IS NOT NULL AND i.expunged IS NULL ORDER BY i.received_ms DESC, i.seq DESC`,
   );
-  return { messages: rows.filter((row) => view.item(row)).map((row) => String(row.item) as InboxId) };
+  const messages = rows.filter(
+    (row) =>
+      !asked.has(String(row.item)) &&
+      String(row.names)
+        .split(" ")
+        .some((name) => asked.has(name)) &&
+      view.item(row),
+  );
+  return { messages: messages.slice(0, 200).map((row) => idOf<"INBX">(row.item)) };
 }
 
 /** Whether an item's file is still held for it outside the record. */

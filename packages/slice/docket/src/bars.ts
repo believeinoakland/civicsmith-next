@@ -22,7 +22,8 @@ export function askedOf(state: State, ctx: CallContext, held: Held): DocumentAsk
   return { document, as: held.kind, case: held.case, sender };
 }
 /** Where what somebody sent by the docket's own form came from, as its entry says it, where the filing says nothing
- *  else: Civicsmith received it itself, and it was captured at no address. */
+ *  else: Civicsmith received it itself. Of a reaction it isn't said, whose entry is to link to where anyone reads it. */
+// canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 const SENT_HERE = "Sent to this docket";
 /** What a filing says beside its document, `null` where the call isn't told what it states. */
@@ -30,7 +31,7 @@ export function saidOf({ item }: Pick<Held, "item">, says: C.FilingStated | null
   if (says === null) return null;
   const looked = says.kind === "reaction" ? undefined : says.looked;
   return {
-    origin: says.origin ?? (item === null ? null : SENT_HERE),
+    origin: says.origin ?? (item === null || says.kind === "reaction" ? null : SENT_HERE),
     printed: "printed" in says ? says.printed : null,
     ...(looked !== undefined && { looked }),
   };

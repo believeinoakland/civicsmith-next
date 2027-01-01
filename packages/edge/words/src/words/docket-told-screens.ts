@@ -42,7 +42,7 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
   },
   "screen.docket.origin-from": { en: "Where it came from" },
   "screen.docket.origin-from-help": {
-    en: "As the public docket is to say it. Leave it empty if your team took the document from an address, or if somebody sent it by this docket's own form: the docket says that by itself. Anything else can't be listed until you write it.",
+    en: "As the public docket is to say it. Leave it empty if your team took the document from an address, or if you are filing the very message by which somebody sent it to this docket: the docket says that by itself. Of a reaction that somebody sent you, give the address where anyone can read it. Anything else can't be listed until you write it.",
   },
   "screen.docket.origin-sent": { en: "Sent to this docket" },
   "screen.docket.message": { en: "A message" },

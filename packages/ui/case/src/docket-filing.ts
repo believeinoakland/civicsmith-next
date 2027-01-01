@@ -86,11 +86,13 @@ const isOpen = ({ stands }: Filing): boolean => stands.is === "to_place" || stan
 
 const yes = (is: boolean): View => said(is ? "screen.docket.yes" : "screen.docket.no");
 
-/** The messages in the inbox that name the number its sender has of a response: any of them may take it back. */
+/** The messages in the inbox that name the number its sender has of a response, until it is listed or a withdrawal of it
+ *  stands: any of them may take it back. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-function messagesSaid(view: DocketView, { kind, item }: Filing): View | null {
-  if (item === null || kind !== "response") return null;
+function messagesSaid(view: DocketView, { kind, stands, withdrawn }: Filing): View | null {
+  const isListed = "entry" in stands && stands.takenBackBy === null;
+  if (kind !== "response" || isListed || withdrawn !== null) return null;
   const named = valueIn(asked(view.readings.filingNamed))?.each[0];
   if (named === undefined || named.is === "waiting") return null;
   const messages = valueIn(named)?.messages ?? [];
@@ -139,7 +141,7 @@ function says(states: FilingStated, { item }: Filing): View {
       "screen.docket.origin-is",
       outside?.origin != null || ours?.origin != null
         ? called(outside?.origin ?? ours?.origin ?? "")
-        : said(item === null ? "screen.docket.origin-none" : "screen.docket.origin-sent"),
+        : said(item === null || states.kind === "reaction" ? "screen.docket.origin-none" : "screen.docket.origin-sent"),
     ],
     outside === null ? null : ["screen.docket.contests", yes(outside.contests)],
     outside === null ? null : ["screen.docket.names-private", yes(outside.namesPrivatePerson)],

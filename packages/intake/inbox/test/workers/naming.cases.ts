@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { discardItems, messagesNaming } from "../../contract.ts";
-import { TIPS, world } from "./support.ts";
+import { bytesOf, TIPS, world } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -12,8 +12,8 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const { receipt } = await w.knocked("The fee was waived.");
       const other = await w.knocked("Another thing entirely.");
-      const naming = async (who: "ann" | "cy", item: string = receipt) =>
-        (await w.done(who, messagesNaming, { item })).messages;
+      const naming = async (who: "ann" | "cy", of: string = receipt) =>
+        (await w.done(who, messagesNaming, { of })).messages;
       assert.deepEqual(await naming("ann"), []);
 
       w.clock.advance(1000);
@@ -24,8 +24,26 @@ export const Cases = casesObject({
       assert.deepEqual(await naming("ann", other.receipt), [second.receipt]);
       assert.deepEqual(await naming("ann", "INBX"), []);
 
+      // However its parts are set apart, in a plain text handed over too; and by the document that its file became.
+      w.clock.advance(1000);
+      const bare = receipt.slice("INBX-".length).replace("-", " \u2013 ");
+      const third = await w.knocked("", {
+        material: { file: bytesOf(`Take back ${bare}.`), name: "a.txt", mediaType: "text/plain" },
+      });
+      assert.deepEqual(await naming("ann"), [third.receipt, second.receipt, first.receipt]);
+      const document = await w.pulled("bo", receipt, [TIPS]);
+      assert.deepEqual(await naming("ann", document), [third.receipt, second.receipt, first.receipt]);
+      assert.deepEqual(await naming("cy", document), [], "one who may not see the document");
+      await w.done("ann", discardItems, { items: [third.receipt], reason: "We have read it." });
+
       await w.done("ann", discardItems, { items: [first.receipt], reason: "We have read it." });
       await w.pulled("bo", second.receipt, [TIPS]);
-      assert.deepEqual([await naming("ann"), await naming("cy")], [[second.receipt, first.receipt], [first.receipt]]);
+      assert.deepEqual(
+        [await naming("ann"), await naming("cy")],
+        [
+          [third.receipt, second.receipt, first.receipt],
+          [third.receipt, first.receipt],
+        ],
+      );
     },
 });

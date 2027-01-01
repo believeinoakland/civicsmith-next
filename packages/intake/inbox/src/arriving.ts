@@ -28,7 +28,7 @@ import type {
 import { boundMet, boundTold, type Counting, countIn, countingOf, turnAway } from "./bounds.ts";
 import { INBOX_ID } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { utf8 } from "./platform.ts";
+import { textOf, utf8 } from "./platform.ts";
 import { digestOf, isWeak, makeSecret, pseudonymOf, SECRET_CHARACTERS_MIN } from "./secret.ts";
 import { joinAsOne, newSender, presentersOf } from "./senders.ts";
 import { InboxState, runIn } from "./state.ts";
@@ -119,6 +119,23 @@ export function newItem(
   return item;
 }
 
+/** What may stand between the parts of an id that somebody typed or copied: blanks, and a dash of any kind. */
+const APART = String.raw`[\s\p{Pd}\u2212]{0,3}`;
+const NAMED = new RegExp(String.raw`(?:\bINBX${APART}|\b)(\d{4})${APART}([a-z0-9]{16})(?![a-z0-9])`, "giu");
+/** The ids of items that a sender's words name, or the plain text they handed over, each once; `null` for none. Nothing
+ *  tells here whether one is held. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+function namesIn(taken: Taken | null, words: string | null): string | null {
+  const isText = taken?.mediaType?.toLowerCase().startsWith("text/plain") === true;
+  const all = `${words ?? ""}\n${taken !== null && isText ? textOf(taken.bytes) : ""}`;
+  const ids = [...all.matchAll(NAMED)].flatMap(([, year, core]) => {
+    const id = parseId(INBOX_ID, `INBX-${year}-${core?.toLowerCase()}`);
+    return id.ok ? [id.value] : [];
+  });
+  return ids.length === 0 ? null : [...new Set(ids)].join(" ");
+}
+
+/** Keeps what an item's sender gave. */
 function keepContent(
   tx: Transaction,
   item: InboxId,
@@ -128,7 +145,7 @@ function keepContent(
 ): void {
   runIn(
     tx,
-    sql`INSERT INTO ${CONTENT} (item, capture, bytes, name, media_type, words, contact, waits) VALUES (${item}, ${taken?.capture ?? null}, ${taken?.bytes.length ?? null}, ${taken?.name ?? null}, ${taken?.mediaType ?? null}, ${words}, ${contact}, ${bit(taken !== null)})`,
+    sql`INSERT INTO ${CONTENT} (item, capture, bytes, name, media_type, words, contact, waits, names) VALUES (${item}, ${taken?.capture ?? null}, ${taken?.bytes.length ?? null}, ${taken?.name ?? null}, ${taken?.mediaType ?? null}, ${words}, ${contact}, ${bit(taken !== null)}, ${namesIn(taken, words)})`,
   );
 }
 
@@ -157,16 +174,6 @@ type Knock = {
   readonly contact: string | null;
   readonly secret: KnockerSecret;
 };
-/** The ids of other items that a sender's words name, each once, in the form they have; `null` for none. */
-// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
-function namesIn(words: string): string | null {
-  const all = words.match(/\bINBX-\d{4}-[a-z0-9]+/giu) ?? [];
-  const ids = all.flatMap((one) => {
-    const id = parseId(INBOX_ID, `INBX${one.slice(4).toLowerCase()}`);
-    return id.ok ? [id.value] : [];
-  });
-  return ids.length === 0 ? null : [...new Set(ids)].join(" ");
-}
 type KnockCode = KnockEmpty | KnockTooLarge | WordsMalformed | SecretWeak | BoundReached;
 
 /** Why a knock is turned away for what it holds, or `null`. */
@@ -232,7 +239,6 @@ export async function knock(
   const made = given.secret === "make_one" ? makeSecret(state) : null;
   const secret = made ?? (given.secret !== null && given.secret !== "make_one" ? given.secret.own : null);
   const received = state.instant();
-  const names = namesIn(["text" in material ? material.text : "", note ?? ""].join("\n"));
   const answer = state.write(null, (tx) => {
     const late = countIn(state, tx, counting);
     if (late !== null) return late;
@@ -247,7 +253,6 @@ export async function knock(
       sql`UPDATE ${ITEM} SET fingerprint = ${fingerprint}, links_only = ${bit(linksOnly)} WHERE item = ${receipt}`,
     );
     keepContent(tx, receipt, taken, note, contact);
-    runIn(tx, sql`UPDATE ${CONTENT} SET names = ${names} WHERE item = ${receipt}`);
     runIn(tx, sql`DELETE FROM ${PUTTING} WHERE putting = ${put.value}`);
     return { receipt, sha256: taken.capture, bytes: bytes.length, received, fingerprint, pseudonym, secret: made };
   });

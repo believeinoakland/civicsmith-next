@@ -100,7 +100,7 @@ export const documentBars: typeof C.documentBars = (documents, ctx, asked, said,
   const printed = isTeams(as) ? printedBar(state, document, said.printed, known.copies) : null;
   if (printed !== null) bars.add(printed);
   const looked = contactsIn(asked, said, given);
-  if (looked?.unread === "not_now") bars.add("contacts_not_looked");
+  if (looked?.unread === "not_now" && !bars.has("document_not_in_use")) bars.add("contacts_not_looked");
   if (looked?.found.some(({ why }) => why === null)) bars.add("contact_unsaid");
   // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
   const address = documentFacts(state.given.capturing, [document])[0]?.address ?? null;
