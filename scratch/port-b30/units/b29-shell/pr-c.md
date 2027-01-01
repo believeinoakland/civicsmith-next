@@ -2,8 +2,8 @@
 
 ## What people see now, by screen
 - **Case.** After an act of the member's, "nothing is missing" gives way to "You did something here since this was read. It is being read again." until the check has come. What is missing stays listed.
-- **Publication.** The same of "Nothing stands in the way of preparing this case.", of that nothing waits for a decision, and of "You are asked to agree" for the owner who just agreed. Beside a key just made: that only this page has it until its file is saved or it is kept in this browser (on a shared computer, until its file is saved); leaving asks first.
-- **A review copy.** Leaving asks first while a reviewer's new link was neither copied nor saved.
+- **Publication.** The same of "Nothing stands in the way of preparing this case.", of that nothing waits for a decision, and of where the reader stands to a case ("You are asked to agree", "You agree", "You don't agree"); "Every owner who is asked agrees." isn't said meanwhile. Beside a key just made: that only this page has it until its file is saved or it is kept in this browser (on a shared computer, until its file is saved); leaving asks first.
+- **A review copy.** Leaving asks first while a reviewer's new link was not copied. A second link made there stands beside the first, which used to go unasked; one that has ended goes from there.
 - **Starting an action, sending a letter.** The verdicts go the same way. Before anything was judged the dates say: "Once you have said who it goes to and named it, this says which dates your places' rules give."
 - **Ticks that name a person** in an action, a hold, a matter and the queue: beside each name what tells them from another of it, and that there may be more than are listed.
 - **Queue.** "This has changed at its source." names a document without a title by its address, as a link to it; "Compare the two" names both copies by name or address.
@@ -12,7 +12,7 @@
 
 ## Rulings
 1. **The verdict goes while any part of its reading is asked again, a label too.** Tradeoff: it is away a little longer than the check alone takes.
-2. **Of agreeing, the reader's own row alone gives way.** Their act can't have changed where another owner stands.
+2. **Of agreeing, the reader's own row gives way, whatever it says, and that every owner agrees.** They may have agreed or taken it back, and "You agree" would be untrue then. Their act can't have changed where another owner stands, so those rows stay.
 3. **The home judges by the roster, which it already reads for an administrator,** and not by a second read of handles. Both tell active members. Unread, the step stays.
 4. **A document without a title is called by its address and still leads to its page.** The address alone, as for other kinds, would have taken its link away.
 5. **The comparison reads what the record holds of each document compared,** one small read each, only while it stands open. Without it both are "a document".
