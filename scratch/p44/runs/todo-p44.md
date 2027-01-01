@@ -48,3 +48,4 @@
 - 06:26 HANDOVER on main; starting Port #45.
 - 06:26 PORT #45 = session_01RAN5ejv9SUVps2nKMUJY33 STARTED. Hourly task deleted. Port #44 ends walks 2 and 3 only.
 - 06:50 WALK 3 DONE (14 of 14; 14 findings). Ids of the raised stand beside them in findings.md; the rest is the gatherer's, who writes each id there (Arch #42's wish).
+- 07:39 WALK 2 OF THE CASE DONE (9 of 9; 19 findings; 2-9 raised on ui/published). Port #44 STOPS, but for the look a day later (2 Jan 04:56 UTC).

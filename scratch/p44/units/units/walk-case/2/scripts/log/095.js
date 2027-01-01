@@ -1,0 +1,1 @@
+const sol=await who("sol"), ann=await who("ann"); await vis(sol,/^Agree to this case/); await conf(sol); await slow(sol,8000); await cut(sol,"WHAT THE OWNERS SAY",null,300); await ann.go(PUB3); await slow(ann,6000); await cut(ann,"WHAT THE OWNERS SAY","YOUR SIGNING",300); await cut(ann,"SIGN AND PUBLISH",null,1200); say((await ann.pressable()).split("\n").slice(-12).join("\n"));
