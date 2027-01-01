@@ -14,3 +14,6 @@
 - 13:49 1395's head 41187f27fe; standsOn mend coming into it; the final head is taken into br-after-1395 once, when it is on main.
 - 13:59 br-rest-after READ 2, d579289631 (w1-2 more by the same door, mended; nd1p0d39q clean). STARTED reader 3 of that commit. Then: br-split-filings/task-read-3.md.
 - 14:04 Arch is #44: session_01RAN5enZaWunbJ1uh59TzGN.
+- 14:09 1395 joint 2b89ab00fb (button that brings an event back: op weighed Reasoned, page drops the reason; Port B's reader looks for others, names ours). Told Walker B.
+- 14:10 br-rest-after READ 3, 9c6a8ff729, pushed (three more of w1, now by one rule). NEEDS reader 4 (next slot). STARTED the reader of 1397 (task-read-3.md).
+- 14:11 after-1395 WRITTEN (045e6d25f5, 1 avoidable), br-rest-after 9c6a8ff729 joined in: claude/br-after-1395 is 1396's head now. STARTED its reader. NEXT SLOT: reader 4 of asking.ts (on br-rest-after, joined later).

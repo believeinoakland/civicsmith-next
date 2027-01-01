@@ -97,3 +97,12 @@ Nobody. Each changed contract's users are changed here, and the types of every p
 - No case or entry waits until somebody ticks the list of what a copy holds; the list doesn't tell who a name is. A PDF's descriptions for people who can't see the page are still left out whole.
 - slice/action-dates: nothing was built for `n5m1n1cf0`. Its one source, slice/escalation, gives no member's words, so nothing it gives is ever removed (`escalationActs`, slice/escalation contract.ts). A reason that is removed there for good never stood in a case, and a document, a row or a cause that the case itself gives is told of by its own feed, whose way its text goes. The lines that Port B was told of would have been used by nobody.
 - Whether a sentence answers what it asked is told by a closed list of English words. "The boats did leave", with no figure, date, name or quotation in it, is a fault to nobody, as before; nor is a noun that takes something as so ("We looked for proof of Ana's theft of $90,000").
+
+## Added on item 1395 (claude/br-after-1395)
+24. **Once an event is joined to another, what was kept of it is told only to who knew it by then:** a determination of it with how its norms read, a date counted from it, a success, an AI's comparison, a letter's source, a cite of a draft's timeline. Who saw the other event alone reads as before. *A member may read "withheld" beside an event that they see.*
+25. **What was laid for either event counts for the one,** and who didn't know one of them reads that norm as withheld, with what they laid themselves. Parted again, each event has its own answers and outcomes. *What the norm read as meanwhile counts as a breach of neither, unless it still reads so.*
+26. Nothing of an escalation is public once not all the project sees the act's event, whoever else holds it. *An escalation leaves the record of actions when a member withdraws the event.*
+27. Matter says beside a rule that the vote which had taken it back was withdrawn, and leads to that vote. The project's page says of an act that its event was withdrawn.
+28. A letter and Matter don't state as a fact an amount that was read from a figure which wasn't found; the public page says in a calculation's own box that it counts one.
+
+Not done: a project's "binds" and a case's draft turn to "not known" where a hidden event is joined into the one they go by; and a case may state a determination of a hidden event once that is joined to an open one, by papers that may go.
