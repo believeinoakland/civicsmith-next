@@ -36,3 +36,28 @@ test("a day that wasn't found in the words cited for it is told as that, and as 
   };
   assert.deepEqual([waiting({}), waiting({ isDueUnfound: true })], [[THEIRS], [UNFOUND]]);
 });
+
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+test("what a rule counts from a day that wasn't found isn't told as set by the law, and what must come first stays told", () => {
+  const LAW = "screen.due-date.set-by-law";
+  const FIRST = "screen.due-date.set-by-dependency";
+  const due = (basisKind: "rule" | "dependency") => ({
+    ...{ basisKind, lawSet: basisKind === "rule", trace: {} },
+    due: { value: "2026-10-30", precision: "day", zone: "America/Los_Angeles" },
+  });
+  const options = PLAN.options.map((one) => ({ ...one, dates: [] }));
+  /** The date as the plan's line of time tells it. */
+  const inLine = (basisKind: "rule" | "dependency", more: object) => {
+    const moment = { when: "2026-10-30", ahead: true, is: { clock: "CLOCK-1", action: "ACTN-1" } };
+    const clock = { clock: "CLOCK-1", says: { act: "a", words: "Their answer", drafted: null }, due: due(basisKind) };
+    const line = yes({
+      given: { items: [moment], next: null, unread: false, withheld: false },
+      each: [yes({ items: [], next: null }), yes({ items: [{ ...clock, ...more }], next: null })],
+    });
+    const { keys } = planOn({ options }, "joined", {}, undefined, undefined, { line });
+    return keys.filter((key) => [LAW, FIRST, UNFOUND].includes(key));
+  };
+  const unfound = { isDueUnfound: true };
+  assert.deepEqual([inLine("rule", {}), inLine("rule", unfound)], [[LAW], [UNFOUND]]);
+  assert.deepEqual(inLine("dependency", unfound), [FIRST, UNFOUND]);
+});

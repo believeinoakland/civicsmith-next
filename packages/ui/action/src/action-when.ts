@@ -192,7 +192,13 @@ function dateRow(view: ActionView, action: Action, clock: Clock): View {
         ? null
         : small(said(metOn === null ? "screen.action.settled-why" : "screen.action.met-why"), space, wordsOf(why)),
       toldBy === null ? null : small(said("screen.action.told-by-duty")),
-      clock.due === null ? null : fold(`${id}-how`, "screen.due-date.how", workedOut(id, clock.due as DueTold)),
+      clock.due === null
+        ? null
+        : fold(
+            `${id}-how`,
+            "screen.due-date.how",
+            workedOut(id, clock.due as DueTold, { isUnfound: clock.isDueUnfound === true }),
+          ),
       reminding(view, action, clock),
       mayHere(view, action) ? settling(view, clock) : null,
     ),

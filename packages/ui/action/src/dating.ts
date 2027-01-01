@@ -383,7 +383,11 @@ export const datesStanding = (view: InLanguage, clocks: readonly ClockShown[]): 
         beneath:
           clock.due === null
             ? null
-            : fold(`${clock.clock}-how`, "screen.due-date.how", workedOut(String(clock.clock), clock.due as DueTold)),
+            : fold(
+                `${clock.clock}-how`,
+                "screen.due-date.how",
+                workedOut(String(clock.clock), clock.due as DueTold, { isUnfound: clock.isDueUnfound === true }),
+              ),
       }),
     ),
   );
