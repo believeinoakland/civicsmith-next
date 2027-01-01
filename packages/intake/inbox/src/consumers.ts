@@ -154,7 +154,7 @@ function tidy(state: InboxState): boolean {
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 async function clear(state: InboxState): Promise<boolean> {
-  const gone = followGone(state);
+  const gone = await followGone(state);
   const cleared = await clearDiscards(state);
   const tidied = tidy(state);
   const dropped = await dropFiles(state);
