@@ -13,6 +13,16 @@ const timeOf = (day: Day): number => Date.parse(`${day}T00:00:00Z`);
 
 /** The day after. */
 export const nextDay = (day: Day): Day => dayOf(timeOf(day) + 86_400_000);
+/** Whether stretches of days, joined, hold every day from one to another. */
+export function reach(stretches: readonly { from: Day; to: Day }[], first: Day, last: Day): boolean {
+  let next = first;
+  for (const s of [...stretches].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))) {
+    if (s.from > next) return false;
+    if (s.to >= last) return true;
+    if (s.to >= next) next = nextDay(s.to);
+  }
+  return false;
+}
 /** How many days from one day to another. */
 export const daysBetween = (from: Day, to: Day): number => Math.round((timeOf(to) - timeOf(from)) / 86_400_000);
 

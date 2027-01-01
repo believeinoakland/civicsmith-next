@@ -155,20 +155,25 @@
 // silent, since it may name the act, and no yes by a kind that counts no more is known, since it may undo it; a list laid without the words of its kind covers no day, and the days it
 // lists count among those all the same. Silence, and what the keeper wrote, count as much as the kind of
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
-// one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
-// and is none (`other_day`), and so is one that says what was not done "on" a day, whichever, that names a day to which
-// no word leads that bounds it and that isn't the writing's own, standing apart from the rest. "By", "as of", "on or
-// before" and "through" a day take that day in, where no hour stands beside it, and so does "up to and including" it;
-// "before" it doesn't, nor do "until", "to" and "up to", which may not: of these the day must be later than the last one
-// looked at. A span, "from" a day, or "for the period" from it, "to" another, "between" two, or "since" one, counts only
-// where it holds every day looked at, from the first to the last, as several do that leave none out together: "from"
-// takes its day in, its end is read by the words just named, "since" doesn't take its day in, and "between" neither of
-// its two, unless "inclusive" stands after them; "since" a day, and "from" one "to date", reach to the writing's own day.
-// It can't be told what days a writing speaks of (`day_unsettled`) where the sentence of a span doesn't say itself that
-// the thing wasn't done, where spans are parted by other words or stand in sentences that differ in more, which may be
-// of two acts, and where nothing but a mark parts a span or such a day from another, but for "as of". Years ("in 2025-26")
-// are words that aren't known. Where the first day isn't known, a span tells nothing, and why is the reason that the day
-// isn't known. None reaches past the day that the writing bears.
+// one. What the keeper's writing says of days counts only by these forms, each word of time in it being a part of one:
+//
+// - "by", "as of", "on or before", "through" and "up to and including" a day take that day in, where no hour stands beside
+//   it; "before" it doesn't, nor do "until", "to" and "up to", which may not;
+// - a span, "from" a day or "for the period" from it "to" another, "between" two, or "since" one: "from" takes its day in,
+//   its end is read by the words just named, "since" doesn't take its day in, and "between" neither of its two, unless
+//   "inclusive" stands after them; "since" a day reaches to the writing's own. Where the first has no year it is of the
+//   year of the last, unless it would come after it: "between January 1 and March 10, 2026";
+// - "to date", "as of the date of this letter" and the like, for the day that the writing bears, which also stands by
+//   itself at the end of a line; with no word of time at all, a writing tells of every day to that one;
+// - any other day, a weekday or an hour tells of that one meeting alone, and never of the days asked for (`other_day`).
+//
+// A sentence holds one bound, or several spans that only "and", "or" or a comma parts, which count together, and "as of"
+// beside either. Forms that stand otherwise, a day that can't be told, a form in a sentence that doesn't say itself that the
+// thing wasn't done, and sentences that differ in more than their days and don't each hold all that is asked, which may be
+// of two acts, leave the days untold (`day_unsettled`). Every other word of time ("in 2025-26", "this year") is one that
+// isn't known. What the writing says must hold for every day looked at, from the first to the last, and never past the day
+// that it bears. Where the first day isn't known, a span tells nothing, and why is the reason that the day isn't known.
+//
 // A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
 // one that counts more outranks them, and they outrank one that counts less. An item found that isn't accounted for,
 // with a word in the paragraph that names the act by which the thing is undone or lost, keeps a yes from being known
