@@ -63,3 +63,5 @@
 - 10:40 SUCCESS-RECORDS PASSED, 64e09c3e2 on claude/sm-b27-old-rest (a test alone: the tests' world has no reader of sealed documents' fingerprints, app/plane has). Merge it into the joint when the filings worker has ended. NEW NOTE for a later change of tools/world: give slice-publication.ts digestsOfDocuments.
 - 10:40 pr.md whole. TO LAND: filings green -> merge claude/sm-b27-old-rest into claude/sm-b26-joint, biome, push, 'bash open-1392.sh joint' (head claude/sm-b26-joint), 'bash bg.sh <pr>' without ids.
 - 10:50 FILINGS PASSED (eae728957). HEAD 804c28b730. PR 1457 OPEN. bg.sh 1457 going, log land-1457.log. AFTER: Arch #43 (ids.txt, needless 9 + 7), Port #47 (merged, who follows), handover PR, start #28.
+- 11:09 1457 (ITEM 1392) MERGED 11:09 UTC, b1b7cee636. Arch #43 + Port #47 told. Then: page to main, #28 started.
+- 11:10 Page: PR 1458 (docs), bg.sh going. Then #28 is started with PROMPT-PORT-B28.md.
