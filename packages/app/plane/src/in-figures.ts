@@ -1,6 +1,7 @@
-// Whether the words cited for a figure of money have its amount, and its year or day: what `substrate/money` asks as a
-// figure is recorded, and keeps with it. A true figure of a government must never read as doubted, so an amount is found
-// missing only where every number that stands there was read as a source may print one; whatever leaves a doubt is `null`.
+// Whether the words cited for a figure have its amount, and its year or day: what `substrate/money` asks as a figure of
+// money is recorded, and `substrate/analysis` as one is typed into a calculation, and each keeps with it. A true figure of
+// a government must never read as doubted, so an amount is found missing only where every number that stands there was
+// read as a source may print one; whatever leaves a doubt is `null`.
 import {
   compareDecimals,
   decimalText,
@@ -37,8 +38,9 @@ type Amount = {
   readonly currency: string | null | undefined;
 };
 /** A number of a text, with its signs and its scale word; whether it is digits alone; and whether it may be an amount: a
- *  year, a date, a share of a hundred and a part of an identifier are none. */
-type Numbered = Span & Amount & { readonly isBare: boolean; readonly mayBe: boolean };
+ *  year, a date, a share of a hundred and a part of an identifier are none. A length of time alone (`isLength`) is no
+ *  amount of money either, but may be any other figure. */
+type Numbered = Span & Amount & { readonly isBare: boolean; readonly mayBe: boolean; readonly isLength: boolean };
 
 /** Whether anything of some spans stands where another does, by one look at each for however many are asked. */
 function standing(spans: readonly Span[]): (one: Span) => boolean {
@@ -159,16 +161,17 @@ function numbersIn(text: string, { dates, periods }: Matchers, month: string): r
       beside === "#" ||
       (/[-\u2010-\u2015/:]/u.test(beside) && /[\p{L}\p{N}]/u.test(text[start - 2] ?? "")) ||
       /^[-\u2010-\u2015/:][\p{L}\d]/u.test(after());
-    const isOfTime =
-      isLength({ start: at, end }) ||
-      (Number(digits) <= LONGEST_MONTH &&
-        (beforeMonth.test(after()) || afterMonth.test(text.slice(Math.max(0, at - NEAR), at))));
-    const mayBe =
+    const isOfMonth =
+      Number(digits) <= LONGEST_MONTH &&
+      (beforeMonth.test(after()) || afterMonth.test(text.slice(Math.max(0, at - NEAR), at)));
+    const isNumber =
       !isDated({ start: at, end }) &&
       !/^[^\S\n]?[%\u2030]/u.test(after()) &&
-      !(isBare && (YEAR.test(digits) || isPart || isOfTime));
+      !(isBare && (YEAR.test(digits) || isPart || isOfMonth));
+    const isOfTime = isBare && isLength({ start: at, end });
     const currency = marks.length > 1 && new Set(marks).size > 1 ? null : marks[0];
-    return [{ start, end, value: read.value, isBelow, currency, isBare, mayBe }];
+    const kinds = { mayBe: isNumber && !isOfTime, isLength: isNumber && isOfTime };
+    return [{ start, end, value: read.value, isBelow, currency, isBare, ...kinds }];
   });
 }
 
@@ -245,6 +248,10 @@ function mayBeWhole(text: string): readonly string[] {
 }
 /** The most groups of digits that one amount has: those of a thousand billion. */
 const GROUPS_MOST = 5;
+/** Words that say a number below a hundred, or a part of one, and that the language's list of numbers lacks, since a sum
+ *  of money is hardly told by them. */
+const SAYS_NUMBER =
+  /(?<!\p{L})(?:both|couple|dozens?|hal(?:f|ves)|once|pair|single|twice|(?:quarter|third|fourth|fifth|sixth|eighth|tenth)s?)(?!\p{L})/iu;
 /** Below this an amount in words has no word of scale. */
 const HUNDRED = parseDecimal("100");
 const isBelowHundred = (value: string): boolean => {
@@ -263,13 +270,15 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
   const text = cleaned(pieces.join("\n"));
   const numbers = numbersIn(text, matchers, month);
 
-  const given: Amount[] = numbers.filter(({ mayBe }) => mayBe);
+  // Nobody states an amount of money by days, but any other figure may count them.
+  const mayBeIt = ({ mayBe, isLength }: Numbered): boolean => mayBe || (isLength && figure.currency === undefined);
+  const given: Amount[] = numbers.filter(mayBeIt);
   const joins = new RegExp(`^(?:\\s?[-\\u2010-\\u2015\\u2212]\\s?|\\s${anyOf(words.range_words)}\\s)$`, "iu");
   numbers.forEach((one, place) => {
     const next = numbers[place + 1];
     if (next === undefined || !joins.test(text.slice(one.end, next.start))) return;
     // Digits alone that are no amounts are none together either, as two parts of an account's number, or two years.
-    if ([one, next].every(({ isBare, mayBe }) => isBare && !mayBe)) return;
+    if ([one, next].every((end) => end.isBare && !mayBeIt(end))) return;
     const range = parseFigure(`${text.slice(one.start, one.end)} to ${text.slice(next.start, next.end)}`);
     if (range.ok && range.precision === "range") given.push(...amountsOf(range));
   });
@@ -284,7 +293,9 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
     else if (!one.bracketed && !isOfCurrency(one)) given.push(...amountsOf(read));
   }
 
-  const isCounted = ofWords([...words.numbers, ...words.other_numbers]).test(text);
+  const isCounted =
+    ofWords([...words.numbers, ...words.other_numbers]).test(text) ||
+    (figure.currency === undefined && SAYS_NUMBER.test(text));
   /** Whether all that stands there is known for what it is, and something there is an amount. */
   const isSure = (): boolean => {
     if (!isWhole || !isRead || text.includes(ODD) || UNREAD.test(text) || /(?!\d)\p{Nd}|\p{Script=Han}/u.test(text))
@@ -296,7 +307,7 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
     if (isLeftOver || isForeign(view, text, NAMED)) return false;
     return pieces.some((piece) => {
       const line = /^\s*\d+\s*$/u.test(piece) ? piece : unnumbered(piece);
-      return numbersIn(cleaned(line), matchers, month).some(({ mayBe }) => mayBe);
+      return numbersIn(cleaned(line), matchers, month).some(mayBeIt);
     });
   };
   const digits = text.replace(/\D/gu, "");
@@ -308,12 +319,16 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
       same(one.value, value) &&
       (one.isBelow === (sign === "-") || same(value, "0")) &&
       (one.currency === undefined || currency === undefined || one.currency === currency);
-    if (given.some(isIt)) return true;
+    // Which unit a number has there isn't read, so a percentage is never told to be found by its number alone.
+    const isShare = figure.unit === "percent";
+    if (given.some(isIt)) return isShare ? null : true;
     const around = aroundOf(end);
     const mayStandThere =
       same(value, "0") ||
       digits.includes(digitsOf(value)) ||
-      [...numbers, ...given].some((one) => mayState(one.value, around)) ||
+      [...numbers, ...given].some(
+        ({ value }) => mayState(value, around) || (isShare && mayState(shifted(value, 2), around)),
+      ) ||
       together.some((one) => mayState(one, around)) ||
       (isCounted && isBelowHundred(value));
     return !mayStandThere && isSure() ? false : null;
@@ -417,13 +432,15 @@ export function foundOf(
   const isDayLacking = found.period === false && isOneDay;
   if (found.amount !== false && !isDayLacking) return found;
   const page = readAt({ ...passage, extent: { kind: extent.kind, ref: extent.ref, page: extent.page } as never });
+  const onPage = ofAmount(page);
+  const mayBeThere = figure.unit === "percent" ? onPage !== false : onPage === true;
   return {
-    amount: found.amount === false && ofAmount(page) === true ? null : found.amount,
+    amount: found.amount === false && mayBeThere ? null : found.amount,
     period: isDayLacking && ofPeriod(page) === true ? null : found.period,
   };
 }
 
-/** What `substrate/money` asks once, as a figure is recorded, and keeps with it. */
+/** What `substrate/money` and `substrate/analysis` ask once, as a figure is entered, and keep with it. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export const figureReader =
   (text: TextKeeping, view: () => View): FigureReader =>

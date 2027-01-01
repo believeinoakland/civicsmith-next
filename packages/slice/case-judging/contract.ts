@@ -903,7 +903,8 @@ export type CheckFault = {
  *  below the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences` over
  *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. So are the words of an
  *  outcome, and of what a determination says was asked, was done, was the cause and came of it, by all that shows them,
- *  the names the act gives among those they may use. What the case does not carry shows no outcome, cause or effect;
+ *  the names the act gives among those they may use; of an act undone, by the words that show it and by the day that its
+ *  document gives. What the case does not carry shows no outcome, cause or effect;
  *  where it shows what was asked or done, only that the words contradict nothing is judged, and the rest needs the
  *  record. In a statement of the case about itself, what a member wrote shows what the statement is of: a search for
  *  the scope, an exclusion for what was left out, a bias statement for the acknowledgment, and the edition before for

@@ -84,6 +84,8 @@ export const docket = vocabulary<Met>()({
     "Something in this document reads as a street address or a phone number. Say for each why it is no person's home address or own number, here or on the page of what was filed with it, or cover it in a redacted copy.",
   contacts_not_looked:
     "This document couldn't be looked through just now for addresses and phone numbers, because its file couldn't be read. Try again in a while.",
+  kind_not_read:
+    "It can't be told just now what kind of file this is, because the file couldn't be read. Try again in a while.",
   photo_unchecked: "A member still has to look at this photo, for areas to cover and for a list of private persons.",
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",

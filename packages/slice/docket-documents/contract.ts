@@ -206,7 +206,9 @@ export const contactsIn: (
  *    opened it, with those of `lookWith` (`LookAsked`), and said. It isn't said beside `document_not_in_use` or
  *    `copy_impossible`;
  *  - `archive_copy_missing`: it is a reaction with no copy in a public archive;
- *  - `origin_missing`: it has nothing to say where it came from. */
+ *  - `origin_missing`: it has nothing to say where it came from;
+ *  - `kind_not_read`: what kind of file would go couldn't be read just now, since the file couldn't be had. It is said by
+ *    `mayGo` alone, and beside none of these. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -234,7 +236,8 @@ export type DocumentBar =
   | "holds_unfree_text"
   | "standard_not_looked_for"
   | "archive_copy_missing"
-  | "origin_missing";
+  | "origin_missing"
+  | "kind_not_read";
 
 /** What was asked of documents before they are judged: the copy in which each would go, and what stands in it of a
  *  standard that is sold. It is held for one call and kept nowhere. */
@@ -362,8 +365,8 @@ export const registerSoldTexts: (
 export type DocumentWeighed = Branded<object, "DocumentWeighed">;
 
 /** Takes a call's context, a document, and whether what is published is to state it, which a receipt doesn't; and works
- *  out which copy of it would go now, whether that can be made, and, of a reaction, whether its own fingerprint may be
- *  stated. It may wait. It draws the secret of a sealed fingerprint where one is needed, so that judging writes nothing. */
+ *  out which copy of it would go now, whether that can be made, what kind of file it is by its bytes, and, of a reaction,
+ *  whether its own fingerprint may be stated. It may wait. It draws the secret of a sealed fingerprint where one is needed, so that judging writes nothing. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:yq4kcs — Only the submitter redacts its own material
 export const weighDocument: (
@@ -389,7 +392,8 @@ export type PublicBySaid = { readonly member: Actor; readonly where: WhereToGet 
  *    `slice/public-docket` is given it;
  *  - `captured`: that copy exactly as the entry states it, its fingerprint sealed where another file goes in its place,
  *    and, where none is carried, of every document that a case would state by a sealed one alone; and, of anything
- *    carried but a response, where anybody can get the original, as `publicBy` has it;
+ *    carried but a response, where anybody can get the original, as `publicBy` has it; and the kind of the file carried
+ *    (`EntryCapture.kind`), read from its bytes as it was weighed, whatever its name or its sender says;
  *  - `file`: the file the entry carries, by its digest and size; whether it was fetched signed in, or that can't be
  *    told, so that it may hold a key to that session; and whether someone supplied it, or that can't be told, as where
  *    what it was made from is held no more; and, of what the record doesn't show to have been public, who said that

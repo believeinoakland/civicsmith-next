@@ -1,7 +1,7 @@
 // The contract of `slice/case-facts`: what a finding of a published case rests on, as the case states it. A member, a
 // source and a day; a finding and its legs; what Civicsmith states of a rule from the evidence, with all it was worked
-// out from; each document, how it travels and its sealed fingerprint; each calculation and the bytes of its inputs; and
-// what was searched, what happened and what was done. Pure: no storage, no clock, no network. It stands in the text an
+// out from; each document, how it travels and its sealed fingerprint; each calculation and its inputs' bytes; and what
+// was searched, what happened and what was done. Pure: no storage, clock or network. It stands in the text an
 // owner signs, and is versioned with it (`CASE_FORMAT`).
 //
 // The document that states these facts is `slice/case-document`'s, with `CASE_FORMAT`, `readCaseDocument`,
@@ -1044,13 +1044,17 @@ export type ExtractedUnit = { readonly extent: Extent; readonly text: string };
 
 // ---- the calculations ----
 
-/** One input of a calculation, by its name in the recipe, which is `threshold` for a value a result is set beside: a
- *  table or a figure; the documents and observations of the case it was read from, each by its digest, empty where it
- *  was read from none; and whether a table's rows are people. It is `carried` as the case's own file of it, with the
- *  digest of its bytes, which are `writeCalculationInput`'s of it and of nothing else, and a figure is stated here too.
- *  Where it would publish what the case does not, it is named by the thing it was read from that does not travel whole,
- *  and not carried, and the calculation cannot be recomputed from the case file, which the edition says. It then has no
- *  digest: an amount or a short table is found by trying values until one gives the digest stated. */
+/** One input of a calculation, by its name in the recipe, which is `threshold` for a value a result is set beside:
+ *  `readFrom` has the documents and observations of the case it was read from, each by its digest; and `people` says
+ *  whether a table's rows are people. It is `carried` as the case's own file of it, with the digest of its bytes, which
+ *  are `writeCalculationInput`'s of it and of nothing else, and a figure is stated here too.
+ *  Where it would publish what the case does not, it is not carried and names what it was read from that does not travel
+ *  whole, and the calculation cannot be recomputed from the case file, which the edition says. It then has no digest, from
+ *  which an amount or a short table could be found by trying.
+ *
+ *  `inText` says whether the words cited for a figure that a member typed in have its number and, where one was given
+ *  with it, its period, `null` where that can't be told or was never asked. Left out, nothing is said. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:fp4kz9 — What the case file holds
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
@@ -1060,7 +1064,13 @@ export type CalculationInput = {
   readonly people: boolean;
 } & (
   | { readonly is: "table"; readonly figure: null; readonly sha256: Sha256Hex; readonly carried: true }
-  | { readonly is: "figure"; readonly figure: Figure; readonly sha256: Sha256Hex; readonly carried: true }
+  | {
+      readonly is: "figure";
+      readonly figure: Figure;
+      readonly sha256: Sha256Hex;
+      readonly carried: true;
+      readonly inText?: { readonly amount: boolean | null; readonly period?: boolean | null };
+    }
   | {
       readonly is: "table" | "figure";
       readonly figure: null;
@@ -1108,8 +1118,7 @@ export type CalculationSettings = {
   readonly fiscalYears?: readonly FiscalYearRead[];
 };
 
-/** What a recipe, or one of its steps, came to: a figure; a ratio or a share with the two figures it was taken from;
- *  how one figure stands to another; undetermined, with why; or a table, whole. A table's rows are its cells in the
+/** What a recipe, or one of its steps, came to; a share is a `ratio`. A table is whole, its rows being its cells in the
  *  order of its fields, `null` for an empty one. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
 export type CalculationOutput =
@@ -1128,10 +1137,9 @@ export type CalculationOutput =
       readonly rows: readonly (readonly JsonValue[])[];
     };
 
-/** One step of a recipe as it was evaluated: its name and what it does; how many rows it read, `null` for a value; what
- *  it came to, a table by its count of rows; the rows it set aside as undetermined, counted by why and, for a join, by
- *  the side they are on; and, for a grouping over a period and no other step, the rows it left out of the periods asked
- *  for, counted by why, which are not undetermined. */
+/** One step of a recipe as it was evaluated. `inputRows` is how many rows it read, `null` for a value; `apart`, those it
+ *  set aside as undetermined, by why and, for a join, by side; and `leftOut`, of a grouping over a period and no other
+ *  step, those left out of the periods asked for, which are not undetermined. */
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type CalculationStep = {
@@ -1156,13 +1164,13 @@ export type CalculationResults = {
   readonly steps: readonly CalculationStep[];
 };
 
-/** The deepest that the data of a case, or of a file it carries, may nest: a text past it is refused unread. */
+/** The deepest that data of a case, or of a file it carries, may nest: a text past it is refused unread. */
 export const DATA_NESTING: number = DATA_NESTINGImpl;
 
 /** Takes a table or a figure as a recipe is given it, and returns the bytes it is carried and fingerprinted as:
- *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell a
- *  row does not have is written as an empty one, which the engine reads alike, and what is no field of the table is
- *  left out. A row not of as many cells as fields, or a text past `DATA_NESTING`, is a defect and throws. */
+ *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell
+ *  that a row lacks is written as an empty one, which the engine reads alike, and what is no field of it is left out. A
+ *  row not of as many cells as fields, or a text past `DATA_NESTING`, is a defect and throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const writeCalculationInput: (input: TableInput | Figure) => string = writeCalculationInputImpl;
@@ -1177,21 +1185,20 @@ export type CalculationInputMalformed = "calculation_input_malformed";
 export const readCalculationInput: (text: string) => Outcome<TableInput | Figure, CalculationInputMalformed> =
   readCalculationInputImpl;
 
-/** Takes a value from outside and returns whether it is a figure the engine reads, stating no more. Never throws. */
+/** Takes a value from outside and returns whether it is a figure the engine reads. Never throws. */
 export const isFigure: (value: unknown) => value is Figure = isFigureImpl;
 /** An amount and its currency's code as a reader writes money: "£72,000", and by the code where the checks of sentences
  *  read no sign for it, "CAD 72,000". */
 export const moneyWords: (amount: string, currency: string) => string = moneyWordsImpl;
 
-/** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates the
- *  recipe again compares the two whole. */
+/** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates it
+ *  again compares the two whole. */
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const calculationResults: (evaluation: Evaluation) => CalculationResults = calculationResultsImpl;
 
 /** Takes a recipe, its inputs as the case lists them and its method version, and returns the key its results are stated
  *  under, over the recipe, the inputs' digests by name and the method, an input not carried standing by its name
- *  alone. It is made from what the case states alone, so it is not the key the team's record keeps the results
- *  under. */
+ *  alone. Made from what the case states alone, it isn't the key the team's record keeps the results under. */
 // canon:jfn9af — A result is keyed by recipe, inputs and method version together
 export const calculationKey: (
   recipe: Recipe,
@@ -1201,8 +1208,8 @@ export const calculationKey: (
 
 /** Takes a calculation by recipe and a reader of the readings its settings name, `null` for one not at hand, and
  *  returns what the engine is given beside its inputs: the working calendar, the day a week begins on, the fiscal years,
- *  the readings of its identifiers, and which inputs are people. An identifier that no readings hold is unresolved, and a row of the readings that lacks a cell
- *  is passed over. Never throws. */
+ *  the readings of its identifiers, and which inputs are people. An identifier that no readings hold is unresolved, and
+ *  a row that lacks a cell is passed over. Never throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const evaluationOptions: (
@@ -1210,8 +1217,8 @@ export const evaluationOptions: (
   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
 ) => EvaluateOptions = evaluationOptionsImpl;
 
-/** What a member chose of the figures a recipe was given, for that calculation alone: the resolution, `natural` where
- *  each figure stands for its own period, or a period they asked for, or accepted when it was suggested; the way the
+/** What a member chose of a recipe's figures, for that calculation alone: the resolution, `natural` where each figure
+ *  stands for its own period, or a period they asked for, or accepted when it was suggested; the way the
  *  figures of one such period were made one, `null` where they were only counted or none were combined; which state
  *  counts wherever a figure is given in several, `null` where nothing was chosen; and the states chosen by themselves,
  *  before that: a money fact by its id in the team's record, a table or a cited figure by its input's name. */
@@ -1227,15 +1234,19 @@ export type FiguresChosen = {
  *  as written; or its first and last day, as `YYYY-MM-DD`. */
 export type FigurePeriod = DateTime | { readonly written: string } | { readonly start: string; readonly end: string };
 
-/** One figure behind a result: which it is, a money fact by its id in the team's record, a row by the number its sheet
- *  gave it, or `null` where it is all of its input; its own period, `null` where that can't be told; and what its source
- *  says of how settled it is, `undetermined` where the record has no single standing for it, as where the source says
- *  nothing, nobody has read it there, or a calculation's own figures have several. */
-// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+/** One figure behind a result: which it is, a money fact by its id, a row by its number in its sheet, or `null` for all of its
+ *  input; its own period, `null` where that can't be told; and what its source says of how settled it is, `undetermined`
+ *  where the record has no single standing for it, as where the source says nothing, nobody has read it there, or a
+ *  calculation's own figures have several. `amountEntered`, `periodEntered`: of a money fact its amount, or its year
+ *  or day, or that of the fact it was read from, wasn't found in the words cited for it and is what a member entered.
+ *  Left out, nothing is said. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export type FigureTold = {
   readonly of: { readonly fact: Id<"MNY"> } | { readonly row: number } | null;
   readonly period: FigurePeriod | null;
   readonly standing: FigureStanding;
+  readonly amountEntered?: true;
+  readonly periodEntered?: true;
 };
 
 /** Why a figure was left out, which is never that it is wrong: another state of it was chosen; another source gives the
@@ -1243,14 +1254,13 @@ export type FigureTold = {
  *  for, is coarser, or lies outside it. */
 export type FigureLeftOutWhy = StateLeftOutCode | LeftOutCode | "counted_once" | "adjusted_left_out" | "period_outside";
 
-/** The figures of one input, by its name, that a recipe's result was made from, and apart from them those left out: how
- *  many counted (`count`), and how many of each standing; the first and the last day their periods reach, `null` where
- *  none is known by its days, and how many are so (`unplaced`); the first 100 of them (`listed`), in the input's order;
- *  how many were left out, with the first 100, each with why; and, for another calculation, what was chosen of its own
- *  figures, `null` for any other input; `workedOut` is there where it is another calculation, whose span is only the
- *  period that a member named for it. Of a list of things and of a sample, `count` alone is told. An input left out
- *  whole is here, though it is not among the calculation's inputs, which are those it was computed over. Of an input
- *  that is not carried no figure is listed on either side, and the counts stand. */
+/** The figures of one input, by its name, that a recipe's result was made from, and apart from them those left out.
+ *  `count` is how many counted; `span`, the first and the last day their periods reach, `null` where none is known by its
+ *  days, and `unplaced` how many are so; `listed`, on either side, the first 100, in the input's order; and, for another
+ *  calculation, `chosen` is what was chosen of its own figures, `null` for any other input, and `workedOut` says that its
+ *  span is only the period that a member named for it. Of a list of things and of a sample, `count` alone is told. An
+ *  input left out whole is here, though it is not among the calculation's inputs, which are those it was computed over.
+ *  Of an input that is not carried no figure is listed on either side, and the counts stand. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type InputFigures = {
   readonly input: string;
@@ -1269,8 +1279,8 @@ export type InputFigures = {
 
 /** What a calculation counts, in the words of the member who made it; the population counted and the measure's own
  *  definition, each `null` where none is recorded; the date it measures, `null` where it is evidence of no occurrence;
- *  and what was chosen of its figures. A workbook says nothing of that last, nor does a case written before it was
- *  stated: it is then left out, which is not to say that nothing was chosen. */
+ *  and what was chosen of its figures: left out of a workbook, and of a case written before it was stated, which is not
+ *  to say that nothing was chosen. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
@@ -1282,10 +1292,9 @@ export type CalculationTerms = {
   readonly figures?: FiguresChosen;
 };
 
-/** What a calculation computes, by the record's own closed list: a count, a total, a share, a ratio, a difference, a
- *  comparison, a span, a unit cost, budget against actuals, a ranking, an estimate over a draw, whether a target was
- *  met; or a measure over uses of powers: outcome shares, consistency among like cases, before and after a norm changed,
- *  reasons missing, reasons repeated, waivers as a share of all acts. */
+/** What a calculation computes, by the record's own closed list: an `estimate` is over a draw and a `target` says whether
+ *  one was met; from `outcome_share` on each is a measure over uses of powers: outcome shares, consistency among like
+ *  cases, before and after a norm changed, reasons missing, reasons repeated, waivers as a share of all acts. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
 export type CalculationKind =
@@ -1308,8 +1317,8 @@ export type CalculationKind =
   | "reasons_repeated"
   | "waiver_share";
 
-/** The method note of a workbook, in its author's words: each of its four parts, none blank. It is the one in force as
- *  the case is prepared; earlier ones stay in the record. */
+/** The method note of a workbook, in its author's words, no part blank: the one in force as the case is prepared. Earlier
+ *  ones stay in the record. */
 // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
 export type WorkbookMethodNote = {
   readonly purpose: string;
@@ -1319,7 +1328,7 @@ export type WorkbookMethodNote = {
 };
 
 /** That a second member checked a workbook, what they found and when. Neither their name nor their note is stated:
- *  whether a member is named is each member's own choice, made for their credit. */
+ *  being named is each member's choice, made for their credit. */
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
 export type WorkbookCheck = {
   readonly outcome: "agrees" | "disagrees" | "could_not_check";
@@ -1329,14 +1338,16 @@ export type WorkbookCheck = {
 /** What is stated of the money facts a recipe was given, by itself or through another calculation it takes a result
  *  from: how many of those named for it had been withdrawn and so were left out, each counted once and never as zero;
  *  and whether any that was counted is a transfer between two funds, so that a total across funds may hold one amount
- *  twice. The rows its steps set aside are in its results. */
+ *  twice. */
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type MoneyFactsGiven = { readonly withdrawn: number; readonly transfers: boolean };
 
-/** What is stated of any calculation: its question, terms and period; its kind, `null` where the record holds none; its
- *  inputs and method version; whether it agreed when the case was prepared, without which no case is published; and what
- *  the publisher says of a workbook that didn't come to the same as a whole, or wasn't recomputed, `null` for nothing. */
+/** What is stated of any calculation. `kind` is `null` where the record holds none; `recomputed` says whether it agreed
+ *  when the case was prepared, without which no case is published; `disclosed` is what the publisher says of a workbook
+ *  that didn't come to the same as a whole, or wasn't recomputed, `null` for nothing; and `countsUnfound`, that a figure
+ *  its result counts, itself or through another calculation, or that figure's year or day, wasn't found in the words
+ *  cited for it: the result is then no fact that the case shows. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 export type AnyCalculation = {
   readonly calculation: Id<"CALC">;
@@ -1348,13 +1359,13 @@ export type AnyCalculation = {
   readonly method: MethodVersion;
   readonly recomputed: "agrees" | "differs" | "unbound";
   readonly disclosed: string | null;
+  readonly countsUnfound?: true;
 };
 
-/** A calculation by a recipe: the recipe, its method note, `null` where none was written, what it was evaluated under,
- *  what is stated of the money facts it was given, `null` where it was given none, its results, and the key they are
- *  stated under; and the figures behind its result, input by input, each input once, left out where the record holds
- *  none of them, as of a calculation made before they were told, or the case was written before it stated them.
- *  `recomputed` says whether the recipe gave these results again. */
+/** A calculation by a recipe, whose `methodNote` is `null` where none was written, and `moneyFacts` where it was given
+ *  none. `figures` has each input once, left out where the record holds none of them, as of a calculation made before
+ *  they were told, or the case was written before it stated them. `recomputed` says whether the recipe gave these results
+ *  again. */
 export type RecipeCalculation = AnyCalculation & {
   readonly recipe: Recipe;
   readonly methodNote: string | null;
@@ -1366,10 +1377,10 @@ export type RecipeCalculation = AnyCalculation & {
   readonly workbook: null;
 };
 
-/** A rectangle of a workbook's input cells tied to a source: its sheet, by its name, and range, a cell such as `B2` or
- *  two corners such as `B2:B40`; the input it is tied to; where that is a table, the range of it in the same form, its
- *  field names as row 1 and its first field as column A, and `null` where it is a figure; and whether each cell was its
- *  source's when the case was prepared. */
+/** A rectangle of a workbook's input cells tied to a source: its sheet, by name; its `range`, such as `B2` or `B2:B40`;
+ *  the input it is tied to; `inputRange`, the range of that in the same form where it is a table, its field names as row 1
+ *  and its first field as column A, and `null` where it is a figure; and whether each cell was its source's when the case
+ *  was prepared. */
 // canon:ttgdfy — Binding, of a workbook
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 export type WorkbookBinding = {
@@ -1380,10 +1391,9 @@ export type WorkbookBinding = {
   readonly agreed: boolean;
 };
 
-/** What came of recomputing a workbook's formulas when the case was prepared, and when: whether the engine's values
- *  agree with the file's, wholly, in part or not, with that engine's name, version and measured agreement, `null` where
- *  it is not measured; or that it was not recomputed, and why: there was no engine, the engine refused the file, or the
- *  file was past its bound. */
+/** What came of recomputing a workbook's formulas when the case was prepared: whether the engine's values agree with the
+ *  file's, wholly, in part or not, its `agreement` `null` where that is not measured; or that it was not recomputed, and
+ *  why: no engine, one that refused the file, or a file past its bound. */
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
@@ -1403,14 +1413,13 @@ export type WorkbookRecompute = { readonly at: CaseMoment } & (
   | { readonly outcome: "not_recomputed_here"; readonly why: "no_worker" | "worker_refused" | "over_bound" }
 );
 
-/** A calculation by a workbook: the file, carried as a copy cleaned of its hidden details, by that copy's digest; the
- *  file as a member supplied it, named by its fingerprint and never carried, sealed (`sealedFingerprint`) unless it held
- *  nothing to clean; whether it held nothing to clean, and then, and only then, the two are one file, under one digest;
- *  its bindings; the cells the case reads its results from, by sheet and cell, each with the value the file holds, as
- *  text; what recomputing it found; its method note, `null` where none was written; and every check a second member made
- *  of it, in their order, none where none was made, which is said too. Its inputs are what its cells are tied to and
- *  nothing else. `recomputed` says whether its input cells are their sources', and is `unbound` where any is tied to
- *  none. */
+/** A calculation by a workbook. `copy` is the digest of the file carried, cleaned of its hidden details; `original`
+ *  names the file as a member supplied it, never carried, sealed (`sealedFingerprint`) unless it held nothing to clean:
+ *  then, and only then, the two are one file, under one digest. `results` are the cells the case reads its results from,
+ *  each with the value the file holds, as text. `methodNote` is `null` where none was written, and `checks` has every one
+ *  that a second member made, in their order; that none was made is said too. Its inputs are what its cells are tied to
+ *  and nothing else. `recomputed` says whether its input cells are their sources', and is `unbound` where any is tied
+ *  to none. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook

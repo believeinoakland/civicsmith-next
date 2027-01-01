@@ -204,6 +204,25 @@ const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
   ...rule.by.dated.map(({ read }) => read),
 ];
 
+type DayOf = { readonly document: Sha256Hex; readonly day: string };
+/** The day that each document gives itself by words read in it, as the case states it: of an act undone, and of a document
+ *  laid before a question. The words may write it in a form that no sentence's date is read from ("this 14th day of
+ *  December, 2026"); that they give this day is held to them by the reader of a rule's days (`checkStated` of
+ *  `slice/case-judging`). One that a machine alone read isn't among them. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:8ghvb1 — Undetermined is a first-class answer
+const dayUndone = (one: CaseOutcome): readonly DayOf[] =>
+  one.is === "undone" && isRead(one.dated) ? [{ document: one.dated.passage.document, day: one.on }] : [];
+function daysLaid({ answers, by }: OutcomeTold): readonly DayOf[] {
+  const given = new Set(by.dated.flatMap(({ document, read }) => (isRead(read) ? [document] : [])));
+  return answers
+    .flatMap(({ laid, keeper, looks }) => [
+      ...[...laid, ...keeper].map(({ of }) => of),
+      ...looks.flatMap(({ listed, held }) => [...listed, ...held].map(({ of }) => of)),
+    ])
+    .flatMap(({ document, dated }) => (dated !== null && given.has(document) ? [{ document, day: dated }] : []));
+}
+
 /** All that is stated of a rule set beside an act. A document left out is named with a member's words, which show
  *  nothing. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
@@ -385,15 +404,22 @@ function reading(document: CaseDocument) {
           if (held === undefined) quoted.set(passage.capture, [passage.quoted]);
           else held.push(passage.quoted);
         }
+  const told = document.determinations
+    .flatMap(({ rules = [] }) => rules)
+    .flatMap((rule) => ("none" in rule ? [] : [rule]));
   const reads = [
-    ...document.determinations
-      .flatMap(({ rules = [] }) => rules)
-      .flatMap((rule) => ("none" in rule ? [] : readIn(rule))),
-    ...document.outcomes.flatMap(readOf),
+    ...[...told.flatMap(readIn), ...document.outcomes.flatMap(readOf)].map(({ passage, words }) => ({
+      document: passage.document,
+      words,
+    })),
+    ...[...told.flatMap(daysLaid), ...document.outcomes.flatMap(dayUndone)].map(({ document: its, day }) => ({
+      document: its,
+      words: day,
+    })),
   ];
-  for (const { passage, words } of reads) {
-    const held = quoted.get(passage.document);
-    if (held === undefined) quoted.set(passage.document, [words]);
+  for (const { document: its, words } of reads) {
+    const held = quoted.get(its);
+    if (held === undefined) quoted.set(its, [words]);
     else held.push(words);
   }
 
@@ -431,9 +457,16 @@ function reading(document: CaseDocument) {
       role: null,
       // What is recommended is an opinion, and shows nothing.
       // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
-      membersWords: officeTexts(
-        finding.againstOffice === null ? null : { ...finding.againstOffice, recommendation: null },
-      ).filter((one) => one !== null),
+      membersWords: [
+        ...officeTexts(
+          finding.againstOffice === null ? null : { ...finding.againstOffice, recommendation: null },
+        ).filter((one) => one !== null),
+        ...legs.flatMap(({ target }) =>
+          target.kind === "calculation" && isUnfound(target.calculation)
+            ? (calculationSaid(target.calculation)?.membersWords ?? [])
+            : [],
+        ),
+      ],
     };
     ofFindings.set(finding, made);
     return made;
@@ -447,28 +480,37 @@ function reading(document: CaseDocument) {
     saidOf.set(finding, made);
     return made;
   };
-  const ofCalculations = new Map<string, readonly string[]>();
-  const calculationTexts = (id: Id<"CALC">): readonly string[] | null => {
+  /** Whether a calculation counts a figure that wasn't found as entered in the words cited for it. */
+  const isUnfound = (id: Id<"CALC">): boolean => lists.calculations.get(id)?.countsUnfound === true;
+  type Said = Pick<Required<Evidence>, "texts" | "membersWords">;
+  const ofCalculations = new Map<string, Said>();
+  /** What a calculation holds: what it was given and came to, and apart from that what a member wrote of it: what it works
+   *  out, what it counts, out of what, and how that is defined. Where it counts a figure that wasn't found as entered,
+   *  all of it rests on what a member entered, and none of it is a fact that the case shows. */
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  const calculationSaid = (id: Id<"CALC">) => {
     const known = ofCalculations.get(id);
     if (known !== undefined) return known;
     const calculation = lists.calculations.get(id);
     if (calculation === undefined) return null;
-    const made = [
+    const { question, terms } = calculation;
+    const written = [question, terms.counts, terms.population, terms.definition].filter((said) => said !== null);
+    const worked = [
       ...chosenIn(say, calculation),
       ...givenTexts(say, calculation),
       ...resultTexts(say, calculation),
       ...(calculation.recipe === null ? [] : asideTexts(say, calculation)),
     ];
+    const made: Said = isUnfound(id)
+      ? { texts: [], membersWords: [...written, ...worked] }
+      : { texts: worked, membersWords: written };
     ofCalculations.set(id, made);
     return made;
   };
-  /** What a member wrote of a calculation: what it works out, what it counts, out of what, and how that is defined. */
-  const definedBy = (id: Id<"CALC">): readonly string[] => {
-    const one = lists.calculations.get(id);
-    return one === undefined
-      ? []
-      : [one.question, one.terms.counts, one.terms.population, one.terms.definition].filter((said) => said !== null);
-  };
+  /** What a member wrote of a calculation, which may show what they say of it themselves; but not where it counts a figure
+   *  that wasn't found, whose number could be written there too. */
+  const definedBy = (id: Id<"CALC">): readonly string[] =>
+    isUnfound(id) ? [] : (calculationSaid(id)?.membersWords ?? []);
   // Only a finding a project has concluded stands in a case, so its claim is one the record holds.
   // canon:enk06k — Only a concluded finding may be a member of a case
   const claimOf = (finding: ChainFinding): Evidence["claim"] => ({ text: finding.claim, adopted: true });
@@ -511,7 +553,7 @@ function reading(document: CaseDocument) {
       const { id, from: one, to: other, asOf, method } = leg.target;
       return [from, to, relationship, asserted.by, asserted.says, id, one, other, asOf, method];
     }
-    if (leg.target.kind === "calculation") return calculationTexts(leg.target.calculation) ?? [];
+    if (leg.target.kind === "calculation") return calculationSaid(leg.target.calculation)?.texts ?? [];
     // The claim beneath is held to its own legs, so what rests on that finding may rest on it.
     const answering = lists.answering.get(leg.target.inquiry);
     const strength = answering === undefined ? undefined : strengths.get(answering.key);
@@ -575,15 +617,17 @@ function reading(document: CaseDocument) {
         // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
         const beneath = leg.target.kind === "inquiry" ? lists.answering.get(leg.target.inquiry) : undefined;
         const said = { texts: legTexts(leg), claim: beneath === undefined ? null : claimOf(beneath), role: leg.role };
-        return leg.target.kind === "calculation" ? { ...said, membersWords: definedBy(leg.target.calculation) } : said;
+        return leg.target.kind === "calculation"
+          ? { ...said, membersWords: calculationSaid(leg.target.calculation)?.membersWords ?? [] }
+          : said;
       }
       case "material": {
         const material = lists.materials.get(cite.material);
         return material === undefined ? null : materialTexts(material);
       }
       case "calculation": {
-        const held = calculationTexts(cite.calculation);
-        return held === null ? null : wordsOf(definedBy(cite.calculation), ...held);
+        const held = calculationSaid(cite.calculation);
+        return held === null ? null : { ...held, claim: null, role: null };
       }
       case "timeline": {
         const item = document.timeline[cite.lane === "they_did" ? "theyDid" : "weDid"][cite.item];

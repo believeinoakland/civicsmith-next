@@ -1024,7 +1024,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    case, that finding's claim;
  *  - a material: its title, its named author and source, or why its source is withheld, how they know and what shows it
  *    to be genuine, its addresses, its dates, and the words of every passage of it
- *    that any leg of the case quotes or that a rule is worked out from; and for a register's rows, their cells, the
+ *    that any leg of the case quotes, that a rule is worked out from or that show an act undone, with the day that the
+ *    case says such words give it, in whatever form they write that; and for a register's rows, their cells, the
  *    register and its address, where their file came from and when, and since when a row no longer stands. The rest of
  *    its text is not in the document, and a sentence that leans on it needs a leg or a passage that quotes it;
  *  - a calculation: its period, what was chosen of its figures, the figures it was given
@@ -1032,7 +1033,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    many were left out, how many rows were set aside, how many each step left out of the periods asked for and why,
  *    and how many withdrawn money facts were left out, where any were, and that it was given transfers between funds
  *    where it was; a workbook's results being the values of the cells it names; and its question and
- *    what a member wrote that it counts, as members' words;
+ *    what a member wrote that it counts, as members' words, as all of it is where it counts a figure that wasn't found as
+ *    entered in the words cited for it (`countsUnfound`);
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it, what a search
  *    looked for, why the team stopped pursuing something, an exclusion, a bias statement, the publisher's words on a

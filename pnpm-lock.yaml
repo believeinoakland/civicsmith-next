@@ -8407,6 +8407,9 @@ importers:
 
   packages/slice/docket-documents:
     dependencies:
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../../found/formats
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
