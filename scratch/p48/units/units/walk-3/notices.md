@@ -33,7 +33,7 @@ Lines are an estimate by reading, without tests.
 - **A-17, half of it.** That a sentence not borne out stops no approval: `wh5t51` (pointed out; only what the record contradicts isn't sent), slice/filings contract.ts "not borne out" and docs/engineering/slices/contracts/filings-build.md, T3, a session's; no item of §6 was found that says it by itself. So the page's promise is wrong, and no entry speaks of the silence at the approval (n5ck463gh).
 - **A-13** too: that a trail is the team's to read is `7gkfw3`; only the form's silence is a flaw.
 
-**Proposed units** (packages that lie together):
+**Proposed units, of Walker A's alone; the list for both stands at the end** (packages that lie together):
 1. **Questions aren't found** (A-6, A-7): ui/projects, ui/action, ui/question, ui/find. One fault, about 95 lines. Best by one hand, with Port B's word for its three.
 2. **A breach stated in public that no longer stands** (A-14 and beside it): slice/determinations, slice/success-records, slice/case-checks, edge/words. About 90.
 3. **The letter** (A-15, A-16, A-17): slice/filing-facts, ui/action, edge/words. About 85. ui/action is in unit 1 too: land them together, or 1 first.
@@ -42,10 +42,42 @@ Lines are an estimate by reading, without tests.
 6. **Small, by page:** ui/matter (A-3, A-4), 30; ui/subjects with substrate/analysis (A-1, A-2, A-13), 63; ui/document (A-5), 4.
 Order by weight: 1, 2, 3; then 4; 5; 6.
 
-**Now, before item 1396 lands:** `br-joint-1396/ids.txt` closes `nak7qjn3r` (line 9) and `n8kzxc041` (line 24) whole. Since today they hold the breach beside A-14 (weight 2, public), and A-9 and A-10, which that branch doesn't mend. Both must be told to Arch as staying open for the third walk's part. ids.txt belongs to another worker, and wasn't changed here. (`ncxmcpcwh` and `n5q042jw6` stay open there already; `n3x6ybnyc`, `n4v5zecds` and `nz0gy96na` aren't in it.)
+**Now, before item 1396 lands:** `br-joint-1396/ids.txt` closes `nak7qjn3r` (line 9) and `n8kzxc041` (line 24) whole. Since today they hold the breach beside A-14 (weight 2, public), and A-9 and A-10, which that branch doesn't mend. Put right by the coordinator since, and Arch told. (`ncxmcpcwh` and `n5q042jw6` stay open there already; `n3x6ybnyc`, `n4v5zecds` and `nz0gy96na` aren't in it.)
 
 **Before a notice is closed:** the seven with "+" hold older parts. Where a landing closes one of them for its older part, what is here of the third walk has to be raised again, or the notice stays open.
 
 ## Walker B
 
-To come, when its findings are whole.
+Filed 1 January 2027 by the same worker, by reading alone; walked on b6804f9ba9. Causes read on claude/br-joint-1396-c 383b49c7c4, which mends none of them. Of 11 findings 10 are filed in **8 notices: 6 new, 2 added to** (one is Walker A's of today). **Not filed: B-10** (mended in 1395, pull request 1466). None lies in the limit on the exchange with an AI. Texts: `notices-work/texts-b/`.
+
+| Finding | Notice | Package, item | Weight | In one sentence | Lines, about | Whose |
+|---|---|---|---|---|---|---|
+| B-7 | nvmz6sak3 | slice/filings `Approval` | **2** | A letter quotes a paper that was removed as given in confidence; its file stays on offer and the writer is told to send it. | 70, with words | ours |
+| B-8 | nr0pc0w4f | slice/filings `OutgoingShown` | **2**, of an office | The act under an approved letter is withdrawn as never done; its writer reads "withheld" and "send it". | 60, with ui/action, words | ours; ui/action Port B's |
+| B-1, B-4, B-6 | + n5ck463gh | ui/action `startAndSend` | **2**, (A-17), 4 | "What it cites bears it out" of a sentence that its finding doesn't say. | 15, words; 25 for B-6 | Port B's |
+| B-2 | nre2ge7at | slice/filing-facts `SentenceChecked` | 3 | The true sum, in the paper laid for the determination, is refused like the false one until a case states the outcome. | 25 | ours |
+| B-3 | nb88s3kpf | slice/filings `SentenceMark` | 3 | What is marked "Opinion" goes out unmarked, and is flagged all the same. | 10 for the words; more if the file marks it | ours |
+| B-5 | n3qy51qfs | slice/filings `beforeApproving` | 3 | 15 to 35 seconds; by reading the same check is made twice and a third time. Not measured. | 30 | ours |
+| B-9 | + ncxmcpcwh | ui/matter `matter` | 3 | "Withheld" in five places where "withdrawn" is meant. | 30 | ours |
+| B-11 | nw0pn2wtw | ui/case `docket` | 4 | Six small things on a filing and its entry. | 50, with edge/words | ours |
+
+**What decided each:**
+- **B-1.** What the check looks for: slice/case-judging's contract (`checkSentences`: "it is not thereby shown to be true"). No entry allows the page's sentence. **In a case too** such a sentence passes, by the same function, but no screen there says that it is borne out. **natqnx4sn's rule on -c changes nothing of it:** it only takes away figures and names that a question alone gives, and nothing is missing here.
+- **B-7.** That a passage filled in by Civicsmith goes: `xr88q9`. That typed words stay: slice/filings contract, "a document's passage in a text", a session's; `5qbxm3` (item 1394) reads more broadly, "a passage of it in a letter, sent or not". That the file stays on offer and the To-do says "send it": nothing decided. Cause: what a cited entry rests on (`ofCite`, src/basis.ts:161) doesn't know that its document went, and accusing words are judged at approval alone. **For Arch:** whether the typed quotation goes too.
+- **B-8.** The silence: slice/filings contract, "what moved", a session's, from `nk597bfwe`; no canon entry. `8vc2p7` asks only that it read alike whether or not a hidden paper holds the event; item 1396, 3 and 6, has Matter and the packet say "withdrawn" openly. So the letter may say it too.
+- **B-3.** `wh5t51` ("never flagged") and slice/case-judging's contract (an opinion is held to every figure and name) contradict each other. **For Arch.** That a letter's file marks an opinion is decided nowhere; `c5ryvs` is of cases.
+- **B-2.** Nothing decided it; `7tkt9r` allows facts around the statement.
+- **B-6,** only the first missing thing named: decided, `x4f8n3`; not raised as a flaw.
+
+**Before a notice is closed:** `ncxmcpcwh` holds older parts and A-3, A-4. `nk597bfwe` closes with item 1396; what of its answer is B-8 stands in nr0pc0w4f.
+
+## Units, both walkers (in place of the six above)
+
+1. **Questions aren't found:** ui/projects, ui/action, ui/question, ui/find (A-6, A-7). About 95.
+2. **An approved letter whose ground went:** slice/filings, ui/action, edge/words (B-7, B-8). About 130, once Arch has answered on B-7.
+3. **A breach stated in public that no longer stands:** slice/determinations, slice/success-records, slice/case-checks (A-14 and beside it). About 90.
+4. **What the letter's page says of its sentences:** slice/filing-facts, slice/filings, ui/action, edge/words (A-15, A-16, A-17, B-1 to B-6). About 190. After 2: the same packages.
+5. **The case's public words** (A-11, A-12, A-18). About 70; before a team publishes its first case.
+6. **The case as it is written, and its docket:** slice/case-judging, ui/case (A-8, A-9, A-10, B-11). About 150.
+7. **Small, by page:** ui/matter (A-3, A-4, B-9), 60; ui/subjects with substrate/analysis (A-1, A-2, A-13), 63; ui/document (A-5), 4.
+ui/action is in 1, 2 and 4: one landing, or one after the other.

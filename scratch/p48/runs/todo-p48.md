@@ -35,3 +35,7 @@
 - 14:52 old-cases B done, c7c31c27a0 (1 sure failure, words; read by Port #48), joined into -c. STARTED 1399's drawing (br-1399/design.md).
 - 14:56 Walker A's 18 filed (units/walk-3/notices.md). nak7qjn3r, n8kzxc041 STAY OPEN at the landing (ids.txt put right).
 - 14:57 WALKER B DONE (units/walk-3/B: 0 w1, 3 w2, 5 w3, 2 w4 lists); filing worker goes on with them; B-7, B-8 asked of Arch.
+- 14:57 Arch's word on B-7, B-8, B-1: all in 1399 (task.md).
+- 14:57 old-cases A done, 44cf65131e (1 sure failure, in CODE: isActKept).
+- 14:58 44cf65131e READ by Port #48, right; joined. SETTLED HEAD claude/br-joint-1396-c dc811caca0 (only main with 1395 to come).
+- 15:00 Walk B filed (8 notices); WALK 3 CLOSED: units/walk-3/notices.md has the units. Asked Arch: B-3 (opinion as fact), ui/action in 1399.
