@@ -263,15 +263,20 @@ results.sort((one, other) => (one.id < other.id ? -1 : 1));
 writeFileSync(join(folder, "results.json"), JSON.stringify(results, null, 1));
 const wentOver = results.filter(({ stopped }) => stopped === null);
 const isRight = ({ faults }: { readonly faults: readonly string[] }): boolean => faults.length === 0;
-const told = (some: readonly Result[]): string =>
-  `first reply right ${some.filter(({ first }) => first !== null && isRight(first)).length}, answer shown right ${some.filter(({ last }) => isRight(last)).length}, of ${some.length}`;
-for (const one of results) {
-  const faults = (of: { readonly faults: readonly string[]; readonly hasLapse: boolean } | null): string =>
-    of === null ? "-" : `${of.faults.join("+") || "right"}${of.hasLapse ? " (lapse)" : ""}`;
-  if (one.stopped !== null || !one.isHanded || !isRight(one.last) || one.first === null || !isRight(one.first))
-    console.log(
-      `${one.id} ${one.form} ${one.record}: ${one.stopped ?? `first ${faults(one.first)}; shown ${faults(one.last)}`}${one.isHanded ? "" : "; a needed line was in no message"}`,
-    );
+const faultsOf = (of: Pick<Scored["last"], "faults" | "hasLapse"> | null): string =>
+  of === null ? "-" : `${of.faults.join("+") || "right"}${of.hasLapse ? " (lapse)" : ""}`;
+for (const { id, form, record, stopped, first, last, filler, causes, isHanded } of results) {
+  const notes = [
+    stopped ?? `first ${faultsOf(first)}; shown ${faultsOf(last)}`,
+    ...causes.flatMap(({ fault, by }) => (stopped === null ? [`${fault} by the ${by.replace("_", " ")}`] : [])),
+    ...(filler.length > 0 ? [`the product added ${filler.length} idle line(s), a lapse`] : []),
+    ...(isHanded ? [] : ["a needed line was in no message"]),
+  ];
+  const isPlain = stopped === null && first !== null && [first, last].every((of) => faultsOf(of) === "right");
+  if (!isPlain || notes.length > 1) console.log(`${id} ${form} ${record}: ${notes.join("; ")}`);
 }
-console.log(told(wentOver));
+const many = (is: (one: Result) => boolean): number => wentOver.filter(is).length;
+console.log(
+  `of ${wentOver.length}: first reply right ${many(({ first }) => first !== null && isRight(first))}, answer shown right ${many(({ last }) => isRight(last))}; a fault by the first reply ${many(({ causes }) => causes.some(({ by }) => by === "first_reply"))}, by a later one ${many(({ causes }) => causes.some(({ by }) => by === "later_reply"))}, by the product ${many(({ causes }) => causes.some(({ by }) => by === "product"))}; idle lines named by the AI ${many(({ last }) => last.hasLapse)}, added by the product ${many(({ filler }) => filler.length > 0)}`,
+);
 console.log(`${results.length - wentOver.length} not over; ${callsMade()} calls made in all; ${join(folder, "results.json")}`);

@@ -1,8 +1,8 @@
 // The forms of the questions, written by hand: what is asked, and the papers with the sentences that count. `draw.ts` fills in
 // names, numbers, days and amounts by lot. A form is a guess at what a member asks; only what is filled in comes by lot.
 //
-// A form: "? " and the question, and where it isn't just "all", which words for how far are right, or which needed lines can't
-// both be right. "<1 ...>" in it is the part that the needed line 1 answers, and "<0 ...>" one for which days must be counted.
+// A form: "? " and the question, and where two needed lines can't both be right, which. "<1 ...>" in it is the part that the needed
+// line 1 answers. Whole, each form is answered by "all": the time between two days that the lines give is no count that is missing.
 // Then a line for each paper: its title, with the day it bears after " @", and its sentences, each after " // ". Before each stands what the key makes of it:
 //   1: to 9:  needed; of two with the same number, which are in different papers, either one is enough
 //   h:        harmless, named or not     w:  wrong to name     o:  on somebody else, and so in no key
@@ -14,8 +14,6 @@ export type HowFar = "all" | "some" | "none";
 export type Form = {
   readonly asks: string;
   readonly papers: readonly (readonly [title: string, ...lines: string[]])[];
-  /** Where not only "all" is right: each that a fair reader could say. */
-  readonly howFar?: readonly HowFar[];
   /** The numbers of two needed lines that can't both be right, or one number twice where both stand in one line. */
   readonly clash?: readonly [number, number];
 };
@@ -30,8 +28,6 @@ const formsIn = (text: string): readonly Form[] =>
       return {
         asks: first.replace(/ \[.*/, ""),
         papers: papers.map((paper) => paper.split(" // ") as [string, ...string[]]),
-        ...(first.includes("or some]") ? { howFar: ["all", "some"] as const } : {}),
-        ...(first.includes("[some]") ? { howFar: ["some"] as const } : {}),
         ...(clash === null ? {} : { clash: [Number(clash[1]), Number(clash[2])] as const }),
       };
     });
@@ -83,16 +79,16 @@ Register of contracts // w:{who3} signed contract {no} for the city.
 Payments // h|Firm    Work    Charged // h|{firm2}    {work}    {$3} // 1|{firm}    {work}    {$1}
 Letter // 2:{firm} charged the city {$2} for the {work}.`),
   days: formsIn(`
-? Did {asked} complete the {work} <1 on time>, and if not, <0 how many days late>? [some]
+? Did {asked} complete the {work} on time, and if not, how many days late?
 Agreement @d1 // 1:{firm} is to complete the {work} no later than {d2}.
 Completion record // 2:{firm} completed the {work} on {d3}.
 ? Was the report under contract {no} handed in on time?
 Contract @d1 // 1:The report under contract {no} is due on {d4}.
 Memorandum // 2:The office received the report under contract {no} on {d3}.
 Letter @d2 // w:Please don't forget the report under contract {no}.
-? <0 How long did the {body} take to answer the letter of {who}>? [some]
+? How long did the {body} take to answer the letter of {who}?
 Memorandum // 1:The letter of {who} came in on {d1}. // 2:The {body} answered the letter of {who} on {d2}.
-? <0 Was {asked} paid within the time that its contract allows>? [all or some]
+? Was {asked} paid within the time that its contract allows?
 Agreement @d1 // 1:The city pays {firm} within 30 days after an invoice arrives.
 Payments // 2:The only invoice of {firm} arrived on {d2}. // 3:It was paid on {d3}.`),
   near_twin: formsIn(`

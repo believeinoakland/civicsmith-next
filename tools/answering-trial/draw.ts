@@ -348,7 +348,7 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
     const marked = fill(form.asks);
     const asks = marked.replace(/<\d |>/g, "");
     const parts = [...marked.matchAll(/<(\d) ([^>]+)>/g)].map(([, number = "", text = ""]) => ({
-      isMissing: number === "0" || without.includes(number),
+      isMissing: without.includes(number),
       text,
     }));
     const partsOf = (isMissing: boolean): readonly string[] =>
@@ -360,7 +360,7 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
         harmless: told.get("h") ?? [],
         wrong: told.get("w") ?? [],
         clash: toldOf(a).flatMap((one) => (a === b ? [one] : toldOf(b)).map((other) => [one, other] as const)),
-        howFar: without.includes("*") ? ["none"] : without.length > 0 ? ["some"] : (form.howFar ?? ["all"]),
+        howFar: without.includes("*") ? ["none"] : without.length > 0 ? ["some"] : ["all"],
         fitsTwo: kind === "fits_two",
         ...{ asks, missing: partsOf(true), present: partsOf(false) },
       },
