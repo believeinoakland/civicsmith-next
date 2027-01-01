@@ -38,6 +38,9 @@ export type Key = {
   /** Made by hand over real papers. Hardly a line of these is without a name or a figure, and no key lists all that could stand
    *  beside an answer: so a line that is in no part of the key is told to a reader, and is no fault by itself (`toRead`). */
   readonly isReal?: boolean;
+  /** Of a key made by hand: for each of its lines the paper that it stands in, and behind a colon its number there, which another way
+   *  of cutting lines makes another: nothing goes by it. */
+  readonly places?: { readonly needed: readonly (readonly string[])[] };
   /** Why it is so. It is nowhere but in the set, which stays outside the repository. */
   readonly why?: string;
 };

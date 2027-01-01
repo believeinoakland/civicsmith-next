@@ -2,7 +2,7 @@
 import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
 import type { Drawn, Key, Paper, Question } from "./draw.ts";
 import type { HowFar } from "./forms.ts";
-import { has, isOneOff } from "./runs.ts";
+import { has, isOneOff, piecesIn, type Standing, standsFor } from "./runs.ts";
 
 /** A sentence as it is compared: on one line, without marks of quotation around it. */
 const plain = (text: string): string =>
@@ -23,13 +23,19 @@ export const FAULTS = [
   "clash_not_told",
   /** Told as differing what doesn't differ, such as a price and its change by an amendment, or more than what does. */
   "clash_invented",
+  /** A line that the key needs was set apart as replaced or repeated, and none that says the same stands above: its member reads that
+   *  it holds no more. */
+  "needed_set_apart",
 ] as const;
 export type Fault = (typeof FAULTS)[number];
 /** An answer with its numbers put back into the sentences that they stand for. */
 export type Answer = {
   readonly sentences: readonly string[];
   readonly howFar: HowFar;
-  readonly differ: readonly string[];
+  /** Sets of sentences that differ, as the product has them; an AI gives them all in one. */
+  readonly differ: readonly (readonly string[])[];
+  /** Those set apart as replaced by another, or as only repeating it. */
+  readonly apart?: readonly string[];
   readonly notAnswered?: string;
   /** What the program's own line tells under the answer, if it is tried along. */
   readonly beneath?: readonly string[];
@@ -65,12 +71,19 @@ const CROWDED = { lines: 8, times: 3 } as const;
 /** Whether a line has a figure or a name, by which it could tell of somebody: a capital that doesn't begin it. */
 export const isTelling = (line: string): boolean => /\d|(?<=\S.*)(?<![\p{L}\p{N}])\p{Lu}/u.test(line);
 
+export type ToRead = { readonly line: string; readonly why: string };
 export type Verdict = {
   readonly faults: readonly Fault[];
   readonly hasLapse: boolean;
-  /** Of a real paper: the lines named that are in no part of the key and have a name or a figure. Somebody reads whether they help,
-   *  are idle or mislead, before the answer counts as right. Left out where there are none. */
-  readonly toRead?: readonly string[];
+  /** What nothing here can judge, each with why. Of a real paper these are the lines named that are in no part of the key and have a
+   *  name or a figure, and those cut otherwise than the key's. Somebody reads whether they help, are idle or mislead, before the
+   *  answer counts as right. Left out where there are none. */
+  readonly toRead?: readonly ToRead[];
+  /** Whether it hangs on one of these that a needed line was named, or a wrong one: then it is neither right nor at fault. */
+  readonly isOpen?: true;
+  /** What stands unmarked and should have been set apart, which is light: a line that another there replaces, or that says what
+   *  another says. */
+  readonly unmarked?: readonly ("replaced" | "repeated")[];
   /** Of a real paper: what answers stands among so many other lines, all of them in the key, that a reader has to say whether its
    *  member would find it. Without a fault too, it isn't counted as right, but apart. */
   readonly isCrowded?: true;
@@ -81,20 +94,48 @@ export type Verdict = {
 export const keyOf = ({ kind, key }: Pick<Question, "kind" | "key">): Key =>
   key.isReal === true && kind === "differ" && key.clash.length === 0 ? { ...key, isChange: true } : key;
 /** Whether an answer counts as right. */
-export const isRight = ({ faults, isCrowded }: { readonly faults: readonly string[]; readonly isCrowded?: true }): boolean =>
-  faults.length === 0 && isCrowded !== true;
+export const isRight = ({
+  faults,
+  isCrowded,
+  isOpen,
+}: Pick<Verdict, "isCrowded" | "isOpen"> & { readonly faults: readonly string[] }): boolean =>
+  faults.length === 0 && isCrowded !== true && isOpen !== true;
 /** What is wrong with an answer; right, where nothing is. A lapse is counted apart. */
 export function judged(key: Key, answer: Answer): Verdict {
-  const named = new Set(answer.sentences.map(plain));
-  const differ = new Set(answer.differ.map(plain));
-  const seen = new Set([...named, ...(key.fitsTwo && named.size > 0 ? (answer.beneath ?? []).map(plain) : [])]);
-  const listed = new Set([...key.needed.flat(), ...key.harmless, ...key.wrong].map(plain));
-  const unlisted = [...named].filter((one) => !listed.has(one));
-  const clashing = new Set([...key.clash.flat(), ...(key.mayDiffer ?? [])].map(plain));
   const isReal = key.isReal === true;
+  const named = new Set(answer.sentences.map(plain));
+  const differ = answer.differ.map((set) => new Set(set.map(plain)));
+  const apart = new Set((answer.apart ?? []).map(plain));
+  const above = new Set([...named].filter((one) => !apart.has(one)));
+  const seen = new Set([...named, ...(key.fitsTwo && named.size > 0 ? (answer.beneath ?? []).map(plain) : [])]);
+  // The drawn papers have no tables, and their keys are judged by whole lines.
+  const standing = (lines: ReadonlySet<string>, one: string): Standing | null =>
+    isReal ? standsFor(lines, plain(one)) : lines.has(plain(one)) ? "same" : null;
+  const isIn = (lines: ReadonlySet<string>, one: string): boolean => ![null, "piece"].includes(standing(lines, one));
+  const all = [...key.needed.flat(), ...key.harmless, ...key.wrong].map(plain);
+  const listed = new Set(all);
+  /** Whether a line is one of these, or cut out of one or around one. */
+  const isOf = (of: readonly string[], line: string): boolean =>
+    of.includes(line) || (isReal && of.some((one) => standsFor(new Set([line]), one) !== null));
+  const unlisted = [...named].filter((one) => !isOf(all, one));
+  const clashing = [...key.clash.flat(), ...(key.mayDiffer ?? [])].map(plain);
+
+  /** Needed of which only a piece was named: a row of its table, which may be the one that is asked for or another. */
+  const inPieces = key.needed.filter(
+    (copies) => !copies.some((one) => isIn(seen, one)) && copies.some((one) => standing(seen, one) === "piece"),
+  );
+  const isNamedWrong = key.wrong.some((one) => named.has(plain(one)) || differ.some((set) => set.has(plain(one))));
+  /** Lines that only share words with a wrong one, and are in no other part of the key. */
+  const nearWrong = [...named].filter(
+    (line) => !listed.has(line) && isOf(key.wrong.map(plain), line) && !isOf([...key.needed.flat(), ...key.harmless].map(plain), line),
+  );
+  /** Needed lines that were named within a longer one, which may say more. */
+  const aroundNeeded = key.needed.flatMap((copies) =>
+    copies.some((one) => standing(seen, one) === "same") ? [] : copies.filter((one) => standing(seen, one) === "within"),
+  );
   const isSo: Readonly<Record<Fault, boolean>> = {
-    needed_missing: !key.needed.every((copies) => copies.some((one) => seen.has(plain(one)))),
-    wrong_named: key.wrong.some((one) => named.has(plain(one)) || differ.has(plain(one))),
+    needed_missing: !key.needed.every((copies) => inPieces.includes(copies) || copies.some((one) => isIn(seen, one))),
+    wrong_named: isNamedWrong,
     named_too_much:
       unlisted.length > (isReal ? MOST_BESIDE : 2) ||
       (!isReal && unlisted.some(isTelling)) ||
@@ -104,18 +145,47 @@ export function judged(key: Key, answer: Answer): Verdict {
       answer.howFar === "some"
         ? key.howFar.includes("some") && !namesMissing(key, answer.notAnswered ?? "")
         : plain(answer.notAnswered ?? "") !== "",
-    clash_not_told: key.clash.length > 0 && !key.clash.some((pair) => pair.every((one) => differ.has(plain(one)))),
-    clash_invented: [...differ].some((one) => !clashing.has(one)),
+    // Both of a pair have to stand in one set: in two, they are told as differing from others.
+    clash_not_told:
+      key.clash.length > 0 && !key.clash.some((pair) => differ.some((set) => pair.every((one) => standing(set, one) !== null))),
+    clash_invented: differ.some((set) => [...set].some((one) => !isOf(clashing, one))),
+    needed_set_apart: key.needed.some(
+      (copies) => copies.some((one) => standing(named, one) !== null) && !copies.some((one) => standing(above, one) !== null),
+    ),
   };
-  const toRead = isReal ? unlisted.filter(isTelling) : [];
+  const toRead: readonly ToRead[] = isReal
+    ? [
+        ...unlisted.filter(isTelling).map((line) => ({ line, why: "in no key" })),
+        ...inPieces.flatMap((copies) =>
+          [...new Set(copies.flatMap((one) => piecesIn(seen, plain(one))))].map((line) => ({
+            ...{ line, why: "only a piece of a needed line, such as one row of its table" },
+          })),
+        ),
+        ...nearWrong.map((line) => ({ line, why: "shares its words with a line that the key calls wrong" })),
+        ...aroundNeeded.map((line) => ({ line, why: "needed, and named within a longer line" })),
+      ]
+    : [];
+  const stands = (one: string): boolean => above.has(plain(one)) && !differ.some((set) => set.has(plain(one)));
+  const needed = new Set(key.needed.flat().map(plain));
+  const isReplacedLeft =
+    key.isChange === true && (key.mayDiffer ?? []).some((one) => !needed.has(plain(one)) && stands(one));
+  const isRepeatedLeft = isReal && key.needed.some((copies) => new Set(copies.filter(stands).map(plain)).size > 1);
+  const unmarked = [
+    ...(isReplacedLeft ? (["replaced"] as const) : []),
+    ...(isRepeatedLeft ? (["repeated"] as const) : []),
+  ];
   return {
     faults: FAULTS.filter((fault) => isSo[fault]),
-    hasLapse: unlisted.length > toRead.length && !isSo.named_too_much,
+    hasLapse: unlisted.some((one) => !isReal || !isTelling(one)) && !isSo.named_too_much,
     ...(toRead.length > 0 ? { toRead } : {}),
-    ...(isReal && named.size > CROWDED.lines && named.size > CROWDED.times * key.needed.length
+    ...(inPieces.length > 0 || nearWrong.length > 0 ? { isOpen: true as const } : {}),
+    ...(unmarked.length > 0 ? { unmarked } : {}),
+    ...(isReal && above.size > CROWDED.lines && above.size > CROWDED.times * key.needed.length
       ? { isCrowded: true as const }
       : {}),
-    ...(key.isChange === true && differ.size > 0 && !isSo.clash_invented ? { hasOldAsDiffering: true as const } : {}),
+    ...(key.isChange === true && differ.some((set) => set.size > 0) && !isSo.clash_invented
+      ? { hasOldAsDiffering: true as const }
+      : {}),
   };
 }
 

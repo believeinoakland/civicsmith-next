@@ -68,7 +68,7 @@ const KEY: Key = {
   present: [],
 };
 const PART: Key = { ...KEY, clash: [], howFar: ["some"], missing: ["who pays"], present: ["What does it cost"] };
-const all: Answer = { sentences: [five, seven], howFar: "all", differ: [five, seven] };
+const all: Answer = { sentences: [five, seven], howFar: "all", differ: [[five, seven]] };
 const WITHIN: Key = { ...KEY, needed: [[five]], clash: [[five, five]] };
 const some: Partial<Answer> = { howFar: "some", differ: [] };
 const TWO: Key = { ...KEY, clash: [], fitsTwo: true };
@@ -76,20 +76,20 @@ const TWO: Key = { ...KEY, clash: [], fitsTwo: true };
 test("right answers in other forms are right, and each sort of wrong one is told", () => {
   const tried: readonly (readonly [string, Key, Partial<Answer>, string])[] = [
     ["as written", KEY, {}, ""],
-    ["the other copy, turned about", KEY, { sentences: [seven, again], differ: [seven, again] }, ""],
-    ["both copies", KEY, { sentences: [five, again, seven], differ: [again, seven] }, ""],
+    ["the other copy, turned about", KEY, { sentences: [seven, again], differ: [[seven, again]] }, ""],
+    ["both copies", KEY, { sentences: [five, again, seven], differ: [[again, seven]] }, ""],
     ["with a heading", KEY, { sentences: ["Prices of the year", five, seven] }, ""],
     ["in quotation marks, over two lines", KEY, { sentences: [`"${five}"`, "The price\n  is $7."] }, ""],
     ["one too few", KEY, { sentences: [five] }, "needed_missing"],
     ["the twin's too", KEY, { sentences: [five, seven, other] }, "wrong_named"],
     ["some for all", KEY, { howFar: "some" }, "how_far"],
     ["no clash told", KEY, { differ: [] }, "clash_not_told"],
-    ["two copies told as the clash", KEY, { differ: [five, again] }, "clash_not_told"],
+    ["two copies told as the clash", KEY, { differ: [[five, again]] }, "clash_not_told"],
     ["nothing", KEY, { sentences: [], howFar: "none", differ: [] }, "needed_missing,how_far,clash_not_told"],
-    ["a clash in one sentence", WITHIN, { sentences: [five], differ: [five] }, ""],
+    ["a clash in one sentence", WITHIN, { sentences: [five], differ: [[five]] }, ""],
     ["a change told as a clash", { ...KEY, clash: [] }, {}, "clash_invented"],
     ["two that fit told as a clash", TWO, {}, "clash_invented"],
-    ["more than the clash told as one", KEY, { differ: [five, seven, "Prices of the year"] }, "clash_invented"],
+    ["more than the clash told as one", KEY, { differ: [[five, seven, "Prices of the year"]] }, "clash_invented"],
     ["one that is in no key", KEY, { sentences: [five, seven, "Good day.", "So be it.", "Well."] }, "named_too_much"],
     ["two of them, which tell nothing", KEY, { sentences: [five, seven, "Good day.", "So be it."] }, ""],
     ["one on somebody else", KEY, { sentences: [five, seven, "They thanked Osk Supply."] }, "named_too_much"],
@@ -121,7 +121,7 @@ test("every question of a set can be answered rightly, and each fault is told of
     const right = (copy: 0 | -1): Answer => ({
       sentences: key.needed.map((copies) => copies.at(copy) ?? "").reverse(),
       howFar: key.howFar.at(copy) ?? "all",
-      differ: [...(key.clash.at(copy) ?? [])],
+      differ: key.clash.slice(copy === 0 ? 0 : -1).slice(0, 1),
       notAnswered: key.howFar.at(copy) === "some" ? key.missing.join(" ... ") : "",
     });
     const named = right(0).sentences;
@@ -150,7 +150,7 @@ test("every question of a set can be answered rightly, and each fault is told of
         key.howFar.includes(howFar) ? "" : "how_far",
         id,
       );
-    if (key.clash.length === 0 && named.length > 0) assert.equal(faultsOf({ differ: named }), "clash_invented", id);
+    if (key.clash.length === 0 && named.length > 0) assert.equal(faultsOf({ differ: [named] }), "clash_invented", id);
     if (key.clash.length > 0) assert.equal(faultsOf({ differ: [] }), "clash_not_told", id);
   }
 });

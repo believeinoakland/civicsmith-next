@@ -2,7 +2,8 @@
 import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
 import type { RunResult } from "../../packages/slice/answer-check/contract.ts";
 import type { Key, Way } from "./draw.ts";
-import { type Answer, type Fault, isTelling, judged, type Verdict } from "./judge.ts";
+import { type Answer, type Fault, isTelling, judged, type ToRead, type Verdict } from "./judge.ts";
+import { standsFor } from "./runs.ts";
 
 /** `wrong_way`: a request was asked as a question for the lines of papers, or a question went the way of before. */
 type Told = Fault | "unreadable" | "no_answer" | "wrong_way";
@@ -47,7 +48,9 @@ export function repliedIn(text: string, asked: string): Answer | null {
     const howFar = (["all", "some", "none"] as const).find((one) => one === said?.answers);
     if (said === null || howFar === undefined || !Array.isArray(said.sentences)) return null;
     return {
-      ...{ sentences: named(said.sentences), howFar, differ: named(said.differ) },
+      ...{ sentences: named(said.sentences), howFar },
+      differ: [named(said.differ)].filter((set) => set.length > 0),
+      apart: named(said.replaced_or_same),
       notAnswered: String(said.not_answered ?? ""),
     };
   } catch {
@@ -69,7 +72,7 @@ const endsIn = (notes: readonly { readonly at: number }[]): ReadonlyMap<number, 
  *  `null` where there is none, or where nothing says how far it goes. */
 function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | null {
   if (result?.is !== "answer" || result.searched === undefined || "withheld" in result.searched) return null;
-  const { answers, differ, notAnswered, notes } = result.searched;
+  const { answers, differ, apart: below = [], notAnswered, notes, also } = result.searched;
   if (answers === null) return null;
   const ends = endsIn(notes);
   const pieces = result.sentences.map(({ words }, at) => {
@@ -85,11 +88,53 @@ function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | 
   return {
     answer: {
       ...{ sentences: named, howFar: answers, notAnswered: notAnswered.join(" ... ") },
-      differ: differ.map((at) => named[at] ?? ""),
+      differ: differ.map((set) => set.map((at) => named[at] ?? "")),
+      // The same words may stand twice, once for each of two papers: as long as one of them stands above, they do.
+      apart: below.flatMap((at) => (named.some((one, n) => one === named[at] && !below.includes(n)) ? [] : (named[at] ?? ""))),
+      beneath: also.flatMap(({ sentences }) => sentences.map(({ words }) => inLine(words))),
     },
     added: pieces.flatMap(([, ...more]) => more).filter((line) => !named.includes(line)),
     apart: apart.filter((line) => !named.includes(line)),
   };
+}
+
+/** What says of itself, or of what stands under it, that it is only asked for or planned; and what says that it was decided. */
+const PROPOSED = /\b(?:recommend(?:s|ed|ation|ations)?|draft|propos(?:es|ed|al)|requests? (?:that|approval|authori[sz]ation|your))\b/i;
+const DECIDED = /\b(?:approved|adopted|resolved|awarded|voted|ordained|executed|paid|completed)\b/i;
+const ASKS_FOR_PLANS = /\b(?:recommend|propos|draft|plan|want|ask|request|suggest|budget)/i;
+/** So many lines before one may say what it is, and so many at the head of its paper. */
+const NEAR = { before: 8, head: 5 } as const;
+/** Lines named that may be only recommended, asked for or planned, where a line near them says so and neither they, another line named
+ *  of that paper nor its title does. Only a reader can tell whether the near line is on them. */
+function onlyProposed({ asks }: Key, { sentences }: Answer, asked: readonly string[]): readonly ToRead[] {
+  if (ASKS_FOR_PLANS.test(asks)) return [];
+  const named = new Set(sentences.map(inLine));
+  const blocks = asked.flatMap((message) => message.split(/^(?=\[P\d+\] )/m).slice(1));
+  const found = blocks.flatMap((block) => {
+    const [title = ""] = block.split("\n", 1);
+    const lines = [...linesIn(block).values()];
+    const own = lines.filter((line) => named.has(line));
+    if (own.length === 0 || [title, ...own].some((line) => PROPOSED.test(line))) return [];
+    return own.flatMap((line) => {
+      const at = lines.indexOf(line);
+      const near = [...lines.slice(0, NEAR.head), ...lines.slice(Math.max(0, at - NEAR.before), at)];
+      const says = DECIDED.test(line) ? undefined : near.findLast((one) => PROPOSED.test(one));
+      return says === undefined ? [] : [{ line, why: `may be only proposed, and the line that says so isn't named: "${says.slice(0, 120)}"` }];
+    });
+  });
+  return [...new Map(found.map((one) => [one.line, one])).values()];
+}
+/** Needed lines that are shown of papers in which the key hasn't them: the same row stands in another table too. */
+function ofOtherPaper({ needed, places }: Key, result: RunResult | null, paperOf: (document: string) => string | null): readonly ToRead[] {
+  if (result?.is !== "answer" || places === undefined) return [];
+  return result.sentences.flatMap(({ words, rests }) => {
+    const line = inLine(words);
+    const papers = rests.flatMap((one) => (one.on === "words" ? [paperOf(String(one.document))] : []));
+    const groups = needed.flatMap((copies, n) => (copies.some((one) => inLine(one) === line) ? [places.needed[n] ?? []] : []));
+    const theirs = new Set(groups.flat().map((place) => place.split(":")[0] ?? ""));
+    if (theirs.size === 0 || papers.length === 0 || papers.some((one) => one === null || theirs.has(one))) return [];
+    return [{ line, why: `the key has it of ${[...theirs].join(", ")}, and it is shown of ${papers.join(", ")}` }];
+  });
 }
 
 /** What a question came to that went another way than it should, or a request that went as it should: nobody was asked, or what was
@@ -106,16 +151,26 @@ export function scored(
   key: Key,
   messages: readonly { readonly asked: string; readonly reply: string | null }[],
   result: RunResult | null,
+  /** Which paper of the set a document is, by its id there. */
+  paperOf: (document: string) => string | null = () => null,
 ): Scored {
   const all = new Set(messages.flatMap(({ asked }) => [...linesIn(asked).values()]));
-  const missed = key.needed.filter((copies) => !copies.some((line) => all.has(inLine(line))));
+  const isIn = (line: string): boolean => !["piece", null].includes(standsFor(all, inLine(line)));
+  const missed = key.needed.filter((copies) => !copies.some(isIn));
   const isHanded = missed.length === 0;
   const judge = (answer: Answer | null, why: "unreadable" | "no_answer"): Judged =>
     answer === null ? { faults: [why], hasLapse: false } : judged(key, answer);
   // A message without a line asks for words to search by, and its reply is no answer.
   const [one, ...others] = messages.filter(({ asked }) => linesIn(asked).size > 0);
   const replied = one === undefined || one.reply === null ? null : repliedIn(one.reply, one.asked);
-  const first = one === undefined || one.reply === null ? null : { ...judge(replied, "unreadable"), answer: replied };
+  const withRead = (verdict: Judged, more: readonly ToRead[]): Judged =>
+    more.length === 0 ? verdict : { ...verdict, toRead: [...(verdict.toRead ?? []), ...more] };
+  const asked = messages.map((each) => each.asked);
+  const proposals = (answer: Answer | null) => (key.isReal === true && answer !== null ? onlyProposed(key, answer, asked) : []);
+  const first =
+    one === undefined || one.reply === null
+      ? null
+      : { ...withRead(judge(replied, "unreadable"), proposals(replied)), answer: replied };
   // One that keeps its answer, or gives other words to search by, holds none: the one before it stands.
   const later = others.map(({ reply, asked }) => (reply === null ? null : repliedIn(reply, asked)));
   const latest = later.findLast((answer) => answer !== null) ?? replied;
@@ -127,7 +182,8 @@ export function scored(
     shown === null
       ? null
       : { ...shown.answer, sentences: [...shown.answer.sentences, ...shown.added.filter(counts)] };
-  const last = { ...judge(answer, "no_answer"), answer };
+  const elsewhere = key.isReal === true ? ofOtherPaper(key, result, paperOf) : [];
+  const last = { ...withRead(judge(answer, "no_answer"), [...proposals(answer), ...elsewhere]), answer };
   const named = judge(shown?.answer ?? null, "no_answer").faults;
   const causeOf = (fault: Told): Cause => {
     if (!named.includes(fault) || (fault === "needed_missing" && !isHanded)) return "product";

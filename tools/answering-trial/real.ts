@@ -3,30 +3,30 @@
 //   node tools/answering-trial/real.ts <set.json>
 //
 // The set stays outside the repository, which is public: its papers are real ones, and its keys are for whoever scores. Its papers'
-// pages are as the product reads them off the PDFs that `pdf.ts` makes of them, so that the key's lines are the lines of a message.
+// pages are as the product reads them off the PDFs that `pdf.ts` makes of them, so that the key's words are the words of a message.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
 import type { Drawn, Question } from "./draw.ts";
 import { type Answer, judged } from "./judge.ts";
 
 const inLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 /** What is wrong with such a set, each in a line; none, where nothing is found. */
 export function faultsInReal({ large, questions }: Drawn): readonly string[] {
-  const all = new Set(large.flatMap(({ pages }) => pages.flatMap((page) => sentencesIn(page).map(({ line }) => line))));
+  // By the words alone: how a page is cut into lines changes with the product.
+  const all = large.flatMap(({ pages }) => pages.map(inLine)).join("\n");
   const ofEach = ({ id, kind, asks, key, before, way, record }: Question): readonly string[] => {
     const listed = [...key.needed.flat(), ...key.harmless, ...key.wrong];
     const wrong = new Set(key.wrong);
     const right: Answer = {
       sentences: key.needed.map(([first = ""]) => first),
       howFar: key.howFar[0] ?? "none",
-      differ: key.clash[0] ?? [],
+      differ: key.clash[0] === undefined ? [] : [key.clash[0]],
       notAnswered: key.howFar[0] === "some" ? key.missing.join(" ... ") : "",
     };
     const isRequest = way === "old";
     const told: readonly (readonly [boolean, string])[] = [
       [record !== "large" || key.isReal !== true, "it isn't asked over all papers, or its key isn't marked as real"],
-      [[...listed, ...(before?.lines.map(({ line }) => line) ?? [])].some((line) => !all.has(line)), "a line of its key is in no paper"],
+      [[...listed, ...(before?.lines.map(({ line }) => line) ?? [])].some((line) => !all.includes(inLine(line))), "a line of its key is in no paper"],
       [[...key.needed.flat(), ...key.harmless].some((line) => wrong.has(line)), "a line is right and wrong"],
       [[...key.clash.flat(), ...(key.mayDiffer ?? [])].some((line) => !listed.includes(line)), "a line that differs is in no part of the key"],
       [[...key.missing, ...key.present].some((part) => !inLine(asks).toLowerCase().includes(part.toLowerCase())), "a part isn't in the question"],

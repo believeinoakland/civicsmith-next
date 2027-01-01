@@ -9,10 +9,10 @@ import { browse, search } from "@civicsmith/slice-find";
 import { bring } from "@civicsmith/world/intake-capture";
 import { toolsGiven } from "../../packages/app/plane/src/tools.ts";
 import { type AssistantStart, assistantGate, runProgress, stopRun } from "../../packages/slice/assistant/contract.ts";
-import type { RunResult } from "../../packages/slice/answer-check/contract.ts";
 import { call, driver } from "../../packages/slice/assistant/test/workers/driver.ts";
 import { world } from "../../packages/slice/find/test/workers/support.ts";
 import type { SaidBefore } from "../../packages/slice/run-kinds/contract.ts";
+import { saidBefore, type Turn } from "../../packages/ui/ai/src/conversation.ts";
 import type { Way } from "./draw.ts";
 
 export type File = { readonly title: string; readonly bytes: Uint8Array };
@@ -68,8 +68,9 @@ export class Cases extends DurableObject<Env> {
 
   // ---- a record ----
 
-  /** Brings these papers in, in their order, and answers their ids. */
-  async holds(seed: number, papers: readonly File[]): Promise<string[]> {
+  /** Brings these papers in, in their order, and answers their ids. A large record comes in several goes: `from` says how many
+   *  papers came before these. */
+  async holds(seed: number, papers: readonly File[], from = 0): Promise<string[]> {
     try {
       drawnBy = seed;
       this.#record ??= await world(this.ctx, this.env as never);
@@ -77,7 +78,7 @@ export class Cases extends DurableObject<Env> {
       const ids: string[] = [];
       for (const [n, { title, bytes }] of papers.entries()) {
         // Anew for each, so that two draws that change places in one paper change nothing of the next.
-        drawnBy = (seed + n + 1) >>> 0;
+        drawnBy = (seed + from + n + 1) >>> 0;
         ids.push(String(await w.bring("ann", bytes, { name: title })));
         await w.settle();
         // Each is a request of its own, as the platform has it.
@@ -97,10 +98,11 @@ export class Cases extends DurableObject<Env> {
 
   // ---- the assistant ----
 
-  /** Starts the assistant over a record that another object holds. */
-  async starts(record: string, ids: readonly string[]): Promise<void> {
+  /** Starts the assistant over a record that another object holds, and answers by which ids it names these papers. */
+  async starts(record: string, ids: readonly string[]): Promise<readonly string[]> {
     const holder = this.env.CASES.get(this.env.CASES.idFromString(record));
     this.#asks = await asksOver(this.ctx, this.env, ids, (op, args) => holder.look(op, args));
+    return this.#asks.ours;
   }
   /** Asks one question from its start to its end. A follow-up's former question is asked first, as a run of its own: only what was
    *  said in a run that the member began goes along. Its reply is the set's, and no AI gives it. */
@@ -154,24 +156,16 @@ export class Cases extends DurableObject<Env> {
 }
 
 type Turns = readonly SaidBefore[];
-/** As many quotes as the panel gives back of one answer. */
-const QUOTES = 20;
-/** The former question and its answer as `quotesOf` and `saidBefore` of `ui/ai` give them back: the answer's words, and each text
- *  that it rested on with its document, once. `null` where no line was shown.
- */
+/** The former question and its answer as the panel of `ui/ai` gives them back with the next question: by its own code, so that the
+ *  lines stand in the order shown, those set apart last, each with the document that it is quoted of. `null` where no line was shown. */
 function turnsOf(run: string, asked: string, shown: unknown): Turns | null {
-  const result = shown as RunResult | null;
-  if (result?.is !== "answer" || result.sentences.length === 0) return null;
-  const quotes = result.sentences.flatMap(({ rests }) =>
-    rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
-  );
-  return [
-    { by: "member", words: asked, run },
-    {
-      ...{ by: "assistant", words: result.sentences.map(({ words }) => words).join(" "), run },
-      quotes: [...new Map(quotes.map((one) => [JSON.stringify(one), one])).values()].slice(0, QUOTES),
-    },
-  ];
+  const over = { kind: "record", item: null } as const;
+  const turn = {
+    ...{ shown: { run, over }, asked: { is: "ask", words: asked, before: [] } },
+    ...{ isAgain: false, came: { result: shown } },
+  };
+  const { before } = saidBefore([turn as unknown as Turn], over as never);
+  return before.some(({ quotes = [] }) => quotes.length > 0) ? before : null;
 }
 
 /** The assistant over a world of its own, whose documents stand for those of the record, each for one: it is asked about the
@@ -229,5 +223,5 @@ async function asksOver(
       jobs: ["answer_from_record"],
     } satisfies AssistantStart,
   });
-  return d;
+  return { ...d, ours };
 }
