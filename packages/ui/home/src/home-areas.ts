@@ -50,6 +50,7 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
   ],
   members: [
     "access_given",
+    "administrator_ended",
     "ballot_open",
     "expertise_declared",
     "join_asked",

@@ -11,7 +11,8 @@
 // creating the website key and switching the join link on) asks at the door for the password of the administrator whose
 // session makes it (`kernel/ops`' `asksPassword`), and is told to every administrator by an item of `ACCESS_ITEMS`. The
 // operator's class has no password, and its invitation is told all the same. Administrators' additions, removals and
-// stepping down ask for the password too, and are told by no item: an addition is endorsed by every administrator.
+// stepping down ask for the password too. An addition is told by no item, since every administrator endorses it; who was
+// voted out or stepped down is told to them and to the administrators who are left, by the other kind of `ACCESS_ITEMS`.
 //
 // Rule: words about a member. The reason written with a change of a member's status, or with a vote to remove them as an
 // administrator, is kept with it. `expungeMemberWords` removes it for good and leaves the act, who did it and when,
@@ -546,13 +547,35 @@ export type AccessItemCode =
   | "website_key_created"
   | "if_not_meant";
 
-/** The kinds of item this package puts before members. */
-export type AccessItemKinds = readonly [ItemKind<AccessItemCode>];
+/** What an item about an administrator who is none any more says: to the administrators who are left, that `who` was
+ *  voted out or stepped down, and to one who is now alone, that they are; to the one concerned, the same of themself, and
+ *  why they were voted out, `reason`, or that this was expunged. */
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+export type AdministratorEndedCode =
+  | "voted_out"
+  | "stepped_down"
+  | "you_voted_out"
+  | "you_stepped_down"
+  | "only_administrator"
+  | "vote_reason"
+  | "vote_reason_expunged";
 
-/** The kinds of item this package puts before members, for the composition root to bind to the catalog: one, a Noticed
- *  item to the administrators, seen by them alone, for each act that gave someone access. Its values are `by`, who did
- *  it, and `who`, the member or the cover of who was invited. It is told for 30 days, offers the act that takes the
- *  access back where that is still open, and is worked out when it is read. */
+/** The kinds of item this package puts before members. */
+export type AccessItemKinds = readonly [ItemKind<AccessItemCode>, ItemKind<AdministratorEndedCode>];
+
+/** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is a Noticed
+ *  item, told for 30 days and worked out when it is read.
+ *
+ *  The first goes to the administrators, seen by them alone, for each act that gave someone access. Its values are `by`,
+ *  who did it, and `who`, the member or the cover of who was invited. It offers the act that takes the access back where
+ *  that is still open.
+ *
+ *  The second tells, of each member who was voted out as an administrator or stepped down, them and every administrator
+ *  of now, each by an item to them by name, raised when it came about. It offers no act: each clears their own by the mute of `ui/feed`. The reason it gives is the one
+ *  the removal is recorded with, as its writer wrote it, to the one voted out alone. Once the member administers again,
+ *  nobody is told any more, and one who has left the team reads nothing. A vote that is open, or never carried, raises
+ *  none. */
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const ACCESS_ITEMS: AccessItemKinds = ACCESS_ITEMSImpl;
 

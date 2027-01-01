@@ -12,6 +12,7 @@ import {
   itemClass,
   layout,
   link,
+  moment,
   origin,
   paragraph,
   type RowParts,
@@ -347,6 +348,10 @@ function sinceUntold(reader: Reader, { kind, summary, detail, raisedUnknown: why
   );
 }
 
+/** The kinds that tell on what day something came about, where others say how long they have waited. */
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+const DATED = ["administrator_ended"];
+
 export type ItemDrawn = {
   /** The question or project the row stands under, which it then doesn't name again. */
   readonly within: string | null;
@@ -392,7 +397,7 @@ export function itemRow(
         ? said(wordsOf("action_date_passed")?.says("own_window") ?? "screen.queue.how-untold")
         : null,
       ...[alsoUnder(item, within)].flat(),
-      item.raised === null ? sinceUntold(reader, item) : age(item.raised),
+      item.raised === null ? sinceUntold(reader, item) : (DATED.includes(kind) ? moment : age)(item.raised),
     ],
     says: [
       acts ?? null,

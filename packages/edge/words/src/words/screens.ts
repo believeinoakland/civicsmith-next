@@ -10259,6 +10259,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.rests-on": { en: "What this rests on" },
   "screen.queue.see-to-it": { en: "See to it on its page" },
   "screen.queue.settle": { en: "Say how this date ended" },
+  "screen.queue.seen": { en: "Seen" },
   "screen.queue.seen-together": { en: "What is new is marked as seen under both of these at once:" },
   "screen.queue.since-untold": { en: "because when this came up is not told here" },
   "screen.queue.something": { en: "Something in your team's record" },
