@@ -20,7 +20,6 @@ import {
   said,
   section,
   strong,
-  thing,
   together,
   type View,
   type ViewPart,
@@ -40,6 +39,7 @@ import {
   finished,
   itemNamed,
   mayFile,
+  messagesNamed,
   owns,
   type Restating,
   statedIn,
@@ -102,15 +102,7 @@ function messagesSaid(view: DocketView, { kind, stands, withdrawn }: Filing): Vi
   if (named === undefined || named.is === "waiting") return null;
   const messages = valueIn(named)?.messages ?? [];
   if (messages.length === 0) return named.is === "read" ? null : note("screen.docket.messages-unread");
-  return layout(
-    "note",
-    said("screen.docket.messages-name"),
-    list(
-      messages.map((id) =>
-        thing({ kind: "inbox_item", id, name: said("screen.docket.message"), card: [said("screen.inbox.card")] }),
-      ),
-    ),
-  );
+  return layout("note", said("screen.docket.messages-name"), messagesNamed(messages));
 }
 
 /** What a filing states, field by field. */

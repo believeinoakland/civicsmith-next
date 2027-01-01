@@ -14,8 +14,8 @@
 //
 // It asks how a determination or an outcome stands of `determinationsOnFindings` and `outcomeStands` alone: anything
 // else might ask how a prepared case stands, which asks this in turn, without end.
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { type Actor, type ExpungeGround, type Row, sql } from "@civicsmith/kernel-store";
 import { outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleMovement } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases, SlotMoved } from "@civicsmith/slice-case-checks";
@@ -24,6 +24,7 @@ import {
   type DeterminationsPosition,
   determinationLine,
   determinationsChangedAfter,
+  determinationsExpungedUnderHold,
   determinationsOnFindings,
 } from "@civicsmith/slice-determinations";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
@@ -35,7 +36,7 @@ import { type Carried, carriedHeld, evidenceOf, outcomeShownBy, waitingFor } fro
 import { ownSight, restsNow, showsOtherwise } from "./own-acts.ts";
 import type { Happened, State } from "./state.ts";
 import { replacedBy } from "./successes.ts";
-import { FEED } from "./tables.ts";
+import { EXPUNGING, FEED } from "./tables.ts";
 import { undoingHeld } from "./undone.ts";
 import { writtenIn } from "./words.ts";
 
@@ -224,9 +225,51 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   return { stood: Object.fromEntries(stood), told, breaches, questions, fitsOther, ofOutcomes, chosen, sameAs };
 }
 
+/** Something whose words the case gives and that was removed for good, as `QuotedGone` of `intake/withholding` has it: what
+ *  it was of; when; by which act, `null` where that isn't told here; and that it was a part of what bears the id. */
+type Gone = {
+  readonly of: Id<string>;
+  readonly at: Instant;
+  readonly act: { readonly ground: ExpungeGround; readonly by: Actor } | null;
+  readonly isWhole: false;
+};
+/** The act of an expunging, on the two grounds by which a text that quotes its words goes as they did; of an order or a
+ *  demand none is told. */
+function actOf(ground: string, by: unknown): Gone["act"] {
+  return ground === "confidential" || ground === "unlawful_to_hold"
+    ? { ground: { ground }, by: String(by) as Actor }
+    : null;
+}
+/** What went of an outcome carried, or of why a determination's act fell short. Of the second only what went while a hold
+ *  stood, or could not be asked, is told with its act, and by that alone is anything locked. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function carriedGone(state: State, { what, at }: Row): Gone {
+  const [row] = state.rows(
+    sql`SELECT json_extract(ground, '$.ground') AS ground, by_actor FROM ${EXPUNGING} WHERE EXISTS (SELECT 1 FROM json_each(acts) WHERE value = ${what ?? null}) ORDER BY at LIMIT 1`,
+  );
+  const act = row === undefined ? null : actOf(String(row.ground), row.by_actor);
+  return { of: String(what) as Id<string>, at: String(at) as Instant, act, isWhole: false };
+}
+function causesGone(state: State, changes: readonly DeterminationsChanged[]): readonly Gone[] {
+  if (changes.length === 0) return [];
+  const { found } = readOn(null, (last: DeterminationsPosition | null) => {
+    const { expunged, next } = determinationsExpungedUnderHold(state.given.determinations, last, PAGE);
+    return { found: expunged, next };
+  });
+  return changes.map(({ determination: of, at }) => {
+    const its = found.find((one) => one.over === of && one.at === at);
+    return { of, at, act: its === undefined ? null : actOf(its.ground, its.by), isWhole: false };
+  });
+}
+
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-export function movedSince(state: State, project: Id<string>, of: MovedOf, after: string | null): SlotMoved {
+export function movedSince(
+  state: State,
+  project: Id<string>,
+  of: MovedOf,
+  after: string | null,
+): (NonNullable<SlotMoved> & { readonly gone: readonly Gone[] }) | null {
   const { determinations, inquiries, stances } = state.given;
   const from = after === null ? START : positionIn(after);
   if (from === null) return null;
@@ -235,7 +278,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   const { stood, told, breaches, questions, fitsOther, ofOutcomes, chosen, sameAs } = now;
   const here = readOn(from.here, (last) => {
     const rows = state.rows(
-      sql`SELECT position, did, what, case_id FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
+      sql`SELECT position, did, what, case_id, at FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
     );
     return { found: rows, next: rows.length === 0 ? last : Number(rows.at(-1)?.position) };
   });
@@ -260,9 +303,16 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   );
   const words = new Set<string>(of.words.map((one) => ("carried" in one ? one.carried : one.determination)));
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  const expunged =
-    here.found.some(({ did, what }) => did === EXPUNGED && words.has(String(what))) ||
-    judged.found.some(({ determination, did }) => did === "cause_expunged" && words.has(determination));
+  const gone = [
+    ...here.found
+      .filter(({ did, what }) => did === EXPUNGED && words.has(String(what)))
+      .map((one) => carriedGone(state, one)),
+    ...causesGone(
+      state,
+      judged.found.filter(({ determination, did }) => did === "cause_expunged" && words.has(determination)),
+    ),
+  ];
+  const expunged = gone.length > 0;
   const isUnder = (question: string | null): boolean => question !== null && questions.has(question);
   const under = asked.found.filter(({ question, what }) => UNDER.has(what) && isUnder(question));
   const answers = answered.found.filter(({ question, did }) => ANSWERS.has(did) && isUnder(question));
@@ -313,7 +363,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     stood,
   };
   return {
-    ...{ moved, expunged, next: written(next) },
+    ...{ moved, expunged, gone, next: written(next) },
     ...(rules.size > 0 && { rules: [...rules.values()] }),
     ...(mayTell.includes(false) ? { again: true } : {}),
   };

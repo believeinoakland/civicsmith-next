@@ -59,7 +59,7 @@ const entry = (n: number, kind: string, body: object) => ({
 });
 const list = (items: readonly object[], more: object = {}) => yes({ items, next: null, ...more });
 const sent = (item: string, as: string, document: string | null = null) => ({
-  ...{ item, edition: 2, as, name: "Somebody", received: AT, document, fileStayed: false },
+  ...{ item, edition: 2, as, name: "Somebody", received: AT, document, fileStayed: false, messages: [] },
 });
 const roster = yes([{ key: "ssh-ed25519 AAAA", kind: "personal", accepted: true, status: "approved", why: null }]);
 const court = yes({ tell: true, told: [] });
@@ -246,7 +246,7 @@ test("what is owed is taken back by an owner alone, and nothing is changed while
 const told = {
   ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false, withdrawnOnce: false },
   ...{ mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false, copy: null, pointsToOriginal: false },
-  ...{ contacts: { found: [], readsStreets: true }, otherForms: [] },
+  ...{ contacts: { found: [], readsStreets: true }, otherForms: [], messages: [] },
 };
 /** A prepared entry, whose text states it. */
 const text = JSON.stringify({
