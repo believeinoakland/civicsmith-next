@@ -110,14 +110,19 @@ class Stated {
   }
 
   /** Where others were joined into an event, any one of the ways by which the call knew it as something was recorded by
-   *  that id of it: whoever sees those others alone isn't told of that, and reads otherwise. Where there is none, as once
-   *  each went by a purge, none is held, or nobody would be told. */
+   *  that id of it: whoever sees those others alone isn't told of that, and reads otherwise. Who knew none of the ids that
+   *  something was recorded by is answered another that they knew (`eventKnownAs`), so it is asked too of each id that the
+   *  call came to know by a joining before then. By an id with no way nothing was told to the call, and none is held. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   known(event: string, at: Instant | null): void {
-    const [{ time }, id] = [this.#state, event as Id<string>];
-    if (!eventIdsSeen(time, this.#ctx, id).some(({ joined }) => Object.keys(joined).length > 0)) return;
-    const ways = knownBy(time, this.#ctx, id, at);
-    if (ways.length > 0) this.#hold(ways);
+    const { time } = this.#state;
+    const ids = eventIdsSeen(time, this.#ctx, event as Id<string>);
+    if (!ids.some(({ joined }) => Object.keys(joined).length > 0)) return;
+    const others = ids.filter(({ id }) => id !== event && knownBy(time, this.#ctx, id, null).length === 0);
+    for (const id of [event as Id<string>, ...others.map((one) => one.id)]) {
+      const ways = knownBy(time, this.#ctx, id, at);
+      if (ways.length > 0) this.#hold(ways);
+    }
   }
 
   /** By what the call knew the events at which a norm began and by which it was enacted, as it was declared: by these it is

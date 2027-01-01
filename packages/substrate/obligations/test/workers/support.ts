@@ -988,11 +988,16 @@ export async function line(w: World, kind: string, from: string, to: string): Pr
   });
 }
 
-/** Declares a norm as Ann: an ordinance of Port Ellery held as the text of a fresh document (restricted to project A
+/** Declares a norm as Ann, or as the call given: an ordinance of Port Ellery held as the text of a fresh document (restricted to project A
  *  where asked), each field overridable; answers it. */
-export async function norm(w: World, over: Record<string, unknown> = {}, restricted = false): Promise<Norm> {
+export async function norm(
+  w: World,
+  over: Record<string, unknown> = {},
+  restricted = false,
+  ctx: CallContext = w.ctx.ann,
+): Promise<Norm> {
   const doc = captured(w, restricted);
-  return wrote(w, declareNorm, {
+  const given = {
     citation: "P.E.B.L. § 12",
     kind: "ordinance",
     issuer: { name: "Port Ellery Selectboard" },
@@ -1006,7 +1011,8 @@ export async function norm(w: World, over: Record<string, unknown> = {}, restric
     restrictedTo: restricted ? [PROJECT_A] : null,
     detail: null,
     ...over,
-  });
+  };
+  return wrote(w, declareNorm, given, ctx);
 }
 
 /** Declares a norm as `norm` does, its text and its period read from one fresh document that states it in force from

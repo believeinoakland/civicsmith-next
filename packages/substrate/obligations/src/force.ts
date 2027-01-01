@@ -430,7 +430,10 @@ export function forceBehind(
         takeUndoing(by.norm, true);
         documents.push(override.cites.document);
         beside.push(by.norm);
-        if ("event" in override.until) take(override.until.event, override.at);
+        // Whoever doesn't know the event that ended it isn't told of it either, and reads the same.
+        if (!("event" in override.until)) continue;
+        if (isOver) events.add(override.until.event);
+        else take(override.until.event, override.at);
       }
     }
   }
@@ -483,10 +486,9 @@ export function forceBehind(
     for (const one of [governing, putOffBy]) if (one !== null) documents.push(...attestedIn(state, ctx, event, one));
   // Of several ways to know an event one is enough, and none is added where one is named already.
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  for (const { event, at } of kept.values()) {
-    const ways = waysKnown(state, ctx, event, at);
-    if (!ways.some((way) => way.every((one) => documents.includes(one)))) documents.push(...(ways[0] ?? []));
-  }
+  for (const { event, at } of kept.values())
+    for (const ways of waysKnown(state, ctx, event, at))
+      if (!ways.some((way) => way.every((one) => documents.includes(one)))) documents.push(...(ways[0] ?? []));
   return {
     documents: [...new Set(documents)].sort(),
     norms: [...new Set([...beside, ...named])].sort(),

@@ -18,8 +18,10 @@ import {
   event,
   fields,
   firePass,
+  heldFact,
   hiddenFact,
   norm,
+  PROJECT_B,
   page,
   portion,
   value,
@@ -52,11 +54,11 @@ async function joined(w: World, { open, hidden }: Twice, time: string): Promise<
 }
 
 /** A norm of the town with portion 2, which its text has in force from 2020 through 2030, but for what is given. */
-async function rule(w: World, citation: string, more: object = {}, start?: unknown): Promise<Norm> {
+async function rule(w: World, citation: string, more: object = {}, start?: unknown, by = w.ctx.ann): Promise<Norm> {
   const doc = captured(w);
   const stated = (date: string) => ({ stated: true, date: day(date), cites: page(doc) });
   const period = { start: start ?? stated("2020-01-01"), end: stated("2030-12-31") };
-  const held = await norm(w, { citation, held: { state: "text", text: [page(doc)] }, period, ...more });
+  const held = await norm(w, { citation, held: { state: "text", text: [page(doc)] }, period, ...more }, false, by);
   await portion(w, held, "2");
   return held;
 }
@@ -156,24 +158,37 @@ export const Cases = casesObject({
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "so it is of an override until an event, and not of one that was over by then": async (s) => {
-    const w = await world(s);
-    at(w, "2026-05-01T12:00:00Z");
-    const clerk = await entity(w);
-    const [ahead, past] = [await twice(w, "2030-01-01"), await twice(w, "2024-01-01")];
-    const displaced = async (n: number, until: Twice) => {
-      const target = await rule(w, `Notice 5${n}`);
-      const order = await rule(w, `Order 5${n}`, { kind: "policy", issuer: { entity: clerk } });
-      await displaces(w, order, target, until.hidden);
-      return dutyUnder(w, clerk, target);
-    };
-    const [standing, over] = [await displaced(1, ahead), await displaced(2, past)];
-    await joined(w, ahead, "12:01");
-    await joined(w, past, "12:03");
-    assert.deepEqual(told(w, standing, ahead.paper), ["overridden", true]);
-    assert.deepEqual(told(w, standing, ahead.paper, w.ctx.bo), ["in_force", false]);
-    assert.deepEqual(told(w, over, past.paper), ["in_force", false]);
-  },
+  "so it is of an override until an event, and not of one that was over by then, also where another displaces still":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-05-01T12:00:00Z");
+      const clerk = await entity(w);
+      const [ahead, past] = [await twice(w, "2030-01-01"), await twice(w, "2024-01-01")];
+      const displaced = async (n: number, until: Twice) => {
+        const target = await rule(w, `Notice 5${n}`);
+        const order = await rule(w, `Order 5${n}`, { kind: "policy", issuer: { entity: clerk } });
+        await displaces(w, order, target, until.hidden);
+        return dutyUnder(w, clerk, target);
+      };
+      const [standing, over] = [await displaced(1, ahead), await displaced(2, past)];
+      const both = await rule(w, "Notice 53");
+      const order = (n: number) => rule(w, `Order 5${n}`, { kind: "policy", issuer: { entity: clerk } });
+      await displaces(w, await order(3), both, (await event(w, "vote", "2030-01-01")).id);
+      await displaces(w, await order(4), both, past.hidden);
+      const under = await dutyUnder(w, clerk, both);
+      await joined(w, ahead, "12:01");
+      await joined(w, past, "12:03");
+      assert.deepEqual(told(w, standing, ahead.paper), ["overridden", true]);
+      assert.deepEqual(told(w, standing, ahead.paper, w.ctx.bo), ["in_force", false]);
+      assert.deepEqual(told(w, over, past.paper), ["in_force", false]);
+      assert.deepEqual(
+        [told(w, under, past.paper), told(w, under, past.paper, w.ctx.bo)],
+        [
+          ["overridden", false],
+          ["overridden", false],
+        ],
+      );
+    },
 
   // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
   // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
@@ -237,4 +252,26 @@ export const Cases = casesObject({
     assert.deepEqual(told(w, duty, vote.paper), ["undetermined", true]);
     assert.deepEqual(told(w, duty, vote.paper, w.ctx.bo), ["not_in_force", false]);
   },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "of three votes joined one after another it names the paper by which that was known at which the law began, and not that of the one which stands":
+    async (s) => {
+      const w = await world(s);
+      const { ada, bo } = w.ctx;
+      at(w, "2026-05-01T12:00:00Z");
+      const clerk = await entity(w);
+      const vote = await twice(w, "2024-01-01");
+      const attestation = { datedFact: await heldFact(w, "2024-01-01", PROJECT_B), passage: null };
+      const given = { kind: "vote", status: "scheduled", attestation, where: null, concerns: [], within: null };
+      const { id: third } = await wrote(w, holdEvent, given, ada);
+      at(w, "2026-05-01T12:01:00Z");
+      await wrote(w, mergeEvents, { keep: vote.hidden, absorb: third, reason: "They are one vote." }, ada);
+      at(w, "2026-05-01T12:02:00Z");
+      const law = await rule(w, "By-law 66", {}, { stated: true, event: third }, ada);
+      await joined(w, vote, "12:03");
+      const duty = await dutyUnder(w, clerk, law);
+      // Ann knew the third by the second alone, which she sees by her paper; Bo sees the one that stands.
+      assert.deepEqual(told(w, duty, vote.paper), ["in_force", true]);
+      assert.deepEqual(told(w, duty, vote.paper, bo), ["undetermined", false]);
+    },
 });

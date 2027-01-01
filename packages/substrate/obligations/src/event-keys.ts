@@ -119,19 +119,25 @@ export function openFirst(
 }
 
 /** By which documents the call knew an event as something was kept by that id of it, the most open first: any one of these
- *  ways is enough. None where no other was joined into it, also of one of which the call sees only what was withdrawn. */
+ *  ways is enough. Who knew none of the ids that something was kept by is answered another that they knew (`eventKnownAs`),
+ *  so of each id that the call came to know by a joining before then the ways are asked too: of three events joined one
+ *  after another these may be others. None where no other was joined into it, also of one of which the call sees only what
+ *  was withdrawn. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function waysKnown(
   state: ObligationsState,
   ctx: CallContext,
   event: string,
   at: Instant | null,
-): readonly (readonly Id<string>[])[] {
+): readonly (readonly (readonly Id<string>[])[])[] {
   const read = eventOf(state.time, ctx, event);
   if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return [];
-  const id = event as Id<string>;
-  const isJoined = eventIdsSeen(state.time, ctx, id).some(({ joined }) => Object.keys(joined).length > 0);
-  return isJoined ? openFirst(state, ctx, knownBy(state.time, ctx, id, at)) : [];
+  const ids = eventIdsSeen(state.time, ctx, event as Id<string>);
+  if (!ids.some(({ joined }) => Object.keys(joined).length > 0)) return [];
+  const others = ids.filter(({ id }) => id !== event && knownBy(state.time, ctx, id, null).length === 0);
+  return [event as Id<string>, ...others.map(({ id }) => id)]
+    .map((id) => openFirst(state, ctx, knownBy(state.time, ctx, id, at)))
+    .filter((ways) => ways.length > 0);
 }
 
 /** What must be seen, beside the event that sets it off and the one matched, to be told of a match of the occurrence that
