@@ -11,6 +11,7 @@ import {
   type PdfImage,
   type PdfRangeReading,
   type PdfUnreadable,
+  type PicturePlaced,
   type Producer,
   pageSource,
   pdfWithoutPictures,
@@ -80,6 +81,7 @@ type PageCut = Pick<PdfRangeReading, "notes" | "textGlyphs" | "wordsTotal"> & {
   readonly lines: LinesPlaced;
   readonly images: readonly PdfImage[];
   readonly imagesWhy: PdfRangeReading["imagesWhy"] | null;
+  readonly placed: readonly PicturePlaced[];
   readonly box: PageBox | null;
   readonly producer: Producer | null;
 };
@@ -90,6 +92,7 @@ function unread(page: number, why: PageSourceWhy | null): PageCut {
     lines: null,
     images: [],
     imagesWhy: { code: "page-unreadable", page },
+    placed: [],
     box: null,
     notes: [],
     producer: null,
@@ -107,6 +110,7 @@ async function readCut(page: number, bytes: Uint8Array, producer: Producer): Pro
     lines: read.text.lines?.[0] ?? null,
     images: (read.images ?? read.imagesListed ?? []).map((image) => ({ ...image, page })),
     imagesWhy: imagesWhy !== null && "page" in imagesWhy ? { ...imagesWhy, page } : imagesWhy,
+    placed: (read.picturesPlaced ?? []).map((picture) => ({ ...picture, page })),
     box: pageBoxes?.boxes[pageBoxes.ofPage[0] ?? -1] ?? null,
     notes,
     producer,
@@ -143,6 +147,7 @@ function rangeOf(pages: number, from: number, cuts: readonly PageCut[]): PdfRang
     links: [],
     active: null,
     ...(imagesWhy === null ? { images } : { images: null, imagesWhy, imagesListed: images }),
+    picturesPlaced: cuts.flatMap(({ placed }) => placed),
     producer: cuts.find(({ producer }) => producer !== null)?.producer ?? UNNAMED,
     textGlyphs: sum((cut) => cut.textGlyphs),
     wordsTotal: sum((cut) => cut.wordsTotal),

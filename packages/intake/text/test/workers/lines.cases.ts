@@ -5,7 +5,7 @@ import type { OcrLine } from "@civicsmith/found-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { linesOf, passageText } from "../../contract.ts";
 import { one } from "./one.ts";
-import { reading } from "./pieces.ts";
+import { OCR, reading } from "./pieces.ts";
 import { value } from "./world.ts";
 
 const AGREEMENT: Rect = [72, 697.5, 140, 709.5];
@@ -31,10 +31,10 @@ export const Cases = casesObject({
       const r = await one(state, env);
       const { w, document, begin, whole, end } = r;
       const id = value(begin("first"));
-      const ladder = reading(2);
+      const ladder = reading(3);
       const first = "Agreement\n \nThe price is £72,000.\nIt is due in May.";
       const second = "left one\nright one\nleft two";
-      const given = ladder.piece({ 0: { words: [first] }, 1: { words: [second] } });
+      const given = ladder.piece({ 0: { words: [first] }, 1: { words: [second] }, 2: { words: [second], by: OCR } });
       const lines = [
         own(0, "Agreement", AGREEMENT),
         own(0, "The price is £72,000.", PRICE),
@@ -43,7 +43,11 @@ export const Cases = casesObject({
         own(1, "right one", RIGHT),
         own(1, "left two", LEFT[1] as Rect),
       ];
-      whole(id, { ...given, piece: { ...given.piece, lines } });
+      // The same page, scanned, and its lines read by an engine.
+      const scanned = lines.slice(3).map((one): OcrLine => {
+        return { ...one, confidence: { basis: "engine", value: 0.9 }, source: { ...one.source, page: 2 } };
+      });
+      whole(id, { ...given, piece: { ...given.piece, lines: [...lines, ...scanned] } });
       value(end(id, ladder.finished()));
       const ofPage = async (page: number) =>
         (await w.done("ann", linesOf, { document, of: { page }, after: null, limit: 50 })).items;
@@ -53,7 +57,7 @@ export const Cases = casesObject({
       const at = (page: number, rect: Rect) => {
         const place: Extent = { kind: "pdf-page", ref: "a region", page, rect, space: "user" };
         const { parts, read, machineRead } = value(passageText(w.text, ctx, document, place));
-        assert.equal(machineRead, false);
+        assert.equal(machineRead, page === 2);
         return [parts.map(({ text, place }) => [text, (place as { rect?: Rect }).rect ?? null]), read];
       };
       const price = ["The price is £72,000.", PRICE];
@@ -63,7 +67,9 @@ export const Cases = casesObject({
       assert.deepEqual(at(0, [72.2, 672.3, 249.7, 684.2]), [[[price[0], [72.2, 672.3, 249.7, 684]]], "whole"]);
       assert.deepEqual(at(0, [72, 672, 250, 705]), [[price], "in_part"], "the title crosses its edge");
       assert.deepEqual(at(0, [60, 650, 150, 690]), [[[first, null]], "whole"], "no line stands in it whole");
-      assert.deepEqual(at(1, [70, 680, 130, 715]), [[[second, null]], "whole"], "another stands between the two");
-      assert.deepEqual(at(1, RIGHT), [[["right one", RIGHT]], "whole"]);
+      for (const page of [1, 2]) {
+        assert.deepEqual(at(page, [70, 680, 130, 715]), [[[second, null]], "whole"], "another stands between the two");
+        assert.deepEqual(at(page, RIGHT), [[["right one", RIGHT]], "whole"]);
+      }
     },
 });

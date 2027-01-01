@@ -209,7 +209,8 @@ export function lineWays(view: DocumentView): View | null {
         "small",
         sentences(
           said("screen.document.lines-untold"),
-          // Lines that were given and can't be placed on the page, as an engine's on its picture, can't be by reading again.
+          // Lines given on their picture stand where nobody can tell on the page; reading again would only tell of a page
+          // that an engine read before such places were told, and nothing here says which it is.
           of.given.items.length === 0 && offers(OPS.readAgain) ? said("screen.document.lines-read-again") : null,
         ),
       );

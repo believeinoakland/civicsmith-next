@@ -368,14 +368,13 @@ export function keptLines(
   );
   return isOwn && own.length === lines.length ? lines.map(({ source }) => source.rect) : lines;
 }
-/** The lines read of a page or a picture, in order, from one on, each with its number, and whether it is of the page's own
- *  text. */
+/** The lines read of a page or a picture, in order, from one on, each with its number. */
 export function* linesIn(
   state: State,
   body: Body,
   spot: string,
   from = 0,
-): Generator<{ readonly n: number; readonly line: OcrLine; readonly isOwn: boolean }> {
+): Generator<{ readonly n: number; readonly line: OcrLine }> {
   let row = from - (from % LINES_A_ROW);
   let own: { readonly page: number; readonly texts: readonly string[] } | null = null;
   const ownAt = (n: number, rect: Rect): OcrLine => {
@@ -394,14 +393,14 @@ export function* linesIn(
     for (const [i, line] of (unpacked(String(kept.lines)) as readonly LineKept[]).entries()) {
       const n = row + i;
       if (n < from) continue;
-      yield "text" in line ? { n, line, isOwn: false } : { n, line: ownAt(n, line), isOwn: true };
+      yield { n, line: "text" in line ? line : ownAt(n, line) };
     }
     row += LINES_A_ROW;
   }
 }
 /** The lines that stand in a rectangle of a page, each with what of its own lies there, and whether another crosses its
- *  edge or may stand in it, as one may whose place in the page's own space isn't known. Of the page's own text there are
- *  none where others stand between them in the text: joined, they would read as words that nobody wrote. */
+ *  edge or may stand in it, as one may whose place in the page's own space isn't known. There are none where others
+ *  stand between them in the page's text: joined, they would read as words that nobody wrote. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
 export function linesAt(
@@ -412,12 +411,12 @@ export function linesAt(
   const lines: { readonly n: number; readonly place: Extent; readonly text: string }[] = [];
   let [isCrossed, isApart] = [false, false];
   if (rect === undefined) return { lines, isCrossed };
-  for (const { n, line, isOwn } of linesIn(state, body, pageSpot(page))) {
+  for (const { n, line } of linesIn(state, body, pageSpot(page))) {
     const { ref = `p. ${page + 1}`, rect: its, space } = line.source;
     const stands = space === "user" ? standsIn(its, rect) : "across";
     if (stands === "across") isCrossed = true;
     if (stands === "across" || stands === "out") continue;
-    isApart ||= isOwn && lines.length > 0 && lines.at(-1)?.n !== n - 1;
+    isApart ||= lines.length > 0 && lines.at(-1)?.n !== n - 1;
     lines.push({ n, place: { kind: "pdf-page", ref, page, rect: stands.part, space: "user" }, text: line.text });
   }
   return isApart ? { lines: [], isCrossed } : { lines, isCrossed };
