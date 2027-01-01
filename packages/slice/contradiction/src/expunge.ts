@@ -311,7 +311,7 @@ function nameOf(words: C.ExpungedWords): string {
 // ---- a document or an observation that goes ----
 
 /** Notes that a document or an observation was expunged, of which something may be left here; and lists the questions of
- *  the conflicts on it, though what is left may have to wait for a litigation hold. This package lives in another scope
+ *  the conflicts on it, before what is left goes. This package lives in another scope
  *  than the act that removed it, so it hears of it afterwards; nobody is answered any of it meanwhile, since a candidate
  *  is answered only where both its sides are there to be seen. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -336,8 +336,8 @@ export function goneDue(state: ContradictionState): number | null {
   return due == null ? null : Number(due);
 }
 
-/** Removes what one thing expunged leaves here, on its ground and in its member's name; or, where a litigation hold
- *  placed since stops that, asks again a day later. */
+/** Removes what one thing expunged leaves here, on its ground and in its member's name, the way that it went; or, where
+ *  that is refused, as where a hold stands and nothing keeps locked copies, asks again a day later. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function forgetOne(state: ContradictionState, ctx: CallContext): Promise<boolean> {
