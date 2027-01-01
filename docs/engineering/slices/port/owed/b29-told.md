@@ -9,7 +9,7 @@ What a run read is asked of again before its AI is given it; an empty look bears
 - `slice/assistant` `RunEnd` -> none: `declined` is an end more. `app/plane` maps it for `ui/feed`, `ui/ai` and `edge/words` have its words, all here; the other readers of an end show its code's words.
 - `slice/assistant` `*` -> none: two rules said shorter.
 - `slice/run-kinds` `*` -> none: `MembersOnlyUncounted` is new; `app/plane` gives it and `slice/assistant` reads it, both here.
-- `ui/feed` `AskedRunSays` -> none: `run_declined` is a code more, worded in `edge/words` here; the pages show an item by its words.
+- `ui/feed` `AskedRun`, `AskedRunSays` -> none: `run_declined` is a code more, worded in `edge/words` here; the pages show an item by its words.
 
 ## Still owed
 
