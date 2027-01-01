@@ -1,0 +1,57 @@
+(node:30977) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/first-walk.test.ts
+
+✔ a tool's address is taken as it is copied, and one that holds more than a server's name is told so (4.447075ms)
+✔ a tool that receives the counts is said to be sent each hour's, and no day chosen is asked for (1.110165ms)
+✔ whoever isn't in a project is told that they can see no lens of its own, whether or not it has one (4.913413ms)
+✔ words found nowhere are said to stand in no document only where all of them were searched (1.927466ms)
+✔ a member reads who sees what the team says of itself by what the public page says, not by what was chosen (0.892502ms)
+✔ an administrator is told whether two of them hold recovery codes, and nobody else is (0.751948ms)
+✖ removing an administrator says, before the vote and once it is done, that the hosting account is still to be seen to (7.760442ms)
+✔ an administrator's invitation that stopped is not said to be withdrawn, and its open vote tells that the link is dead (1.922034ms)
+✔ a member's page shows an administrator their ties, with nothing to take back, and nobody else that there are any (1.067852ms)
+✔ a handle that no member has is said to be nobody's, and not to be unread (0.501687ms)
+✔ a phone somebody is signed in on is told from a computer (57.974848ms)
+✔ no two languages to choose from have one name, and whoever reads by another tag keeps it (19.407272ms)
+✔ whoever began to hold an office, with no end stated, is named with since when, and is not told to hold it (6.725231ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 12
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 639.397698
+
+✖ failing tests:
+
+test at test/first-walk.test.ts:290:1
+✖ removing an administrator says, before the vote and once it is done, that the hosting account is still to be seen to (7.760442ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   2,
+  -   1,
+      0
+    ]
+  
+      at TestContext.<anonymous> (file:///home/user/br-rest-joint/packages/ui/settings/test/first-walk.test.ts:296:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 2, 0 ],
+    expected: [ 1, 0 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+FAILED: packages/ui/settings/test/first-walk.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,4 +1,12 @@
-# br-undo: where it stands (pushed, fa48781920 on claude/br-undo; origin/main 397e985cb9 and claude/sm-b23-reads are in)
+# br-undo: read through by a second reader (1 January 2027; mended in 5abe424530)
+
+**Newest, over all below.** The whole diff is read. Mended: `src/links.ts` is new and takes the place of `partLinks` in parting.ts; `src/pieces.ts`, `forget` in parting.ts, one more case in parted.cases.ts ("what an event states of another is its own again, in its order ..."). **Only its writer has read links.ts, `forget` and that case: read them once before the runs.** Still no test run. Points 1 is done; 2 to 6 stand, with these answers:
+- **Analysis (2):** it names the whole contract of time by `import type * as Time` (src/limits.ts:17, 60), on purpose: a new id kind beneath must not compile there unsaid. So every new item of time's contract makes it due; no behavior of it changed. It can't be spared simply: to change it makes it due as well.
+- **Point 3, sharper:** it also tells less than main does. On main a joining told everybody for whom a day moved; now, where somebody who took part is known only by a limited paper, whoever can't see that paper isn't told of the moved day either (the record's flag stands, unseen). Built now: an optional `cause` in time's contract.ts and moves-seen.ts (some 10 lines), one word each in determinations src/flags.ts:75 and src/changed.ts:248 (always `date_moved` there) and success-records src/successes.ts:177, and two expectations turned in parted.cases.ts: some 20 lines. Suites added: slice/determinations and slice/success-records.
+- **nxcq6f9rx:** met, in the reader's view: nothing false is said any more, and the refusal says "What a column holds, given to two columns" with the column. A code of its own would say that twice.
+- **Small, left:** `eventPutRight.parted` names a parting, with its reason, to one who saw nothing of the other side then, if that side was since joined to an event he sees.
+
+# As its builder left it (pushed, fa48781920 on claude/br-undo; origin/main 397e985cb9 and claude/sm-b23-reads are in)
 
 Built whole: time, judgments, words, contracts, both CLAUDE.md. Types and biome clean, key lists right, avoided words none. **No test has run, none of this has a second reader.**
 
