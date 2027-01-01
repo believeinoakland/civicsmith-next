@@ -2269,6 +2269,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1412** [The new way of asking an AI lands as soon as it is built and read; then Opus is tried through it](rulings/1412.md). 1 January 2027, Bob
 - **1413** [Answering from the record, first trial: Opus named the right lines in all 69 questions, and what was idle in the answers came from Civicsmith](rulings/1413.md). 1 January 2027, a session, under Bob's delegation
 - **1414** [No trial runs while known flaws could affect its results, and an earlier trial isn't run again after changes that improve on it](rulings/1414.md). 1 January 2027, Bob
+- **1416** [Answering from the record, second trial, on real public papers: 43 of 60 answers without fault, 9 right but too long, 2 incomplete, 2 misleading](rulings/1416.md). 1 January 2027, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
