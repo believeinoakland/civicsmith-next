@@ -188,7 +188,7 @@ export function unshownOf(all: readonly TextHeld[]): Unshown {
     const known = named.get(names) ?? namesHeld(names);
     named.set(names, known);
     const entered = unfound.length === 0 ? [] : [heldOf(unfound)];
-    const missing = [...allNotHeld(stated, held, known), ...countsUnfound(stated.own, held, entered)];
+    const missing = [...allNotHeld(stated, held, known), ...countsUnfound(stated.own, held, entered, known)];
     if (missing.length === 0) continue;
     const beside = {
       mayShow: heldOf(mayShow),
