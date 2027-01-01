@@ -209,7 +209,8 @@ export function lineWays(view: DocumentView): View | null {
         "small",
         sentences(
           said("screen.document.lines-untold"),
-          offers(OPS.readAgain) ? said("screen.document.lines-read-again") : null,
+          // Lines that were given and can't be placed on the page, as an engine's on its picture, can't be by reading again.
+          of.given.items.length === 0 && offers(OPS.readAgain) ? said("screen.document.lines-read-again") : null,
         ),
       );
     const at = markedOn(view, page);

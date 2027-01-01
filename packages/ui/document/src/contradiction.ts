@@ -80,6 +80,8 @@ export type Reads = {
   readonly askedWork: AskedRead;
   readonly candidate: WithProjects<Candidate>;
   readonly history: Answer<"candidateHistory">;
+  /** What was done on the question it was taken up as, whose reopening takes the two up again. */
+  readonly onQuestion: With<Candidate, Answer<"questionHistory">>;
   /** What the project it was opened from is told, where the member may see one side alone. */
   readonly unseen: WithProjects<Answer<"unseenConflicts">>;
   readonly responses: WithProjects<Answer<"conflictResponses">>;
@@ -493,35 +495,73 @@ function standing(view: TensionView, candidate: Candidate): View {
     { means: "screen.contradiction.stands-means" },
   );
 }
-/** What was done on it, newest first. */
-function history({ memory, remember, readings }: TensionView): View {
+/** One thing done on it, or on the question it was taken up as. */
+type Done = { readonly key: string; readonly words: Phrase; readonly by: string | null; readonly at: string } & {
+  readonly says: string | null;
+};
+/** When the question it was taken up as was reopened, each time; and whether that could be told. */
+function reopenings({ readings: { onQuestion } }: TensionView): {
+  readonly done: readonly Done[];
+  readonly isTold: boolean;
+} {
+  if (onQuestion.is === "waiting") return { done: [], isTold: true };
+  const [read] = onQuestion.is === "read" ? onQuestion.value.each : [];
+  if (read === undefined || read.is === "waiting") return { done: [], isTold: onQuestion.is === "read" };
+  if (read.is !== "read") return { done: [], isTold: false };
+  const done = read.value.items.flatMap(({ did, by, at, reason }, n): Done[] =>
+    did === "reopened"
+      ? [{ key: `question-${n}`, words: "screen.contradiction.question-reopened", by, at, says: reason }]
+      : [],
+  );
+  return { done, isTold: read.value.next === null };
+}
+/** What was done on it, newest first; among the latest of that, when its question was reopened. */
+// canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
+function history(view: TensionView): View {
+  const { memory, remember, readings } = view;
   return section(
     "screen.contradiction.history",
-    state(readings.history, ({ items, next }) =>
-      together(
-        items.length === 0
+    state(readings.history, ({ items, next }) => {
+      const reopened = memory.history.length === 0 ? reopenings(view) : { done: [], isTold: true };
+      const own = items.map(
+        ({ act: key, did, by, at, words }): Done => ({
+          key,
+          words: codeWord("contradiction.candidate-act.did", did),
+          by,
+          at,
+          says: words,
+        }),
+      );
+      const done = [...own, ...reopened.done].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+      return together(
+        done.length === 0
           ? empty()
           : layout(
               "sheet",
-              ...items.map(({ act: id, did, by, at, words }) =>
+              ...done.map(({ key, words, by, at, says }) =>
                 row({
-                  key: id,
+                  key,
                   mark: withIcon("clock"),
-                  words: said(codeWord("contradiction.candidate-act.did", did)),
-                  beneath: [called(by), moment(at)],
-                  ...(words !== null && { says: written(words) }),
+                  words: said(words),
+                  beneath: [by === null ? null : called(by), moment(at)],
+                  ...(says !== null && { says: written(says) }),
                 }),
               ),
             ),
+        // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+        reopened.isTold ? null : layout("small", said("screen.contradiction.question-acts-untold")),
         turning("history", memory.history, next, (to) => remember({ history: to })),
-      ),
-    ),
+      );
+    }),
   );
 }
 
 // ---- the screen ----
 
 const PAGE = 25;
+/** The most acts on its question that are looked through for its reopening: as many as one answer gives
+ *  (`INQUIRY_PAGE_MAX` of `slice/question-reading`). */
+const ACTS = 200;
 
 function asks(
   candidate: string,
@@ -546,6 +586,9 @@ function asks(
     ]),
     askedWork: askAsked({ kind: "contradiction", id: candidate }, memory.askedWork),
     history: look(OPS.candidateHistory, { candidate, after: pageAt(memory.history), limit: PAGE }),
+    onQuestion: each(read, ({ takenUp }) =>
+      takenUp === null ? [] : [look(OPS.questionHistory, { question: takenUp.question, after: null, limit: ACTS })],
+    ),
     question: each(read, asked),
     personsInIt: each(read, (one) =>
       asked(one).map((ask) =>

@@ -125,7 +125,7 @@ type Owned = Pick<
     "adoptNewerCopy" | "citeLeg" | "keepCited" | "newerCopiesNoticed" | "readVersion" | "versionsOf"
   > &
   Pick<typeof inquiry, "personsNamed"> &
-  Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
+  Pick<typeof questionReading, "questionHistory" | "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
   Pick<typeof watches, "limitedBearings" | "limitedLook" | "setLimitedLooks"> &
   Pick<typeof datasets, "tablesRemoved"> &
@@ -226,6 +226,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   picturesOf: opRef("pictures_of"),
   placeInTheme: opRef("place_in_theme"),
   projectStanding: opRef("project_standing"),
+  questionHistory: opRef("question_history"),
   questions: opRef("questions"),
   readAgain: opRef("read_again"),
   readCandidate: opRef("read_candidate"),

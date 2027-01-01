@@ -89,7 +89,16 @@ test("the lines marked stand apart on the page with the ways to others, and of a
   assert.deepEqual(said(marked.keys), ["before", "after", "more"]);
   const passage = { key: "unit-1", place: UNIT.place, text: UNIT.text, own: UNIT.text };
   assert.deepEqual(said(at({ passage }, items).keys), ["some"]);
-  assert.deepEqual(said(at({ passage }, []).keys), ["untold"]);
+  // Only where the reading gave no lines is reading again a way to them, and not where an engine read them on its picture.
+  const pixels = items.map((one) => ({ ...one, source: { ...one.source, space: "image-px" } }));
+  const again = "screen.document.lines-read-again";
+  for (const [lines, isAgain] of [
+    [[], true],
+    [pixels, false],
+  ] as const) {
+    const { keys } = at({ passage }, lines);
+    assert.deepEqual([said(keys), keys.includes(again)], [["untold"], isAgain]);
+  }
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

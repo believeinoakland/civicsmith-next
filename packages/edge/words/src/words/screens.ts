@@ -2849,6 +2849,8 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.came-in": { en: "Came in on" },
   "screen.document.came-with-case": { en: "It came with a case another team published." },
+  "screen.document.cell": { en: "Cell {cell}" },
+  "screen.document.cells": { en: "Cells {cells}" },
   "screen.document.chain-untold": { en: "because how it was read was not recorded" },
   "screen.document.characters": { en: "characters" },
   "screen.document.checked-in-parts": {
@@ -3910,8 +3912,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "Here you see two things your team holds that may not both be true, and say what you make of it.",
   },
   "screen.contradiction.question": { en: "The question" },
+  "screen.contradiction.question-acts-untold": {
+    en: "Whether its question was reopened could not be told in full here. The question's own page tells it.",
+  },
   "screen.contradiction.question-help": { en: "In your own words." },
   "screen.contradiction.question-needed": { en: "Write the question first." },
+  "screen.contradiction.question-reopened": { en: "The question it was taken up as was reopened" },
   "screen.contradiction.reach": { en: "How they can reach you" },
   "screen.contradiction.reach-at": { en: "can be reached at {reach}" },
   "screen.contradiction.reach-help": {
