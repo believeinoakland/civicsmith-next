@@ -39,3 +39,11 @@
 - 14:57 old-cases A done, 44cf65131e (1 sure failure, in CODE: isActKept).
 - 14:58 44cf65131e READ by Port #48, right; joined. SETTLED HEAD claude/br-joint-1396-c dc811caca0 (only main with 1395 to come).
 - 15:00 Walk B filed (8 notices); WALK 3 CLOSED: units/walk-3/notices.md has the units. Asked Arch: B-3 (opinion as fact), ui/action in 1399.
+- 15:00 Arch on B-3: into 1399; landing order 1396+1397, 1398 (Port B), 1399; ui/action of 1399 after 1398's branch.
+- 15:00 BOB, in chat to Arch #44, 1 January, about 15:02 UTC (told by Arch): "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build." NO WALK IS STARTED. 1396+1397, 1399, then open notices; the AI work comes by Arch. Asked Arch whether Port #44's look on 2 January is called off.
+- 1398's ui/action: claude/sm-b29-rest (on our dc811caca0); Port B #29/#30 names the head when read.
+- 15:01 ARCH'S ORDER (item 1401): AI work is Port B's. Ours: 1396+1397, 1399, then notices-order.md §4: (a) people by race (954) (b) nj1rr41cy+1297 (c) held-to+like cases (d) locked copies for a lawyer (1363,1366,1371) (e) report of a fault (1113); page to Arch BEFORE building: units/after-1399/page.md, reader STARTED. Also list the ~40 comment-only notices no landing opens.
+- 15:02 Look of 2 January CALLED OFF (Arch); Port #44 asked to delete its task and end the copy by down; the HANDOFF must say what the look was to show (units/walk-2/6/day-later.md).
+- 15:02 Port #44 is archived (its copy s6 was down already); its scheduled look of 2 January (trig_01NDtG3ikZGse6TdSGvqrFb1) turned OFF, not deleted.
+- 15:04 1399 DRAWN (br-1399/design.md, ~940 lines, slices first).
+- 15:04 1399 slices: builders 1 (claude/br-1399-a) and 2 (claude/br-1399-b) STARTED, from dc811caca0. Three questions to Arch (design part 10).
