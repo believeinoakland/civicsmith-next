@@ -1,7 +1,7 @@
 // The contract of `intake/sources`: who a source is, what they consent to and what may be told of them. These are the
 // most dangerous facts a team holds. So every op here admits a member's own session alone, but for the one a person
 // with no account reaches (`answerAsSource`); no op admits the assistant or the operator's token; of what other
-// packages call only `restsOf`, `withdrawnOf` and `isShownGenuine`, which tell of no source, answer for one; no read
+// packages call only `restsOf`, `officeGiven`, `withdrawnOf` and `isShownGenuine`, which tell of no source, do; no read
 // tells a detail of a source beside other things, but only by itself, to the members named for it, each time written
 // down, unless consent or the public record opens it; and what is refused never says why where that would tell of a
 // source. It lives in the corpus, in tables no other package reads.
