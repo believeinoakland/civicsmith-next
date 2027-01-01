@@ -6,7 +6,9 @@ Item 1418, by [`norm-forms.md`](../../splits/norm-forms.md).
 
 - `substrate/norms` `NormId`, `FactId`, `NormKind`, `ProposalId`, `HeldState`, `Held`, `Issuer`, `SourceMatch`, `Instrument`, `CopyKind`, `Copy`, `PeriodBound`, `Period`, `VersionBasis`, `PassageStanding`, `PlaceUndetermined`, `NotPublic`, `Comparator`, `Target`, `Withdrawal`, `KnownThrough`, `Force`, `ProvisionForce`, `HeldPortion`, `Relation`, `Override`, `InForceReason`, `InForceAnswer` -> none: passed on from `substrate/norm-forms` under their names, word for word.
 - `substrate/norm-forms` * -> none: the types came from `substrate/norms`, and whoever uses them takes them from there.
-- `substrate/norm-forms` `Norm` -> `substrate/analysis`: `targetInText` is new and may be missing. Where a figure is held against a norm's target and it is `false`, that limit was typed and not found in the passage cited for it, and counts among what the result says wasn't found (`nkxdyawpv`).
+- `substrate/norms` `Norm` -> `substrate/analysis`: `targetInText` is new and may be missing. Where a figure is held against a norm's target and it is `false`, that limit was typed and not found in the passage cited for it, and counts among what the result says wasn't found (`nkxdyawpv`).
 - `substrate/norms` `DetailPart`, `registerLimitReader`, `LimitReader` -> none: new. `substrate/policies` and `substrate/standards` name their target, and `app/plane` fills the slot, all here.
 - `substrate/norms` `normEvents` -> `substrate/analysis`, `substrate/obligations`: new. Of the ids it gives, those that `eventKnownAs` answers as the event the call reads are asked of `knownBy`, in place of every id told as that one (`nqc1my2ee`).
-- `substrate/organisations` `expunge`, `substrate/people` `expungeOfPerson`, `substrate/obligation-forms` `Occurrence` -> none: their comments alone, brought up to what the code does (`nd472nkfm`, `nqpvcpgcg`, `n47q82fds`).
+- `substrate/organisations` `expunge` -> none: its comment alone, brought up to what the code does (`nd472nkfm`).
+- `substrate/people` `expungeOfPerson` -> none: its comment alone (`nqpvcpgcg`).
+- `substrate/obligation-forms` `Occurrence` -> none: its comment alone (`n47q82fds`).
