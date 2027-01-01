@@ -10,6 +10,13 @@ A member ties a money figure to an event, and can take that back (`tieToEvent` o
 - `substrate/money` `FactRead` -> none: `ui/subjects` alone reads it, and shows `ties`.
 - `substrate/money` * -> none: the rest is comments alone.
 
+## An event joined into another
+
+`concerns` and `ties` name an event by the id that stands now, once, and only to whoever knew the joined one when the figure was kept by it; `standingFactsOn`, `factsWent` and the money lane find a figure by any id of its event.
+
+- `substrate/money` `MoneyFact` -> none: whoever compares `concerns` with what `concernsWithdrawn` answers has both in the same ids.
+- `substrate/money` `factsConcerning` -> none: it goes by the id given alone, for entities and lines; `slice/projects` asks `standingFactsOn` for the events placed, in the same pull request.
+
 ## For the canon
 
 - `w1n2k5`, `j63jg6`: a member may tie a figure to an event recorded after it; the act is kept with who and when, and can be taken back.

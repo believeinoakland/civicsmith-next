@@ -611,11 +611,11 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period;
  *  how settled its source says the figure is, and what went of that (`standingRemoved`, as `Removed` has it) until
  *  somebody says something later; its debt part; its payer and payee; a balance's class; what it buys; what it concerns
- *  (events, entities, lines), the event that a member tied last (`tieToEvent`) first; its source and method; its grade;
- *  its attestations; the inquiry it was recorded while asking, shown only to who may see it (`null` otherwise); who
- *  recorded it and when; and its withdrawal, or `null`. It is never a total, nor marked as the team's own.
- *  `membersOnly` says that the words it was read from are left out, being kept from the call (rule: what is kept inside
- *  the team). */
+ *  (events, entities, lines), the event that a member tied last (`tieToEvent`) first, each by the id that stands; its
+ *  source and method; its grade; its attestations; the inquiry it was recorded while asking, shown only to who may see
+ *  it (`null` otherwise); who recorded it and when; and its withdrawal, or `null`. It is never a total, nor marked as
+ *  the team's own. `membersOnly` says that the words it was read from are left out, being kept from the call (rule: what
+ *  is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:m6baa1 — Money fact
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
@@ -1193,7 +1193,7 @@ export const factsOutside: (
   asked: LimitAsked,
 ) => (fact: Id<string>) => StandsOutside | null = resting.factsOutside;
 
-/** Takes the handle and ids, and answers the standing facts that name any of them as what they concern, in id order.
+/** Takes the handle and ids of entities or lines, and answers the standing facts that concern any, in id order.
  *  Internal: it applies no sight; what a call is told went of them is `factsWent`'s to answer. */
 export const factsConcerning: (money: Money, targets: readonly Id<string>[]) => readonly MoneyFactId[] =
   resting.factsConcerning;

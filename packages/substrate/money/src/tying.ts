@@ -1,13 +1,13 @@
 // The act by which a member ties a fact to an event recorded later, or takes that back. Every one is kept, and which holds
-// is read by `concernsOf`.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+// is read by `concernsKept`.
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { eventKnownAs, eventOf } from "@civicsmith/substrate-time";
 import type { MoneyFactId } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { parseTieToEvent } from "./declare.ts";
-import { concernsOf, isEvent, seenRow, withdrawnOf } from "./facts.ts";
+import { concernsKept, eventTold, isEvent, seenRow, withdrawnOf } from "./facts.ts";
 import { nextPosition } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text } from "./shapes.ts";
@@ -16,7 +16,8 @@ import { EVENT_TIE } from "./tables.ts";
 
 /** Ties a fact to an event, or takes that back. Whether it stands so already is judged by what the caller sees alone, one
  *  withdrawn for them counting as an event: else a refusal, or none, would tell that another is tied. Nothing here waits,
- *  so nothing moves between what is judged and what is written. */
+ *  so nothing moves between what is judged and what is written. The event is kept by the id that the caller knew it by, so
+ *  that the tie is theirs still where two events that were joined are parted again. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -38,18 +39,17 @@ export async function tieToEventRun(
   if (row === null) return refuse("fact_unknown");
   const fact = text(row.id) as MoneyFactId;
   if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
-  const standsAs = (id: string): string | null => {
-    const event = eventOf(state.time, ctx, id);
-    return event.ok ? event.value.id : null;
-  };
-  const event = isEvent(args.value.event) ? standsAs(args.value.event) : null;
-  if (event === null) return refuse("event_unknown");
-  const events = concernsOf(state, fact).filter(isEvent);
-  const held = events.filter((id) => standsAs(id) === event);
+  const event = isEvent(args.value.event) ? eventOf(state.time, ctx, args.value.event) : null;
+  if (event === null || !event.ok) return refuse("event_unknown");
+  const stands = event.value.id;
+  const events = concernsKept(state, fact).flatMap((kept) => {
+    const told = isEvent(kept.id) ? eventTold(state, ctx, kept) : null;
+    return told === null ? [] : [{ id: kept.id, isIt: told.event?.id === stands }];
+  });
+  const held = events.flatMap(({ id, isIt }) => (isIt ? [id] : []));
   const { tied } = args.value;
-  const first = events.find((id) => standsAs(id) !== null || eventWithdrawn(state.time, ctx, id).length > 0);
-  if (tied ? first !== undefined && held.some((id) => id === first) : held.length === 0) return refuse("act_standing");
-  const named = tied ? [held[0] ?? event] : held;
+  if (tied ? events[0]?.isIt === true : held.length === 0) return refuse("act_standing");
+  const named = tied ? [eventKnownAs(state.time, ctx, args.value.event as Id<string>)] : held;
   return inTransaction(state, ctx, (tx) => {
     for (const id of named)
       runIn(

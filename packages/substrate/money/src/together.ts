@@ -6,16 +6,17 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { type EventId, eventWithdrawn } from "@civicsmith/substrate-time";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
 import {
-  concernsOf,
+  concernsKept,
   concernsSeen,
+  eventTold,
   factRow,
   factSeen,
   factSight,
-  factsNamed,
+  factsNamedTo,
   factsNamingParty,
   factView,
   isEvent,
@@ -65,7 +66,7 @@ export function standingFactsOn(
     state,
     ctx,
     state.rows(
-      sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamed(state, concerning))})) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND (${kind} IS NULL OR kind = ${kind}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+      sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamedTo(state, ctx, concerning))})) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND (${kind} IS NULL OR kind = ${kind}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
     ),
   );
 }
@@ -84,7 +85,7 @@ export function factsWent(
       state,
       ctx,
       state.rows(
-        sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamed(state, asked.concerning))})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+        sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamedTo(state, ctx, asked.concerning))})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
       ),
     );
   if ("together" in asked) {
@@ -150,7 +151,7 @@ function periodsNow(state: MoneyState, whole: () => CallContext): readonly Accou
 }
 
 /** Each event that a fact concerns of which what the call saw was withdrawn, and nothing else of it is seen; with when that
- *  was done last, and what the fact concerns before it, as the call sees it. */
+ *  was done last, and what the fact concerns before it, as the call is told it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function concernsWithdrawn(
@@ -159,17 +160,19 @@ export function concernsWithdrawn(
   fact: MoneyFactId,
 ): ReturnType<typeof C.concernsWithdrawn> {
   const state = MoneyState.of(money).serve();
-  const all = concernsOf(state, fact);
-  const withdrawn = all.flatMap((id, order) => {
-    const marks = isEvent(id) ? eventWithdrawn(state.time, ctx, id) : [];
+  const all = concernsKept(state, fact).map(({ id, at }) => {
+    const told = isEvent(id) ? eventTold(state, ctx, { id, at }) : null;
+    const marks = told?.event === null ? told.withdrawn : [];
     const [last] = marks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
-    return last === undefined ? [] : [{ event: id as string as EventId, at: last.at, order }];
+    const named = isEvent(id) ? (told?.event?.id ?? null) : id;
+    return { named: named as Id<string> | null, last };
   });
-  if (withdrawn.length === 0) return [];
+  if (all.every(({ last }) => last === undefined)) return [];
   const seen = new Set(concernsSeen(state, ctx, fact));
-  return withdrawn.map(({ event, at, order }) => ({
-    ...{ event, at, before: all.slice(0, order).filter((one) => seen.has(one)) },
-  }));
+  return all.flatMap(({ last }, order) => {
+    const before = all.slice(0, order).flatMap(({ named }) => (named !== null && seen.has(named) ? [named] : []));
+    return last === undefined ? [] : [{ event: last.event as EventId, at: last.at, before: [...new Set(before)] }];
+  });
 }
 
 /** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn, tied

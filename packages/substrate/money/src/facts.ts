@@ -14,7 +14,14 @@ import {
   mentionsOf,
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
-import { type Event, type EventId, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import {
+  type Event,
+  type EventId,
+  type EventWithdrawal,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+} from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
   AdoptedBinding,
@@ -34,6 +41,9 @@ import { idText, json, text, textOrNull } from "./shapes.ts";
 import { standingOf, standingRemoved } from "./standing.ts";
 import { type MoneyState, runIn, type Standing } from "./state.ts";
 import { ATTESTATION, CONCERN, EVENT_TIE, FACT, WITHDRAWAL } from "./tables.ts";
+
+/** Whether an id is an event's. */
+export const isEvent = (id: string): boolean => id.startsWith("EVT-");
 
 /** How deep a chain of facts resting on facts is followed to the fact a reading rests on. */
 const SOURCE_DEPTH_MAX = 32;
@@ -231,32 +241,63 @@ export function gradeOf(state: MoneyState, ctx: CallContext, row: Row): MoneyGra
   return { reading: readingGrade(state, row), parties: partiesGrade(state, ctx, row) };
 }
 
-/** What members said last of a fact and each event, the latest first, by the event's id as it is held. */
-function tiesHeld(state: MoneyState, fact: string): readonly Row[] {
-  const last = new Map<string, Row>();
-  for (const row of state.rows(
-    sql`SELECT event, tied, author, made_at FROM ${EVENT_TIE} WHERE fact = ${fact} ORDER BY position DESC`,
-  ))
-    if (!last.has(text(row.event))) last.set(text(row.event), row);
-  return [...last.values()];
-}
+/** An id by which something that a fact concerns is kept, and when it was: an event joined into another since is kept by
+ *  the id that it had. */
+type Kept = { readonly id: string; readonly at: Instant };
 
-const isTied = (row: Row): boolean => Number(row.tied) === 1;
+/** What members said last of a fact and each event, the latest first, by the event's id as it is held. One taken back was
+ *  kept (`at`) when what is taken back was, so that its end is told to those alone who were told of it. */
+function tiesHeld(
+  state: MoneyState,
+  fact: string,
+): readonly (Kept & { readonly tied: boolean; readonly by: Actor; readonly said: Instant })[] {
+  const acts = state.rows(
+    sql`SELECT event, tied, author, made_at, (SELECT made_at FROM ${FACT} WHERE id = ${fact}) AS recorded_at FROM ${EVENT_TIE} WHERE fact = ${fact} ORDER BY position DESC`,
+  );
+  const last = new Map<string, Row>();
+  for (const row of acts) if (!last.has(text(row.event))) last.set(text(row.event), row);
+  return [...last].map(([id, row]) => {
+    const tied = Number(row.tied) === 1;
+    const begun = tied ? row : acts.find((one) => one.event === row.event && Number(one.tied) === 1);
+    const at = text(begun?.made_at ?? row.recorded_at) as Instant;
+    return { id, at, tied, by: text(row.author) as Actor, said: text(row.made_at) as Instant };
+  });
+}
 
 /** What a fact concerns, the one holder of it: the events that members tied to it, the latest first; then what it was
  *  recorded with, in the order given, but for an event that a member spoke of since. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
-export function concernsOf(state: MoneyState, fact: string): readonly Id<string>[] {
+export function concernsKept(state: MoneyState, fact: string): readonly Kept[] {
   const ties = tiesHeld(state, fact);
-  const spoken = new Set(ties.map((row) => text(row.event)));
+  const spoken = new Set(ties.map(({ id }) => id));
   const recorded = state
-    .rows(sql`SELECT target FROM ${CONCERN} WHERE fact = ${fact} ORDER BY write_order`)
-    .map((row) => text(row.target))
-    .filter((target) => !spoken.has(target));
-  return [
-    ...ties.filter(isTied).map((row) => text(row.event)),
-    ...recorded,
-  ] as readonly string[] as readonly Id<string>[];
+    .rows(
+      sql`SELECT c.target, f.made_at FROM ${CONCERN} c JOIN ${FACT} f ON f.id = c.fact WHERE c.fact = ${fact} ORDER BY c.write_order`,
+    )
+    .map((row): Kept => ({ id: text(row.target), at: text(row.made_at) as Instant }));
+  return [...ties.filter(({ tied }) => tied), ...recorded.filter(({ id }) => !spoken.has(id))];
+}
+
+/** The ids that a fact concerns as they are kept, for what goes by no call's sight. */
+export const concernsOf = (state: MoneyState, fact: string): readonly Id<string>[] =>
+  concernsKept(state, fact).map(({ id }) => id as Id<string>);
+
+/** The event kept by an id, as the call is told it: the one that stands now, or what was withdrawn of it for the call;
+ *  `null` where it sees neither, or where the event was joined into another and the call didn't know it when it was kept:
+ *  that it sees the other tells it nothing of this. The one place that asks. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventTold(
+  state: MoneyState,
+  ctx: CallContext,
+  { id, at }: Kept,
+): { readonly event: Event } | { readonly event: null; readonly withdrawn: readonly EventWithdrawal[] } | null {
+  const event = eventOf(state.time, ctx, id);
+  const withdrawn = event.ok ? [] : eventWithdrawn(state.time, ctx, id);
+  if (!event.ok && withdrawn.length === 0) return null;
+  const isKnown =
+    (event.ok && !event.value.aliases.some(isEvent)) || knownBy(state.time, ctx, id as Id<string>, at).length > 0;
+  if (!isKnown) return null;
+  return event.ok ? { event: event.value } : { event: null, withdrawn };
 }
 
 /** The facts that concern any of these, withdrawn ones too, the other way round of `concernsOf`. Few at any time, since no
@@ -270,11 +311,32 @@ export function factsNamed(state: MoneyState, targets: readonly string[]): reado
     .map((row) => text(row.fact));
 }
 
-/** Whether an id is an event's. */
-export const isEvent = (id: string): boolean => id.startsWith("EVT-");
+/** The facts that concern any of these, as `factsNamed`, for a call: an event by every id of those joined into it, of which
+ *  the call finds no fact by one that it isn't told of (`eventTold`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: readonly string[]): readonly string[] {
+  const joined = targets.filter(isEvent).flatMap((target) => {
+    const event = eventOf(state.time, ctx, target);
+    const others = event.ok ? event.value.aliases.filter(isEvent) : [];
+    return event.ok && others.length > 0 ? [{ target, ids: [event.value.id, ...others] as readonly string[] }] : [];
+  });
+  const isJoined = (target: string) => joined.some((one) => one.target === target);
+  const found = new Set(
+    factsNamed(
+      state,
+      targets.filter((target) => !isJoined(target)),
+    ),
+  );
+  for (const { ids } of joined)
+    for (const fact of factsNamed(state, ids))
+      if (concernsKept(state, fact).some((kept) => ids.includes(kept.id) && eventTold(state, ctx, kept) !== null))
+        found.add(fact);
+  return [...found];
+}
 
-/** What a fact concerns as the call is told it, and whether the event that would date it was withdrawn for the call: of
- *  its events in order, the first with a day that the call sees dates it, unless one before it was withdrawn. */
+/** What a fact concerns as the call is told it, an event once and by the id that stands, whatever ids it is kept by; and
+ *  whether the event that would date it was withdrawn for the call: of its events in order, the first with a day that the
+ *  call sees dates it, unless one before it was withdrawn. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function concernsTold(
   state: MoneyState,
@@ -284,40 +346,37 @@ export function concernsTold(
   const [seen, events]: [Id<string>[], Event[]] = [[], []];
   // Whether the event that dates the fact is the call's, once one is found that does or would.
   let dated: "told" | "withdrawn" | null = null;
-  for (const id of concernsOf(state, fact)) {
+  for (const kept of concernsKept(state, fact)) {
+    const id = kept.id as Id<string>;
     if (!isEvent(id)) {
       const isLine = id.startsWith("LIN-");
       if (isLine ? state.slots.lines?.(ctx, id) === true : entityOf(state.entities, ctx, id).ok) seen.push(id);
       continue;
     }
-    const event = eventOf(state.time, ctx, id);
-    if (event.ok) {
-      seen.push(id);
-      events.push(event.value);
-      if (event.value.when !== null) dated ??= "told";
-    } else if (dated === null && eventWithdrawn(state.time, ctx, id).length > 0) dated = "withdrawn";
+    const told = eventTold(state, ctx, kept);
+    if (told === null) continue;
+    if (told.event === null) dated ??= "withdrawn";
+    else if (!seen.includes(told.event.id)) {
+      seen.push(told.event.id);
+      events.push(told.event);
+      if (told.event.when !== null) dated ??= "told";
+    }
   }
   return { seen, events, isDayWithdrawn: dated === "withdrawn" };
 }
 
-/** What members said last of a fact and each event that the call sees, the latest first. Of one that two ids name, since
- *  another was joined into it, what made the fact stand to it as it does. */
+/** What members said last of a fact and each event that the call is told of, the latest first. Of one that two ids name,
+ *  since another was joined into it, what made the fact stand to it as it does for the call. */
 export function tiesOf(state: MoneyState, ctx: CallContext, fact: string): readonly EventTie[] {
-  const concerned = new Set<string>(concernsOf(state, fact));
-  const held = [...new Set([...concerned, ...tiesHeld(state, fact).map((row) => text(row.event))])].filter(isEvent);
-  const stands = new Map<string, EventId>();
-  for (const id of held) {
-    const event = eventOf(state.time, ctx, id);
-    if (event.ok) stands.set(id, event.value.id);
-  }
-  const standing = new Set(held.filter((id) => concerned.has(id)).map((id) => stands.get(id)));
+  const ties = tiesHeld(state, fact);
+  if (ties.length === 0) return [];
+  const standing = new Set<string>(concernsSeen(state, ctx, fact));
   const told = new Set<EventId>();
-  return tiesHeld(state, fact).flatMap((row) => {
-    const event = stands.get(text(row.event));
-    if (event === undefined || told.has(event) || isTied(row) !== standing.has(event)) return [];
+  return ties.flatMap(({ tied, by, said, ...kept }) => {
+    const event = eventTold(state, ctx, kept)?.event?.id;
+    if (event === undefined || told.has(event) || tied !== standing.has(event)) return [];
     told.add(event);
-    const [by, at] = [text(row.author) as Actor, text(row.made_at) as Instant];
-    return [{ event: text(row.event) as string as EventId, tied: isTied(row), by, at }];
+    return [{ event, tied, by, at: said }];
   });
 }
 

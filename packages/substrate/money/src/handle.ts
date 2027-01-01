@@ -33,7 +33,7 @@ import {
   factRow,
   factSeen,
   factSight,
-  factsNamed,
+  factsNamedTo,
   factView,
   flowEnd,
   sourceSight,
@@ -169,8 +169,8 @@ function dateOf(events: readonly Event[]): AsJson<DateTime> | null {
 const dayOf = (when: AsJson<DateTime>): string => when.value.slice(0, 10);
 
 /** The facts that nobody withdrew, by id, that concern any of the ids or name it as a party. */
-function laneRows(state: MoneyState, over: readonly string[]): readonly Row[] {
-  const ids = new Set<string>(factsNamed(state, over));
+function laneRows(state: MoneyState, ctx: CallContext, over: readonly string[]): readonly Row[] {
+  const ids = new Set<string>(factsNamedTo(state, ctx, over));
   for (const target of over) {
     for (const row of state.rows(
       sql`SELECT id FROM ${FACT} WHERE payer_entity = ${target} OR payee_entity = ${target} OR payer_fund = ${target} OR payee_fund = ${target}`,
@@ -193,7 +193,7 @@ export function moneyLane(money: Money): TimelineSource {
     const served = state.serve();
     const stands = served.standing();
     const items: TimelineItem[] = [];
-    for (const row of laneRows(served, ask.over)) {
+    for (const row of laneRows(served, ctx, ask.over)) {
       const id = text(row.id);
       if (!factSeen(served, ctx, row, stands)) continue;
       const { seen: concerns, events, isDayWithdrawn } = concernsTold(served, ctx, id);
@@ -224,7 +224,7 @@ export function moneyLane(money: Money): TimelineSource {
     const served = state.serve();
     if (bundlesGaveWay(served.record, ctx).size === 0) return [];
     const stands = served.standing();
-    const rows = laneRows(served, over);
+    const rows = laneRows(served, ctx, over);
     const seen = rows.filter((row) => factSeen(served, ctx, row, stands));
     return oneEach([
       ...askedRemoved(served, ctx, rows),
