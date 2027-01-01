@@ -15,6 +15,7 @@ import {
   partEvents,
   relateEvents,
   TIME_PACKAGE,
+  timeline,
   withdrawEvent,
 } from "../../contract.ts";
 import {
@@ -107,6 +108,24 @@ export const Cases = casesObject({
       assert.deepEqual(read(bo).concerns, [second.id], "who sees it reads it under the id that stands");
       await wrote(w, partEvents, { event: first.id, theirs: [], reason: "They are two." });
       assert.deepEqual(read(bo).concerns, both);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a timeline over a hidden event reads what concerns it by the id stated alone, and none by that of one it is joined to":
+    async (s) => {
+      const w = await world(s);
+      const first = await wrote(w, holdEvent, { ...own, attestation: await hidden(w, "2026-12-03") });
+      const second = await wrote(w, holdEvent, { ...own, attestation: await hidden(w, "2026-12-03") });
+      const { id } = await event(w, "statement", "2026-12-04", [first.id]);
+      const lane = async (over: string) => {
+        const asked = { over: [over], from: null, to: null, limit: 10 };
+        return value(await act(w, timeline, asked, w.ctx.bo)).whatTheyDid.map((one) => one.id);
+      };
+      const lanes = async () => [await lane(first.id), await lane(second.id)];
+      assert.deepEqual(await lanes(), [[id], []]);
+      w.clock.advance(1000);
+      await wrote(w, mergeEvents, { keep: second.id, absorb: first.id, reason: "They are one." });
+      assert.deepEqual(await lanes(), [[id], []]);
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

@@ -10,9 +10,10 @@ import {
   holdEventFound,
   knownBy,
   mergeEvents,
+  readEvent,
   withdrawEvent,
 } from "../../contract.ts";
-import { document, event, onPage, otherProject, PROJECT_A, type World, world, wrote } from "./support.ts";
+import { act, document, event, onPage, otherProject, PROJECT_A, value, type World, world, wrote } from "./support.ts";
 
 const minute = (n: number) => `2026-12-21T18:0${n}:00.000Z` as Instant;
 const asRead = (doc: string) => ({
@@ -97,5 +98,24 @@ export const Cases = casesObject({
         [one, one],
       ],
     );
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "the id of one joined in is answered to who knew that one by a paper added to it before, and to nobody else": async (
+    s,
+  ) => {
+    const w = await world(s);
+    /** What Ann reads it under, who sees the paper of that number alone: the fourth was added to the one joined in. */
+    const named = async (hers: number) => {
+      const { papers, one, two } = await three(w, hers);
+      w.clock.advance(60_000);
+      const more = await wrote(w, askForDate, asRead(papers[3] ?? ""), w.ctx.admin);
+      await wrote(w, attest, { event: two, attestation: { datedFact: more.id, passage: null } }, w.ctx.admin);
+      w.clock.advance(60_000);
+      await wrote(w, mergeEvents, { keep: one, absorb: two, reason: "One vote." }, w.ctx.admin);
+      const { aliases } = value(await act(w, readEvent, { event: one }, w.ctx.ann));
+      return aliases.map((id) => id === two);
+    };
+    assert.deepEqual([await named(1), await named(2), await named(4)], [[], [true], [true]]);
   },
 });
