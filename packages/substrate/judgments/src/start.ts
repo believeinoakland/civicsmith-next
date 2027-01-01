@@ -24,6 +24,7 @@ import { linkJudgmentRun, recordTreatmentRun } from "./acts.ts";
 import { checkCitationsRun } from "./citations.ts";
 import * as D from "./declare.ts";
 import { validators } from "./detail.ts";
+import { proceedingPutRightRun, withdrawProceedingRun } from "./entered-twice.ts";
 import { accept, refuse } from "./outcome.ts";
 import { correctProceedingRun, proceedingsRun, readProceedingRun, registerProceedingRun } from "./proceedings.ts";
 import { judgmentsInRun, readJudgmentRun } from "./reads.ts";
@@ -108,6 +109,8 @@ export function startJudgments(
   const provisions = [
     provide(D.registerProceeding, registerProceedingRun),
     provide(D.correctProceeding, correctProceedingRun),
+    provide(D.withdrawProceeding, withdrawProceedingRun),
+    provide(D.proceedingPutRight, proceedingPutRightRun),
     provide(D.readProceeding, readProceedingRun),
     provide(D.proceedings, proceedingsRun),
     provide(D.linkJudgment, linkJudgmentRun),

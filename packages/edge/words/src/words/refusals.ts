@@ -3179,7 +3179,10 @@ export const REFUSALS = {
     "Worked out again, this comes to another result than the one shown.",
     "Look at what changed underneath, then work it out anew.",
   ],
-  schema_refused: ["The columns named do not match the cells.", "Check the heading row and the kind of each column."],
+  schema_refused: [
+    "The table can't be made with its columns described like this.",
+    "Look at what is named here, and change that.",
+  ],
   nothing_chosen: [
     "Nothing is chosen for this to be worked out from.",
     "Choose a table, a document, a figure or a calculation. The assistant looks for nothing else.",
@@ -3292,6 +3295,10 @@ export const REFUSALS = {
   ],
   portion_required: ["This has to name a part of the rule, not all of it.", "Choose the part the decision is about."],
   proceeding_absent: ["Nothing has been entered about this proceeding yet.", "Enter it first."],
+  proceeding_withdrawn: [
+    "One of these two was withdrawn already, as entered twice.",
+    "Open it to see which one stands for it.",
+  ],
   proceeding_held: ["This proceeding has already been entered.", "Correct what is there."],
   proceeding_kind_unknown: [
     "The places your team works in name no such kind of proceeding, or they disagree on it.",
@@ -3578,6 +3585,7 @@ export const REFUSALS = {
   progression_unknown: ["There is no such course of stages, or no such version of it.", "Choose one from the list."],
   recurrence_unknown: ["There is no such repeating date that still stands.", "Reload the page."],
   rule_unknown: ["The places your team works in have no such rule for counting days.", "Choose one from the list."],
+  not_joined: ["No event was joined here that you can part.", "Reload the page. It may have been parted already."],
   split_empty: [
     "One of the two events would be left with nothing that shows it.",
     "Leave at least one source with each.",

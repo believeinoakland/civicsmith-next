@@ -1306,6 +1306,10 @@ export const ACTS = {
   withdraw_alias: ["Take back this name", "It stays readable, marked as taken back."],
   withdraw_identifier: ["Take back this identifier", "It stays readable, marked as taken back."],
   withdraw_relation: ["Take back this relation", "It stays readable, marked as taken back."],
+  withdraw_proceeding: [
+    "Withdraw this proceeding as entered twice",
+    "It is kept, and points to the one that stands. Correct it to have it stand again.",
+  ],
   correct_proceeding: ["Correct this proceeding", "What was entered before is kept."],
   link_judgment: ["Link this decision to a rule", "It is shown with both."],
   record_treatment: ["Record what a later decision did", "It changes whether the earlier decision still stands."],
@@ -1476,6 +1480,11 @@ export const ACTS = {
   choose_governing: [
     "Choose which source sets the date",
     "When it happened is worked out anew, and what depends on it is told.",
+  ],
+  withdraw_participant: ["Say that they took no part", "What was entered is kept. Add them again to take this back."],
+  part_events: [
+    "Part these two events",
+    "Each has again what was its own when they were joined. What rests on either is marked for a new look.",
   ],
   correct_participant: ["Correct who took part", "What was entered before is kept."],
   decide_question: ["Decide", "Your decision is recorded."],
