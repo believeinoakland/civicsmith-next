@@ -13,6 +13,7 @@ import type {
 } from "@civicsmith/intake-file-safety";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SafeView, SheetSeen, ViewShown } from "@civicsmith/intake-safe-views";
+import type { Redaction } from "@civicsmith/intake-withholding";
 import {
   type Ask,
   act,
@@ -61,11 +62,14 @@ import { AT, documentAt, namedAs, pageAt, sizeOf, type Turned, turning } from ".
 
 type Asked = { readonly document: string; readonly file: string | null };
 export type From = { readonly sheet: string; readonly row: number };
+type Redactions = { readonly redactions: readonly Redaction[] };
 type Reads = {
   readonly document: HeldDocument;
   readonly safety: FileSafetyShown;
   readonly view: SafeView;
   readonly copy: SafeCopy | null;
+  /** The copies with parts covered that were made of the document, where the address names a file held with it. */
+  readonly covered?: Redactions;
   readonly notes: SafetyPage<VerdictNote>;
   /** The holds, and each document that one of them is of. */
   readonly holds: { readonly given: SafetyPage<ScanHold>; readonly each: readonly Reading<HeldDocument>[] };
@@ -711,7 +715,34 @@ const heldBack = ({ readings, memory, remember }: Opening): View =>
 
 // ---- the screen ----
 
-function headed({ readings: { document }, address }: Opening): View {
+/** The copy with parts covered that the page is of, which Civicsmith made or a member brought; `null` where it is of any
+ *  other file, or that isn't known. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+function coveredCopy({ readings: { covered }, address }: Opening): Redactions["redactions"][number] | null {
+  if (covered?.is !== "read" || covered.value === undefined || address.within === null) return null;
+  return covered.value.redactions.find(({ copy }) => copy === address.within) ?? null;
+}
+/** What is said of such a copy in place of the risk, which is told of a file that came from outside. */
+function coveredSays(copy: NonNullable<ReturnType<typeof coveredCopy>>): View {
+  return layout(
+    "box",
+    strong(said(copy.approved === null ? "screen.file.covered-waits" : "screen.file.covered-approved")),
+    paragraph(said(copy.made === "here" ? "screen.file.covered-made-here" : "screen.file.covered-brought")),
+    layout(
+      "acts",
+      documentAt(
+        copy.approved?.document ?? copy.document,
+        copy.approved === null ? "screen.file.covered-approve" : "screen.file.covered-see",
+      ),
+    ),
+  );
+}
+
+function headed(view: Opening): View {
+  const {
+    readings: { document },
+    address,
+  } = view;
   if (document.is !== "read") return heading("screen.file.purpose", "screen.file.title");
   const { value: held } = document;
   const under = [
@@ -728,7 +759,7 @@ function headed({ readings: { document }, address }: Opening): View {
     }),
     ...(address.within === null || address.within === held.capture
       ? []
-      : [called(" · "), said("screen.file.held-with-it")]),
+      : [called(" · "), said(coveredCopy(view) === null ? "screen.file.held-with-it" : "screen.file.covered-copy")]),
   ];
   const name = namedAs(held);
   return name === ""
@@ -763,6 +794,7 @@ export const file: Screen<Reads, Memory> = {
             safety: refreshed(look(OPS.fileSafetyOf, asked)),
             view: refreshed(look(OPS.safeView, { ...asked, from })),
             copy: refreshed(look(OPS.safeCopyOf, asked)),
+            ...(within !== null && { covered: look(OPS.redactionsOf, { document: subject }) }),
             notes: look(OPS.verdictNotes, { ...asked, after: pageAt(turned), limit: NOTES }),
           };
     return reads as { readonly [K in keyof Reads]: Ask<Reads[K]> };
@@ -773,7 +805,13 @@ export const file: Screen<Reads, Memory> = {
     const asked: Asked = { document: address.subject, file: address.within };
     return together(
       headed(view),
-      state(readings.safety, (safety) => together(risk(safety), outOfUse(safety))),
+      state(readings.safety, (safety) => {
+        const copy = coveredCopy(view);
+        // One that Civicsmith made itself of a file it holds isn't told to be risky for where it came from. One that was found
+        // to hold a threat is, whoever made it.
+        const isOwn = copy?.made === "here" && safety.use.use !== "held";
+        return together(copy === null ? null : coveredSays(copy), isOwn ? null : risk(safety), outOfUse(safety));
+      }),
       safeViewOf(view, asked),
       state(readings.safety, (safety) =>
         together(

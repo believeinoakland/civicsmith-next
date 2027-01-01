@@ -1,12 +1,12 @@
 // What a member is shown before a text is prepared for an action.
+
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { blankTold, givenFor, mayPrepare, noticesFor, placeRefused } from "@civicsmith/slice-filing-facts";
 import { templatesFor } from "@civicsmith/slice-filing-templates";
 import type * as C from "../contract.ts";
-import { mayPrepare } from "./basis.ts";
-import { blankTold, givenSeen } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
-import { givenFor, noticesFor } from "./points.ts";
-import { Eyes, placeRefused } from "./sight.ts";
+import { Eyes } from "./eyes.ts";
+import { givenSeen, whoseIn } from "./from-record.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -27,14 +27,17 @@ export async function beforePreparingRun(state: State, ctx: CallContext, args: A
   state.secret();
   // Before what is waited for, so that a passage read later than this is one that the act takes no more.
   const seen = givenSeen(eyes);
-  const { blanks, ...given } = await givenFor(eyes);
-  const place = placeRefused(state, ctx, eyes.action);
+  const { blanks, ...given } = await givenFor(eyes.sight, whoseIn(state));
+  const place = placeRefused(state.facts, ctx, eyes.action);
   return accept({
     templates: offered(eyes, args.purpose),
     blanks: blanks.map(blankTold),
     ...given,
-    notices: noticesFor(eyes, { namesBallot: false, profiles: null, version: null }),
-    refusedFor: [...(place === null || place === "not_a_session" ? [] : [place]), ...mayPrepare(eyes, args.purpose)],
+    notices: noticesFor(eyes.sight, { namesBallot: false, profiles: null, documents: [] }),
+    refusedFor: [
+      ...(place === null || place === "not_a_session" ? [] : [place]),
+      ...mayPrepare(eyes.sight, args.purpose),
+    ],
     withheld: eyes.withheld,
     seen,
   });

@@ -8,15 +8,12 @@ import type {
   approveText,
   beforePreparing,
   checkOwnWords,
-  Exhibit,
-  FaultShown,
   holdNotice,
   OutgoingShown,
   prepareText,
   proposeForFilings,
   readOutgoing,
   recordTextSent,
-  StatedAs,
 } from "../contract.ts";
 
 /** What an op takes. */
@@ -44,22 +41,13 @@ export const through: Exclude<keyof Takes<typeof approveText>, "text" | "seen" |
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // @ts-expect-error it is pointed out, and approved all the same
 export const unsupported: Refuses<typeof approveText> = "sentence_unsupported";
-/** One that this check doesn't read is said to be unread, and never passes as borne out. */
-// canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
-export const unread: FaultShown["code"] = "language_unread";
 /** Who may not see something the text rests on does not approve it. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 export const unseen: Refuses<typeof approveText> = "text_withheld";
-/** What the team itself is doing is stated as that, and needs no evidence. */
-// canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
-export const ownDoing: StatedAs = "own_doing";
 
 /** At the highest risk no text is prepared. */
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
 export const counsel: Refuses<typeof prepareText> = "counsel_drafts";
-/** Nothing is refused for its grade: a venue whose standard nobody states reads so. */
-// canon:q23br9 — The venue sets the standard of evidence, and no action is refused for its evidence grade
-export const unstated: Exhibit["atVenue"] = "undetermined";
 
 /** The machine proposes and approves nothing. */
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends

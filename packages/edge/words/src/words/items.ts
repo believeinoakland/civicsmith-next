@@ -209,7 +209,7 @@ export const ITEMS = {
       register_changed: "A row of a public register that this case states has changed.",
       actions_changed: "What your team did toward others has changed since this case was prepared.",
       determination_changed:
-        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or an event that either goes by was withdrawn or brought back, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
       left_out_changed:
         "What is held or was suggested against a claim of this case has changed since it was prepared. Prepare the case again.",
       edition_overtaken: "Another edition was published since this case was prepared.",
@@ -705,6 +705,15 @@ export const ITEMS = {
         "You approved a letter, and nobody has recorded sending it. Send it and record that, or take your approval back.",
       approved_basis_moved:
         "You approved a letter that isn't recorded as sent, and something it rests on has changed since. Read it again before you send it.",
+    },
+  },
+  approved_told_otherwise: {
+    name: "An approved letter that you know more of",
+    says: {
+      approved_rule_put_right:
+        "An approved letter speaks of a rule that was not followed, and something you can see was linked as what put that right. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
+      approved_rule_otherwise:
+        "An approved letter speaks of a rule, and something you can see disagrees with it about that rule, or leaves it in doubt. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
     },
   },
   action_date_reminder: {

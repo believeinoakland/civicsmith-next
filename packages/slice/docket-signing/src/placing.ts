@@ -41,6 +41,7 @@ import {
   type Composed,
   compose,
   entryRefused,
+  fileTold,
   type Gathered,
   gather,
   HELD_TO,
@@ -443,7 +444,10 @@ type Judged = { readonly composed: Composed; readonly cleared: ClearedEntry };
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 function judge(state: State, going: Going, own: C.PlacingId | null) {
   const { ctx, signer, signed, day, gathered, verified, also } = going;
-  const composed = compose(state, ctx, signer, gathered, { day, own });
+  const composed = compose(state, ctx, signer, gathered, {
+    ...{ day, own },
+    told: own === null ? null : fileTold(signed.text),
+  });
   if (!composed.ok) return composed;
   const { text, entry, brings } = composed.value;
   if (text !== signed.text) return refuseWith("entry_differs", [fact("entry", entry.entry)]);
@@ -723,7 +727,7 @@ async function judgedAndKept(
     if (!gathered.ok) return gathered;
     // The entry as it is prepared now comes first: a text that differs is prepared again, whoever signed it.
     const day = text.ok ? text.value.date : null;
-    const composed = compose(state, ctx, signer, gathered.value, day === null ? null : { day, own: null });
+    const composed = compose(state, ctx, signer, gathered.value, day === null ? null : { day, own: null, told: null });
     if (!composed.ok) {
       if (isToGatherAgain(composed)) continue;
       return composed;

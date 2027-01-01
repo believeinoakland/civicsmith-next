@@ -18,7 +18,7 @@ const CHANGES_AT_ONCE = 200;
 /** The name the place reached in the feed of what came into use is kept under. */
 const USES = "uses";
 /** That the copies cleaned in an older way were asked for anew, once for all. */
-const CLEANED_ANEW = "cleaned-2";
+const CLEANED_ANEW = "cleaned-3";
 
 const usesAfter = (state: RenditionsState, limit: number) => {
   const reached = state.reached(USES);
@@ -52,14 +52,14 @@ function cleanAnew(state: RenditionsState): void {
   state.write(null, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${COPY} SET due = ${state.now()}, tries = 0 WHERE of = ${CLEANED_BEFORE} AND due IS NULL AND claim IS NULL`,
+      sql`UPDATE ${COPY} SET due = ${state.now()}, tries = 0 WHERE of IN (${CLEANED_BEFORE[0]}, ${CLEANED_BEFORE[1]}) AND due IS NULL AND claim IS NULL`,
     );
     setReached(tx, CLEANED_ANEW, 1);
   });
 }
 const hasOlder = (state: RenditionsState): boolean =>
   state.reached(CLEANED_ANEW) === 0 &&
-  state.row(sql`SELECT 1 AS n FROM ${COPY} WHERE of = ${CLEANED_BEFORE} LIMIT 1`) !== null;
+  state.row(sql`SELECT 1 AS n FROM ${COPY} WHERE of IN (${CLEANED_BEFORE[0]}, ${CLEANED_BEFORE[1]}) LIMIT 1`) !== null;
 
 /** When the consumer has work: at once where something came into use, or as the next copy or file is due. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start

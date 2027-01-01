@@ -7,6 +7,7 @@ import { type ActionHeld, actionOf, type EntryShown, entriesOf, placeOf, sightOf
 import { tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { dutiesEnded, normEnded } from "@civicsmith/substrate-obligations";
+import { knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { SENT } from "./ended.ts";
 import { type HeldClock, type Slot, wordsIn } from "./held.ts";
@@ -94,6 +95,14 @@ export class Eyes {
   /** Whether a thing that a date names is kept from the call. */
   hides(at: On, id: Id<string> | null): boolean {
     return id !== null && (!this.sees(id) || this.#tells(at, id));
+  }
+  /** Whether the event by which a date is counted is kept from the call: it doesn't see it, or didn't know it by the id that
+   *  the date names it by when that was stated, before another was joined to it or by then. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  hidesEvent(date: HeldClock): boolean {
+    const { event, at } = date;
+    if (event === null || this.hides(date, event)) return event !== null;
+    return !this.#once(`knew ${event} ${at}`, () => knownBy(this.state.given.time, this.ctx, event, at).length > 0);
   }
   /** Whether the day of a date was found missing from the words cited for it (`isUnfound`). */
   unfound({ clock, basis, dayMissing }: HeldClock): boolean {

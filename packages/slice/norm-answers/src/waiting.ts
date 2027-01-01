@@ -27,7 +27,7 @@ export const handedWaiting: typeof C.handedWaiting = (handle, ctx) => {
         handed?.mayAgree === true && handed.said?.act === row.act && documents.some((one) => one.document === document),
     );
     if (!waits) return [];
-    const { project, event, office, norm, portion } = of;
+    const { project, event, office, norm, portion } = at.value.own;
     const word = String(row.act) as C.AnswerActId;
     return [
       {

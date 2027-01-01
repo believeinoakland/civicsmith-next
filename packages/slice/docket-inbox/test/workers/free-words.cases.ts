@@ -228,6 +228,7 @@ export const Cases = casesObject({
         });
       };
 
+      // No locks are registered in this world: with them these words go too, into a locked copy, and nobody is refused.
       w.here.hold = "elsewhere";
       assert.equal(await removes("ann", open), "hold_in_place");
       assert.equal(await removes("bo", open, aside), "accepted");

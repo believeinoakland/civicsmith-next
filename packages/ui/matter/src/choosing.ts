@@ -165,12 +165,15 @@ export function markedPassages<T extends Seeking>(
     readonly slot: string;
     readonly label: Phrase;
     readonly document: string;
+    /** Those chosen already, where several are taken. */
+    readonly picked?: View | null;
     readonly take: (piece: Picked) => Partial<T>;
   },
 ): View {
-  const { slot, label, document } = given;
+  const { slot, label, document, picked = null } = given;
   return together(
     strong(said(label)),
+    picked,
     state(asked(view.readings.pieces), ({ given: { items, next }, each }) => {
       const beside = choicesOf(
         [asked(view.readings.pieces), next !== null],

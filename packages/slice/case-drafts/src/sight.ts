@@ -54,6 +54,24 @@ export class Eyes {
     });
   }
 
+  /** What a draft is given, with each event of the timeline by the id that the call knows it by (`knownAs` of the keeper). */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  known<T>(given: T): T {
+    const { keeper } = this.#shelf.state;
+    const named = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(named);
+      if (typeof value !== "object" || value === null) return value;
+      const { to, occurrence } = value as { readonly to?: unknown; readonly occurrence?: unknown };
+      if (to === "timeline" && typeof occurrence === "string") return { ...value, occurrence: this.event(occurrence) };
+      return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, named(one)]));
+    };
+    return keeper.knownAs === undefined ? given : (named(given) as T);
+  }
+  /** An event of the timeline by the id that the call knows it by. */
+  event(id: string): Id<string> {
+    return this.#shelf.state.keeper.knownAs?.(this.#ctx, id as Id<string>) ?? (id as Id<string>);
+  }
+
   /** Whether something that these cites name is gone, and the call may see all the rest. What is hidden from it alone,
    *  or can't be told, is neither. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing

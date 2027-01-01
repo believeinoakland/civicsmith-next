@@ -16,6 +16,7 @@ import {
   CASE_PREPARATION_PACKAGE,
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
+import { FILING_FACTS_PACKAGE, startFilingFacts } from "@civicsmith/slice-filing-facts";
 import {
   FILING_TEMPLATES_PACKAGE,
   FILING_TEMPLATES_TYPES,
@@ -182,28 +183,45 @@ const templatesOf = starter("slice-filing-templates", (w) => {
   );
 });
 
+/** What the record gives for a letter and a packet alike. */
+export const factsOf = starter("slice-filing-facts", (w) => {
+  const own = w.holds(FILING_FACTS_PACKAGE);
+  const stakes = stakesOf(w);
+  return startFilingFacts({
+    ...{ likeCases: likeCasesOf(w), ops: own.ops, record: own.record([]), ...alikeOf(w) },
+    ...{ actions: actionsOf(w), dates: datesOf(w), inquiries: inquiriesOf(w), reading: questionReadingOf(w) },
+    ...{ publication: publicationOf(w), importing: importingOf(w), publicRead: publicReadOf(w) },
+    ...{ capturing: capturingOf(w), texts: textKeepingOf(w), contents: contentsOf(w) },
+    ...{ norms: normsOf(w), time: timeOf(w), analysis: analysisOf(w), obligations: obligationsOf(w) },
+    ...{ entities: entitiesOf(w), organisations: organisationsOf(w) },
+    stake: (project) => {
+      const says = stakes.get(project);
+      return w.here.projects.has(project) ? ({ stake: says ?? null, since: null } as never) : null;
+    },
+    ...{ cover: w.authority.cover, effects: breachEffectsOf(w), answers: answersOf(w) },
+  });
+});
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
-  const stakes = stakesOf(w);
   // Which documents are letters sent is a test's to say, and not read of any text sent.
   lettersOf(w);
   return value(
     startFilings({
-      likeCases: likeCasesOf(w),
+      facts: factsOf(w),
       ...ownOf(w, FILINGS_PACKAGE),
       ...alikeOf(w),
       ...{ record: own.record(FILINGS_TYPES), work: own.work([FILINGS_WORK]), items: own.items(FILINGS_ITEMS) },
       ...{ scheduler: own.scheduler, withholding: withholdingOf(w), templates: templatesOf(w) },
       ...{ actions: actionsOf(w), dates: datesOf(w), holds: holdsOf(w), inquiries: inquiriesOf(w) },
-      ...{ reading: questionReadingOf(w), publication: publicationOf(w), importing: importingOf(w) },
-      ...{ publicRead: publicReadOf(w), capturing: capturingOf(w), texts: textKeepingOf(w), contents: contentsOf(w) },
-      ...{ norms: normsOf(w), time: timeOf(w), analysis: analysisOf(w), obligations: obligationsOf(w) },
-      ...{ entities: entitiesOf(w), organisations: organisationsOf(w), ownMatter: w.authority.ownMatter },
-      stake: (project) => {
-        const says = stakes.get(project);
-        return w.here.projects.has(project) ? ({ stake: says ?? null, since: null } as never) : null;
+      ...{
+        importing: importingOf(w),
+        publicRead: publicReadOf(w),
+        capturing: capturingOf(w),
+        texts: textKeepingOf(w),
+        contents: contentsOf(w),
       },
-      ...{ cover: w.authority.cover, effects: breachEffectsOf(w), answers: answersOf(w) },
+      ...{ norms: normsOf(w), time: timeOf(w), entities: entitiesOf(w), organisations: organisationsOf(w) },
+      ...{ ownMatter: w.authority.ownMatter, cover: w.authority.cover },
     }),
   );
 });

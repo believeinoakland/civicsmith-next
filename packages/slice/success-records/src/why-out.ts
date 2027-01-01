@@ -3,6 +3,7 @@
 //
 // Each is told by what the call reads of the cure, the harm or the success on the act's own page, and by no more: where
 // that gives no cause, it is said alone that the outcome doesn't hold.
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { OutcomeOut } from "@civicsmith/slice-case-check-forms";
@@ -14,6 +15,7 @@ import type { State } from "./state.ts";
 import { isPartKept } from "./stating.ts";
 import { replacedBy } from "./successes.ts";
 import { daysOut, outFor, undoingRead } from "./undone.ts";
+import { mayTellGone, outcomeGone } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 /** What a cure that stands no more says of itself (`because` of `CureShown`), in the words of a case. */
@@ -34,6 +36,11 @@ function isWithdrawnFor({ given: { effects } }: State, ctx: CallContext, { kind,
   const part = consequenceOf(effects, ctx, id);
   return part.ok && part.value.stirred.includes("event_withdrawn");
 }
+/** Whether no case goes by an outcome for an event that was withdrawn, of which the call could see what was. */
+const isGoneFor = (state: State, ctx: CallContext, project: Id<string>, of: Carried["of"]): boolean => {
+  const gone = outcomeGone(state, project, of);
+  return gone !== null && mayTellGone(state, ctx, gone);
+};
 /** Why an outcome carried holds no more. `gathered` has what shows each success. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -46,7 +53,7 @@ export function whyOver(
   const { effects, whole } = state.given;
   if (writtenIn(state, carried)("says")?.gone === "expunged") return outFor("words_removed");
   // Told first, and alike whatever a paper out of the call's sight still holds of that event.
-  if (isWithdrawnFor(state, ctx, of)) return outFor("event_withdrawn");
+  if (isWithdrawnFor(state, ctx, of) || isGoneFor(state, ctx, project, of)) return outFor("event_withdrawn");
   // What showed it was removed for good (`removed` tells of it), so that nothing is left to read or to link anew.
   if (isShownNoMore(state, of)) return outFor("over");
   if (of.kind === "success") {
@@ -73,11 +80,13 @@ export function whyOver(
   return outFor(part.value.breachReads === "not_followed" ? "over" : "breach_no_more");
 }
 
-/** Why no case could show an act undone that holds as an outcome, by what was linked and by the days as the record has them;
+/** Why no case could state an outcome that holds: an event that it goes by was withdrawn, though a paper that not all of the
+ *  project may see still holds it; or, of an act undone, by what was linked and by the days as the record has them;
  *  `null` where the record keeps none back, and for any other outcome. Of the act's days nothing is said to a call from
  *  which a part of that act is kept. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-export function whyInNoCase(state: State, ctx: CallContext, { of }: Carried): OutcomeOut | null {
+export function whyInNoCase(state: State, ctx: CallContext, { project, of }: Carried): OutcomeOut | null {
+  if (isGoneFor(state, ctx, project, of)) return outFor("event_withdrawn");
   const cure = of.kind === "cure" ? cureOf(state.given.effects, ctx, of.id) : null;
   if (!cure?.ok || !("undone" in cure.value.by)) return null;
   const read = undoingRead(state, of.id);

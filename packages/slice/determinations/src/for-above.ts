@@ -8,7 +8,7 @@ import { determinationSeen, eyesOn, wholeEyes } from "./eyes.ts";
 import { figureNow as figureOf, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding as judge } from "./findings.ts";
 import { type DeterminationKept, determinationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
-import { heldShown, markOf } from "./reading.ts";
+import { heldShown, markOf, toldMarkOf } from "./reading.ts";
 import { eventNow, isOurs, normAsked, normKey, officeNow } from "./spelling.ts";
 import { breachStandsOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -81,13 +81,16 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
     const { determination } = kept;
     const [event, office] = [eventNow(state, kept.event), officeNow(state, kept.office)];
     const standing = standingNow(state, kept);
-    if (standing === null) return [{ determination, event, office, standing, mark: null }];
+    if (standing === null) return [{ determination, event, office, standing, mark: null, told: null }];
     return [
       {
         ...{ determination, event, office, standing },
         // It takes all that its norms rest on, so it is made only for who asks it: a round of a case asks which these are.
         get mark() {
           return markOf(state, [kept]);
+        },
+        get told() {
+          return toldMarkOf(state, kept);
         },
       },
     ];

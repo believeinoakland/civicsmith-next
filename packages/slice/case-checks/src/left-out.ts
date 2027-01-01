@@ -372,6 +372,37 @@ class Naming {
   }
 }
 
+type NumberFrom = NonNullable<CaseDocument["determinations"][number]["act"]["numbersFrom"]>[number];
+/** The acts of a composed case, by the document as it stands without this, each with the document that every number of it
+ *  was read in, called as anything else that a case names and may not carry, and `null` where that may not be named. One
+ *  that the case lists stands there by its title already. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:2scjq0 — A document's name or web address in which a street address or a telephone number stands isn't given outside the team, unless it was itself public
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export async function numbersFrom(
+  making: Making,
+  { pins }: Pick<ChainMade, "pins">,
+  whole: CaseDocument,
+): Promise<CaseDocument["determinations"]> {
+  const own = ownSight(making.state, making.project);
+  const questions = pins.map(({ question }) => question);
+  const naming = new Naming(making, own, whole, questions);
+  const listed = new Set<string>(whole.materials.map(({ sha256 }) => sha256));
+  const papers = new Map<Id<string>, NumberFrom["paper"]>();
+  const numbered = whole.determinations.flatMap(({ determination }) => making.numbered.get(determination) ?? []);
+  for (const document of new Set(numbered.map((one) => one.document))) {
+    const thing = await naming.thing({ opens: document, place: null });
+    if (thing === null || thing.is === "published_finding") continue;
+    const isListed = thing.is === "document" && listed.has(thing.sha256);
+    if (isListed || naming.mayName(thing)) papers.set(document, thing);
+  }
+  return whole.determinations.map((one) => {
+    const its = making.numbered.get(one.determination) ?? [];
+    const from = its.map(({ scheme, value, document }) => ({ scheme, value, paper: papers.get(document) ?? null }));
+    return from.length === 0 ? one : { ...one, act: { ...one.act, numbersFrom: from } };
+  });
+}
+
 // ---- the whole ----
 
 /** What an owner is told of one thing that the case leaves out. */

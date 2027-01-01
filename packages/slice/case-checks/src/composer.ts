@@ -2,6 +2,7 @@
 import { UNREAD_AS, WANTED_AS } from "@civicsmith/slice-case-check-forms";
 import { nameFinder } from "@civicsmith/slice-case-drafts";
 import { COVER_MARK, type Composed, type DraftComposer } from "@civicsmith/slice-review-copies";
+import { eventKnownAs } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
@@ -42,6 +43,8 @@ export const composerOf = (state: State): DraftComposer => ({
   went: (rests) => orElse(() => copyWent(state, rests), null),
   sees: (ctx, project, cites) => seesCited(state, ctx, project, cites),
   gone: (project, cites) => goneCited(state, project, cites),
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  knownAs: (ctx, event) => eventKnownAs(state.given.time, ctx, event),
   mayShow: (project, cites) => mayShowCited(state, project, cites),
   moved: (project, since, change) => orElse(() => copyMoveTold(state, project, since, change), false),
   names: (people) => new Telling(state, people).names(),

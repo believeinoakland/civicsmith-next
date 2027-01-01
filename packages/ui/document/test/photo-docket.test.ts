@@ -27,6 +27,7 @@ const byWord: PhotoShown = {
     },
   ],
   copy,
+  uncoverable: null,
 };
 const nobody: PhotoShown = { ...byWord, checked: "unchecked", publicBy: null, marks: [], copy: { is: "unmarked" } };
 const drawn = (value: PhotoShown) => {

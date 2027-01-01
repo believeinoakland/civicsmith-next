@@ -24,7 +24,7 @@ import type { BasisHeld } from "@civicsmith/slice-question-reading";
 import type { Composed, CopyEvidence, WayWent } from "@civicsmith/slice-review-copies";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
-import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
+import { eventDocuments, eventListed, knownBy, limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
@@ -131,7 +131,8 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   if (!saidHeld(state, project, pins)) return false;
   // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
-  const out = outReached(state, pins);
+  // A document that was only judged may be named beside a number of an act, so what is told of its source counts too.
+  const out = outReached(state, { out: [...pins.out, ...pins.judgedAlone] });
   let isTold = false;
   readOn(state, "sources", project, pins.heads.feeds.sources, ({ document }: EntryOf<"sources">) => {
     isTold ||= reached.has(document) || out.has(document);
@@ -232,8 +233,8 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       ...one,
       sides: one.sides.map((side) => {
         if (!("says" in side) || !shows(side.at as Cite)) return side;
-        // Beside no amount nothing is said of whether its passage has it.
-        const { notInText: _, ...its } = side;
+        // Beside no amount nothing is said of whether its passage has it, nor whether the record gives any words of it.
+        const { notInText: _, noWords: _none, ...its } = side;
         return isOfIt(side.at as Cite) ? { ...its, says: NOTHING_GIVEN } : { ...side, says: cut(String(side.says)) };
       }),
     })) ?? null;
@@ -398,7 +399,11 @@ function sightOf(
       case "calculation":
         return toldBy(calculationIn(state, { of: ctx }, cite.calculation), "calculation_unknown");
       case "timeline":
-        return eventListed(given.time, ctx, cite.occurrence) !== null;
+        // Of an event joined to another, whoever knew it by this id before that is told.
+        return (
+          eventListed(given.time, ctx, cite.occurrence) !== null &&
+          knownBy(given.time, ctx, cite.occurrence as Id<string>, null).length > 0
+        );
       case "look":
         return toldBy(readLook(given.looks, ctx, cite.look as LookId), "look_unknown");
       case "lens":

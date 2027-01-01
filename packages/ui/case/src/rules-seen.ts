@@ -2,6 +2,7 @@
 // the last edition; and what is asked of each. What of them is drawn stands in `rules-stated.ts` and `case-rules.ts`.
 
 import type { CaseNotice, RuleOf as RuleNoticed } from "@civicsmith/slice-case-check-forms";
+import { askChosen, type Chosen } from "@civicsmith/ui-apart";
 import { type Ask, each, look, type Reading, taken } from "@civicsmith/ui-shell";
 import type { Beside, CaseView, Draft } from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -14,7 +15,10 @@ export const ruleKey = ({ determination, norm, portion }: RuleOf): string =>
 export const isRule = (one: RuleOf, other: RuleOf): boolean => ruleKey(one) === ruleKey(other);
 
 type Judged = Answer<"readDetermination">["determination"];
+/** What tells the office from another of its name. */
+export type OfficeTold = { readonly of: "apart"; readonly is: Chosen };
 type Told =
+  | OfficeTold
   | { readonly of: "labels"; readonly is: Answer<"labelsOf"> }
   | { readonly of: "names"; readonly is: Answer<"namesOfNorms"> }
   | { readonly of: "event"; readonly is: Answer<"readEvent"> };
@@ -32,9 +36,12 @@ type Found = {
 /** Where the reader stands in the project, by which it is known what they are told; and then the draft's acts. */
 export type Ruled = Beside<Answer<"projectStanding">, Beside<Draft, Found>>;
 
-const actOf = (determination: string): Ask<Act> =>
+/** Where what tells the office apart stands among what is asked of an act. */
+export const apartAt = 0;
+const actOf = (determination: string, now: () => number): Ask<Act> =>
   taken(
     each(look(OPS.readDetermination, { determination }), ({ determination: { act, norms } }): readonly Ask<Told>[] => [
+      taken(askChosen(String(act.office), now), (is) => ({ of: "apart", is }) as const),
       taken(look(OPS.labelsOf, { ids: [String(act.office)] }), (is) => ({ of: "labels", is }) as const),
       taken(
         look(OPS.namesOfNorms, { ids: [...new Set(norms.map(({ norm }) => String(norm)))] }),
@@ -78,7 +85,7 @@ const inOrder = (ids: readonly string[], acts: readonly Reading<Act>[]): Found["
 /** Asks for the acts of a draft. Who is no owner is told of no rule but those chosen, so no more is asked for them; nor
  *  is it of a draft that nobody writes any more. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
-export const askRules = (project: string, draft: string): Ask<Ruled> =>
+export const askRules = (project: string, draft: string, now: () => number): Ask<Ruled> =>
   each(look(OPS.projectStanding, { project }), ({ position }) => [
     each(look(OPS.readDraft, { project, draft }), (given): readonly Ask<Found>[] => {
       const { stands, aside, parts } = given;
@@ -87,7 +94,7 @@ export const askRules = (project: string, draft: string): Ask<Ruled> =>
       );
       const chosen = inTurn(chosenRules(given)).map((one) =>
         taken(
-          actOf(one),
+          actOf(one, now),
           (value): Found => ({
             ...{ stated: [], isPart: false },
             acts: [{ determination: one, act: { is: "read", value } }],
@@ -104,7 +111,7 @@ export const askRules = (project: string, draft: string): Ask<Ruled> =>
                 ...{ project, event: null, office: null, norm: null, finding, outcome: null },
                 ...{ superseded: false, after: null, limit: ACTS },
               }),
-              ({ items }) => items.map(({ determination }) => actOf(String(determination))),
+              ({ items }) => items.map(({ determination }) => actOf(String(determination), now)),
             ),
             ({ given: { items, next }, each: acts }): Found => ({
               stated: [],
@@ -122,7 +129,9 @@ export const askRules = (project: string, draft: string): Ask<Ruled> =>
           : [
               taken(
                 each(look(OPS.readCase, { case: stands.case, edition: null } as never), (page) =>
-                  inTurn(statedIn(page)).slice(0, ACTS).map(actOf),
+                  inTurn(statedIn(page))
+                    .slice(0, ACTS)
+                    .map((one) => actOf(one, now)),
                 ),
                 ({ given: page, each: acts }): Found => {
                   const stated = statedIn(page);

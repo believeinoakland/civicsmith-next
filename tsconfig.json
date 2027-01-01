@@ -524,6 +524,9 @@
       "path": "packages/slice/filing-templates/test"
     },
     {
+      "path": "packages/slice/filing-facts/test"
+    },
+    {
       "path": "packages/slice/filings/test"
     },
     {

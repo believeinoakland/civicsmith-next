@@ -53,7 +53,8 @@ export function forgets(
   if (given === undefined) throw new TypeError("no forgetter was given");
   return given.forget({ by: "ai-1", from }, { ground: { ground }, by: actor("ann") });
 }
-/** Has this package take for good what a hold kept of a machine's words, by the hold's answer; and answers how many. */
+/** Has this package take for good what a hold kept of a machine's words before locks were registered, by the hold's
+ *  answer; and answers how many. */
 export function takesLeft(w: World): Promise<number> {
   const given = leftWordsTakers(runsOf(w).work).find(({ owner }) => owner === FILINGS_PACKAGE.name);
   if (given === undefined) throw new TypeError("no taker was given");

@@ -1,5 +1,6 @@
 // What Matter reads and remembers, and what a determination names.
 
+import { askChosen, type Chosen } from "@civicsmith/ui-apart";
 import {
   type Ask,
   type AskedMemory,
@@ -54,13 +55,16 @@ type OfPursued =
   | { readonly of: "escalations"; readonly is: Escalations }
   | { readonly of: "better"; readonly is: Better }
   | { readonly of: "waiting"; readonly is: Waiting }
-  | { readonly of: "askedWork"; readonly is: AskedRead };
+  | { readonly of: "askedWork"; readonly is: AskedRead }
+  | { readonly of: "whose"; readonly is: Whose };
 export type Reads = {
   readonly own: Answer<"ownProjects">;
   readonly court: Answer<"courtNotice">;
   /** Of an address that names a determination. */
   readonly judged?: Judging;
   readonly harm?: With<Harm>;
+  /** What tells the office whose act it is from another of its name. */
+  readonly whose?: Whose;
   /** The determination again, with each that took the place of the one before. */
   readonly line?: Line;
   readonly whether?: Whether;
@@ -152,6 +156,9 @@ export const namedByJudged =
       labels: [act.office, ...act.actors.map(({ entity }) => entity)].map(String),
       events: act.event === null ? [] : [String(act.event)],
       norms: norms.flatMap(({ norm, inForce }) => [String(norm), ...inReason(inForce)]),
+      undone: norms.flatMap(({ norm, inForce }) =>
+        inForce === null ? [] : [{ norm: String(norm), office: String(act.office) }],
+      ),
       pieces: [
         ...act.shownBy.map(plain),
         ...norms.flatMap(({ rows }) =>
@@ -211,6 +218,14 @@ const askLine = (determination: string): Ask<Line> =>
     standing.is === "superseded" ? [askLine(String(standing.by))] : [],
   );
 
+type Whose = { readonly each: readonly Reading<Chosen>[] };
+/** Whose act a determination is, held against the others of that name. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+const askWhose = (determination: string, now: () => number): Ask<Whose> =>
+  each(look(OPS.readDetermination, { determination }), ({ determination: { act } }) => [
+    askChosen(String(act.office), now),
+  ]);
+
 // ---- what is asked ----
 
 /** Whether an act is being set beside its rules at this address, for a project or from a question. */
@@ -233,6 +248,7 @@ export const asks = (
         judged: askJudged(id, memory.whole),
         harm: askHarm(id),
         line: askLine(id),
+        whose: askWhose(id, now),
         whether: askWhether(id),
         before: askBefore(id),
         escalations: askEscalations(id, null),
@@ -240,18 +256,22 @@ export const asks = (
         waiting: askWaiting(id),
         askedWork: askAsked({ kind: "determination", id }, memory.askedWork),
       }),
-    ...(id !== null && isEscalation(id) && { pursued: askPursued(id, memory) }),
+    ...(id !== null && isEscalation(id) && { pursued: askPursued(id, memory, now) }),
     ...(memory.making?.event != null && {
       askedWork: askAsked({ kind: "event", id: memory.making.event.id }, memory.askedWork),
     }),
     ...(typeof memory.others === "string" && askRests(memory.others)),
-    ...askMaking(address, memory.making),
+    ...askMaking(address, memory.making, now),
     ...askOpen(memory, now),
     ...askAttaching(memory.attaching),
     ...askSeeking(memory.open ?? memory.causing ?? memory.making),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };
-const askPursued = (escalation: string, { whole, askedWork }: Memory): Ask<NonNullable<Reads["pursued"]>> =>
+const askPursued = (
+  escalation: string,
+  { whole, askedWork }: Memory,
+  now: () => number,
+): Ask<NonNullable<Reads["pursued"]>> =>
   each(look(OPS.readEscalation, { escalation }), ({ escalation: { determination } }) => [
     taken(askJudged(String(determination), whole), (is): OfPursued => ({ of: "judged", is })),
     taken(askHarm(String(determination)), (is): OfPursued => ({ of: "harm", is })),
@@ -265,6 +285,7 @@ const askPursued = (escalation: string, { whole, askedWork }: Memory): Ask<NonNu
       askAsked({ kind: "determination", id: String(determination) }, askedWork),
       (is): OfPursued => ({ of: "askedWork", is }),
     ),
+    taken(askWhose(String(determination), now), (is): OfPursued => ({ of: "whose", is })),
   ]);
 
 // ---- what was read ----
@@ -281,6 +302,7 @@ const PARTS = [
   "better",
   "waiting",
   "askedWork",
+  "whose",
 ] as const satisfies readonly OfPursued["of"][];
 type IsOf<Name extends OfPursued["of"]> = Extract<OfPursued, { readonly of: Name }>["is"];
 /** One of these, whichever of the two the address names. */
@@ -290,6 +312,10 @@ export const readOf = <Name extends OfPursued["of"]>(view: MatterView, of: Name)
     : within(asked(view.readings.pursued), ({ each: all }: NonNullable<Reads["pursued"]>) =>
         within(asked(all[PARTS.indexOf(of)]), ({ is }: OfPursued) => ({ is: "read", value: is as never })),
       );
+
+/** What tells the office whose act it is from another of its name. */
+export const whoseOn = (view: MatterView): Reading<Chosen> =>
+  within(readOf(view, "whose"), ({ each: [one] }: Whose) => asked(one));
 
 export type Known = { readonly judged: Judged; readonly things: Things };
 /** How each rule read, by its key, and the determination on which that was not to be seen yet: the one the page showed as

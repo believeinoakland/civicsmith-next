@@ -25,7 +25,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { foundFor, naming, type Of, readingOf, valueRead, whyCodes } from "./answer-shown.ts";
-import { pickedRows } from "./cause.ts";
+import { pickedRows, withPicked } from "./cause.ts";
 import { chosenRow, lookingForDocument, markedPassages, offeredRows } from "./choosing.ts";
 import type { Seeking } from "./choosing-seen.ts";
 import { dateShown } from "./dates.ts";
@@ -212,7 +212,8 @@ export function choosingDocument<T extends LayingMade | LookingMade>(
   );
 }
 
-/** One passage that the form asks for, of a document that it holds already: the one chosen, or the way to choose it. */
+/** One passage that the form asks for, of a document that it holds already: the one chosen, or the way to choose it. Where
+ *  it takes several, `picked` are those it has, which stand under the same words. */
 export function passageOf<T extends Seeking>(
   view: MatterView,
   made: T,
@@ -223,19 +224,21 @@ export function passageOf<T extends Seeking>(
     readonly paper: Paper;
     readonly stands: Picked | null;
     readonly says?: View | null;
+    readonly picked?: View | null;
     readonly keep: (piece: Picked | null) => Partial<T>;
   },
 ): View {
-  const { slot, label, paper, stands, says = null, keep } = given;
+  const { slot, label, paper, stands, says = null, picked = null, keep } = given;
   if (stands !== null)
     return together(
       strong(said(label)),
       chosenRow(slot, stands.shown, () => remake(keep(null)), says),
     );
   if (made.looking?.slot === slot)
-    return markedPassages(view, made, remake, { slot, label, document: paper.document, take: keep });
+    return markedPassages(view, made, remake, { slot, label, document: paper.document, picked, take: keep });
   return together(
     strong(said(label)),
+    picked,
     layout(
       "acts",
       press({
@@ -267,13 +270,13 @@ export function paperParts<T extends Seeking>(
       ? []
       : [
           small(mustHold(kind)),
-          pickedRows(`${slot}-mark`, paper.marks, (all) => remake(marks(all))),
           passageOf(view, made, remake, {
             slot: `${slot}-mark`,
             label: "screen.matter.shows-kind",
             paper,
             stands: null,
-            keep: (piece) => marks(piece === null ? paper.marks : [...paper.marks, piece]),
+            picked: pickedRows(`${slot}-mark`, paper.marks, (all) => remake(marks(all))),
+            keep: (piece) => marks(piece === null ? paper.marks : withPicked(paper.marks, piece)),
           }),
         ].filter((one) => one !== null)),
     ...(isDated

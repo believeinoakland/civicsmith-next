@@ -6,6 +6,7 @@ import { ACTION_TEXT_MAX, type EntryId } from "@civicsmith/slice-action";
 import { placeBounds } from "@civicsmith/slice-content";
 import { type DueAsk, dueDate } from "@civicsmith/substrate-calendar";
 import { ENTITY_ID } from "@civicsmith/substrate-entities";
+import { eventKnownAs } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { isWhen } from "./days.ts";
 import type { Eyes } from "./eyes.ts";
@@ -83,18 +84,29 @@ export const namedIn = (basis: C.ClockBasis): Named => ({
         : null,
   said: basis.basis === "other_side" ? basis.said : null,
 });
+/** A basis with its event by the id that the call knows it by, since another would tell that one was joined to it; a date
+ *  is kept so too, and is then the member's still once the two are parted (`eventKnownAs`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function basisKnown({ state, ctx }: Pick<Eyes, "state" | "ctx">, basis: C.ClockBasis): C.ClockBasis {
+  const { event } = namedIn(basis);
+  if (event === null) return basis;
+  const known = eventKnownAs(state.given.time, ctx, event);
+  return ("precedes" in basis ? { ...basis, precedes: known } : { ...basis, anchor: { event: known } }) as typeof basis;
+}
 /** Whether a day of the basis is one a rule counts, by its key. */
 export const byKey = (basis: C.ClockBasis): basis is Extract<C.ClockBasis, { readonly rule: string }> =>
   "rule" in basis;
 /** Whether the day is one a law or an order states itself. */
 export const ofLawItself = (basis: C.ClockBasis): boolean => "statedBy" in basis && basis.statedBy === "law";
 
+/** Whether what came from outside has the shape of a basis. */
+export const isFormed = (basis: unknown): basis is C.ClockBasis => SHAPES.some((shape) => shape(basis));
 /** Judges a basis as `judgeClockBasis` promises: its shape, and then each thing it names, as the call may see it. A
  *  passage of a document that the call may not see is answered as one that is none. */
 export function judgeBasis(eyes: Eyes, asked: unknown): Judged {
   const wrong = refuse("basis_malformed", inField("basis"));
-  if (!SHAPES.some((shape) => shape(asked))) return wrong;
-  const basis = citesRead(asked as C.ClockBasis);
+  if (!isFormed(asked)) return wrong;
+  const basis = citesRead(asked);
   if (basis.basis === "other_side") {
     const said = eyes.entry(basis.said);
     return said?.is === "received" ? accept(basis) : refuse("entry_unknown", inField("said"));

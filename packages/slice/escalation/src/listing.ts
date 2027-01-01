@@ -87,7 +87,7 @@ export const runEscalations: RunOf<typeof C.escalations> = async (state, ctx, { 
     (under, most) =>
       none ? [] : escalationRows(state, { line: breach?.first ?? null, project: by.project }, under, most),
     (row) => {
-      const one = seenIn(state, ctx, row);
+      const one = breach?.told.has(String(row.opened_on)) === false ? null : seenIn(state, ctx, row);
       if (one === null) return null;
       const { stands } = one;
       const asked = (by.stage ?? stands.stage) === stands.stage && (by.state ?? stands.state) === stands.state;
@@ -104,7 +104,7 @@ export const escalationsOf: typeof C.escalationsOf = (handle, ctx, determination
   const all = Number.MAX_SAFE_INTEGER;
   const rows = breach === null ? [] : escalationRows(state, { line: breach.first, project: null }, all, all);
   return rows.flatMap((row) => {
-    const one = seenIn(state, ctx, row);
+    const one = breach?.told.has(String(row.opened_on)) === false ? null : seenIn(state, ctx, row);
     return one === null ? [] : [listed(state, one)];
   });
 };

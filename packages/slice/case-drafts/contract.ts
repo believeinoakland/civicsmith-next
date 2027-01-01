@@ -416,7 +416,8 @@ export type RuleChosen = {
   readonly portion: string | null;
 };
 /** What the owners say of words that the rule leaves open, as `OpenWords` of `slice/case-document` states it: the words, one
- *  piece at least, each on one line as the rule has it, which nobody holds to the rule before the case is composed; statements
+ *  piece at least, each on one line as the rule has it, which isn't held to the rule here: the draft's page refuses one that doesn't stand in
+ *  it as it is entered, where the draft's copy gives the rule's whole words, and the checks of the case do; statements
  *  of fact, each once and with one cite at least, of a finding, a leg, a material, a calculation or the timeline; and the
  *  day, none still to come, on which the team's record held nothing binding that settles the words, by the writer's own
  *  word, or `null`. No machine drafts it, a motive stands in it only as a document's words, quoted, and it has no place
@@ -1293,6 +1294,9 @@ export type LinksEnd =
  *    `comment_unknown`.
  *  - `sees`: of each cite, whether this caller may see what it names, `false` where it names nothing or that can't be
  *    told. A question, a level, an exclusion and the edition before are judged here and never asked.
+ *  - `knownAs` takes a context and an event of the timeline, and answers the id by which that caller knows it. An event is
+ *    kept in a draft by that, so that it is told to whoever knew it, and to nobody by another that was joined to it. A
+ *    throw answers nothing, and the id then stays as it was given.
  *  - `gone`: of each cite, a question's too, whether it is known that nobody at all may see what it names any more, as
  *    where that was removed, or is a bias statement in force no longer; `false` where somebody may, and where that can't
  *    be told. It asks no caller. A keeper that can't tell leaves it out, and then nothing is taken for gone. */
@@ -1314,6 +1318,7 @@ export type CopyKeeper = {
   readonly comments: (of: DraftAt, asked: readonly string[]) => readonly boolean[];
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly gone?: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly knownAs?: (ctx: CallContext, event: Id<string>) => Id<string>;
 };
 
 /** The keeper of copies is registered already. */

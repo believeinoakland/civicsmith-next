@@ -36,8 +36,11 @@ function ofTarget(target: Target): readonly Named[] {
   }
 }
 
-const ofDetermination = ({ determination, norms, rules = [], rests }: CaseDetermination): readonly Named[] => [
+const ofDetermination = ({ determination, act, norms, rules = [], rests }: CaseDetermination): readonly Named[] => [
   [determination, "determination"],
+  ...(act.numbersFrom ?? []).flatMap(({ paper }): readonly Named[] =>
+    paper?.is === "rule" ? [[paper.norm, "standard"]] : [],
+  ),
   ...[...norms, ...rules].map(({ norm }): Named => [norm, "standard"]),
   ...rests.flatMap((on): readonly Named[] =>
     on.from === "published"

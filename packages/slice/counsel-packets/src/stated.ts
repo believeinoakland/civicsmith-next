@@ -1,14 +1,14 @@
-// What Civicsmith states of a determination in a packet: asked of `slice/filings` at every look, and kept nowhere.
+// What Civicsmith states of a determination in a packet: asked of `slice/filing-facts` at every look, and kept nowhere.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
-import { statementOutside } from "@civicsmith/slice-filings";
+import { statementOutside } from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { keyOf } from "./values.ts";
 
 type Why = NonNullable<C.PacketStatement["why"]>;
-const WHYS: readonly Why[] = ["not_live", "not_stated", "withheld", "not_publishable"];
+const WHYS: readonly Why[] = ["not_live", "not_stated", "withheld", "not_publishable", "cure_withdrawn"];
 
 /** Civicsmith's statement of each norm and portion of a determination as a call may be told it, whole, or why there is
  *  none; a reason that isn't known here is told as withheld, which keeps the file back. */
@@ -19,7 +19,7 @@ export const statesOf = (
   { determination, norms }: Pick<DeterminationHeld, "determination" | "norms">,
 ): readonly C.PacketStatement[] =>
   norms.map(({ norm, portion }) => {
-    const stated = statementOutside(state.given.filings, ctx, { determination, norm, portion });
+    const stated = statementOutside(state.given.facts, ctx, { determination, norm, portion });
     if (stated.ok) return { norm, portion, ...stated.value, why: null };
     const facts = stated.facts ?? [];
     const isOf = (why: Why) => facts.some((fact) => fact.name === "reason" && "code" in fact && fact.code === why);

@@ -487,8 +487,10 @@ const inPanel = ({ kind, detail, homes }: Item, names: readonly string[]): View 
   return isWith || names.some((name) => IN_PANEL.includes(name)) ? openAssistant(homes.cases[0] ?? null) : null;
 };
 
-/** The same for a kind of item that names no act, though one is waited for: a text somebody approved and did not send. */
+/** The same for a kind of item that names no act, though one is waited for: a text somebody approved and did not send, and
+ *  one of which an owner knows more than it says. */
 const NAMELESS: Readonly<Record<string, (item: Item) => string | null>> = {
+  approved_told_otherwise: onAction("start-and-send"),
   approved_unsent: onAction("start-and-send"),
 };
 

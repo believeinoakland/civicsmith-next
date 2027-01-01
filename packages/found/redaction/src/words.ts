@@ -631,7 +631,13 @@ export class Passages {
     const joined = Passages.across(before, now);
     if (joined === null) return new Map();
     const alone = this.timesIn(now.slice(0, ACROSS));
-    return new Map([...this.timesIn(joined)].flatMap(([w, n]) => (n > (alone.get(w) ?? 0) ? [[w, n] as const] : [])));
+    const own = this.timesIn(before!);
+    return new Map(
+      [...this.timesIn(joined)].flatMap(([w, n]) => {
+        const more = n - (alone.get(w) ?? 0) - (own.get(w) ?? 0);
+        return more > 0 ? [[w, more] as const] : [];
+      }),
+    );
   }
 
   /** Whether the name of a font, or what its program or a colour profile says of itself, has a name that was removed. Nothing

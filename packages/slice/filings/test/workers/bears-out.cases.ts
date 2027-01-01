@@ -76,11 +76,13 @@ export const Cases = casesObject({
           ["There are 31 berths.", "fact"],
           ["The rent went up by $3,050.", "fact"],
           ["We asked whether 90,000 permits were given.", "fact"],
+          ["We state that 90,000 permits were given.", "fact"],
+          ["We state that 90,000 permits were given.", "own_doing"],
           ["Were 90,000 permits given?", "question"],
           ["Did 12 boats leave?", "question"],
         ],
       );
-      assert.deepEqual(found, [UNBORNE, UNBORNE, UNBORNE, [], [], [], []]);
+      assert.deepEqual(found, [UNBORNE, UNBORNE, UNBORNE, [], [], UNBORNE, UNBORNE, [], []]);
     },
 
   // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
@@ -102,10 +104,11 @@ export const Cases = casesObject({
       [{ determination }],
       [
         ["12 boats left.", "fact"],
+        ["We state that 12 boats left.", "fact"],
         ["Did 12 boats leave?", "question"],
       ],
     );
-    assert.deepEqual(found, [UNBORNE, []]);
+    assert.deepEqual(found, [UNBORNE, UNBORNE, []]);
   },
 
   // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there

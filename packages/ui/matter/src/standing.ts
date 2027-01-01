@@ -26,10 +26,11 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { daysOf } from "./dates.ts";
-import { type Judged, type Known, type MatterView, questionOf } from "./matter-seen.ts";
+import { type Judged, type Known, type MatterView, questionOf, whoseOn } from "./matter-seen.ts";
 import { asText, byWhom, dateOf, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
 import { isWithheld, partOf, type Rule } from "./rule-seen.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, questionNamed, type Things, whenIt } from "./things.ts";
+import { besideChosen } from "./told-apart.ts";
 
 /** A rule by its citation, and the part of it that is meant. */
 export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "portion">): View =>
@@ -182,7 +183,8 @@ export function howItStands({ judged: { standing, stirred } }: Known): View | nu
 /** The act: whose duty, who took part in it as the record names them, and the pieces that show it; and what went of when
  *  it was and who took part. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, norms }, things }: Known): View {
+// canon:b2hfhj — There is one entity per person across every role and every source
+export function theActShown(view: MatterView, { judged: { act, norms }, things }: Known): View {
   const { office, event, actors, shownBy: pieces, removed, withdrawn } = act;
   const read = event === null ? null : things.read("event", String(event));
   // A document may give a day and settle none, as one that a machine alone read: a rule with a list then goes by no day.
@@ -201,7 +203,7 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
     layout(
       "stack",
       facts([
-        ["screen.matter.whose-duty", entityNamed(things, String(office))],
+        ["screen.matter.whose-duty", layout("stack", entityNamed(things, String(office)), besideChosen(whoseOn(view)))],
         [
           "screen.matter.which-event",
           event === null
@@ -249,8 +251,9 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
   );
 }
 
-/** Each finding as it stood when a member last looked: of a published edition, checked and not yet published, or another
- *  team's with whose it is, who accepted it and what it lacks. */
+/** Each finding that it rests on now: of a published edition, the newest that stands with its claim once its own was
+ *  withdrawn; checked and not yet published, by the newest check once its case was prepared again with it; or another
+ *  team's, with whose it is, who accepted it and what it lacks. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export function restsShown({ judged: { rests }, things }: Known): View {
   return section(
@@ -274,12 +277,12 @@ export function restsShown({ judged: { rests }, things }: Known): View {
                       said({ key: "screen.matter.of-edition", values: { edition: one.at.edition } }),
                       one.checkedAt === null
                         ? null
-                        : together(said("screen.matter.checked-first"), space, day(one.checkedAt.slice(0, 10))),
+                        : together(said("screen.matter.checked-first"), space, moment(one.checkedAt)),
                     )
                   : one.from === "held"
                     ? line(
                         said("screen.matter.checked-unpublished"),
-                        together(said("screen.matter.checked-on"), space, day(one.checkedAt.slice(0, 10))),
+                        together(said("screen.matter.checked-on"), space, moment(one.checkedAt)),
                       )
                     : acceptedSaid(one.work),
             });

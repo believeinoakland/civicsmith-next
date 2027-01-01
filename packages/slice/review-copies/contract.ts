@@ -1192,6 +1192,9 @@ export type WayWent =
  *  - `sees` takes a context, a project and cites, and answers for each whether that caller may see what it names,
  *    `false` for one that names nothing. Questions, levels, exclusions and the edition before are judged by
  *    `slice/case-drafts` and never asked.
+ *  - `knownAs` takes a context and an event of the timeline, and answers the id by which that caller knows it. An event is
+ *    kept in a draft by that, so that it is told to whoever knew it, and to nobody by another that was joined to it. A
+ *    throw answers nothing, and the id then stays as it was given.
  *  - `gone` takes a project and cites, questions among them, and answers for each whether it is known that nobody at all
  *    may see what it names any more, as where that was removed; `false` where somebody may, and where it cannot tell. It
  *    asks no caller. By it a proposal that names such a thing is taken out (`WordsPlace` of `slice/case-drafts`).
@@ -1226,6 +1229,7 @@ export type DraftComposer = {
   readonly stands: (rests: JsonValue) => boolean;
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly gone: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly knownAs?: (ctx: CallContext, event: Id<string>) => Id<string>;
   readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly moved: (project: Id<string>, since: Instant, change: QuestionMoved) => boolean;
   readonly names: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[];

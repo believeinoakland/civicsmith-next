@@ -14,6 +14,7 @@ import {
   moment,
   type Phrase,
   paragraph,
+  press,
   row,
   said,
   screenAddress,
@@ -28,6 +29,7 @@ import {
 import { type Adding, another, isKept, keptToProject, type Memory, named, openedFrom } from "./adding.ts";
 import { OPS } from "./ops.ts";
 import { AT, projectNamed, turning } from "./parts.ts";
+import { groundOf, grounds } from "./removing.ts";
 import { clockTyped, deviceZone } from "./when.ts";
 
 const RELAYS: readonly { readonly value: Memory["relays"]; readonly words: Phrase }[] = [
@@ -64,8 +66,9 @@ const recorded = (view: Adding): View =>
 
 /** What the member recorded before, with taking one back and opening one to the team, which are theirs alone. */
 // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
-export const accounts = ({ readings, memory, remember }: Adding): View =>
-  section(
+export const accounts = (view: Adding): View => {
+  const { readings, memory, remember } = view;
+  return section(
     "screen.add.accounts",
     state(
       readings.accounts,
@@ -84,7 +87,7 @@ export const accounts = ({ readings, memory, remember }: Adding): View =>
                     ? said("screen.add.account-open")
                     : together(said("screen.add.account-kept"), called(" "), projectNamed(keptTo, standings)),
                 ],
-                says:
+                says: together(
                   withdrawn === null
                     ? layout(
                         "acts",
@@ -110,6 +113,8 @@ export const accounts = ({ readings, memory, remember }: Adding): View =>
                         called(": "),
                         written(withdrawn.reason),
                       ),
+                  removing(view, observation),
+                ),
               }),
             ),
           ),
@@ -121,6 +126,47 @@ export const accounts = ({ readings, memory, remember }: Adding): View =>
       },
     ),
   );
+};
+
+/** Removing an account for good, which taking it back doesn't do: its words stay readable then. The fields stand once they
+ *  are asked for, on one account at a time. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function removing({ memory, remember }: Adding, observation: string): View {
+  if (memory.removing !== observation)
+    return layout(
+      "acts",
+      press({
+        key: `remove-${observation}`,
+        label: "screen.add.remove-account",
+        means: "screen.add.remove-account-means",
+        tone: "quiet",
+        does: () => remember({ removing: observation, ground: null }),
+      }),
+    );
+  return layout(
+    "box",
+    ...grounds(observation, memory.ground, (ground) => remember({ ground })),
+    layout(
+      "acts",
+      act(OPS.expungeObservation, {
+        on: observation,
+        args: (given) => {
+          const ground = groundOf(observation, memory.ground, given);
+          return "missing" in ground ? ground : { observation, ground, reason: given.reason };
+        },
+        reason: "asked",
+        then: () => remember({ removing: null, ground: null }),
+      }),
+      press({
+        key: `leave-${observation}`,
+        label: "screen.case.leave-it",
+        means: "screen.add.leave-account-means",
+        tone: "quiet",
+        does: () => remember({ removing: null, ground: null }),
+      }),
+    ),
+  );
+}
 
 // canon:y550ez — Add
 export function whatISaw(view: Adding): View {

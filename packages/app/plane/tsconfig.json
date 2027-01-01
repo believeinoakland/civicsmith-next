@@ -449,6 +449,9 @@
       "path": "../../slice/filing-templates"
     },
     {
+      "path": "../../slice/filing-facts"
+    },
+    {
       "path": "../../slice/filings"
     },
     {

@@ -26,6 +26,7 @@ import { originalShown } from "./sealing.ts";
 import { saySoldText, soldTextSaid } from "./sold-text.ts";
 import { RenditionsState } from "./state.ts";
 import { translateContent } from "./translating.ts";
+import { copyHolds } from "./unseen.ts";
 import { ownSession, seenNow } from "./viewer.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
@@ -45,7 +46,7 @@ export function startRenditions(
   if (!forgetting.ok) return notRegistered("intake-withholding", forgetting.code);
   const consuming = registerConsumer(start.scheduler, copiesConsumer(state));
   if (!consuming.ok) return notRegistered("kernel-scheduler", consuming.code);
-  const provided = provide(state);
+  const provided = provide(state, renditions);
   return provided === null ? accept(renditions) : refuse(provided);
 }
 
@@ -58,7 +59,7 @@ type Ran<T, C extends string> =
   { readonly ok: true; readonly value: T } | ({ readonly ok: false; readonly code: C } & Pick<OffendingItems, "facts">);
 
 /** Provides every op, and answers the first refusal of a provision. */
-function provide(state: RenditionsState): ProvisionCode | null {
+function provide(state: RenditionsState, renditions: Renditions): ProvisionCode | null {
   const refusals: ProvisionCode[] = [];
 
   /** What of a refusal goes past an op: the thing acted on; what the act told of it; and of a document, or of the photo a
@@ -131,6 +132,7 @@ function provide(state: RenditionsState): ProvisionCode | null {
   op(D.soldTextSaid, [session], null, (ctx, args) => soldTextSaid(state, ctx, args));
   op(D.saySoldText, [session, seen], onDocument, (ctx, args) => saySoldText(state, ctx, args));
   op(D.howItTravels, [session], null, (ctx, args) => howItTravels(state, ctx, args));
+  op(D.copyHolds, [session], null, (ctx, args) => copyHolds(state, renditions, ctx, args));
   op(D.originalShown, [session], null, (ctx, args) => originalShown(state, ctx, args));
   return refusals[0] ?? null;
 }

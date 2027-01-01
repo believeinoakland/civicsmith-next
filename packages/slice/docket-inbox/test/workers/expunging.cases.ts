@@ -108,7 +108,8 @@ export const Cases = casesObject({
       assert.equal(await why(), "It is a sales letter.");
       const own = await suggested(w, "bo", reaction(of, other));
       assert.equal(await asked({ places: [at.suggestion(own)] }), "accepted", "the hold isn't on this one");
-      // An AI's own words may rest on what is held.
+      // An AI's own words may rest on what is held. With locks registered, as they aren't here, they would go into a
+      // locked copy.
       assert.equal(await asked({ places: [at.suggestion(elsewhere)] }), "hold_in_place");
       assert.equal(await asked({ places, ground: UNLAWFUL }), "accepted");
       assert.equal(await why(), null);
@@ -155,6 +156,7 @@ export const Cases = casesObject({
       await w.limit(document, [TIPS]);
       await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: REASON });
       await w.done("ann", expungeDocument, { document: other, ground: UNLAWFUL, reason: REASON });
+      // No locks are registered in this world: with them it goes the way that the document went, and waits for no hold.
       w.here.hold = document;
       await w.settle();
       assert.deepEqual(gone(w), [elsewhere]);

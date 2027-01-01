@@ -7,8 +7,9 @@
 //   stands        the sending is recorded after that            -> leaving, in the same commit
 //   leaving       the act is about to be asked for              -> asked
 //   asked         the act went through                          -> taken, for good, and named again with each later one
-//   asked         a hold stops it, no file can be reached, or
-//                 nobody says yet which documents are letters   -> leaving, a day later
+//   asked         no file can be reached, nobody says yet which
+//                 documents are letters, or, before locks are
+//                 registered, a hold stops it                   -> leaving, a day later
 //   asked         the run was stopped before either was kept    -> asked, and asked for by itself first: it may be gone
 //   asked         more becomes known to be of its document      -> taken without that, which is leaving
 //   leaving       the text of the letter is still to be read    -> leaving, a day later, for a week at most
@@ -47,6 +48,7 @@ import {
   type Stretch,
 } from "./cutting.ts";
 import { derive } from "./derive.ts";
+import type { Eyes } from "./eyes.ts";
 import {
   fillsKept,
   type PassageHeld,
@@ -59,7 +61,6 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import type { Eyes } from "./sight.ts";
 import { add, keep, runIn, State } from "./state.ts";
 import { FORGETTING, LEAVING, PASSAGE, SENDING, TAKEN } from "./tables.ts";
 import { accept, jsonOf, must, partsFilled, STATEMENT, spelled } from "./values.ts";
@@ -579,7 +580,8 @@ const end = (
 type Leaving = { readonly source: Id<string>; readonly waited: number };
 /** How many days the text of a letter is waited for, since all else it holds would be lost without it. */
 const WAITS = 7;
-/** Takes the passages of some documents out of a letter's own, all at once, and answers whether a hold stopped them. */
+/** Takes the passages of some documents out of a letter's own, all at once, and answers whether a hold stopped them, as
+ *  one does only before locks are registered: after that they go the way that their document went. */
 async function takeOut(
   state: State,
   ctx: CallContext,
@@ -626,7 +628,7 @@ async function takeOut(
   else put(state, document, sources, 0);
   return done.code === "hold_in_place" || done.code === "hold_unknown";
 }
-/** The same, one by one where a hold stops them together. */
+/** The same, one by one where a hold stops them together (`takeOut`). */
 async function takeOutAll(state: State, ctx: CallContext, document: InformationId, leaving: readonly Leaving[]) {
   if (leaving.length === 0) return;
   const isStopped = await takeOut(state, ctx, document, leaving);
@@ -636,8 +638,8 @@ async function takeOutAll(state: State, ctx: CallContext, document: InformationI
 // ---- a letter that wasn't sent after all ----
 
 /** Of each document that something was taken out of, while no entry of its sending stands, so that nothing was sent, has
- *  the digest of what came forgotten: asked again a day later where a hold stops that, or no file can be reached. It is
- *  for good, and the document goes on being a letter. */
+ *  the digest of what came forgotten: asked again a day later where no file can be reached, or, before locks are
+ *  registered, a hold stops that. It is for good, and the document goes on being a letter. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function forgetCame(state: State, ctx: CallContext): Promise<void> {
@@ -673,9 +675,9 @@ async function forgetCame(state: State, ctx: CallContext): Promise<void> {
 /** After what empties the letters here. */
 const PHASE = 21;
 /** The consumer `filings-sent`: takes the passages of documents expunged out of the document that holds each letter as it
- *  was sent, and asks again a day later where a hold stops that or no file can be reached; of several documents' at
- *  once where it can, since the letter is then made anew once. What a run was stopped with goes first, as it was asked
- *  for: it may be gone, and whatever is asked for after it names it as gone. */
+ *  was sent, and asks again a day later where no file can be reached, or, before locks are registered, a hold stops
+ *  that; of several documents' at once where it can, since the letter is then made anew once. What a run was stopped
+ *  with goes first, as it was asked for: it may be gone, and whatever is asked for after it names it as gone. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

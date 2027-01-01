@@ -48,8 +48,8 @@
 // quote the passage: the name, why it suggested it and the summary. So from that moment a suggestion that an AI made
 // until then is answered to nobody, set aside or not, and nobody takes it up or sets it aside; whoever may see its
 // document can still expunge it by its id. The consumer then removes it, on the ground and in the name of the member of
-// the act that this followed, asking the litigation hold of the letter as for a document expunged. Of one decided on
-// before, those words go, and that it was decided stays, with why a member set it aside. What was suggested since
+// the act that this followed, and it goes the way that the passage went: for good, or, while a litigation hold stands,
+// into a locked copy. Of one decided on before, those words go, and that it was decided stays, with why a member set it aside. What was suggested since
 // stays, as does what a member suggested, and what a filing states.
 //
 // Rule: whose words an AI's are, and who is told them. What an AI writes of its own rests on all that its run had read by
@@ -59,8 +59,8 @@
 // to the standing given, such a call is told all but why, a text of nothing standing there as where the AI gave none; and
 // `null` for why another member set it aside. A summary that isn't told, or that says nothing, is `null`. What a member
 // took as it was suggested, or left as it was, is theirs; what they weren't told isn't. Once something that the run had
-// read is expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on
-// anything in the team: one that was those words goes whole. What a filing states stays.
+// read is expunged, the words of an AI's that are left go the way that it went, for good or into a locked copy, with why
+// one was set aside: one that was those words goes whole. What a filing states stays.
 //
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
 // item, the document, the suggestion and the filing by their ids; and as facts (`RefusalFact` of `kernel/ops`) which
@@ -250,7 +250,8 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **Consumer.** `docket-expunged` expunges what was suggested of a document that `intake/withholding` expunged, taken
  *  up or not, on the same ground and by the same member, and what an AI suggested of a letter's file that gave way
- *  (rule: what an AI suggested of a letter's old file); one that a litigation hold stops it tries again. What a filing
+ *  (rule: what an AI suggested of a letter's old file), each going the way that the document went; one that can't be told
+ *  how it is to go it tries again. What a filing
  *  states stays the members' to expunge (`expungeFromDocket` of `slice/docket`). It also ends what
  *  `expungeFromDocketInbox` began and was stopped in. It takes a bounded batch a firing,
  *  but reads the record's cascades to their end, by which it knows of such a file, keeps its own positions, does its work before it marks it done, may run twice or be stopped at any instant, and wants
@@ -436,12 +437,15 @@ export const sendToDocket: Op<
 /** Something sent to a case's docket that waits: its inbox item; the edition it was sent about; who its sender says they
  *  are and the name they gave themselves, which are their own words and no more, whomever they name, and `null` where
  *  those are gone; when it came; the document its file is already, where an act was refused or stopped before it had
- *  filed it, `null` for none, since one that has a document can be discarded by nobody; and whether its file stayed
- *  behind when the team's copy was put back, so that it can't be filed. How to reach the sender, and the file, are told
+ *  filed it, `null` for none, since one that has a document can be discarded by nobody; whether its file stayed
+ *  behind when the team's copy was put back, so that it can't be filed; and `messages`, the items sent by people with no
+ *  account that give the number its sender was given for it, as far as the call may see them (`messagesNaming` of
+ *  `intake/inbox`): any of them may take it back, so whoever files it reads them first. Nothing is held back by one. How to reach the sender, and the file, are told
  *  by the item itself (`inboxItem` of `intake/inbox`). */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type SentWaiting = {
   readonly item: InboxId;
   readonly edition: number;
@@ -450,6 +454,7 @@ export type SentWaiting = {
   readonly received: Instant;
   readonly document: InformationId | null;
   readonly fileStayed: boolean;
+  readonly messages: readonly InboxId[];
 };
 
 /** Takes a published case, a position (or `null`) and a limit, and answers what was sent to its docket, about any of its
@@ -712,12 +717,13 @@ export type DocketInboxPlace =
  *  refused (`TextMalformed`). A claim stays set aside, and a suggestion as it
  *  stood. A suggestion that was taken up goes with the words of its filing (`expungeFromDocket` of `slice/docket`), and
  *  by itself here. Why a claim was set aside goes though its item is locked, expunged or not held here
- *  (`claimsSetAside`), and `nothing_there` is said of one only where no such reason is held. Under a litigation hold
- *  the confidential ground waits, and the other three go on: of what an AI wrote and no member made theirs, and of why
- *  that was set aside, under any in the team, since it may rest on anything that its run had read. Where the caller isn't
- *  told all of that, what they are told goes, and the suggestion is there for nobody any more; the rest goes once no hold
- *  stands in the team, and that it is held till then is told to nobody who isn't told the words. So does what of a
- *  suggestion doesn't go with the words of its filing. All that is named is judged before anything goes. What is
+ *  (`claimsSetAside`), and `nothing_there` is said of one only where no such reason is held. On the confidential
+ *  ground it is refused where a litigation hold covers what is named and everybody who sees that may see what the hold is
+ *  on, or where the holds can't be read. Anything else goes out of sight at once, and while any hold stands in the team a
+ *  locked copy stays: of what an AI wrote and no member made theirs too, and of why that was set aside. On the other
+ *  three grounds all of it goes for good. Where the caller isn't told all that an AI wrote, what they are told goes, and
+ *  the suggestion is there for nobody any more; the rest goes by the answer for the whole team, and that it does is told
+ *  to nobody who isn't told the words. So does what of a suggestion doesn't go with the words of its filing. All that is named is judged before anything goes. What is
  *  of several documents, or a claim beside a suggestion, then goes one after another, since a hold is asked of each
  *  alone: once the first is gone the act stands, and what a stop, or a hold placed since, left of it goes later, on
  *  the same ground and in the same name, by the consumer. Admitted to a session of a member who holds contribute and

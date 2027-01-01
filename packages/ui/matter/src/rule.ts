@@ -61,6 +61,8 @@ import {
   plain,
   questionNamed,
   type Things,
+  whenIt,
+  whichEvent,
 } from "./things.ts";
 
 type Row = Rule["rows"][number];
@@ -114,6 +116,35 @@ function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
   return answer === "undetermined"
     ? undetermined(because)
     : line(said(codeWord("norms.in-force-answer.answer", answer)), because);
+}
+/** What had reversed or amended something that a rule goes by, and was withdrawn as recorded by mistake, so that the rule
+ *  reads as before it: each event once, by what it was, which leads to its page, where who withdrew it can bring it back.
+ *  It is told to whoever could see it, as the rule's own page tells it. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function undoneOf(things: Things, { norm, inForce }: Rule): View | null {
+  const read = inForce === null ? null : things.read("undone", String(norm));
+  if (read?.is !== "read") return null;
+  const all = new Map(
+    read.value.each.flatMap((one) =>
+      one.is === "read" ? one.value.undone.map((by) => [String(by.was.id), by] as const) : [],
+    ),
+  );
+  if (all.size === 0) return null;
+  return together(
+    small(said("screen.standard.undone-withdrawn")),
+    layout(
+      "sheet",
+      ...[...all].map(([id, { was, by, at }]) => {
+        const name = line(whichEvent(was, null), whenIt(was));
+        return row({
+          key: `undone-${id}`,
+          words: thing({ kind: "event", id, name, card: [name] }),
+          beneath: byWhom(String(by), at),
+        });
+      }),
+    ),
+  );
 }
 type InForce = Extract<
   Answer<"occurrencesOf">["occurrences"][number]["derivation"]["sourceInForce"],
@@ -516,6 +547,7 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
         ["screen.matter.in-force-then", forceOf(things, one)],
         ["screen.matter.whom-it-binds", bindsOf(things, String(one.norm), binds)],
       ]),
+      undoneOf(things, one),
       wentFrom(view, [...(inForce?.removed ?? []), ...(binds?.removed ?? [])]),
       ...(workedOut(one)?.stillPartOf ?? []).map((id) => stillPartOf(things, String(id))),
       one.changed ? small(changed("screen.matter.rule-changed")) : null,

@@ -35,7 +35,7 @@
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { CleanCode, CleanFormat, CoverCode, CropCode, PixelsRefusal, StripCode } from "@civicsmith/found-images";
 import type { Extent } from "@civicsmith/found-passages";
-import type { RedactableFormat, RedactRefusal } from "@civicsmith/found-redaction";
+import type { RedactableFormat, RedactRefusal, Unseen, UnseenUntold } from "@civicsmith/found-redaction";
 import type {
   Capturing,
   DocumentNotInUse,
@@ -100,6 +100,7 @@ import { readCopy as readCopyImpl } from "./src/copies.ts";
 import { coveredText as coveredTextImpl, tellsCovered as tellsCoveredImpl } from "./src/covered-text.ts";
 import { coverDocument as coverDocumentImpl, printedDetails as printedDetailsImpl } from "./src/covering.ts";
 import {
+  copyHolds as copyHoldsImpl,
   howItTravels as howItTravelsImpl,
   markPhoto as markPhotoImpl,
   originalShown as originalShownImpl,
@@ -416,7 +417,9 @@ export const MARK_AREAS_MAX: 100 = MARK_AREAS_MAXImpl;
  *  could get it, whatever was marked; else `private_list` where one that stands says that it shows a list of private
  *  persons; else `unchecked` where none that stands says whether it does, though areas may be marked by one from before
  *  that was asked; else `marked` where one has an area, or `nothing_to_obscure`; by what it counts as public; every
- *  mark, the withdrawn ones too, oldest first; and where its copy stands. What was marked, and why, stays inside the
+ *  mark, the withdrawn ones too, oldest first; and where its copy stands, for a case. `uncoverable` is why no area of it
+ *  can be covered in any copy, a docket's too, as its file tells before anything is marked, and is `null` where one can be,
+ *  where the photo was public by the record, so that nothing in it is, and where its file can't be read now. What was marked, and why, stays inside the
  *  team. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -426,6 +429,7 @@ export type PhotoShown = {
   readonly publicBy: PhotoPublic | null;
   readonly marks: readonly PhotoMark[];
   readonly copy: PhotoCopyStands;
+  readonly uncoverable: CopyUnmade | null;
 };
 
 /** Where a photo's copy stands: it is out of use, whatever its marks; nobody checked it (`unmarked`), or it shows a list
@@ -927,6 +931,42 @@ export const readCopy: (
     DocumentUnknown | DocumentNotInUse | CopyUnknown | RangeMalformed | FileAbsent | FilesUnavailable
   >
 > = readCopyImpl;
+
+/** One thing that a copy holds and no page of it shows (`Unseen` of `found/redaction`), with each home address and
+ *  telephone number that a machine reads in it, whosever it is. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type UnseenInCopy = AsData<Unseen<{ readonly what: HomeDetail; readonly words: string }>>;
+
+/** What was read of a copy's file: its format, by which whoever shows the list says what isn't looked for in such a file,
+ *  `null` for a photo's copy, which holds nothing beside its points; what was found in it; and what of that can't be told
+ *  (`UnseenRead` of `found/redaction`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type CopyHoldsRead = {
+  readonly format: RedactableFormat | null;
+  readonly holds: readonly UnseenInCopy[];
+  readonly untold: readonly AsData<UnseenUntold>[];
+};
+
+/** A document's copy, and what it holds unseen; `read` is `null` where its file couldn't be gone through, so that it may
+ *  hold anything. */
+export type CopyHolds = {
+  readonly document: Id<string>;
+  readonly copy: Sha256Hex;
+  readonly read: CopyHoldsRead | null;
+};
+
+/** Takes a document and the digest of a copy of it that stands, and answers what that copy's file holds and no page of it
+ *  shows, as it is read from that very file: for whoever sends the copy out, who has to know it first. A copy that held
+ *  nothing to clean, which is the file itself, is told of as any. Of a photo's copy there is nothing. It is told to who
+ *  may see the document, and stands in no case, on no docket and in no export. Admitted to a member's session. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export const copyHolds: Op<
+  { readonly document: string; readonly copy: string },
+  CopyHolds,
+  ArgumentsMalformed | NotASession | DocumentUnknown | DocumentNotInUse | CopyUnknown | FilesUnavailable,
+  "look"
+> = copyHoldsImpl;
 
 // ---- what of a person stands in a document ----
 

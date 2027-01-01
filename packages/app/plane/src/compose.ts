@@ -407,6 +407,7 @@ import {
   registerOwnerReadings,
   startExport,
 } from "@civicsmith/slice-export";
+import { FILING_FACTS_PACKAGE, startFilingFacts } from "@civicsmith/slice-filing-facts";
 import {
   FILING_TEMPLATES_PACKAGE,
   FILING_TEMPLATES_TEAM_TEXTS,
@@ -2777,6 +2778,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       profiles: jurisdiction,
     }),
   );
+  const facts = startFilingFacts({
+    ...common,
+    ...holds(FILING_FACTS_PACKAGE),
+    record: recordOf(FILING_FACTS_PACKAGE),
+    ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
+    ...{ norms, time, analysis, likeCases, obligations, entities, organisations, sources, effects },
+    determinations: determining,
+    answers: answering,
+    texts: text,
+    profiles: jurisdiction,
+    stake: stakeReader(projects),
+  });
   const filings = kept(
     startFilings({
       ...holds(FILINGS_PACKAGE),
@@ -2784,16 +2797,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(FILINGS_PACKAGE, FILINGS_TYPES),
       work: workOf(FILINGS_PACKAGE, [FILINGS_WORK]),
       items: itemsOf(FILINGS_PACKAGE, FILINGS_ITEMS),
-      ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
-      ...{ templates, norms, time, analysis, likeCases, obligations, entities, organisations, withholding },
+      ...{ facts, actions, dates, stances, inquiries, importing, publicRead, capturing, contents },
+      ...{ templates, norms, time, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
-      answers: answering,
       ...{ sources, renditions },
-      effects,
       texts: text,
       profiles: jurisdiction,
-      stake: stakeReader(projects),
     }),
   );
   for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal, withholding }))
@@ -2804,7 +2814,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       record: recordOf(COUNSEL_PACKETS_PACKAGE, COUNSEL_PACKETS_TYPES),
       work: workOf(COUNSEL_PACKETS_PACKAGE, [THEORIES_WORK]),
-      ...{ filings, actions, stances, inquiries, reading, publication, contents, norms, time, calendar },
+      ...{ facts, filings, actions, stances, inquiries, reading, publication, contents, norms, time, calendar },
       holds: litigation,
       determinations: determining,
       profiles: jurisdiction,

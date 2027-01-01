@@ -88,6 +88,8 @@ export type Reads = {
    *  page they went to. */
   readonly home?: Answer<"homeDetails">;
   readonly homeText?: Answer<"readText">;
+  /** What the copy of one document holds and no page of it shows, once a member asked. */
+  readonly holds?: Answer<"copyHolds">;
   /** Asked only while they are wanted: the versions kept of its parts; what was taken off one of its findings; and,
    *  while something is chosen to cite, what else of the project's there is to choose. */
   readonly kept?: Answer<"keptVersions">;
@@ -129,6 +131,8 @@ export type Looking = {
 };
 export type Memory = {
   readonly looking: Looking | null;
+  /** The copy of which it is shown what it holds unseen. */
+  readonly holding: { readonly document: string; readonly copy: string } | null;
   /** What came of asking again for what confirms the documents, and where to go on. */
   readonly ready: Answer<"readyEvidence"> | null;
   /** How many members' contributions were asked for at the last press, and whether some are out of sight. */
@@ -156,6 +160,7 @@ export type Memory = {
 };
 export const NOTHING: Memory = {
   looking: null,
+  holding: null,
   ready: null,
   askedFor: null,
   removing: null,
@@ -268,7 +273,7 @@ export const checkToo = ({ address }: Pick<CaseView, "address">) => ({
 });
 
 type Asks = { readonly [K in keyof Reads]: Ask<Reads[K]> };
-export function asks(address: Address, memory: Memory): Asks {
+export function asks(address: Address, memory: Memory, now: () => number): Asks {
   const project = projectOf(address);
   // Whoever is asked how they would be named may take no part in the project, and is told no more than what is asked.
   if (isAsk(project))
@@ -330,7 +335,7 @@ export function asks(address: Address, memory: Memory): Asks {
           ...{ about: { project }, weights: null, states: null, order: "newest" as const },
           ...{ after: null, limit: MOST },
         }),
-        ruled: askRules(project, draft),
+        ruled: askRules(project, draft, now),
         outcomes: each(whole, ({ stands }) =>
           stands.as === "next_edition" ? [look(OPS.outcomesCarried, { case: stands.case })] : [],
         ),
@@ -340,6 +345,7 @@ export function asks(address: Address, memory: Memory): Asks {
           look(OPS.openDraftings, { project, request: null, after: null, limit: MOST, aside: true }),
         ),
         credits: refreshed(look(OPS.credits, { project, draft, after: null, limit: MOST })),
+        ...(memory.holding !== null && { holds: look(OPS.copyHolds, memory.holding) }),
         ...(memory.looking !== null && {
           home: look(OPS.homeDetails, { project, draft, document: memory.looking.document }),
           ...(memory.looking.page !== null && {

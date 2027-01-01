@@ -112,13 +112,20 @@ import type {
   RegistrationRefused,
   Resolution,
   SentStage,
+  StatementKept,
   StatementShown,
   VenueForOffice,
   Wording,
 } from "@civicsmith/slice-action-keeping";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
 import type { Citing, QuestionOpener } from "@civicsmith/slice-citing";
-import type { Determinations, DeterminationUnknown, NoStatement } from "@civicsmith/slice-determinations";
+import type {
+  CureShown,
+  Determinations,
+  DeterminationUnknown,
+  NoStatement,
+  Statement,
+} from "@civicsmith/slice-determinations";
 import type { PressureKind } from "@civicsmith/slice-docket";
 import type { ActionKindReader, JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
@@ -153,8 +160,10 @@ import {
   changeIn as changeInImpl,
   copiesEmptied as copiesEmptiedImpl,
   createFor as createForImpl,
+  curesOutside as curesOutsideImpl,
   entryIn as entryInImpl,
   expungeActionWords as expungeActionWordsImpl,
+  isCuredApart as isCuredApartImpl,
   judgeAddressee as judgeAddresseeImpl,
   judgeStated as judgeStatedImpl,
   linkMatter as linkMatterImpl,
@@ -552,7 +561,8 @@ export type StatementUnknown = "statement_unknown";
  *  `portion` it was asked of, as given, and none where that was the whole norm. For `no_statement` a fact gives the
  *  `reason`: as `statementOf` of `slice/determinations` has it, asked with `mayStandOutside`, `not_live`, `not_stated`,
  *  `withheld` or `not_publishable`; or `another_project`, where the determination is of another project than the action, or
- *  the action of none, since whoever sees the action reads what it states; or, asked last, `no_case`, where the outcome is
+ *  the action of none, since whoever sees the action reads what it states; or, where the outcome is `not_followed`, as
+ *  `curesOutside` has it, `cure_withdrawn` among them; or, asked last, `no_case`, where the outcome is
  *  `not_followed` and no case states the same of the act (`caseStating`), which tells that outcome and so is told to a call
  *  alone that is told it. `not_publishable` alone names in the items,
  *  after these, each document that counts there and may not stand outside, and none where it is something else that can't
@@ -564,6 +574,37 @@ export type StatementUnknown = "statement_unknown";
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export type StatementRefused = StatementUnknown | NoStatement;
+
+/** What put a breach right, as it is told beside Civicsmith's statement of that breach outside the team: the piece of the
+ *  office's own document that shows the act undone, with the day `on` which that document gives of itself, `null` where
+ *  that can't be told now; or Civicsmith's statement of the later act that followed the norm, whole. */
+// canon:c3fsvd — Cure
+export type CureBeside = Extract<CureShown["by"], { readonly undone: unknown }> | { readonly followed: Statement };
+/** The cures that go beside such a statement, none where nothing put the breach right; or why it isn't given: the event
+ *  behind a cure was withdrawn as recorded by mistake, until somebody brings it back or ends that cure
+ *  (`cure_withdrawn`); none of the cures that stand may be told outside, with the documents in the way; or something of
+ *  this is withheld from the call. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export type CuresOutside =
+  | { readonly cures: readonly CureBeside[] }
+  | { readonly none: "cure_withdrawn" | "not_publishable" | "withheld"; readonly inTheWay: readonly Id<string>[] };
+/** Takes the handle, the call's context and a norm of a determination that reads `not_followed`, and returns that, at
+ *  once: for whoever places Civicsmith's statement of it outside the team. Which cures count is the rule of
+ *  `slice/success-records` (`curesBeside`): those that the whole project sees. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export const curesOutside: (
+  actions: Actions,
+  ctx: CallContext,
+  of: Pick<StatementKept, "determination" | "norm" | "portion">,
+) => CuresOutside = curesOutsideImpl;
+/** Takes the same, and returns whether the call sees a cure of that breach that not all its project sees, where none stands that
+ *  all do, so that nothing that goes out says anything of any. It is told to that call alone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isCuredApart: (
+  actions: Actions,
+  ctx: CallContext,
+  of: Pick<StatementKept, "determination" | "norm" | "portion">,
+) => boolean = isCuredApartImpl;
 
 /** An action that carries a statement that a norm was not followed is addressed to an office. One to an
  *  office stays with an office too where what a statement on it gave is withheld from the member, whatever that was, so

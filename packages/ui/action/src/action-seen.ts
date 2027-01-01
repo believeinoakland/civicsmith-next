@@ -29,7 +29,14 @@ import { type Bundle, bundled, labelledEach, mayAct, maybe, pageAt, type Turned,
 import { subjectsOf } from "./shown.ts";
 import { determinationsOf, type Rest, type Whom } from "./start-seen.ts";
 import { askStated, type Carried, type StatedReads } from "./stating.ts";
-import { type ApartReads, askApart, askSuggestedApart, type SuggestedApart } from "./told-apart.ts";
+import {
+  type ApartReads,
+  askApart,
+  askDeterminedApart,
+  askSuggestedApart,
+  type DeterminedApart,
+  type SuggestedApart,
+} from "./told-apart.ts";
 
 export type Action = Answer<"readAction">["action"];
 export type Entry = Answer<"correspondence">["items"][number];
@@ -85,6 +92,7 @@ export type Reads = {
   readonly suggestedApart?: SuggestedApart;
   /** What the project has that an action can rest on, while that is being changed. */
   readonly determined?: { readonly given: Answer<"determinations">; readonly each: readonly Reading<Labels>[] };
+  readonly determinedApart?: DeterminedApart;
   readonly successes?: Answer<"successRecords">;
   readonly [determination: `stated:${string}`]: StatedReads[`stated:${string}`];
   readonly persons?: Answer<"personsNamed">;
@@ -368,6 +376,7 @@ export function asks(
         }),
         ({ items }) => items.map(({ act }) => String(act.office)),
       ),
+      determinedApart: askDeterminedApart(memory.restsIn, now),
       successes: look(OPS.successRecords, { project: memory.restsIn, about: null, after: null, limit: PAGE }),
     }),
     ...askStated(determinationsOf(memory)),

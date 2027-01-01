@@ -1,18 +1,26 @@
 // A text's sentences, as the rest of this package asks for them: what a member says of each is judged here before it is
 // kept, and each is read here as it stands now. A sentence is named by its words with the blanks filled
 // (`sentenceKey`), so two equal ones are one. Where sentences end is `splitting.ts`'s to say, why one is pointed out
-// `pointing.ts`'s, and how it stands to the record `evidence.ts`'s.
+// `pointing.ts`'s, and how it stands to the record `slice/filing-facts`'.
+
 import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { entryOf } from "@civicsmith/slice-action";
 import { determinationOf, type FindingAsked, findingStands, judgeFinding } from "@civicsmith/slice-determinations";
+import {
+  type CiteHeld,
+  checked,
+  citeSeen,
+  determinationWhole,
+  type SentenceChecked,
+  type TextCite,
+} from "@civicsmith/slice-filing-facts";
 import { acceptedWork } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
 import { type Accuses, accusedIn } from "./accusing.ts";
 import { FILINGS_MAX } from "./declare.ts";
-import { checked, type SentenceChecked } from "./evidence.ts";
+import { type Eyes, isToldOf } from "./eyes.ts";
 import {
-  type CiteHeld,
   type MarkHeld,
   marksHeld,
   proposalHeld,
@@ -24,8 +32,6 @@ import {
   writtenBy,
 } from "./held.ts";
 import { pointedIn, reasonKey } from "./pointing.ts";
-import { citeSeen, determinationWhole } from "./rests.ts";
-import { type Eyes, isToldOf } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { sentenceState } from "./stands.ts";
 import type { State } from "./state.ts";
@@ -69,18 +75,18 @@ export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRea
 }
 
 /** A cite as a call that may see it reads it. */
-async function citeShown(eyes: Eyes, { on }: Cited): Promise<C.TextCite> {
+async function citeShown(eyes: Eyes, { on }: Cited): Promise<TextCite> {
   if (!("finding" in on)) return on;
   const { determinations, importing } = eyes.state.given;
   const { rests } = findingStands(determinations, on.finding);
   if (rests.from !== "accepted") return { finding: rests };
   const work = await acceptedWork(importing, eyes.ctx, rests.finding);
-  return { finding: { ...rests, work: work.ok ? work.value : null } } as C.TextCite;
+  return { finding: { ...rests, work: work.ok ? work.value : null } } as TextCite;
 }
 /** What a sentence cites, in its order; all that the call may not see stands once, by the sentence's place. */
 // canon:343836 — A write over a stale base is never silently applied
-async function citesShown(eyes: Eyes, cites: readonly Cited[], place: number): Promise<readonly C.TextCite[]> {
-  const seen = cites.filter((one) => citeSeen(eyes, one));
+async function citesShown(eyes: Eyes, cites: readonly Cited[], place: number): Promise<readonly TextCite[]> {
+  const seen = cites.filter((one) => citeSeen(eyes.sight, one));
   const shown = await Promise.all(seen.map((one) => citeShown(eyes, one)));
   return seen.length === cites.length ? shown : [...shown, { withheld: place }];
 }
@@ -88,7 +94,7 @@ async function citesShown(eyes: Eyes, cites: readonly Cited[], place: number): P
 export const citesOf = (
   eyes: Eyes,
   sentences: readonly { readonly cites: readonly Cited[] }[],
-): Promise<readonly (readonly C.TextCite[])[]> =>
+): Promise<readonly (readonly TextCite[])[]> =>
   Promise.all(sentences.map(({ cites }, place) => citesShown(eyes, cites, place)));
 function resolvedShown(eyes: Eyes, act: C.FilingsActId, { mark, covers }: SentenceRead): C.SentenceShown["resolved"] {
   if (mark === null || mark.resolved === null) return null;
@@ -104,7 +110,7 @@ export const accusesOf = (accused: ReturnType<typeof accusedIn>, sentence: strin
 export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> {
   const read = sentencesRead(eyes, of);
   const asked = read.map(({ words, mark }) => ({ words, as: mark?.as ?? "fact", cites: mark?.cites ?? [] }));
-  const found = await checked(eyes, asked, of.language);
+  const found = await checked(eyes.sight, asked, of.language);
   const cites = await citesOf(eyes, asked);
   const text = textHeld(eyes.state, of.text);
   if (text === null) throw new TypeError("filings: a version of no text");
@@ -243,7 +249,7 @@ function sentencesNamed(
 }
 /** By the place of each sentence of a version, what it cites that the call may not see. */
 const hiddenIn = (eyes: Eyes, before: VersionHeld): readonly (readonly Cited[])[] =>
-  sentencesRead(eyes, before).map(({ mark }) => (mark?.cites ?? []).filter((one) => !citeSeen(eyes, one)));
+  sentencesRead(eyes, before).map(({ mark }) => (mark?.cites ?? []).filter((one) => !citeSeen(eyes.sight, one)));
 
 /** Judges one thing cited: that it is one to rest on, and stands. */
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
@@ -293,7 +299,7 @@ export const citesStand = (state: State, cites: readonly CiteHeld[]): boolean =>
   cites.every((one) => {
     const { actions, determinations, whole } = state.given;
     if ("finding" in one) return findingStands(determinations, one.finding).because.length === 0;
-    if ("determination" in one) return determinationWhole(state, one.determination) !== null;
+    if ("determination" in one) return determinationWhole(state.facts, one.determination) !== null;
     const entry = entryOf(actions, whole(), one.entry);
     return entry.ok && entry.value.stands;
   });

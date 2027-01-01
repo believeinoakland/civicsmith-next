@@ -161,12 +161,8 @@ function filter(type: number, row: Uint8Array, prev: Uint8Array, bpp: number, ou
   }
 }
 
-/** A covered 8-bit, non-interlaced PNG. Throws a refusal. */
-export async function coverPng(
-  d: Uint8Array,
-  areas: readonly Area[],
-  maxPixels: number,
-): Promise<{ bytes: Uint8Array; format: "png"; width: number; height: number; covered: number }> {
+/** What a PNG is covered by, as its chunks tell it. Throws a refusal where none of it can be covered. */
+export function pngToCover(d: Uint8Array, maxPixels: number) {
   for (let i = 0; i < 8; i++) if (d[i] !== SIGNATURE[i]) throw refusedAt("not-a-coverable-format", "not-a-png");
   const c = readChunks(d);
   const ih = c.ihdr;
@@ -185,6 +181,17 @@ export async function coverPng(
   const stride = W * bpp;
   checkStride(stride);
   if (ct === 3 && (!c.plte || c.plte.length % 3 || !c.plte.length)) throw corrupt("palette-missing");
+  return { c, W, H, ct, bpp, stride };
+}
+
+/** A covered 8-bit, non-interlaced PNG. Throws a refusal. */
+export async function coverPng(
+  d: Uint8Array,
+  areas: readonly Area[],
+  maxPixels: number,
+): Promise<{ bytes: Uint8Array; format: "png"; width: number; height: number; covered: number }> {
+  const { c, W, H, ct, bpp, stride } = pngToCover(d, maxPixels);
+  const ih = c.ihdr;
   // A PNG is never turned by its own data, so its areas are in the pixels as stored, as `picturePixels` shows them; its
   // eXIf orientation is only kept, written alone, in the copy.
   const orientation = c.exif ? orientationOf(c.exif) : 1;

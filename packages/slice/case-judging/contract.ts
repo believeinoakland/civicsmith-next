@@ -63,7 +63,8 @@ import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 /** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence; or it
  *  cites nothing but what members wrote (`Evidence.membersWords`), and doesn't say that it is of what the team says,
- *  sought or left out, or that a member entered the amount it gives. The member ties it to evidence or removes it. */
+ *  sought or left out, or that a member entered the amount it gives; and where these only ask (`Evidence.asked`), that
+ *  the team asked or looked for it. The member ties it to evidence or removes it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type SentenceUnsupported = "sentence_unsupported";
@@ -98,7 +99,11 @@ export type SentenceFault = {
 /** Takes sentences and what they are checked against, and returns every fault. An opinion, a question or the team's
  *  own reason need cite nothing. It is still held to every figure, date and quotation it states, to every name, and
  *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. But a question
- *  that ends in its mark may ask again what was asked in a thing it cites (`Evidence.membersWords`). A sentence
+ *  that ends in its mark may ask again what was asked in a thing it cites (`Evidence.membersWords`). What is only asked
+ *  there (`Evidence.asked`) bears out besides what a sentence says that the team asked or looked for, to the end of that
+ *  clause: "We asked whether 12 boats left", and not "We state that 12 boats left", nor "We asked whether 12 boats left, and
+ *  they did"; what a search asked, also what it says that a search didn't find: "We found no payment of $90,000", and not
+ *  "Acme never paid $90,000". Nor does a question ask what it states beside. A sentence
  *  with no fault states nothing the cited evidence lacks; it is not thereby shown to be true or well argued. It
  *  reads English. Never throws. */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
@@ -504,7 +509,10 @@ export type DocumentCheck =
   | "sentence_framed"
   /** A finding's claim states a quotation, a date, a figure or a name that none of its legs holds, nor what a document
    *  of one says of itself (`textsHeld` of `slice/case-document`). What can't be told of it is no fault (`wordsToCheck`).
-   *  The member concludes on a version that says what its legs show, or that has a leg that shows it. */
+   *  A figure that a calculation with `countsUnfound` was given or came to, and that nothing else shows, can be told,
+   *  however small it is. The member concludes on a version that says what its legs show, or that has a leg that shows
+   *  it; or reads the figure in again from a passage that has it. */
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
   // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   | "claim_not_shown"
@@ -931,11 +939,13 @@ export const wordOfOne: (
 
 /** Takes a case document and returns each thing that a claim, the title, an exclusion or words on a contradiction or a
  *  calculation state that nothing they are held to holds, where a program can't tell that it isn't so, with the text and
- *  the words: an amount rounded without saying so, a count under a hundred, an amount that may be added up or a share that
+ *  the words: an amount rounded without saying so; a count under a hundred, but for one that stands among the figures of a
+ *  calculation with `countsUnfound` beneath the claim, the title's findings or those of the contradiction, written out
+ *  in words or not; an amount that may be added up or a share that
  *  may be worked out from what is held; a rule's number; an office by its common name, or a name of which its last word or
  *  its word for an office stands there; a name that another part of the case holds, though for a finding's claim not where
  *  another claim alone does; a day that is given in two places, or a quotation, a day or a figure of what a member
- *  wrote of a calculation; the names of what is said of a calculation, and of a title in capitals, where any word may be
+ *  wrote of a calculation that has no `countsUnfound`; the names of what is said of a calculation, and of a title in capitals, where any word may be
  *  one; anything in an exclusion, or in a claim with a leg on another edition. It refuses nothing: an owner is shown each,
  *  and judges it. A text with something that is refused is not among them. Never throws. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product

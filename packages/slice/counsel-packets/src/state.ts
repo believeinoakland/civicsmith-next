@@ -12,7 +12,7 @@
 // | how a template stands that a version is briefed by | `Eyes.briefing` |
 // | whose a thing was when it was pinned | the pin's `was` |
 // | whether a member's words accuse, or give themselves out as Civicsmith's | `accusing.ts`, by `wordsAccusing` of `slice/filings` |
-// | what Civicsmith states of a norm, or why nothing | `statesOf` (`stated.ts`), by `statementOutside` of `slice/filings` |
+// | what Civicsmith states of a norm, or why nothing | `statesOf` (`stated.ts`), by `statementOutside` of `slice/filing-facts` |
 // | to whom a proposed theory is told, and which words of one taken are still the AI's | `theoryTold` and `isMembers` (`theories.ts`) |
 // | whose a proposal is to remove: its project's, or the packet's that took it | `targetOf` (`remove.ts`) |
 // | which of an AI's words an expunging left behind | `leftBehind` (`leaving.ts`), by the words and the removals |
@@ -20,7 +20,7 @@
 // | how a packet read when a member looked, for an act over it (`seen`) | `State.readAs` |
 // | who proposed a theory first, and whether the machine did | the proposal while it is open; then `THEORY` |
 // | how a proposed theory stands | `PROPOSAL.state`, moved by `THEORY_MOVES` alone |
-// | what is disclosed, an exhibit's worth, the stamp, a briefing's blanks | `slice/filings` |
+// | what is disclosed, an exhibit's worth, the stamp | `slice/filing-facts`; a briefing's blanks, `slice/filings` |
 //
 // A packet has one state and only gains versions. Its version is the latest until the next is made over it, by
 // whoever read it as it is (`seen`); no version is ever changed, but that the words of its act may be expunged.

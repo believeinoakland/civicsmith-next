@@ -405,7 +405,7 @@ function eventsOf(
       out.push(held);
       continue;
     }
-    const event = one.event as Id<string>;
+    const event = against.eyes.event(one.event);
     named.push({ cite: occurring(event), at: [...at, placeTold(place)] });
     const held = before.find((other) => other.event === event);
     out.push(held ?? { key: newKey(against.shelf), event });
@@ -643,10 +643,11 @@ function officesOf(at: At, asked: readonly string[]): Judged<readonly string[], 
 export function judgePart(
   against: Against,
   part: C.DraftPart,
-  given: C.DraftWordsAsked[C.DraftPart],
+  asked: C.DraftWordsAsked[C.DraftPart],
   exclusions: C.LeftOut["exclusions"] | null,
 ): Judged<C.DraftWords[C.DraftPart], PartRefused> {
-  if (given === null) return accept(null);
+  if (asked === null) return accept(null);
+  const given = against.eyes.known(asked);
   const { parts } = against;
   const at = [partTold(part)];
   switch (part) {
@@ -704,7 +705,7 @@ export function judgeProposed(
   const at = [partTold(part)];
   const wrong = sentences.findIndex((one) => !isDrafted(one, against.ctx.class === "assistant"));
   if (wrong >= 0) return refuse("stated_as_refused", tells(...at, placeTold(wrong)));
-  const read = sentencesOf(against, at, sentences, []);
+  const read = sentencesOf(against, at, against.eyes.known(sentences), []);
   if (read.ok) return read;
   const { code } = read;
   if (code === "framing_undeclared" || code === "keep_unknown")

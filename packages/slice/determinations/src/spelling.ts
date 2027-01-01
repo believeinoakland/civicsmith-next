@@ -1,11 +1,11 @@
 // One spelling of each thing that is compared: a finding, a norm with its portion, an event, an office. Two things are
 // one here, or nowhere.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { type EventId, eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 
@@ -52,13 +52,24 @@ export function eventNow({ given: { time, whole } }: State, event: string): Even
   const read = eventOf(time, whole(), event);
   return read.ok ? read.value.id : (eventWithdrawn(time, whole(), event)[0]?.event ?? (event as EventId));
 }
-/** The same as a call is told it: of one that it sees no more since that was withdrawn, the id that it had then, whoever
- *  joined it to another since by what the call may not see. */
+/** The same as a call is told it: by an id that it knew the event by, the one it has now if that is such, so that none
+ *  tells that another was joined to it; and of one that it sees no more since that was withdrawn, the id that it had then. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventTold = (
   { state, ctx }: { readonly state: State; readonly ctx: CallContext },
   event: string,
-): EventId => eventWithdrawn(state.given.time, ctx, event)[0]?.event ?? eventNow(state, event);
+): EventId => {
+  const { time } = state.given;
+  return eventKnownAs(time, ctx, eventWithdrawn(time, ctx, event)[0]?.event ?? eventNow(state, event));
+};
+/** Whether a call knew an event by the id that something kept then names it by: by any paper, before another event was
+ *  joined to it or by that instant. Whether it sees the event now is asked beside it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const knewEvent = (
+  { state, ctx }: { readonly state: State; readonly ctx: CallContext },
+  event: string,
+  at: Instant | null,
+): boolean => knownBy(state.given.time, ctx, event as Id<string>, at).length > 0;
 /** Whether the event of an act was withdrawn for a call, as recorded by mistake, which sees nothing else of it. How the
  *  act's norms read is withheld from that call then, the same whether or not a paper that it may not see still holds the
  *  event. The whole record's own context is kept from nothing. */
@@ -73,6 +84,17 @@ export const withdrawnAt = ({ given }: State, ctx: CallContext, event: string): 
         .map(({ at }) => at)
         .sort()
         .at(-1) ?? null);
+/** Whether what was recorded of an act at an instant tells a call which event that is: not once the event was withdrawn for
+ *  the call by then, since only who sees it by another paper can have recorded it, which would tell of that paper. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function tellsOfAct(
+  { state, ctx }: { readonly state: State; readonly ctx: CallContext },
+  event: string,
+  at: Instant,
+): boolean {
+  const withdrawn = withdrawnAt(state, ctx, event);
+  return withdrawn === null || at < withdrawn;
+}
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);

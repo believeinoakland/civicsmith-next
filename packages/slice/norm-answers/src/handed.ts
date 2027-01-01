@@ -9,6 +9,7 @@ import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, tellsWords, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
+import { rowsKnown } from "./known.ts";
 import { hadOn, isDayRead, ownDay } from "./laid.ts";
 import { accuses, acted, isDay, keepAct } from "./laying.ts";
 import type { ListHeld } from "./list.ts";
@@ -147,11 +148,12 @@ type Refusing<T, K extends string> = Outcome<T, K, OffendingItems>;
 function askedOf(
   state: State,
   { eyes, pair }: Named,
-  working: Working,
+  held: Working,
   document: string,
 ): Refusing<WorkedOut, C.HandedNotAsked | C.HandedFetched | C.HandedSourceUnnamed> {
   const about = { items: [idOf(document)] };
-  if ("none" in working) return refuse("handed_not_asked");
+  if ("none" in held) return refuse("handed_not_asked");
+  const working = { ...held, rows: rowsKnown(state, eyes.ctx, pair, held.rows) };
   const isLaid = working.list.list.questions.some(
     (question) =>
       takesFromBody(question) &&
@@ -170,7 +172,7 @@ function askedOf(
 function keepWord(
   state: State,
   tx: Transaction,
-  { pair: { project, pair } }: Named,
+  { own: { project, pair } }: Named,
   act: string,
   { document, on = null, agreesTo = null }: { document: string; on?: string | null; agreesTo?: string | null },
 ): void {

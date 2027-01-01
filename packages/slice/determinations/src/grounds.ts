@@ -280,22 +280,35 @@ export function groundsOf(
 }
 
 /** Those of some grounds that a call may be told by: whose every fact it may hear of, of which it sees all that must be
- *  seen, and to whose body, where that is above the office, it hears of a way by the line named. */
+ *  seen, and to whose body, where that is above the office, it hears of a way by the line named. An event that bounds a
+ *  version itself is no fact, so of each the call is told that it bears only where it `knew` that of the version. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function openTo(
   { grounds, steps, upward }: Grounds,
   norm: string,
-  { hears, sees, hearsLine }: Readonly<Record<"hears" | "sees" | "hearsLine", (thing: string) => boolean>>,
+  {
+    hears,
+    sees,
+    hearsLine,
+    knew,
+  }: Readonly<Record<"hears" | "sees" | "hearsLine", (thing: string) => boolean>> & {
+    readonly knew: (version: string, event: string) => boolean;
+  },
 ): readonly Ground[] {
   const reached = new Set([norm]);
   for (const one of reached)
     for (const { fact, from, to } of steps) if (to === one && sees(from) && hears(fact)) reached.add(from);
   const heard = heardOf(upward, hearsLine);
-  return grounds.filter(
-    ({ lead, facts, seen, through }) =>
-      reached.has(lead) &&
-      facts.every(hears) &&
-      seen.every(sees) &&
-      (through === null || heard.leads(through.line, through.body)),
-  );
+  return grounds
+    .filter(
+      ({ lead, facts, seen, through }) =>
+        reached.has(lead) &&
+        facts.every(hears) &&
+        seen.every(sees) &&
+        (through === null || heard.leads(through.line, through.body)),
+    )
+    .map((one) => {
+      const [version] = one.known;
+      return version === undefined ? one : { ...one, events: one.events.filter((event) => knew(version, event)) };
+    });
 }

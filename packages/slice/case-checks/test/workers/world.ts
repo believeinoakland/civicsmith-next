@@ -3,7 +3,9 @@
 // hand, with what a test puts in `SLOTS`.
 
 import { registerRegisterFiles } from "@civicsmith/intake-text";
+import type { QuotedGone } from "@civicsmith/intake-withholding";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
+import type { RuleMovement } from "@civicsmith/slice-case-check-forms";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
 import { registerRowPlaces } from "@civicsmith/slice-content";
 import {
@@ -204,8 +206,12 @@ export type Slots = {
   offices: (states: C.FindingStatedAs) => ReturnType<C.DeterminationsForCases["offices"]>;
   /** How often what each slot gives moved. */
   moved: { outward: number; determined: number };
+  /** Which of what is determined it says moved, with that; none where a test names none. */
+  which: readonly RuleMovement[];
   /** Whether what a slot gave was removed for good. */
   gone: boolean;
+  /** What the second slot names of what was removed for good. */
+  named: readonly QuotedGone[];
   /** The words of the second slot that a case was last asked about by. */
   words: readonly object[];
   /** What a case told of its acts when it was last asked whether it moved. */
@@ -256,7 +262,9 @@ export const slotsOf = starter(
     settles: () => ({ brings: [], holdBack: [] }),
     offices: () => [],
     moved: { outward: 0, determined: 0 },
+    which: [],
     gone: false,
+    named: [],
     words: [],
     acts: [],
     restsOn: [],
@@ -386,7 +394,14 @@ export const checksOf = starter("slice-case-checks", (w) => {
       movedAfter: (project, of, after) => {
         [slots.words, slots.acts] = [of.words, of.acts];
         slots.asked.movedAfter = of.rules;
-        return movedAfter("determined")(project, of, after);
+        const now = movedAfter("determined")(project, of, after);
+        if (now === null) return null;
+        const { named: gone, which: rules } = slots;
+        return {
+          ...now,
+          ...(gone.length > 0 && { expunged: true, gone }),
+          ...(now.moved && rules.length > 0 && { rules }),
+        };
       },
     }),
   );

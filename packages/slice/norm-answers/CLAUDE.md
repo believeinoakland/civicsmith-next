@@ -32,7 +32,7 @@ Rules a change must keep.
 1. No act takes an outcome, a yes, a no, an amount or a day: each is read from the document's own words.
 2. "Not followed" only where the evidence carries it. Whatever is unread, missing, removed or can't be read leaves its question not known.
 3. Nothing is answered from what was noted: it is compared with alone.
-4. What doesn't count in the project counts for nothing, and nothing says so. What a call may not see is told as withheld, and never what of it.
+4. What doesn't count in the project counts for nothing, and nothing says so. What a call may not see is told as withheld, and never what of it. So is a norm whose event was joined to one that the call didn't know as something was done for it: `known.ts` alone judges that.
 5. No plain digest of what was read is kept: each is under this copy's secret. The one of the file of a paper that an office handed over, by which two members' words hold in a copy put back too, goes with the paper.
 
 ## How it is built

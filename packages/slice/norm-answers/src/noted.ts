@@ -4,6 +4,7 @@
 import { samePart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { eventIdsSeen } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
 import { countsHere, isGone } from "./counts.ts";
@@ -44,12 +45,14 @@ export const tell = (
     readonly had: string | null;
     readonly part: C.NormAnswersChanged["part"];
     readonly by: Actor | null;
+    /** The ids of the one event that the outcome was of, before that was joined to another. */
+    readonly events?: readonly string[] | null;
   },
   at: Instant,
 ): void =>
   void runIn(
     tx,
-    sql`INSERT INTO ${CHANGED} (position, project, pair, did, had, part, by_actor, at) VALUES (${nextPosition(state, tx)}, ${project}, ${pair}, ${told.did}, ${told.had}, ${told.part === null ? null : written(told.part)}, ${told.by}, ${at})`,
+    sql`INSERT INTO ${CHANGED} (position, project, pair, did, had, part, by_actor, at, events) VALUES (${nextPosition(state, tx)}, ${project}, ${pair}, ${told.did}, ${told.had}, ${told.part === null ? null : written(told.part)}, ${told.by}, ${at}, ${(told.events ?? null) === null ? null : written(told.events)})`,
   );
 
 /** All by which an act and a norm were worked out, as one digest. */
@@ -181,6 +184,22 @@ const turnedBy = (working: Working, before: NotedRow): readonly string[] =>
         return [...now, ...then].filter((one) => now.has(one) !== then.has(one));
       });
 
+/** Of an outcome noted of one event before that was joined to another that had its own, or under whose id both are held
+ *  since: the ids of that one event, those joined into it before among them; `null` of any other. What it said is no word
+ *  of the other. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+function eventsOfOne(state: State, pair: Pair, all: readonly NotedRow[], { pair: of }: NotedRow) {
+  const event = pairNamed(state, of)?.event ?? pair.event;
+  const others = new Set([pair.event, ...all.flatMap((one) => pairNamed(state, one.pair)?.event ?? [])]);
+  others.delete(event);
+  if (others.size === 0) return null;
+  const { time, whole } = state.given;
+  const joined = eventIdsSeen(time, whole(), pair.event).find(({ id }) => id === event)?.joined ?? {};
+  const since = (one: string): number => Date.parse(joined[one] ?? "") || Number.POSITIVE_INFINITY;
+  const first = Math.min(...[...others].map(since));
+  return [event, ...Object.keys(joined).filter((one) => since(one) < first)];
+}
+
 /** Whose act it is and whether it did something that the feed tells of even where nothing reads otherwise. */
 export type Doing = { readonly by: Actor | null; readonly did: boolean };
 /** Notes how things stand in this transaction, and tells what is new. */
@@ -188,6 +207,7 @@ export type Doing = { readonly by: Actor | null; readonly did: boolean };
 export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doing): Working {
   const at = state.instant();
   const before = notedOf(state, pair);
+  const noted = eachNotedOf(state, pair);
   const working = workingOf(state, null, pair);
   keepPair(tx, pair);
   const list = "none" in working ? null : working.list.ref;
@@ -195,8 +215,9 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   markGone(state, tx, working, at);
   const [outcome, part, stood] = [outcomeOf(working), partOf(working), stoodBy(state, working)];
   const isAlike = (one: NotedRow): boolean => one.outcome === outcome && samePart(one.part, part);
-  // Of two events that were merged since, each had an outcome of its own.
-  const others = eachNotedOf(state, pair).filter((one) => !isAlike(one));
+  // Of two events that were joined since, each had an outcome of its own, and is told to have had it under its own id, so
+  // that neither reads as the other did once they are parted.
+  const others = noted.filter((one) => !isAlike(one));
   const isOther = before !== null && !isAlike(before);
   for (const one of others) {
     const stoodSo = { ...one, each: before?.each ?? one.each };
@@ -204,9 +225,10 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
     const documents = [...new Set([...one.documents, ...turnedBy(working, stoodSo)])].sort();
     runIn(
       tx,
-      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, part, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.part === null ? null : written(one.part)}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(documents)})`,
+      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, part, from_at, until_at, moved, by_what, documents, of) VALUES (${pair.project}, ${one.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.part === null ? null : written(one.part)}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(documents)}, ${one.of === null ? null : written(one.of)})`,
     );
-    tell(state, tx, pair, { did: "restated", had: one.outcome, part: one.part, by }, at);
+    const events = eventsOfOne(state, pair, noted, one);
+    tell(state, tx, { ...pair, pair: one.pair }, { did: "restated", had: one.outcome, part: one.part, by, events }, at);
   }
   if (others.length === 0 && (did || (before !== null && before.stood !== stood)))
     tell(state, tx, pair, { did: "answered", had: null, part: null, by }, at);
@@ -216,10 +238,16 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   const documents = [...new Set((parts ?? []).flatMap(({ counted }) => counted))].sort();
   const since = before === null || isOther ? at : before.since;
   const moves = movesOf(before, stood);
+  // One that read so before any other was joined to it goes on as its own, and so does one that reads so still, parted.
+  const own = noted.find((one) => one.pair === pair.pair);
+  const further = spellingsOf(state, pair).filter((one) => one !== pair.pair);
+  const isStill = own?.of?.every((one) => further.includes(one)) === true;
+  const isAlone = further.length === 0 || (own !== undefined && isAlike(own) && !isStill);
+  const of = isAlone ? null : further;
   for (const one of spellingsOf(state, pair)) runIn(tx, sql`DELETE FROM ${NOTED} WHERE pair = ${one}`);
   runIn(
     tx,
-    sql`INSERT INTO ${NOTED} (pair, project, list, version, part, outcome, since, stood, moves, each, documents) VALUES (${pair.pair}, ${pair.project}, ${list?.list ?? null}, ${list?.version ?? null}, ${part === null ? null : written(part)}, ${outcome}, ${since}, ${stood}, ${moves}, ${written(each)}, ${written(documents)})`,
+    sql`INSERT INTO ${NOTED} (pair, project, list, version, part, outcome, since, stood, moves, each, documents, of) VALUES (${pair.pair}, ${pair.project}, ${list?.list ?? null}, ${list?.version ?? null}, ${part === null ? null : written(part)}, ${outcome}, ${since}, ${stood}, ${moves}, ${written(each)}, ${written(documents)}, ${of === null ? null : written(of)})`,
   );
   keepTurned(state, tx, working, at);
   if (!("none" in working)) keepPlaces(state, tx, working);

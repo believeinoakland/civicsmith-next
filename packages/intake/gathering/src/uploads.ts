@@ -28,6 +28,7 @@ type Upload = {
   readonly capture: Sha256Hex | null;
   readonly touched: string;
   readonly reason: Reason | null;
+  readonly stated: Sha256Hex | null;
 };
 const uploadFrom = (row: Row): Upload =>
   ({
@@ -37,6 +38,7 @@ const uploadFrom = (row: Row): Upload =>
     filing: JSON.parse(String(row.filing)),
     capture: row.state === "whole" ? row.capture : null,
     touched: row.touched,
+    stated: row.stated,
     reason: row.reason === null ? null : { words: row.reason, by: row.member, at: row.reason_at },
   }) as Upload;
 /** An upload of the caller's own, the only way to one: another's is not there for them. */
@@ -60,6 +62,7 @@ function shown(state: State, one: Upload): C.UploadOpen | null {
     upload: one.upload,
     name: one.filing.name,
     bytes: one.bytes,
+    sha256: one.stated,
     partsHeld: held.parts,
     until: instantAt(Date.parse(one.touched) + UPLOAD_KEPT, "millisecond"),
   };
@@ -93,7 +96,7 @@ export async function beginRun(
     const { bytes } = stated;
     runIn(
       tx,
-      sql`INSERT INTO ${UPLOAD} (upload, member, begun, bytes, filing, state, touched, reason, reason_at) VALUES (${upload}, ${ctx.caller}, ${begun}, ${bytes}, ${JSON.stringify(filing.value)}, 'open', ${state.instant()}, ${reason?.words ?? null}, ${reason?.at ?? null})`,
+      sql`INSERT INTO ${UPLOAD} (upload, member, begun, bytes, filing, state, touched, reason, reason_at, stated) VALUES (${upload}, ${ctx.caller}, ${begun}, ${bytes}, ${JSON.stringify(filing.value)}, 'open', ${state.instant()}, ${reason?.words ?? null}, ${reason?.at ?? null}, ${stated.sha256})`,
     );
     return accept(true);
   });
@@ -105,6 +108,7 @@ export async function beginRun(
     upload,
     name: stated.name,
     bytes: stated.bytes,
+    sha256: stated.sha256 as Sha256Hex,
     partsHeld: 0,
     until: state.from(UPLOAD_KEPT),
   });

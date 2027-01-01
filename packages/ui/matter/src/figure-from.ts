@@ -46,11 +46,15 @@ export function fromNamed(from: From): View {
     card: [words],
   });
 }
-type InText = Pick<Extract<From, { readonly fact: unknown }>, "inText">;
-/** That an amount wasn't found in the words cited for it: then it is a member's, and never told as the source's. */
+type InText = Pick<Extract<From, { readonly fact: unknown }>, "inText" | "beneath">;
+/** That an amount wasn't found in the words cited for it, or for the figure that it was read from: then it is a member's, and never told as the source's. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-const amountUnfound = ({ inText }: InText): View | null =>
-  inText?.amount === false ? said("screen.money.amount-not-found") : null;
+const amountUnfound = ({ inText, beneath }: InText): View | null =>
+  inText?.amount === false
+    ? said("screen.money.amount-not-found")
+    : beneath?.amount === false
+      ? said("screen.money.amount-not-found-beneath")
+      : null;
 /** The same of a figure of the record, worked out from others or not. */
 const figureUnfound = (from: From): View | null =>
   "calculation" in from ? calculationUnfound(from) : amountUnfound(from);
@@ -141,7 +145,11 @@ function factSaid(things: Things, fact: Fact): View {
     otherStates.length === 0 ? null : said("screen.matter.other-states-held"),
     "passage" in source ? documentNamed(things, String(source.passage.document)) : null,
     amountUnfound(fact),
-    fact.inText?.period === false ? said("screen.money.year-not-found") : null,
+    fact.inText?.period === false
+      ? said("screen.money.year-not-found")
+      : fact.beneath?.period === false
+        ? said("screen.money.year-not-found-beneath")
+        : null,
   );
 }
 

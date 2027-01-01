@@ -2,9 +2,11 @@
 // of two acts came first.
 
 import { compare } from "@civicsmith/found-civil-time";
+import { thingCalled } from "@civicsmith/slice-case-facts";
 import type {
   AgainstOfficePlace,
   AgainstOfficeStated,
+  CaseAct,
   CaseDocument,
   CaseOutcome,
   CaseRule,
@@ -33,9 +35,15 @@ export const againstOfficeStated = (
       if ("none" in rule || !notFollowed(rule)) return [];
       const { citedAs, portion, words, says } = rule;
       const criteria = { citedAs, portion, words, as: "had_to_follow" } as const;
-      return [{ at: { determination, norm }, office: act.office, criteria, condition: act.what, says, cause, effect }];
+      const office = officeCalled(act);
+      return [{ at: { determination, norm }, office, criteria, condition: act.what, says, cause, effect }];
     });
   });
+
+/** The office of an act by the name it is told by and its published numbers, by which it is no other of that name. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const officeCalled = ({ office, named }: Pick<CaseAct, "office" | "named">): string =>
+  thingCalled({ name: office, numbers: named.office.numbers });
 
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export const againstOfficePlaces = (

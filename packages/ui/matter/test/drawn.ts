@@ -106,8 +106,14 @@ const TELLS: Readonly<Record<string, readonly [op: string, argument: string]>> =
   document: ["held_document", "document"],
   question: ["read_question", "question"],
 };
-/** An answer with all that it names, each as its own op tells of it; `answers`, what the evidence shows of a rule. */
-export const whole = <T>(given: unknown, namedBy: (answer: T) => Named, answers: unknown = null): Reading<never> => {
+/** An answer with all that it names, each as its own op tells of it; `answers`, what the evidence shows of a rule;
+ *  and `undone`, what members put right of the events that a rule goes by. */
+export const whole = <T>(
+  given: unknown,
+  namedBy: (answer: T) => Named,
+  answers: unknown = null,
+  undone: readonly Reading<never>[] = [],
+): Reading<never> => {
   const named = namedBy(given as T);
   return yes({
     given,
@@ -130,6 +136,7 @@ export const whole = <T>(given: unknown, namedBy: (answer: T) => Named, answers:
         return yes({ of, is: { given, each } });
       }
       if (of === "answers") return yes({ of, is: answers });
+      if (of === "undone") return yes({ of, is: { given: null, each: undone } });
       if (of === "piece") return yes({ of, is: THINGS.read_content?.({ document: id, address }) });
       const [op, argument] = TELLS[of] ?? ["", ""];
       const about = of === "labels" ? named.labels : of === "names" ? named.norms : id;

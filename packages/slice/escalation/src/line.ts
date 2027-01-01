@@ -2,8 +2,14 @@
 // whole, as the record has them, since they decide what may be done; what a call is shown of them is `eyes.ts`'.
 import { type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { type DeterminationHeld, type DeterminationId, determinationLine } from "@civicsmith/slice-determinations";
-import { heldWhole } from "./once.ts";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type DeterminationHeld,
+  type DeterminationId,
+  determinationLine,
+  determinationSight,
+} from "@civicsmith/slice-determinations";
+import { heldSeen, heldWhole } from "./once.ts";
 import type { State } from "./state.ts";
 
 /** Determinations of one line in their order, the last being the one that stands. */
@@ -24,9 +30,29 @@ export function lineFrom(state: State, determination: string, until: string | nu
   }
   return line;
 }
-/** The whole line of an escalation, those before the one it was opened on too: whatever rests on one of them is of it. */
-export function wholeLine(state: State, { first, line }: { readonly first: string; readonly line: Line }): Line {
-  return first === line[0].determination ? line : (lineFrom(state, first, lastOf(line).determination) ?? line);
+/** Those of the line of a determination that a call is told are of its act. One made since the call withdrew that act's
+ *  event tells it neither that nor whose place it took, and neither does anything here: only who sees a paper that holds
+ *  the event still can have made it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const lineTold = (state: State, ctx: CallContext, determination: string): ReadonlySet<string> =>
+  new Set(determinationSight(state.given.determinations, ctx, determination)?.line ?? [determination]);
+/** A line as a call is told it: to the last that it is told is of the act, which stands as the call reads it. */
+export function endingAsTold(state: State, ctx: CallContext, line: Line, told: ReadonlySet<string>): Line {
+  const [first, ...later] = line;
+  const rest = later.filter(({ determination }) => told.has(determination));
+  if (rest.length === later.length) return line;
+  const last = rest.at(-1) ?? first;
+  const ending = { ...last, standing: heldSeen(state, ctx, last.determination)?.standing ?? last.standing };
+  return rest.length === 0 ? [ending] : [first, ...rest.slice(0, -1), ending];
+}
+/** The whole line of an escalation as its call is told it, those before the one it was opened on too: whatever rests on one
+ *  of them is of it. */
+export function wholeLine(
+  state: State,
+  { first, line, told }: { readonly first: string; readonly line: Line; readonly told: ReadonlySet<string> },
+): readonly DeterminationHeld[] {
+  const all = first === line[0].determination ? line : (lineFrom(state, first, lastOf(line).determination) ?? line);
+  return all.filter(({ determination }) => told.has(determination));
 }
 /** The first determination of the line, by which a breach is known here; `null` where one can't be read. */
 export function firstOf(state: State, determination: string): DeterminationId | null {
