@@ -27,7 +27,8 @@
 // version for good, while counsel, and whether it is for a claim or a defense, may change. The words of others, a
 // norm's text, a finding, an entry, a template's, are kept nowhere here: they are read anew at every look, and one held
 // no longer is left out and said to be (`gone`). Whoever could see a thing as it went still knows of the packet
-// (`thingsSeen` of `slice/project-stances`). Where nobody can say who could, as of one purged (`untold`), whoever sees
+// (`thingsSeen` of `slice/project-stances`). So does whoever withdrew an event, as recorded by mistake, and sees it no more:
+// to them it is gone, whether or not a paper that they may not see still holds it. Where nobody can say who could, as of one purged (`untold`), whoever sees
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
 // a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
 // assembled, whoever may see it, with how the call reads it now. How a determination stood is told with what the evidence
@@ -39,9 +40,8 @@
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
-// theories was taken from; but where any of that is still an AI's own words, all of it waits while a hold on confidential
-// material stands anywhere in the team, told to nobody from then on, and goes by itself within a day after. It then reads
-// `null`, and never as none given. That there was a packet, its versions, by whom and when, stay.
+// theories was taken from, an AI's own words too. Of what goes as confidential while a hold stands a locked copy stays
+// (`slice/litigation-holds`, "what is covered, and what is locked"). It then reads `null`, and never as none given. That there was a packet, its versions, by whom and when, stay.
 //
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
 // the team's own, what the action declares of its stake, what a blank of a template's
@@ -691,12 +691,12 @@ export const setTheoryAside: Op<
  *  its own words. What a packet pins of others is theirs to
  *  remove, and a file handed out is out of reach.
  *
- *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told,
- *  the confidential ground waits, and the other three go on; for one of neither, and so for a proposal that no packet took
- *  and for an AI's own words in any, it waits while any hold stands in the team. Of a version's act a member's words go all
- *  the same then, and a proposal that one of its theories was taken from stays, told to nobody, where any of it is still
- *  an AI's own, until the consumer finds no hold any more, within a day after; the answer is the same. On the other
- *  three it goes at once, and whoever placed any hold in the team is told of it. What is named of several goes one by
+ *  While a litigation hold that reaches the packet, by its action, an entry of it or its project, may be seen by
+ *  everybody who sees that, or where the holds can't be read, the confidential ground is refused. While any other stands
+ *  in the team, what goes on it is out of sight at once, an AI's own words too, and a locked copy stays until the last
+ *  hold has ended (`slice/litigation-holds`, "what is covered, and what is locked"). Of a version's act, a proposal that
+ *  one of its theories was taken from and that couldn't go with it is told to nobody, and goes by itself later; the
+ *  answer is the same. On the other three it goes at once, for good. What is named of several goes one by
  *  one, each in one commit, and every hold is asked before anything goes.
  *  What is gone already is passed over, so the act is repeated after an interruption. Its reason can't be cut later:
  *  one that begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and

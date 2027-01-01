@@ -23,7 +23,7 @@ import { type HoldFromAsked, pressureSeen } from "@civicsmith/slice-litigation-h
 import { gate, openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import { strengthOf } from "@civicsmith/slice-question-reading";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { eventDocuments, eventOf } from "@civicsmith/substrate-time";
+import { eventDocuments, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { THEORY_FREE_WORDS } from "./declare.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
@@ -230,7 +230,9 @@ export class Eyes {
       }
       case "event": {
         const event = eventOf(given.time, this.ctx, named.event);
-        return event.ok || event.code === "when_stale" ? "seen" : null;
+        if (event.ok || event.code === "when_stale") return "seen";
+        // Of one withdrawn for the call nothing is withheld from it, whatever a paper that it may not see still holds.
+        return eventWithdrawn(given.time, this.ctx, named.event).length > 0 ? "gone" : null;
       }
       case "norm":
         return normOf(given.norms, this.ctx, named.norm).ok ? "seen" : null;
