@@ -65,6 +65,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
     removed: event === null ? [] : eventGone(showing.eyes, event),
+    ...(event !== null && isActWithdrawn(state, ctx, kept.event) && { withdrawn: true as const }),
   };
 }
 

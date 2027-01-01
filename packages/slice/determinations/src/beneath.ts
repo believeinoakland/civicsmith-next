@@ -1,7 +1,7 @@
 // What `slice/breach-effects` is answered of determinations, and what it is asked in its turn (`State.effects`).
 import type { PortionPath } from "@civicsmith/found-passages";
 import { joinTransaction } from "@civicsmith/kernel-store";
-import { noteNorms } from "@civicsmith/slice-norm-answers";
+import { noteNorms, wasTold } from "@civicsmith/slice-norm-answers";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { heldFor, pairOf, readFor, readWhole } from "./answers.ts";
@@ -14,7 +14,7 @@ import { determinationKept, lineOf } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { markOf } from "./reading.ts";
 import { without } from "./shown.ts";
-import { eventNow, isActWithdrawn, officeNow } from "./spelling.ts";
+import { eventNow, isActWithdrawn, officeNow, withdrawnAt } from "./spelling.ts";
 import { standingOf } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -74,6 +74,12 @@ export const determinationSight: typeof C.determinationSight = (handle, ctx, id)
       // What is gone for everybody, as after a purge, is withheld from nobody.
       if (read === null) return (readWhole(state, ctx, kept, one)[0] ?? null) === null;
       return !read.withheld || read.reads === that;
+    },
+    toldBefore: (norm, that) => {
+      const at = withdrawnAt(state, ctx, kept.event);
+      if (at === null || !eyes.sees(norm.norm)) return null;
+      const of = pairOf(kept, { norm: norm.norm as NormId, portion: norm.portion as PortionPath | null });
+      return wasTold(state.given.answers, ctx, of, that, at) ? at : null;
     },
   };
 };

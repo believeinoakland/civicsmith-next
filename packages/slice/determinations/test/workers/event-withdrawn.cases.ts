@@ -32,7 +32,7 @@ export const Cases = casesObject({
       await w.done("bo", withdrawEvent, { event: act.event, reason: "It was never signed." });
       assert.deepEqual(await told(), [null, 0, null, true]);
       const { act: shown, stirred } = await seenBy(w, determination, "bo");
-      assert.deepEqual([shown.event, stirred.includes("event_moved")], [act.event, true]);
+      assert.deepEqual([shown.event, shown.withdrawn, stirred.includes("event_moved")], [act.event, true, true]);
     },
 
   // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds

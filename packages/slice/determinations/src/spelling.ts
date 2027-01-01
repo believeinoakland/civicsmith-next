@@ -1,7 +1,7 @@
 // One spelling of each thing that is compared: a finding, a norm with its portion, an event, an office. Two things are
 // one here, or nowhere.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import { canonicalJson } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
@@ -63,8 +63,16 @@ export const eventTold = (
  *  act's norms read is withheld from that call then, the same whether or not a paper that it may not see still holds the
  *  event. The whole record's own context is kept from nothing. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const isActWithdrawn = ({ given }: State, ctx: CallContext, event: string): boolean =>
-  ctx.class !== "scheduler" && eventWithdrawn(given.time, ctx, event).length > 0;
+export const isActWithdrawn = (state: State, ctx: CallContext, event: string): boolean =>
+  withdrawnAt(state, ctx, event) !== null;
+/** When the last of what the call could see of it was withdrawn, or `null`. */
+export const withdrawnAt = ({ given }: State, ctx: CallContext, event: string): Instant | null =>
+  ctx.class === "scheduler"
+    ? null
+    : (eventWithdrawn(given.time, ctx, event)
+        .map(({ at }) => at)
+        .sort()
+        .at(-1) ?? null);
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);
