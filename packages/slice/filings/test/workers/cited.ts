@@ -25,7 +25,7 @@ import { type Marked, marksJudged, sentencesShown } from "../../src/sentences.ts
 import { Eyes, textSeen } from "../../src/sight.ts";
 import { type BlankKept, keepVersion, makeText } from "../../src/write.ts";
 import { stateOf, writing } from "./kept.ts";
-import { words, wrote } from "./world.ts";
+import { opened, words, wrote } from "./world.ts";
 
 /** A paper that nobody gave. */
 export async function nobodys(w: World, text: string) {
@@ -56,14 +56,18 @@ export async function awarded(w: World, label: string, number: string, on = "202
 type Rests = ArgsOf<typeof citeLeg>["rests"];
 const PREPARATION = id("PREP-2026-aaaaaaaaaaaaaaaa");
 /** A finding that a project's case holds, checked and not published: the lease was approved without a vote. It rests on
- *  the board's paper, and on what else a test gives. */
+ *  the board's paper, and on what else a test gives, and its question is what a test `asks`. */
 export async function findingOf(
   w: World,
-  { project = TIPS, also = [] }: { readonly project?: Id<string>; readonly also?: readonly Rests[] } = {},
+  {
+    project = TIPS,
+    also = [],
+    asks = "Was the lease put to a vote?",
+  }: { readonly project?: Id<string>; readonly also?: readonly Rests[]; readonly asks?: string } = {},
 ) {
   const paper = await bring(w, "The board approved the lease on March 3, 2026, for $4,200.");
   const claim = "The lease was approved without a vote";
-  const question = await asked(w, "Was the lease put to a vote?");
+  const question = await asked(w, asks);
   for (const rests of [{ document: paper.document, place: null }, ...also]) await cited(w, question, rests);
   await accepted(w, question, claim);
   const { seen } = await w.done("ann", readQuestion, { question });
@@ -196,3 +200,16 @@ export const carrying = (
   ...{ tier: "file_freely" as const, rests: [{ on: { determination }, as: "rests_on" }] as never },
   states: [{ determination, norm, portion: null, gave, part: PART }] as never,
 });
+
+/** What is found of each sentence that a letter to an office states so, by all that it cites. */
+export async function foundOf(
+  w: World,
+  office: string,
+  cites: SentenceMark["cites"],
+  said: readonly (readonly [string, SentenceMark["as"]])[],
+) {
+  const marks = said.map(([one, as]) => mark(one, { as, cites }));
+  const text = await stating(w, await opened(w, office), said.map(([one]) => one).join("\n\n"), { marks });
+  return (await readBy(w, text)).sentences.map((one) => codes(one));
+}
+export const UNBORNE = ["sentence_fact_not_cited"];

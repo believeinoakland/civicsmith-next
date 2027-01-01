@@ -32,6 +32,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     calculation_differs: "The calculation {calculation} comes to something else now than the edition says.",
     issue_flagged: "A problem was flagged in another team's work that the edition rests on.",
     gap_found: "Something was found missing from another team's work that the edition rests on.",
+    outcome_over: "The edition states an outcome that your team stands by no longer.",
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
@@ -45,9 +46,65 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     copy_unmade: "because no copy of it can be made",
     copy_waiting: "because its copy is still being made",
     not_whole: "because it can't be shown whole",
-    over: "because it doesn't hold any more",
-    breach_not_stated:
-      "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken, or can't show that the act was undone: its document can't be published, its words or its day don't show in the copy or weren't checked, or it isn't later than the act by what the case gives",
+    over: "because it doesn't hold any more.",
+    breach_not_stated: "because the case, as it stands, can't state it.",
+    words_removed:
+      "because the words that it was carried with were removed for good. Take it back, and carry it again in new words.",
+    newer_success: "because a newer record took the place of this one. Take this one back, and carry the newer one.",
+    own_acts_alone:
+      "because nothing shows it but what your team did itself, and no case states a success by that alone. Record it anew with something else that shows it, and carry that.",
+    cure_ended: "because a member ended the link to what put it right. Take it back.",
+    breach_no_more:
+      "because the evidence doesn't show any more that the rule was broken. What has changed stands on the page of the act.",
+    later_act_otherwise:
+      "because the evidence doesn't show any more that the later act followed the rule on every part that was broken. What is missing stands on the page of that act.",
+    order_untold:
+      "because the days that the record has don't show any more that what put it right came after the act. Look at the day of each.",
+    not_the_office:
+      "because the record doesn't tell any more that the document is the office's own. Record there that the office wrote, signed or sent it, from the document's own words.",
+    harm_replaced:
+      "because what is recorded of this harm was revised since. Take this back, and carry what is said of the revised record.",
+    statement_replaced:
+      "because it was said anew since whether this harm was put right. Take this back, and carry the newest statement, if that says that it was.",
+    event_withdrawn:
+      "because an event that it goes by was withdrawn, as recorded by mistake. The event's page says who withdrew it, when and why, and there you can bring it back.",
+    passage_gone:
+      "because the passage that shows it can't be read in the document as it was linked. End that link, link the passage anew, and carry this again.",
+    marked_whole:
+      "because the whole document was linked, and a case gives the words that show it. End that link, link the passage that says so, and carry this again.",
+    words_too_long:
+      "because the passage that was linked is longer than a case gives of any document. End that link, link a shorter one, and carry this again.",
+    words_unchecked:
+      "because a machine read the words in the document, and nobody has checked them yet. Check them there.",
+    day_untold:
+      "because it can't be told from the document's words on which day it was made. Read its day from a line that gives it. Then end the link, link the passage anew, and carry this again.",
+    day_not_whole:
+      "because the document's date isn't held as one whole day. If a line of it gives the day, read it from there. Then end the link, link the passage anew, and carry this again.",
+    day_line_long:
+      "because the passage that the document's day was read from is longer than a case gives of any document. Read the day from the line that gives it. Then end the link, link the passage anew, and carry this again.",
+    day_not_in_line:
+      "because the words that the document's day was read from don't give that day by themselves. Read the day from the line that gives it and no other day. Then end the link, link the passage anew, and carry this again.",
+    act_day_untold:
+      "because it can't be told on which day the act was, and so not that it was undone after it. Add what gives the day of the act.",
+    not_later:
+      "because the document's day isn't later than the last day on which the act may have been. If a document gives the day of the act more exactly, add it there.",
+    rule_not_chosen:
+      "because the draft doesn't set the act beside the rule that this is about. Put that rule into the draft, if the case is to say this.",
+    later_not_chosen:
+      "because the draft doesn't set the later act, which followed the rule, beside that rule. Put the rule into the draft for the later act too.",
+    breach_unstated:
+      "because the case itself doesn't state that the rule was broken. What it says of the rule, and why, stands at the rule.",
+    later_unstated:
+      "because the case itself doesn't state that the later act followed the rule. What it says of the rule, and why, stands at that act.",
+    later_in_part:
+      "because what the case states of the later act isn't that it followed the rule on every part that was broken.",
+    cannot_go: "because the document that shows it can't be published.",
+    no_grade:
+      "because it can't be told how good the team's copy of the document is. Bring the document in again from where it was published, and link that copy.",
+    words_not_in_copy:
+      "because the copy that can be published doesn't give the words that show it. Look at what is covered or left out of it.",
+    day_not_in_copy:
+      "because the copy that can be published doesn't give the document's day. Look at what is covered or left out of it.",
     not_carried:
       "because nothing in the case shows it. Its own page names what does: cite one of those in a finding of the case, and it comes in.",
     replaced:
@@ -89,6 +146,25 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
   },
   ELSEWHERE,
 );
+
+/** An outcome that an edition states and that the team stands by no longer: what the edition says, and why it is over. */
+export const caseChecksOverIs = vocabulary<Codes<At<CaseChecks.OutcomeOver, "is">>>()({
+  success: "It says that something changed for the better.",
+  addressed: "It says that a harm was put right.",
+  cure: "It says that a later act of the office followed the rule.",
+  undone: "It says that the office undid its act.",
+});
+export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "why">>>()({
+  link_ended: "A member has ended the link that said so.",
+  replaced: "A later record took the place of the one that it rests on.",
+  said_otherwise: "A member has said since that the harm isn't put right.",
+  no_breach: "The evidence doesn't show any more that the rule wasn't followed.",
+  later_act_otherwise: "The evidence doesn't show any more that the later act followed the rule.",
+  not_the_office: "The record doesn't tell any more that the document is the office's own.",
+  order_untold: "The record doesn't tell any more that it came after the act.",
+  own_acts_alone: "Nothing but what your team did itself shows it any more.",
+  not_told: "Why is withheld from you.",
+});
 
 /** Why a case that was prepared doesn't stand as it did. */
 export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
@@ -233,8 +309,9 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   act_fits_another:
     "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
-  outcome_left_out:
-    "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of or carry what shows it, so the case leaves it out.",
+  outcome_left_out: "The case leaves out an outcome that was carried to it.",
+  undoing_not_vouched:
+    "The case says by this document that the office undid the act, and no member has vouched for your team's copy of it. The case goes out all the same, and says how the copy came in. You can open the document and vouch for it.",
   rule_not_stated:
     "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",

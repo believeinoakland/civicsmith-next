@@ -36,11 +36,13 @@ Rules a change must keep:
 - `src/bars.ts`: what bars a document, of itself and by what is said beside it. It waits for nothing.
 - `src/contacts.ts`: what a machine finds of homes and telephones in a document that would be carried, by the look a case uses (`printedDetails` of `slice/renditions`). `printsOf` waits, once for each document; `contactsIn` sets beside each find what a member said of it.
 - `src/going.ts`: `weighDocument` waits, for which copy would go and, of a reaction, for what reads as somebody's address or number; `mayGo` waits for nothing. The secret of a sealed fingerprint is drawn as it is weighed, so that judging writes nothing.
+- `src/kind.ts`: what kind of file would go, read from the bytes of that very file, a copy's own where a copy goes, by `found/formats` with no type given. It is known as the document is weighed.
 - `src/capture.ts`: the grade and the archive copy that both a filing and its entry tell.
 
 ## Dependencies
 
 - `kernel/store`, `kernel/record`, `kernel/ops`, `kernel/grammar`: whether a document is held, limited and seen, its file, and the shared shapes.
+- `found/formats`: what kind of file some bytes are.
 - `intake/capture`, `intake/sources`, `intake/attestations`, `intake/file-safety`: how it came, whether its giver may be shown, its archive copy, and whether it is in use.
 - `slice/renditions`: the copy in which it travels, what a photo's mark says, what reads as a person's address or number, and its sealed fingerprint. `slice/public-docket`, `slice/publication`: what is public there already, and what was deleted as unlawful to hold.
 

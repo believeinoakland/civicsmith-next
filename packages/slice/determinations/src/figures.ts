@@ -145,7 +145,9 @@ const UNREAD: CalculationRead = Object.freeze({
   outOf: null,
   grade: null,
 });
-/** A calculation as a call reads it; one it can't read has `null` for all that its result would say. */
+/** A calculation as a call reads it; one it can't read has `null` for all that its result would say. That it counts a
+ *  figure not found in the words cited for it is the calculation's own word, told with it. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export function calculationRead(
   state: State,
@@ -154,7 +156,7 @@ export function calculationRead(
 ): Outcome<CalculationRead, "calculation_unknown" | "calculation_stale"> {
   const read = calculationForCase(state.given.analysis, ctx, id);
   if (!read.ok) return refuse(read.code);
-  const { results, terms, grade } = read.value.calculation;
+  const { results, terms, grade, countsUnfound } = read.value.calculation;
   const told = new Set<string>();
   for (const { standings } of results.figures ?? [])
     for (const [standing, count] of Object.entries(standings)) if (count > 0) told.add(standing);
@@ -162,6 +164,7 @@ export function calculationRead(
     chosen: terms.figures,
     standings: results.figures === null ? null : ([...told].sort() as readonly FigureStanding[]),
     stale: isStale(read.value),
+    ...(countsUnfound === undefined ? {} : { countsUnfound }),
     value: results.value,
     outOf: results.denominator === null ? null : { figure: results.denominator },
     grade: grade.grade,
@@ -199,11 +202,11 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
     if (stood === null && isForTeam(state, ctx, from.calculation)) return refuse("calculation_for_team");
     const removed = calculationGone(eyes, from.calculation);
     if (!read.ok && read.code === "calculation_unknown") return answer({ ...NOTHING, removed });
-    const { value, grade, chosen, standings, stale } = read.ok ? read.value : UNREAD;
+    const { value, grade, outOf: _, ...behind } = read.ok ? read.value : UNREAD;
     const calculation = from.calculation as CalculationId;
-    const hasGoneStale = was !== null && "stale" in was && was.stale !== true && stale === true;
+    const hasGoneStale = was !== null && "stale" in was && was.stale !== true && behind.stale === true;
     const figure = {
-      from: { calculation, chosen, standings, stale },
+      from: { calculation, ...behind },
       value,
       grade,
       removed,

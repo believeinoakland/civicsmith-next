@@ -1,7 +1,7 @@
 // Removing for good an AI's own words in the theories that one run proposed, once something that the run had read is
 // expunged. What a packet holds is a member's, and stays.
-import { askHold, expunge, sql } from "@civicsmith/kernel-store";
-import type { WordsForgetter } from "@civicsmith/kernel-work";
+import { askHoldOf, expunge, sql } from "@civicsmith/kernel-store";
+import { askedToForget, type WordsForgetter } from "@civicsmith/kernel-work";
 import { keepRemoved, wentOf } from "./remove.ts";
 import { runIn, type State } from "./state.ts";
 import { PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
@@ -17,9 +17,10 @@ import { accept, keyOf } from "./values.ts";
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const forgetTheoryWords =
   (state: State): WordsForgetter =>
-  ({ by, from }, { ground, by: member }) => {
+  ({ by, from }, on) => {
+    const { ground, by: member } = on;
     const over = { form: "whole" } as const;
-    return askHold(state.given.store, over, (hold) =>
+    return askHoldOf(state.given.store, askedToForget(on, over), (hold) =>
       state.transact(null, (tx): Awaited<ReturnType<WordsForgetter>> => {
         let isAnyGone = false;
         for (const row of runIn(

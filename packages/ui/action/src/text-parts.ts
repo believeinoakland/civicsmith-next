@@ -27,7 +27,7 @@ import {
 import type { Action } from "./action-seen.ts";
 import { documentNamed } from "./holding.ts";
 import type { Answer } from "./ops.ts";
-import { lineShown, type Outside, outsideNamed, outsideToCome, printed } from "./outgoing.ts";
+import { lineShown, namesLeftOut, type Outside, outsideNamed, outsideToCome, printed } from "./outgoing.ts";
 import {
   isUnread,
   joined,
@@ -101,6 +101,14 @@ export const documentWords =
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export const nameToCome = (view: Seen, documents: readonly string[]): Reading<unknown> | undefined =>
   documents.length === 0 ? undefined : outsideToCome(aroundOf(view));
+
+/** What a member is told above such a file, before they send it: which documents it doesn't call by their names, and why.
+ *  They are named as the team knows them. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const leftOutSaid = (ids: readonly string[], named: (id: string) => View): View | null =>
+  ids.length === 0 ? null : layout("box", note(said("screen.letter.names-left-out")), list(ids.map(named)));
+export const leftOutHere = (view: Seen, documents: readonly string[]): View | null =>
+  leftOutSaid(namesLeftOut(aroundOf(view), documents), (id) => documentHere(view, id));
 
 /** Words of several paragraphs, as a letter has them. */
 export const prose = (words: string): readonly View[] => paragraphs(words).map((one) => paragraph(written(one)));

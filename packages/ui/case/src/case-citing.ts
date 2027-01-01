@@ -20,6 +20,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { outcomeCalled } from "./case-outcomes.ts";
 import {
   type CaseView,
   chosenOf,
@@ -124,13 +125,8 @@ export function citeNamed(view: CaseView, draft: Draft, cite: CiteShown): View {
       return line(said(codeWord("case-drafts", "action")), identifier(plain.action));
     case "determination":
       return line(said(codeWord("case-drafts", "determination")), actCited(view, draft, plain.determination));
-    case "outcome": {
-      const says = outcomesIn(view).find(({ carried }) => carried === plain.carried)?.says;
-      return line(
-        said(codeWord("case-drafts", "outcome")),
-        says?.words == null ? identifier(plain.carried) : written(says.words),
-      );
-    }
+    case "outcome":
+      return line(said(codeWord("case-drafts", "outcome")), outcomeCalled(view, plain.carried));
     case "level":
       return line(said(codeWord("case-drafts", "level")), said(codeWord("case-facts", plain.level)));
     case "look": {

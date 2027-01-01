@@ -795,6 +795,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.letter.from": { en: "From" },
   "screen.letter.grade": { en: "graded" },
   "screen.letter.link-kept": { en: "{site} (a private link, which isn't given here)" },
+  "screen.letter.names-left-out": {
+    en: "The file doesn't give the file name, or the web address, of these documents. What reads as a street address or a telephone number stands in it, and that may be a person's own. If a reader has to know which document it is, describe it in your own words:",
+  },
   "screen.letter.no-bar": { en: "This project sets no minimum strength for its findings." },
   "screen.letter.no-day": { en: "a day that isn't settled yet" },
   "screen.letter.no-grade": { en: "with no grade yet" },
@@ -1057,7 +1060,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.none-in-use": { en: "no version is offered" },
   "screen.send.none-yet": { en: "No letter was prepared for this action." },
   "screen.send.not-borne-out": { en: "No other party's copy to compare it with" },
-  "screen.send.not-cited": { en: "Something in it is in nothing it cites:" },
+  "screen.send.not-cited": {
+    en: "If this comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it. What is still open shows nothing that happened. Something in it is in nothing it cites:",
+  },
   "screen.send.not-kept-yet": { en: "Not kept yet" },
   "screen.send.nothing-changed": { en: "Change something first." },
   "screen.send.nothing-runs": {
@@ -1209,7 +1214,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.unchecked": { en: "It can't be checked for you, since something it cites is" },
   "screen.send.unfilled": { en: "[UNFILLED: {name}]" },
   "screen.send.unresolved": { en: "Nobody has said yet what becomes of this." },
-  "screen.send.unsupported": { en: "It is taken to state a fact, and cites nothing that shows it." },
+  "screen.send.unsupported": {
+    en: "It is taken to state a fact, and cites nothing that shows it. What a question asks, or is still open, shows nothing that happened. If it comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it.",
+  },
   "screen.send.venue-untold": { en: "because it can't be told what is accepted where this goes" },
   "screen.send.version-gone": { en: "This version isn't offered any more." },
   "screen.send.version-n": { en: "Version {version}" },

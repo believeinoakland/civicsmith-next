@@ -19,7 +19,7 @@ import {
   type Transaction,
   tombstonesFor,
 } from "@civicsmith/kernel-store";
-import type { LeftWordsTaker, WordsForgetter, WorkProposalId } from "@civicsmith/kernel-work";
+import { askedToForget, type LeftWordsTaker, type WordsForgetter, type WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import type {
   CapabilityMissing,
@@ -278,8 +278,9 @@ export const expungeGuideWordsRun = (
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const forgetProposedWords =
   (state: GuidesState): WordsForgetter =>
-  ({ by, from }, { ground, by: member }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by, from }, on) => {
+    const { ground, by: member } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.act<boolean, GroundIncomplete | HoldInPlace | HoldUnknown>(member, (tx) => {
         const going = state
           .rows(
@@ -301,6 +302,7 @@ export const forgetProposedWords =
         return accept(going.length > 0);
       }),
     );
+  };
 
 /** Takes for good why an AI's proposal was set aside, where a hold kept that as somebody removed its text, once no hold
  *  stands: in the name of whoever did, by the last tombstone of the text. With no hold no reason outlives an AI's text. */

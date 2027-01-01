@@ -138,7 +138,7 @@ async function judgeOf(state: State, ctx: CallContext, { kept, later }: On, { cu
   if ("undone" in cure) {
     const pieces = await Pieces.taken(state, ctx, [cure.undone]);
     const dates = await call(ops, ctx, datedFactsFor, { document: cure.undone.document });
-    const known = { pieces, dated: dates.ok ? madeOn(dates.value) : null };
+    const known = { pieces, dated: dates.ok ? await madeOn(state, ctx, dates.value) : null };
     return (on: On): Judged<CureKept["by"], LinkRefused> => judgeUndone(on.eyes, on.kept, cure.undone, known);
   }
   const read = await call(ops, ctx, sequence, { a: kept.event, b: later?.event ?? "" });

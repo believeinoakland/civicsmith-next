@@ -77,6 +77,7 @@ type Owned = Pick<
     | "passOverCandidates"
     | "redactDocument"
     | "redactionsOf"
+    | "removalTold"
     | "shareWithProjects"
   > &
   Pick<typeof gathering, "fileOnItsOwn" | "partsOf"> &
@@ -238,6 +239,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   redactionsOf: opRef("redactions_of"),
   referencesRemoved: opRef("references_removed"),
   releaseDocuments: opRef("release_documents"),
+  removalTold: opRef("removal_told"),
   reopenCandidate: opRef("reopen_candidate"),
   reportWrongResolution: opRef("report_wrong_resolution"),
   requestArchiveSave: opRef("request_archive_save"),

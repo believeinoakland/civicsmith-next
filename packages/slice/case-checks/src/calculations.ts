@@ -16,6 +16,7 @@ import {
   calculationKey,
   calculationResults,
   evaluationOptions,
+  type FigureTold,
   type RecipeCalculation,
   type WorkbookCalculation,
   writeCalculationInput,
@@ -31,8 +32,10 @@ import {
   type Recompute,
   readWorkbook,
   standingMark,
+  type TypedInText,
 } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
+import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { ownSightOfRules } from "./seen.ts";
@@ -81,7 +84,8 @@ async function calculationStated(
   for (const [name, value] of over) {
     const from = (documents.get(name) ?? []) as readonly Id<string>[];
     if (from.some((document) => making.stated(document) === null)) return null;
-    inputs.push(inputStated(making, name, value, from, under.people.includes(name)));
+    const entered = typedIn(calculation, name);
+    inputs.push(inputStated(making, { name, over: value, people: under.people.includes(name), entered }, from));
   }
   if (recipe === null) return workbookStated(making, read.value, inputs, graded.inputs);
   const isCarried = inputs.every(({ carried }) => carried === true);
@@ -111,6 +115,7 @@ async function calculationStated(
     recomputed: results.agrees ? "agrees" : "differs",
     // No words let a recipe that doesn't come to the same into a case (`calculation_not_borne_out`).
     disclosed: null,
+    ...(calculation.countsUnfound === true ? { countsUnfound: true } : {}),
     recipe,
     methodNote: calculation.methodNote,
     settings: {
@@ -125,7 +130,15 @@ async function calculationStated(
           // Of an input the case doesn't carry, one left out whole among them, no figure is listed.
           figures: figures.map((one) => ({
             ...one,
-            ...(carries.has(one.input) ? {} : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
+            ...(carries.has(one.input)
+              ? {
+                  listed: one.listed.map((figure) => ({ ...figure, ...enteredOf(making, figure) })),
+                  leftOut: {
+                    ...one.leftOut,
+                    listed: one.leftOut.listed.map((figure) => ({ ...figure, ...enteredOf(making, figure) })),
+                  },
+                }
+              : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
             ...(worked.has(one.input) ? { workedOut: true } : {}),
           })),
         }),
@@ -133,6 +146,45 @@ async function calculationStated(
     workbook: null,
   } as RecipeCalculation;
 }
+
+type Listed = NonNullable<Held["results"]["figures"]>[number]["listed"][number];
+/** An amount's digits and currency, one the same as another however either was printed. */
+const amountOf = ({ figure }: Pick<MoneyFact, "figure">): string => {
+  const ends = "low" in figure ? [figure.low, figure.high] : [`${figure.sign === "-" ? "-" : ""}${figure.value}`];
+  return canonicalJson([figure.currency ?? null, ...ends.map(Number)]);
+};
+/** What of a figure is a member's word and not its source's: of a money fact, its amount or its year or day where the
+ *  words cited for it, or for the fact that it was read from, were read whole and have it not; and `null` where it can't
+ *  be told whether they have it. Of several facts read one from another, only the last cites words. Nobody asked these
+ *  after an amount or a year that the last hasn't, so nothing is said of a fact that differs from it; nor of a fact that
+ *  the project's own sight lacks. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function enteredOf(making: Making, { of }: Listed): Pick<FigureTold, "amountEntered" | "periodEntered"> {
+  let entered: Pick<FigureTold, "amountEntered" | "periodEntered"> = {};
+  let own: MoneyFact | null = null;
+  let at = of !== null && "fact" in of ? of.fact : null;
+  while (at !== null) {
+    const fact = factOf(making.state.given.money, making.ctx, at);
+    if (!fact.ok) break;
+    const { inText, source, period } = fact.value;
+    own ??= fact.value;
+    if (inText !== undefined && inText.amount !== true && amountOf(fact.value) === amountOf(own))
+      entered = { ...entered, amountEntered: inText.amount === false ? true : null };
+    if (
+      inText !== undefined &&
+      inText.period !== true &&
+      canonicalJson(asJson(period)) === canonicalJson(asJson(own.period))
+    )
+      entered = { ...entered, periodEntered: inText.period === false ? true : null };
+    at = "fact" in source ? source.fact : null;
+  }
+  return entered;
+}
+
+/** Whether the words cited for a figure that a member typed in have it, by the input's name; `undefined` of any other. A
+ *  name may be any word, one that every object has among them. */
+const typedIn = ({ inText = {} }: Held, name: string): TypedInText | undefined =>
+  Object.hasOwn(inText, name) ? inText[name] : undefined;
 
 /** Wants what a member can do so that a calculation can be stated. */
 function wantedStated(making: Making, calculation: Calculation, why: Unstated): null {
@@ -231,6 +283,7 @@ async function workbookStated(
     method: calculation.method,
     recomputed,
     disclosed: recomputed === "agrees" && recompute.outcome === "agrees" ? null : disclosedOf(making, id),
+    ...(calculation.countsUnfound === true ? { countsUnfound: true } : {}),
     recipe: null,
     methodNote:
       note === undefined
@@ -279,21 +332,28 @@ function recomputeStated(making: Making, last: Recompute | null): Carried["recom
 const overOf = (input: ComputedOver): Over =>
   "table" in input ? (input.table as unknown as TableInput) : (input.figure as Figure);
 
+type Given = {
+  readonly name: string;
+  readonly over: Over;
+  readonly people: boolean;
+  readonly entered: TypedInText | undefined;
+};
 /** An input as the case states it. A table read from something of which the case doesn't show the rows is not carried,
  *  nor stated by its digest: it is named by what it was read from. */
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 function inputStated(
   making: Making,
-  name: string,
-  over: Over,
+  { name, over, people, entered }: Given,
   documents: readonly Id<string>[],
-  people: boolean,
 ): CalculationInput {
   const digestOf = (document: Id<string>) => making.stated(document)?.stated as Sha256Hex;
   const alike = { name, readFrom: [...new Set(documents.map(digestOf))], people };
   const digest = sha256(writeCalculationInput(over));
-  if (!("fields" in over)) return { ...alike, is: "figure", figure: over, sha256: digest, carried: true };
+  if (!("fields" in over)) {
+    const inText = entered === undefined ? {} : { inText: entered };
+    return { ...alike, is: "figure", figure: over, sha256: digest, carried: true, ...inText };
+  }
   const keeps = documents.find((document) => !showsRows(making, document, over));
   return keeps === undefined
     ? { ...alike, is: "table", figure: null, sha256: digest, carried: true }

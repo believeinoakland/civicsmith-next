@@ -95,15 +95,17 @@ async function conflictsOf(state: State, ctx: CallContext, ref: EditionRef, find
   }
 }
 
-/** What a signing of an edition today would have to disclose, conflicts left out, and no entry does; or `null` where that
- *  can't be told, as while nobody registered who tells it. `answered` is what is known of those that did and were taken back. */
+/** What a signing of an edition today would have to disclose, conflicts left out, and no entry does, `isWhole` being
+ *  `false` where not all of that can be told, as while nobody registered who tells it. `answered` is what is known of those
+ *  that did and were taken back. */
 async function othersOf(state: State, ctx: CallContext, ref: EditionRef) {
   const told = (await state.lateDisclosures?.(ctx, ref)) ?? null;
-  if (told === null) return null;
-  return told.flatMap((one) => {
+  const others = (told ?? []).flatMap((one) => {
+    if (one === null) return [];
     const answered = answeredOn(state, ref.case, { late: one.key });
     return answered === "answered" ? [] : [{ late: { ...one, since: later(answered.until, one.since) }, answered }];
   });
+  return { others, isWhole: told !== null && !told.includes(null) };
 }
 
 type OwedOf<Owes extends C.Owed["owes"]> = Extract<C.Owed, { readonly owes: Owes }>;
@@ -142,12 +144,12 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
     owed.push(...owedOn(ref, finding, conflicts));
     if (!isWhole) untold.add("contradictions");
   }
-  const others = await othersOf(state, ctx, ref);
-  if (others === null) untold.add("other_disclosures");
+  const { others, isWhole } = await othersOf(state, ctx, ref);
+  if (!isWhole) untold.add("other_disclosures");
   // Its giver may give a key a later `since` than it first had, and nothing keeps that one: whichever it is, any
   // disclosure of which it isn't known what it answered may be of it, but for one before the last that did.
   const unsure = await Unsure.seenBy(state, ctx, ref.case);
-  for (const { late, answered } of others ?? []) {
+  for (const { late, answered } of others) {
     const { since } = late;
     const mayBeDisclosed = unsure?.disclosing(null, answered.after) ?? false;
     owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since });
@@ -167,8 +169,8 @@ export async function answersOwed(
   if (ref === null || ref.edition !== edition.edition) return null;
   const base = { edition: ref.edition };
   if ("late" in answers) {
-    const others = await othersOf(state, ctx, ref);
-    if (others?.some(({ late }) => late.key === answers.late) !== true) return null;
+    const { others } = await othersOf(state, ctx, ref);
+    if (!others.some(({ late }) => late.key === answers.late)) return null;
     return { ...base, otherLimited: false, late: answers.late };
   }
   const { document } = must(editionAsSigned(state.given.publication, ref), "a published edition");

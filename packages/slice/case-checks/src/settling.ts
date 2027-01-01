@@ -121,6 +121,12 @@ export class Judgement {
     if (from !== undefined) return from.why;
     return this.#passages.has(document) && !this.#holds(rule.norm, document) ? "not_included" : null;
   }
+  /** Why an act can't be shown undone by a document, which goes for no rule (`StatedInCase.whyUncarried`). */
+  whyUncarried(document: string): ReturnType<C.StatedInCase["whyUncarried"]> {
+    const why = this.whyNot(document, null) ?? (this.#passages.has(document) ? "not_included" : null);
+    if (why !== null) return why;
+    return this.#found.get(document)?.stated(document)?.grade === null ? "no_grade" : null;
+  }
   /** Whether words read in a document are given for no rule: it may not go, or no text of it does, by which a reader
    *  could hold them to it. */
   isKept = (document: string): boolean => this.#all.has(document) || this.#passages.has(document);

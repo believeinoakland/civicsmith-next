@@ -19,11 +19,11 @@ import {
 } from "@civicsmith/slice-case-facts";
 import { readObservation } from "@civicsmith/slice-content";
 import { extractOf, type FileTraveling } from "@civicsmith/slice-registers";
+import { wasPublic } from "@civicsmith/slice-renditions";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { confirmedAs, isWithArchive } from "./confirming.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
-import { nameTold } from "./person-facts.ts";
-import { addressGiven, withoutLink } from "./quoted.ts";
+import { addressFree, archiveTold, insideTold, nameTold, originTold } from "./person-facts.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -198,8 +198,9 @@ const waitsFor = (
 
 /** The rows of a register's kept file that legs cite or rules read, each once. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-async function extractsStated(making: Making, { material, source: from }: Stated): Promise<Travels | null> {
+async function extractsStated(making: Making, one: Stated): Promise<Travels | null> {
   const { moment } = making;
+  const { material } = one;
   const rows: RegisterExtract[] = [];
   for (const { address, place } of making.cited.get(material)?.values() ?? []) {
     const read = await extractOf(making.state.given.registers, making.ctx, material, place);
@@ -212,7 +213,7 @@ async function extractsStated(making: Making, { material, source: from }: Stated
       cells: cells.map(({ heading, written }) => ({ heading, written })),
       leftOut: [...leftOut],
       file: {
-        ...fileCame(making, from, source),
+        ...fileCame(making, one, source),
         bytes,
         sha256,
         of,
@@ -230,23 +231,36 @@ async function extractsStated(making: Making, { material, source: from }: Stated
   return { as: "register_extract", rows };
 }
 
-/** How a register's file came, as the case tells it. Where somebody who isn't named gave it, or gave it as well, neither
+/** How a register's file came, as the case tells it, its address and the one it is said to be published at as `origin` of
+ *  the same document is told. Where somebody who isn't named gave it, or gave it as well, neither
  *  the address nor the archive that one arrival alone names is told, nor an hour that isn't that of the arrival told. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function fileCame(
-  { moment }: Making,
-  { withheld, timestamps, handed, called }: Stated["source"],
+  making: Making,
+  one: Stated,
   { origin, inside, sha256 }: FileTraveling,
 ): Pick<RegisterExtract["file"], "origin" | "inside"> {
+  const { moment } = making;
+  const { withheld, timestamps, handed, called } = one.source;
+  const told = (address: string | null) => (address === null ? null : originTold(making, one, address));
   const isAll = !withheld && timestamps === "any";
   // Of a file expunged since, which has no fingerprint any more, no address is told either (`RegisterFile`).
-  const address = sha256 === null ? null : called.address;
+  const address = sha256 === null ? null : told(called.address);
+  // A file that anybody could get is public with every name in it; one that somebody gave, or took by a browser of their
+  // own, may not be.
+  const isPublic = origin.came === "served" && wasPublic(making.state.given.renditions, one.material, "record");
+  const within = inside === null || isPublic ? inside : insideTold(making, inside);
   if (origin.came === "served") {
-    const from = isAll ? origin.address : address;
-    return { origin: { came: "served", address: from, at: moment(origin.at), changed: origin.changed }, inside };
+    const from = isAll ? told(origin.address) : address;
+    return {
+      origin: { came: "served", address: from, at: moment(origin.at), changed: origin.changed },
+      inside: within,
+    };
   }
-  if (isAll) return { origin: { came: "given", at: moment(origin.at), published: origin.published }, inside };
+  if (isAll)
+    return { origin: { came: "given", at: moment(origin.at), published: told(origin.published) }, inside: within };
   const since = typeof timestamps === "object" ? timestamps.since : origin.at;
   return address !== null && handed === null
     ? { origin: { came: "served", address, at: moment(since), changed: null }, inside: null }
@@ -335,6 +349,9 @@ async function documentStated(
   );
   // Of a document that also came from nobody the case tells that arrival, and nothing of whoever gave it as well.
   if (receipts.some(({ fetch }) => fetch?.signedInAs != null)) making.signedIn.add(one.material);
+  // canon:dv0gxq — Release requires Grade B or better on every attesting document
+  const isOpen = held.setAside === null && held.heldFrom === null && held.grade.letter === "B";
+  if (held.state === "collected" && isOpen) making.unvouched.add(one.material);
   const isUnheld = rests === "no_source";
   const receipt = (withheld ? null : toldBy(receipts, handed)) ?? receipts[0];
   const [authority] = authoritiesHeld(given.provenance, [{ document: one.material, capture: one.own }]);
@@ -357,12 +374,17 @@ async function documentStated(
       : handedStated(making, one, receipt);
   const vouched = await membersStated(making, one, receipts, told);
   const { releases, confirmed, sealed, is } = one;
-  const archive = confirmed.shown.find((shown) => shown.by === "archive");
+  const confirming = confirmed.shown.map((shown) =>
+    shown.by === "archive" ? { ...shown, locator: archiveTold(making, one, shown.locator) } : shown,
+  );
+  const archive = confirming.find((shown) => shown.by === "archive");
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   const undetermined = {
     undetermined: true,
+    // A member may have typed whole addresses there, which are told as the document's own is.
     basis:
       authority.status === "undetermined" && authority.otherOrigins.length > 0
-        ? authorSupplied(authority.otherOrigins)
+        ? authorSupplied(authority.otherOrigins.map((origin) => originTold(making, one, origin)))
         : AUTHOR_UNTOLD,
   };
   const made = {
@@ -377,12 +399,12 @@ async function documentStated(
           ? { ...undetermined, day: dayOf(authority.at) }
           : { ...undetermined, asOf: making.moment(told.when(authority.at)) },
     source,
-    origin: address === null ? null : addressGiven(one, address),
+    origin: address === null ? null : originTold(making, one, address),
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
     ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
     // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.
     archivedCopy: !confirmed.cutFromServed && archive !== undefined && "locator" in archive ? archive.locator : null,
-    attestations: [...vouched, ...confirmed.shown, on({ by: "project", at: entered }), { by: "team" }],
+    attestations: [...vouched, ...confirming, on({ by: "project", at: entered }), { by: "team" }],
     captureGrade: one.grade,
     selfAttested: isRelied ? selfAttestedOf(making, one, told) : null,
     releases: releases.map((release) => releasedStated(release, told)),
@@ -529,7 +551,7 @@ async function namedStated(making: Making, one: Stated, receipt: Receipt) {
   if (!cited.ok || cited.value.address === null) return null;
   const { address } = cited.value;
   const its = making.stated(where.document);
-  const citation = its === null ? withoutLink(address) : addressGiven(its, address);
+  const citation = its === null ? addressFree(making, address) : originTold(making, its, address);
   return { named: name.value, basis: "already_public", citation } as const;
 }
 

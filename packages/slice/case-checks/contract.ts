@@ -142,6 +142,7 @@ import type { Bias } from "@civicsmith/slice-bias";
 import type {
   Acknowledged,
   ActFits,
+  CannotGo,
   CaseFault,
   CaseNotice,
   CaseWant,
@@ -204,7 +205,7 @@ import type { Publication } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Registers } from "@civicsmith/slice-registers";
 import type { Renditions } from "@civicsmith/slice-renditions";
-import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
+import type { Composed, DemandKindReader, DraftWhole, ReviewCopies, WayWent } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
@@ -624,25 +625,15 @@ export type CaseMoved = {
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | null) => CaseMoved = whatMovedImpl;
 
-/** What of a prepared case was removed for good since it was prepared: each document, observation, question, imported
- *  edition and register's file that it states or quotes, by its id, with the ground and the member of the removal where
- *  that is told (`by`); and `words`, whether something else was that its own project alone holds, as an owner's or a
- *  reader's words, of which a tombstone in the project's store tells on what ground. */
-export type WentOfCase = {
-  readonly things: readonly {
-    readonly of: Id<string>;
-    readonly by: { readonly ground: ExpungeGround; readonly member: Actor } | null;
-  }[];
-  readonly words: boolean;
-};
-/** Takes the handle and a prepared case, and returns at once what of it was removed for good, `null` where what it was
- *  checked over can't be read. It needs no text, so it tells of a case whose text is locked too: what is removed
- *  because a document was goes the way that the document went. Internal: it applies no sight. */
+/** Takes the handle and a prepared case, and returns at once how what it states or quotes went that was removed for good
+ *  since, each document, observation, question, imported edition and register's file, and what its own project alone
+ *  holds: the way that its text goes (`WayWent`), `null` where it can't be told whether anything did. It needs no text,
+ *  so it tells of a case whose text is locked too. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const whatWent: (
   checking: Checking,
   of: Pick<CaseKept, "draft" | "pins" | "opens" | "evidencePins" | "at">,
-) => WentOfCase | null = whatWentImpl;
+) => WayWent | null = whatWentImpl;
 
 /** Takes the handle, the context of the member who prepares or prepared a case, in their session, the case and how far
  *  it was dealt with before, and answers at once, waiting for nothing: every fault of the checks that the last look
@@ -829,11 +820,18 @@ export type OutwardActsReader = (
 } | null;
 
 /** Whether what a slot gives of a case may have changed after a position of the package that fills it, though it was
- *  changed back; whether anything it gave of the case was removed for good since; and the position to ask from next;
- *  `null` where that can't be told, when no case is told as held. */
+ *  changed back; whether anything it gave of the case was removed for good since; the position to ask from next; and
+ *  `again` where something happened that the case's owners may not be told of, for which the case is judged again and no
+ *  cause is given; `null` where that can't be told, when no case is told as held. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export type SlotMoved = { readonly moved: boolean; readonly expunged: boolean; readonly next: string } | null;
+export type SlotMoved = {
+  readonly moved: boolean;
+  readonly expunged: boolean;
+  readonly next: string;
+  readonly again?: true;
+} | null;
 
 /** What `slice/action-dates` gives a case: `read`, the acts and the risk (`OutwardActsReader`); `sees`, whether a call,
  *  or, for `null`, a reader outside the team, may be told of each act, at once; and `movedAfter`, at once and asking no
@@ -915,10 +913,10 @@ export type CarriedInCase = {
 export type StatedInCase = CarriedInCase & {
   /** Why a document may not go for a rule, for the owner's notices alone (`RuleUnstated`), `null` where it may; `not_told`
    *  is said of one that this call may not see, by which the whole reason is `null`. */
-  readonly whyNot: (
-    document: Id<string>,
-    of: RuleOf,
-  ) => Extract<RuleUnstated, { readonly is: "not_publishable" }>["cannotGo"][number]["why"] | "not_told" | null;
+  readonly whyNot: (document: Id<string>, of: RuleOf) => CannotGo | "not_told" | null;
+  /** Why the case can't show an act undone by a document, for the same notices (`OutcomeOut`): it may not go, as a rule's
+   *  may not, or its copy has no grade; `not_told` of one out of the call's sight; `null` where none of these holds. */
+  readonly whyUncarried: (document: Id<string>) => CannotGo | "no_grade" | "not_told" | null;
   readonly shownBy: (evidence: readonly RecordEvidence[]) => readonly ShownBy[];
   readonly finding: (question: QuestionId, sha256: Sha256Hex | null) => string | null;
   readonly accepted: (finding: ImportedFindingRef) => Promise<AcceptedWork | null>;
@@ -990,6 +988,8 @@ export type RulesHad = {
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
  *    state as having followed the rule, or of which it can't show that the act was undone;
  *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
+ *    `whyOut`, of each outcome in `ended`, `unbroken` and `unshown` the one cause that is to be seen to first, and the act
+ *    on whose page it is;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
  *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
  *    is known to bear on a claim, `null` where it is none that counts in the project; the zone in which its days are told, that of its outcome, `null`
@@ -1091,6 +1091,7 @@ export type DeterminationsForCases = {
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
     readonly unshown: readonly string[];
+    readonly whyOut: readonly Omit<Extract<CaseNotice, { readonly notice: "outcome_left_out" }>, "notice">[];
     readonly acts: readonly {
       readonly determination: Id<string>;
       readonly event: Id<string> | null;
@@ -1144,6 +1145,11 @@ export type DeterminationsForCases = {
     rules: readonly RuleOf[],
   ) => readonly (readonly RemovedNote[])[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
+  readonly over: (
+    ctx: CallContext,
+    project: Id<string>,
+    as: EditionRef,
+  ) => Promise<readonly (OutcomeOver | null)[] | null>;
   readonly movedAfter: (
     project: Id<string>,
     of: RulesAsked & {
@@ -1158,6 +1164,32 @@ export type DeterminationsForCases = {
     after: string | null,
     within?: CallContext,
   ) => SlotMoved;
+};
+/** An outcome that a published edition states and that the team stands by no longer: by the act that carried it; which it
+ *  is; the words in which the edition states it, `null` where the record holds them no more; the determination where it is
+ *  read, `null` for a success; why; and since when, as of the edition's publication where nothing tells. Why is one of these: a member ended the link (`link_ended`); a later record takes its place
+ *  (`replaced`); a member says since that the harm isn't put right (`said_otherwise`); the evidence shows no breach any
+ *  more (`no_breach`), or not that the later act followed the rule (`later_act_otherwise`); the record doesn't tell any
+ *  more that the document is the office's own (`not_the_office`), or that what undid or cured it came after
+ *  (`order_untold`); nothing but the team's own acts shows it (`own_acts_alone`); or it is withheld from the call
+ *  (`not_told`). `null` stands for one of which the call can't be told whether it is over. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+export type OutcomeOver = {
+  readonly carried: string;
+  readonly is: "success" | "addressed" | "cure" | "undone";
+  readonly says: string | null;
+  readonly determination: Id<string> | null;
+  readonly why:
+    | "link_ended"
+    | "replaced"
+    | "said_otherwise"
+    | "no_breach"
+    | "later_act_otherwise"
+    | "not_the_office"
+    | "order_untold"
+    | "own_acts_alone"
+    | "not_told";
+  readonly since: Instant;
 };
 /** What determinations give is already registered. */
 export type DeterminationsRegistered = "determinations_registered";
@@ -1175,8 +1207,8 @@ export const registerDeterminations: (
 // ---- what others are told ----
 
 /** What a case already published would have to disclose were it signed today and does not: a calculation it relies on
- *  comes to something else now, an issue was flagged on another team's work it rests on, or a later check found something
- *  missing from that work. Conflicts in the record are the docket's own to ask of. */
+ *  comes to something else now, an issue was flagged on another team's work it rests on, a later check found something
+ *  missing from that work, or an outcome it states is over (`OutcomeOver`, whose fields come as its values). Conflicts in the record are the docket's own to ask of. */
 // canon:s6dgdk — Checks other parts assign to publication run with these
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
-export type LateDisclosureCode = "calculation_differs" | "issue_flagged" | "gap_found";
+export type LateDisclosureCode = "calculation_differs" | "issue_flagged" | "gap_found" | "outcome_over";

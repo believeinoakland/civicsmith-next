@@ -122,7 +122,9 @@
 // after the last on which the act may have been by that rule. The breach is stated all the same. Where the document counts in
 // the project and the call that prepares the case may not see it, and nothing else keeps the undoing out, the case waits for
 // an owner who may (`unseen`). One that another project alone holds counts for nothing: the case is the same for every
-// owner, and only who may see the document is told that the case can't show it (`unbroken`).
+// owner, and only who may see the document is told that the case can't show it (`unbroken`). Of each outcome left out the
+// owner who sees it is told the one cause to see to first and where (`whyOut`); where that rests on something out of their
+// sight, that the case can't state it, and no more.
 //
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.
@@ -194,6 +196,7 @@ import type {
   CureUnknown,
   DayMalformed,
 } from "@civicsmith/slice-breach-effects";
+import type { OutcomeOut } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import type { Contents } from "@civicsmith/slice-content";
 import type {
@@ -506,7 +509,13 @@ export type OutcomeCarriedAsked =
  *  for a reader and what shows it; who carried it and when; and whether it still holds: `false` once it is one that
  *  `carryOutcome` would refuse, or its words were expunged, when it is shown as that and no edition may state it. The
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
- *  since the day of the act behind it may not be known. `withheld` says whether something of it is (the head's rule).
+ *  since the day of the act behind it may not be known. Once an event that a harm or a cure goes by was withdrawn for the
+ *  call, as recorded by mistake, `holds` is `false` to it, and carrying one is refused, whatever a paper out of its sight
+ *  still holds of that event. One carried since such an event was withdrawn so, which only who sees that paper can do, isn't told to that call. `withheld` says whether something of it is (the head's rule).
+ *  `determination` is the one of the breach, `null` for a success; and `out`, the cause for which no case could state it
+ *  now, as far as the record tells that before a case is made: why it holds no more, or why what was linked couldn't be
+ *  shown in one, though the record counts the act as undone; `null` for none. What else a case leaves it out for, its
+ *  owners are told (`whyOut` of `DeterminationsForCases`).
  *  One that carries a cure the call may not see is not told. `removed` tells whoever carries or reads it what went of when
  *  the act was and of whether the norm of the breach, and of what cured it, was in force and binds the office
  *  (`NormShown` of `slice/determinations`): the outcome rests on what is left. No case states it. */
@@ -519,12 +528,14 @@ export type OutcomeCarried = {
     | { readonly success: SuccessId }
     | { readonly addressed: ConsequenceId }
     | { readonly cure: DeterminationActId };
+  readonly determination: DeterminationId | null;
   readonly on: string;
   readonly says: Written;
   readonly shownBy: readonly Evidence[];
   readonly by: Actor;
   readonly at: Instant;
   readonly holds: boolean;
+  readonly out: OutcomeOut | null;
   readonly withheld: boolean;
   readonly removed: readonly RemovedNote[];
 };
@@ -607,10 +618,13 @@ export const outcomesPublished: (
  *  `movedAfter` goes by what happened here and in `slice/determinations`, and by how each determination of which the
  *  case has a rule, another on its findings of the same act, and each outcome carried to the case, stand and read at that moment, so that one which fell, or whose act
  *  came to another day, is told though nobody noted it yet. An expunging is told of the words the case is said to state,
- *  however what they are of stands by then. A question by which a success is shown counts as a change whenever anything under it moved. One that
+ *  however what they are of stands by then. A question by which a success is shown counts as a change whenever anything under it moved; where
+ *  only what the project's own sight isn't told of did, it is said that the case is to be judged `again`, and nothing more. One that
  *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published:
  *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
  *  stands, and nothing else that may ask it is asked here.
+ *
+ *  `over` goes by the outcomes that a published edition states and that no act here ends (rule: an outcome carried).
  *
  *  `removed` answers with the documents from which something was removed that bore on when an act was, on whether a norm
  *  of the rules given was in force and binds the office, or on a calculation of what was done: what is said of these is

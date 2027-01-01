@@ -112,7 +112,12 @@ export const Cases = casesObject({
       { ...old, why: "replaced" },
       { ...lost, why: "not_of_case" },
     ]);
-    assert.equal(JSON.stringify(said).includes(anew), false);
+    // What took its place is named nowhere but as what the harm that is carried stands on now, to who may see it.
+    assert.equal(JSON.stringify({ ...said, whyOut: [] }).includes(anew), false);
+    assert.deepEqual(
+      said?.whyOut.map((one) => [one.carried, one.determination]),
+      [[carried, anew]],
+    );
   },
 
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on

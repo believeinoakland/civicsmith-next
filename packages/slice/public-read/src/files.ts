@@ -3,7 +3,7 @@ import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar
 import type { RangeMalformed } from "@civicsmith/kernel-store";
 import { type CaseFormat } from "@civicsmith/slice-case-document";
 import { MANIFEST_PATH, readCaseFilePath } from "@civicsmith/slice-case-judging";
-import type { EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
+import { docketEntryAt, type EditionRef, type EntryRef } from "@civicsmith/slice-public-docket";
 import {
   caseFileOf,
   type FilePlace,
@@ -85,10 +85,23 @@ function showingAt(place: FilePlace): Showing {
 }
 
 /** The name a file that is only downloaded is saved by. It says where the file stands and never what is claimed of its
- *  kind, but for an archive, which Civicsmith made. */
-function savedAs(places: readonly FilePlace[], digest: Sha256Hex): string {
+ *  kind: an archive Civicsmith made; and of what a docket entry carries the entry says its kind, as it was read in these
+ *  very bytes, and is signed. Where several entries carry it the first names it. */
+// canon:3tzrdt — A file's name is not evidence of a document's kind
+function savedAs({ start: { docket } }: Kernel, places: readonly FilePlace[], digest: Sha256Hex): string {
   for (const place of places)
     if ("archive" in place) return `${place.at.case}-${place.at.edition}-part-${place.archive}.zip`;
+  for (const place of places) {
+    if (!("docket" in place) || place.as !== "captured_copy" || "deletedBy" in place) continue;
+    const { case: of, entry } = place.docket;
+    const found = docketEntryAt(docket, of, entry);
+    const body = found.ok ? found.value.says.entry.body : null;
+    const kind =
+      body !== null && "captured" in body && body.captured !== null && "kind" in body.captured
+        ? body.captured.kind
+        : undefined;
+    return `${of}-docket-${entry}${kind === undefined ? "" : `.${kind}`}`;
+  }
   return digest;
 }
 
@@ -104,7 +117,7 @@ function published(kernel: Kernel, digest: Sha256Hex): FileOutcome {
   return accept({
     sha256: digest,
     size: size.value,
-    name: showing?.name ?? savedAs(places, digest),
+    name: showing?.name ?? savedAs(kernel, places, digest),
     media: showing?.media ?? BYTES,
     show: showing === null ? "download" : "in_page",
     laterMissing: casesLacking(kernel, places),

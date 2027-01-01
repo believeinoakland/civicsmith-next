@@ -92,8 +92,12 @@ function outside(found: readonly Stretch[], text: string, offices: readonly stri
 /** What a stretch holds, without the full stop of its sentence, which is no part of an address. */
 const told = (text: string, { from, to }: Stretch): string => text.slice(from, to).replace(/[\s\p{P}]+$/u, "");
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export function contactsOutside(view: View, offices: readonly string[]): (text: string) => readonly string[] {
-  const finder = contactFinder(view);
+export function contactsOutside(
+  view: View,
+  offices: readonly string[],
+  of?: "name",
+): (text: string) => readonly string[] {
+  const finder = contactFinder(view, of);
   return (text) => outside(finder.in(text), text, offices).map((one) => told(text, one).trim());
 }
 

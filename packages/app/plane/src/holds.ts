@@ -24,7 +24,7 @@ export const casesOf =
     for (let after: Parameters<typeof publishedCases>[2] = null; ; ) {
       const { items, next } = publishedCases(publication, of, after, CASES);
       const found = items.find((one) => one.case === id);
-      if (found !== undefined) return { case: found.case, project: of };
+      if (found !== undefined) return { case: found.case, project: of, title: found.title };
       if (next === null) return preparedCaseSeen(preparing, ctx, project, id);
       after = next;
     }

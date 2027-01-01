@@ -1806,6 +1806,22 @@ function toldWords(say: Say, { of, period, standing }: FigureTold) {
     standing: standingWords(say, standing),
   };
 }
+/** What of a figure is a member's word and not its source's, and what can't be told of that: of a money fact by its
+ *  marks, and of a figure typed in by what `inText` says of it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const enteredWords = (say: Say, of: EnteredSaid): readonly string[] => [
+  ...(of.amount === false ? [say("label.figure_amount_entered")] : []),
+  ...(of.amount === null ? [say("label.figure_amount_untold")] : []),
+  ...(of.period === false ? [say("label.figure_period_entered")] : []),
+  ...(of.period === null ? [say("label.figure_period_untold")] : []),
+];
+type EnteredSaid = { readonly amount?: boolean | null; readonly period?: boolean | null };
+/** Whether the words cited have it, by a money fact's mark; one without a mark is told as one that was found. */
+const foundBy = (entered: true | null | undefined): boolean | null => (entered === null ? null : entered !== true);
+/** A figure's line, and beneath it what of it is a member's word, or can't be told. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+const figureLine = (say: Say, line: string, { amountEntered, periodEntered }: FigureTold): Item =>
+  item(line, listed(enteredWords(say, { amount: foundBy(amountEntered), period: foundBy(periodEntered) })));
 const inPeriod = (why: FigureLeftOutWhy): why is LeftOutCode =>
   why === "period_crosses_edge" || why === "period_coarser";
 
@@ -1817,7 +1833,7 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
     const { input, count, listed: counted, leftOut, chosen } = one;
     const words = figureCounts(say, one);
     const isCarried = !inputs.some(({ name, carried }) => name === input && carried !== true);
-    const some = (all: number, lines: readonly string[]): readonly Block[] =>
+    const some = (all: number, lines: readonly Item[]): readonly Block[] =>
       isCarried
         ? listed([
             ...lines,
@@ -1842,7 +1858,7 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
                 first,
                 some(
                   count,
-                  counted.map((figure) => say("label.figure_told", toldWords(say, figure))),
+                  counted.map((figure) => figureLine(say, say("label.figure_told", toldWords(say, figure)), figure)),
                 ),
               ),
               ...rest,
@@ -1852,12 +1868,12 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
             line,
             some(
               leftOut.count,
-              leftOut.listed.map((figure) =>
-                say("label.figure_left_out", {
-                  ...toldWords(say, figure),
-                  why: say(inPeriod(figure.why) ? `left_out_of_period.${figure.why}` : `figure_left_out.${figure.why}`),
-                }),
-              ),
+              leftOut.listed.map((figure) => {
+                const why = say(
+                  inPeriod(figure.why) ? `left_out_of_period.${figure.why}` : `figure_left_out.${figure.why}`,
+                );
+                return figureLine(say, say("label.figure_left_out", { ...toldWords(say, figure), why }), figure);
+              }),
             ),
           ),
         ),
@@ -2040,18 +2056,28 @@ function calculations(teller: Teller): readonly Block[] {
       ...termsWords(say, one),
       ...namedWords(say, one.terms.figures),
       ...noteLines(say, one),
-      ...one.inputs.map(({ name, sha256, figure, readFrom, people, carried }) =>
-        item(sha256 === null ? say("label.input_not_included", { name }) : say("label.input", { name, sha256 }), [
-          list([
-            ...(figure === null ? [] : [say("label.input_figure", { figure: figureWords(say, figure) })]),
-            ...(figure?.asRead === undefined ? [] : [say("label.input_as_read", { text: figure.asRead })]),
-            say("label.input_read_from", { documents: teller.documents(readFrom) }),
-            ...(people ? [say("label.input_people")] : []),
-            ...(carried === true ? [] : [say("input.not_carried", { document: teller.document(carried.notCarried) })]),
-          ]),
-        ]),
-      ),
+      ...one.inputs.map((given) => {
+        const { name, sha256, figure, readFrom, people, carried } = given;
+        const inText = (given.is === "figure" && given.carried === true ? given.inText : undefined) ?? {};
+        return item(
+          sha256 === null ? say("label.input_not_included", { name }) : say("label.input", { name, sha256 }),
+          [
+            list([
+              ...(figure === null ? [] : [say("label.input_figure", { figure: figureWords(say, figure) })]),
+              ...(figure?.asRead === undefined ? [] : [say("label.input_as_read", { text: figure.asRead })]),
+              ...enteredWords(say, inText),
+              say("label.input_read_from", { documents: teller.documents(readFrom) }),
+              ...(people ? [say("label.input_people")] : []),
+              ...(carried === true
+                ? []
+                : [say("input.not_carried", { document: teller.document(carried.notCarried) })]),
+            ]),
+          ],
+        );
+      }),
       ...(one.recipe === null ? workbookLines(say, one.workbook) : recipeLines(say, one)),
+      // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+      ...(one.countsUnfound === true ? [say("label.calculation_counts_unfound")] : []),
       // canon:s6dgdk — Checks other parts assign to publication run with these
       one.recipe === null ? say(`workbook.${one.recomputed}`) : say(`recomputed.${one.recomputed}`),
       ...(one.disclosed === null ? [] : [say("label.disclosed", { disclosure: one.disclosed })]),

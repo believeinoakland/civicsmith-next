@@ -12,6 +12,7 @@ import { bindInput, calculationRow, inputsHeld, THRESHOLD_NAME } from "./inputs.
 import { accept, refuse } from "./outcome.ts";
 import { type EvaluationRead, keptRows } from "./settings.ts";
 import type { AnalysisState } from "./state.ts";
+import { withUnfound } from "./unfound.ts";
 import { workbookForCase } from "./workbooks.ts";
 
 /** A workbook's formulas are read by its own engine, never by a recipe's steps, so nothing here read anything else. */
@@ -40,7 +41,8 @@ export function calculationForCaseRun(
   const { targetRemoved: _, figuresRemoved: __, ...held } = calculationOf(state, ctx, row);
   // Whoever keeps this with a case asks after how it reads too, and not by `standingMark` alone, which a mark that comes to
   // hold again doesn't move.
-  const calculation = movedFor(state, ctx, row) ? { ...held, status: "stale" as const } : held;
+  const moved = movedFor(state, ctx, row) ? { ...held, status: "stale" as const } : held;
+  const calculation = withUnfound(state, ctx, moved);
   if (row.workbook !== null)
     return accept({ calculation, settings: NOTHING_READ, ...workbookForCase(state, ctx, held.id) });
   const read = heldOrNone<EvaluationRead>(state, heldAs.read(held.id));

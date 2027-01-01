@@ -5,7 +5,7 @@ import { arrivalsOf, type InformationId } from "@civicsmith/intake-capture";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
 import { purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import type { Transaction } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { tellable } from "./arrivals.ts";
@@ -27,6 +27,7 @@ import {
 } from "./judge.ts";
 import { isOwed, type Moving, mayNow, mustBeListed } from "./stands.ts";
 import { actRefused, inSession, owns, type State } from "./state.ts";
+import { STATED } from "./tables.ts";
 import { accept, editionFact, fieldFact, refuse, textRefused } from "./values.ts";
 import { withdrawalOf } from "./withdrawal.ts";
 
@@ -91,6 +92,24 @@ function allSee(state: State, document: string, copy: string): boolean {
   return its != null && its.every((project) => copys.includes(project));
 }
 
+/** The documents of which a copy may take the place of what a filing rests on: the one in force; and, of those that the
+ *  call may see, each that the filing rested on before, and the original of the one it was made on, so that a better copy
+ *  of the same original takes a worse one's place. It doesn't go by what the copy in force was made from: copies of two
+ *  originals may have the same bytes, and the other one is nothing that this filing is of. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function originalsOf(state: State, ctx: CallContext, held: Held): ReadonlySet<string> {
+  const { filing, document: first, stated } = held;
+  if (first === null || stated.document === null) return new Set([stated.document].flatMap((one) => one ?? []));
+  const seen = (all: readonly (string | null)[]) =>
+    new Set(all.flatMap((one) => (one !== null && holdsDocument(state, ctx, one) ? [one] : [])));
+  const made = seen(
+    arrivalsOf(state.given.capturing, first).map(({ came, from }) => (came === "redacted" ? from : null)),
+  );
+  const rested = state
+    .rows(sql`SELECT document FROM ${STATED} WHERE filing = ${filing}`)
+    .map(({ document }) => (document === null ? null : String(document)));
+  return new Set([stated.document, ...seen([first, ...rested]), ...(made.size === 1 ? made : [])]);
+}
 /** The document a filing rests on once it is stated anew, or why the copy given can't stand in its place. A copy that a
  *  purge took leaves the first document to be copied again. */
 // canon:yq4kcs — Only the submitter redacts its own material
@@ -108,17 +127,21 @@ function restsOn(
   const unseen = documentRefused(state, ctx, held.kind, copy, "copy");
   if (unseen !== null) return unseen;
   const its = copy as InformationId;
-  const from = purged ? held.document : now;
+  const before = purged ? held.document : now;
   const unfit = refuse("copy_not_fitting", { items: [its] });
-  const made = arrivalsOf(state.given.capturing, its).some((one) => one.came === "redacted" && one.from === from);
-  if (from === null || !made || !allSee(state, from, its)) return unfit;
+  const of = purged ? new Set<string>(before === null ? [] : [before]) : originalsOf(state, ctx, held);
+  const made = arrivalsOf(state.given.capturing, its).flatMap(({ came, from }) =>
+    came === "redacted" && from !== null && of.has(from) ? [from] : [],
+  );
+  // Nobody who sees the filing now may lose sight of it.
+  if (before === null || its === now || made.length === 0 || !allSee(state, before, its)) return unfit;
   if (held.kind === "response") {
     // It is what was sent only where it came by the very arrival that the response is kept to have come by.
     const by = held.came?.arrival ?? null;
     const sent = by !== null && tellable(state, ctx, its).arrivals.some(({ arrival }) => arrival === by);
     return sent ? accept(its) : unfit;
   }
-  return copyRefused(state, ctx, held.kind, its, new Set(keys.has(from) ? [from] : [])) ?? accept(its);
+  return copyRefused(state, ctx, held.kind, its, new Set(made.filter((one) => keys.has(one)))) ?? accept(its);
 }
 
 type Restated = Answer<typeof C.restateFiling>;

@@ -6,7 +6,6 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
-  askHold,
   askHoldOf,
   type ExpungeGround,
   expunge,
@@ -17,7 +16,7 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { WordsForgetter } from "@civicsmith/kernel-work";
+import { askedToForget, type WordsForgetter } from "@civicsmith/kernel-work";
 import { DOCKET_TEXT_MAX, type FilingExpunged } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
@@ -259,8 +258,9 @@ export const filingExpunged =
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const forgetSuggestedWords =
   (state: State): WordsForgetter =>
-  ({ by, from }, { ground, by: member }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by, from }, on) => {
+    const { ground, by: member } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.transact(null, (tx) => {
         const { open, decided } = suggestedBy(state, by, from);
         const going = [...open, ...decided].flatMap((one): readonly Held[] => {
@@ -282,6 +282,7 @@ export const forgetSuggestedWords =
         return removed.ok ? accept(going.length > 0) : removed;
       }),
     );
+  };
 
 // ---- a member's act ----
 
