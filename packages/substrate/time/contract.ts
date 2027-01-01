@@ -65,80 +65,10 @@ import type {
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
-import {
-  acceptTimeProposal as acceptTimeProposalImpl,
-  addParticipant as addParticipantImpl,
-  aliasAct as aliasActImpl,
-  askForDate as askForDateImpl,
-  attest as attestImpl,
-  chooseGoverning as chooseGoverningImpl,
-  correctParticipant as correctParticipantImpl,
-  datedFactsFor as datedFactsForImpl,
-  datesRemoved as datesRemovedImpl,
-  EVENT_ID as EVENT_IDImpl,
-  eventForAct as eventForActImpl,
-  eventPutRight as eventPutRightImpl,
-  eventsFor as eventsForImpl,
-  holdEventFound as holdEventFoundImpl,
-  holdEvent as holdEventImpl,
-  importSourceRows as importSourceRowsImpl,
-  markDatedFactsStale as markDatedFactsStaleImpl,
-  mergeEvents as mergeEventsImpl,
-  openTimeProposals as openTimeProposalsImpl,
-  partEvents as partEventsImpl,
-  proposeToTime as proposeToTimeImpl,
-  readEvent as readEventImpl,
-  recordDatedFacts as recordDatedFactsImpl,
-  relateEvents as relateEventsImpl,
-  relationsOfEvents as relationsOfEventsImpl,
-  sequence as sequenceImpl,
-  setAsideTimeProposal as setAsideTimeProposalImpl,
-  setStatus as setStatusImpl,
-  setWhere as setWhereImpl,
-  splitEvent as splitEventImpl,
-  statementsOf as statementsOfImpl,
-  TIME_PACKAGE as TIME_PACKAGEImpl,
-  TIME_WORK_KIND as TIME_WORK_KINDImpl,
-  timeline as timelineImpl,
-  whoWasSent as whoWasSentImpl,
-  withdrawEventRelation as withdrawEventRelationImpl,
-  withdrawParticipant as withdrawParticipantImpl,
-} from "./src/declare.ts";
+import * as acts from "./src/declare.ts";
 import { dateGiven as dateGivenImpl, offReadBy as offReadByImpl } from "./src/events.ts";
 import { timeExpungedUnderHold as timeExpungedUnderHoldImpl } from "./src/expunged.ts";
-import {
-  attestationSeen as attestationSeenImpl,
-  datedFactOf as datedFactOfImpl,
-  EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
-  eventAttestedOnce as eventAttestedOnceImpl,
-  eventDateHeld as eventDateHeldImpl,
-  eventDetails as eventDetailsImpl,
-  eventDocuments as eventDocumentsImpl,
-  eventGrade as eventGradeImpl,
-  eventIdsConcerning as eventIdsConcerningImpl,
-  eventIdsSeen as eventIdsSeenImpl,
-  eventKinds as eventKindsImpl,
-  eventListed as eventListedImpl,
-  eventMovesGone as eventMovesGoneImpl,
-  eventOffs as eventOffsImpl,
-  eventOf as eventOfImpl,
-  eventPutOffFrom as eventPutOffFromImpl,
-  eventsConcerning as eventsConcerningImpl,
-  eventsListed as eventsListedImpl,
-  eventsOfDays as eventsOfDaysImpl,
-  eventsRemoved as eventsRemovedImpl,
-  isDayUnfound as isDayUnfoundImpl,
-  limitedTo as limitedToImpl,
-  noHypothesisCited as noHypothesisCitedImpl,
-  ownDaysOf as ownDaysOfImpl,
-  registerDayReader as registerDayReaderImpl,
-  registerFollowReader as registerFollowReaderImpl,
-  registerHypothesisTest as registerHypothesisTestImpl,
-  registerTimelineSource as registerTimelineSourceImpl,
-  seenOrGone as seenOrGoneImpl,
-  statedOrder as statedOrderImpl,
-  teamTime as teamTimeImpl,
-} from "./src/handle.ts";
+import * as reads from "./src/handle.ts";
 import { eventMovesSeen as eventMovesSeenImpl } from "./src/moves-seen.ts";
 import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
@@ -152,7 +82,7 @@ import { startTime as startTimeImpl } from "./src/start.ts";
 // ---- binding ----
 
 /** What time declares to the store and to ops. */
-export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = TIME_PACKAGEImpl;
+export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = acts.TIME_PACKAGE;
 
 /** What time's rows name, for an export, by each table whose rows travel (an event's when travels as the rule it is
  *  derived by, so has none): nothing that a check follows, and no file or text. */
@@ -169,7 +99,7 @@ export const timeRebuild: (time: Time) => OwnerRebuild = timeRebuildImpl;
 
 /** The one kind of work time asks for, a proposal in time that `proposeToTime` receives. Taking one up never has a member
  *  vouch for a legal or authored statement. */
-export const TIME_WORK_KIND: WorkKind<JsonValue, TimeProposal> = TIME_WORK_KINDImpl;
+export const TIME_WORK_KIND: WorkKind<JsonValue, TimeProposal> = acts.TIME_WORK_KIND;
 
 /** What time is given at startup. */
 export type TimeStart = {
@@ -267,7 +197,7 @@ export const registerTimelineSource: (
   time: Time,
   name: string,
   source: TimelineSource,
-) => Outcome<true, SlotClosed | SourceNameTaken> = registerTimelineSourceImpl;
+) => Outcome<true, SlotClosed | SourceNameTaken> = reads.registerTimelineSource;
 
 /** Whether an id names a hypothesis: the inquiry's own judgment, which time holds no table of. */
 export type HypothesisTest = (id: Id<string>) => boolean;
@@ -278,7 +208,7 @@ export type HypothesisTest = (id: Id<string>) => boolean;
  *  `hypotheses_unreadable`. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (time: Time, test: HypothesisTest) => Outcome<true, SlotClosed> =
-  registerHypothesisTestImpl;
+  reads.registerHypothesisTest;
 
 /** Whether some member follows a body, or a proceeding, for every day of a period, given by its inclusive local days; or
  *  refuses with its owner's code. */
@@ -294,7 +224,7 @@ export type FollowReader = (
  *  `follows_unreadable`, since the machine writes events only for a body and period a member follows. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 export const registerFollowReader: (time: Time, reader: FollowReader) => Outcome<true, SlotClosed> =
-  registerFollowReaderImpl;
+  reads.registerFollowReader;
 
 /** Whether the words at a passage give a date's day, in whatever form they write it: `false` only where they were read
  *  whole and nothing in them could be that day; else, and for an imprecise date they don't write, `null`. */
@@ -302,7 +232,7 @@ export const registerFollowReader: (time: Time, reader: FollowReader) => Outcome
 export type DayReader = (ctx: CallContext, passage: CitedPassage, date: DateTime) => Promise<boolean | null>;
 
 /** Registers the reader; there is one. Until it is, that can be told of no dated fact (`DatedFact.inText`). */
-export const registerDayReader: (time: Time, reader: DayReader) => Outcome<true, SlotClosed> = registerDayReaderImpl;
+export const registerDayReader: (time: Time, reader: DayReader) => Outcome<true, SlotClosed> = reads.registerDayReader;
 
 // ---- what time answers to a search ----
 
@@ -517,7 +447,7 @@ export const recordDatedFacts: Op<
   readonly DatedFact[],
   ArgumentsMalformed | CitationRefused | PassageUnknown | DateMalformed | DocumentNotRequested,
   "authored"
-> = recordDatedFactsImpl;
+> = acts.recordDatedFacts;
 
 /** Takes a date as the member reads it in a document released for use (`DateReadGiven`), and holds it as a dated fact
  *  for the member who asks, though nothing of theirs cites the document: their asking is what it is drawn for
@@ -528,7 +458,7 @@ export const askForDate: Op<
   DatedFact,
   ArgumentsMalformed | CitationRefused | NotAMember | PassageUnknown | DateMalformed,
   "authored"
-> = askForDateImpl;
+> = acts.askForDate;
 
 /** Takes a document and the ids of dated facts it holds (at most 500), and marks as stale those that a new reading of
  *  it no longer gives, saying how many it marked: one the document does not hold, or that is marked already, is passed
@@ -542,7 +472,7 @@ export const markDatedFactsStale: Op<
   { readonly document: Id<string>; readonly marked: number },
   ArgumentsMalformed | PassageUnknown,
   "authored"
-> = markDatedFactsStaleImpl;
+> = acts.markDatedFactsStale;
 
 /** Takes a document, and answers its dated facts, in the order drawn. Here and in every read and act of time's, a dated
  *  fact is seen by whoever may see its document, whatever it was drawn for; only `drawnFor` here tells what that was,
@@ -552,7 +482,7 @@ export const datedFactsFor: Op<
   readonly DatedFact[],
   ArgumentsMalformed | PassageUnknown,
   "look"
-> = datedFactsForImpl;
+> = acts.datedFactsFor;
 
 /** Takes a document, and answers what the call is told went of what time read in it: the dates it states of itself, and
  *  the happenings that a passage of it states. For a letter that stays while its file gave way, that something read there
@@ -564,12 +494,12 @@ export const datesRemoved: Op<
   readonly RemovedNote[],
   ArgumentsMalformed | PassageUnknown,
   "look"
-> = datesRemovedImpl;
+> = acts.datesRemoved;
 
 // ---- events ----
 
 /** An event's id kind: prefix `EVT`, opaque. */
-export const EVENT_ID: IdKind<"EVT"> = EVENT_IDImpl;
+export const EVENT_ID: IdKind<"EVT"> = acts.EVENT_ID;
 
 /** An event's id. */
 export type EventId = Id<"EVT">;
@@ -780,6 +710,17 @@ type Attesting =
   | DateMalformed
   | HypothesisCited
   | HypothesesUnreadable;
+/** What an event is held with, beside what attests it, and what holding one may refuse with. */
+type HeldAs = {
+  readonly kind: string;
+  readonly status: string;
+  readonly where: unknown;
+  readonly concerns: readonly string[];
+  readonly within: string | null;
+};
+type Holding = Attesting | VocabularyUnknown | EntityUnknown | WhenStale;
+/** What every act of a member's that amends an event, with a reason, may refuse with. */
+type Amending = ArgumentsMalformed | NotAMember | EventUnknown | TextMalformed;
 
 /** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it took
  *  place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation states
@@ -787,19 +728,7 @@ type Attesting =
  *  aggregate. It carries no rung, on the ground of an observation. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
-export const holdEvent: Op<
-  {
-    readonly kind: string;
-    readonly status: string;
-    readonly attestation: unknown;
-    readonly where: unknown;
-    readonly concerns: readonly string[];
-    readonly within: string | null;
-  },
-  Event,
-  Attesting | VocabularyUnknown | EntityUnknown | WhenStale,
-  "authored"
-> = holdEventImpl;
+export const holdEvent: Op<HeldAs & { readonly attestation: unknown }, Event, Holding, "authored"> = acts.holdEvent;
 
 /** Takes a happening a member found in a document, such as an agenda or minutes: the passage that states it, the date
  *  that gives its when, whether the document states the happening directly or only reports it (`directness`, `direct`
@@ -810,20 +739,11 @@ export const holdEvent: Op<
  *  the ground of an observation. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 export const holdEventFound: Op<
-  {
-    readonly kind: string;
-    readonly status: string;
-    readonly passage: unknown;
-    readonly date: unknown;
-    readonly directness: string;
-    readonly where: unknown;
-    readonly concerns: readonly string[];
-    readonly within: string | null;
-  },
+  HeldAs & { readonly passage: unknown; readonly date: unknown; readonly directness: string },
   Event,
-  Attesting | VocabularyUnknown | EntityUnknown | WhenStale,
+  Holding,
   "authored"
-> = holdEventFoundImpl;
+> = acts.holdEventFound;
 
 /** Takes an event and a further attestation, and adds it, rebuilding the event's when in the same transaction. Where that
  *  moves the event's date, as a first day does (`CascadeReach`), the cascade is set off over the event's direct
@@ -835,7 +755,7 @@ export const attest: Op<
   Event & { readonly cascade: CascadeReach },
   Attesting | WhenStale,
   "authored"
-> = attestImpl;
+> = acts.attest;
 
 /** Why not all dependents were flagged (`CascadeReach`). */
 export type CascadeLimit = "other_scope";
@@ -869,7 +789,7 @@ export const setWhere: Op<
   Event & { readonly cascade: CascadeReach },
   Attesting | EntityUnknown,
   "authored"
-> = setWhereImpl;
+> = acts.setWhere;
 
 /** Takes an event, one of its attestations and a reason, and makes it the governing one, rebuilding the when; where
  *  the date moves, the cascade is set off over the event's direct dependents, which are flagged, never rewritten, and
@@ -879,9 +799,9 @@ export const setWhere: Op<
 export const chooseGoverning: Op<
   { readonly event: string; readonly attestation: string; readonly reason: string },
   { readonly event: Event; readonly cascade: CascadeReach },
-  ArgumentsMalformed | CitationRefused | NotAMember | EventUnknown | PartUnknown | TextMalformed | WhenStale,
+  Amending | CitationRefused | PartUnknown | WhenStale,
   "authored"
-> = chooseGoverningImpl;
+> = acts.chooseGoverning;
 
 /** Takes an event, a status and the attestation that states it, and records the status. Where that moves the event's
  *  date, as canceling it, putting it off or setting it back does (`CascadeReach`), the cascade is set off as for
@@ -892,7 +812,7 @@ export const setStatus: Op<
   Event & { readonly cascade: CascadeReach },
   Attesting | VocabularyUnknown,
   "authored"
-> = setStatusImpl;
+> = acts.setStatus;
 
 /** Takes an event, an entity, a role, the attestation that states it and a vote's value (or `null`), and adds the
  *  participant. It carries no rung, on the ground of an observation. */
@@ -908,7 +828,7 @@ export const addParticipant: Op<
   Participant,
   ArgumentsMalformed | CitationRefused | NotAMember | EventUnknown | EntityUnknown | VocabularyUnknown | PartUnknown,
   "authored"
-> = addParticipantImpl;
+> = acts.addParticipant;
 
 /** Takes a participant, the entity it now resolves to and a reason, and corrects it forward; what depended on it is
  *  noticed through the cascade, and what the cascade could not reach is answered. */
@@ -918,7 +838,7 @@ export const correctParticipant: Op<
   { readonly participant: Participant; readonly cascade: CascadeReach },
   ArgumentsMalformed | NotAMember | PartUnknown | EntityUnknown | TextMalformed,
   "authored"
-> = correctParticipantImpl;
+> = acts.correctParticipant;
 
 /** Takes a participant who took no part and a reason, and withdraws them: they stay, marked with who, when and why
  *  (`eventPutRight`), and count for nothing. What depended on it is noticed as of a correction, and a source's later row
@@ -928,7 +848,7 @@ export const withdrawParticipant: Op<
   { readonly participant: Participant; readonly cascade: CascadeReach },
   ArgumentsMalformed | NotAMember | PartUnknown | TextMalformed,
   "authored"
-> = withdrawParticipantImpl;
+> = acts.withdrawParticipant;
 
 /** Takes the event kept, the event absorbed and a reason, and merges them, rebuilding the when in the same
  *  transaction; the absorbed id becomes an alias. What each attestation states of either event stays stated by it. Where
@@ -939,9 +859,9 @@ export const withdrawParticipant: Op<
 export const mergeEvents: Op<
   { readonly keep: string; readonly absorb: string; readonly reason: string },
   { readonly event: Event; readonly cascade: CascadeReach },
-  ArgumentsMalformed | NotAMember | EventUnknown | TextMalformed | WhenStale,
+  Amending | WhenStale,
   "authored"
-> = mergeEventsImpl;
+> = acts.mergeEvents;
 
 /** No event of that id was joined into another, or it was parted already, or the call sees nothing of one of the two, and
  *  could see nothing of it: which of these isn't told. */
@@ -958,7 +878,7 @@ export const partEvents: Op<
   { readonly kept: Event | null; readonly parted: Event | null; readonly cascade: CascadeReach },
   ArgumentsMalformed | NotAMember | NotJoined | PartUnknown | TextMalformed,
   "authored"
-> = partEventsImpl;
+> = acts.partEvents;
 
 type PutRightBy = { readonly by: Actor; readonly at: Instant };
 /** What members put right of an event, as far as the call sees it: each participant corrected or withdrawn, as it stood,
@@ -984,16 +904,16 @@ export type EventPutRight = {
 /** Takes an event and answers it, for members alone. It never says that something of this is hidden. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const eventPutRight: Op<{ readonly event: string }, EventPutRight, ArgumentsMalformed | EventUnknown, "look"> =
-  eventPutRightImpl;
+  acts.eventPutRight;
 
 /** Takes an event, the attestations that move to a new event and a reason, and splits it, rebuilding both whens in
  *  the same transaction. Where the kept event's date moves, or somebody is read in it no more, the cascade is set off. */
 export const splitEvent: Op<
   { readonly event: string; readonly attestations: readonly string[]; readonly reason: string },
   { readonly kept: Event; readonly split: Event; readonly cascade: CascadeReach },
-  ArgumentsMalformed | NotAMember | EventUnknown | PartUnknown | SplitEmpty | TextMalformed | WhenStale,
+  Amending | PartUnknown | SplitEmpty | WhenStale,
   "authored"
-> = splitEventImpl;
+> = acts.splitEvent;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
@@ -1005,7 +925,7 @@ export const relateEvents: Op<
   EventRelation,
   Attesting | VocabularyUnknown | OrderSettled,
   "authored"
-> = relateEventsImpl;
+> = acts.relateEvents;
 
 /** Takes a relation and a reason, and withdraws it, the withdrawal kept. One that `relationsOfEvents` wouldn't tell the
  *  call is `part_unknown`. */
@@ -1014,7 +934,7 @@ export const withdrawEventRelation: Op<
   { readonly relation: RelationshipId },
   ArgumentsMalformed | NotAMember | PartUnknown | TextMalformed,
   "authored"
-> = withdrawEventRelationImpl;
+> = acts.withdrawEventRelation;
 
 /** The act's identifier is already an alias of another event. */
 export type ActAliased = "act_aliased";
@@ -1025,9 +945,9 @@ export type ActAliased = "act_aliased";
 export const aliasAct: Op<
   { readonly act: string; readonly event: string; readonly reason: string },
   Event,
-  ArgumentsMalformed | NotAMember | EventUnknown | ActAliased | TextMalformed,
+  Amending | ActAliased,
   "authored"
-> = aliasActImpl;
+> = acts.aliasAct;
 
 /** The body is not one a member follows for that period, as the follow reader answers. */
 export type BodyNotFollowed = "body_not_followed";
@@ -1079,13 +999,13 @@ export const importSourceRows: Op<
   },
   ArgumentsMalformed | EntityUnknown | DateMalformed | BodyNotFollowed | FollowsUnreadable,
   "authored"
-> = importSourceRowsImpl;
+> = acts.importSourceRows;
 
 // ---- reading events ----
 
 /** Takes an event, and answers it. */
 export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed | EventUnknown | WhenStale, "look"> =
-  readEventImpl;
+  acts.readEvent;
 
 /** A relation that stands, as `EventRelation` has it but with the whole of the attestation it rests on, and who recorded
  *  it and when. That attestation gives no event its day, so its `governs` is `false`. */
@@ -1107,7 +1027,7 @@ export const relationsOfEvents: Op<
   readonly RelationRead[],
   ArgumentsMalformed,
   "look"
-> = relationsOfEventsImpl;
+> = acts.relationsOfEvents;
 
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
  *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and
@@ -1132,11 +1052,11 @@ export const eventsFor: Op<
   },
   ArgumentsMalformed | EntityUnknown | VocabularyUnknown | DateMalformed | PositionMalformed,
   "look"
-> = eventsForImpl;
+> = acts.eventsFor;
 
 /** Takes an old identifier of an act, and answers the event it is an alias of, or `null`. */
 export const eventForAct: Op<{ readonly act: string }, { readonly event: EventId | null }, ArgumentsMalformed, "look"> =
-  eventForActImpl;
+  acts.eventForAct;
 
 /** Takes an event, and answers who was sent, copied or present, as the documents state it; never who "knew". `removed`
  *  is `Event.participantsRemoved` of those roles. */
@@ -1151,7 +1071,7 @@ export const whoWasSent: Op<
   },
   ArgumentsMalformed | EventUnknown,
   "look"
-> = whoWasSentImpl;
+> = acts.whoWasSent;
 
 /** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
  *  the days read and the record time: those naming it in a stating role through an attestation the call may see. `removed` is as of `eventsFor`. */
@@ -1167,7 +1087,7 @@ export const statementsOf: Op<
   },
   ArgumentsMalformed | EntityUnknown | DateMalformed,
   "look"
-> = statementsOfImpl;
+> = acts.statementsOf;
 
 /** The order of two things: computed from their dates each time and never stored; where the dates leave it
  *  undetermined, a standing `precedes` joining the two directly answers it as cited (two that disagree answer
@@ -1191,7 +1111,7 @@ export const sequence: Op<
   Sequence,
   ArgumentsMalformed | EventUnknown | WhenStale,
   "look"
-> = sequenceImpl;
+> = acts.sequence;
 
 /** A timeline: the set it was read over, its days, the record time it is as of, and the two lanes, each in order (bands
  *  as bands, undated items last as "placed nowhere"), with the items of every registered source in their lanes,
@@ -1224,7 +1144,7 @@ export const timeline: Op<
   Timeline,
   ArgumentsMalformed | DateMalformed,
   "look"
-> = timelineImpl;
+> = acts.timeline;
 
 // ---- time as the whole team sees it ----
 
@@ -1277,7 +1197,7 @@ export type TeamTime = {
 /** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls. Made for one reading and never kept. A reader that sets
  *  `TeamEvent.putOffFrom` beside days counted in other zones than the team's names those (`zones`, none by default); they
  *  change nothing else. */
-export const teamTime: (time: Time, ctx: CallContext, zones?: readonly string[]) => TeamTime = teamTimeImpl;
+export const teamTime: (time: Time, ctx: CallContext, zones?: readonly string[]) => TeamTime = reads.teamTime;
 
 /** Takes the handle, the call's context and an event as `eventOf` answered it to that call, and answers each day it was
  *  put off from as `TeamEvent.putOffFrom` does, but by every attestation the call may see; `zones` are those the reader
@@ -1287,7 +1207,7 @@ export const eventPutOffFrom: (
   ctx: CallContext,
   event: Pick<Event, "id" | "status" | "putOff" | "when">,
   zones?: readonly string[],
-) => TeamEvent["putOffFrom"] = eventPutOffFromImpl;
+) => TeamEvent["putOffFrom"] = reads.eventPutOffFrom;
 
 // ---- reads for the packages above ----
 
@@ -1296,7 +1216,7 @@ export const eventOf: (
   time: Time,
   ctx: CallContext,
   id: unknown,
-) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = eventOfImpl;
+) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = reads.eventOf;
 
 /** Takes an event as a read gave it, and answers the when it gives to what is dated by it. It gives none (`null`) while
  *  it is put off and its new day not known, and once canceled, since the day it holds is one it did not happen on; what
@@ -1318,11 +1238,11 @@ export const eventIdsSeen: (
   readonly joined: Readonly<Record<string, Instant>>;
   readonly since: Instant | null;
   readonly by: readonly { readonly since: Instant | null; readonly documents: readonly Id<string>[] }[];
-}[] = eventIdsSeenImpl;
+}[] = reads.eventIdsSeen;
 
 /** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
 export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =
-  isDayUnfoundImpl;
+  reads.isDayUnfound;
 
 /** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
  *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
@@ -1331,13 +1251,13 @@ export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "wh
  *  counts for nothing. Internal: it applies no sight, so what it tells is shown to nobody and counted for nobody but by
  *  the reads, under a call's sight. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
+export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = reads.eventDateHeld;
 
 /** Takes the handle and an event's id, and answers, of each attestation it holds, the documents it rests on, none for
  *  one that rests on none; those deleted, expunged or purged since among them. For telling of a change after they are gone.
  *  Internal: it applies no sight, and names no document to anybody. */
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
-  eventAttestedOnceImpl;
+  reads.eventAttestedOnce;
 
 /** An event by its id; the events of a kind (`null` for any) that concern an entity or that it takes part in; or those that stand in a
  *  relation to an event. */
@@ -1354,12 +1274,12 @@ export const eventsRemoved: (
   ctx: CallContext,
   asked: EventsAsked,
   about: NotedField["about"],
-) => readonly RemovedNote[] = eventsRemovedImpl;
+) => readonly RemovedNote[] = reads.eventsRemoved;
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
  *  its document. */
-export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = datedFactOfImpl;
+export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = reads.datedFactOf;
 
 /** A document set beside others in order (`statedOrder`), with the date a member says it was made or given out on, or
  *  `null` for none: the member's word, which the package that asks holds and has checked. */
@@ -1380,12 +1300,12 @@ export const statedOrder: (
   ctx: CallContext,
   documents: readonly DocumentId[],
 ) => (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" =
-  statedOrderImpl;
+  reads.statedOrder;
 
 /** The one day on which each document was made or given out, in their order, by its own dates that `statedOrder` goes by;
  *  `null` where they give none, two days or one not known to the day, and where the call may not see it. */
 export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly DocumentId[]) => readonly (string | null)[] =
-  ownDaysOfImpl;
+  reads.ownDaysOf;
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
@@ -1395,7 +1315,7 @@ export const eventDocuments: (
   time: Time,
   ctx: CallContext,
   id: unknown,
-) => Outcome<readonly DocumentId[], ArgumentsMalformed | EventUnknown | WhenStale> = eventDocumentsImpl;
+) => Outcome<readonly DocumentId[], ArgumentsMalformed | EventUnknown | WhenStale> = reads.eventDocuments;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing events the call may see, in the order of their ids as text, each as `eventOf` answers
@@ -1408,12 +1328,12 @@ export const eventsListed: (
   ctx: CallContext,
   after: string | null,
   limit: number,
-) => Outcome<Page<Event>, ArgumentsMalformed | PositionMalformed> = eventsListedImpl;
+) => Outcome<Page<Event>, ArgumentsMalformed | PositionMalformed> = reads.eventsListed;
 
 /** Takes the handle, the call's context and an event's id, and answers the event as `eventOf` does, but with its when
  *  derived afresh rather than refused as stale, as in a list; or `null` where no event has that id or the call may not
  *  see it, which are not told apart. */
-export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = eventListedImpl;
+export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = reads.eventListed;
 
 /** What an event concerns, and the larger events it is said to be within (the first is `Event.within`), each once, with
  *  the attestations that state it. */
@@ -1423,7 +1343,7 @@ export type EventDetails = {
 };
 /** An event's details by the attestations the call may see; `null` where `eventListed` answers `null`. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-export const eventDetails: (time: Time, ctx: CallContext, id: Id<string>) => EventDetails | null = eventDetailsImpl;
+export const eventDetails: (time: Time, ctx: CallContext, id: Id<string>) => EventDetails | null = reads.eventDetails;
 /** As `eventsConcerning`, of every event of the kinds, whatever it is linked to. */
 export const eventsOfDays: (
   time: Time,
@@ -1431,7 +1351,7 @@ export const eventsOfDays: (
   kinds: readonly EventKind[],
   window: { readonly from: string; readonly to: string },
   limit: number,
-) => Outcome<EventsConcerning, ArgumentsMalformed | DateMalformed> = eventsOfDaysImpl;
+) => Outcome<EventsConcerning, ArgumentsMalformed | DateMalformed> = reads.eventsOfDays;
 
 /** Who could see a thing when it was read: for each document it rests on that was limited, the projects that one was
  *  limited to; none where every member could see it. For a package that keeps it, and shown to nobody. */
@@ -1470,7 +1390,7 @@ export type EventOffs = {
  *  `substrate/calendar`'s overdue scan does. Read whole, it holds what lies under an attestation that every member could
  *  see too, for a package that judges by who may see each later, once a document may have been limited since. */
 export const eventOffs: (time: Time, ctx: CallContext, id: Id<string>, whole?: boolean) => EventOffs | null =
-  eventOffsImpl;
+  reads.eventOffs;
 
 /** Takes what `eventOffs` answered and which of its limited attestations a reader sees, and answers whether the event was
  *  off to them, as `eventOf` told them then; right only for a reader who saw the when it was read by. */
@@ -1478,18 +1398,18 @@ export const offReadBy: (offs: EventOffs, sees: (by: AttestationId, to: LimitedT
   offReadByImpl;
 
 /** Takes the handle and an attestation's id or a document's, and answers who could see it now, to be kept. */
-export const limitedTo: (time: Time, id: AttestationId | Id<string>) => LimitedTo = limitedToImpl;
+export const limitedTo: (time: Time, id: AttestationId | Id<string>) => LimitedTo = reads.limitedTo;
 
 /** Takes the handle, the call's context, an attestation's id or a document's, and who could see it when it was read, and
  *  answers whether the call may see it, or, once a document it rests on is purged or deleted or the file it was read in gave
  *  way, whether the call's sight is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
  *  attestation nor the document to anybody by it. */
 export const seenOrGone: (time: Time, ctx: CallContext, id: AttestationId | Id<string>, to: LimitedTo) => boolean =
-  seenOrGoneImpl;
+  reads.seenOrGone;
 
 /** Takes the handle, the call's context and an attestation's id, and answers whether the call may see it, whichever
  *  event holds it now; one not held is not seen. */
-export const attestationSeen: (time: Time, ctx: CallContext, id: AttestationId) => boolean = attestationSeenImpl;
+export const attestationSeen: (time: Time, ctx: CallContext, id: AttestationId) => boolean = reads.attestationSeen;
 
 /** How a package answers who may be told of changes that its feed, or the record's, tells of with no sight: it takes
  *  its handle, the call's context and changes, and answers of each, in the order given, `seen` where the call may be
@@ -1552,12 +1472,12 @@ export const eventRelationChangesSeen: ChangesSeen<Time, EventRelationPosition> 
 export const eventMovesGone: (
   time: Time,
   changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
-) => readonly (readonly DocumentId[])[] = eventMovesGoneImpl;
+) => readonly (readonly DocumentId[])[] = reads.eventMovesGone;
 
 /** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the
  *  connection scale: its governing attestation's letter; a testimony's grade as it is; and undetermined where that read
  *  shows no attestation that governs. */
-export const eventGrade: (event: Pick<Event, "attestations">) => Grade = eventGradeImpl;
+export const eventGrade: (event: Pick<Event, "attestations">) => Grade = reads.eventGrade;
 
 /** Takes the handle and the ids an act names, and answers `true` where none is a hypothesis by the registered test
  *  (`registerHypothesisTest`); or refuses. For the packages above whose acts write a world fact. */
@@ -1565,7 +1485,7 @@ export const eventGrade: (event: Pick<Event, "attestations">) => Grade = eventGr
 export const noHypothesisCited: (
   time: Time,
   ids: readonly Id<string>[],
-) => Outcome<true, HypothesisCited | HypothesesUnreadable, OffendingItems> = noHypothesisCitedImpl;
+) => Outcome<true, HypothesisCited | HypothesesUnreadable, OffendingItems> = reads.noHypothesisCited;
 
 /** The events concerning an entity, the limit's first in the order of their whens (one whose start is open or unknown
  *  first, an undated one last), and whether more were held than the limit let through. */
@@ -1576,7 +1496,7 @@ export type EventsConcerning = { readonly events: readonly Event[]; readonly tru
 export type EventWindow = { readonly from: string | null; readonly to: string | null } | { readonly undated: true };
 
 /** The largest limit `eventsConcerning` takes. */
-export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
+export const EVENTS_CONCERNING_MAX: number = reads.EVENTS_CONCERNING_MAX;
 
 /** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all), a limit (at
  *  most `EVENTS_CONCERNING_MAX`) and the window of days wanted (absent or `null` for any), and answers, synchronously,
@@ -1595,7 +1515,7 @@ export const eventsConcerning: (
   limit: number,
   window?: EventWindow | null,
 ) => Outcome<EventsConcerning, ArgumentsMalformed | DateMalformed | EntityUnknown | VocabularyUnknown> =
-  eventsConcerningImpl;
+  reads.eventsConcerning;
 
 /** Takes the handle, the call's context, an entity's id from outside and a kind, and answers the id of every event of
  *  the kind that `eventsConcerning` would answer over all time, in id order, none cut: ids alone, so that a package
@@ -1605,7 +1525,7 @@ export const eventIdsConcerning: (
   ctx: CallContext,
   entity: unknown,
   kind: EventKind,
-) => Outcome<readonly EventId[], EntityUnknown | VocabularyUnknown> = eventIdsConcerningImpl;
+) => Outcome<readonly EventId[], EntityUnknown | VocabularyUnknown> = reads.eventIdsConcerning;
 
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited
  *  to some projects, by no edge of the record: each event that such a document states anything of, where another
@@ -1630,7 +1550,7 @@ export const eventKinds: (time: Time) => {
   readonly roles: Readonly<Record<Role, RelationshipKindName>>;
   readonly concerns: RelationshipKindName;
   readonly relations: Readonly<Record<EventRelationKind, RelationshipKindName>>;
-} = eventKindsImpl;
+} = reads.eventKinds;
 
 // ---- what the assistant proposes ----
 
@@ -1679,7 +1599,7 @@ export const proposeToTime: Op<
   { readonly proposal: WorkProposalId } & Unchecked,
   ArgumentsMalformed | CitationRefused | EventUnknown | EntityUnknown | PassageUnknown,
   "propose"
-> = proposeToTimeImpl;
+> = acts.proposeToTime;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
@@ -1692,7 +1612,7 @@ export const openTimeProposals: Op<
   Page<OpenProposal<TimeProposal> & Unchecked>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = openTimeProposalsImpl;
+> = acts.openTimeProposals;
 
 /** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or it names something
  *  the caller may not see. */
@@ -1721,7 +1641,7 @@ export const acceptTimeProposal: Op<
   | ProposalUnknown
   | ForeignCode,
   "authored"
-> = acceptTimeProposalImpl;
+> = acts.acceptTimeProposal;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, and the proposal is kept apart from those open, with who set it aside, when and why,
@@ -1734,7 +1654,7 @@ export const setAsideTimeProposal: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
-> = setAsideTimeProposalImpl;
+> = acts.setAsideTimeProposal;
 
 // ---- what was removed under a hold ----
 
