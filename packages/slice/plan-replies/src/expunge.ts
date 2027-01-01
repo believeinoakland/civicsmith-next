@@ -1,7 +1,7 @@
 // Removing for good what a proposal states and why it was set aside; and what was so removed though a hold stood.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { askHold, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
+import { askHoldOf, type ExpungeGround, expunge, type HoldAsking, sql } from "@civicsmith/kernel-store";
 import { PLAN_MAX, type PlanId } from "@civicsmith/slice-plans";
 import type * as C from "../contract.ts";
 import { tellingTo } from "./free-words.ts";
@@ -50,8 +50,11 @@ function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
 /** What the hold is asked of: the plan of a member's own; but of an AI's the whole team, whatever the ground, since its
  *  words, and why it was set aside, may rest on anything that its run had read. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-const over = ({ plan, machine }: Removing) =>
-  machine ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: plan } as const);
+const asking = ({ plan, machine }: Removing, { ground }: ExpungeGround): HoldAsking => ({
+  over: machine ? { form: "whole" } : { form: "bundle", bundle: plan },
+  ground,
+  about: [plan],
+});
 /** Whether a hold stood, as `REMOVAL` keeps it: where the whole team was asked, in a word of its own. */
 const stoodOf = ({ machine }: Removing, stands: boolean | null): string | null =>
   stands === false ? null : `${stands === null ? "unknown" : "in_place"}${machine ? "_in_team" : ""}`;
@@ -71,12 +74,12 @@ export async function expungeRun(state: State, ctx: CallContext, { proposals, gr
   if (why === null || beginsWithAddress(why)) return refuseText("reason", reason, PLAN_MAX.note);
   if (ground.ground === "confidential")
     for (const of of first.value) {
-      const stands = await askHold(store, over(of), (hold) => hold.stands);
+      const stands = await askHoldOf(store, asking(of, ground), (hold) => hold.stands);
       if (stands !== false) return refuseOf(stands === null ? "hold_unknown" : "hold_in_place", [of.plan]);
     }
   for (const of of first.value) {
     const { plan } = of;
-    const removed = await askHold(store, over(of), (hold) =>
+    const removed = await askHoldOf(store, asking(of, ground), (hold) =>
       state.transact(ctx, (tx) => {
         // This turn's alone: one of another that was adopted has nothing left here once its turn came.
         const its = of.held.map(({ proposal }) => proposal);

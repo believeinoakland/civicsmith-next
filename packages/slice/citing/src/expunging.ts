@@ -4,6 +4,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -76,7 +77,8 @@ async function underHold<T extends Outcome<unknown, string, object>>(
     state.rows(sql`SELECT 1 FROM ${SUGGESTED} WHERE question = ${before.id} AND machine = 1 LIMIT 1`).length > 0;
   let kept: "hold_in_place" | "hold_unknown" | null = null;
   if (isAnyRuns) {
-    const all = await askHold(store, { form: "whole" }, (hold) => {
+    const asking = { over: { form: "whole" }, ground, about: [before.id] } as const;
+    const all = await askHoldOf(store, asking, (hold) => {
       if (ground !== "confidential" || hold.stands === false) return state.transact(ctx, (tx) => write(tx, hold, null));
       kept = hold.stands === null ? "hold_unknown" : "hold_in_place";
       return null;

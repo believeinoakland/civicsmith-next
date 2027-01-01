@@ -5,11 +5,12 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
   type HoldAnswer,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
   type OneBundle,
@@ -85,6 +86,11 @@ function targetsOf(state: State, ctx: CallContext, what: readonly Asked[]) {
   }
   return accept([...targets.values()] as readonly Target[]);
 }
+/** What is asked of one: an AI's own words go by the whole team, which a hold on their packet or project covers too. */
+const askingOf = ({ over, packet, project }: Target, { ground }: ExpungeGround): HoldAsking => ({
+  ...{ over, ground },
+  about: [packet ?? project].flatMap((one) => one ?? []),
+});
 /** Why a hold stops a removal, or `null`: it stops one for confidentiality alone, and so does not knowing. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 const stopped = (ground: ExpungeGround, stands: boolean | null) =>
@@ -110,8 +116,8 @@ export async function expungeRun(
   if (beginsWithAddress(reason.value)) return refuseOf("text_malformed", "reason");
 
   // Every hold is asked before anything goes, and once more of each as it goes.
-  for (const { over } of targets.value) {
-    const stands = stopped(ground, await askHold(store, over, (hold) => hold.stands));
+  for (const target of targets.value) {
+    const stands = stopped(ground, await askHoldOf(store, askingOf(target, ground), (hold) => hold.stands));
     if (stands !== null) return refuse(stands);
   }
   for (const { asked: one } of targets.value) {
@@ -133,7 +139,7 @@ async function removeOne(
   if (!targets.ok) return targets;
   const [target] = targets.value;
   if (target === undefined) return accept("done");
-  const removed = await askHold(state.given.store, target.over, (hold) =>
+  const removed = await askHoldOf(state.given.store, askingOf(target, ground), (hold) =>
     state.transact(ctx, (tx): Outcome<"done" | "taken", ExpungeRefused, OffendingItems> => {
       const still = targetsOf(state, ctx, [asked]);
       if (!still.ok) return still;
@@ -177,7 +183,7 @@ export async function removeAis(
   const over = { form: "whole" } as const;
   for (const { proposal: what, packet } of left) {
     const target: Target = { asked: { proposal: what }, what, packet, project, over };
-    const removed = await askHold(state.given.store, over, (hold) =>
+    const removed = await askHoldOf(state.given.store, askingOf(target, ground), (hold) =>
       state.transact(ctx, (tx) => {
         if (stopped(ground, hold.stands) === null) return removeWords(state, tx, target, ground, reason, by, hold);
         keep(tx, TRIED, state.instant());
