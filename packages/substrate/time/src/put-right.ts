@@ -202,6 +202,10 @@ function undoneOf(state: TimeState, ctx: CallContext, event: EventId): readonly 
     ),
   );
 }
+/** The number of the last thing done to events as such (`logChange`), none of which is ever deleted. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export const lastChange = (state: TimeState): string =>
+  text(state.rows(sql`SELECT coalesce(max(seq), 0) AS last FROM ${CHANGE}`)[0]?.last);
 /** An event before its withdrawal, as it is told outside. */
 const toldOf = (state: TimeState, ctx: CallContext, before: EventBefore): EventBefore => ({
   ...before,
