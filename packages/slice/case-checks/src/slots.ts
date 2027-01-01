@@ -19,7 +19,7 @@ import { orElse } from "./values.ts";
 type Read = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>;
 export type OfRules = Pick<
   Read,
-  | ("otherwise" | "unstated" | "unmentioned" | "unbroken" | "unshown" | "causeless" | "shownNoMore")
+  | ("otherwise" | "unstated" | "unmentioned" | "unbroken" | "unshown" | "whyOut" | "causeless" | "shownNoMore")
   | ("notGiven" | "leftOut" | "against" | "acts" | "determinations")
 >;
 export type SlotsRead = Readonly<
@@ -183,10 +183,14 @@ function statedIn(making: Making, chain: ChainMade, judged: Judgement): C.Stated
       if (!isStated && !orElse(() => tellsUnfree(making.state, document), true)) making.lookedIn.add(document);
     }),
     whyNot: (document, rule) => judged.whyNot(document, rule),
+    whyUncarried: (document) => judged.whyUncarried(document),
     ...statedBeside(making, chain),
   };
 }
-const statedBeside = (making: Making, chain: ChainMade): Omit<C.StatedInCase, keyof C.CarriedInCase | "whyNot"> => ({
+const statedBeside = (
+  making: Making,
+  chain: ChainMade,
+): Omit<C.StatedInCase, keyof C.CarriedInCase | "whyNot" | "whyUncarried"> => ({
   shownBy: (evidence) => evidence.map((one) => shownBy(making, one)),
   finding: (question, digest) => {
     const pin = chain.pins.find((one) => one.question === question);

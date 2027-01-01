@@ -1837,7 +1837,7 @@ export const REFUSALS = {
     "Name the office, or the role of whoever gave it.",
   ],
   handed_day_refused: [
-    "That is no day, or it is earlier than the paper's own day, or later than the day on which this copy came in.",
+    "The day on which your team is said to have got this paper can't be right: it is no day of the calendar, or comes before the paper's own day, or after the day on which this copy came in.",
     "Give the day on which the office handed the paper over.",
   ],
   handed_changed: [

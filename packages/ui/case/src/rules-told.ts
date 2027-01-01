@@ -5,9 +5,9 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { CaseNotice, RuleUnstated } from "@civicsmith/slice-case-check-forms";
 import { called, layout, list, said, strong, together, type View } from "@civicsmith/ui-shell";
 import { actFits } from "./case-acts.ts";
-import { type CaseView, chosenOf, type Draft, documentsHeld, mayWrite } from "./case-seen.ts";
+import { type CaseView, chosenOf, type Draft, documentHere, mayWrite } from "./case-seen.ts";
 import { saving } from "./case-writing.ts";
-import { documentAmong, isOwner, line, matterAt, publicCase, sentences, small, valueIn, way } from "./parts.ts";
+import { isOwner, line, matterAt, publicCase, sentences, small, valueIn, way } from "./parts.ts";
 import {
   type Act,
   actNoticed,
@@ -40,7 +40,7 @@ export const choosing = (view: CaseView, draft: Draft, rule: RuleOf, isIn: boole
 
 const toMatter = (determination: string): View => small(way(matterAt(determination), "screen.case.rule-to-act"));
 const documents = (view: CaseView, ids: readonly unknown[]): View =>
-  list(ids.map((id) => documentAmong(documentsHeld(view), String(id))));
+  list(ids.map((id) => documentHere(view, String(id))));
 
 /** What stands behind the reason that the case gives, for an owner who may see all of it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -65,7 +65,7 @@ function behind(view: CaseView, act: Act | null, rule: RuleOf, why: RuleUnstated
             : list(
                 why.cannotGo.map((one) =>
                   sentences(
-                    together(documentAmong(documentsHeld(view), String(one.document)), called(".")),
+                    together(documentHere(view, String(one.document)), called(".")),
                     said(codeWord("case-checks", one.why)),
                   ),
                 ),
@@ -179,6 +179,8 @@ export function rulesTold(view: CaseView, draft: Draft, notices: readonly CaseNo
   const apart = (told: readonly View[]): readonly View[] =>
     told.length === 0 ? [] : [small(strong(said("screen.case.rule-owners-alone"))), ...told];
   return {
+    /** Whether an owner is told that the edition leaves the act out until a finding of it is published. */
+    waits: (id: string): boolean => all.some((one) => one.notice === "waits_for_publication" && actNoticed(one) === id),
     ofRule: (rule: RuleOf, above: string | null): readonly View[] =>
       apart(
         all

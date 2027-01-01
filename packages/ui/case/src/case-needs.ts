@@ -13,6 +13,7 @@ import {
   row,
   said,
   section,
+  strong,
   thing,
   undetermined,
   type View,
@@ -22,10 +23,11 @@ import {
 import { actFits, actOfFits } from "./case-acts.ts";
 import { contribution } from "./case-credits.ts";
 import { checkingAgain, type Fault, faultMended, mending, under } from "./case-mending.ts";
+import { judgedMended, judgedPlace, leavesOneOut } from "./case-outcomes.ts";
 import {
   type CaseView,
   type Draft,
-  documentsHeld,
+  documentHere,
   type Evidence,
   evidenceOf,
   findingHere,
@@ -37,7 +39,19 @@ import {
   questionByKey,
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, biasOf, courtOver, documentAmong, isOwner, line, small, unreadSaid, valueIn, way } from "./parts.ts";
+import {
+  asked,
+  biasOf,
+  courtOver,
+  isOwner,
+  line,
+  materialCalled,
+  sentences,
+  small,
+  unreadSaid,
+  valueIn,
+  way,
+} from "./parts.ts";
 import { actNoticed, chosenRules, isOfRules, rulesHere } from "./rules-seen.ts";
 import { actInCase, actNamed, ruleCalled, ruleNamed } from "./rules-stated.ts";
 
@@ -75,16 +89,19 @@ type Place = Pick<
   "finding" | "leg" | "axis" | "material" | "calculation" | "part" | "sentence" | "exclusion" | "contradiction" | "hour"
 > &
   Partial<{ readonly name: string | null; readonly why: EditionRefusal | null }>;
+/** A paper of the evidence by what it is called. */
+const materialOf = (facts: Evidence | null, sha256: string): View => {
+  const one = facts?.materials?.find((each) => each.sha256 === sha256);
+  return one === undefined ? said("screen.document.a-document") : materialCalled(one);
+};
 /** Where in the case a fault lies, as far as it says. `named` is what a finding of the evidence is called. */
 export function placeSaid(fault: Place, facts: Evidence | null, named: (finding: string) => View): View {
-  const title =
-    fault.material === null ? null : (facts?.materials?.find(({ sha256 }) => sha256 === fault.material)?.title ?? null);
   const { name = null, why = null } = fault;
   return line(
     fault.finding === null ? null : named(fault.finding),
     fault.leg === null ? null : said({ key: "screen.published.leg-of", values: { n: fault.leg + 1 } }),
     fault.axis === null ? null : said(codeWord("basis", fault.axis)),
-    fault.material === null ? null : title === null ? said("screen.document.a-document") : called(title),
+    fault.material === null ? null : materialOf(facts, fault.material),
     fault.calculation === null ? null : calculationNamed(fault.calculation),
     fault.part === null ? null : said(PARTS[fault.part]),
     fault.sentence === null ? null : said({ key: "screen.case.sentence-at", values: { n: fault.sentence + 1 } }),
@@ -139,14 +156,13 @@ function statedPlace(view: CaseView, fault: Fault, facts: Evidence | null): View
       ? null
       : (rule.questions.find((each) => each.question === of.question)?.asks ?? null);
   const material = of?.material ?? null;
-  const title = facts?.materials?.find(({ sha256 }) => sha256 === material)?.title ?? null;
   const claim = facts === null ? null : claimAt(facts, of?.at ?? null);
   if (claim === null && about === null && material === null) return null;
   return line(
     claim === null ? null : findingHere(view, claim),
     about?.says ?? null,
     asks === null ? null : called(asks),
-    material === null ? null : title === null ? said("screen.document.a-document") : called(title),
+    material === null ? null : materialOf(facts, material),
   );
 }
 /** The question whose claim holds words that accuse, by the path the check gives; `null` for any other place. */
@@ -176,12 +192,16 @@ export function faultRow(
   });
   // What such a fault is of has places of its own, and nothing of these but the words that accuse.
   const isPlaced = !("of" in fault) || fault.of.words !== null;
-  const stated = statedPlace(view, fault, prepared === undefined ? factsDrawn(view) : prepared);
+  const itsFacts = prepared === undefined ? factsDrawn(view) : prepared;
+  const stated = statedPlace(view, fault, itsFacts);
+  // The act of one that names it itself is said by that (`aboutSaid`).
+  const isAbout = "about" in fault && fault.about !== null;
+  const judged = isAbout ? null : judgedPlace(view, fault, itsFacts, prepared === undefined && "told" in fault);
   return row({
     key: `fault-${nth}`,
     mark: withIcon("clock"),
     words: isUnmade ? undetermined(words) : words,
-    beneath: isUnmade ? said("screen.case.check-unmade") : line(isPlaced ? place : null, stated),
+    beneath: isUnmade ? said("screen.case.check-unmade") : line(isPlaced ? place : null, judged, stated),
     says: isClaim(fault)
       ? layout("stack", small(said("screen.case.rule-claim-again")), says)
       : isComment(fault)
@@ -208,10 +228,12 @@ function sayingWhoGave(view: CaseView, fault: Fault): View | null {
 
 /** Where on Case a fault is mended, and what is done about it there. */
 function faultHere(view: CaseView, draft: Draft, fault: Fault): View {
-  const here = fault.part !== null ? PARTS[fault.part] : (HERE[fault.check] ?? null);
+  const mended = judgedMended(view, fault, factsDrawn(view), "told" in fault);
+  const here = fault.part !== null ? PARTS[fault.part] : mended !== null ? null : (HERE[fault.check] ?? null);
   return layout(
     "stack",
     here === null ? null : small(under(here)),
+    mended,
     sayingWhoGave(view, fault),
     fault.check === "conclusion_contradicted" ? small(said("screen.case.contradicted-where")) : null,
     faultMended(view, draft, fault),
@@ -237,7 +259,7 @@ export function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number
     beneath: line(
       finding === null ? null : findingHere(view, finding),
       entry < 0 ? null : said({ key: "screen.published.finding", values: { n: entry + 1 } }),
-      document === null ? null : documentAmong(documentsHeld(view), document),
+      document === null ? null : documentHere(view, document),
       "for" in want ? contribution(view, want.for) : null,
       want.want === "how_they_know" && document === null
         ? contribution(view, { observation: want.material } as Parameters<typeof contribution>[1])
@@ -267,13 +289,16 @@ export function needs(view: CaseView, draft: Draft): View {
     ...(checked?.faults ?? drawn?.missing ?? []).map((one, at) => faultRow(view, one, at, faultHere(view, draft, one))),
   ];
   const isWhole = checked !== undefined ? checked.ready : drawn?.judged === "whole" && !drawn.more;
+  const isLeft = leavesOneOut(view, draft);
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   const waits = (checked?.notices ?? []).flatMap((one) =>
     one.notice === "waits_for_publication" && isOfRules(one) ? [actNoticed(one)] : [],
   );
   const nothing = chosenRules(draft).some(({ determination }) => waits.includes(determination))
     ? "screen.case.needs-nothing-rule-waits"
-    : "screen.case.needs-nothing";
+    : isLeft
+      ? "screen.case.needs-nothing-stops"
+      : "screen.case.needs-nothing";
   return section(
     "screen.case.needs",
     layout(
@@ -288,6 +313,7 @@ export function needs(view: CaseView, draft: Draft): View {
         : rows.length === 0
           ? layout("note", said(isWhole ? nothing : "screen.case.needs-untold"))
           : null,
+      isLeft ? small(sentences(said("screen.case.needs-outcome-out"), strong(said("screen.case.outcomes")))) : null,
       rows.length > 0 && drawn?.judged === "undetermined" ? small(said("screen.case.needs-untold")) : null,
       drawn?.more === true ? small(said("screen.case.needs-more")) : null,
       checked !== undefined && !checked.foreseen ? small(said("screen.case.not-foreseen")) : null,

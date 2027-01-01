@@ -156,6 +156,9 @@ export class Determining {
     this.#can = can;
     this.#chosen = new Set(chosen.map(ruleKey));
   }
+  /** Whether the case has that rule of a determination. */
+  hasRule = ({ determination, norm, portion }: Omit<RuleOf, "norm"> & { readonly norm: string | null }): boolean =>
+    this.#chosen.has(JSON.stringify([determination, norm, portion]));
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
   of(id: Id<string>): Made {
     const known = this.#known.get(id);

@@ -335,6 +335,9 @@ async function documentStated(
   );
   // Of a document that also came from nobody the case tells that arrival, and nothing of whoever gave it as well.
   if (receipts.some(({ fetch }) => fetch?.signedInAs != null)) making.signedIn.add(one.material);
+  // canon:dv0gxq — Release requires Grade B or better on every attesting document
+  const isOpen = held.setAside === null && held.heldFrom === null && held.grade.letter === "B";
+  if (held.state === "collected" && isOpen) making.unvouched.add(one.material);
   const isUnheld = rests === "no_source";
   const receipt = (withheld ? null : toldBy(receipts, handed)) ?? receipts[0];
   const [authority] = authoritiesHeld(given.provenance, [{ document: one.material, capture: one.own }]);

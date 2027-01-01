@@ -12658,7 +12658,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.edition-needed": { en: "Choose the edition it is about." },
   "screen.docket.entries-none": { en: "Nothing has been listed on this docket yet." },
   "screen.docket.entry-text": { en: "The entry, whole" },
-  "screen.docket.entry-text-says": { en: "This is exactly what is published." },
+  "screen.docket.entry-text-says": {
+    en: "This is exactly what is published, as Civicsmith writes it. In plain words it stands above.",
+  },
   "screen.docket.file": { en: "File something on this docket" },
   "screen.docket.file-means": {
     en: "For a response, a statement, a reaction, an outcome or a disclosure. It goes on your team's record first.",
@@ -14121,6 +14123,13 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.handed-by": { en: "Given by:" },
   "screen.matter.handed-on": { en: "on" },
+  "screen.matter.handed-before": {
+    en: "This counts for nothing: the paper's own day is later than the day said here. It can count once the right day is said, or the paper is brought to the question again with its own day pointed at rightly.",
+  },
+  "screen.matter.handed-own-day": { en: "The paper's own day:" },
+  "screen.matter.handed-after": {
+    en: "This counts for nothing: the day said here is later than the one on which this copy came in. It can count once the right day is said.",
+  },
   "screen.matter.handed-said": { en: "Said by" },
   "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
   "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },

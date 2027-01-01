@@ -227,5 +227,7 @@ export const documentsNoticed = (notices: readonly CaseNotice[]): readonly strin
         ? one.documents.map(({ document }) => String(document))
         : one.notice === "brought_by_rules"
           ? one.documents.map(String)
-          : [],
+          : one.notice === "outcome_left_out" && one.paper !== null
+            ? [String(one.paper)]
+            : [],
   );

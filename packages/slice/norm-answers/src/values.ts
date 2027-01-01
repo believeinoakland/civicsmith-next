@@ -32,7 +32,7 @@ export function must<T>(
 /** The names by which a refusal here tells a fact; each has its words in the edge tier. */
 export const FACT = {
   ...{ field: "field", size: "size", bound: "bound", reason: "reason" },
-  ...{ words: "words", page: "page", para: "para", readBy: "read_by" },
+  ...{ words: "words", page: "page", para: "para", readBy: "read_by", given: "value", earliest: "earliest" },
 } as const;
 const figure = (name: string, value: number): RefusalFact => ({ name, value });
 /** Which field of what was given is at fault, by the name the op's arguments give it, which has its words there too. */
@@ -40,6 +40,14 @@ export const atField = (field: string): OffendingItems => ({ facts: [{ name: FAC
 /** Something over its bound: which field, how much it holds, and how much it may. */
 export const overBound = (field: string, size: number, bound: number): OffendingItems => ({
   facts: [{ name: FACT.field, code: field }, figure(FACT.size, size), figure(FACT.bound, bound)],
+});
+/** A day that can't be: the one given; the first that could be, where the call may be told it; and its field, if it has one. */
+export const wrongDay = (given: string, earliest: string | null, field?: string): OffendingItems => ({
+  facts: [
+    ...(field === undefined ? [] : [{ name: FACT.field, code: field }]),
+    { name: FACT.given, value: given },
+    ...(earliest === null ? [] : [{ name: FACT.earliest, value: earliest }]),
+  ],
 });
 /** Why, by a code of this package's; and in which documents, by which words, whether a machine alone read these there,
  *  and at which place, where that is told. */
