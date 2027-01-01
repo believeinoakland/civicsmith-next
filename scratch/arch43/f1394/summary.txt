@@ -34,7 +34,7 @@ docs/engineering/slices/SUMMARY.md: ten places, line numbers as on main 2379d2d6
 
 9. Line 153, "- **Home addresses in a published document.**"
    After: "it gives no private link to it, only the name of the site *(a session's decision)*."
-   add:   " The name of a file can hold a home address or a phone number too. A case, a letter, a packet for counsel and a docket entry leave such a name out, unless the name itself was public, and the member reads above the file of a letter or a packet which were left out. Of such a web address a case and the docket give the site alone *(decided by a session while you were away, until you answer `qrw2wda6x`)*. In a letter an office's own address is left out as well."
+   add:   " The name of a file can hold a home address or a phone number too. A case, a letter and a packet for counsel leave such a name out, unless the name itself was public, and the member reads above the file of a letter or a packet which were left out. Of a fetched document's web address that holds one, a case and the docket give the site alone *(decided by a session while you were away, until you answer `qrw2wda6x`)*. In a letter an office's own address is left out as well."
 
 10. Line 156, "- **A member's file on a published case's docket**"
    Add below it a line of its own:
