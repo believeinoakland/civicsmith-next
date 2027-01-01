@@ -92,7 +92,7 @@ export const determinations = vocabulary<Met | Told>()({
   why: "Why",
   withdrawn: "The edition was withdrawn.",
   newer_edition:
-    "The case has a newer edition. Where that states the finding too, the outcome moves to it once a member looks again.",
+    "The case has a newer edition. Where a newer one that stands states the finding too, the outcome moves there once a member looks again.",
 
   not_live: "The determination doesn't stand now.",
   not_stated: "Civicsmith states no outcome of this rule.",
