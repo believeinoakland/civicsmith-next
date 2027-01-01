@@ -60,6 +60,7 @@ import {
   missing,
   orNull,
   sentences,
+  sideSays,
   small,
   space,
   told,
@@ -175,6 +176,7 @@ function sides(view: CaseView, { conflict, unseen, end }: Conflict): View {
     together(
       one.words === null ? gap("withheld") : written(one.words),
       one.document?.title == null ? null : [called(" ("), called(one.document.title), called(")")],
+      one.notInText === true ? [space, said("screen.published.side-amount-entered")] : null,
       one.readInPart ? [space, said("screen.case.read-in-part")] : null,
     );
   return layout(
@@ -346,13 +348,13 @@ function asDrawn(view: CaseView, draft: Draft): View {
               beneath: said(codeWord("case-document", one.standing)),
               says: layout(
                 "stack",
-                paragraph(strong(said("screen.published.side-one")), called(": "), written(first.says)),
+                paragraph(strong(said("screen.published.side-one")), called(": "), sideSays(first)),
                 second === undefined
                   ? null
                   : paragraph(
                       strong(said("screen.published.side-other")),
                       called(": "),
-                      "says" in second ? written(second.says) : said("screen.published.side-not-carried"),
+                      "says" in second ? sideSays(second) : said("screen.published.side-not-carried"),
                     ),
                 conflict !== null
                   ? explaining(view, draft, { contradiction: conflict }, named.indexOf(conflict) === at)

@@ -97,7 +97,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
     sentence_unsupported:
       "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
-    sentence_fact_not_cited: "A quotation, date, figure or name in a sentence is in nothing it cites.",
+    sentence_fact_not_cited:
+      "A quotation, date, figure or name in a sentence is in nothing it cites. Change the sentence, or cite what shows it. If it is an amount that wasn't found in the words cited for it, read the amount in again from a passage that has it.",
     sentence_contradicted: "A sentence says something other than what the record holds.",
     counsel_matter: "The project is a counsel matter, so nothing of it is published.",
     finding_moved: "A finding has changed since the case was prepared.",

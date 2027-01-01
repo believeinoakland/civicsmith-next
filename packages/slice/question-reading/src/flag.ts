@@ -16,6 +16,7 @@ import {
   targetsSeen,
   versionRole,
 } from "@civicsmith/slice-question-keeping";
+import { eventMovesSeen } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { namedBy } from "./now.ts";
 import { legsSeen } from "./show.ts";
@@ -83,10 +84,32 @@ export const movesSeen: typeof C.movesSeen = (reading, ctx, question, instants) 
 export const movesOn: typeof C.movesOn = (reading, question, instants) =>
   heldMovesOn(State.of(reading).given.held, question, instants);
 
-/** Whether an event is of an act on another question that the call may not be told of, since what that was on is
- *  withheld from it. */
-const isUntoldMove = (reading: C.QuestionReading, ctx: CallContext, { cause, source, at }: HeldFlagEvent): boolean =>
-  cause === "source_status" && parseId(INQUIRY_ID, source).ok && movesSeen(reading, ctx, source, [at])[0] !== "seen";
+/** Which causes of an event are told to whoever sees what it happened to, but for an act on a question; of any other
+ *  `substrate/time`, which set it off, says who is told. One that stands in no row is asked of it too, and so told to
+ *  nobody that it doesn't name. */
+const TOLD_BY_SOURCE: Readonly<Record<HeldFlagEvent["cause"], boolean>> = {
+  gated_deletion: true,
+  source_status: true,
+  upstream_retraction: true,
+  substantive_annotation: true,
+  date_moved: false,
+  participant_corrected: false,
+};
+/** Whether the call may not be told of an event though it sees what that happened to: an act on another question, where
+ *  what that was on is withheld from it; or what time set off, as a day that moved or a participant corrected, by a
+ *  paper that it may not see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isUntoldMove(
+  reading: C.QuestionReading,
+  ctx: CallContext,
+  { cause, source, at }: Pick<HeldFlagEvent, "cause" | "source" | "at">,
+): boolean {
+  if (TOLD_BY_SOURCE[cause] !== true)
+    return eventMovesSeen(State.of(reading).given.time, ctx, [{ source, at, cause }])[0] !== "seen";
+  const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
+  return isAct && movesSeen(reading, ctx, source, [at])[0] !== "seen";
+}
+export const isFlagEventTold: typeof C.isFlagEventTold = (reading, ctx, event) => !isUntoldMove(reading, ctx, event);
 
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition

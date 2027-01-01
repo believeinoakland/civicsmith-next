@@ -14,7 +14,7 @@ import { passagesNow, tensionsOn } from "@civicsmith/slice-contradiction";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { unlawfulOver } from "@civicsmith/slice-public-docket";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
-import { originsMark } from "@civicsmith/slice-question-reading";
+import { flagOf, originsMark, questionMarkable } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
@@ -88,6 +88,8 @@ class Looking {
    *  which bears on it only where a level or a word it states lapsed by that. */
   expunged = false;
   isEvidenceExpunged = false;
+  /** Whether it is asked only what was removed for good (`goneSince`), to which a finding that moved is nothing. */
+  isOfGone = false;
   #behind: ReadonlySet<string> | null = null;
   readonly #keyOf: ReadonlyMap<string, string>;
   readonly #stated: ReadonlyMap<string | null, CaseDocument["materials"][number]["sha256"]>;
@@ -182,7 +184,8 @@ const TOLD: Told = {
     else if (did === "expunged" && question === null) looking.move("finding_moved", "bar_changed");
     else if (did === "expunged" && of.opens === "public") looking.move("material_not_in_use", "material_removed");
   },
-  questions: (looking, of, { question, what, version }, state) => {
+  questions: (looking, of, entry, state) => {
+    const { question, what, version } = entry;
     if (!rests(of, question)) return;
     if (what === "version_expunged") {
       // Another version than the one it states is nothing to the case. Where the name went too, whether the one it
@@ -197,7 +200,11 @@ const TOLD: Told = {
       if (isAnother) return;
       looking.expunged = true;
       looking.moveOf("material_not_in_use", "material_removed", question);
-    } else looking.moveOf("finding_moved", "finding_moved", question);
+    } else if (!looking.isOfGone) {
+      const is = questionMoveTold(state, of, entry);
+      if (is === "told") looking.moveOf("finding_moved", "finding_moved", question);
+      else looking.untold ||= is === "untold";
+    }
   },
   conflicts: conflictMoved,
   imports: (looking, { pins }, { edition, findings, happened }) => {
@@ -345,6 +352,39 @@ const TOLD: Told = {
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 function hiddenMoved(looking: Looking, pins: Pins, isTexts = false): void {
   looking.untold ||= isTexts || pins.rulesStood.some(({ on }) => on === null);
+}
+/** Whether what the feed of questions says of a finding may be told to all who read the case: what its flag was set by, or an
+ *  act on what it rests on or is about, by the project's own sight. Else it is a cause to nobody, and only judging the case
+ *  again tells what it makes of it; but for an event of which the case keeps how it stood, by that sight and beside the
+ *  whole record, and for one of a finding beneath its own: of these whatever makes a difference is asked by itself
+ *  (`derivedMark`, `apartMoved`), and that something came which makes none is told to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function questionMoveTold(
+  state: State,
+  { pins, draft, at }: Looked,
+  { question, what, at: told }: EntryOf<"questions">,
+): "told" | "untold" | "nothing" {
+  const { reading } = state.given;
+  const own = ownSightOfRules(state, draft.project);
+  if (what === "basis" || what === "subjects") {
+    const before = instantAt(Date.parse(told) - 1, "millisecond");
+    const acts = questionMarkable(reading).changes(own, question, before);
+    return acts.some((act) => act.at === told) ? "told" : "untold";
+  }
+  if (what !== "flagged") return "told";
+  const flag = flagOf(reading, own, question);
+  // What stood under the flag as the case was composed is in it, and what came after this entry has one of its own. Where
+  // nothing is between, it was looked at and cleared since, and nobody knows any more by what it had been set.
+  const second = (instant: string): number => Math.floor(Date.parse(instant) / 1000);
+  const isMeant = (one: { readonly at: string }) => second(one.at) >= second(at) && second(one.at) <= second(told);
+  const events = (flag.ok ? (flag.value?.events ?? []) : []).filter(isMeant);
+  if (events.some(({ seen }) => seen)) return "told";
+  const isBeneath = pins.findings.every((one) => one.question !== question || one.role === null);
+  const kept = new Set(pins.eventsStood.filter(({ finding }) => finding === question).map(({ event }) => event));
+  const isAsked = ({ cause, source }: (typeof events)[number]) =>
+    (cause === "date_moved" || cause === "participant_corrected") && (isBeneath || kept.has(source));
+  return events.length > 0 && events.every(isAsked) ? "nothing" : "untold";
 }
 const EVIDENCE = {
   credit: ["person_without_basis", "credit_changed"],
@@ -527,6 +567,7 @@ export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "ev
   // A copy says nothing of what was held back, and none falls for what befalls that.
   const looked: Looked = { ...of, pins: { ...of.pins, heldBack: [] }, document, text: null, isNew: false };
   const looking = new Looking(of.pins, document);
+  looking.isOfGone = true;
   const { heads } = of.pins;
   for (const feed of REMOVING) readFeed(looking, state, looked, feed, heads.feeds[feed]);
   slotsMoved(looking, state, looked, heads);

@@ -61,6 +61,7 @@ import {
 } from "@civicsmith/slice-case-facts";
 import { gradingMethodText, type Say } from "@civicsmith/slice-case-words";
 import type {
+  CarriedSide,
   CaseDetermination,
   CaseDocument,
   CaseFinding,
@@ -2155,6 +2156,10 @@ export const standingWord = (standing: DisclosedContradiction["standing"], at: C
     : standing === "not_shown" && at.to === "timeline"
       ? ("contradiction.event_not_shown" as const)
       : (`contradiction.${standing}` as const);
+/** What is said beside an amount that the words cited for it were found not to have. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const notInText = (say: Say, { notInText: isNot }: CarriedSide): readonly string[] =>
+  isNot === true ? [say("contradiction.not_in_text")] : [];
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed
@@ -2173,12 +2178,16 @@ function contradictions(teller: Teller): readonly Block[] {
           list([
             say(standingWord(standing, one.at)),
             say("label.side", { at: teller.cite(one.at), says: one.says }),
+            ...notInText(say, one),
             ...(other === null
               ? []
               : [
-                  "notCarried" in other
-                    ? say("contradiction.not_carried")
-                    : say("label.other_side", { at: teller.cite(other.at), says: other.says }),
+                  ...("notCarried" in other
+                    ? [say("contradiction.not_carried")]
+                    : [
+                        say("label.other_side", { at: teller.cite(other.at), says: other.says }),
+                        ...notInText(say, other),
+                      ]),
                 ]),
             say("label.acknowledged", {
               credit: creditWords(say, acknowledged.by),
