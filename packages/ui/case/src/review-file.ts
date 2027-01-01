@@ -4,6 +4,7 @@
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
 import { thingsUnnamed } from "@civicsmith/slice-case-facts";
+import { materialTitle } from "@civicsmith/ui-published";
 import { NO_SHEET } from "./case-home.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { numberIn } from "./left-out-stated.ts";
@@ -126,9 +127,12 @@ const goneFrom = ({ drawn, absent, unshown, covered, evidence }: Copy): string =
   ]);
 };
 
-/** A document of the evidence by its title. */
-const documentNamed = (facts: Pick<Evidence, "materials"> | null, sha256: string): string =>
-  safe(facts?.materials?.find((one) => one.sha256 === sha256)?.title ?? word("screen.published.a-document"));
+/** A document of the evidence by what the published page calls it. */
+const documentNamed = (facts: Pick<Evidence, "materials"> | null, sha256: string): string => {
+  const held = facts?.materials?.find((one) => one.sha256 === sha256);
+  const title = held === undefined ? ({ key: "screen.published.a-document" } as const) : materialTitle(held);
+  return safe(typeof title === "string" ? title : say(title, null));
+};
 /** Each duty that a finding rests on whose law or order ended first: that it did, and which documents show it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export const dutiesEnded = (facts: Pick<Evidence, "chain" | "materials"> | null, key: string): readonly string[] =>

@@ -6,7 +6,8 @@ import type { HeldDocument } from "@civicsmith/intake-review";
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { Axis, Bar, FrozenStrength } from "@civicsmith/slice-basis";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
+import type { CaseMoment, Credit, Material } from "@civicsmith/slice-case-facts";
+import { caseAddress, editionAddress } from "@civicsmith/ui-published";
 import {
   called,
   day,
@@ -63,9 +64,11 @@ export const importedAt = (id?: string, edition?: number): string =>
   ]
     .map(String)
     .join("/");
-/** The public page of a published case, or of one edition of it (`ui/published` states them). */
+/** The public page of a published case, or of one edition of it. The address is made by `ui/published` alone, whose
+ *  screens stand there. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
 export const publicCase = (id: string, edition?: number): string =>
-  `/public/cases/${encodeURIComponent(id)}${edition === undefined ? "" : `/${edition}`}`;
+  edition === undefined ? caseAddress(id) : editionAddress({ case: id, edition });
 /** One act of an office beside its rules, as the team has it (`ui/matter` states it). */
 export const matterAt = (determination: string): string =>
   screenAddress(["app", "matter", ":subject"], { subject: determination });
@@ -191,21 +194,36 @@ export const questionNamed = (id: string, words: string | null): View => {
   const name = words === null ? said("screen.document.a-question") : written(words);
   return thing({ kind: "question", id, name, card: [name, said("screen.project.question-card")] });
 };
-/** A document among those asked for by their ids, by the name it came with, else its address, else how a source not
- *  captured is described. */
+/** What a document that the record holds is called: the name it came with; else its address and when it came in, since a
+ *  page fetched twice has one address; else how a source not captured is described. */
+export function heldCalled({
+  name,
+  address,
+  entered,
+  uncaptured,
+}: Pick<HeldDocument, "name" | "address" | "entered" | "uncaptured">): View {
+  const its = name?.trim();
+  if (its) return called(its);
+  if (address) return line(called(address), moment(entered));
+  return uncaptured ? called(uncaptured) : said("screen.intake.no-name");
+}
+/** What a document that a case states is called: its title; else the address it was fetched from and when it came in, as
+ *  the case has them; else no more than that it is a document. */
+export function materialCalled({ title, origin, custody }: MaterialTold): View {
+  if (title !== null) return called(title);
+  if (!origin) return said("screen.document.a-document");
+  const last = custody.at(-1);
+  const when = last !== undefined && "at" in last ? last.at : null;
+  return line(called(origin), when === null ? null : when.length > 10 ? moment(when) : day(when));
+}
+type MaterialTold = Pick<Material, "title" | "origin" | "custody">;
+/** A document among those asked for by their ids, by what it is called. */
 export const documentAmong = (each: readonly Reading<HeldDocument>[], id: string): View => {
   const held = each.flatMap((one) => (one.is === "read" ? [one.value] : [])).find(({ document }) => document === id);
-  const name = held?.name?.trim() || held?.address || held?.uncaptured || "";
-  const shown =
-    held === undefined
-      ? said("screen.document.a-document")
-      : name === ""
-        ? said("screen.intake.no-name")
-        : called(name);
   return thing({
     kind: "document",
     id,
-    name: shown,
+    name: held === undefined ? said("screen.document.a-document") : heldCalled(held),
     card: [...(held?.address ? [identifier(held.address)] : []), said("screen.intake.document-card")],
   });
 };
