@@ -77,7 +77,7 @@ export const Cases = casesObject({
           ["The rent went up by $3,050.", "fact"],
           ["We asked whether 90,000 permits were given.", "fact"],
           ["We state that 90,000 permits were given.", "fact"],
-          ["We state that 90,000 permits were given.", "own_doing"],
+          ["We state here that 90,000 permits were given.", "own_doing"],
           ["Were 90,000 permits given?", "question"],
           ["Did 12 boats leave?", "question"],
         ],
