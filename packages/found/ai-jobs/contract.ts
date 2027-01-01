@@ -573,8 +573,9 @@ export type AnswerFromRecord = Part & {
   readonly answers: "all" | "some" | "none" | null;
   /** Those that answer, and those without which one would be misread: first those named before, and then in the papers' order. */
   readonly sentences: readonly AnswerSentence[];
-  /** The places in `sentences` of those that give one thing differently. One alone gives it in two ways itself. */
-  readonly differ: readonly number[];
+  /** Sets of places in `sentences`, one for each reply that named any: of those in one set at least two can't both be right, and not
+   *  each need differ from each other. One alone in its set gives a thing in two ways itself. */
+  readonly differ: readonly (readonly number[])[];
   /** With "some", the question's own words that nothing answers. Empty where the AI gave words that don't stand in it. */
   readonly notAnswered: readonly string[];
   /** The days from one day to another, counted by the program: only where the question asks for a length of time, or whether something

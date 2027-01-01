@@ -57,3 +57,21 @@ test("a line that may change another stands once, and that one says where, whate
     [{ at: 0, why: "with_next", ends: 17 }],
   ]);
 });
+
+test("the same words that the next line takes back in one paper alone stand there twice, and both are found by the one that was named", () => {
+  const papers = [
+    { id: "a", pages: [{ address: "a/1", page: 1, text: PAGE }] },
+    { id: "b", pages: [{ address: "b/1", page: 1, text: SOLD }] },
+    { id: "d", pages: [{ address: "d/1", page: 1, text: LEASED }] },
+  ];
+  const inFirst: Judges = (sentences) =>
+    sentences.map(({ words, rests: [rest] }) =>
+      words === SOLD && rest?.on === "words" && rest.document === "a" ? "rests_on_nothing" : null,
+    );
+  const { sentences, placesOf, isAll } = asShown([at("a", SOLD, "b"), at("d", LEASED)], papers, inFirst);
+  assert.deepEqual(
+    sentences.map(({ words }) => words),
+    [PAGE, SOLD, LEASED],
+  );
+  assert.deepEqual([placesOf(0), placesOf(1), isAll], [[0, 1], [2], true]);
+});

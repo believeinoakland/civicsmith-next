@@ -20,7 +20,7 @@ const RESULT: RunResult = {
     named("DOC-minutes", "The lot is Mr. Bly's."),
   ],
   searched: {
-    ...{ answers: "all", notAnswered: [], differ: [0, 1], counted: null, mayBeMore: false, words: [] },
+    ...{ answers: "all", notAnswered: [], differ: [[0, 1]], counted: null, mayBeMore: false, words: [] },
     ...{ days: [], withoutDay: null, also: [] },
     notes: [
       { at: 0, why: "asks" },

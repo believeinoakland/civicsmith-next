@@ -165,6 +165,17 @@ function countedOf(
   );
   return isOfOne ? { from, to, days: (Date.parse(to) - Date.parse(from)) / 86_400_000 } : null;
 }
+/** The sets of sentences that differ, each once, and none that stands whole in a longer one; but of one sentence that differs from
+ *  itself that is told, whatever else it differs from. */
+const setsOf = (all: AnswerFromRecord["differ"]): AnswerFromRecord["differ"] =>
+  all.filter(
+    (set, n) =>
+      set.length > 0 &&
+      !all.some((other, m) => {
+        const isWithin = m !== n && set.every((at) => other.includes(at));
+        return isWithin && (other.length === set.length ? m < n : set.length > 1);
+      }),
+  );
 /** The parts of the question that an AI says nothing answers, each only where its words stand there. */
 function leftOf(question: string, left: string): readonly string[] {
   const words = inLine(left);
@@ -303,7 +314,8 @@ export function answerFromRecord(
     // Two that say the same word for word are one sentence, which doesn't differ from itself.
     const [only = 0] = places;
     const isOne = places.size === 1 && !hasTwo(inLine(sentences[only]?.text ?? ""));
-    const differ = [...new Set([...(input.before?.differ ?? []), ...(isOne ? [] : places)])].sort((a, b) => a - b);
+    const own = isOne ? [] : [...places].sort((a, b) => a - b);
+    const differ = setsOf([...(input.before?.differ ?? []), own]);
     // By the words told, this count alone makes no "some"; an AI may take it for what is missing all the same. Nothing surely tells it
     // from another thing, so that what is left open stands.
     const isCounted =

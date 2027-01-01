@@ -63,7 +63,7 @@ test("the eight cases, each answered in one message by sentences that the progra
       ],
       reply("all", ["P1.1", "P2.1", "P3.1", "P4.1"], ["P2.1", "P3.1", "P4.1"]),
       {
-        ...{ answers: "all", differ: [1, 2, 3] },
+        ...{ answers: "all", differ: [[1, 2, 3]] },
         texts: [
           "The price of the Pell Creek culvert contract shall not exceed $210,000.",
           "The City pays one hundred ninety-eight thousand five hundred dollars ($189,500).",
@@ -250,7 +250,7 @@ test("a paper's number beside its lines is dropped, and one line may differ from
   const spaced = run("What did the roof cost?", ROOF, reply("all", ["P1.1 "]));
   assert.deepEqual([spaced.sent.length, textsOf(spaced.result)], [1, ["The roof was mended for $500."]]);
   const twofold = run("What did the roof cost?", ROOF, reply("all", ["P2.1"], ["P2.1"]));
-  assert.deepEqual([twofold.sent.length, twofold.result.differ], [1, [0]]);
+  assert.deepEqual([twofold.sent.length, twofold.result.differ], [1, [[0]]]);
 
   const two = [
     "The City pays one hundred ninety-eight thousand five hundred dollars ($189,500).",
@@ -339,7 +339,7 @@ test("a second message shows the sentences named before, and what either named s
   ];
   const letter = { paper: "let", address: "let/1", text: "The fence cost $900." };
   assert.deepEqual(first.sentences, [{ ...low, copies: [letter] }, high]);
-  assert.deepEqual(first.differ, [0, 1]);
+  assert.deepEqual(first.differ, [[0, 1]]);
 
   const papers = [
     ...[paper("min", "Minutes"), paper("inv", "Invoice")],
@@ -369,11 +369,11 @@ P3.2 It was paid by check.
     { ...bill, text: "It was paid by check.", copies: [] },
   ]);
   const { answers, differ, notAnswered } = second.result;
-  assert.deepEqual([answers, differ, notAnswered], ["some", [0, 1], ["the fence", "cost?"]]);
+  assert.deepEqual([answers, differ, notAnswered], ["some", [[0, 1]], ["the fence", "cost?"]]);
 
   // Where nothing came to the second, the first's sentences stand, and how far they answer isn't told.
   const silent = drive(made(question, papers, first), inTurn(undefined)).result;
-  assert.deepEqual([silent.answers, silent.sentences, silent.differ], [null, first.sentences, [0, 1]]);
+  assert.deepEqual([silent.answers, silent.sentences, silent.differ], [null, first.sentences, [[0, 1]]]);
   assert.deepEqual(
     silent.faults.map(({ code }) => code),
     ["not_reached"],

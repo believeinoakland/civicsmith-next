@@ -22,7 +22,9 @@ export const ASSISTANT_SCREEN_WORDS = {
   },
   // Above a sentence that another one speaks of.
   "screen.assistant.sentence-place": { en: "Sentence {number}" },
-  "screen.assistant.papers-differ": { en: "Another sentence here gives this differently." },
+  "screen.assistant.papers-differ": { en: "Sentence {number} here gives this differently." },
+  // Behind it stand their places.
+  "screen.assistant.some-differ": { en: "At least one of these sentences here gives this differently:" },
   "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
   "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },

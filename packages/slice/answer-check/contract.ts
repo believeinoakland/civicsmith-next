@@ -171,7 +171,9 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *  - `answers`: whether they answer every part of the question, some, or none, by the pages that were read and never by
  *    the whole record; `null` where that isn't settled, and then nothing is said of it. `notAnswered` are, with "some",
  *    the question's own words that nothing answers.
- *  - `differ`: the places, among the sentences, of those that give one thing differently. `notes`: of a sentence that
+ *  - `differ`: sets of places, among the sentences, of those that give one thing differently: at least two of a set can't both be
+ *    right, and nobody says which two. Alone in its set, or with none but its own words in another paper, a sentence gives it in two
+ *    ways itself. `notes`: of a sentence that
  *    may be taken for more than it is, that it asks something, that it is a row of a table, or that what stands around it in its
  *    paper may turn it (`around`). `with_next`: it stands with what comes next in its paper, since that may turn it; `ends` is
  *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is. `next_shown`:
@@ -200,7 +202,7 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
 export type AnswerSearched = {
   readonly answers: "all" | "some" | "none" | null;
   readonly notAnswered: readonly string[];
-  readonly differ: readonly number[];
+  readonly differ: readonly (readonly number[])[];
   readonly notes: readonly (
     | { readonly at: number; readonly why: "asks" | "table_row" | "around" }
     | { readonly at: number; readonly why: "with_next"; readonly ends: number }

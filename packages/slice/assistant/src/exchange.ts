@@ -504,7 +504,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
   };
   const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const { sentences, notes, isAll } = asShown(came.sentences, papers, judges);
+  const { sentences, notes, placesOf, isAll } = asShown(came.sentences, papers, judges);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
   const named = came.sentences.flatMap(({ copies, ...one }) => [one, ...copies]);
   const beside = { named, shown: sentences.map(({ words }) => words) };
@@ -524,7 +524,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
       answers: isAll ? came.answers : null,
       notAnswered: isAll ? came.notAnswered : [],
       // One that is left of two that differ would tell of the other.
-      differ: isAll ? came.differ : [],
+      differ: isAll ? came.differ.map((set) => set.flatMap(placesOf)) : [],
       notes,
       counted: isAll ? came.counted : null,
       mayBeMore: came.mayBeMore,

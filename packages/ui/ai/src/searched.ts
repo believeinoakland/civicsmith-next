@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { AnswerSearched, AnswerSentence } from "@civicsmith/slice-answer-check";
-import { called, day, layout, paragraph, said, type View } from "@civicsmith/ui-shell";
+import { called, day, layout, paragraph, said, together, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
 type Notes = Pick<AnswerSearched, "differ" | "notes">;
@@ -37,13 +37,19 @@ export function papersShown(
   all: readonly AnswerSentence[],
   { differ, notes }: Notes,
 ): readonly View[] {
-  const differs = said(differ.length === 1 ? "screen.assistant.paper-differs" : "screen.assistant.papers-differ");
-  const spokenOf = new Set(notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])));
+  const lines = namedAlone(all, notes).map((one) => one.words.replace(/\s+/g, " ").trim());
+  /** By each set that a sentence is in, those that may differ from it. One with its very words, in another paper, doesn't. */
+  const othersOf = (at: number): readonly (readonly number[])[] =>
+    differ.filter((set) => set.includes(at)).map((set) => set.filter((other) => lines[other] !== lines[at]));
+  const spokenOf = new Set([
+    ...notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])),
+    ...shown.flatMap((_, at) => othersOf(at).flat()),
+  ]);
   return shown.map((sentence, at) => {
     const place = said({ key: "screen.assistant.sentence-place", values: { number: at + 1 } });
     const one = spokenOf.has(at) ? layout("stack", layout("small", place), sentence) : sentence;
     const beneath = [
-      ...(differ.includes(at) ? [differs] : []),
+      ...othersOf(at).map(differsFrom),
       ...notes
         .filter((note) => note.at === at && note.why !== "with_next")
         .map((note) => {
@@ -63,6 +69,15 @@ export function papersShown(
         : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
     );
   });
+}
+
+/** From which of the others a sentence differs. Of more than one nobody knows which: two of three may agree. */
+function differsFrom(others: readonly number[]): View {
+  const [first, ...more] = others.map((at) => at + 1);
+  if (first === undefined) return said("screen.assistant.paper-differs");
+  if (more.length === 0) return said({ key: "screen.assistant.papers-differ", values: { number: first } });
+  const all = [first, ...more].map((number) => called(String(number)));
+  return together(said("screen.assistant.some-differ"), space, listing(...all));
 }
 
 const quoted = (words: readonly string[]): View => listing(...words.map((one) => called(`“${one}”`)));
