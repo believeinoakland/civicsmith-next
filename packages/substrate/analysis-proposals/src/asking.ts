@@ -12,7 +12,7 @@ import { ANALYSIS_WORK_KINDS, parseAskForAnalysis } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { contactRefused, textRefused } from "./refusals.ts";
 import { memberReason } from "./shapes.ts";
-import { isMember, type ProposalsState, suggestionsOn } from "./state.ts";
+import { isMember, type ProposalsState } from "./state.ts";
 
 /** The most things that a recipe is asked for from. */
 export const CHOSEN_MAX = 200;
@@ -56,7 +56,6 @@ function chosenRefused(state: ProposalsState, ctx: CallContext, recipe: C.Recipe
 
 /** What is asked, as the request states it: all that was chosen, where the call sees it and it may be read, with the
  *  document of a table, a file or a workbook, which whoever does the work couldn't find by itself. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 async function workOf(state: ProposalsState, ctx: CallContext, ask: C.AnalysisAsked): Promise<Chosen> {
   if ("recipe" in ask) return chosenRefused(state, ctx, ask.recipe) ?? accept({ recipe: ask.recipe });
   if ("types" in ask) {
@@ -110,13 +109,15 @@ function wordsRefused(state: ProposalsState, { question, tables, documents, fact
   return refuse<"too_many", OffendingItems>("too_many", { facts: facts_ });
 }
 
+/** Whether the member has let the assistant suggest things isn't asked here: the request is theirs to do, and it is asked
+ *  before the request is given to the assistant (`SuggestionsReader`). */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+// canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export async function askForAnalysisRun(state: ProposalsState, ctx: CallContext, given: unknown) {
   const args = parseAskForAnalysis(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  if (!suggestionsOn(state, ctx.caller)) return refuse("suggestions_off");
   const { project, ask } = args.value;
   if (project !== null && !seesProject(ctx, project)) return refuse("project_unknown");
   const words = "recipe" in ask ? wordsRefused(state, ask.recipe) : null;

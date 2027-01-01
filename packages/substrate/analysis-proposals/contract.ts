@@ -297,14 +297,15 @@ export type ProjectUnknown = "project_unknown";
 export type OutOfReach = "out_of_reach";
 
 /** Takes what is asked and the project it is for (`null` for none), and asks for that work, answering the request's id.
- *  It writes nothing: the request goes to the member, who does the work or starts the assistant on it. Refused where the
- *  member's suggestions are off, where the call may not see something chosen or it is held out of use, and where a run
+ *  It writes nothing: the request goes to the member, who does the work or starts the assistant on it. It is taken from
+ *  a member whose suggestions are off too, and in a team with no AI, and whoever hands it to the assistant sees that
+ *  they are on (`SuggestionsReader`). Refused where the call may not see something chosen or it is held out of use, and where a run
  *  over that project, or over the team's record alone, could not. What is limited to a project whose material is kept
  *  from AI is refused only as it is handed over, since a member may do the work themselves. A document, a money fact or
  *  a calculation that isn't there is `input_unknown`, named in the items. Of a finding of lint only its workbook and
  *  sheet are looked up: whether it is reported is judged as a note is taken up. Admitted to a member's own session.
  *  Rung: reversible. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
@@ -313,7 +314,6 @@ export const askForAnalysis: Op<
   { readonly request: WorkRequestId },
   | ArgumentsMalformed
   | NotAMember
-  | SuggestionsOff
   | ProjectUnknown
   | TextMalformed
   | ContactInText

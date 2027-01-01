@@ -39,17 +39,12 @@ const workbook = async (w: World, restricted = false) => {
 };
 
 export const Cases = casesObject({
-  // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  "only a member whose suggestions are on asks, and the request names what they chose, with its document": async (
-    s,
-  ) => {
+  "a member asks, and never the assistant, and the request names what they chose, with its document": async (s) => {
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
     const document = documentOf(w, t.capture as string);
     const types = { types: { table: t.key } };
-    refusedWith(await asks(w, types), "suggestions_off");
-    w.suggesting.add("ann");
     refusedWith(await asks(w, types, null, w.ctx.assistant), "assistant_fenced");
     const book = await workbook(w);
     const fact = await payment(w, await entity(w), await entity(w, "office", "Ports"));
