@@ -65,7 +65,9 @@ export async function copyHolds(
   // What can't be read is said to be so, and never to hold nothing.
   const read: CopyHoldsRead | null = found?.ok ? { holds: found.holds, untold: found.untold } : null;
   const says = written(read);
-  if (says.length <= KEPT_MOST)
+  // What failed here, and not by the file, is tried anew the next time.
+  const isOfFile = found === null || found.ok || found.detail !== "failed";
+  if (isOfFile && says.length <= KEPT_MOST)
     state.write(null, (tx) =>
       runIn(
         tx,
