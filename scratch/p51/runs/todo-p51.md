@@ -1,2 +1,13 @@
 # Port #51's list, newest last (2027-01-01). Before it: todo-p50.md
 - 23:20 Port #51 begun (session_01RAN5ekP8QvPUuTff3RBBSD, depth 45); scratch taken over; check.sh READY.
+- 23:14 1399's list GOES ON (chain-1399.sh; 23 of 38 taken as passed by first/state.json). Hourly task trig_011iuWPdoLY42As7UGBdh9J7. Arch #46, Port B #33 told.
+- 23:20 STARTED three workers: reader 2 of U1b (br-p1-u1; read-u1b-2.md), reader 2 of U6 with eventLost against 1418 (br-p1; read-u6-2.md), joining 1399 + 1409 and U7 on claude/br-p1-u7 (account-u7.md). Then merge br-p1-u1 and br-p1's mends into br-p1-u7; its reader; the joint's reader; 1418 first.
+- 23:18 1399: all 38 new files passed, none failed here; group 1 of 6 begun.
+- 23:19 Port B: 1418 (c3cede3f2) gives knownBy/knownByEach a last argument `as`: for knewPair (norm-answers) and eventIs (success-records withdrawn.ts), to be built once 1418 is on main. U6's reader told.
+- 23:21 P2's unit B (np7aqkctv) waits for nobody: drawn in units/b33-whose/paper.md on claude/port-b33-scratch (breach-effects tellsOwn, app/plane in-text.ts; not read blind yet).
+- 23:22 STARTED fourth worker: blind reading of unit B's paper (units/p2/read-b.md), with Arch's two points (who is told when a cure falls; no hint of a hidden holder).
+- 23:3x U6 READ 2: 13428ab5e5 (two faults in knewPair/eventLost mended). From 1418 on, knownBy with `as` replaces eventLost IN P1'S LANDING (read-u6-2.md). STARTED: reader of 13428ab5e5 who also merges sm-b32-joint into br-p1 and builds that form (account-u6-1418.md). Running: U1b r2, U7, unit B's reading, this.
+- 23:3x U1b READ 2: a5371aa000, 3e56983c10 (three flaws mended; read-u1b-2.md). STARTED their reader, who merges c3cede3f2 into br-p1-u1 and builds eventIs, wentAt, actToCall by 1418 (account-u1b-1418.md).
+- 23:3x P2 unit B READ BLIND: read-b.md; not ready as drawn, three findings weigh; its code given there. B goes into P2's one list.
+- 23:3x U7 BUILT: claude/br-p1-u7 bd33805601 (1399 + 1409 merged; a2f38a2731, bd33805601 to read; lockfile changed: P1 may not land while another's list runs). STARTED its reader (read-u7.md).
+- 23:4x U6 by 1418 BUILT on claude/br-p1: e0d47019de, eeb47a8159 (and merge 06972fefe0 of c3cede3f2) need a reader. STARTED it (read-u6-3.md).
