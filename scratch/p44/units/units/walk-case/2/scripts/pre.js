@@ -41,3 +41,4 @@ const keep=async(h,file)=>{process.getBuiltinModule("node:fs").writeFileSync(fil
 const unlock=async h=>{const q=h.page.getByLabel("Your password"); if(flat(await h.words()).includes("WELCOME BACK")){await q.first().fill(PW); await h.page.getByRole("button",{name:"Unlock"}).click(); await slow(h,2000);}};
 
 const D="/app/document/INFO-2027-iolnt85x3ylel02m", FI="/app/find-in/INFO-2027-iolnt85x3ylel02m", CASE="CASE-2027-jdqtyohoqrnl0k3m", PUBC="/public/cases/"+CASE;
+const TL="/app/timeline/ENT-2027-0008";
