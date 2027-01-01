@@ -134,3 +134,4 @@
 - 13:27 1394 IS ON MAIN (PR 1460, a2a298afe5, 13:24). Port #48 follows #47. #29 BEGINS with main into the joint.
 - 13:28 PORT #48 = session_01RAN5emgnaMJQgx3JXzuvE6 (#47 stopped): name it the final head and the merge. CONFLICTS of main into the joint (merge-tree): edge/words figure-screens.ts, analysis src/unfound.ts, obligations src/occurrences.ts.
 - 13:28 Types over all GREEN at bfe1d6dd69 (229). 1394's notices closed: RAISED breach-effects undoingOf (tellsOwn) + analysis InputRef (three kinds without a way). ARCH sorts the 333 notices of 1394's folds: leave them alone. Left to raise after 1395: left-f1.md (a)-(c).
+- 13:30 PORT #48 asks #29: push the joint with main in BEFORE the list and name the head; also join-screen's final head. In the prompt. Page lands by bg.sh 1462.
