@@ -130,3 +130,4 @@
 - 13:21 THIRD READING sound, its mend 35bd5be490 (calendar) to join when the types run ends. Raised: obligations standsOn (forceBehind, BEFORE the joining screen lands), time eventIdsSeen (purged limits).
 - 13:21 Types over all GREEN at 9b0bc24895 (0 failed); 35bd5be490 joined since. Left: last mends' reader; DESCRIPTION UPDATER going.
 - 13:24 JOINT WHOLE: bfe1d6dd69 (all units, last mends read; biome, keys, dry run clean; types run types-joint2.log). Left: description updater -> Arch (for-arch.md), Port told the head, handover PR, #29.
+- 13:27 Arch + Port told (bfe1d6dd69). Handover PR 1462 open, its READER going. Then merge it, start #29 with PROMPT-PORT-B29.md, tell Arch, stop.
