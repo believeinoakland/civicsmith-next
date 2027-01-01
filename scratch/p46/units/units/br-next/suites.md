@@ -1,0 +1,3 @@
+# Suites due, lowest first (draft: the units joined so far; what rests on the changed contracts, by the record)
+slice/norm-answers, slice/determinations, slice/breach-effects, slice/action-keeping, slice/litigation-holds, slice/docket, slice/docket-signing, slice/case-check-forms, slice/case-checks, slice/case-preparation, slice/case-signing, slice/success-records, edge/words, ui/published, ui/home, ui/interface, ui/case, ui/matter, app/plane; the other ui/* by the record (a sentence each in screens.ts and outside/screens.ts). dist/bundler and ui/shell by ci alone.
+To come with the other units: kernel/*, found/*, slice/filings and ui/action last.

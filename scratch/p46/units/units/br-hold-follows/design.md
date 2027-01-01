@@ -43,3 +43,15 @@ A copy quotes several documents; the store finds a locked copy by one id. So wha
 - A connection that the project's own papers don't have is marked by the whole record. That it moved is told only while every document it rests on is carried by the case or open to the project (`derivedMoveTold`); else `untold`, once for each new mark.
 
 Waits, by the task: kernel/store's gap (court orders, items 727 and 731).
+
+## The one judge of a text that quotes several things (third reading)
+`wayOfText` of intake/withholding (src/way.ts) is given what went, each with its id, instant, act (or `null`) and whether all of it went, and whether that is known to be all. Nobody else ranks anything. `askHoldOf({ follows })` of kernel/store stays the judge of ONE thing.
+
+| What went | Answer |
+|---|---|
+| any on a ground that no hold stops, or itself proved unlawful to hold since | destroyed, by that act |
+| else any known to be locked | follow the first of these |
+| else any whose way isn't told, or it isn't known to be all | follow nothing: the asker's own id, so locked while a hold stands |
+| else (all told, none locked) | follow the first that went |
+
+Askers: `inTurn` (a letter, `removePassage` and `forgetAsItCame`), `wayOf` of slice/case-checks (a prepared case's text; a review copy's evidence by `DraftComposer.went`). Who only gathers: `wentOf`, `wordsGone`. Who only carries out: `goAsWent`, `clearAsWent`, `lookAtLocked`. Whether nothing at all went is `whatWent` = `stands`; slice/case-preparation drops a text at once on that word alone.
