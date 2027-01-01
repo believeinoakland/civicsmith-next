@@ -456,6 +456,7 @@ export type DatedFactKind =
   | "issued"
   | "published"
   | "received"
+  | "filed"
   | "hearing"
   | "period_covered"
   | "edited";

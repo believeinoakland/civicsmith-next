@@ -90,6 +90,7 @@ export const DATED_FACT_KINDS: readonly C.DatedFactKind[] = Object.freeze([
   "issued",
   "published",
   "received",
+  "filed",
   "hearing",
   "period_covered",
   "edited",
