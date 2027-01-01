@@ -18,7 +18,7 @@ import { dutyTold } from "./duties.ts";
 import { Look } from "./earns.ts";
 import { Gone, oneEach } from "./gone.ts";
 import { FOR_THE_TEAM, type LegRead } from "./legs.ts";
-import { amountsOf, staleTold } from "./now.ts";
+import { amountsOf, isUndoneTo, moveOf, nowOf, staleTold, undoneTold } from "./now.ts";
 import { State } from "./state.ts";
 import { orNull } from "./values.ts";
 import { basisNamed, strengthIn, type Walked, walk } from "./walk.ts";
@@ -94,18 +94,28 @@ export const isWithheld = (
   );
 
 /** The conditions of a leg that the call is told: one that would tell of a later norm it may not see is left out; and that
- *  a calculation went stale, or that a duty stands otherwise or is none any more, is told as it did to this call. */
+ *  a calculation went stale, that a duty stands otherwise or is none any more, or that a connection is undone, is told as
+ *  it did to this call. */
 export const conditionsTold = async (
   state: State,
   ctx: CallContext,
-  { held, conditions }: Pick<LegRead, "held" | "conditions">,
+  { held, conditions, earns: { now } }: Pick<LegRead, "held" | "conditions" | "earns">,
 ): Promise<readonly C.LegCondition[]> => [
   ...conditions
+    .filter(({ what }) => what !== "underived" || isUndoneTo(state, ctx, held.target, now))
     .filter((one) => one.tells.every((id) => isToldOf(state, ctx, id)))
     .map(({ what, since, move }) => ({ what, since, move })),
+  ...(legsSeen(state, ctx, [held])[0] === true ? undoneTold(state, ctx, held.target, now) : []),
   ...staleTold(state, ctx, held),
   ...(await dutyTold(state, ctx, held)),
 ];
+
+export const underivedMoves: typeof C.underivedMoves = (reading, ctx, question, target) => {
+  const state = State.of(reading);
+  const held = orNull(heldQuestion(state.given.held, state.whole, question));
+  const toSome = held === null ? [] : undoneTold(state, ctx, target, nowOf(state, target, held.limitedTo));
+  return [moveOf("underived", target, null), ...toSome.map(({ move }) => move)];
+};
 
 /** A leg as it is read, for a call that may see it: the question as that call read it, and the leg read whole in a walk
  *  from it. */

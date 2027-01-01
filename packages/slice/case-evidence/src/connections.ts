@@ -93,8 +93,9 @@ function derivedOn(
   }
   return null;
 }
-/** Whether the two are joined, and by whose word, is as the record has it. What holds them is as the project's own papers
- *  have it, to whoever sees all that the project does, where these have both: another paper on the event is none that the
+/** Whether the two are joined, and by whose word, is as the record has it; and where that joins them no more, as by a
+ *  paper on the event that not all the project may see, as the project's own papers do. What holds them is as the
+ *  project's own papers have it, to whoever sees all that the project does, where these have both: another paper on the event is none that the
  *  case rests on, and keeps no owner from it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function ofDuty(
@@ -106,12 +107,19 @@ function ofDuty(
 ): Answer {
   const whole = state.given.whole();
   const days = daysOf(state, target.asOf);
-  const derived = derivedOn(state, whole, target, days);
-  // A member may have taken it back since the day it was cited as of: then it stands no more, whatever that day held.
-  const standing = derived == null ? derived : derivedOn(state, whole, target, [state.instant()]);
+  const joinedTo = (sight: CallContext) => {
+    const derived = derivedOn(state, sight, target, days);
+    // A member may have taken it back since the day it was cited as of: then it stands no more, whatever that day held.
+    return { derived, standing: derived == null ? derived : derivedOn(state, sight, target, [state.instant()]) };
+  };
+  const ofAll = joinedTo(whole);
+  const isOfAll = ofAll.derived !== null && ofAll.standing !== null;
+  const { derived, standing } = isOfAll ? ofAll : joinedTo(ownSight(state, project));
   if (derived === undefined || standing === undefined) return refuse("connection_unread");
   if (derived === null || standing === null) return refuse("connection_underived");
-  if (derivedOn(state, ctx, target, days) == null) return refuse("connection_unseen");
+  // To a call that sees all the project does it is the project's, whatever another paper that it sees says.
+  if (!(seesAllOf(ctx, project) && !isOfAll) && derivedOn(state, ctx, target, days) == null)
+    return refuse("connection_unseen");
   const { id, derivation } = derived;
   // Whoever says so now: another may have said it anew after whoever did first took it back.
   const { grounds } = standing;

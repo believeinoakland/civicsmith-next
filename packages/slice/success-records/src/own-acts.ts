@@ -46,8 +46,8 @@ type Rests = {
 /** What each question given rests on, and every question under it, for a project. */
 export type Gathered = { readonly project: Id<string>; readonly rests: ReadonlyMap<string, Rests> };
 
-/** What has become of a thing by which a leg on it shows nothing now. A duty is `gone` so only where it is to all who may
- *  read the finding (`dutyGone`): the whole record is told of papers too that not all of them may see. */
+/** What has become of a thing by which a leg on it shows nothing now. A duty is `gone` so, and a connection `underived`, only
+ *  where it is to all who may read the finding (`dutyGone`): the whole record is told of papers too that not all of them may see. */
 const SHOWS_NOTHING: ReadonlySet<LegConditionCode> = new Set<LegConditionCode>([
   "out_of_use",
   "account_withdrawn",
@@ -69,8 +69,9 @@ function restsIn(state: State, chain: Chain, question: string, answer: Answer): 
   for (const [n, { target, conditions, dutyGone }] of read.legs.entries()) {
     const fact = facts[n];
     if (fact === undefined || fact.role !== "supports" || fact.hunch) continue;
-    const isGone = target.kind !== "occurrence" || dutyGone;
-    if (conditions.some(({ what }) => SHOWS_NOTHING.has(what) && (what !== "gone" || isGone))) continue;
+    const isGone = (target.kind !== "occurrence" && target.kind !== "derived_connection") || dutyGone;
+    const isToSome = (what: LegConditionCode) => !isGone && (what === "gone" || what === "underived");
+    if (conditions.some(({ what }) => SHOWS_NOTHING.has(what) && !isToSome(what))) continue;
     if (fact.inherits?.from === "unread") unread = true;
     else on.add(target);
   }

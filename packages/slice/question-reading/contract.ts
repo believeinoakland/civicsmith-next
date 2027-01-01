@@ -169,7 +169,7 @@ import {
   evidenceOn as evidenceOnImpl,
   restingReader as restingReaderImpl,
 } from "./src/resting.ts";
-import { legRead as legReadImpl } from "./src/show.ts";
+import { legRead as legReadImpl, underivedMoves as underivedMovesImpl } from "./src/show.ts";
 import {
   registerAcceptedFindings as registerAcceptedFindingsImpl,
   registerSuggestedVersions as registerSuggestedVersionsImpl,
@@ -580,7 +580,8 @@ export type ConnectedThrough = {
 //                                              occurrence was judged; `null` where none was yet
 //   stale                                      when it became so to this call (`staleSince` of `substrate/analysis` in
 //                                              its own sight); told where that is after the leg cited it
-//   underived                                  `null`: its owner tells that it is so, and not since when
+//   underived                                  `null`: its owner tells that it is so, and not since when; told where the
+//                                              connection derives neither to the whole record nor to this call
 
 /** What has become of what a leg names, a closed list, each with what the leg then counts for. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
@@ -629,7 +630,8 @@ export type LegConditionCode =
   | "occurrence_moved"
   /** An input of the calculation changed, by papers that the call may see: it counts as computed. */
   | "stale"
-  /** The connection no longer derives: it is undetermined. */
+  /** The connection no longer derives to the call; the leg is undetermined only where that is so to all who may read the
+   *  question and both its ends. */
   | "underived";
 
 /** One move of one thing under a leg, opaque: the same at every reading while no later move of that kind is known, and
@@ -644,7 +646,8 @@ export type LegMove = Branded<string, "LegMove">;
  *  in every strength, and each condition is said beside each strength that was read through it. One that would tell of
  *  something the call may not see, such as a later policy, is left out for that call; and that a calculation went stale,
  *  or that an occurrence stands otherwise or is gone, is told to each by what they may see and with the day on which it
- *  did for them, which its `move` too is made of, so that it may differ from one reader to another. */
+ *  did for them, which its `move` too is made of, so that it may differ from one reader to another. So it does of a
+ *  connection undone to some alone, which nobody is told to whom it derives still (`underivedMoves`). */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
@@ -1231,8 +1234,8 @@ export type ChainAsked = {
 /** One finding of a chain, resolved: the question and the version read; its legs in the order of its facts, with what
  *  has become of what each names; its sets of reasons; whether they share an origin, by kind and never by what is
  *  shared; and, for one made by dividing another, that one and the others, with whether the call may see all of those.
- *  `dutyGone`, of a leg on an occurrence, says whether there is none any more to all who may read the finding and it, by
- *  which the leg counts: to a call it may be none alone, as its `conditions` then say.
+ *  `dutyGone`, of a leg on an occurrence or a derived connection, says whether there is none any more to all who may read
+ *  the finding and it, by which the leg counts: to a call it may be none alone, as its `conditions` then say.
  *  `seen` says whether the call may see the question, and is led to it by legs it may see, or what the leg names; a set
  *  of reasons is seen where a leg in it is. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
@@ -1385,6 +1388,17 @@ export const isFlagEventTold: (
   ctx: CallContext,
   event: Pick<HeldFlagEvent, "cause" | "source" | "at">,
 ) => boolean = isFlagEventToldImpl;
+/** Takes the handle, the call's context, a question and what a leg of it names or named, and returns each move by which
+ *  the call may be told that the connection was `underived`: that it was so to all who may read the question and both ends,
+ *  always; and that it is so to some of them alone, as by a paper that not all may see, only where it is so now to the
+ *  call. That the call sees the leg is for the asker. It is for what is kept of a cause once it was closed. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const underivedMoves: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  question: Id<string>,
+  target: LegTarget,
+) => readonly LegMove[] = underivedMovesImpl;
 /** `movesSeen` of `slice/question-keeping`, by this handle, for the packages above that tell a member of a cascade over a
  *  question: takes the handle, the call's context, a question and the instants at which cascades of cause
  *  `source_status` over it were set off, and answers of each, in the order given, whether the call may be told of it.

@@ -8,7 +8,9 @@
 - `tool/case-checker`: the published specification of the case file says what `notInText` of a side is, and that such an amount shows nothing but what a member says.
 - `edge/words`: a sentence refused because what it says is in nothing it cites tells the way out, for such an amount to read it in again from a passage that has it.
 - `slice/case-checks` (`n018fy9zm`, its four older reports; the fifth, a look withheld from others, stays open): that a finding moved is told to an owner only where the project's own sight sees what moved it. The two other parts of that notice, the feeds of norms and bindings and the stale calculation, are met by the case itself.
-- `slice/question-reading` (`npq02qs0z`), `slice/reevaluation`: that a paper moved a day under a finding is told, as it stands and once it is closed, only to whoever may see that paper. Still open, and older: where such a paper moves the day so that a derived connection no longer derives, `underived` is told to everybody (flaw on `LegConditionCode`).
+- `slice/question-reading` (`npq02qs0z`), `slice/reevaluation`: that a paper moved a day under a finding is told, as it stands and once it is closed, only to whoever may see that paper.
+- `slice/question-reading` (`nfhm10740`), `slice/reevaluation`, `slice/success-records`, `slice/case-evidence`: that a paper undid a derived connection is told, as it stands and once it is closed, only to whoever derives it no more by what they may see. The leg's letter falls only where that is so to all who may read the finding and both ends, and a connection undone to some alone is another move (`underivedMoves`) than one undone to all. In a case it stands by the papers of the case's own project, beside the word that a record not shown tells the event otherwise.
+- `slice/docket-signing` (`njz8zvetm`): a side that the edition couldn't give as the record has it, since something is covered in its document, is held to its place alone: a passage, a rule, an amount, an entered one too. So what was disclosed isn't told as owed.
 
 ## For the canon
 
