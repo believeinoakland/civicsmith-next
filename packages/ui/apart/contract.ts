@@ -92,8 +92,8 @@ export const apartSaid: (apart: Apart, naming?: (names: WhoNames, id: string) =>
 
 // ---- somebody already chosen ----
 
-/** Somebody already chosen, as the record holds them; and whether another has their name, or may have it, more holding its
- *  words than are looked through, with who the chosen one is today where that was asked. */
+/** Somebody already chosen, as the record holds them; and whether another has the name they are shown by, or may have it,
+ *  more holding its words than are looked through, with who the chosen one is today where that was asked. */
 export type Chosen = {
   readonly entity: Entity;
   readonly others: Reading<{ readonly shared: boolean; readonly who: Reading<WhoTold> | null }>;
