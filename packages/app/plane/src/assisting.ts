@@ -160,7 +160,11 @@ const [RECIPE_WORK, TABLE_WORK, LINT_WORK] = ANALYSIS_WORK_KINDS;
  *  law. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const WORK_TAKEN: readonly WorkTaken[] = [
-  ...work("extract", READING_WORK, POLICY_STATEMENTS_WORK, ...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND),
+  ...work("extract", READING_WORK, ...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND),
+  // The policy comes whole with the request, and its sentences are told to the whole team. So its run looks nowhere: a
+  // sentence of a limited document could else come as one of the policy's.
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  within("extract", POLICY_STATEMENTS_WORK),
   ...work("extract", ...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, THEME_PLACEMENT_WORK, RESPONSE_WORK),
   ...work("investigate", VERSION_WORK, HYPOTHESIS_WORK),
   ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),

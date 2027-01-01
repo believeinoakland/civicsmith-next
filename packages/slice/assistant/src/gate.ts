@@ -10,7 +10,7 @@ import { barred, type Run, runKept } from "./runs.ts";
 import { leftOf } from "./spent.ts";
 import { State } from "./state.ts";
 import { OWED, PROPOSAL, USED } from "./tables.ts";
-import { countsTo, nameOfOp, proposes, toolNamed, toolsOf } from "./tools.ts";
+import { countsTo, driverLooks, nameOfOp, proposes, toolNamed, toolsOf } from "./tools.ts";
 import { accept, refuse } from "./values.ts";
 
 const CLOSES = describeOp(closeRun).name;
@@ -46,7 +46,7 @@ export const assistantGate: typeof C.assistantGate = (assistant) => {
     if (run.work.state !== "working") return refuse("run_not_live");
     if (bar !== null) return refuse("wait" in bar ? "run_not_live" : "run_project_unseen");
     if (findsSent(state, name)) return accept(true);
-    const tool = toolNamed(toolsOf(state, run), name);
+    const tool = toolNamed(toolsOf(state, run), name) ?? toolNamed(driverLooks(state, run), name);
     if (tool === null) return refuse("op_not_for_part");
     // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
     // The use under way was counted before it came here, and may be the last one allowed.

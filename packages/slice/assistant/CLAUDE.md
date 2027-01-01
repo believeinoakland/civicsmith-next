@@ -117,7 +117,7 @@ Beside the rules of the contract's head, four a change must keep:
 
 **Digests.** Marks, positions and the digest of a run's question are keyed by a secret of this copy, drawn as it starts, so nobody outside can test a guess. A draft's words alone have a plain one, which its holder compares, and it goes as they are expunged.
 
-**What came of a run's words when a document was expunged.** An answer that waits is written again as what stands without the document; a run at work begins its step again; a turn given back in another run goes from what that one was asked (`removesTurns`), as it does when the run that said it is expunged. What a find's words may rest on is kept beside it (`RESTS`, role `found`), by whoever writes the find.
+**What came of a run's words when a document was expunged.** An answer that waits is written again as what stands without the document; a run at work begins its step again; a turn given back in another run goes from what that one was asked, and with it what a job was handed and told it had searched (`removesTurns`), as it does when the run that said it is expunged. What a find's words may rest on is kept beside it (`RESTS`, role `found`), by whoever writes the find.
 
 **What another run's words rest on.** A run that is given back a turn, or told in a look what another run proposed, has read all that this one had: `src/carried.ts` keeps those ids among its own `read` rows, with their own instants, marked by the run they were read in (`within`). What a package's request names stands there too, under the id `request`. A look is noted where the owner of the proposal asks `runReads`, in memory, and kept with the use; a stop loses both, and the use is asked again. The rows of a turn stay when the turn goes, since what was proposed before may tell of it: too much is hidden rather than too little.
 
@@ -128,6 +128,10 @@ Beside the rules of the contract's head, four a change must keep:
 **The consumers.** `assistant-runs` and `assistant-wakes` (`src/tending.ts`), `assistant-standing` (`src/standing.ts`), `assistant-explore` (`src/exploring.ts`), `assistant-forgetting` (`src/forgetting.ts`). A run that waits, or stands between readings, is judged anew under a bearer of its own (`judgesAnew`), since only its own call can ask what it may see; none is live then.
 
 **Another part's work** is added to `PARTS` in `src/start.ts`: its ops with their parsers, its consumers and its producer of items.
+
+## A question asked as a job
+
+Only where `AssistantStart.jobs` has `answer_from_record` (Civicsmith's own tests). `src/jobs.ts` says which runs and by what way, and `src/former.ts` what the last turn before a question is, which goes along only where it was such a question itself and was answered with quotes; of what a device sends of it nothing counts that the search doesn't find again; `src/searching.ts` and `src/question-words.ts` search, and `src/searching-further.ts` once more by an AI's other words, for new pages alone; `src/record-looks.ts` is the one way by which the program itself looks, each look counted and kept with what it is of; `src/exchange.ts` keeps the papers and the state of the exchange, as the words `exchange`, gives out the message, takes each reply and sets the answer, whose sentences `src/papers-own.ts` lays out, each with every paper that has it and with what it needs beside it, and its `stage` says whether the first look or the second goes on. Where not everything in scope fits a message, an AI is asked for other words before the first look; the pages by the member's own words keep their share of the room and the looks (`Room.own`), and what an AI's words bring takes only what these leave. The desk, the gate and `comesOf` ask there by `work.job`, and with `null` nothing of it is reached.
 
 ## Dependencies
 

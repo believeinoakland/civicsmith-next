@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import type * as States from "@civicsmith/slice-run-states";
 import { toldOfFinds } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { attendRun, directRunLogin, openRunLogin } from "./attending.ts";
@@ -35,7 +36,7 @@ const kind = <K extends string>(spec: Rest<ItemKindSpec<K>>): ItemKind<K> =>
     `the kind of item ${spec.name}`,
   );
 
-const WAITS = kind<C.RunWaitsCode>({
+const WAITS = kind<States.RunWaitsCode>({
   name: "run_waits",
   id: "assistant-1",
   machineWork: false,
@@ -43,7 +44,7 @@ const WAITS = kind<C.RunWaitsCode>({
   class: "to_do",
   resolves: [answerRunWait, attendRun, directRunLogin, openRunLogin, stopRun],
 });
-const ENDED = kind<C.RunEndedCode>({
+const ENDED = kind<States.RunEndedCode>({
   name: "run_ended",
   id: "assistant-2",
   machineWork: false,
@@ -52,6 +53,7 @@ const ENDED = kind<C.RunEndedCode>({
     "nothing_new",
     "stopped",
     "unreadable",
+    "declined",
     "too_long",
     "form_refused",
     "no_sign_of_life",
@@ -74,14 +76,14 @@ export const ASSISTANT_ITEMS: typeof C.ASSISTANT_ITEMS = Object.freeze([WAITS, E
 
 /** The act by which a member answers each wait, which its item leads with. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-const ANSWERS: { readonly [W in Exclude<C.RunWaitsCode, "login">]: AnyOp } = {
+const ANSWERS: { readonly [W in Exclude<States.RunWaitsCode, "login">]: AnyOp } = {
   estimate: answerRunWait,
   payer: answerRunWait,
   recipient: answerRunWait,
   provider_down: answerRunWait,
   member: attendRun,
 };
-const isTold = (what: string): what is C.RunWaitsCode => what === "login" || Object.hasOwn(ANSWERS, what);
+const isTold = (what: string): what is States.RunWaitsCode => what === "login" || Object.hasOwn(ANSWERS, what);
 
 /** The question or project a run is over, where the call may see it yet. */
 const caseOf = (state: State, ctx: CallContext, { over }: Run): ItemCase =>

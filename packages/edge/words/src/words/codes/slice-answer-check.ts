@@ -1,7 +1,7 @@
 // The words of `slice/answer-check`'s codes.
 
 import type * as AnswerCheck from "@civicsmith/slice-answer-check";
-import { type Codes, vocabulary } from "../../bind.ts";
+import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<AnswerCheck.SentenceWithheld | AnswerCheck.ContactGiven | AnswerCheck.SuggestedWhy>;
@@ -26,4 +26,26 @@ export const answerCheck = vocabulary<Met>()({
   in_confidence: "Only a confidential document shows this address, so whether to visit it is for you to decide.",
   varied_spent:
     "The assistant made this address from one it found, and has already tried as many of those as it may in one piece of work.",
+});
+
+/** How far the papers' own sentences answer, by the pages that were read and never by the whole record. */
+export const answerCheckAnswerSearchedAnswers = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "answers">>>()({
+  all: "Each part of what you asked has a sentence here, by the pages that were read.",
+  some: "A part of what you asked has no sentence here, by the pages that were read.",
+  none: "None of the pages that were read answers this.",
+});
+/** What such a sentence is, where it may be taken for more. */
+export const answerCheckAnswerSearchedNotesWhy = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "notes.why">>>()({
+  asks: "This is a question in the paper.",
+  table_row: "This is a row of a table. Look at it on its page.",
+  around: "What stands around this in the paper may change what it says. Read it there.",
+  // Behind it stands what comes next.
+  with_next: "What comes next in the paper may change what this says:",
+  next_shown: "What comes next in the paper may change what this says. It stands here too, as sentence {number}.",
+});
+/** What else stands under the number of a contract or case that an answer stands under. It never says that a price rose, that two
+ *  days clash, or that one of them is wrong. */
+export const answerCheckAnswerSearchedAlsoOf = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "also.of">>>()({
+  amount: "In the pages read, {number} also stands beside other amounts. They may be for something else.",
+  day: "In the pages read, {number} also stands beside other days. They may be of something else.",
 });

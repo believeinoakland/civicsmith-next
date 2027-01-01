@@ -81,6 +81,9 @@
       "path": "../../../../../packages/intake/sources"
     },
     {
+      "path": "../../../../../packages/slice/find"
+    },
+    {
       "path": "../../../../../packages/intake/text"
     },
     {
@@ -250,6 +253,9 @@
     },
     {
       "path": "../../../../../packages/slice/review-copies"
+    },
+    {
+      "path": "../../../../../packages/slice/run-states"
     },
     {
       "path": "../../../../../packages/slice/run-kinds"

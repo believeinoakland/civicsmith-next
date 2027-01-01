@@ -4,7 +4,17 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { ReadInRun, SentenceRests } from "../contract.ts";
 import { type Cell, cellsOf, startsAnew } from "./cells.ts";
 import { keysInWords, keysOf } from "./figures.ts";
-import { asWritten, type Formed, formed, type Stretch, sentencesOf, textOf, wholeOf, wordSet } from "./form.ts";
+import {
+  asWritten,
+  type Formed,
+  formed,
+  plainly,
+  type Stretch,
+  sentencesOf,
+  textOf,
+  wholeOf,
+  wordSet,
+} from "./form.ts";
 import { LISTS } from "./lists/index.ts";
 import { type Beside, type Source, Sources } from "./sources.ts";
 import { placeIn } from "./standing.ts";
@@ -333,10 +343,87 @@ export class Reading {
     return textsOf(this.read.answered);
   }
 
+  /** Whether words of a document here name a thing, by one of these names in small letters, or what was answered does
+   *  beside a document or a table: an excerpt, a fact that rests on one, or what stands under no id of its own where a
+   *  document was read, as a sheet's cells do. What the thing's own entry says is none of that. */
+  tellsOf(thing: string, names: readonly string[]): boolean {
+    const isNamed = (text: string): boolean => names.some((name) => placeIn(name, plainly(text)) !== null);
+    if (this.parts.some((part) => isNamed(part.words.text))) return true;
+    const { answered, documents } = this.read;
+    const isBeneath = (value: JsonValue): boolean =>
+      typeof value === "string" && (documents.some((document) => document === value) || BENEATH.test(value));
+    const waiting: { readonly value: JsonValue; readonly isLoose: boolean }[] = [
+      { value: answered, isLoose: documents.length > 0 },
+    ];
+    for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
+      const { value, isLoose } = next;
+      if (typeof value === "string" && isLoose && isNamed(formed(value).text)) return true;
+      if (value === null || typeof value !== "object") continue;
+      if (Array.isArray(value)) {
+        for (const item of value) waiting.push({ value: item as JsonValue, isLoose });
+        continue;
+      }
+      const of = value as Fields;
+      if (of["id"] === thing) continue;
+      const its = Object.values(of);
+      const ids = its.filter((one) => typeof one === "string" && RECORD.test(one)) as string[];
+      const isFact = ids.some((id) => !ASKING.test(id)) && holds(of, isBeneath);
+      if ((isFact || its.some(isBeneath)) && holds(of, (text) => text === thing || isNamed(formed(text).text)))
+        return true;
+      for (const item of its) waiting.push({ value: item, isLoose: isLoose && ids.length === 0 });
+    }
+    return false;
+  }
+
   /** Whether an id is of something here: a document its words are of, or a thing the record answered. */
   names(id: string): boolean {
     return this.read.documents.some((document) => document === id) || thingsOf(this.read.answered, id).length > 0;
   }
+}
+
+/** An id of the record's grammar, alone in its field. */
+const RECORD = /^[A-Z]{2,}-[\w-]+$/u;
+/** What a member asks about, and where they work: that one of these names a thing tells of nothing found on it. */
+const ASKING = /^(?:INQ|PROJ|STEP)-/u;
+/** What rests on a document though it names none: a fact of money, and a table or a file by its digest. */
+const BENEATH = /^(?:MNY-[\w-]+|[0-9a-f]{64})$/u;
+/** Every object of a value. */
+function objectsIn(value: JsonValue): Fields[] {
+  const found: Fields[] = [];
+  const waiting: JsonValue[] = [value];
+  for (let at = waiting.pop(); at !== undefined; at = waiting.pop()) {
+    if (at === null || typeof at !== "object") continue;
+    if (!Array.isArray(at)) found.push(at as Fields);
+    for (const item of Object.values(at)) waiting.push(item as JsonValue);
+  }
+  return found;
+}
+
+function unfoundIn(all: readonly Reading[]): readonly (readonly string[])[] {
+  const looks = all.flatMap(({ read: { looked } }) => (looked === null ? [] : [looked]));
+  const found = new Set(looks.flatMap((look) => (look.found ? [look.of] : [])));
+  // A look kept before it was kept whom it was for has no `of`, and is a look for nobody.
+  const empty = new Set(
+    looks.flatMap(({ level, of }) => (level === "content" && typeof of === "string" && !found.has(of) ? [of] : [])),
+  );
+  if (empty.size === 0) return [];
+  const called = new Map<string, Set<string>>();
+  for (const { read } of all)
+    for (const { id, label, aliases } of objectsIn(read.answered)) {
+      if (typeof id !== "string" || typeof label !== "string") continue;
+      const names = called.get(id) ?? new Set<string>();
+      for (const name of [label, ...(Array.isArray(aliases) ? aliases : [])])
+        if (typeof name === "string" && /\p{L}/u.test(name)) names.add(formed(name).text.trim());
+      called.set(id, names);
+    }
+  return [...empty].flatMap((of) => {
+    const names = [...(called.get(of) ?? [])].sort((a, b) => b.length - a.length);
+    const plain = names.map(plainly);
+    const isOthers = [...called].some(
+      ([id, its]) => id !== of && [...its].some((name) => plain.includes(plainly(name))),
+    );
+    return names.length === 0 || isOthers || all.some((one) => one.tellsOf(of, plain)) ? [] : [names];
+  });
 }
 
 /** All that a run read, and what was asked of it. */
@@ -347,6 +434,7 @@ export class Readings {
   readonly said: Sources;
   readonly #held = new Map<string, HeldThing | null>();
   #ground: Ground | null = null;
+  #unfound: readonly (readonly string[])[] | null = null;
 
   constructor(read: readonly ReadInRun[], asked: readonly string[]) {
     this.all = read.map((one) => new Reading(one));
@@ -358,6 +446,14 @@ export class Readings {
   get ground(): Ground {
     this.#ground ??= joined(this.all.map((one) => one.ground));
     return this.#ground;
+  }
+
+  /** The names, each list the longest first, of every thing of which it may be said that nothing was found on it: one that
+   *  a look at what the documents say was for, that no look of the run's found, and that nothing else it read of a
+   *  document names. Its names are those its own entry gives, and that no other entry read has. */
+  get unfound(): readonly (readonly string[])[] {
+    this.#unfound ??= unfoundIn(this.all);
+    return this.#unfound;
   }
 
   /** The sentences that a quote is taken from, where it stands in its document, or `null` where it doesn't. */

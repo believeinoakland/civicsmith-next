@@ -14,7 +14,7 @@ import { PART_USES } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
 import { boundsOf, type Judged, judged, type Refused } from "./asking.ts";
 import { openRunsOf } from "./begin.ts";
-import { type Choice, NOT_ESTIMATED, samePayer, toEstimate, tried, useAsked } from "./choosing.ts";
+import { type Choice, NOT_ESTIMATED, samePayer, toEstimate, tried, useAsked, type Weighed } from "./choosing.ts";
 import { ASSISTANT_LIMITS, look } from "./declare.ts";
 import { owner, parseAsked } from "./parsing.ts";
 import { type Run, runAt, usesOf } from "./runs.ts";
@@ -114,7 +114,7 @@ export type Offered = {
 export async function offered(
   state: State,
   ctx: CallContext,
-  run: Parameters<typeof useAsked>[0],
+  run: Weighed,
   bounds: Bounds,
   agreed: readonly AccountOwner[],
 ): Promise<Offered> {
@@ -207,6 +207,7 @@ function judgedRequest(state: State, ctx: CallContext, asked: C.AssistantAsked, 
       over: run?.over ?? { kind: "record" },
       bounds,
       asked: asked.asked,
+      job: null,
       leavesOut: 0,
       step: null,
       refused: run === null ? { code: "request_absent" } : elsewhere ? { code: "asked_elsewhere" } : refused,

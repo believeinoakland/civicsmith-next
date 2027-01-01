@@ -12,6 +12,7 @@ import { gate } from "@civicsmith/slice-project-stances";
 import type { RunOver, WorkTaken } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
 import { boundsOf, overWrong, runMayRead } from "./asking.ts";
+import { mayBeTold } from "./carried.ts";
 import { toEstimate, tried, useAsked } from "./choosing.ts";
 import { look } from "./declare.ts";
 import { parseRequest } from "./parsing.ts";
@@ -20,7 +21,7 @@ import { type Run, runAt, runKept } from "./runs.ts";
 import { opens } from "./starting.ts";
 import { once, requestOf, State } from "./state.ts";
 import { RUN, WORK } from "./tables.ts";
-import { accept, isObject, orNothing, refuse } from "./values.ts";
+import { accept, isObject, type Json, orNothing, refuse } from "./values.ts";
 import { wordsOf } from "./words.ts";
 
 /** What opening a run for a request comes to, however it was asked for. */
@@ -86,6 +87,8 @@ async function judged(
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   if ("id" in request && !(await state.given.mayHandOver(ctx, request, over.kind === "project" ? over.item : null)))
     return is("request_absent");
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  if ("id" in request && !mayBeTold(state, ctx, over, work, request.ask as Json)) return is("request_absent");
   const kept = state.given.materialForAi(over.kind === "project" ? [over.item] : []);
   if (!kept.ok) return is(foreign(kept.code));
   // Else its AI would be paid for work on what it never sees.
@@ -115,6 +118,7 @@ export const assistantRoute: typeof C.assistantRoute = (assistant) => {
           agreed: [],
           replyIn: null,
           words: { asked: { is: "request", request: request.id }, given: request as unknown as JsonValue },
+          job: null,
           shown: null,
           request: request.id,
           work,
@@ -189,6 +193,7 @@ function replying(state: State, ctx: CallContext, project: Id<string> | null) {
     member: ctx.caller,
     project: null,
     replyIn: { project },
+    job: null,
   } as const;
   const at = { act: state.drawn(), present: true, agreed: [], instead: null, room: bounds } as const;
   const first: UseAsked = useAsked(run, at);
@@ -248,6 +253,9 @@ export const replyRuns: typeof C.replyRuns = (assistant) => {
         if (!choice.ok) return refuse(foreign(choice.code));
         const concerned = given.concerns(ctx, plan as Id<string>);
         if (concerned === null) return refuse(foreign("subject_absent"));
+        const over: RunOver =
+          concerned.project === null ? { kind: "record" } : { kind: "project", item: concerned.project };
+        if (!mayBeTold(state, ctx, over, asked.work, request.ask as Json)) return refuse(foreign("request_absent"));
         const { kind } = asked.work;
         const whole: WorkRequest = {
           id: request.id as WorkRequestId,
@@ -259,12 +267,13 @@ export const replyRuns: typeof C.replyRuns = (assistant) => {
         const opened = await opens(state, ctx, {
           openedBy: "request",
           part: asked.work.part,
-          over: concerned.project === null ? { kind: "record" } : { kind: "project", item: concerned.project },
+          over,
           bounds: asked.bounds,
           step: null,
           agreed: [],
           replyIn: { project },
           words: { asked: { is: "request", request: request.id }, given: whole as unknown as JsonValue },
+          job: null,
           shown: null,
           request: request.id,
           work: asked.work,

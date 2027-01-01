@@ -41,7 +41,8 @@ test("a working screen has a masthead, a band, a rail and the work, and opens wi
   const order = await tab.run<string[]>(
     "[...document.querySelector('.cs-frame').children].map((one) => one.className.split(' ')[0])",
   );
-  assert.deepEqual(order, ["cs-mast", "cs-band", "cs-rail", "cs-main", "cs-tabs"]);
+  // Between the work and the tabs stands the line that says when the page is being read again, empty until then.
+  assert.deepEqual(order, ["cs-mast", "cs-band", "cs-rail", "cs-main", "mk-reread", "cs-tabs"]);
   assert.equal(await tab.run("getComputedStyle(document.querySelector('.cs-rail')).width"), "184px");
   const path = await tab.run<string>("document.querySelector('main').firstElementChild.innerText");
   // The screen a place leads to is that place, so no step leads back to where the member is.

@@ -1,19 +1,19 @@
 // How each request of the worker's begins, and how one is halted: the run's own context is made from the bearer, and
 // whether the run goes on is judged anew, since anything may have changed while the worker was at its step.
 import type { Held } from "@civicsmith/fleet-agent";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import { admitPackageCaller, type CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ChooseDetail } from "@civicsmith/slice-ai-use";
 import { resultWithout } from "@civicsmith/slice-answer-check";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
-import type * as C from "../contract.ts";
+import type * as States from "@civicsmith/slice-run-states";
 import { tellable } from "./asking.ts";
 import { type Held as Comes, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, dropUnsent, keepDrafts, settlesCheck } from "./composed.ts";
 import { move, type NotSo } from "./moves.ts";
 import { carryOn } from "./owed.ts";
-import { aiMayHave, readingsOf, restsOf } from "./read.ts";
+import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { barred, mayBeAttended, type Run, runAt, runKept } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, RUN, WORK } from "./tables.ts";
@@ -45,7 +45,7 @@ export async function enters(state: State, held: Held, step: string | null, asks
     await comes(state, ctx, held, step, bar, "ended");
     return null;
   }
-  if (asksAi && (await lostSome(state, ctx, held, run))) return null;
+  if (asksAi && (await lostSome(state, ctx, held, step, run))) return null;
   state.transact(ctx, (tx) => {
     runIn(tx, sql`UPDATE ${WORK} SET heard = ${state.instant()} WHERE n = ${run.n} AND stretch = ${held.segment}`);
     // It is told by the run's own context alone, and here first: whatever it proposes goes out after this.
@@ -75,7 +75,7 @@ export async function comes(
   if (moved.ok) await carryOn(state, moved.value.n, ctx);
 }
 /** Ends a run, or its reading, with what stands of its answer, in the caller's transaction. */
-export function ends(state: State, tx: Transaction, run: AtWork, end: C.RunEnd, whole: "over" | "ended" = "over") {
+export function ends(state: State, tx: Transaction, run: AtWork, end: States.RunEnd, whole: "over" | "ended" = "over") {
   const { answer } = run.work;
   settlesCheck(state, tx, run, answer);
   dropUnsent(state, tx, run);
@@ -93,7 +93,7 @@ export const endsAsFound = (
   state: State,
   tx: Transaction,
   run: Run,
-  end: C.RunEnd,
+  end: States.RunEnd,
   whole: "over" | "ended",
 ): Outcome<Run, NotSo> => {
   const now = runAt(state, run.n);
@@ -102,23 +102,35 @@ export const endsAsFound = (
     : move(state, tx, run.n, { event: whole, end });
 };
 
-/** Whether a document whose words the run holds may be read in it no more, by a use of its own or by a turn said before
- *  in a run that had read it. What rests on it goes from what the run found or was given back, with every note made
+/** Whether something that words the run holds are of may be had in it no more, by a use of its own or by a turn said before
+ *  in a run that had read it. Where the request of a package is of it, the run ends: that is what its work is about. Else what rests on it goes from what the run found or was given back, with every note made
  *  and all that was asked of a tool since, which may tell of it, and the step is begun anew without them. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork): Promise<boolean> {
+async function lostSome(
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  step: string | null,
+  run: AtWork,
+): Promise<boolean> {
   const { answer } = run.work;
   const words = askedOf(state, run, answer);
   const asked = words?.asked ?? null;
   const turns = asked !== null && "before" in asked ? asked.before : [];
-  const told = tellable(state, run, turns);
+  const told = tellable(state, ctx, run, turns);
   const rests = restsOf(state, run, answer, "read");
-  const holds = allWordsOf(state, run, answer, "used").map(({ id }) => {
-    const { documents = [], old = false } = rests.get(id) ?? {};
-    return { id, of: documents, old };
-  });
-  const may = aiMayHave(state, run, [...new Set<Id<string>>(holds.flatMap(({ of }) => of))]);
-  const lost = holds.filter(({ of, old }) => old || !of.every((document) => may.has(document)));
+  const has = mayStillHave(state, ctx, run, [...rests.values()]);
+  const isLost = (id: string): boolean => {
+    const of = rests.get(id);
+    return of !== undefined && (of.old || !has(of));
+  };
+  if (isLost("request")) {
+    await comes(state, ctx, held, step, refusedEnd("subject_absent", null), "ended");
+    return true;
+  }
+  const lost = allWordsOf(state, run, answer, "used")
+    .filter(({ id }) => isLost(id))
+    .map(({ id }) => ({ id, old: rests.get(id)?.old === true }));
   if (lost.length === 0 && told.length === turns.length) return false;
   // With less to send, an account is chosen as though nobody had told how much it is.
   const ids = new Set(lost.map(({ id }) => id));
@@ -131,7 +143,7 @@ async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork)
         ...words,
         asked: { ...asked, before: told } as AskedFor,
       });
-    for (const kind of ["answered", "sent_back"] as const) dropWords(tx, run, answer, kind);
+    for (const kind of ["answered", "sent_back", "exchange"] as const) dropWords(tx, run, answer, kind);
     // What was answered already stays without it: the step begun anew may be one that writes no other.
     const result = wordsOf(state, run, answer, "result");
     if (result !== null && result.is !== "proposed") {

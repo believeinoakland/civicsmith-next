@@ -8,14 +8,15 @@
 import type { Bound } from "@civicsmith/fleet-agent";
 import { documentFacts, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
-import type { CallContext, OpName, RunId } from "@civicsmith/kernel-ops";
+import type { CallContext, OpName, RunId, Sight } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
-import { heldAndVisible, originalsOf } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible, originalsOf, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import { gate, type ThingSeen, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
+import { STEP_ID, stepOf } from "@civicsmith/slice-steps";
 import { overSeen, type Run, runAt } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
@@ -117,7 +118,7 @@ export function restsOf(state: State, run: Pick<Run, "n">, answer: number, role:
   }
   return new Map([...by].map(([id, rows]) => [id, { ...wordsOfRows(rows), rows, old: rows.some(isOldRow(state)) }]));
 }
-const isOldRow =
+export const isOldRow =
   (state: State) =>
   ({ sort, what, at }: ReadRow): boolean =>
     sort === "document" && isOld(state, what, at);
@@ -152,6 +153,14 @@ export function readingsOf(
   );
 }
 
+/** Whether a step is where a call may see it. A step on questions is there for whoever is told of one of them, which is
+ *  asked of what runs had read: of this run's too, where it raised the question itself. So the call asks as the
+ *  scheduler's own does, from which no words of an AI's are kept, in the call's sight; and of `slice/steps` itself, since
+ *  the record, whose owner it is, may be asking. */
+// canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
+const stepStands = (state: State, ctx: CallContext, step: Id<string>): boolean =>
+  ctx.class !== "stranger" && stepOf(state.given.steps, { ...ctx, class: "scheduler" } as CallContext, step).ok;
+
 /** Judges, for one call and one run, whether it may see what some words are of. What it asked once it doesn't ask again,
  *  so it lives no longer than the answer it is made for. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
@@ -165,9 +174,12 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
     // A question is judged by the record alone. What an AI's words for it rest on stands among the run's own rows
     // (`carried.ts`); and who is told those words is asked of what runs had read, which is what is judged here, so that
     // a run which read a question it had raised itself would ask without end.
-    for (const id of ids)
-      if (!known.has(id) && parseId(INQUIRY_ID, id).ok)
+    for (const id of ids) {
+      if (known.has(id)) continue;
+      if (parseId(INQUIRY_ID, id).ok)
         known.set(id, heldAndVisible(state.given.record, ctx, id).ok ? "seen" : "withheld");
+      else if (parseId(STEP_ID, id).ok) known.set(id, stepStands(state, ctx, id) ? "seen" : "withheld");
+    }
     const asked = ids.filter((id) => !known.has(id));
     if (asked.length > 0)
       thingsSeen(stances, ctx, asked).forEach((stands, at) => void known.set(asText(asked[at]), stands));
@@ -231,12 +243,12 @@ export function hadRead(state: State, ctx: CallContext, run: Run): Had {
 export const isAllSeen = ({ unseen, old }: Pick<Had, "unseen" | "old">, at: string): boolean =>
   (unseen === null || at < unseen) && (old === null || at < old);
 /** From which instant on a run had read something that its AI may not have any more: gone, limited since, kept from AI, or
- *  read in a file that gave way. */
+ *  read in a file that gave way. No row's owner is asked, since it may be that owner who asks here (`runReads`). */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 export function lostFrom(state: State, run: Pick<Run, "n" | "project">): string | null {
-  const rows = rowsRead(state, run).filter(({ sort }) => sort === "document");
-  const may = aiMayHave(state, run, wordsOfRows(rows).documents);
-  return firstOf(rows.filter((row) => !may.has(row.what) || isOldRow(state)(row)));
+  const rows = rowsRead(state, run);
+  const has = mayStillHave(state, null, run, [wordsOfRows(rows)]);
+  return firstOf(rows.filter((row) => !has(wordsOfRows([row])) || isOldRow(state)(row)));
 }
 
 /** What a find's words, how it was judged and why it was set aside, may quote, and whether the call may see all of that;
@@ -345,6 +357,70 @@ export function aiMayHave(
     if (within && state.given.materialForAi(limited ?? []).ok) may.add(asText(documents[at]));
   });
   return may;
+}
+
+/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+function asRun(state: State, ctx: CallContext, { project }: Pick<Run, "project">): CallContext {
+  if (ctx.run !== null) return ctx;
+  const { projects } = ctx.sight;
+  const others = projects === "all" ? [] : projects.filter((one) => one !== project);
+  const keptAway = others.filter((one) => !state.given.materialForAi([one]).ok);
+  const sight: Sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
+  return { ...ctx, sight } as CallContext;
+}
+/** Judges whether a run's AI may have, as things stand now, what some words are of, each of them among `all`: what it
+ *  reads, what it is given again, and what its words are checked against all go by this one answer, or a step would
+ *  begin anew for ever. A document goes by `aiMayHave`, and another project's work by whether that is kept from AI, since
+ *  the run's own sight leaves out a project that its member hasn't joined. Of the things, one that the record holds goes
+ *  by the projects it is limited to, as a document does; a document that stands among them was limited as it went, and
+ *  goes by those; and of a row its owner is asked, in the run's sight, with the other project where it is of that one's
+ *  work: the record knows no limit of a row. What is held no more is not had. Without a call no row's owner is asked. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function mayStillHave(
+  state: State,
+  ctx: CallContext | null,
+  run: Pick<Run, "project">,
+  all: readonly WordsOf[],
+): (of: WordsOf) => boolean {
+  const { record, materialForAi } = state.given;
+  const documents = aiMayHave(state, run, [...new Set(all.flatMap((of) => of.documents))]);
+  const own = ctx === null ? null : asRun(state, ctx, run);
+  // No more than that: a row that rests on a paper limited to a third project since is had no more, whose work it is of.
+  const withOthers = (others: readonly Id<string>[]): CallContext | null => {
+    if (own === null || own.sight.projects === "all") return own;
+    return {
+      ...own,
+      sight: { ...own.sight, projects: [...new Set([...own.sight.projects, ...others])] },
+    } as CallContext;
+  };
+  const known = new Map<string, boolean>();
+  const once = (name: string, judge: () => boolean): boolean => {
+    const has = known.get(name) ?? judge();
+    known.set(name, has);
+    return has;
+  };
+  const isWithin = (limited: readonly Id<string>[]): boolean =>
+    (limited.length === 0 || (run.project !== null && limited.includes(run.project))) && materialForAi(limited).ok;
+  const hasThing = (thing: Id<string>, sees: CallContext | null): boolean => {
+    const limited = wholeRestriction(record, thing);
+    if (parseId(INFORMATION_ID, thing).ok) return limited !== null && isWithin(limited);
+    if (bundleHeld(record, thing)) return isWithin(limited ?? []);
+    return sees === null || heldAndVisible(record, sees, thing).ok;
+  };
+  return (of) => {
+    const others = of.work.filter(({ project }) => project !== run.project);
+    const whose = (thing: string) => others.filter(({ what }) => what === thing).map(({ project }) => project);
+    return (
+      of.documents.every((document) => documents.has(document)) &&
+      of.work.every(({ project }) => once(project, () => materialForAi([project]).ok)) &&
+      of.things.every((thing) => {
+        const beside = whose(thing);
+        return once([thing, ...beside].join(" "), () => hasThing(thing, withOthers(beside)));
+      })
+    );
+  };
 }
 
 /** Whether what a run had of the web may still tell of a letter's file that it read and that gave way since. */

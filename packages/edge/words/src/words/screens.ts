@@ -121,6 +121,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.choose-ai": { en: "Choose another AI" },
   "screen.assistant.cost": { en: "What it cost:" },
   "screen.assistant.cost-so-far": { en: "So far it cost:" },
+  "screen.assistant.declined": {
+    en: "An AI does so by rules of its own, and it says nothing against your question.",
+  },
+  "screen.assistant.declined-next": { en: "Choose another AI, or do it yourself." },
+  "screen.assistant.declined-words": { en: "Choose another AI, ask in other words, or do it yourself." },
   "screen.assistant.did-at-request": { en: "The assistant did this, at {member}'s request" },
   "screen.assistant.did-for-team": { en: "The assistant did this for your team, by an account set to explore" },
   "screen.assistant.dont-send": { en: "Don't send" },
@@ -193,6 +198,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
   "screen.assistant.login-says": {
     en: "The assistant has no sign-in there, and none can be given to it here. If you have an account there, sign in and read the page yourself, then add what matters to what your team holds. The work can't go on without it, so stop it if you don't need the rest.",
+  },
+  "screen.assistant.look-uncounted": {
+    en: "Nor were documents limited to another project, or kept away from AI.",
   },
   "screen.assistant.looked": { en: "What it searched, and where it looked" },
   "screen.assistant.looks-more": { en: "It looked in more places than these." },

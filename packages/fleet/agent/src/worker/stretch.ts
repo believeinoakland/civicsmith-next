@@ -110,11 +110,12 @@ const LATER: Then = { do: "ask" };
 const wordsFor = (value: JsonValue): string => (typeof value === "string" ? value : JSON.stringify(value));
 
 /** The first turn of a step. What is asked and what was found stand in it as what is said to the AI, and never among
- *  what it is told. */
-const firstTurn = ({ asked, soFar }: StepOrder): Turn => ({
+ *  what it is told. Where plain words are asked for, what is asked is a message made whole by who asks it, and goes out
+ *  with no word of ours. */
+const firstTurn = ({ asked, soFar, answer }: StepOrder): Turn => ({
   from: "us",
   messages: [
-    { kind: "words", text: `${SAID.asked}\n${wordsFor(asked)}` },
+    { kind: "words", text: answer === null ? wordsFor(asked) : `${SAID.asked}\n${wordsFor(asked)}` },
     ...(soFar.length === 0
       ? []
       : [{ kind: "words" as const, text: `${SAID.soFar}\n${soFar.map(wordsFor).join("\n")}` }]),
@@ -623,7 +624,8 @@ class Walk {
       return "on";
     }
     const { answer: form } = this.#order as StepOrder;
-    const value = form === null ? (text.trim() === "" ? undefined : text) : jsonIn(text);
+    // Plain words are read by who asked for them, an empty answer too: asked again here, a paid call would go unheard of.
+    const value = form === null ? text : jsonIn(text);
     const isRead = value !== undefined && (form === null || fits(form, value));
     const isCut = stopped === "length" || (stopped === "length_unknown" && (form === null || !isRead));
     if (isRead) return this.#give(value, isCut, [], more);

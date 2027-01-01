@@ -358,6 +358,9 @@
       "path": "../../slice/review-copies"
     },
     {
+      "path": "../../slice/run-states"
+    },
+    {
       "path": "../../slice/run-kinds"
     },
     {

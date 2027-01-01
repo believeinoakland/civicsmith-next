@@ -4,7 +4,8 @@
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { PackageOps } from "@civicsmith/kernel-ops";
 import { myAi, type ServedBy } from "@civicsmith/slice-ai-use";
-import { type AssistantRunState, type requestJudge, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
+import { type requestJudge, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
+import type { AssistantRunState } from "@civicsmith/slice-run-states";
 import type { AskedRun, AskedRunReader, AssistsReader } from "@civicsmith/ui-feed";
 import { told } from "./asked.ts";
 
@@ -29,6 +30,7 @@ const ENDS: { readonly [E in RunEnds]: Ended } = {
   stopped: "run_stopped",
   bound: "run_bound",
   refused: "run_refused",
+  declined: "run_declined",
   unreadable: "run_broke_off",
   too_long: "run_broke_off",
   form_refused: "run_broke_off",

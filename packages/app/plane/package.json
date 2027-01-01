@@ -126,6 +126,7 @@
     "@civicsmith/slice-restore": "workspace:*",
     "@civicsmith/slice-review-copies": "workspace:*",
     "@civicsmith/slice-run-kinds": "workspace:*",
+    "@civicsmith/slice-run-states": "workspace:*",
     "@civicsmith/slice-run-web": "workspace:*",
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-standing-acts": "workspace:*",

@@ -29,7 +29,7 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
-import { datedFactOfRun, ownDaysRun, statedOrderRun } from "./dated-facts.ts";
+import { datedFactOfRun, daysStatedRun, ownDaysRun, statedOrderRun } from "./dated-facts.ts";
 import {
   eventDocumentsRun,
   eventIdsConcerningRun,
@@ -225,6 +225,9 @@ export function statedOrder(time: Time, ctx: CallContext, documents: readonly Do
 
 export const ownDaysOf = (time: Time, ctx: CallContext, documents: readonly DocumentId[]): readonly (string | null)[] =>
   ownDaysRun(TimeState.of(time).serve(), ctx, documents);
+
+export const daysStated = (time: Time, ctx: CallContext, documents: readonly DocumentId[]) =>
+  daysStatedRun(TimeState.of(time).serve(), ctx, documents);
 
 export function eventDocuments(
   time: Time,
