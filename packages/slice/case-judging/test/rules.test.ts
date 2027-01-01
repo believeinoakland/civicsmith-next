@@ -176,7 +176,8 @@ test("the rule's words are its list's, stand where they are said to, and hold ea
       rows: [{ requires, did: null }],
     }) as CaseRule;
   assert.deepEqual(judged(ruled([none("The Town Clerk shall keep a copy")])), []);
-  assert.deepEqual(judged(ruled([none("The Town Clerk shall resign")])), [words]);
+  const resign = "The Town Clerk shall resign";
+  assert.deepEqual(judged(ruled([none(resign)])), [{ ...words, words: resign }]);
 });
 
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it

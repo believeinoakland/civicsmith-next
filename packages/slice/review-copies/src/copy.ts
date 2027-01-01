@@ -49,15 +49,21 @@ function ownMissing(parts: DraftParts): readonly C.Missing[] {
 
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
-function missingFor(parts: DraftParts, { kept }: Evidence, told: C.MissingToldTo): C.MissingShown {
+function missingFor(parts: DraftParts, { kept }: Evidence, told: C.MissingToldTo, isOutside: boolean): C.MissingShown {
   const own = ownMissing(parts);
   if (kept === null) return { judged: "undetermined", missing: own, more: false };
   const same = new Set(own.map(keyOf));
-  const found = kept.missing.map(({ told: to, ...one }) => ({
-    // Why the published record would refuse a case may tell of a document unlawful to hold or of another project.
-    to: one.check === "not_publishable" ? ("owners" as const) : to,
-    one,
-  }));
+  const found = kept.missing.map(({ told: to, ...its }) => {
+    // Which word it is may be a name or a number that is covered where the reader meets it: for who is outside, anywhere;
+    // for anybody, in words that stand in the evidence, where the names of those told of by title are cut.
+    const { said: _, ...unsaid } = its;
+    const one = (isOutside || its.part === null ? unsaid : its) as typeof its;
+    return {
+      // Why the published record would refuse a case may tell of a document unlawful to hold or of another project.
+      to: one.check === "not_publishable" ? ("owners" as const) : to,
+      one,
+    };
+  });
   const mine = found.filter(({ to }) => TOLD.indexOf(to) <= TOLD.indexOf(told));
   return {
     judged: "whole",
@@ -200,7 +206,7 @@ export function copyOf(shelf: Shelf, draft: DraftHeld, to: ShownTo): C.ReviewCop
             sentences: shown("left_out"),
             exclusions: leftOut.exclusions.map(({ what, why }, entry) => inEntry("left_out", entry, { what, why })),
           },
-    missing: missingFor(parts, standing, isOutside ? "readers" : to),
+    missing: missingFor(parts, standing, isOutside ? "readers" : to, isOutside),
     words: {
       title: line("title"),
       addressed: addressed === null ? null : inEntry("addressed", null, addressed),

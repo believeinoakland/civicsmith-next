@@ -158,7 +158,8 @@ export function cutByForm({ given }: State): Cut {
   const cutter = contactCutter(given.jurisdiction().view);
   return (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
 }
-/** What stands in a copy for the words of a document of which none may be given. */
+/** What stands in a copy for the words of a document of which none may be given. By how it begins `ui/case` tells that a
+ *  rule's words are cut (`src/case-open.ts`). */
 const NOTHING_GIVEN = "[not shown: this document may list private persons, and isn't known to have been public]";
 /** The evidence of a copy, with nothing given from a list of private persons that wasn't public, nor from a document that
  *  wasn't public and that no member looked through yet, since it may be one: a leg names it whole, what was read there

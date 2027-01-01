@@ -23,6 +23,21 @@ export const OUTCOME_SCREEN_WORDS = {
   "screen.case.outcome-mend": {
     en: "To change these words, take the outcome back on the page of the act that it is about, in Matter, and carry it again.",
   },
+  "screen.case.word-nowhere": {
+    en: "“{word}” is in nothing cited here. Leave it out, or write it as the evidence has it. If another paper has it, bring that paper into the case and cite it here.",
+  },
+  "screen.case.word-nowhere-outcome": {
+    en: "“{word}” is in nothing that the case gives for this outcome. Leave it out, or write it as the papers of the outcome have it.",
+  },
+  "screen.case.word-nowhere-act": {
+    en: "“{word}” is in nothing that the case gives for these words. Leave it out, or write it as the papers that show them have it.",
+  },
+  "screen.case.open-not-in-rule": {
+    en: "“{words}” doesn't stand in the rule's words as this case gives them. Copy it from there, or take it out.",
+  },
+  "screen.case.open-not-told": {
+    en: "This case doesn't give the rule's whole words yet, so it can't be told here whether these stand in them. The checks tell it before anybody signs.",
+  },
   "screen.case.outcome-where": {
     en: "Each is taken back, or carried again in other words, on the page of the act that it is about, in Matter.",
   },

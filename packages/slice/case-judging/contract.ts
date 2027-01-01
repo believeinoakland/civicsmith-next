@@ -70,7 +70,8 @@ export type SentenceUnsupported = "sentence_unsupported";
 /** A quotation, a date or time of day, a figure or a name the sentence states is in nothing it cites, nor, for a name,
  *  among the names any sentence may use; `said` is the first, looked for in that order. Three things are not told and
  *  so never named: a name of one ordinary capitalized word that opens a sentence; a small count written in words; and a
- *  day of the week. An amount is also borne out by the same number with no unit beside it, and a percentage by a value
+ *  day of the week. The number of a thing before a month ("Resolution 14 of December 2026") is a figure, and the month
+ *  with its year a date: in a sentence and in what it cites alike it gives no day (`numberNamer` of `found/recognisers`). An amount is also borne out by the same number with no unit beside it, and a percentage by a value
  *  that stands alone as a whole text, in the same number or as a share of one. A figure is held with its sign; one that
  *  stands alone in parentheses, or beside which a word of a closed list of English ones says that it fell or is lacking,
  *  as in `fell by 5%`, is borne out by the same figure with a minus sign or without. A word not on the list says
@@ -754,8 +755,9 @@ export type StatedCheck =
   | "words_accuse";
 
 /** One fault: the check; the determination and the rule by their places, the question by its key and the document, each
- *  `null` where it is none's; and of words that accuse, the path of their text in the document and the words, else
- *  `null`. */
+ *  `null` where it is none's; of words that accuse, the path of their text in the document and the words; and of
+ *  `rule_words_differ`, where it is a piece set beside what was done or said to be open that doesn't stand in the rule,
+ *  that piece, one fault for each; else `null`. */
 export type StatedFault = {
   readonly check: StatedCheck;
   readonly determination: number | null;
@@ -881,7 +883,10 @@ export type HourToldBy =
  *  sentence, the contradiction whose words are at fault, and the exclusion, of which `wordsToCheck` alone tells, each
  *  `null` where it is not that, and all of them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
- *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. */
+ *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. `said`, of
+ *  `sentence_fact_not_cited` alone and else left out: the words of the sentence, or of the outcome or the determination,
+ *  that are in nothing it cites (`SentenceFault.said`). They are the case's own, and it is told of what the case gives and
+ *  of nothing else that a team holds; but whoever is shown a case with words covered isn't told them. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;
@@ -896,6 +901,7 @@ export type CheckFault = {
   readonly exclusion: number | null;
   readonly contradiction: number | null;
   readonly hour: HourToldBy | null;
+  readonly said?: string;
 };
 
 /** Takes a case document and returns every fault its document checks find, in the order `CHECKS` lists them; none is a

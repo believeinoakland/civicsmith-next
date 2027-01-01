@@ -1,6 +1,7 @@
 // What a case is to say of words that a rule leaves open, written in its draft beside the rule.
 
 import { codeWord } from "@civicsmith/edge-words";
+import { termStands } from "@civicsmith/found-rule-questions";
 import type { DraftRule } from "@civicsmith/slice-case-drafts";
 import {
   called,
@@ -9,6 +10,7 @@ import {
   fold,
   form,
   layout,
+  type Phrase,
   paragraph,
   row,
   said,
@@ -17,12 +19,13 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { citesField, citesLine } from "./case-citing.ts";
-import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
+import { type CaseView, type Draft, evidenceOf, mayWrite } from "./case-seen.ts";
 import { openSeems } from "./case-statements.ts";
 import { type Changed, changedIn, opening, overtaken, saving } from "./case-writing.ts";
 import { piecesOf, TELLING } from "./open-said.ts";
 import { formOf, line, missing, note, orNull, small } from "./parts.ts";
 import { isRule, type RuleOf, rulesBack } from "./rules-seen.ts";
+import { statedOf } from "./rules-stated.ts";
 
 type Held = NonNullable<DraftRule["open"]>;
 type Statement = Held["says"][number];
@@ -49,6 +52,23 @@ export const statementsBack = (says: readonly Statement[]): unknown[] =>
 // canon:343836 — A write over a stale base is never silently applied
 export const withOpen = (draft: Draft, rule: RuleOf, open: unknown): unknown[] =>
   rulesBack(draft).map((one) => ("determination" in one && isRule(one, rule) ? { ...one, open } : one));
+
+/** What a copy has in place of a rule's words read in a document that nobody looked through (`slice/case-checks`, where a
+ *  copy's rules are cut), or of a name in them: then it can't be told from the copy whether a piece stands in them. */
+const IS_CUT = /^\[not shown: |▮/;
+/** The words of a rule as the draft's copy gives them whole, by which a piece is held as the checks hold it; `null` where
+ *  it doesn't. */
+function wordsOfRule(view: CaseView, rule: RuleOf): string | null {
+  const facts = evidenceOf(view);
+  const words = facts === null ? null : (statedOf(facts, rule)?.rule.words ?? null);
+  return words === null || IS_CUT.test(words) ? null : words;
+}
+/** The first piece that doesn't stand in the rule's words, said as it is; `null` for none, or where that can't be told. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+export function notInRule(pieces: readonly string[], rule: string | null): Phrase | null {
+  const words = rule === null ? undefined : pieces.find((one) => !termStands(rule, one));
+  return words === undefined ? null : { key: "screen.case.open-not-in-rule", values: { words } };
+}
 
 function wordsForm(view: CaseView, draft: Draft, rule: RuleOf, held: Held, writes: Changed<Piece>): View {
   const of = formOf(view, writes.form);
@@ -77,8 +97,10 @@ function wordsForm(view: CaseView, draft: Draft, rule: RuleOf, held: Held, write
           const words = typed(`${of}-words`)
             .split("\n")
             .flatMap((one) => orNull(one) ?? []);
-          return words.length === 0
-            ? missing("screen.case.open-words-needed")
+          const wrong =
+            words.length === 0 ? "screen.case.open-words-needed" : notInRule(words, wordsOfRule(view, rule));
+          return wrong !== null
+            ? missing(wrong)
             : withOpen(draft, rule, {
                 words,
                 says: statementsBack(held.says),
@@ -176,6 +198,8 @@ export function openWords(view: CaseView, draft: Draft, rule: RuleOf): View | nu
   const [ofPieces] = all;
   const last = all.at(-1);
   if (ofPieces === undefined || last === undefined) return null;
+  const ruled = wordsOfRule(view, rule);
+  const wrong = notInRule(held.words, ruled);
   const isWriting = (piece: Piece): boolean => writes !== null && writes.at !== null && all[writes.at] === piece;
   return fold(
     `open-${entry.key}`,
@@ -184,6 +208,8 @@ export function openWords(view: CaseView, draft: Draft, rule: RuleOf): View | nu
       "stack",
       small(said("screen.case.open-help")),
       open === undefined ? null : paragraph(strong(written(piecesOf(open.words)))),
+      wrong === null ? null : layout("note", said(wrong)),
+      ruled === null && (open !== undefined || ofWords) ? small(said("screen.case.open-not-told")) : null,
       held.unsettledOn === null
         ? null
         : small(said(codeWord("case-drafts", "unsettled_on")), called(": "), day(held.unsettledOn)),

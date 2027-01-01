@@ -86,6 +86,8 @@ export type Acknowledged = { readonly by: Actor; readonly at: Instant };
 
 /** Where a fault is, as `slice/case-judging` says it. */
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
+/** No such place: of a fault that says where it is otherwise, or not at all. */
+type NoPlace = { readonly [Place in Exclude<keyof FaultPlace, "said">]: null } & { readonly said?: never };
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
  *  tell of a source, that name, or the address or number that the case's own words hold (`home_detail_told`), `null`
  *  where it is what a copy covers; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
@@ -148,9 +150,7 @@ export type CaseFault = {
    *  rules have changed. `norm` and `portion` are `null` where it is of no one rule; and all of it, of any other fault. */
   readonly about: ActAndRule | null;
 } & (
-  | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & {
-      readonly [Place in keyof FaultPlace]: null;
-    })
+  | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & NoPlace)
   | ({ readonly check: "hour_told"; readonly name: null; readonly hour: HourToldBy } & FaultPlace)
   | ({
       readonly check: Exclude<DocumentCheck | RecordCheck, "withdrawal_waiting" | "hour_told">;
@@ -162,7 +162,7 @@ export type CaseFault = {
       readonly of: Omit<StatedFault, "check">;
       readonly name: null;
       readonly hour: null;
-    } & { readonly [Place in keyof FaultPlace]: null })
+    } & NoPlace)
   | ({
       readonly check: "not_publishable";
       readonly why: EditionRefusal | null;

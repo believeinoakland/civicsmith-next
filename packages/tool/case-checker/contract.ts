@@ -1064,6 +1064,8 @@ export type CheckerWordKey =
   | `supplied.${UnusedFile["why"]}`
   | `stated.${StatedCheck}`
   | `stated.undone.${"determination_overstated" | "answer_words_differ"}`
+  | "stated.piece.rule_words_differ"
+  | "check.said.sentence_fact_not_cited"
   | `rule.reads.${OutcomeKind}`
   | "rule.none"
   | "rule.case_states"

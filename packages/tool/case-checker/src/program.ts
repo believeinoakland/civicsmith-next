@@ -172,7 +172,9 @@ function sayDifference(say: Say, one: Difference, words: Fixed): string {
         outcome: outcome === null ? null : nth(outcome),
         sentence: sentence === null ? null : nth(sentence),
       };
-      return say("differs.check_fails", { ...values, why: say(`check.${check}`, values) });
+      const isSaid = check === "sentence_fact_not_cited" && at.said !== undefined;
+      const why = say(isSaid ? "check.said.sentence_fact_not_cited" : `check.${check}`, values);
+      return say("differs.check_fails", { ...values, why });
     }
     case "passage_differs": {
       const { finding, leg, passage, why } = one;
@@ -206,7 +208,12 @@ function sayDifference(say: Say, one: Difference, words: Fixed): string {
       // Of what shows an act undone a fault names the document alone.
       const isUndone =
         determination === null && (check === "answer_words_differ" || check === "determination_overstated");
-      const why = say(isUndone ? `stated.undone.${check}` : `stated.${check}`, values);
+      // A piece that doesn't stand in the rule is told by its words.
+      const isPiece = check === "rule_words_differ" && rest.words !== null;
+      const why = say(
+        isPiece ? "stated.piece.rule_words_differ" : isUndone ? `stated.undone.${check}` : `stated.${check}`,
+        values,
+      );
       return say("differs.stated_fails", { ...values, why });
     }
   }

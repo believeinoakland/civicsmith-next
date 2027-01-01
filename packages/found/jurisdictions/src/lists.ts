@@ -298,6 +298,9 @@ export const languageWordKinds = Object.freeze([
   "blaming_words",
   "person_fact_heading_words",
   "person_heading_words",
+  "numbered_words",
+  "paged_words",
+  "day_lead_words",
 ] as const);
 // What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number
 // word's value, the unit a time word is, which conjunction a word is, which part of a date a blank stands for, the power

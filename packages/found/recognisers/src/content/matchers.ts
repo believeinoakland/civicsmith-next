@@ -3,7 +3,7 @@
 // text is tried from every place in it. Number words are taken one at a time and joined by hand: a pattern of joined
 // alternatives ("forty", "forty-five") could be read in many ways, and an adversary's text would try them all.
 
-import { type LanguageWordKind, languageWords, type View } from "@civicsmith/found-jurisdictions";
+import { type LanguageWordKind, type LanguageWords, languageWords, type View } from "@civicsmith/found-jurisdictions";
 import type {
   AmountMatched,
   DateMatched,
@@ -13,6 +13,7 @@ import type {
   PeriodMatched,
   WorkCount,
 } from "../../contract.ts";
+import { numberNamer } from "./numbered.ts";
 import { languageEntries, usePiece, vocabRegex } from "./vocab.ts";
 
 // A letter or digit of a word, in the Latin scripts.
@@ -443,7 +444,11 @@ function amountsOf(
   };
 }
 
-function datesOf(view: View, spend: Spend): Matchers["dates"] {
+/** How much of a text before a number is given to `numberNamer`. */
+const NAMED_BEFORE = 90;
+
+function datesOf(view: View, language: LanguageWords, spend: Spend): Matchers["dates"] {
+  const isOfThing = numberNamer(language);
   const entries = (["months", "month_abbreviations"] as const).flatMap((k) => languageEntries(view, k));
   const month = words(view, "months", "month_abbreviations");
   const held = entries.flatMap((e) => {
@@ -492,9 +497,10 @@ function datesOf(view: View, spend: Spend): Matchers["dates"] {
     const flat = flatten(text);
     spend(6 * flat.length);
     const out: DateMatched[] = [];
-    const add = (m: RegExpMatchArray, date: string | null, length = m[0].length): void => {
-      const s = m.index ?? 0;
-      out.push({ start: s, end: s + length, words: text.slice(s, s + length), date });
+    const add = (m: RegExpMatchArray, date: string | null, length = m[0].length, from = 0): void => {
+      const s = (m.index ?? 0) + from;
+      const end = (m.index ?? 0) + length;
+      out.push({ start: s, end, words: text.slice(s, end), date });
     };
     for (const re of [monthFirst, dayThenMonth])
       for (const m of flat.matchAll(re)) {
@@ -507,6 +513,15 @@ function datesOf(view: View, spend: Spend): Matchers["dates"] {
         const year = tail ? undefined : g.year;
         // A number before a month's name is its day only where the text says so, by an ending, a joining word or a year.
         if (re === dayThenMonth && !year && !g.ordinal && !g.joiner) continue;
+        // The number of a thing is no day: the month and its year are left, and the day isn't told.
+        if (re === dayThenMonth && year && !g.ordinal && !/\S\s+\S/.test(g.joiner ?? "")) {
+          const at = (m.index ?? 0) + m[0].search(/\d/);
+          spend(NAMED_BEFORE);
+          if (isOfThing(text.slice(Math.max(0, at - NAMED_BEFORE), at), g.joiner !== undefined)) {
+            add(m, null, m[0].length, m[0].indexOf(g.month ?? "", m[0].search(/\d/)));
+            continue;
+          }
+        }
         // With no year, a second day after the first is not known to be one.
         const length = g.until && !year ? m[0].length - (tail.length + g.until.length) : m[0].length - tail.length;
         const whole = m[0].slice(0, length).replace(new RegExp(`${joins}$`, "i"), "").length;
@@ -654,7 +669,7 @@ export function matchersOf(view: View, work?: WorkCount): ReturnType<typeof Matc
     matchers: {
       language: held.words.language,
       amounts: amountsOf(view, numerals, joins, spend),
-      dates: datesOf(view, spend),
+      dates: datesOf(view, held.words, spend),
       periods: periodsOf(view, numerals, joins, spend),
       requirements: requirementsOf(view, spend),
     },
