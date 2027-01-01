@@ -193,8 +193,8 @@ type PlanAsked = {
   readonly stated: readonly C.PartSettled[];
 };
 /** Whether an act may go on, by what it would ask: nothing, or the register's site, for the rows or, where its headings
- *  stand at an address of their own, for those. It is asked before anything else is, and again in the transaction that
- *  begins a run; the run goes by the register as it was read there, and ends where the register is another by then. */
+ *  stand at an address of their own, for those. It is asked before any site is, and of the very description that a
+ *  run is begun with: the run goes by that, and ends where the register is another by then. */
 export type Stays<K extends string> = (from: C.ImportFrom, read: RegisterRead) => Refused<K> | null;
 /** Of an act whose weight says that it goes out. */
 export const mayAsk: Stays<never> = () => null;

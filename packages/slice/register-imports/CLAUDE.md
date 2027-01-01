@@ -31,7 +31,7 @@ Rules a change must keep:
 3. No row comes in at a member's asking before what its file covers is confirmed. No file is refused or cut for its age.
 4. No act removes a whole import. It is stopped, its watching ended, and its filter, its history and the addresses in the log of looks stay.
 5. Whoever may not see an import, a plan or an alert is answered as though it had never been.
-6. The three acts on a document the record holds ask no site anything, since their weight says so: `askedFor` of `src/plans.ts` refuses them with `site_needed` (`hereAlone`) before anything is asked, and again in the transaction that begins a run. What would ask a site is never begun by them.
+6. The three acts on a document the record holds ask no site anything, since their weight says so: `askedFor` of `src/plans.ts` refuses them with `site_needed` (`hereAlone`) before any site is, by the very description that a run is begun with and goes by.
 
 ## How it is built
 
