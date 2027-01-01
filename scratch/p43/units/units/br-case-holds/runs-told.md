@@ -14,3 +14,9 @@
 | slice/case-checks stale-again | case (its world) | the shared world registers no reader of whom an amount is limited to, so nothing resting on one could be cited as open | yes |
 | slice/success-records undone (and undone-unseen, mended unrun) | case | the helper marks the whole letter; the program quotes only a marked place | yes |
 | slice/litigation-holds locks | PROGRAM (this branch) | the item "a dispute is over" had neither door nor option, so the feed refused all of a member's items about holds | yes |
+
+Ended green at 04:17 UTC, 1 January 2027, on a4d3c82bce: every file of once-all.txt, with slice/case-checks person-facts put in.
+Failures: 13 runs. Avoidable: 10. Not avoidable: 3 (bounded; the key read as a telephone number; legs). One further start ran nothing (the record refused it).
+legs ran again by --again, since its cause was mended in the package beneath, which the record of one file doesn't count.
+Passed BEFORE a source beneath them changed, and not run again here: case-evidence (archive-names, archive-stamps, duty-apart, material, over-archive, reach) before 5be9360f42; case-checks (act-not-shown, confirming, cut-open, cut-rules, cut-undone) before 5cc9348e12; litigation-holds holds before a4d3c82bce; question-reading duty-hidden before its world changed (2ec8875071).
+Also case-checks duty-not-shown, event-not-shown, form-before, law-not-shown, person-facts before 5be9360f42 in case-evidence beneath (src alone, no contract).

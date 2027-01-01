@@ -1,0 +1,19 @@
+(node:16255) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/held.test.ts
+
+{"event":"started","build":"cases","milliseconds":5075}
+▶ held.cases.ts
+  ✔ a document removed while a hold stands on something else is gone everywhere but for its locked copy, which goes a day after the hold (8376.964082ms)
+✔ held.cases.ts (12012.449435ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12370.888995
+ran and passed: packages/app/plane/test/held.test.ts

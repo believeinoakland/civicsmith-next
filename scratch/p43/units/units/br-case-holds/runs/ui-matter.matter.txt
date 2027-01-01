@@ -1,0 +1,59 @@
+(node:14833) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/matter.test.ts
+
+✔ each op is named as its owner names it (11.546145ms)
+✔ whatever the evidence shows, the statement stands as it was given, with no outcome beside it but its own and its part (34.352913ms)
+✔ where no outcome is stated the page says why, what to do about it, and no outcome (12.81321ms)
+✔ the days that an outcome goes by stand with it where the event gives others, and that it goes by none is said of the act (15.91903ms)
+✔ of a rule whose answers are withheld the page tells no outcome, no reading and no history, nor which question is concerned (12.452431ms)
+✔ a rule that came to read otherwise while the page stood open says so, and not after the member's own act (11.694491ms)
+✔ no act, field or choice of the page or of its form takes an outcome, a yes or a no (15.348375ms)
+✔ the form for a question asks for what the list takes for it, and nothing more (19.011481ms)
+✔ a search of a record begins from the one that stands, with all that it holds, and a day that isn't held is told (18.953617ms)
+✔ a form stays where it was opened though what it was opened for is missing no more, or is withheld (13.514308ms)
+✔ a document in which the assistant found something is labeled so on the page, among the choices and once it is chosen (5.307924ms)
+✔ what the assistant found is offered as its finding with no kind chosen, and is brought with its mark (16.452952ms)
+✔ what began as the assistant's finding keeps its mark when it is set right, gone on with, or begun again (29.819122ms)
+✔ a reason to leave something out tells what is looked for, and nothing read there of a rule that is withheld (6.110523ms)
+✔ before a passage is brought the form tells what would be read there, and no outcome, though the program gave one (3.232632ms)
+✔ a refusal keeps what was chosen, and an answer closes the form (1.557314ms)
+✔ while a finding fell each rule reads undetermined, and the statement stands only in the layer of what the documents show (1.691861ms)
+✔ the form says how a rule reads by what was laid already, but not in the place of one whose finding fell, and that one overridden that day may not be (2.579223ms)
+✔ a declared benchmark reads undetermined and compared only, with its difference in the statement alone (1.210204ms)
+✔ a rule that the office stands outside of is said not to reach it and is set against it nowhere, though it was declared a benchmark; one that binds it as a part of another, or since it relied on it, binds (3.12583ms)
+✔ why it happened is asked and told only while a rule wasn't followed, and what was said of it can still be removed (3.211305ms)
+✔ one that a later one replaced says so, and is offered neither another look nor another in its place (1.37302ms)
+✔ whoever takes no part in its project is offered nothing (1.118204ms)
+✔ that there is no finding to rest on is said only once every list was read (0.805871ms)
+✔ a comparison set aside stands apart, still to be begun from, and those that name something gone can be removed (2.051118ms)
+✔ a member's first determination is told what a court can reach (0.263453ms)
+✔ one recorded in another's place begins with its facts, and with no note of the earlier one (0.395934ms)
+✔ an action attached to an escalation goes by its name and its kind (7.437765ms)
+✔ an action is attached where the stage takes one, once nothing refuses it, beside who oversees the office (20.150403ms)
+✔ only the office's own replies are judged, each named, and none where nothing came back (3.626211ms)
+✔ a cure says which of the two it is, and an act that the office undid is nowhere told as the rule followed (6.969495ms)
+✔ an act is told by what it concerned, with its number, and not by its office again; and two of one day are told apart before one is chosen (2.412249ms)
+✔ the acts offered as a cure stand in the order of their days, and none that came before this one is among them (3.836145ms)
+✔ only the ending that the evidence allows is offered, and what is wanted stands where it allows none (6.879064ms)
+✔ whoever isn't told how a rule reads is offered no opening, declining or ending, in the same words whatever it reads (9.952926ms)
+✔ an escalation is opened or declined where nothing refuses it, and moves by a member's press on a stage proposed (8.341142ms)
+✔ harm is added only while the rule wasn't followed, stays after, and can then only be said to have come to nothing (13.007193ms)
+✔ one said to have come to nothing keeps its facts, is sent as zero, and begins with none of the reasons (4.704901ms)
+✔ harm put right and a later act that followed the rule can be carried only while the rule wasn't followed, and an act undone too (22.935461ms)
+✔ that harm or a cure waits for a case is told nowhere on the page of a rule whose answers are withheld (3.436103ms)
+✔ a record of what changed set out anew keeps its facts and the mark of its draft, and not what it said brought it about (5.091846ms)
+✔ a form on a record that somebody replaced meanwhile stays with what was typed, and with none of the words that were removed for good since (11.936571ms)
+✔ what waits for a case beyond the first page of them is told, with the way to take it back (2.252755ms)
+✔ an amount is taken from a fact about money that the member chose among those of whom they named (5.427539ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4613.39635
+ran and passed: packages/ui/matter/test/matter.test.ts

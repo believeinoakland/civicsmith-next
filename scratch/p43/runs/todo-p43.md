@@ -48,3 +48,5 @@
 - 03:43 PORT B #24 builds nygr4g9e9 in slice/determinations etc. (claude/sm-b24-figures); raises two notices ours: a case's sentence on a conflict a member laid between two amounts (case-document, case-words; WEIGHT 1, before any publishing; take it right after 1387), and a case resting on a calculation (weight 2).
 - 03:45 weight-1 notice on the case = ngb2rr4r5 (slice/contradiction SideShown -> case-checks, case-document, case-words, ui/published); mended by MoneyFact.inText of claude/sm-b24-figures: build on that branch or after Port B's landing.
 - 04:00 joint's list 98 of 124. Port B may change ui/published, ui/case (csv) after 1387 is on main.
+- 04:22 JOINT'S LIST GREEN (125). PR 1442 OPEN (head after main in), merge26 WITHOUT ids runs. Tally: 13 failures, 10 avoidable (+2 at 1434).
+- 04:30 HANDOVER PR 1443. 1442 in ci. Flaw raised on slice/case-checks whatMoved (finding_moved tells of a hidden paper; weight 1).

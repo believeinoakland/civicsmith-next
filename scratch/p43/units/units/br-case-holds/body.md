@@ -139,6 +139,12 @@ As the three were joined, the program didn't start at all: `app/plane` bound the
 
 A member's own standing question that ends on its day leaves a locked copy where they were told of a dispute (`5qbxm3`, `rtryvj`), and is kept out of sight and asked again a day later where the holds can't be read. The day on which a paper was filed is a kind of its own (`gfac3f`, item 1385).
 
+# What its tests showed
+
+Four faults of the program were found as the new test files ran, and are mended: a line of an office's letter that ends in "on" or "by" was taken for a whole sentence; the key of a cited duty could read as a telephone number, in about one key of 43, and then voided the case (on `main` too); a duty under the whole text of a sold standard lost the paper that holds it; and the item "a dispute is over" kept the feed from telling its reader anything about holds.
+
+Left open, older than this work, and raised as a notice: where a paper hidden from a reader moves the day of an event that a question rests on, a case's checks tell everybody that a finding moved.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01RAN5eojbYmvUNd3mXEx7W2
