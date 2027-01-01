@@ -112,7 +112,8 @@ export function scored(
   const isHanded = missed.length === 0;
   const judge = (answer: Answer | null, why: "unreadable" | "no_answer"): Judged =>
     answer === null ? { faults: [why], hasLapse: false } : judged(key, answer);
-  const [one, ...others] = messages;
+  // A message without a line asks for words to search by, and its reply is no answer.
+  const [one, ...others] = messages.filter(({ asked }) => linesIn(asked).size > 0);
   const replied = one === undefined || one.reply === null ? null : repliedIn(one.reply, one.asked);
   const first = one === undefined || one.reply === null ? null : { ...judge(replied, "unreadable"), answer: replied };
   // One that keeps its answer, or gives other words to search by, holds none: the one before it stands.

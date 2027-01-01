@@ -3,7 +3,6 @@
 // Each message goes out through `SENDER`, which alone knows who answers. Nothing here decides or checks anything.
 import { DurableObject } from "cloudflare:workers";
 import assert from "node:assert/strict";
-import { inLine } from "@civicsmith/found-ai-exchange";
 import { readText } from "@civicsmith/intake-text";
 import { admitPackageCaller, describeOp } from "@civicsmith/kernel-ops";
 import { browse, search } from "@civicsmith/slice-find";
@@ -159,20 +158,17 @@ type Turns = readonly SaidBefore[];
 const QUOTES = 20;
 /** The former question and its answer as `quotesOf` and `saidBefore` of `ui/ai` give them back: the answer's words, and each text
  *  that it rested on with its document, once. `null` where no line was shown.
- *
- *  Not as the panel in one thing, and on purpose: it sends a quote with the line breaks of its page, and `quoteRun` refuses every turn
- *  that holds one (`words_malformed`, seen at 53cda23bb0). Here each is on one line, so that a follow-up can be tried at all. Once
- *  that is mended in the product, `inLine` goes. */
+ */
 function turnsOf(run: string, asked: string, shown: unknown): Turns | null {
   const result = shown as RunResult | null;
   if (result?.is !== "answer" || result.sentences.length === 0) return null;
   const quotes = result.sentences.flatMap(({ rests }) =>
-    rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: inLine(one.quote) }] : [])),
+    rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
   );
   return [
     { by: "member", words: asked, run },
     {
-      ...{ by: "assistant", words: inLine(result.sentences.map(({ words }) => words).join(" ")), run },
+      ...{ by: "assistant", words: result.sentences.map(({ words }) => words).join(" "), run },
       quotes: [...new Map(quotes.map((one) => [JSON.stringify(one), one])).values()].slice(0, QUOTES),
     },
   ];

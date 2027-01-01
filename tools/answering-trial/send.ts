@@ -139,12 +139,15 @@ function fromHand({ question, n, asked }: Put): Came {
 
 /** As `FORMER` of `product.cases.ts`, which only workerd can read. */
 const FORMER = "-before";
+const NO_WORDS: Said = { text: '{"words": []}', cut: false, input: null, output: null };
 /** The reply to a follow-up's former question: the lines that the set says were shown for it, by their numbers in this message. */
 function fromSet({ question, n, asked }: Put): Said | string {
   const former = set.questions.find(({ id }) => `${id}${FORMER}` === question)?.before;
   const lines = [...linesIn(asked)];
+  // It is asked for other words first, where not everything fits one message: none are given.
+  if (lines.length === 0) return NO_WORDS;
   const named = former?.lines.map(({ line }) => lines.find(([, one]) => one === inLine(line))?.[0]) ?? [];
-  if (n > 1 || named.length === 0 || named.includes(undefined)) return "the lines shown for it are in no message of its own";
+  if (n > 2 || named.length === 0 || named.includes(undefined)) return "the lines shown for it are in no message of its own";
   const text = JSON.stringify({ answers: "all", sentences: named, differ: [], not_answered: "" });
   return { text, cut: false, input: null, output: null };
 }
@@ -167,6 +170,7 @@ async function replyTo(put: Put): Promise<Said | string> {
   const call: Call = { ...put, key, sent: before?.sent ?? 0, at: new Date().toISOString(), said: null, raw: null, failed: null };
   if (by === "nobody") {
     keeps(name, call);
+    if (linesIn(put.asked).size === 0) return NO_WORDS;
     return "only its first message was asked for";
   }
   if (ended !== null) return ended;
