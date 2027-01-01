@@ -42,11 +42,14 @@ const NOT = R`(?:no|not|never|hardly|neither|nor|cannot|[a-z]+n['’]t)`;
  *  again from each. */
 const TAIL = R`(?:\s+(?:of|for|at|in)(?:\s+(?!(?:that|which|who|when|while|where|whether|because|after|before|as|if|and|or|but|from|by|is|are|was|were|be|been|being|has|have|had|did|does|do|may|might|can|could|will|would|shall|should|must|says?|said|tells?|told|found|shows?|sent|held|gave|knew|wrote|a|an|nobody|${NOT})\s)(?![a-z]*ed\s)(?<=\s)[^\s.,;:!?()\[\]"“”„«»]+){1,5}?)?`;
 
+/** A word that begins another thought, of which what is denied or asked before it says nothing: "we had no reply but
+ *  records show that", "we ask if the log exists because". */
+const TURNS = R`(?:but|because|although|though)`;
 /** Not where it is asked: "has the clerk", "whether the minutes show that the clerk". */
-const ASKED = R`(?<!\b(?:[Ww]hether|[Ii]f)\s+(?:${WORD}){0,6})(?<!\b(?:has|have|had|is|are|was|were|did|does|do)\s+(?:(?:the|this|that|an?|our|your|its|their)\s+)?(?:${WORD})?)`;
+const ASKED = R`(?<!\b(?:[Ww]hether|[Ii]f)\s+(?:(?!${TURNS}\s)${WORD}){0,6})(?<!\b(?:has|have|had|is|are|was|were|did|does|do)\s+(?:(?:the|this|that|an?|our|your|its|their)\s+)?(?:${WORD})?)`;
 /** Not where it is said of none, "no officers", "nor the clerk", but "no doubt the clerk"; and not behind "no evidence
  *  that" or "doesn't show that". */
-const DENIED = R`(?<!\b(?:no|not|nor|neither)\s+(?!(?:doubt|question|wonder|only|just)\b)(?:(?:the|this|that|an?|our|your|its|their)\s+)?(?:${WORD})?)(?<!\b(?:[Nn]o(?:t|thing|body)?|[Nn]ever|[Cc]annot|[A-Za-z]+n['’]t)\s+(?:(?!(?:doubt|question|wonder|only|just|but)\s)${WORD}){0,3}(?:evidence|proof|signs?|indications?|show(?:s|n|ed)?|prove[sdn]?|says?|said|claim(?:s|ed|ing)?|alleg(?:es?|ed|ing)|suggest(?:s|ed|ing)?|finds?|found|establish(?:es|ed)?|mean|concluded?|believe|think)\s+(?:that\s+(?:${WORD}){0,3}|(?=that\s)))`;
+const DENIED = R`(?<!\b(?:no|not|nor|neither)\s+(?!(?:doubt|question|wonder|only|just)\b)(?:(?:the|this|that|an?|our|your|its|their)\s+)?(?:${WORD})?)(?<!\b(?:[Nn]o(?:t|thing|body)?|[Nn]ever|[Cc]annot|[A-Za-z]+n['’]t)\s+(?:(?!(?:doubt|question|wonder|only|just|and|while|when|${TURNS})\s)${WORD}){0,3}(?:evidence|proof|signs?|indications?|show(?:s|n|ed)?|prove[sdn]?|says?|said|claim(?:s|ed|ing)?|alleg(?:es?|ed|ing)|suggest(?:s|ed|ing)?|finds?|found|establish(?:es|ed)?|mean|concluded?|believe|think)\s+(?:that\s+(?:(?!${TURNS}\s)${WORD}){0,3}|(?=that\s)))`;
 const OF = R`\b(?:of|from|by|for|at|in|on|with|to|about|under)\s+`;
 /** Nor what a thing before it is of, or what something was done by or for: "the files of all the departments". Where no
  *  "the" says where whoever it is begins, up to three words may stand between: "sent by former clerk Ann Dunn". */

@@ -61,6 +61,9 @@ const SPACING = /\s{2,}/g;
 /** Spacing, and every mark that a quotation begins or ends with. */
 const SPACING_AND_MARKS = /[\s"“”„«»‘]+|’(?![\p{L}\p{N}])/gu;
 
+/** What stands in single marks within a quotation. */
+const WITHIN = /(?<![\p{L}\p{N}])‘([^‘’\n]+)’(?![\p{L}\p{N}])/gu;
+
 /** Those of the stretches that lie partly in another, none of them lying over the next. */
 function crossed(all: readonly Stretch[], { start, end }: Stretch): readonly Stretch[] {
   let [low, high] = [0, all.length];
@@ -185,10 +188,14 @@ export function accusingUnlessGiven(
   );
   // A sentence puts its own stop inside the mark that closes.
   const said = (of: Stretch): string => text.slice(of.start + 1, of.end - 1).replace(/[.,]$/, "");
-  const stand = standAmong([...new Set([...holding.values(), ...cut.values()].flat())].map(said), given());
+  // What is quoted in double marks has its own double ones as single, as in: the audit says “the mayor broke the ‘law’”.
+  const asGiven = (words: string): string => words.replace(WITHIN, '"$1"');
+  const phrases = [...new Set([...holding.values(), ...cut.values()].flat())].map(said);
+  const among = standAmong([...phrases, ...phrases.map(asGiven)], given());
+  const stands = (of: Stretch): boolean => among.has(said(of)) || among.has(asGiven(said(of)));
   return longest([
     ...own,
-    ...within.filter((one) => !holding.get(one)?.some((of) => stand.has(said(of)))),
-    ...[...cut].filter(([, of]) => !of.every((quotation) => stand.has(said(quotation)))).map(([one]) => one),
+    ...within.filter((one) => !holding.get(one)?.some(stands)),
+    ...[...cut].filter(([, of]) => !of.every(stands)).map(([one]) => one),
   ]);
 }

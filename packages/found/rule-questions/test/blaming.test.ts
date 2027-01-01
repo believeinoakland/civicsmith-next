@@ -47,6 +47,10 @@ test("what calls a person or an office corrupt, a liar or the like is found", ()
     "At the meeting the director of public works lied.",
     "They are liars.",
     "THE MAYOR IS CORRUPT.",
+    // What is denied or asked before another thought.
+    "There was no lease and records show that the mayor lied.",
+    "We did not say that but the clerk lied.",
+    "We ask if the log exists because the mayor lied to us.",
   ])
     assert.notDeepEqual(found(text), [], text);
 });
@@ -149,6 +153,10 @@ test("a quotation that says it passes only where its words stand in what is give
   assert.deepEqual(found("Mayor Dunn “lied” to the council."), ["lied"]);
   assert.deepEqual(found("The clerk “is corrupt”."), ["is corrupt"]);
   assert.deepEqual(found("The clerk “lied to the board”.", "We found that the clerk lied to the board."), []);
+  // Double marks within what is quoted are written as single.
+  const law = "The audit says: “the mayor broke the ‘law’”.";
+  assert.deepEqual(found(law, "On 3 May the mayor broke the “law”, we found."), []);
+  assert.deepEqual(found(law), ["broke the ‘law"]);
   // Marks around the word alone.
   assert.deepEqual(found("The clerk is a “crook”."), ["is a “crook"]);
 });
