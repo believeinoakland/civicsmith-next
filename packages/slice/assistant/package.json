@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@civicsmith/fleet-agent": "workspace:*",
+    "@civicsmith/found-ai-exchange": "workspace:*",
     "@civicsmith/found-ai-gate": "workspace:*",
     "@civicsmith/found-ai-jobs": "workspace:*",
     "@civicsmith/found-calc": "workspace:*",
@@ -43,6 +44,7 @@
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-contradiction-acts": "workspace:*",
+    "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-litigation-holds": "workspace:*",
@@ -90,7 +92,6 @@
     "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
     "@civicsmith/slice-filings": "workspace:*",
-    "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-follow-readings": "workspace:*",
     "@civicsmith/slice-following": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",

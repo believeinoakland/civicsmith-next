@@ -1,8 +1,9 @@
 // What a member asks for, judged before anything is opened or sent: what kind of run it is, how much it may do, whether
 // it can be done over that, and which turns of the conversation given back may be told. The quote, the start and what
 // is handed over all judge it here, so that none lets through what another refuses.
-import { BOUNDS, type Bounds, nextStep, PART_BOUNDS, type Place } from "@civicsmith/fleet-agent";
+import { BOUNDS, type Bounds, EXCHANGE_BOUNDS, nextStep, PART_BOUNDS, type Place } from "@civicsmith/fleet-agent";
 import type { AiPart } from "@civicsmith/found-ai-gate";
+import type { JobName } from "@civicsmith/found-ai-jobs";
 import type { RunContext } from "@civicsmith/kernel-credentials";
 import { frontMatterCarries, type Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, describeOp, type RefusalFact } from "@civicsmith/kernel-ops";
@@ -20,6 +21,7 @@ import { stepOf } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { rowsOf } from "./carried.ts";
 import { ASSISTANT_LIMITS, RUN_KIND } from "./declare.ts";
+import { jobFor } from "./jobs.ts";
 import { aiMayHave, factsOf, isOldRow, mayStillHave, wordsOfRows } from "./read.ts";
 import { answersOf, kindOf, type Run, runKept, usesOf } from "./runs.ts";
 import type { State } from "./state.ts";
@@ -35,6 +37,8 @@ export type Judged = {
   readonly bounds: Bounds;
   /** What is asked, with only those turns of what was said before that may be told. */
   readonly asked: AskedFor;
+  /** What it is asked as through the exchange, or `null`. */
+  readonly job: JobName | null;
   readonly leavesOut: number;
   readonly step: Id<string> | null;
   readonly refused: Refused | null;
@@ -84,8 +88,12 @@ function wordsWrong(asked: AskedFor): Refused | null {
 
 /** What a run of a part may do of each thing: as asked, and else as is usual. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
-export function boundsOf(part: AiPart, asked: Partial<Bounds> | null): { bounds: Bounds; refused: Refused | null } {
-  const { usual, most } = PART_BOUNDS[part];
+export function boundsOf(
+  part: AiPart,
+  asked: Partial<Bounds> | null,
+  job: JobName | null = null,
+): { bounds: Bounds; refused: Refused | null } {
+  const { usual, most } = job === null ? PART_BOUNDS[part] : EXCHANGE_BOUNDS;
   const bounds = { ...usual, ...asked };
   const wrong = BOUNDS.find(
     (bound) => !Number.isSafeInteger(bounds[bound]) || bounds[bound] < 0 || bounds[bound] > most[bound],
@@ -236,7 +244,8 @@ export function judged(
   const openedBy = asked.is;
   const part = partOf(state, asked);
   const over = overOf(named) ?? { kind: "record" };
-  const { bounds, refused } = boundsOf(part ?? "draft", wanted);
+  const job = jobFor(state, asked);
+  const { bounds, refused } = boundsOf(part ?? "draft", wanted, job);
   const run = { openedBy, part: part ?? "draft", member: ctx.caller } as const;
   const project = over.kind === "project" ? over.item : null;
   const before = "before" in asked ? asked.before : [];
@@ -261,6 +270,7 @@ export function judged(
     over,
     bounds,
     asked: "before" in asked ? { ...asked, before: kept } : asked,
+    job,
     leavesOut: before.length - kept.length,
     step: asked.is === "step" ? (asked.step as Id<string>) : null,
     refused:

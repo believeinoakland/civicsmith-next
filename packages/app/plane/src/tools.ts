@@ -57,7 +57,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import { openSuggestedResponses, RESPONSE_FREE_WORDS, suggestResponse } from "@civicsmith/slice-docket-inbox";
 import { FILINGS_FREE_WORDS, openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
-import { findInThis, search } from "@civicsmith/slice-find";
+import { browse, findInThis, search } from "@civicsmith/slice-find";
 import { FOLLOW_FREE_WORDS, openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
 import {
   GUIDE_FREE_WORDS,
@@ -323,6 +323,9 @@ const WITH_ITS_WORK: readonly unknown[] = [
   ...[...ofJudging<unknown>(pairsToJudge), trialEvaluation, readWorkbook, readOfficeActs],
   ...[readActionPlan, plans, planTimeline, legalBeside],
 ];
+/** What no part has, so that no AI is offered it: the program itself goes through the list of documents by it, in a run that is
+ *  asked as a job (`slice/assistant`). */
+const BY_THE_PROGRAM: readonly unknown[] = [browse];
 const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
@@ -836,7 +839,9 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
   });
   const apart = new Set([...PUBLISHED, ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op)]);
   const holding = (file: string | null) => (file === null ? [] : known.holding(file as Sha256Hex));
-  const plain = new Set([...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK].filter((op) => !apart.has(op)));
+  const plain = new Set(
+    [...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK, ...BY_THE_PROGRAM].filter((op) => !apart.has(op)),
+  );
   return [
     ...[...plain].map((op) => reads(op, plainly(ofRecord))),
     ...PUBLISHED.map((op) => reads(op, plainly(ofPublic))),

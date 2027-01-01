@@ -5095,6 +5095,9 @@ importers:
       '@civicsmith/fleet-agent':
         specifier: workspace:*
         version: link:../../fleet/agent
+      '@civicsmith/found-ai-exchange':
+        specifier: workspace:*
+        version: link:../../found/ai-exchange
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
@@ -5191,6 +5194,9 @@ importers:
       '@civicsmith/slice-contradiction-acts':
         specifier: workspace:*
         version: link:../contradiction-acts
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../find
       '@civicsmith/slice-guides':
         specifier: workspace:*
         version: link:../guides
@@ -5327,9 +5333,6 @@ importers:
       '@civicsmith/slice-filings':
         specifier: workspace:*
         version: link:../filings
-      '@civicsmith/slice-find':
-        specifier: workspace:*
-        version: link:../find
       '@civicsmith/slice-follow-readings':
         specifier: workspace:*
         version: link:../follow-readings

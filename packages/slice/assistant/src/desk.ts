@@ -35,6 +35,8 @@ import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
 import { choosesAgain, comes, type Entered, ends, enters, hasNoRoom, stillAt } from "./entering.ts";
+import { messageOf, prepares } from "./exchange.ts";
+import { wayOf } from "./jobs.ts";
 import { move } from "./moves.ts";
 import { directed } from "./openings.ts";
 import { carryOn } from "./owed.ts";
@@ -75,7 +77,7 @@ async function goesOn(
     const { work } = run;
     const did = must(work.stepName === null ? refuse("absent") : accept(work.stepName), "the step of a run at work");
     writes(tx);
-    const next = nextStep(run.part, { did, pass: work.pass }, came);
+    const next = nextStep(run.part, { did, pass: work.pass }, came, wayOf(run));
     const over = overBy(run, next, leftOf(state, run).passes, did);
     if (over !== null) {
       ends(state, tx, run, over);
@@ -133,6 +135,15 @@ async function next(state: State, held: Held, did: Parameters<Desk["next"]>[1]):
     at = await enters(state, held, null, true);
     if (at === null) return HALT;
     const { ctx, run } = at;
+    if (run.work.job !== null) {
+      const ready = await prepares(state, held, at);
+      if (ready === "halted") return HALT;
+      if (ready === "searched") continue;
+      if (ready !== null) {
+        if (!(await goesOn(state, ctx, held, run.work.step ?? "", ready))) return HALT;
+        continue;
+      }
+    }
     if (run.work.stepName !== "send") return orders(state, held, at);
     const sending = run.work.step ?? "";
     settles(state, ctx, run);
@@ -188,7 +199,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     if (now === null || now.work.asks !== null) return refuse("not_so");
     keepChosen(state, tx, now, chosen);
     runIn(tx, sql`UPDATE ${WORK} SET asks = ${written(asks)} WHERE n = ${run.n}`);
-    tellsVersion(tx, now);
+    tellsVersion(tx, now, now.work.job === null ? INSTRUCTIONS_VERSION : messageOf(state, now).made);
     return accept(true);
   });
   if (!given.ok) state.given.accounts.end(chosen.hold);
@@ -198,16 +209,10 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
 const atOf = ({ work }: AtWork): States.RunStepName => work.stepName ?? "compose";
 /** Keeps which version of the instructions the AI is told, each once and in turn. */
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
-function tellsVersion(tx: Transaction, run: AtWork) {
-  if (run.instructions.at(-1) !== INSTRUCTIONS_VERSION)
-    runIn(
-      tx,
-      sql`UPDATE ${RUN} SET instructions = ${written([...run.instructions, INSTRUCTIONS_VERSION])} WHERE n = ${run.n}`,
-    );
-  runIn(
-    tx,
-    sql`UPDATE ${ANSWER} SET instructions = ${INSTRUCTIONS_VERSION} WHERE n = ${run.n} AND answer = ${run.work.answer}`,
-  );
+function tellsVersion(tx: Transaction, run: AtWork, version: string) {
+  if (run.instructions.at(-1) !== version)
+    runIn(tx, sql`UPDATE ${RUN} SET instructions = ${written([...run.instructions, version])} WHERE n = ${run.n}`);
+  runIn(tx, sql`UPDATE ${ANSWER} SET instructions = ${version} WHERE n = ${run.n} AND answer = ${run.work.answer}`);
 }
 /** Ties each document that a run had captured to the step it does, before each order, so that a stop leaves none out. */
 async function bringsToStep(state: State, ctx: CallContext, run: AtWork): Promise<void> {
@@ -222,6 +227,20 @@ async function bringsToStep(state: State, ctx: CallContext, run: AtWork): Promis
 function orderOf(state: State, ctx: CallContext, run: AtWork, asks: Asks): StepOrder {
   const { work } = run;
   const name = atOf(run) as StepOrder["name"];
+  if (work.job !== null) {
+    const { told, said } = messageOf(state, run).message;
+    return {
+      step: asks.step,
+      part: run.part,
+      name,
+      ai: asks.ai,
+      told,
+      asked: said,
+      soFar: [],
+      tools: [],
+      answer: null,
+    };
+  }
   const sentBack = name === "mend" ? wordsOf(state, run, work.answer, "sent_back") : null;
   const taken = workOf(state, run)?.told ?? null;
   return {

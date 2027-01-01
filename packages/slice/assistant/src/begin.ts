@@ -37,6 +37,7 @@ export type Beginning = Pick<
   readonly agreed: Json;
   readonly replyIn: Work["replyIn"];
   readonly words: Words["asked"];
+  readonly job: Work["job"];
   /** Of one that explores alone: the account it does so on, and the act that was chosen under. */
   readonly on: { readonly account: string; readonly act: string } | null;
 };
@@ -56,7 +57,7 @@ export function begin(state: State, tx: Transaction, of: Beginning): Run {
   const answer = of.openedBy === "standing" ? 0 : 1;
   runIn(
     tx,
-    sql`INSERT INTO ${WORK} (n, project, state, since, answer, taken_up, pass, silences, agreed, reply_in, picked, chosen_again) VALUES (${n}, ${project}, 'opening', ${now}, ${answer}, 0, 1, 0, ${written(of.agreed)}, ${of.replyIn === null ? null : written(of.replyIn)}, ${of.on?.account ?? null}, 0)`,
+    sql`INSERT INTO ${WORK} (n, project, state, since, answer, taken_up, pass, silences, agreed, reply_in, picked, chosen_again, job) VALUES (${n}, ${project}, 'opening', ${now}, ${answer}, 0, 1, 0, ${written(of.agreed)}, ${of.replyIn === null ? null : written(of.replyIn)}, ${of.on?.account ?? null}, 0, ${of.job})`,
   );
   const run = begun(state, n);
   if (answer === 1) beginAnswer(state, tx, run, 1, null, now, of.on?.act);

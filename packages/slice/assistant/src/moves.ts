@@ -8,6 +8,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as States from "@civicsmith/slice-run-states";
 import { beginRunWeb, endRunWeb } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
+import { wayOf } from "./jobs.ts";
 import { owe } from "./owed.ts";
 import { answersOf, attended, kindOf, type Run, runAt, type WaitKept, type Work } from "./runs.ts";
 import { spend } from "./spent.ts";
@@ -133,7 +134,7 @@ const endGiven = (did: RunEvent): States.RunEnd =>
   must("end" in did ? accept(did.end) : refuse("no_end"), "an event that ends a run");
 /** The first step of a run's table, which every part has. */
 const first = (run: Run): Next => {
-  const next = nextStep(run.part, { did: null, pass: 1 }, null);
+  const next = nextStep(run.part, { did: null, pass: 1 }, null, wayOf(run));
   if ("end" in next || next.step === "transcribe")
     throw new TypeError(`assistant: the part ${run.part} walks no table`);
   return { step: next.step, pass: next.pass };

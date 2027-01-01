@@ -30,7 +30,7 @@ export const refusedFor = <K extends string>({ code, facts }: { readonly code: K
 
 /** What a run is opened with: what was judged of it, who asked, and under what name it is found again. */
 export type Opening = Pick<Judged, "part" | "over" | "bounds" | "step"> &
-  Pick<Beginning, "openedBy" | "agreed" | "replyIn" | "words"> & {
+  Pick<Beginning, "openedBy" | "agreed" | "replyIn" | "words" | "job"> & {
     readonly shown: string | null;
     readonly request: string | null;
     readonly work: WorkTaken | null;
@@ -80,7 +80,8 @@ export async function opens(
       workKind: of.work?.kind.name ?? null,
       step: of.step,
       remakes: of.remakes as RunId | null,
-      instructions: [INSTRUCTIONS_VERSION],
+      // A job tells its AI by a version of its own, which is kept as it is first asked.
+      instructions: of.job === null ? [INSTRUCTIONS_VERSION] : [],
       told: of.work?.told?.digest ?? null,
       lens,
       bar: bar?.ok ? (bar.value?.bar ?? null) : null,
@@ -89,6 +90,7 @@ export async function opens(
       agreed: of.agreed,
       replyIn: of.replyIn,
       words: of.words,
+      job: of.job,
       on: null,
     });
     of.also?.(tx, run);

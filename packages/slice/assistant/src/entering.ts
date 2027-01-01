@@ -143,7 +143,7 @@ async function lostSome(
         ...words,
         asked: { ...asked, before: told } as AskedFor,
       });
-    for (const kind of ["answered", "sent_back"] as const) dropWords(tx, run, answer, kind);
+    for (const kind of ["answered", "sent_back", "exchange"] as const) dropWords(tx, run, answer, kind);
     // What was answered already stays without it: the step begun anew may be one that writes no other.
     const result = wordsOf(state, run, answer, "result");
     if (result !== null && result.is !== "proposed") {

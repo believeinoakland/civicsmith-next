@@ -81,6 +81,9 @@
       "path": "../../../../../packages/intake/sources"
     },
     {
+      "path": "../../../../../packages/slice/find"
+    },
+    {
       "path": "../../../../../packages/intake/text"
     },
     {

@@ -149,6 +149,7 @@ async function explores(state: State, ctx: CallContext, one: Waiting): Promise<v
       agreed: [],
       replyIn: null,
       words: { asked: null, given: null },
+      job: null,
       on: { account, act },
     });
     runIn(

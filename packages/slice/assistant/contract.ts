@@ -136,12 +136,19 @@
 // transaction. What a stretch that is over still sends is counted and dropped, but for a proposal that went out. A step
 // given in twice is answered twice alike, and done once. Of two answers to one wait one goes on.
 //
+// Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question without an
+// earlier turn goes another way: the program searches and reads, as the run and by its door, and keeps each look as one of
+// an AI's; the AI is handed one message and names sentences, and is asked again by `found/ai-exchange` alone; and the
+// answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
+// begun again goes on from what is held, and searches anew only where something of that went.
+//
 // Rule: what a refusal tells. What was wrong goes as a fact (`RefusalFact` of `kernel/ops`): which bound and its most,
 // which text and its size, what of `shown` is another now. What a package beneath told of its refusal is passed on
 // whole. Nothing tells of a thing hidden from the caller.
 
 import type { Agent, Bound, Bounds, Desk } from "@civicsmith/fleet-agent";
 import type { AiPart, Figure } from "@civicsmith/found-ai-gate";
+import type { JobName } from "@civicsmith/found-ai-jobs";
 import type { ContactFinder } from "@civicsmith/found-jurisdictions";
 import type { Transcriber } from "@civicsmith/intake-acquisition";
 import type { Capturing } from "@civicsmith/intake-capture";
@@ -403,7 +410,9 @@ export type ExploringAccount = {
  *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for
  *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
  *  none, which must see what the work is of (`mayHandOver`); and what each package gave to remove the words that an AI
- *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. */
+ *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. `jobs` are those that may start through the
+ *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. */
+// canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export type AssistantStart = {
@@ -453,6 +462,7 @@ export type AssistantStart = {
   ) => { readonly project: ProjectId | null; readonly limitedTo: readonly Id<string>[] } | null;
   readonly mayHandOver: (ctx: CallContext, request: WorkRequest, project: Id<string> | null) => Promise<boolean>;
   readonly wordsForgetters: () => ReturnType<typeof wordsForgetters>;
+  readonly jobs?: readonly JobName[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };

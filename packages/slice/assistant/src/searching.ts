@@ -14,6 +14,8 @@ type Place = {
   readonly slide?: number;
   readonly para?: number;
   readonly run?: number;
+  /** The address by which the record names it, as "page 3". */
+  readonly ref?: string;
 };
 type Unit = { readonly place: Place; readonly text: string; readonly says: "document" | "envelope" };
 type Hit = { readonly document: string; readonly place: Place };

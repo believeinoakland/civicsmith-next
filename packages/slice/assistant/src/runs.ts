@@ -3,6 +3,7 @@
 // answer a mark is of.
 import type { AiAsked, Bound, Bounds, StepName } from "@civicsmith/fleet-agent";
 import type { AiPart } from "@civicsmith/found-ai-gate";
+import type { JobName } from "@civicsmith/found-ai-jobs";
 import type { RunContext } from "@civicsmith/kernel-credentials";
 import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, RunId } from "@civicsmith/kernel-ops";
@@ -88,6 +89,8 @@ export type Work = {
   readonly asks: Asks | null;
   /** The bound that a use of a tool met, for which the run ends once its pass does. */
   readonly short: { readonly bound: Bound; readonly at: States.RunStepName } | null;
+  /** What it is asked as through the exchange (`jobs.ts`), `null` for a run that goes the way of its part. */
+  readonly job: JobName | null;
 };
 /** What a step was given out with: the AI, which search it is to use, and the room it has on the account. */
 export type Asks = {
@@ -159,6 +162,7 @@ const runFrom = (row: Row): Run => {
           replyIn: orNothing(row.reply_in, readBack<Work["replyIn"]>),
           chosenAgain: Number(row.chosen_again) === 1,
           reads: orNothing(row.reads, Number),
+          job: typed(row.job),
           asks: ofNow(orNothing(row.asks, readBack<Asks>), (asks) => asks.step === row.at_work),
           short: ofNow(
             orNothing(row.short, readBack<NonNullable<Work["short"]> & { readonly answer: number }>),
@@ -204,7 +208,7 @@ const runFrom = (row: Row): Run => {
 };
 const load = (state: State, by: { readonly n?: number; readonly run?: string }): Run | null => {
   const [row] = state.rows(
-    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.picked_payer, w.moves_at, w.moves_to, w.moves_payer, w.reply_in, w.chosen_again, w.reads, w.asks, w.short, (SELECT a.came FROM ${ANSWER} a WHERE a.n = r.n AND a.over_at = r.ended_at ORDER BY a.answer DESC LIMIT 1) AS came FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
+    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.picked_payer, w.moves_at, w.moves_to, w.moves_payer, w.reply_in, w.chosen_again, w.reads, w.asks, w.short, w.job, (SELECT a.came FROM ${ANSWER} a WHERE a.n = r.n AND a.over_at = r.ended_at ORDER BY a.answer DESC LIMIT 1) AS came FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
   );
   return row === undefined ? null : runFrom(row);
 };

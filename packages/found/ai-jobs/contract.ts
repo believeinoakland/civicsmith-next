@@ -27,6 +27,7 @@ import { numbersOfMatters as numbersOfMattersImpl } from "./src/matter-numbers.t
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
 import { otherWords as otherWordsImpl } from "./src/other-words.ts";
 import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
+import { withNext as withNextImpl } from "./src/sentences.ts";
 import { tableRecipe as tableRecipeImpl } from "./src/table-recipe.ts";
 import { twoEditions as twoEditionsImpl } from "./src/two-editions.ts";
 
@@ -592,6 +593,11 @@ export const answerFromRecord: (
     readonly before: AnswerFromRecord | null;
   },
 ) => Made<AnswerFromRecord> = answerFromRecordImpl;
+
+/** A sentence, a heading or a row as it was named on a page, together with the next one there, in the page's own words; `null` where
+ *  it isn't there or is the last. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+export const withNext: (page: string, sentence: string) => string | null = withNextImpl;
 
 /** Words for a second search, eight at most. They are the AI's own, and are marked as such where a member is shown by what was
  *  searched. One with a figure that the question doesn't have isn't among them. */

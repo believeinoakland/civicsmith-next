@@ -92,33 +92,13 @@ async function usesOnce(
   const entered = await enters(state, held, step, true);
   if (entered === null) return HALT;
   const { ctx, run } = entered;
-  const { answer, pass } = run.work;
   const before = usedAs(state, run, call.id);
   if (before !== null && before !== "asked") return { said: before };
   const tool = toolNamed(looksWith(state, run), call.tool);
   if (tool === null) return { said: saidOf({ ok: false, code: "op_not_for_part" }) };
   if (call.takes === null) return { said: saidOf({ ok: false, code: "arguments_malformed" }) };
-  const bound = countsTo(tool.use);
   if (before === null) {
-    const counted = state.transact(ctx, (tx): Outcome<boolean, "gone"> => {
-      const now = stillAt(state, held, step);
-      if (now === null) return refuse("gone");
-      const spent = [bound, ...(tool.use === "read" ? (["pages"] as const) : [])].find(
-        (one) => leftOf(state, now)[one] <= 0,
-      );
-      if (spent !== undefined) {
-        // The AI goes on to write from what it has; that is checked and shown, and the run ends for this bound.
-        const short = { bound: spent, at: "look", answer };
-        runIn(tx, sql`UPDATE ${WORK} SET short = coalesce(short, ${written(short)}) WHERE n = ${run.n}`);
-        return accept(false);
-      }
-      runIn(
-        tx,
-        sql`INSERT INTO ${USED} (n, answer, id, project, step, pass, op, use, state, pages, at) VALUES (${run.n}, ${answer}, ${call.id}, ${run.project}, ${step}, ${pass}, ${call.tool}, ${tool.use}, 'asked', 0, ${state.instant()})`,
-      );
-      spend(tx, run, answer, bound, 1);
-      return accept(true);
-    });
+    const counted = counts(state, ctx, held, run, tool, call, "look");
     if (!counted.ok) return HALT;
     if (!counted.value) return { said: saidOf({ ok: false, code: "bound_spent" }) };
   }
@@ -133,6 +113,37 @@ async function usesOnce(
     return (await kept(state, ctx, held, run, tool, call, brought, told)) ?? HALT;
   });
 }
+/** Counts a use before it goes to the door, where its bounds bear it: `false` where one is spent, for which the run ends once
+ *  what is made of all that it has is checked and shown. `gone`: the run is at that step no more. */
+export const counts = (
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  run: AtWork,
+  tool: ToolGiven,
+  call: Pick<Parameters<Desk["use"]>[2], "id" | "tool">,
+  at: "look" | "compose",
+): Outcome<boolean, "gone"> =>
+  state.transact(ctx, (tx): Outcome<boolean, "gone"> => {
+    const { answer, pass, step } = run.work;
+    const now = stillAt(state, held, step);
+    if (now === null) return refuse("gone");
+    const bound = countsTo(tool.use);
+    const spent = [bound, ...(tool.use === "read" ? (["pages"] as const) : [])].find(
+      (one) => leftOf(state, now)[one] <= 0,
+    );
+    if (spent !== undefined) {
+      const short = { bound: spent, at, answer };
+      runIn(tx, sql`UPDATE ${WORK} SET short = coalesce(short, ${written(short)}) WHERE n = ${run.n}`);
+      return accept(false);
+    }
+    runIn(
+      tx,
+      sql`INSERT INTO ${USED} (n, answer, id, project, step, pass, op, use, state, pages, at) VALUES (${run.n}, ${answer}, ${call.id}, ${run.project}, ${step}, ${pass}, ${call.tool}, ${tool.use}, 'asked', 0, ${state.instant()})`,
+    );
+    spend(tx, run, answer, bound, 1);
+    return accept(true);
+  });
 /** What was said of a use before; `asked` for one that a stop cut off, which is asked again and not counted again. */
 function usedAs(state: State, run: AtWork, id: string): string | "asked" | null {
   const [row] = state.rows(sql`SELECT state, code FROM ${USED} WHERE n = ${run.n} AND id = ${id}`);
@@ -147,7 +158,7 @@ async function atDoor(state: State, held: Held, op: string, args: JsonValue): Pr
 }
 
 /** A look at the record or the open web. */
-async function reads(
+export async function reads(
   state: State,
   ctx: CallContext,
   held: Held,
@@ -260,7 +271,7 @@ function lookedAs({ level, state, condition, subject }: LookGiven): ReadInRun["l
 }
 
 /** Keeps what came of a use, where the run is still at it; what a stretch that is over brought is dropped. */
-async function kept(
+export async function kept(
   state: State,
   ctx: CallContext,
   held: Held,
