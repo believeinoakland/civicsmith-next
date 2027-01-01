@@ -1039,7 +1039,12 @@ export type RowMovePosition = Branded<number, "RowMovePosition">;
  *  came to tell otherwise from where a file of it came (`FileOrigin`), the document it was read from having been
  *  expunged or its address cut back, or its fingerprint having gone with such a document or come back with
  *  another, which any row read from that file states (`origin_changed`). Each of these is told
- *  once for the register, `row` being `null`. */
+ *  once for the register, `row` being `null`.
+ *
+ *  `act` is the ground on which a row, or the document of a file, was expunged and whose act it was, by which whoever
+ *  quotes it has the words go the same way (`wayOfText` of `intake/withholding`): told of these two grounds alone, and
+ *  `null` where an order or a demand required it, where nothing was expunged, or where a copy of the team doesn't tell. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type RowMoved = {
   readonly position: RowMovePosition;
   readonly register: RegisterId;
@@ -1047,9 +1052,15 @@ export type RowMoved = {
 } & (
   | {
       readonly row: RowId;
-      readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "period_corrected" | "removed";
+      readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "period_corrected";
     }
-  | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" | "origin_changed" }
+  | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" }
+  | (({ readonly row: RowId; readonly did: "removed" } | { readonly row: null; readonly did: "origin_changed" }) & {
+      readonly act: {
+        readonly ground: { readonly ground: "confidential" | "unlawful_to_hold" };
+        readonly by: Actor;
+      } | null;
+    })
 );
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what changed of the rows

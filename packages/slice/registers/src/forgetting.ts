@@ -17,7 +17,18 @@ import { filesCarried, forgetCarrier, isOpenly } from "./carriers.ts";
 import { giveWayToMembers, letFileGo } from "./copies.ts";
 import { changeFile, fileAt, filesFrom, setCutTold } from "./files.ts";
 import { type Barring, ENDED, jobOf, rowOf } from "./moving.ts";
-import { barKeyDrawn, bump, goneAs, moveKept, noteChanged, parsed, rowsIn, runIn, type State, tell } from "./state.ts";
+import {
+  barKeyDrawn,
+  bump,
+  goneAs,
+  moveKept,
+  noteChanged,
+  parsed,
+  rowsIn,
+  runIn,
+  type State,
+  tellOriginGone,
+} from "./state.ts";
 import { FILE, FILE_ALONE, KEPT_FILE, MEANT, PASS, PUT_BY, REMOVED, ROW, SETTLED, UNDER_HOLD } from "./tables.ts";
 import { keptOfRow } from "./texts.ts";
 import { jsonOf, must, there } from "./values.ts";
@@ -158,7 +169,7 @@ function forgetSource(state: State, tx: Transaction, document: string, going: Go
   );
   for (const { file, isLast } of carried) if (isLast) digestsGone(state, tx, file);
   // Rows looked for no more already are told of by this alone, and state the file all the same.
-  for (const { register } of told) tell(tx, String(register), null, "origin_changed", going.at);
+  for (const { register } of told) tellOriginGone(tx, String(register), going);
   setCutTold(tx, document, false);
   for (const file of filesFrom(state, document)) {
     const { dated, standing, standingBy } = file;

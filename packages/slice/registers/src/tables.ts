@@ -146,6 +146,13 @@ export const FOUND = table("found", (t) => [
 export const MOVED = table("moved", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, register TEXT NOT NULL, row TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
+/** Of each line of that feed that told that a register's file says otherwise from where it came, since its document was
+ *  expunged: on what ground, and whose act it was. None of an order or a demand. */
+export const ORIGIN_GONE = table(
+  "origin_gone",
+  (t) => [sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL)`],
+  forAdministrators,
+);
 
 // ---- the kept files ----
 
@@ -314,6 +321,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DESCRIBED,
   FOUND,
   MOVED,
+  ORIGIN_GONE,
   KEPT_FILE,
   KEPT_NONE,
   KEEPING,
