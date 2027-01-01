@@ -7,13 +7,18 @@ import { choosingSubject, chosenShown, holderIn, officeStands, officesSuggested 
 import { givenOf, type InLanguage, maybe, note, small, valueOf } from "./parts.ts";
 import { paused, type Texted } from "./start-judged.ts";
 import { type Memory, MOST, type StartView, type Whom } from "./start-seen.ts";
+import { type ApartRead, apartHere, suggestedApart } from "./told-apart.ts";
 
 type Kept = Pick<Memory, "whom" | "to" | "about" | "looking" | "texts">;
 /** What a screen on which somebody is chosen reads and keeps. */
 export type WhomView = InLanguage & {
   readonly memory: Kept;
   readonly remember: (some: Partial<Kept>) => void;
-  readonly readings: Pick<StartView["readings"], "court" | "subjects" | "suggested" | "office" | "holder">;
+  readonly readings: Pick<
+    StartView["readings"],
+    "court" | "subjects" | "suggested" | "suggestedApart" | "office" | "holder"
+  > &
+    ApartRead;
 };
 
 /** A field of words whose typing is kept as it pauses. */
@@ -91,13 +96,16 @@ export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
             "whom",
             sought.label,
             called(to.name),
-            whom !== "office"
-              ? null
-              : officeStands(view, {
-                  stands: maybe(readings.office),
-                  holder: givenOf(holder),
-                  labels: valueOf(holder)?.each[0],
-                }),
+            [
+              whom !== "office"
+                ? null
+                : officeStands(view, {
+                    stands: maybe(readings.office),
+                    holder: givenOf(holder),
+                    labels: valueOf(holder)?.each[0],
+                  }),
+              apartHere(readings, to.id),
+            ],
             () => remember({ to: null }),
           )
         : choosingSubject({
@@ -112,7 +120,10 @@ export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
           }),
     about === null || to !== null || whom !== "office"
       ? null
-      : officesSuggested(view, about, givenOf(readings.suggested), valueOf(readings.suggested)?.each[0], take),
+      : officesSuggested(view, about, givenOf(readings.suggested), valueOf(readings.suggested)?.each[0], take, {
+          about: apartHere(readings, about.id),
+          office: (nth) => suggestedApart(readings.suggestedApart, nth),
+        }),
     sought === null || whom === "office"
       ? null
       : textField(view, "role", "screen.start-action.role", { help: "screen.start-action.role-help" }),

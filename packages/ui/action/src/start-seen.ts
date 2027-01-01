@@ -1,5 +1,6 @@
 // What Start an action reads and remembers, and what the action states so far, as it would be started.
 
+import type { Found as SubjectsFound } from "@civicsmith/ui-apart";
 import { type Ask, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
 import {
   askHeld,
@@ -14,6 +15,7 @@ import { type Answer, OPS, type Taken } from "./ops.ts";
 import { type Bundle, bundled, labelledEach, worded } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
 import { askStated, type Carried, type StatedReads } from "./stating.ts";
+import { type ApartReads, askApart, askSuggestedApart, type SuggestedApart } from "./told-apart.ts";
 
 export type States = Taken<"createAction">;
 export type Whom = States["to"]["is"];
@@ -42,8 +44,11 @@ export type Reads = {
   readonly court: Answer<"courtNotice">;
   readonly zone: Answer<"teamZone">;
   /** Asked where there is something to ask it of. */
-  readonly subjects?: Answer<"subjectsNamed">;
+  readonly subjects?: SubjectsFound;
   readonly suggested?: Suggested;
+  readonly suggestedApart?: SuggestedApart;
+  /** What tells each of those chosen from another of their name. */
+  readonly [chosen: `apart:${string}`]: ApartReads[`apart:${string}`];
   readonly office?: Answer<"officesAsHeld">;
   readonly holder?: HolderRead;
   readonly held?: Answer<"search">;
@@ -243,7 +248,7 @@ export function asks(
     };
   const project = address.subject ?? memory.project;
   const states = statesOf({ address, memory }, undefined, whom);
-  const subjects = askSubjects(memory.looking, "whom");
+  const subjects = askSubjects(memory.looking, "whom", now);
   const held = askHeld(memory.looking, "rests", ["team", "documents"]);
   const office = memory.whom === "office" ? memory.to : null;
   const speaksTo = office?.id ?? (whom?.is === "office" ? whom.office : null);
@@ -254,7 +259,9 @@ export function asks(
       suggested: labelledEach(look(OPS.suggestOffices, { about: memory.about.id }), ({ offices }) =>
         offices.map((one) => String(one.office)),
       ),
+      suggestedApart: askSuggestedApart(memory.about.id, now),
     }),
+    ...askApart([memory.to, memory.about], now),
     ...(office !== null && {
       office: look(OPS.officesAsHeld, { offices: [office.id] }),
       holder: askHolder(office.id, now),

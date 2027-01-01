@@ -47,6 +47,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { isRecords } from "./start-seen.ts";
+import { apartHere } from "./told-apart.ts";
 
 const RECEIVED: readonly ReceivedStage[] = [
   ...(["acknowledgment", "fee_estimate", "fee_waiver_decision", "extension", "production", "denial"] as const),
@@ -199,8 +200,12 @@ function whoseWords(view: ActionView): View {
       : memory.saidBy !== "other"
         ? null
         : memory.other !== null
-          ? chosenShown("other", "screen.action.who-said", called(memory.other.name), null, () =>
-              remember({ other: null }),
+          ? chosenShown(
+              "other",
+              "screen.action.who-said",
+              called(memory.other.name),
+              apartHere(readings, memory.other.id),
+              () => remember({ other: null }),
             )
           : choosingSubject({
               ...{ name: "said-by", label: "screen.action.who-said", help: "screen.action.who-said-help" },
