@@ -362,6 +362,8 @@ export function askOpen(
   return {
     ...(lays !== null &&
       "question" in open && { tried: look(OPS.readBeforeLaying, { ...open.of, question: open.question, lays }) }),
+    // A record that is one file is held for the day on which it is looked through, in the team's zone.
+    ...(open.does === "look" && open.form.record?.listed === null && { zone: look(OPS.teamZone, {}) }),
     ...(open.does === "ask" && {
       ...(open.by === "held" && {
         open: look(OPS.questions, {
