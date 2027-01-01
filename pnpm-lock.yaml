@@ -6545,6 +6545,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-recognisers':
+        specifier: workspace:*
+        version: link:../../found/recognisers
       '@civicsmith/found-rule-questions':
         specifier: workspace:*
         version: link:../../found/rule-questions
@@ -8407,6 +8410,9 @@ importers:
 
   packages/slice/docket-documents:
     dependencies:
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../../found/formats
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
@@ -18256,6 +18262,9 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures

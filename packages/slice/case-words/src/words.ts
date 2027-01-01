@@ -888,6 +888,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.figure_all": "All of it",
   "label.figure_days": "{start} to {end}",
   "label.figure_told": "{figure}. Its period: {period}. Its standing: {standing}",
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  "label.figure_amount_entered":
+    "Its amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
+  "label.figure_period_entered":
+    "Its year or day was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
   "label.figure_left_out": "{figure}. Its period: {period}. Its standing: {standing}. Left out: {why}",
   "over.day": "each day",
   "over.week": "each week",

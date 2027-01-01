@@ -306,7 +306,8 @@ export type MissingCheck = DocumentCheck | RecordCheck | StatedCheck | "not_fact
 export type MissingToldTo = "readers" | "members" | "owners";
 
 /** One thing missing, and where, as a fault of the case document says it. The published record's reason is `null` where
- *  it couldn't be asked what it would refuse. */
+ *  it couldn't be asked what it would refuse. Which word of a sentence is in nothing it cites (`said`) is told of the
+ *  draft's own sentences alone, and never to a reader outside, for whom it may be covered. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 export type Missing = Omit<CheckFault, "check"> &
   (

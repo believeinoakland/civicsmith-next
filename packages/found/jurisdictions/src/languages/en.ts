@@ -11,6 +11,7 @@ import { notYetReread } from "../checks.ts";
 import { enAccusing } from "./en-accusing.ts";
 import { enBlaming } from "./en-blaming.ts";
 import { enFollowed } from "./en-followed.ts";
+import { enDayLeads, enNumbered, enPaged } from "./en-numbered.ts";
 import { enPersonFacts, enPersonWords } from "./en-people.ts";
 import { enPhrases } from "./en-phrases.ts";
 
@@ -71,6 +72,9 @@ export const en: {
     "blaming_words",
     "person_fact_heading_words",
     "person_heading_words",
+    "numbered_words",
+    "paged_words",
+    "day_lead_words",
   ],
   words: {
     months: [
@@ -910,6 +914,9 @@ export const en: {
     blaming_words: enBlaming,
     person_fact_heading_words: enPersonFacts,
     person_heading_words: enPersonWords,
+    numbered_words: enNumbered,
+    paged_words: enPaged,
+    day_lead_words: enDayLeads,
     ...enPhrases,
   },
 };

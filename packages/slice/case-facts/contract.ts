@@ -1,7 +1,7 @@
 // The contract of `slice/case-facts`: what a finding of a published case rests on, as the case states it. A member, a
 // source and a day; a finding and its legs; what Civicsmith states of a rule from the evidence, with all it was worked
-// out from; each document, how it travels and its sealed fingerprint; each calculation and the bytes of its inputs; and
-// what was searched, what happened and what was done. Pure: no storage, no clock, no network. It stands in the text an
+// out from; each document, how it travels and its sealed fingerprint; each calculation and its inputs' bytes; and what
+// was searched, what happened and what was done. Pure: no storage, clock or network. It stands in the text an
 // owner signs, and is versioned with it (`CASE_FORMAT`).
 //
 // The document that states these facts is `slice/case-document`'s, with `CASE_FORMAT`, `readCaseDocument`,
@@ -1156,13 +1156,13 @@ export type CalculationResults = {
   readonly steps: readonly CalculationStep[];
 };
 
-/** The deepest that the data of a case, or of a file it carries, may nest: a text past it is refused unread. */
+/** The deepest that data of a case, or of a file it carries, may nest: a text past it is refused unread. */
 export const DATA_NESTING: number = DATA_NESTINGImpl;
 
 /** Takes a table or a figure as a recipe is given it, and returns the bytes it is carried and fingerprinted as:
- *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell a
- *  row does not have is written as an empty one, which the engine reads alike, and what is no field of the table is
- *  left out. A row not of as many cells as fields, or a text past `DATA_NESTING`, is a defect and throws. */
+ *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell
+ *  that a row lacks is written as an empty one, which the engine reads alike, and what is no field of it is left out. A
+ *  row not of as many cells as fields, or a text past `DATA_NESTING`, is a defect and throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const writeCalculationInput: (input: TableInput | Figure) => string = writeCalculationInputImpl;
@@ -1177,21 +1177,20 @@ export type CalculationInputMalformed = "calculation_input_malformed";
 export const readCalculationInput: (text: string) => Outcome<TableInput | Figure, CalculationInputMalformed> =
   readCalculationInputImpl;
 
-/** Takes a value from outside and returns whether it is a figure the engine reads, stating no more. Never throws. */
+/** Takes a value from outside and returns whether it is a figure the engine reads. Never throws. */
 export const isFigure: (value: unknown) => value is Figure = isFigureImpl;
 /** An amount and its currency's code as a reader writes money: "£72,000", and by the code where the checks of sentences
  *  read no sign for it, "CAD 72,000". */
 export const moneyWords: (amount: string, currency: string) => string = moneyWordsImpl;
 
-/** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates the
- *  recipe again compares the two whole. */
+/** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates it
+ *  again compares the two whole. */
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const calculationResults: (evaluation: Evaluation) => CalculationResults = calculationResultsImpl;
 
 /** Takes a recipe, its inputs as the case lists them and its method version, and returns the key its results are stated
  *  under, over the recipe, the inputs' digests by name and the method, an input not carried standing by its name
- *  alone. It is made from what the case states alone, so it is not the key the team's record keeps the results
- *  under. */
+ *  alone. Made from what the case states alone, it isn't the key the team's record keeps the results under. */
 // canon:jfn9af — A result is keyed by recipe, inputs and method version together
 export const calculationKey: (
   recipe: Recipe,
@@ -1201,8 +1200,8 @@ export const calculationKey: (
 
 /** Takes a calculation by recipe and a reader of the readings its settings name, `null` for one not at hand, and
  *  returns what the engine is given beside its inputs: the working calendar, the day a week begins on, the fiscal years,
- *  the readings of its identifiers, and which inputs are people. An identifier that no readings hold is unresolved, and a row of the readings that lacks a cell
- *  is passed over. Never throws. */
+ *  the readings of its identifiers, and which inputs are people. An identifier that no readings hold is unresolved, and
+ *  a row that lacks a cell is passed over. Never throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export const evaluationOptions: (
@@ -1210,8 +1209,8 @@ export const evaluationOptions: (
   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
 ) => EvaluateOptions = evaluationOptionsImpl;
 
-/** What a member chose of the figures a recipe was given, for that calculation alone: the resolution, `natural` where
- *  each figure stands for its own period, or a period they asked for, or accepted when it was suggested; the way the
+/** What a member chose of a recipe's figures, for that calculation alone: the resolution, `natural` where each figure
+ *  stands for its own period, or a period they asked for, or accepted when it was suggested; the way the
  *  figures of one such period were made one, `null` where they were only counted or none were combined; which state
  *  counts wherever a figure is given in several, `null` where nothing was chosen; and the states chosen by themselves,
  *  before that: a money fact by its id in the team's record, a table or a cited figure by its input's name. */
@@ -1227,15 +1226,18 @@ export type FiguresChosen = {
  *  as written; or its first and last day, as `YYYY-MM-DD`. */
 export type FigurePeriod = DateTime | { readonly written: string } | { readonly start: string; readonly end: string };
 
-/** One figure behind a result: which it is, a money fact by its id in the team's record, a row by the number its sheet
- *  gave it, or `null` where it is all of its input; its own period, `null` where that can't be told; and what its source
- *  says of how settled it is, `undetermined` where the record has no single standing for it, as where the source says
- *  nothing, nobody has read it there, or a calculation's own figures have several. */
-// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+/** One figure behind a result: which it is, a money fact by its id, a row by its number in its sheet, or `null` for all of its
+ *  input; its own period, `null` where that can't be told; and what its source says of how settled it is, `undetermined`
+ *  where the record has no single standing for it, as where the source says nothing, nobody has read it there, or a
+ *  calculation's own figures have several. `amountEntered`, `periodEntered`: of a money fact its amount, or its year
+ *  or day, wasn't found in the words cited for it and is what a member entered. Left out, nothing is said. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export type FigureTold = {
   readonly of: { readonly fact: Id<"MNY"> } | { readonly row: number } | null;
   readonly period: FigurePeriod | null;
   readonly standing: FigureStanding;
+  readonly amountEntered?: true;
+  readonly periodEntered?: true;
 };
 
 /** Why a figure was left out, which is never that it is wrong: another state of it was chosen; another source gives the
@@ -1247,8 +1249,7 @@ export type FigureLeftOutWhy = StateLeftOutCode | LeftOutCode | "counted_once" |
  *  many counted (`count`), and how many of each standing; the first and the last day their periods reach, `null` where
  *  none is known by its days, and how many are so (`unplaced`); the first 100 of them (`listed`), in the input's order;
  *  how many were left out, with the first 100, each with why; and, for another calculation, what was chosen of its own
- *  figures, `null` for any other input; `workedOut` is there where it is another calculation, whose span is only the
- *  period that a member named for it. Of a list of things and of a sample, `count` alone is told. An input left out
+ *  figures, `null` for any other input, and `workedOut`, its span being only the period that a member named for it. Of a list of things and of a sample, `count` alone is told. An input left out
  *  whole is here, though it is not among the calculation's inputs, which are those it was computed over. Of an input
  *  that is not carried no figure is listed on either side, and the counts stand. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -1282,10 +1283,9 @@ export type CalculationTerms = {
   readonly figures?: FiguresChosen;
 };
 
-/** What a calculation computes, by the record's own closed list: a count, a total, a share, a ratio, a difference, a
- *  comparison, a span, a unit cost, budget against actuals, a ranking, an estimate over a draw, whether a target was
- *  met; or a measure over uses of powers: outcome shares, consistency among like cases, before and after a norm changed,
- *  reasons missing, reasons repeated, waivers as a share of all acts. */
+/** What a calculation computes, by the record's own closed list: an `estimate` is over a draw and a `target` says whether
+ *  one was met; from `outcome_share` on each is a measure over uses of powers: outcome shares, consistency among like
+ *  cases, before and after a norm changed, reasons missing, reasons repeated, waivers as a share of all acts. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
 export type CalculationKind =
@@ -1308,8 +1308,8 @@ export type CalculationKind =
   | "reasons_repeated"
   | "waiver_share";
 
-/** The method note of a workbook, in its author's words: each of its four parts, none blank. It is the one in force as
- *  the case is prepared; earlier ones stay in the record. */
+/** The method note of a workbook, in its author's words, no part blank: the one in force as the case is prepared. Earlier
+ *  ones stay in the record. */
 // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
 export type WorkbookMethodNote = {
   readonly purpose: string;
@@ -1319,7 +1319,7 @@ export type WorkbookMethodNote = {
 };
 
 /** That a second member checked a workbook, what they found and when. Neither their name nor their note is stated:
- *  whether a member is named is each member's own choice, made for their credit. */
+ *  being named is each member's choice, made for their credit. */
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
 export type WorkbookCheck = {
   readonly outcome: "agrees" | "disagrees" | "could_not_check";

@@ -7,7 +7,14 @@
 // Pure: no storage, no clock, no words; a refusal is a returned code.
 
 import type { ByteInput } from "@civicsmith/found-formats-container";
-import type { BodyLevel, ContactPlace, JsonValue, LanguageWordsCode, View } from "@civicsmith/found-jurisdictions";
+import type {
+  BodyLevel,
+  ContactPlace,
+  JsonValue,
+  LanguageWords,
+  LanguageWordsCode,
+  View,
+} from "@civicsmith/found-jurisdictions";
 import { assessChange as assessChangeImpl } from "./src/assess.ts";
 import {
   bySeverity as bySeverityImpl,
@@ -28,6 +35,7 @@ import {
 } from "./src/content/entities.ts";
 import { heldView as heldViewImpl } from "./src/content/held.ts";
 import { matchersOf as matchersOfImpl } from "./src/content/matchers.ts";
+import { numberNamer as numberNamerImpl } from "./src/content/numbered.ts";
 import {
   CLASSIFY_LIMITS as classifyLimitsImpl,
   contentRegistry as contentRegistryImpl,
@@ -1406,7 +1414,8 @@ export interface AmountMatched extends Matched {
 }
 
 /** A calendar date, as `YYYY-MM-DD`; `null` where the words do not name one whole day that there is: no year, or two
- *  digits of one; two days joined; a day its month lacks; or numbers that two orders read differently, in a view whose
+ *  digits of one; two days joined; a day its month lacks; a month and its year after the number of a thing ("December
+ *  2026" in "Resolution 14 of December 2026"), that number being no part of it; or numbers that two orders read differently, in a view whose
  *  locale does not say which is meant, as one that names no region does not. Four digits after a day that are no likely
  *  year (1700 to 2199), or that count something, are no part of it ("March 3 2500 residents"). */
 // canon:r36beb — "Find in this", and browse
@@ -1436,7 +1445,8 @@ export interface PeriodMatched extends Matched {
  * - `amounts`: a currency sign and digits, or a number and a currency's name, with a magnitude ("million") and as a
  *   range. A bare number is none, and a part in words ("half a million", "five and a half million") is not read.
  * - `dates`: a month named with a day, and a weekday before it; or a day, a month and a year in digits. A month with no
- *   day, or a name in small letters that its language capitalizes ("may 3 people"), is none.
+ *   day, or a name in small letters that its language capitalizes ("may 3 people"), is none. No number of a thing is
+ *   taken for a day (`numberNamer`).
  * - `periods`: a number, in digits or words, and a unit of time. "A year" is none, nor is a calendar year's number
  *   before a unit ("the 2025 year-end").
  * - `requirements`: each whole sentence that says somebody shall or must do something, once. It is told by its words
@@ -1459,6 +1469,18 @@ export const matchersOf: (
   view: View,
 ) => { readonly ok: true; readonly matchers: Matchers } | { readonly ok: false; readonly code: LanguageWordsCode } =
   matchersOfImpl;
+
+/** Takes a language's words and returns what tells, of a number that stands before a month's name with no ending of a
+ *  day's ("14th"), whether it is the number of a thing and no day. It takes what stands before the number, of which it
+ *  looks at the last 80 characters, with its line breaks; and whether "of" alone stands between the number and the month.
+ *  With "of" the number is a day only where a word or a mark that leads to one stands before it ("signed the 14 of
+ *  December", "dated: 14 of December"), or where its line begins with it, and never after a thing's name ("Resolution 14 of
+ *  December", "pages 12 to 14 of December"). Without "of" it is a day unless such a name stands before it in its own line
+ *  ("Item 14 December"), or a letter or two, or a year with letters before it or none, and a hyphen ("2026-14 December", "PLN22-14 December"): a date after a comma or in the
+ *  line beneath stays one, but after the numbers of several things, which a comma parts too ("Items 2, 3 May"). The matchers' `dates` go by it, and so does
+ *  whoever reads the dates of a sentence. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const numberNamer: (words: LanguageWords) => (before: string, isOf: boolean) => boolean = numberNamerImpl;
 
 // ---- change between two captures ----
 

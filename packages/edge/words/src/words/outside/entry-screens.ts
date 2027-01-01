@@ -34,6 +34,7 @@ export const ENTRY_SCREEN_WORDS = {
   "screen.published.archive-goes": {
     en: "The archive file that this was taken from goes with the case too, with every file in it.",
   },
+  "screen.docket-public.kind-untold": { en: "This entry doesn't say what kind of file it carries." },
   "screen.published.contradictions-event": {
     en: "A contradiction with what this case says of an event on its timeline.",
   },

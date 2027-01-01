@@ -16,6 +16,7 @@ import {
   calculationKey,
   calculationResults,
   evaluationOptions,
+  type FigureTold,
   type RecipeCalculation,
   type WorkbookCalculation,
   writeCalculationInput,
@@ -33,6 +34,7 @@ import {
   standingMark,
 } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
+import { factOf } from "@civicsmith/substrate-money";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { ownSightOfRules } from "./seen.ts";
@@ -125,13 +127,35 @@ async function calculationStated(
           // Of an input the case doesn't carry, one left out whole among them, no figure is listed.
           figures: figures.map((one) => ({
             ...one,
-            ...(carries.has(one.input) ? {} : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
+            ...(carries.has(one.input)
+              ? {
+                  listed: one.listed.map((figure) => ({ ...figure, ...enteredOf(making, figure) })),
+                  leftOut: {
+                    ...one.leftOut,
+                    listed: one.leftOut.listed.map((figure) => ({ ...figure, ...enteredOf(making, figure) })),
+                  },
+                }
+              : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
             ...(worked.has(one.input) ? { workedOut: true } : {}),
           })),
         }),
     resultKey: calculationKey(recipe, inputs, calculation.method),
     workbook: null,
   } as RecipeCalculation;
+}
+
+type Listed = NonNullable<Held["results"]["figures"]>[number]["listed"][number];
+/** What of a figure is a member's word and not its source's: of a money fact, its amount or its year or day where the
+ *  words cited for it were read whole and have it not. Nothing is said of one that the project's own sight lacks. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function enteredOf(making: Making, { of }: Listed): Pick<FigureTold, "amountEntered" | "periodEntered"> {
+  if (of === null || !("fact" in of)) return {};
+  const fact = factOf(making.state.given.money, making.ctx, of.fact);
+  const inText = fact.ok ? fact.value.inText : undefined;
+  return {
+    ...(inText?.amount === false ? { amountEntered: true } : {}),
+    ...(inText?.period === false ? { periodEntered: true } : {}),
+  };
 }
 
 /** Wants what a member can do so that a calculation can be stated. */
