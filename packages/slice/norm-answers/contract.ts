@@ -61,7 +61,7 @@
 //
 // Two events that were joined are one act, and what was done for either counts for it. To a call that didn't know one of
 // them as something was done for it (`knownBy` of `substrate/time`) the norm is withheld whole, and nothing of what was
-// done there is told. Each act is kept for the event that its member knew, and each outcome for the event that had it, so
+// done there is told; and so where a document is unread for that alone, that it was laid there before another norm. Each act is kept for the event that its member knew, and each outcome for the event that had it, so
 // that either has its own again once the two are parted; of what was read while they were one it isn't known whose it was.
 //
 // Rule: what was laid.

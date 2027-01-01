@@ -23,6 +23,7 @@ import { idOf, type State } from "./state.ts";
 import { sumsShown } from "./sums.ts";
 import { ACT, ASKED, HAD, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
 import { normTold } from "./then.ts";
+import { tiesUntold } from "./unread.ts";
 import { accept, dayOfInstant, orNullText, readAs } from "./values.ts";
 
 // ---- acts and words ----
@@ -74,11 +75,17 @@ export const tellsAll = (told: ReadonlySet<string>, documents: readonly string[]
 /** Every document that an outcome turns on, by whichever of its questions. */
 export const bearingOnAny = (working: Working): readonly string[] =>
   "none" in working ? [] : [...working.parts.keys()].flatMap((key) => bearingOn(working, key));
+/** Whether a document is unread here that is tied to the act by nothing that the call is told of (`tiesUntold`). */
+export function isTiedUntold(state: State, { ctx }: Pick<Eyes, "ctx">, working: Working): boolean {
+  const untold = tiesUntold(state, ctx, working);
+  return untold.size > 0 && bearingOnAny(working).some((document) => untold.has(document));
+}
 /** Whether anything that counts, or by its going holds something, is withheld from the call, or was done for an event
- *  joined to this one that the call didn't know then (`known.ts`). */
+ *  joined to this one that the call didn't know then (`known.ts`, `tiesUntold`). */
 export function isWithheld(state: State, eyes: Eyes, working: Working): boolean {
   if (!knowsOf(state, eyes.ctx, working.pair)) return true;
   const all = bearingOnAny(working);
+  if (isTiedUntold(state, eyes, working)) return true;
   const kept = handedKept(state, eyes, working.rows);
   return all.some((document) => kept.has(document)) || !tellsAll(toldOf(state, eyes, all), all);
 }
@@ -299,19 +306,21 @@ export const documentsHad = (state: State, working: Working): readonly string[] 
   ]),
 ];
 /** The outcomes it had, each but one that rested on a document of which the call isn't told, or that was of an event that
- *  it didn't know, or of what was done for such a one. */
+ *  it didn't know, or of what was done for such a one, a paper that is tied to the act by that alone among it. */
 function hadOf(state: State, eyes: Eyes, working: Working) {
   const all = eachHad(state, working.pair);
   const past = documentsUnnoted(state, working);
   const told = toldOf(state, eyes, [...past, ...all.flatMap(({ documents }) => documents)]);
   const isKnown = ({ had: { from, until }, pairs: [pair, ...others] }: (typeof all)[number]): boolean =>
     knewPair(state, eyes.ctx, pair, from) && knowsAll(state, eyes.ctx, [pair, ...others], until);
-  const had = all.filter((one) => isKnown(one) && tellsAll(told, one.documents)).map((one) => one.had);
+  const untold = tiesUntold(state, eyes.ctx, working);
+  const isOut = ({ documents }: (typeof all)[number]) => documents.some((one) => untold.has(one));
+  const had = all.filter((one) => isKnown(one) && !isOut(one) && tellsAll(told, one.documents)).map((one) => one.had);
   return { had, withheld: had.length < all.length || !tellsAll(told, past) };
 }
 export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
   const held = workingOf(state, eyes.ctx, pair);
-  const isKnown = knowsOf(state, eyes.ctx, pair);
+  const isKnown = knowsOf(state, eyes.ctx, pair) && !isTiedUntold(state, eyes, held);
   const working = { ...held, rows: rowsKnown(state, eyes.ctx, pair, held.rows) };
   const then = normTold(state, eyes.ctx, pair, pair);
   const isKept = isWithheld(state, eyes, working);

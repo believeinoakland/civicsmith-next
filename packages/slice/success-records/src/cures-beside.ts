@@ -3,7 +3,7 @@
 // judged by `withdrawn.ts` alone, as for a case; here it is only told apart whom it may be told.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { cureOf } from "@civicsmith/slice-breach-effects";
-import type { CureShown, DeterminationId } from "@civicsmith/slice-determinations";
+import { type CureShown, type DeterminationId, determinationSight } from "@civicsmith/slice-determinations";
 import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { countsIn } from "./held.ts";
@@ -16,11 +16,15 @@ import { cureIs, eventIs, inLine, isCureGone, linkedTo, mayTellWithdrawn } from 
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const curesBeside: typeof C.curesBeside = (handle, ctx, { determination, norm, portion }) => {
   const state = State.of(handle).during(ctx);
-  const { effects, time, whole } = state.given;
+  const { determinations, effects, time, whole } = state.given;
   const project: Id<string> | undefined = inLine(state, determination)?.project;
   if (project === undefined) return { stand: [], withdrawn: false, isTold: true, apart: [] };
   const own = ownSight(state, project);
   const isSeen = (cure: CureShown["cure"]): boolean => cureOf(effects, ctx, cure).ok;
+  // One by a later act whose event not all the project sees, or knew before that was joined to one that all see, isn't told
+  // to all either: who didn't know it would else be refused the breach for a cure that nothing tells them of.
+  const isLaterOfAll = ({ by }: CureShown): boolean =>
+    "undone" in by || determinationSight(determinations, own, by.followed)?.seesAct === true;
   const stand: CureShown[] = [];
   const gone: { readonly cure: CureShown["cure"]; readonly event: string }[] = [];
   const apart: CureShown[] = [];
@@ -37,7 +41,7 @@ export const curesBeside: typeof C.curesBeside = (handle, ctx, { determination, 
     const isSeenByAll = one.document === null ? one.project === project : countsIn(state, project, one.document.id);
     const isOfAll = isSeenByAll && !isSince;
     if (isOfAll && isGone && cureIs(state, project, one) === "withdrawn") gone.push(one);
-    else if (isOfAll && !isGone && value.stands && isShown) stand.push(value);
+    else if (isOfAll && !isGone && value.stands && isShown && isLaterOfAll(value)) stand.push(value);
     else if ((isGone || value.stands) && isSeen(one.cure)) apart.push(value);
   }
   const isWithdrawn = stand.length === 0 && gone.length > 0;
