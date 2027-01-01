@@ -45,3 +45,7 @@
 - 23:49 1418 MENDED in part, 6b25b31ad (eventLost in time; obligations, money, calendar); still open weight 5 in norms, norm-binding, analysis, datasets, organisations: MENDER 2 going (b33-held/mend-2.md). THEN b33-held/read.md over BOTH (since c2ed6d424). due.mjs runs: 75 packages. found-since.md (understanding) to raise, same-day, unasked-limit.
 - 23:50 ARCH: unit 3's words yes, mended as Arch has them (pushed). HANDOVER MUST SAY: substrate/time (99,627 bytes) is SPLIT before it is opened again. Understanding's found-since.md: a notice.
 - 23:50 B3 JOINED 324ed1b02e (types 232 ok; 9 suites due; landing.md, ids.txt in b33-ai/). Its app/plane commit READ BY ME. JUDGE-REDRAW going. Plain question's build goes on top, then one reader of landing.md.
+- 23:51 PLAIN drawn (b33-b3/plain.md): 95+60 lines, 6 packages -> B2; part A (withdrawn edition passes the check as standing, 4 lines, answer-check readings.ts) into B3 now. ask's looks stand at ~77 of 75 by count. Arch asked.
+- 23:51 B3's HOLDER going (b33-ai/hold.md), builds part A too; I read that.
+- 23:52 Arch: plain.md -> B2 (words approved); 27 calls + check under 75 into B3 (holder told). Arch looks at PDFs without /ToUnicode (own PDF reader gives almost no text): may go before most of B2.
+- 23:56 UNIT 2 BUILT 16385fc38; its READER going (b33-b2/code-read-rests.md). To raise: b33-raised/table-proposed-in.md. Left to start: unit 1 (datasets, money, obligations; after mender 2), acts-draw, judge's build, plain.md's B2 part, handOverJudge (two.md part 2), member-words.

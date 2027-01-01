@@ -6,13 +6,15 @@ Three pieces land together: what answering from the record still lacked before t
 **Now**
 
 *The assistant and published cases*
-- Where the assistant drafts a case's account, or reads a document out, it can use a case that the team has published, whatever papers the case names and whatever project its question is limited to. Before, one paper, table or question in it that the run couldn't see took away the case, and the whole list of published cases with it. A paper that a case names stays as closed as it is. A plain question to the assistant has no way to published cases, as before.
+- Where the assistant drafts a case's account, or reads a document out, it can use a case that the team has published, whatever papers the case names and whatever project its question is limited to. Before, one paper, table or question in it that the run couldn't see took away the case, and the whole list of published cases with it. A paper that a case names stays as closed as it is. A plain question to the assistant doesn't reach a published case yet, as before.
+- Nothing of a published edition that was withdrawn passes the check of an answer as a fact any more, nor what a list tells of it.
+- Where a project keeps its material from AI, its page says that every case it has published follows the team's setting, as what it shares does.
 
 *The assistant's panel*
 - Before work begins it says truly what is kept of its searches: "Where it looks for one person, body or place by name is kept in your team's log of searches. What it looks for by words isn't put there."
 - "Show where it looked" stands only where it looked somewhere, and explains itself as "Shows what you may see of this work in your team's log of searches." Where the log shows nothing, in place of "Nothing here" stands: "The log of searches shows you nothing of it. What it looks for by words is never put there. It worked over:" and the question, project or record.
 - Passages that it marked lead to the document it was asked about, in place of "something your team holds". Where it was asked about no document, and for a teammate's work, their number stands alone.
-- As a page opens, nothing says any more that what was asked isn't kept here before this device was read. Where the device can't be read, only that is said. The list of work elsewhere does the same.
+- As a page opens, nothing says any more that what was asked isn't kept here before this device was read. Where the device can't be read, only that is said. In the list of work elsewhere, what was asked is then left out.
 - What is left of an account is read again every 45 seconds, so that a refusal goes away by itself once the work that took the room has ended.
 - "Its member stopped it" is now "It was stopped", for everybody.
 
@@ -20,6 +22,7 @@ Three pieces land together: what answering from the record still lacked before t
 - An estimate is told to the cent, or to two digits that count below one unit: "$1.18–$21.77", "$0.0034", "$0.50". Two ends that read alike stand once. So are the typical costs of listed and tested AIs. What was spent, limits and prices keep every digit.
 - A limit that stops work isn't told as reached, since it stops work before that: "A limit leaves no room for more of what it covers.", of a loan "A limit on a loan leaves no room for more of what it covers."; "A limit leaves the account no room for this.", with "and no other serves it" where that is so; "because a limit on the account before left no room"; and of work that waits, "A limit leaves the account it works on no room, or its free amount is used up." An alert says "Use, with anything set aside for it, came to an amount you asked to be told of."
 - Whose use counts isn't asked of a member's own account that is lent to nobody. The limit counts all use, and a new amount takes the place of an earlier one of its kind, also where that counted each member by themselves.
+- A question may ask its AI 27 times as is usual, and a check of the record 58 times, where it was 30 and 60. A member may still allow up to 100 and 250.
 - Testing an AI that was added as one that takes no key no longer asks about a key, nor tells what a key could do.
 
 **Once the jobs are offered** (none is offered to any team yet)
@@ -28,7 +31,7 @@ Three pieces land together: what answering from the record still lacked before t
 - Conditions of which one is enough are no longer carried out as if all had to hold, however an AI wraps them in an "or". They go back to it.
 - Where no page was read, a member is told what the search came to, in place of "How far this answers what you asked wasn't settled.": where words were searched for and no page was found, "Nothing was found in the text that was searched. That doesn't show that there is nothing."; where pages were found and none was read, no paper has text, or no search was made, "No page was read for this, so nothing here answers it. That doesn't show that there is nothing." Beneath it stands, as before, what was searched for, cut, not searched, not read or without text, and always that texts for members only weren't counted. A paper that is hidden or kept from the AI isn't among the pages found, so such a search reads as any other that found nothing. "Other papers may have more." isn't said there.
 
-No words of a job change, no digest of a pin moves, and no check is loosened.
+No words of a job change, no digest of a pin moves, and no check is loosened; one is stricter (ruling 21).
 
 ### Rulings
 Technical, by sessions under Bob's delegation, but where another is named.
@@ -60,15 +63,20 @@ Technical, by sessions under Bob's delegation, but where another is named.
 14. **Of passages that it marked the panel leads to the document, and doesn't repeat them.** *Tradeoff:* their words are one press away; and work asked in a member's own words, over a question or a project, leads nowhere, since its document isn't told.
 15. **Nothing says that words are gone from a device that wasn't read.** *Tradeoff:* until then such work stands with its end and its figures alone. Where what was asked is known, the line that the device hasn't been read yet still stands.
 16. **What is left of an account is asked again every 45 seconds.** *Tradeoff:* it can lag by that much after the work ends.
-17. **An estimate has two places, or two digits that count below one unit,** and a currency without cents none. *Tradeoff:* none known.
+17. **An estimate has two places, or two digits that count below one unit,** and a currency without cents has none from one unit up. *Tradeoff:* none known.
 18. **Whether an AI takes a key is settled as it is added.** *Tradeoff:* whoever answered "No" wrongly adds it anew.
 19. **Who stopped a run isn't said,** since a removal or a closed question stops one too. *Tradeoff:* a teammate isn't told that it was the member.
 20. **Whose use counts is asked only where more than one may use the account.** *Tradeoff:* once it is lent, a limit set before counts the projects' use too, until it is changed.
 
+**What the check takes for withdrawn, and how often an AI is asked**
+
+21. **A thing whose `standing` says one level down that it was withdrawn counts as withdrawn** (`standing: {withdrawn: true}`, `slice/answer-check` src/readings.ts), and so does a list's entry of that kind. Before, only a word, or a field of the thing's own, was seen, so that a withdrawn edition of a published case passed as standing in the account of a case and in reading a document out. Of all things with an object under `standing`, those of money, tables, files, registers, guides, accounts and contents have no field of such a name; the editions of a published case alone do. *Tradeoff:* what stays true of a withdrawn edition, as its title and the day on which it was published, isn't told either; and how strong each finding of it was said to be, which `read_case` gives beside the edition and not within it, still passes.
+22. **A question's usual calls go from 30 to 27, and a check's from 60 to 58** (Arch #46, `PART_BOUNDS` of `fleet/agent`), so that what the looks tell at every call stays under three quarters of a call's room. Counted from the texts, on top of what was measured on 29 December 2026, and measured by nobody since: the looks of a question have grown by 1,771 characters (some 30,970 now, 77 hundredths at 30 calls and 70 at 27), those of a check by some 2,330 (some 38,330: 77 at 60 calls, 75.4 at 59, 74 at 58). *Tradeoff:* a question or a check of very many short looks ends a little sooner. The looks that explain a rule have grown by some 2,860 of 37,500, so that they stand at 75 at most, from "67 or less"; their calls stay at 12.
+
 ### Not built
 - A shared paper read for a question of a project that says "no AI". Today a member can't hand such a request to the assistant. Arch #46 answered that the paper may be handed over where nothing of the question goes along, and that the member is told where it can't be. It takes two contracts, so it comes with B2. No page asks for such a reading today.
 - A mark on a single published case (ruling 4).
-- A way to published cases from a plain question to the assistant, or from a check.
+- **A plain question to the assistant doesn't reach a published case yet,** nor does a check. Item 1421 stays open in that part until B2, where a case's words are told a few parts at a time and its edition is named.
 - Rows of words alone, and the rows of a Word table, whose cells are a line each, aren't put together (raised on `RecordPaper` of `found/ai-jobs`).
 - In the panel: the way to a marked passage opens its document at the head; a marked passage can't be set aside; a phone shows the foot of an answer first. `ndv3ngsqk` stays open for these three.
 
@@ -83,7 +91,7 @@ Closed already, with no code here: n0tbg9zbq (`fleet/agent`), shown to be no fau
 One: the file of a change to `fleet/agent` that was then taken back. Else none.
 
 ### For the folds (item 1408)
-- **`c93069`**, a project's "no AI" covers what is its own. To add: "A published case is read by an AI as by anyone, also where its question, or a paper that it names, is limited to a project that says "no AI"; the paper itself stays closed." *Not done of it:* a shared paper read for a question of such a project, as under "Not built". *Owes:* `app/plane`, `slice/assistant` and `ui/feed`, for that (B2).
+- **`c93069`**, a project's "no AI" covers what is its own. To add: "A published case is read by an AI as by anyone, also where its question, or a paper that it names, is limited to a project that says "no AI"; the paper itself stays closed." *Not done of it:* a plain question doesn't reach a published case yet (item 1421, B2); and a shared paper read for a question of such a project, as under "Not built". *Owes:* for the first `slice/public-read`, `app/plane` and `ui/ai`, for the second `app/plane`, `slice/assistant` and `ui/feed` (B2).
 - **`b7szx9`**, six jobs asked through the exchange. To "Answering a question from the record" may be added that each row of a table is a sentence of its own where the text shows that it is one; that the day of a paper may be one that its reader alone found in the head of the text, where nobody cited it; and that where no page was read the member is told what the search came to, and never that there is nothing. *Not done of it:* rows of words alone and rows of Word tables. *Owes:* none.
 - **`59mdhw`**, limits for everyone together or for each member. May say that a member's own account which is lent to nobody has the one kind, for all its use. *Not done of it:* `slice/ai-accounts` still takes either kind. *Owes:* none.
 - **`jg6v82`**, testing an AI that isn't listed. May say that a key is told of only for an AI that takes one. *Owes:* none.
