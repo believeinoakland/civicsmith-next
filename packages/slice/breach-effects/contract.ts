@@ -590,6 +590,14 @@ export const curesLinked: (
   sight: CallContext,
   determination: DeterminationId,
 ) => readonly CureLinked[] = above.curesLinked;
+/** Takes the handle, a sight and the id that something was kept by for an event, and returns when the last that the sight could
+ *  see of that event was withdrawn as recorded by mistake, or `null` while anything of it still tells that sight of it:
+ *  whichever id was kept once it was joined to another, and also once the papers that were withdrawn are removed. The one
+ *  place that says so of an event by which a cure's document is told to be the office's own. Internal: it is shown to
+ *  nobody by itself. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventWithdrawnAt: (effects: BreachEffects, sight: CallContext, event: string) => Instant | null =
+  above.eventWithdrawnAt;
 
 /** What settles a norm that an escalation pursues: `determination`, that the evidence now shows no breach: the newest
  *  determination of the line is live, and the norm reads `followed` or `asked_nothing` for the act, whether or not that one

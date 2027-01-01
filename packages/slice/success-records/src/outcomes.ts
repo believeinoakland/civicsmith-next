@@ -4,7 +4,7 @@
 import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { consequenceOf, cureOf, outcomeStands, undoingOf } from "@civicsmith/slice-breach-effects";
+import { consequenceOf, cureOf, eventWithdrawnAt, outcomeStands, undoingOf } from "@civicsmith/slice-breach-effects";
 import {
   type CureShown,
   type DeterminationActId,
@@ -14,7 +14,6 @@ import {
 } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmith/slice-publication";
-import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actShownBy } from "./act-told.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
@@ -203,7 +202,7 @@ function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }:
  *  since does (`cureOf`, `consequenceOf`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isCarriedSince({ given }: State, ctx: CallContext, { of: { kind, id }, at }: Carried): boolean {
-  const { effects, whole, determinations, time } = given;
+  const { effects, whole, determinations } = given;
   const isSince = (act: string, norm: string | null, portion: string | null, that: "followed" | "not_followed") => {
     if (norm === null) return false;
     const before = determinationSight(determinations, ctx, act)?.toldBefore({ norm, portion }, that) ?? null;
@@ -221,8 +220,8 @@ function isCarriedSince({ given }: State, ctx: CallContext, { of: { kind, id }, 
   if ("followed" in by) return isSince(by.followed, norm, portion, "followed");
   if (seen.value.because !== "not_the_office" || because === "not_the_office") return false;
   const told = undoingOf(effects, cure.value.cure);
-  const withdrawn = told === null ? [] : eventWithdrawn(time, ctx, told.shownIn);
-  return withdrawn.length > 0 && withdrawn.every((one) => at >= one.at);
+  const since = told === null ? null : eventWithdrawnAt(effects, ctx, told.shownIn);
+  return since !== null && at >= since;
 }
 /** Why an outcome is none to publish, by the sight of the whole record but for what `holdsFor` says, or `null` where it is
  *  one: `carryOutcome` refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it
