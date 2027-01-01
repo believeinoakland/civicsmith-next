@@ -2,7 +2,7 @@
 // its answer once Civicsmith's check let it through, what it proposed and where that is held, where it looked and what it
 // cost. What a teammate asked is shown without what was said.
 
-import { actWords, type CodeIn, codeWord, say } from "@civicsmith/edge-words";
+import { actWords, type CodeIn, codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { ASSISTANT_LIMITS, WrongBecause } from "@civicsmith/slice-assistant";
 import {
   act,
@@ -619,8 +619,26 @@ type As = Exclude<Shown["made"][number]["as"], "not_known" | null>;
 /** The thing that holds what was proposed, where the answer names one. */
 const madeAt = (as: As): string | null => ("thing" in as ? as.thing : "within" in as ? as.within : null);
 
-/** What it proposed, by the act that holds each, with the way to where it is held: a member takes it up or not there, and
- *  nothing here does. */
+/** What no page takes up yet, or for a part alone, by the act that proposed it: what it is called, and what is said of it;
+ *  `leads` where the page of what the work was over may show it. Whoever builds a page that takes one of these up takes
+ *  it off here, and gives it its address in `KINDS` of `ui/projects` (aside-kinds.ts). */
+const PAGELESS: Readonly<
+  Record<string, { readonly kind: WordKey; readonly says: WordKey; readonly leads: boolean } | undefined>
+> = {
+  propose_to_time: { kind: "screen.project-aside.dates", says: "screen.assistant.no-page", leads: false },
+  propose_to_obligations: { kind: "screen.project-aside.duties", says: "screen.assistant.no-page", leads: false },
+  propose_to_organisations: { kind: "screen.project-aside.people", says: "screen.assistant.no-page", leads: false },
+  propose_follow: { kind: "screen.project-aside.follows", says: "screen.assistant.no-page", leads: false },
+  propose_standing: { kind: "screen.project-aside.standing", says: "screen.assistant.no-page", leads: false },
+  propose_for_registers: { kind: "screen.project-aside.registers", says: "screen.assistant.no-page", leads: false },
+  propose_guide: { kind: "screen.project-aside.guides", says: "screen.assistant.no-page", leads: false },
+  propose_to_money: { kind: "screen.project-aside.figures", says: "screen.assistant.figures-says", leads: true },
+  propose_to_office_acts: { kind: "screen.project-aside.offices", says: "screen.assistant.offices-says", leads: true },
+  propose_step: { kind: "screen.project-aside.steps", says: "screen.assistant.steps-says", leads: true },
+};
+
+/** What it proposed, by the act that holds each, with the way to where it is held, or that no page takes it up yet: what
+ *  becomes of it is for a member to decide, and nothing here does. */
 // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
 export function madeShown(
   { run, made, over }: Shown,
@@ -637,6 +655,7 @@ export function madeShown(
     layout(
       "sheet",
       ...by.map(([name, all]) => {
+        const pageless = PAGELESS[name];
         const at = [
           ...new Set(all.flatMap(({ as }) => (as === null || as === "not_known" ? [] : [madeAt(as) ?? home]))),
         ];
@@ -644,14 +663,22 @@ export function madeShown(
         return row({
           key: `${run}-${name}`,
           mark: withIcon("machine"),
-          words: strong(said(actWords({ name })?.label ?? "screen.assistant.a-proposal")),
+          words: strong(said(pageless?.kind ?? actWords({ name })?.label ?? "screen.assistant.a-proposal")),
           end: figure(all.length),
           beneath:
-            at.length === 0 ? null : listing(...at.flatMap((id) => (id === null ? [] : [named(id, names, known)]))),
-          says:
-            untold === 0
+            at.length === 0 || pageless?.leads === false
               ? null
-              : layout("small", said(codeWord("assistant", "not_known")), called(": "), figure(untold)),
+              : listing(...at.flatMap((id) => (id === null ? [] : [named(id, names, known)]))),
+          says:
+            untold === 0 && pageless === undefined
+              ? null
+              : layout(
+                  "stack",
+                  pageless === undefined ? null : layout("small", said(pageless.says)),
+                  untold === 0
+                    ? null
+                    : layout("small", said(codeWord("assistant", "not_known")), called(": "), figure(untold)),
+                ),
         });
       }),
     ),
