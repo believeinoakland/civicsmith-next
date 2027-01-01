@@ -619,19 +619,20 @@ function asks(
         ({ items }) => items.map((one) => one.project),
       ),
     }),
-    ...(finds !== null && {
-      found: documentsFound(finds.words),
-      ...(finds.chosen !== null && {
-        showing: each(
-          look(OPS.contentOfDocument, {
-            document: finds.chosen.id,
-            after: pageAt(memory.showing[finds.chosen.id] ?? []),
-            limit: PAGE,
-          }),
-          ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
-        ),
+    ...(finds !== null &&
+      finds.words !== "" && {
+        found: documentsFound(finds.words),
+        ...(finds.chosen !== null && {
+          showing: each(
+            look(OPS.contentOfDocument, {
+              document: finds.chosen.id,
+              after: pageAt(memory.showing[finds.chosen.id] ?? []),
+              limit: PAGE,
+            }),
+            ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
+          ),
+        }),
       }),
-    }),
   };
 }
 

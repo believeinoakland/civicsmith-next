@@ -88,6 +88,9 @@ export function startMemberSignIns(
     provide(D.beginOwnBrowserFetch, async (ctx, { address, costsShown }) =>
       ownSession(state, ctx) ? beginOwnBrowser(state, ctx, address, costsShown) : refuse("not_a_session"),
     ),
+    provide(D.beginHeldCopy, async (ctx, { address, costsShown }) =>
+      ownSession(state, ctx) ? beginOwnBrowser(state, ctx, address, costsShown) : refuse("not_a_session"),
+    ),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

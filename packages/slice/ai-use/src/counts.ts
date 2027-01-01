@@ -28,12 +28,13 @@ function countsShared(state: Running): { readonly on: boolean; readonly at: Inst
 
 export const sharesCounts = (state: Running): boolean => countsShared(state)?.on === true;
 
+/** Records whether counts are shared from now on, and sends none itself: `sendCounts` does, while they are. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
-export async function shareCounts(
+export async function setCounts<On extends boolean>(
   state: UseState,
   ctx: CallContext,
-  { on }: { readonly on: boolean },
-): Promise<Outcome<{ readonly on: boolean }, NotASession | NotAnAdministrator>> {
+  on: On,
+): Promise<Outcome<{ readonly on: On }, NotASession | NotAnAdministrator>> {
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
   state.write(ctx.caller, (put) => {
@@ -56,13 +57,15 @@ export const isSending = (state: UseState): boolean => state.given.send !== null
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export async function sendCounts(state: UseState): Promise<void> {
   const { send } = state.given;
+  if (send === null || !sharesCounts(state)) return;
+  await state.catalog.ready();
+  // Read once nothing more is waited for, so that none are sent after an administrator stopped it meanwhile.
   const chosen = countsShared(state);
-  if (send === null || chosen === null || !chosen.on) return;
+  if (chosen === null || !chosen.on) return;
   const through = mark(state, "counts_through");
   const from = Math.max(Date.parse(chosen.at), through === null ? 0 : Date.parse(through) + DAY_MS);
   const ends = Math.min(startOf(state.nowMs()), startOf(from) + COUNT_DAYS * DAY_MS);
   if (from >= ends) return;
-  await state.catalog.ready();
   const catalog = state.catalog.now();
   // A team's own AI is not on the list, and its id would tell the service only that the team has one.
   const isListed = (id: string): boolean => {

@@ -55,6 +55,7 @@ export function startAiCatalog(
     provide(OPS.startTest, own.startTest),
     provide(OPS.stopTest, own.stopTest),
     provide(OPS.sendTestResults, own.sendTestResults),
+    provide(OPS.keepTestResults, own.keepTestResults),
     provide(OPS.switchRetests, acts.switchRetests),
     provide(OPS.keptFromAi, looks.keptFromAi),
     provide(OPS.aiCatalog, looks.aiCatalog),

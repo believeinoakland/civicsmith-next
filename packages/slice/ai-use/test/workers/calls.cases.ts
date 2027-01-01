@@ -137,7 +137,7 @@ export const Cases = casesObject({
       const w = await world(state, { list: withAi(LARGE, { answersAs: ["north-large@7"] }) });
       const ann = await w.member("ann");
       await w.account(ann, OWN);
-      await w.done(w.fay, shareCounts, { on: true });
+      await w.done(w.fay, shareCounts, {});
       const answered = async (answeredBy: string | null, ended: "answered" | "refused" | "failed" = "answered") => {
         const { hold } = value(await w.choose(ann, w.asked("ann")));
         return value(w.seam.count(w.made(hold, { answeredBy, ended }))).otherModel;
@@ -157,7 +157,7 @@ export const Cases = casesObject({
       await w.fire(DAY);
       assert.deepEqual(w.sent, []);
       // Switched on again while it is on, it sends what was still to be sent.
-      await w.done(await w.signedIn("fay"), shareCounts, { on: true });
+      await w.done(await w.signedIn("fay"), shareCounts, {});
       w.service.receives = true;
       await w.fire(DAY);
       const counts = [{ ai: LARGE, day: "2026-12-22", calls: 5, errors: 1, refusals: 1, otherModel: 1 }];
@@ -170,7 +170,7 @@ export const Cases = casesObject({
     const w = await world(state);
     await w.account(w.fay, OWN);
     const ann = await w.member("ann");
-    refusedWith(await w.act(ann, shareCounts, { on: true }), "not_an_administrator");
+    refusedWith(await w.act(ann, shareCounts, {}), "not_an_administrator");
     await w.used(w.fay, "fay");
     await w.fire(DAY);
     assert.deepEqual(w.sent, []);
@@ -182,7 +182,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state);
     await w.account(w.fay, OWN);
-    await w.done(w.fay, shareCounts, { on: true });
+    await w.done(w.fay, shareCounts, {});
     await w.used(w.fay, "fay");
     w.pass(777);
     await w.used(w.fay, "fay");
@@ -405,7 +405,7 @@ export const Cases = casesObject({
   "an answer cut short counts as a call that worked, and as neither an error nor a refusal": async (state) => {
     const w = await world(state);
     const { account } = await w.account(w.fay, TEAM);
-    await w.done(w.fay, shareCounts, { on: true });
+    await w.done(w.fay, shareCounts, {});
     const { hold } = value(await w.seam.chooseToTest(await w.admit(w.fay), account));
     value(w.seam.count(w.made(hold, { ended: "cut_short" })));
     const [held] = (await w.look(w.fay, ownersAi, { of: { kind: "team" } })).accounts;

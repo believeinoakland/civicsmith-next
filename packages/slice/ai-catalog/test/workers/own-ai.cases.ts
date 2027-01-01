@@ -12,6 +12,7 @@ import {
   answerCheck,
   type Estimate,
   estimateTest,
+  keepTestResults,
   type OwnAi,
   removeOwnAi,
   saveOwnAi,
@@ -427,7 +428,7 @@ export const Cases = casesObject({
     const [lost] = await w.look(w.fay, aiTests, {});
     assert.deepEqual([lost?.state, lost?.because], ["failed", "test_not_known"]);
     refusedWith(await w.act(w.fay, stopTest, { test }), "test_absent");
-    refusedWith(await w.act(w.fay, sendTestResults, { test, send: true }), "test_absent");
+    refusedWith(await w.act(w.fay, sendTestResults, { test }), "test_absent");
     refusedWith(await w.act(w.fay, aiTestHolds, { test }), "test_absent");
     refusedWith(await w.act(ann, aiTestHolds, { test }), "not_an_administrator");
   },
@@ -443,15 +444,18 @@ export const Cases = casesObject({
     const { test } = await started(w, ai);
     w.tests.reads = found(measured({ ask: 10 }));
     await w.fire(MINUTE);
-    const send = (go: boolean) => w.act(w.fay, sendTestResults, { test, send: go });
-    assert.equal((value(await send(false)).written as { readonly sent: boolean }).sent, false);
+    const send = () => w.act(w.fay, sendTestResults, { test });
+    assert.equal(
+      (value(await w.act(w.fay, keepTestResults, { test })).written as { readonly sent: boolean }).sent,
+      false,
+    );
     assert.deepEqual(w.sent, []);
     w.service.receives = false;
-    refusedWith(await send(true), "service_unavailable");
+    refusedWith(await send(), "service_unavailable");
     w.service.receives = true;
-    assert.equal((value(await send(true)).written as { readonly sent: boolean }).sent, true);
+    assert.equal((value(await send()).written as { readonly sent: boolean }).sent, true);
     assert.deepEqual(w.sent, [{ what: "test_results", sealed: "sealed-bytes" }]);
-    refusedWith(await send(true), "test_absent");
+    refusedWith(await send(), "test_absent");
   },
 
   // canon:jg6v82 — Test an AI that isn't listed
@@ -566,15 +570,15 @@ export const Cases = casesObject({
       const long = await over({ holds: { said } as never, sealed });
       const { holds } = await w.look(w.fay, aiTestHolds, { test: long });
       assert.ok((holds as { readonly said: string }).said === said);
-      await w.done(w.fay, sendTestResults, { test: long, send: true });
+      await w.done(w.fay, sendTestResults, { test: long });
       const [first] = w.sent;
       assert.ok(first?.what === "test_results" && first.sealed === sealed);
 
       const open = await over({ sealed: null, unsealed: "no_results_key" });
       assert.equal((await w.look(w.fay, aiTests, {}))[0]?.unsealed, "no_results_key");
       assert.deepEqual(await w.look(w.fay, aiTestHolds, { test: open }), { holds: { questions: 12 } });
-      refusedWith(await w.act(w.fay, sendTestResults, { test: open, send: true }), "results_unsealed");
-      assert.equal((await w.done(w.fay, sendTestResults, { test: open, send: false })).sent, false);
+      refusedWith(await w.act(w.fay, sendTestResults, { test: open }), "results_unsealed");
+      assert.equal((await w.done(w.fay, keepTestResults, { test: open })).sent, false);
       const huge = await over({ holds: null, sealed: null, unsealed: "too_long" });
       assert.deepEqual(await w.look(w.fay, aiTestHolds, { test: huge }), { holds: null });
     },
@@ -772,7 +776,7 @@ export const Cases = casesObject({
     const { test } = await started(w, ai);
     w.tests.reads = found(measured({ ask: 10 }));
     await w.fire(MINUTE);
-    const send = () => w.act(w.fay, sendTestResults, { test, send: true });
+    const send = () => w.act(w.fay, sendTestResults, { test });
     const both = await Promise.all([send(), send()]);
     assert.deepEqual(both.map((one) => one.ok).sort(), [false, true]);
     assert.equal(w.sent.length, 1);

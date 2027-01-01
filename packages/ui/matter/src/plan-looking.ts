@@ -53,7 +53,9 @@ export function lookedFor<T>(
       }),
     ),
     words === ""
-      ? null
+      ? sought?.for === slot
+        ? layout("note", said("screen.find.look-words-needed"))
+        : null
       : state(given.found, (found) => {
           const { offered, isWhole } = given.all(found);
           const isAll = isWhole && offered.length <= MOST;

@@ -44,7 +44,7 @@ test("every op is a member's own session's to call, and no assistant's", () => {
     (item): item is Op<unknown, JsonValue, string, "look"> =>
       typeof item === "object" && item !== null && "description" in item,
   );
-  assert.equal(ops.length, 18);
+  assert.equal(ops.length, 19);
   for (const op of ops) assert.deepEqual(describeOp(op).classes, ["interface"]);
 });
 

@@ -87,6 +87,7 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
     | "answerCheck"
     | "estimateTest"
     | "keepFromAi"
+    | "keepTestResults"
     | "removeCheck"
     | "removeOwnAi"
     | "requireCheck"
@@ -99,7 +100,14 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
   > &
   Pick<
     typeof use,
-    "aiAttention" | "aiLooksCost" | "aiUse" | "answerExploring" | "markAttentionSeen" | "myAi" | "shareCounts"
+    | "aiAttention"
+    | "aiLooksCost"
+    | "aiUse"
+    | "answerExploring"
+    | "markAttentionSeen"
+    | "myAi"
+    | "shareCounts"
+    | "stopSharingCounts"
   > &
   Pick<typeof questionReading, "readQuestion"> &
   Pick<
@@ -141,6 +149,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldDocument: opRef("held_document"),
   judgeAnswer: opRef("judge_answer"),
   keepFromAi: opRef("keep_from_ai"),
+  keepTestResults: opRef("keep_ai_test_results"),
   lendAccount: opRef("lend_ai_account"),
   listCases: opRef("list_cases"),
   litigationHolds: opRef("litigation_holds"),
@@ -185,6 +194,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   startTest: opRef("start_ai_test"),
   steps: opRef("steps"),
   stopRun: opRef("stop_run"),
+  stopSharingCounts: opRef("stop_sharing_ai_counts"),
   stopTest: opRef("stop_ai_test"),
   switchAccount: opRef("switch_ai_account"),
   switchRetests: opRef("switch_ai_retests"),

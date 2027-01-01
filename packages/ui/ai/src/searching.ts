@@ -204,11 +204,9 @@ export const switchesPart = (retests: boolean | null, counts: boolean | null, ad
           administers
             ? layout(
                 "acts",
-                act(OPS.shareCounts, {
-                  ...(counts ? { label: "screen.ai.counts-stop" as const } : {}),
-                  reason: "none",
-                  args: () => ({ on: !counts }),
-                }),
+                counts
+                  ? act(OPS.stopSharingCounts, { label: "screen.ai.counts-stop", reason: "none", args: () => ({}) })
+                  : act(OPS.shareCounts, { reason: "none", args: () => ({}) }),
               )
             : null,
         ),

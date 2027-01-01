@@ -117,30 +117,32 @@ export function choosing(given: {
         tone: "primary",
       }),
     ),
-    looking?.for !== of || looking.words === ""
+    looking?.for !== of
       ? null
-      : state(given.found, (found) => {
-          const all = found.lanes.flatMap((lane) => offered(found, lane));
-          const whole = found.lanes.every((lane) =>
-            lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
-          );
-          const none = whole ? "screen.find.look-none" : "screen.find.look-none-so-far";
-          return all.length === 0
-            ? layout("small", said({ key: none, values: { words: looking.words } }))
-            : together(
-                layout(
-                  "sheet",
-                  ...all.map(({ id, name, kind }) =>
-                    row({
-                      key: `${of}-${id}`,
-                      words: strong(name),
-                      beneath: said(kind),
-                      end: already.includes(id) ? said("screen.project.there-already") : given.take(id),
-                    }),
+      : looking.words === ""
+        ? layout("note", said("screen.find.look-words-needed"))
+        : state(given.found, (found) => {
+            const all = found.lanes.flatMap((lane) => offered(found, lane));
+            const whole = found.lanes.every((lane) =>
+              lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
+            );
+            const none = whole ? "screen.find.look-none" : "screen.find.look-none-so-far";
+            return all.length === 0
+              ? layout("small", said({ key: none, values: { words: looking.words } }))
+              : together(
+                  layout(
+                    "sheet",
+                    ...all.map(({ id, name, kind }) =>
+                      row({
+                        key: `${of}-${id}`,
+                        words: strong(name),
+                        beneath: said(kind),
+                        end: already.includes(id) ? said("screen.project.there-already") : given.take(id),
+                      }),
+                    ),
                   ),
-                ),
-                whole ? null : layout("small", said("screen.find.look-more")),
-              );
-        }),
+                  whole ? null : layout("small", said("screen.find.look-more")),
+                );
+          }),
   );
 }

@@ -98,7 +98,9 @@ function looking<T>(given: {
       }),
     ),
     words === ""
-      ? null
+      ? given.looking?.for === name
+        ? layout("note", said("screen.find.look-words-needed"))
+        : null
       : state(asked(given.found), (found) => {
           const { rows, whole } = given.shown(found as T);
           const other = given.none?.(words) ?? null;

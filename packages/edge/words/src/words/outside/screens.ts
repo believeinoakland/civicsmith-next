@@ -251,7 +251,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.give.as-you": { en: "Your own account" },
   "screen.give.class": { en: "What it is" },
   "screen.give.close": { en: "You can close this page." },
-  "screen.give.costs": { en: "What giving it tells others", protected: true },
+  "screen.give.costs": { en: "What the site saw, and what the record will say", protected: true },
   "screen.give.file-it": { en: "File it with your team" },
   "screen.give.filed": {
     en: "It is filed as a document, held until its file has been checked and a member has reviewed it.",

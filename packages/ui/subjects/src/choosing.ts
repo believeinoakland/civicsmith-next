@@ -47,8 +47,8 @@ import {
 } from "./parts.ts";
 import { askWho, type Who, whoSaid } from "./people-rows.ts";
 
-/** What is looked for in one place of a screen, and what was chosen of it. */
-export type Looking<T> = { readonly words: string; readonly chosen: T | null };
+/** What is looked for in one place of a screen, what was chosen of it, and that it was pressed with nothing typed. */
+export type Looking<T> = { readonly words: string; readonly chosen: T | null; readonly empty?: boolean };
 export const NOWHERE = { words: "", chosen: null } as const;
 
 /** How many are offered at once: more are found by more words. */
@@ -98,9 +98,13 @@ function choosing<T, A>(given: {
         means: "screen.subject.look-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => change({ words: typed(`${key}-words`).trim(), chosen: null }),
+        does: ({ typed }) => {
+          const words = typed(`${key}-words`).trim();
+          change({ words, chosen: null, empty: words === "" });
+        },
       }),
     ),
+    stands.empty === true ? note("screen.find.look-words-needed") : null,
     stands.words === "" || found === undefined
       ? null
       : state(found, (answer) => {
