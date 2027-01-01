@@ -79,7 +79,7 @@ Each row with which packages still owe something once this has landed, or nobody
 | `ew2jnz` | 15: the owner is asked too where the column came in by a join or through another calculation | nobody |
 | `wg6dga` | `ToldBy` tells the columns of a declared table too, and whoever asks judges the heading | nobody |
 
-Looked at for these: every place in code, tests and documents that cites one of the entries. Two sentences outside the code became untrue, and wait for the landing's record: docs/engineering/slices/SUMMARY.md, "A published outcome that your team stands by no longer": "While the outcome is only undetermined, nobody is told"; and docs/engineering/slices/contracts/filings-build.md, table T3, "not borne out ... it stops no approval", which lacks that the approver is asked.
+Looked at for these: every place in code, tests and documents that cites one of the entries. Three sentences outside the code became untrue and are mended here: docs/engineering/slices/SUMMARY.md, "A published outcome that your team stands by no longer"; contracts/filings-build.md, table T3; contracts/filings.md, point 2.
 
 ### Must act
 Nobody: each changed contract's users are changed here, and their types are clean. What changed: `approveText`, `beforeApproving`, `Approval`, `OutgoingShown`, `SentenceShown`, `UnsentCode`, `OwnersToldCode` (slice/filings); `SentenceChecked`, `SentenceAsked`, `TextCite`, `AccountPoint`, `FilingFactsStart.renditions` (slice/filing-facts); `PacketShown` (slice/counsel-packets); `OutcomeOver` (slice/case-checks), `LateDisclosure`, `DocketOwesCode` (slice/docket-signing); `Wanted` (slice/case-check-forms); `determinationSight`, `everNamed` (slice/determinations); `ToldBy` (substrate/like-cases).
