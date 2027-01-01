@@ -378,7 +378,7 @@ export const Cases = casesObject({
       assert.deepEqual([phrasingsHeld("es"), phrasingsHeld("EN-us")], [false, true]);
     },
 
-  // canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+  // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
   "a resolution covers the reasons that stood, and a sentence keeps it letter for letter, filled or as stated": async (
     state,
     env,
