@@ -4,7 +4,7 @@
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
 import { thingCalled, thingsUnnamed } from "@civicsmith/slice-case-facts";
-import { materialTitle } from "@civicsmith/ui-published";
+import { dayWithin, materialTitle } from "@civicsmith/ui-published";
 import { NO_SHEET } from "./case-home.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { numberIn } from "./left-out-stated.ts";
@@ -21,6 +21,11 @@ const ESCAPES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", "
 const safe = (text: string): string => text.replace(/[&<>"]/g, (one) => ESCAPES[one] ?? one);
 const word = (key: WordKey, values?: Readonly<Record<string, string | number>>): string =>
   safe(say(values === undefined ? { key } : { key, values }, null));
+/** A day or a month written out, as the published page writes it; a time stands as it is held. */
+const dayIn = (value: string): string => {
+  const day = dayWithin(value);
+  return typeof day === "string" ? day : say(day, null);
+};
 const whenSaid = (at: string): string => `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
 const listed = (all: readonly string[]): string =>
   all.length === 0 ? "" : `<ul>${all.map((one) => `<li>${one}</li>`).join("")}</ul>`;
@@ -146,7 +151,7 @@ export const dutiesEnded = (facts: Pick<Evidence, "chain" | "materials"> | null,
     const how = ended.exact ? "screen.published.due-ended" : "screen.published.due-ended-latest";
     const shown = ended.shownIn.map((one) => documentNamed(facts, one));
     return [
-      `${safe(duty)}: ${word(how, { day: ended.lastDay })}`,
+      `${safe(duty)}: ${word(how, { day: dayIn(ended.lastDay) })}`,
       ...(shown.length === 0 ? [] : [`${word("screen.published.ended-shown")} ${shown.join("; ")}`]),
     ];
   });
@@ -188,7 +193,7 @@ function actsIn(facts: Evidence | null): string {
   const acts = facts.determinations.map(({ act, rules }, at) =>
     rules === undefined
       ? ""
-      : `<h3>${[safe(act.what), safe(thingCalled({ name: act.office, numbers: act.named.office.numbers })), act.when === null ? word("screen.published.no-date") : safe(act.when.value)].join(" · ")}</h3>` +
+      : `<h3>${[safe(act.what), safe(thingCalled({ name: act.office, numbers: act.named.office.numbers })), act.when === null ? word("screen.published.no-date") : safe(dayIn(act.when.value))].join(" · ")}</h3>` +
         listed([
           ...(thingsUnnamed(act.named).length === 0
             ? []
@@ -245,7 +250,9 @@ const openIn = (open: Open): readonly string[] => [
   word("screen.published.rule-open-whose"),
   ...inTelling(open.says).map(({ is, says }) => word(`screen.published.rule-open-${is}`, { says })),
   ...(isReadingTold(open) ? [] : [word("screen.published.rule-open-no_reading")]),
-  ...(open.unsettledOn === null ? [] : [word("screen.published.rule-open-unsettled", { day: open.unsettledOn })]),
+  ...(open.unsettledOn === null
+    ? []
+    : [word("screen.published.rule-open-unsettled", { day: dayIn(open.unsettledOn) })]),
 ];
 
 /** A place in a document: cells of a file of one table by theirs, and any other as its reader names it. */
@@ -292,7 +299,7 @@ export function besideIt(facts: Pick<Evidence, "leftOut" | "findings" | "chain" 
     // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
     ...left.events.map(({ when, what, source }) =>
       [
-        `${word("screen.published.left_out-event")} ${when === null ? word("screen.published.no-date") : safe(when.value)}: ${safe(what)}`,
+        `${word("screen.published.left_out-event")} ${when === null ? word("screen.published.no-date") : safe(dayIn(when.value))}: ${safe(what)}`,
         documentNamed(facts, source.material),
       ].join("<br>"),
     ),

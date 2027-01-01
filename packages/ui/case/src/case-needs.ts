@@ -37,6 +37,8 @@ import {
   materialHere,
   projectOf,
   questionByKey,
+  workedIn,
+  workedQuestion,
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -71,9 +73,15 @@ const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
   framing_carried: "screen.case.each-sentence",
   not_factual: "screen.case.each-sentence",
 };
-/** A calculation by its id, which leads to its page. */
-export const calculationNamed = (id: string): View =>
-  thing({ kind: "calculation", id, name: identifier(id), card: [said(codeWord("basis", "calculation"))] });
+/** A calculation by what it works out, `null` where that isn't read, and its id, which leads to its page. */
+// canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
+export const calculationNamed = (id: string, asks: string | null): View =>
+  thing({
+    kind: "calculation",
+    id,
+    name: line(asks === null ? null : written(asks), identifier(id)),
+    card: [said(codeWord("basis", "calculation"))],
+  });
 const PARTS: Readonly<Record<"account" | StatementKind, Phrase>> = {
   account: codeWord("case-document", "account"),
   says: codeWord("case-document", "says"),
@@ -103,7 +111,7 @@ export function placeSaid(fault: Place, facts: Evidence | null, named: (finding:
     fault.leg === null ? null : said({ key: "screen.published.leg-of", values: { n: fault.leg + 1 } }),
     fault.axis === null ? null : said(codeWord("basis", fault.axis)),
     fault.material === null ? null : materialOf(facts, fault.material),
-    fault.calculation === null ? null : calculationNamed(fault.calculation),
+    fault.calculation === null ? null : calculationNamed(fault.calculation, workedIn(facts, fault.calculation)),
     fault.part === null ? null : said(PARTS[fault.part]),
     fault.sentence === null ? null : said({ key: "screen.case.sentence-at", values: { n: fault.sentence + 1 } }),
     fault.exclusion === null ? null : said({ key: "screen.case.in-exclusion", values: { n: fault.exclusion + 1 } }),
@@ -320,7 +328,9 @@ export function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number
         ? contribution(view, { observation: want.material } as Parameters<typeof contribution>[1])
         : null,
       "leg" in want ? said({ key: "screen.published.leg-of", values: { n: want.leg + 1 } }) : null,
-      want.want === "calculation_stated" ? calculationNamed(want.calculation) : null,
+      want.want === "calculation_stated"
+        ? calculationNamed(want.calculation, workedQuestion(view, want.calculation))
+        : null,
       want.want === "act_told_apart" ? actOfFits(view, draft, want) : null,
       want.want === "calculation_stated" ? said(codeWord("case-checks", want.why)) : null,
       want.want === "readable" ? said(codeWord("review-copies.evidence-part", want.part)) : null,

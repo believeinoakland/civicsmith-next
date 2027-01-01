@@ -17,6 +17,7 @@ import {
 import { publishedCase as publishedCaseImpl, publishedEdition as publishedEditionImpl } from "./src/case.ts";
 import { materialTitle as materialTitleImpl } from "./src/cites.ts";
 import { entryToCome as entryToComeImpl, publicDocket as publicDocketImpl } from "./src/docket.ts";
+import { dayWithin as dayWithinImpl } from "./src/parts.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 
 /** A published case as it stands now, at `/public/cases/<case>`: its newest edition, and that it is the newest. Its
@@ -68,6 +69,11 @@ export const entryAddress: (at: EntryRef | { readonly case: string; readonly ent
 // canon:bxjjh5 — An attested act's surface states what the signature asserts and what it does not
 // canon:18e6aq — A case's docket, from outside
 export const entryToCome: (entry: DocketEntry) => View = entryToComeImpl;
+
+/** Takes a day or a month as a case holds it ("2026-10-04", "2026-10"), and returns it written out as it stands within a
+ *  sentence of these screens; what is neither comes back as it is. */
+// canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
+export const dayWithin: (value: string) => string | Exclude<Phrase, string> = dayWithinImpl;
 
 /** Takes a document as a case states it, and returns what these screens call it: its title; where it has none, the
  *  address the case gives of it, with the day the team took it in where the case tells that; else that it has no title.

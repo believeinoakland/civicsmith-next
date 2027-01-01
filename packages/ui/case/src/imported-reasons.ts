@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ImportedFinding, ImportedReason } from "@civicsmith/slice-import";
+import { dayWithin } from "@civicsmith/ui-published";
 import {
   called,
   changed,
@@ -44,7 +45,7 @@ const endSaid = ({ lastDay, exact, shownIn }: Ended, materials: ImportedReason["
     "stack",
     said({
       key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
-      values: { day: lastDay },
+      values: { day: dayWithin(lastDay) },
     }),
     shownIn.length === 0
       ? null

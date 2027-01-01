@@ -11469,7 +11469,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.rule-owners-alone": { en: "Told to the project's owners alone" },
   "screen.case.rule-at-paper": {
-    en: "These documents stand in the way. What can be done about each is on its own page:",
+    en: "One or more of these documents stand in the way. Look on the page of each for what can be done about it:",
   },
   "screen.case.rule-see-act": { en: "Open the act" },
   "screen.case.rule-to-act": { en: "Open the act, where this can be mended" },
@@ -13066,7 +13066,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.why": { en: "Why you file it so" },
   "screen.docket.why-help": { en: "Why it goes on the record, or in public. Members read it." },
   "screen.docket.why-anew": {
-    en: "This is never filled in for you. Say it again, though it may be what you said before.",
+    en: "This is never filled in for you. Say it again, though it may be what was said before.",
   },
   "screen.docket.why-needed": { en: "Say why you file it so, in the field above that asks it." },
   "screen.docket.withdraw": { en: "Withdraw this case" },

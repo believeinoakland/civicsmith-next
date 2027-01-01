@@ -31,13 +31,13 @@ export const OUTCOME_SCREEN_WORDS = {
   },
   // A claim, the title, and the team's words on what it discloses cite nothing themselves.
   "screen.case.word-nowhere-claim": {
-    en: "“{word}” is in nothing that this finding cites. Conclude it again in words that its evidence has, or cite something there that has this.",
+    en: "Nothing that this finding cites shows “{word}”. Conclude it again in words that its evidence bears out, or cite something there that shows this.",
   },
   "screen.case.word-nowhere-title": {
-    en: "“{word}” is in the title, and in nothing that the findings this case relies on cite. Change the title, or rely on a finding that shows it.",
+    en: "“{word}” is in the title, and nothing that the findings this case relies on cite shows it. Change the title, or rely on a finding that shows it.",
   },
   "screen.case.word-nowhere-disclosed": {
-    en: "“{word}” is in what your team says of this contradiction or calculation, and in nothing that the case gives for it. Change those words.",
+    en: "“{word}” is in what your team says of this contradiction or calculation, and nothing that the case gives for it shows that. Change those words.",
   },
   "screen.case.word-nowhere-act": {
     en: "“{word}” is in nothing that the case gives for these words. Leave it out, or write it as the papers that show them have it.",

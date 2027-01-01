@@ -7,7 +7,7 @@ import type { Look } from "@civicsmith/slice-looks";
 import { keysIn } from "@civicsmith/ui-shell";
 import { citeNamed } from "../src/case-citing.ts";
 import type { CaseView } from "../src/case-seen.ts";
-import { beside, draft, part, question, refused, sentence } from "./a-draft.ts";
+import { beside, copy, draft, evidence, part, question, refused, sentence } from "./a-draft.ts";
 import { AT, yes } from "./drawn.ts";
 
 /** An id as its owner's type has it. */
@@ -25,7 +25,9 @@ test("a calculation is called by what it works out, its id beside it, and one th
     worked: beside({}, [{ given: question("INQ-1"), each: [yes(worked), refused("calculation_unknown")] }]),
   };
   const bySentence = { workedCited: beside(draft({ account: part([sentence("In 40.", [cite(ONE)])]) }), [worked]) };
-  for (const readings of [byLeg, bySentence]) {
+  const calculations = [{ calculation: ONE, question: ASKS }];
+  const byCopy = { copy: copy({ copy: { evidence: { facts: evidence({ calculations }), undrawn: [] } } }) };
+  for (const readings of [byLeg, bySentence, byCopy]) {
     const one = text(named(readings, cite(ONE)));
     assert.ok(one.includes(ASKS) && one.includes(ONE));
     const two = text(named(readings, cite(TWO)));

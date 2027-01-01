@@ -209,7 +209,7 @@ const documentsOf = (targets: readonly { readonly target: unknown }[]): readonly
   targets.map(targetOf).flatMap((one) => (one.kind === "content" ? [one.document] : []));
 
 /** The calculations among what something rests on. */
-const workedIn = (targets: readonly { readonly target: unknown }[]): readonly string[] =>
+const workedOf = (targets: readonly { readonly target: unknown }[]): readonly string[] =>
   targets.map(targetOf).flatMap((one) => (one.kind === "calculation" ? [one.calculation] : []));
 const workedEach = (ids: readonly string[]): readonly Ask<Worked>[] =>
   [...new Set(ids)].slice(0, MOST).map((calculation) => look(OPS.readCalculation, { calculation }));
@@ -350,7 +350,7 @@ export function asks(address: Address, memory: Memory, now: () => number): Asks 
           chosenOf(given)
             .slice(0, FINDINGS)
             .map((question) =>
-              each(look(OPS.readQuestion, { question }), ({ basis }) => workedEach(workedIn(basis.legs))),
+              each(look(OPS.readQuestion, { question }), ({ basis }) => workedEach(workedOf(basis.legs))),
             ),
         ),
         workedCited: each(whole, (given) => workedEach(workedCited(given))),
@@ -451,15 +451,20 @@ export function documentHere(view: CaseView, id: string, read: readonly Reading<
 export const questionsRead = ({ readings: { questions } }: CaseView): readonly Question[] =>
   (valueIn(questions)?.each ?? []).flatMap((one) => (one.is === "read" ? [one.value.given] : []));
 
-/** What a calculation works out, as its own page is headed; `null` where that isn't read, or isn't there for the
- *  reader. */
-export function workedQuestion({ readings: { worked, workedCited: cited } }: CaseView, id: string): string | null {
+/** What a calculation works out, as the evidence of a case has it. */
+export const workedIn = (facts: Evidence | null, id: string): string | null =>
+  facts?.calculations?.find(({ calculation }) => String(calculation) === id)?.question ?? null;
+/** The same as its own page is headed, or as the evidence of the draft's copy has it; `null` where neither is read, or is
+ *  there for the reader. */
+export function workedQuestion(view: CaseView, id: string): string | null {
+  const { worked, workedCited: cited } = view.readings;
   const all = [
     ...(valueIn(worked)?.each ?? []).flatMap((one) => (one.is === "read" ? one.value.each : [])),
     ...(valueIn(cited)?.each ?? []),
   ];
   return (
-    all.flatMap((one) => (one.is === "read" && String(one.value.id) === id ? [one.value.question] : []))[0] ?? null
+    all.flatMap((one) => (one.is === "read" && String(one.value.id) === id ? [one.value.question] : []))[0] ??
+    workedIn(evidenceOf(view), id)
   );
 }
 

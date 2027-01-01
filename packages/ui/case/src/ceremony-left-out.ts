@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { isDocument } from "./against-seen.ts";
 import { calculationNamed } from "./case-needs.ts";
-import { type CaseView, findingHere, questionHere } from "./case-seen.ts";
+import { type CaseView, findingHere, questionHere, workedQuestion } from "./case-seen.ts";
 import { type CeremonyView, materialNamed, noticesIn, which } from "./ceremony-seen.ts";
 import { thingCalled } from "./left-out-stated.ts";
 import { isOwner, line, sentences, small, way } from "./parts.ts";
@@ -39,7 +39,7 @@ function thingHere(view: CaseView, { thing, of }: Pick<Left, "thing" | "of">): V
   const id = String(of);
   if (isDocument(id)) return materialNamed(view, id);
   if (id.startsWith("INQ-")) return questionHere(view, id);
-  if (id.startsWith("CALC-")) return calculationNamed(id);
+  if (id.startsWith("CALC-")) return calculationNamed(id, workedQuestion(view, id));
   const name = said(id.startsWith("STD-") ? "screen.question.a-rule" : "screen.publish.against-thing");
   return id.startsWith("STD-") ? named({ kind: "norm", id, name, card: [name] }) : name;
 }

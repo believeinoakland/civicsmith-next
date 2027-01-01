@@ -44,6 +44,7 @@ import {
   mayWrite,
   projectOf,
   questionByKey,
+  workedQuestion,
 } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
 import { opening, overtaken, saving, writtenBy } from "./case-writing.ts";
@@ -443,7 +444,7 @@ export function tensions(view: CaseView, draft: Draft): View {
         layout(
           "box",
           paragraph(said("screen.case.not-recomputed")),
-          small(calculationNamed(calculation)),
+          small(calculationNamed(calculation, workedQuestion(view, calculation))),
           explaining(view, draft, { calculation }),
         ),
       ),
@@ -538,7 +539,7 @@ export function tensionsStated(view: CaseView, draft: Draft, facts: CaseDocument
                 conflictRow(view, draft, one, one.end === undefined ? wordsStated(view, facts, one) : null),
               ),
             )),
-      ...(facts.calculations ?? []).flatMap(({ calculation, workbook, disclosed }) => {
+      ...(facts.calculations ?? []).flatMap(({ calculation, question, workbook, disclosed }) => {
         const isUndone = workbook?.recompute.outcome === "not_recomputed_here";
         return !isUndone && disclosed === null
           ? []
@@ -546,7 +547,7 @@ export function tensionsStated(view: CaseView, draft: Draft, facts: CaseDocument
               layout(
                 "box",
                 isUndone ? paragraph(said("screen.case.not-recomputed")) : null,
-                small(calculationNamed(String(calculation))),
+                small(calculationNamed(String(calculation), question ?? null)),
                 publisherSaid(disclosed === null ? [] : [disclosed]),
               ),
             ];

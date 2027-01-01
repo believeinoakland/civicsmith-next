@@ -1,6 +1,7 @@
 // What a case says of words that a rule leaves open, as this package tells it wherever it shows what a case says of a rule.
 
 import type { CaseRule, OpenTells } from "@civicsmith/slice-case-document";
+import { dayWithin } from "@civicsmith/ui-published";
 import { layout, list, paragraph, said, together, type View, written } from "@civicsmith/ui-shell";
 import { small } from "./parts.ts";
 
@@ -32,6 +33,6 @@ export const openSaid = (open: Open): View =>
       ...(isReadingTold(open) ? [] : [said("screen.published.rule-open-no_reading")]),
       ...(open.unsettledOn === null
         ? []
-        : [said({ key: "screen.published.rule-open-unsettled", values: { day: open.unsettledOn } })]),
+        : [said({ key: "screen.published.rule-open-unsettled", values: { day: dayWithin(open.unsettledOn) } })]),
     ]),
   );
