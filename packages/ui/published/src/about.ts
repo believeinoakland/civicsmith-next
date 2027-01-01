@@ -2,7 +2,6 @@
 // discloses, the bias it was made under, and everything else its signed text states.
 
 import { codeWord } from "@civicsmith/edge-words";
-import { compare } from "@civicsmith/found-civil-time";
 import type { CaseOutcome } from "@civicsmith/slice-case-document";
 import type { CaseMoment, RiskTier, TimelineItem } from "@civicsmith/slice-case-facts";
 import {
@@ -12,6 +11,7 @@ import {
   lanes,
   layout,
   list,
+  lit,
   madeBy,
   facts as namesWithValues,
   type Phrase,
@@ -34,7 +34,7 @@ import { account, type Cited, citeCalled, documentCalled, findingCalled, numberO
 import type { Facts } from "./facts.ts";
 import { notInIt } from "./left-out.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
-import { isEarlier, partSaid, readAlone, ruleCalled } from "./rules.ts";
+import { isCuredAfter, isEarlier, partSaid, readAlone, ruleCalled, type Shown } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -526,14 +526,10 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
     return one.how === null
       ? [broke, recorded]
       : [broke, layout("small", said(codeWord("case-document", one.how))), recorded];
-  const [first, later] = [one.breach, one.curedBy].map(
-    ({ determination }) => facts.determinations?.[determination]?.act.when ?? null,
-  );
-  const isAfter = first != null && later != null && compare(later, first) === "after";
   return [
     broke,
     rule("screen.published.outcome-cured_by", one.curedBy),
-    ...(isAfter ? [] : [layout("small", said("screen.published.outcome-order_not_shown"))]),
+    ...(isCuredAfter(facts, one) ? [] : [layout("small", said("screen.published.outcome-order_not_shown"))]),
     recorded,
   ];
 }
@@ -560,8 +556,10 @@ const LEVELS = ["meaning", "content", "documents", "internet"] as const;
 /** The parts drawn below that are lists. */
 type Listed = "calculations" | "outcomes" | "actions" | "ties" | "thinking" | "comments" | "machineDrafts";
 type Kept = readonly (readonly [name: string, title: Phrase, body: ViewPart])[];
-/** The rest of what a case states, a layer for each part that says anything. */
-export function restOf(facts: Some & Cited, printing: boolean): View {
+/** The rest of what a case states, a layer for each part that says anything; the one that holds the outcome a reader was
+ *  brought to stands open, with that outcome lit. */
+export function restOf(facts: Some & Cited, printing: boolean, brought: Shown | null): View {
+  const toOutcome = brought !== null && "outcome" in brought ? brought : null;
   /** The part of that name, where it lists anything. */
   const several = <K extends Listed>(
     name: K,
@@ -637,19 +635,23 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
       ),
     ],
     several("outcomes", (held) =>
-      list(
-        held.map((one) =>
-          together(
-            line(
-              // Of any other it is the day of a record or of a document, which what is told of its rules says.
-              one.is === "success" ? caseWhen(one.on) : null,
-              said(codeWord("case-document", one.is)),
-              shown(facts, one),
-              credited(one.carriedBy),
-            ),
-            ...ofRules(facts, one),
-          ),
-        ),
+      layout(
+        "sheet",
+        ...held.map((one, place) => {
+          const isShown = toOutcome?.outcome === place;
+          // Under a new key each time, or it would be brought into view once alone.
+          const key = isShown ? `outcome-${place}-${toOutcome.times}` : `outcome-${place}`;
+          const words = line(
+            strong(said({ key: "screen.published.outcome", values: { item: place + 1 } })),
+            // Of any other it is the day of a record or of a document, which what is told of its rules says.
+            one.is === "success" ? caseWhen(one.on) : null,
+            said(codeWord("case-document", one.is)),
+            shown(facts, one),
+            credited(one.carriedBy),
+          );
+          const drawn = row({ key, words, beneath: ofRules(facts, one) });
+          return isShown ? lit(drawn, { brings: "keyboard" }) : drawn;
+        }),
       ),
     ),
     several("actions", (held) =>
@@ -737,7 +739,11 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
     ? together()
     : section(
         "screen.published.more",
-        together(...held.map(([name, title, body]) => layer(printing, `more-${name}`, title, body))),
+        together(
+          ...held.map(([name, title, body]) =>
+            layer(printing || (name === "outcomes" && toOutcome !== null), `more-${name}`, title, body),
+          ),
+        ),
       );
 }
 

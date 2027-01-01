@@ -358,6 +358,16 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.set_by": "{credit} set this act beside these rules at {at}.",
   "determination.effect": "What came of it: {says}",
   "determination.effect_not_stated": "What came of it is not stated.",
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  "determination.came_of.undone":
+    "What came of it: the office undid the act. Its own document of {on}, by the team's word, shows it ({outcome}).",
+  "determination.came_of.cure": "What came of it: another act of the office followed {cited_as} ({outcome}).",
+  "determination.came_of.cure_order_not_shown":
+    "What came of it: another act of the office followed {cited_as}. The dates this case gives do not show that it came after this one, and that it did is the team's word ({outcome}).",
+  "determination.came_of.alike":
+    "What came of an act told in the same words as this one, which may be another act, is stated in {outcome}.",
+  "determination.came_of.harm_addressed":
+    "What came of it where {cited_as} was not followed: harm that was addressed ({outcome}).",
   "force.not_in_force": "It was not in force on the date of the act: {because}",
   // `ui/published` says each of these again, letter for letter, by the words `screen.published.*` of `edge/words`: with one
   // changed here, change it there.
@@ -444,7 +454,12 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.undated": "It gives no day of its own.",
   "rule.through.unchecked": "Some of its pages were read by a machine and checked by nobody.",
   "rule.through.part": "Not every page of it was read.",
-  "rule.gave_nothing": "Nothing that answers the question was read there.",
+  // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  "rule.not_counted.says_nothing": "Nothing that answers the question was read there.",
+  "rule.not_counted.not_from_body": "It isn't counted: it isn't shown that this copy came from the public body itself.",
+  "rule.not_counted.days": "It isn't counted: it doesn't surely speak of every day asked for.",
+  "rule.not_counted.unsettled": "It isn't counted: as things stand, it doesn't settle the question.",
   "rule.outranked": "Another document counts before this one.",
   "rule.looked": "Looked through: {record}",
   "rule.looked_for": "Looked for: {term}",
@@ -728,7 +743,18 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.standard_text": "The words relied on",
   "label.read_at": "Read it at {address}. SHA-256 of its case file's manifest: {manifest}",
   "label.its_strength": "Its strength, as that edition published it: {strength}",
-  "label.passage": "In {document}, at {place}, labeled {label} (content address {address}, read by {chain})",
+  "label.passage":
+    "In {document}, at {place}, labeled {label} (content address {address}). How its words were read: {how}",
+  // canon:e9kdw0 — A chain, never a token
+  "step.layer": "from the file's own text layer",
+  "step.pixels": "from a picture of the page",
+  "step.ocr": "by text recognition",
+  "step.ai": "reworked by an AI",
+  "step.ai_transcription": "by an AI, from a picture of the page",
+  "step.convert": "from a copy converted by whoever served the document",
+  "step.typed": "typed by a member from the page",
+  "step.attested": "checked against the page by a member",
+  "step.unnamed": "by a step this text has no name for",
   "label.passage_no_chain": "In {document}, at {place}, labeled {label} (content address {address})",
   "label.place_document": "the whole document",
   "label.place_page": "page {number}, counting the file's first page as 1",

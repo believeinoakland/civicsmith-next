@@ -57,10 +57,7 @@ type Page = { readonly bears: boolean; readonly next: Place | null };
 /** The other feeds: whether a page of one tells of anything by which a finding may fall, come back, or be published, or by
  *  which a note comes to be kept from what a search reads. */
 type Hearing = { readonly name: string; readonly read: (after: Place | null, limit: number) => Page };
-const STANDS_STILL: ReadonlySet<string> = new Set([
-  ...["published", "linked", "case_file"],
-  ...["flagged", "flag_cleared", "publisher_said"],
-]);
+const STANDS_STILL: ReadonlySet<string> = new Set(["linked", "case_file", "flagged", "flag_cleared", "publisher_said"]);
 const bears = ({ happened }: { readonly happened: string }): boolean => !STANDS_STILL.has(happened);
 function hearings(state: State): readonly Hearing[] {
   const { publication, importing, held, norms, record, whole } = state.given;

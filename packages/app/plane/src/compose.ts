@@ -2383,6 +2383,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const heldCases: HeldCases = {
     findings: later(() => heldNow()?.findings),
     stands: later(() => heldNow()?.stands),
+    now: later(() => heldNow()?.now),
     movedAfter: later(() => heldNow()?.movedAfter),
   };
   const answering = kept(

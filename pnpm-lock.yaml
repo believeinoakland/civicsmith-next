@@ -7139,6 +7139,9 @@ importers:
       '@civicsmith/found-rule-questions':
         specifier: workspace:*
         version: link:../../found/rule-questions
+      '@civicsmith/found-text-chain':
+        specifier: workspace:*
+        version: link:../../found/text-chain
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../basis
@@ -19442,6 +19445,9 @@ importers:
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../../slice/case-facts
+      '@civicsmith/slice-case-words':
+        specifier: workspace:*
+        version: link:../../slice/case-words
       '@civicsmith/slice-docket-inbox':
         specifier: workspace:*
         version: link:../../slice/docket-inbox

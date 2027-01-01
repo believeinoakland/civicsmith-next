@@ -26,7 +26,7 @@ import { handles, next } from "./dashboard-steps.ts";
 import type { Answer } from "./ops.ts";
 import { AT, line, questionsIn, wentFrom, wordsOf } from "./parts.ts";
 import { whoseMove } from "./project-actions.ts";
-import { caseAt } from "./project-cases.ts";
+import { caseAt, isWithdrawn } from "./project-cases.ts";
 import { isClosedTo, isIn, projectOf } from "./project-seen.ts";
 import { stageBars } from "./stage.ts";
 
@@ -101,6 +101,7 @@ function glance(view: DashboardView): View | null {
   );
   const joined = (members ?? []).filter(({ joined }) => joined).map(({ member }) => String(member));
   const published = (all?.items ?? []).filter(({ editions }) => editions > 0).length;
+  const withdrawn = (all?.items ?? []).filter(isWithdrawn).length;
   const readings = [
     { label: "screen.project-dashboard.documents" as const, value: chosen?.next === null ? documents.length : 0 },
     {
@@ -115,7 +116,14 @@ function glance(view: DashboardView): View | null {
       label: "screen.project.cases" as const,
       value: all?.next === null ? all.items.length : 0,
       ...(published > 0 && {
-        change: said({ key: "screen.project-dashboard.published", values: { count: published } }),
+        // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+        change:
+          withdrawn === 0
+            ? said({ key: "screen.project-dashboard.published", values: { count: published } })
+            : said({
+                key: "screen.project-dashboard.published-withdrawn",
+                values: { count: published, withdrawn },
+              }),
       }),
     },
     { label: "screen.project.members" as const, value: joined.length, change: handles(joined) },

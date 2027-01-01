@@ -164,6 +164,29 @@ export const projectIn = (address: Address, making: Making | null): string | nul
 const askComparisons = (which: { readonly about: readonly string[]; readonly aside?: true }) =>
   withThings(look(OPS.openComparisons, { request: null, after: null, limit: LISTED, ...which }), namedByComparisons);
 
+/** The findings that one may rest on: those of a project's cases, published or checked, and of other teams' accepted. */
+// canon:zx7qjw — A determination rests on published, held or accepted findings
+export const askRests = (project: string | null): object =>
+  ({
+    ...(project !== null && {
+      published: each(look(OPS.listCases, { project: project as never, after: null, limit: OPENED }), ({ cases }) =>
+        cases.map(({ case: id }) => withThings(look(OPS.readCase, { case: id, edition: null }), namedByCase)),
+      ),
+      prepared: withThings(look(OPS.preparedCases, { project, after: null, limit: OPENED }), namedByPrepared),
+    }),
+    imported: each(look(OPS.importedCases, { after: null, limit: OPENED }), ({ items }) =>
+      items
+        .filter(({ newest }) => newest !== null)
+        .map(({ imported, newest }) =>
+          look(OPS.importedFindings, {
+            at: { imported: String(imported), edition: newest?.edition ?? 0 },
+            after: null,
+            limit: LISTED,
+          }),
+        ),
+    ),
+  }) satisfies { readonly [K in keyof MakingReads]: Ask<MakingReads[K]> | undefined };
+
 /** What is asked while a determination is being made, and no more than is needed yet. */
 export function askMaking(address: Address, making: Making | null): object {
   const question =
@@ -220,23 +243,9 @@ export function askMaking(address: Address, making: Making | null): object {
       ),
     }),
     ...(project !== null && {
-      published: each(look(OPS.listCases, { project: project as never, after: null, limit: OPENED }), ({ cases }) =>
-        cases.map(({ case: id }) => withThings(look(OPS.readCase, { case: id, edition: null }), namedByCase)),
-      ),
-      prepared: withThings(look(OPS.preparedCases, { project, after: null, limit: OPENED }), namedByPrepared),
       calculations: look(OPS.calculationsOf, { focus: project, input: null, after: null, limit: LISTED }),
     }),
-    imported: each(look(OPS.importedCases, { after: null, limit: OPENED }), ({ items }) =>
-      items
-        .filter(({ newest }) => newest !== null)
-        .map(({ imported, newest }) =>
-          look(OPS.importedFindings, {
-            at: { imported: String(imported), edition: newest?.edition ?? 0 },
-            after: null,
-            limit: LISTED,
-          }),
-        ),
-    ),
+    ...askRests(project),
   } satisfies { readonly [K in keyof MakingReads]: Ask<MakingReads[K]> | undefined } as object;
 }
 

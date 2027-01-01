@@ -800,7 +800,7 @@ export const ITEMS = {
     name: "A determination to look at again",
     says: {
       check_void:
-        "A determination rests on a finding whose check no longer holds. It reads undetermined until a member looks again.",
+        "A determination rests on a finding whose check no longer holds. It reads undetermined until its case is prepared again with that finding, or a member looks again.",
       check_unread:
         "A determination rests on a finding whose check can't be read right now. It reads undetermined while that is so.",
       source_moved:
@@ -810,7 +810,7 @@ export const ITEMS = {
       acceptance_unread:
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
-        "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
+        "A determination rests on a finding of a published case, and every edition that states the finding was withdrawn. It reads undetermined until an edition that stands states it, or a member looks again, or has it rest on another finding.",
       cause_withheld:
         "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
     },
