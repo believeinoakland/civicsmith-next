@@ -203,12 +203,16 @@ export const ACTS = {
     "You are shown what the agreement rests on. It is recorded that you looked.",
   ],
   read_detail: ["Show this detail", "You are shown it. It is recorded that you looked."],
+  read_source_link: ["Show who it is", "You are shown who this source is said to be. It is recorded that you looked."],
   lock_my_part: [
     "Choose a passphrase for this copy",
     "It locks what you may see of your team's sources, and of who gave something, in the copy, and only it opens that again. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
   ],
   record_answer: ["Record the source's answer", "What the source answered becomes part of the source's history."],
-  record_consent: ["Record that the source agreed", "What the source agreed to is recorded, with what shows it."],
+  record_consent: [
+    "Record that the source agreed",
+    "What the source agreed to is recorded, with what shows it. From then on whoever they agreed to can be told it. Where it is a stored detail, the other members who may read it are told of this.",
+  ],
   record_disclosure: [
     "Record what became known",
     "What was revealed about the source is recorded, for those who may read it.",
@@ -275,7 +279,7 @@ export const ACTS = {
   reactivate_project: ["Reopen the project", "The project goes on where it stopped."],
   record_hosting_holder: [
     "Record who controls the hosting account",
-    "Your answer is kept in your team's record. No page shows it yet.",
+    "Your answer is kept in your team's record, and administrators can read it in Settings.",
   ],
   remove_participant: [
     "Remove from this project",
@@ -313,7 +317,7 @@ export const ACTS = {
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them. Whoever can get into your team's hosting account still can: have its credential replaced too.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
@@ -395,6 +399,7 @@ export const ACTS = {
     "Sign in at the provider",
     "A sign-in begins with the provider. Nothing is connected until you finish it.",
   ],
+  begin_ai_key_store: ["Set this up", "You get the steps, and the box from which the key is sent."],
   choose_assistant: [
     "Choose how your team uses the assistant",
     "It is chosen once here. You can change accounts later.",
@@ -423,6 +428,7 @@ export const ACTS = {
   rank_ai_accounts: ["Put my accounts in order", "The first one that can do your work pays for it."],
   reconnect_ai_account: ["Connect again", "The account's limits and settings stay."],
   remove_ai_account: ["Remove this account", "It is taken off every list, and its key is destroyed here."],
+  remove_ai_key_store: ["Take the key away", "Civicsmith forgets it. AI accounts already connected go on working."],
   remove_ai_check: ["Remove this check", "It is asked of no AI any more, and its answers go with it."],
   remove_own_ai: ["Remove this AI", "The accounts that reach only this AI are removed with it."],
   require_ai_check: ["Require this check", "Only AIs that pass it are used from now on."],
@@ -1277,7 +1283,7 @@ export const ACTS = {
   unbind_workbook_input: ["Take back where these cells come from", "It stays readable, marked as taken back."],
   write_money_from_table_rows: [
     "Enter figures from this table",
-    "A figure is entered for each row that says who paid and who was paid.",
+    "A figure is entered for each row that says from whom the money comes and to whom it goes.",
   ],
   hold_contract_clause: ["Enter a clause", "It can be cited from now on."],
   hold_contract_terms: ["Enter the contract's text", "It becomes the newest version of its terms."],
@@ -1322,8 +1328,8 @@ export const ACTS = {
   ],
   set_fund_type: ["Say what kind of fund this is", "It holds from now on. Earlier entries are kept."],
   say_whether_money_is_same: [
-    "Say whether these figures state one payment",
-    "If they do, it is counted once from now on; if not, each is. Each stays as its source gives it.",
+    "Say whether these figures are one amount",
+    "If they are, it is counted once from now on; if not, each is. Each stays as its source gives it.",
   ],
   state_check_parameter: ["Set this check", "It holds from now on."],
   state_money_standing: [
@@ -1334,7 +1340,7 @@ export const ACTS = {
   withdraw_money_fact: ["Withdraw this figure", "It stays readable, marked as withdrawn, and is never counted."],
   write_money_from_table: [
     "Enter figures from this table",
-    "A figure is entered for each row that says who paid and who was paid.",
+    "A figure is entered for each row that says from whom the money comes and to whom it goes.",
   ],
   accept_norms_proposal: ["Accept", "What was proposed is entered as your own act."],
   declare_norm_benchmark: [
@@ -1461,7 +1467,7 @@ export const ACTS = {
   ],
   withdraw_connection: ["Take back this connection", "It stays readable, marked as taken back."],
   withdraw_from_theme: ["Take off this theme", "Who did so is kept."],
-  withdraw_step_source: ["Take back this source", "The connection stands as it was declared."],
+  withdraw_step_source: ["Take back this source", "The connection no longer rests on it."],
   accept_time_proposal: ["Accept", "What was proposed is entered as your own act."],
   act_on_local_fact: ["Confirm, correct or dispute", "Your word is recorded with what it rests on."],
   add_participant: ["Add who took part", "They are shown with the event."],
@@ -1892,12 +1898,12 @@ export const WARNED_ACTS = {
   read_register_import_again: ["Read it again", "Its site is asked again, under your name in the record."],
   look_at_register: [
     "Look at this file",
-    "Its site is asked for the beginning of the file, under your name in the record.",
+    "At an address, its site is asked for the beginning of the file, under your name in the record. A document your team holds is read here, and no site is asked.",
   ],
   measure_register: ["Find out how large it is", "Its site is asked now, under your name in the record."],
   plan_register_import: [
     "Plan it",
-    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record.",
+    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record. Rows from a document your team holds are read here, and no site is asked.",
   ],
   remove_row: [
     "Remove this row for good",
@@ -1993,10 +1999,13 @@ export const WARNED_ACTS = {
     "Declare your team's stake",
     "Everybody who reads what your team publishes sees it, earlier cases too.",
   ],
-  show_account: ["Show this about your team", "Everybody can read it, those your team examines too."],
+  show_account: [
+    "Show this about your team",
+    "This is what your public page says of your team from now on. Everybody can read what stands there, those your team examines too.",
+  ],
   clear_standing: [
     "Clear this question",
-    "Its words, its search and what it found are destroyed. This can never be undone.",
+    "You no longer find it, and nobody reads it any more. Its words, its search and what it found are destroyed: at once, or, where your team may have to keep them for a while, as soon as it no longer has to. You aren't told which. This can never be undone.",
   ],
   delete_step: [
     "Delete this step here",

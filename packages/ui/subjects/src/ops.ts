@@ -62,6 +62,9 @@ type Owned = Pick<
     | "linesRemovedOf"
     | "officesAsHeld"
     | "recordLine"
+    | "sectorRemoved"
+    | "sectorsOf"
+    | "setSector"
     | "staffingAt"
     | "structureAt"
     | "withdrawLine"
@@ -69,6 +72,7 @@ type Owned = Pick<
   Pick<
     typeof people,
     | "claimIdentity"
+    | "claimsOfPerson"
     | "expungeOfPerson"
     | "identityOf"
     | "personAt"
@@ -84,6 +88,7 @@ type Owned = Pick<
   Pick<
     typeof time,
     | "addParticipant"
+    | "askForDate"
     | "attest"
     | "datedFactsFor"
     | "datesRemoved"
@@ -126,6 +131,7 @@ type Owned = Pick<
     | "outsideOf"
     | "proposals"
     | "readNorm"
+    | "readProposal"
     | "recordAdoption"
     | "recordImposition"
     | "recordOutside"
@@ -146,6 +152,7 @@ type Owned = Pick<
     | "createSet"
     | "factLabelsOf"
     | "factsFromPassage"
+    | "factsRemoved"
     | "fundTypeOf"
     | "moneyOf"
     | "openMoneyProposals"
@@ -251,6 +258,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   addWorkbook: opRef("add_workbook"),
   arisingIn: opRef("obligations_arising_in"),
   askForAnalysis: opRef("ask_for_analysis"),
+  askForDate: opRef("ask_for_date"),
   askForOfficeActs: opRef("ask_for_office_acts"),
   attest: opRef("attest_event"),
   attestFigure: opRef("attest_money_figure"),
@@ -259,6 +267,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   calculationsOf: opRef("calculations_of"),
   checkCitations: opRef("check_citations"),
   claimIdentity: opRef("claim_identity"),
+  claimsOfPerson: opRef("claims_of_person"),
   composeMeasure: opRef("compose_measure"),
   concerns: opRef("documents_concerning"),
   contractChecks: opRef("contract_checks"),
@@ -291,6 +300,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   expungeOfPerson: opRef("expunge_people_item"),
   factLabelsOf: opRef("money_fact_labels"),
   factsFromPassage: opRef("money_facts_from_passage"),
+  factsRemoved: opRef("money_facts_removed"),
   factsDue: opRef("facts_due"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
@@ -351,6 +361,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readOfficeActs: opRef("read_office_acts"),
   readProceeding: opRef("read_proceeding"),
   readProgression: opRef("read_progression"),
+  readProposal: opRef("read_norm_proposal"),
   readSet: opRef("read_money_set"),
   readTable: opRef("read_table"),
   readText: opRef("read_text"),
@@ -386,11 +397,14 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   samePersonCandidates: opRef("same_person_candidates"),
   sayWhetherSame: opRef("say_whether_money_is_same"),
   search: opRef("search"),
+  sectorRemoved: opRef("sector_removed"),
+  sectorsOf: opRef("sectors_of"),
   sequence: opRef("event_sequence"),
   setAsideAnalysisProposal: opRef("set_aside_analysis_proposal"),
   setAsideOfficeActsProposal: opRef("set_aside_office_acts_proposal"),
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
   setAsideNormsProposal: opRef("set_aside_norms_proposal"),
+  setSector: opRef("set_sector"),
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),

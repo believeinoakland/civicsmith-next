@@ -31,7 +31,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
-import { isMatch, labelsIn, type Match, subjectNamed } from "./naming.ts";
+import { isMatch, labelsIn, type Match, notLookedFor, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
 import { documentAmong, line, onceEach, placeOf, space, turning, valueOf, WHOLE_DOCUMENT, wentFrom } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
@@ -55,9 +55,6 @@ export const drawnHere = (all: readonly Connection[]): readonly Connection[] =>
 /** The documents at the other ends, whose names are asked for. */
 export const documentsAt = (all: readonly Connection[], document: string): readonly string[] =>
   [...new Set(all.map((one) => otherEnd(one, document)).filter(isDocument))].slice(0, 25);
-/** The themes a document stands in, by its connections. */
-export const themesAt = (all: readonly Connection[], document: string): readonly string[] =>
-  [...new Set(all.filter(({ kind }) => kind === "theme_member").map((one) => otherEnd(one, document)))].slice(0, 25);
 
 type Named = readonly Reading<HeldDocument>[];
 const endShown = (id: string, named: Named, view: DocumentView): View =>
@@ -101,7 +98,7 @@ function whichMention(view: DocumentView, { id, through }: Connection, document:
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
 function connectionRow(view: DocumentView, one: Connection, named: Named, document: string): RowParts {
-  const { id, kind, through, basis, at, assertedBy, inferred, judgment } = one;
+  const { id, through, basis, at, assertedBy, inferred, judgment } = one;
   const own = assertedBy.by === "member" && assertedBy.member === view.me?.member;
   return {
     key: `connection-${id}`,
@@ -109,7 +106,7 @@ function connectionRow(view: DocumentView, one: Connection, named: Named, docume
     words: endShown(otherEnd(one, document), named, view),
     beneath: [
       one.grade.letter === null ? null : grade({ scale: "connection", letter: one.grade.letter, short: true }),
-      said(codeWord("ties", kind)),
+      connectedHow(one, document),
       through === null ? null : subjectNamed(through, labelsIn(view)),
       assertedBy.by === "member"
         ? said({ key: "screen.document.said-by", values: { member: assertedBy.member } })
@@ -144,6 +141,15 @@ function connectionRow(view: DocumentView, one: Connection, named: Named, docume
   };
 }
 
+/** How the two are connected. Of one in time, which runs from the earlier, it says which this document is. */
+const connectedHow = ({ kind, from }: Connection, document: string): View =>
+  said(
+    kind !== "asserted_temporal"
+      ? codeWord("ties", kind)
+      : from === document
+        ? "screen.document.connect-before"
+        : "screen.document.connect-after",
+  );
 /** Saying oneself that two documents are connected, with why. */
 function assertion(view: DocumentView, document: string): View | null {
   if (!view.offers(OPS.assertConnection)) return null;
@@ -205,11 +211,13 @@ export function connections(view: DocumentView, document: string): View {
         // A page may hold only what is listed apart, and others follow it.
         // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
         const none = next === null && turned.length === 0 && !truncated;
+        const unlooked = none && drawn.length === 0 ? notLookedFor(view) : null;
         return together(
           wentFrom(view, removed),
           drawn.length === 0
             ? empty(none ? "screen.document.connections-none" : "screen.document.none-on-page")
             : layout("sheet", ...drawn.map((one) => row(connectionRow(view, one, each, document)))),
+          unlooked === null ? null : layout("small", said(unlooked)),
           truncated ? layout("small", said("screen.document.connections-cut")) : null,
           turning("drawn", turned, next, turner(view, "drawn")),
         );
@@ -295,7 +303,7 @@ function placing(view: DocumentView, document: string): View | null {
       name: "theme",
       label: "screen.document.which-theme",
       found: readings.themes,
-      offers: ({ items }) => items.map(({ id, name }) => ({ id, name })),
+      offers: ({ items }) => items.map(({ id, name, test }) => ({ id, name, says: test })),
     }),
     form(
       passage === null
@@ -341,9 +349,10 @@ export function inThemes(view: DocumentView, document: string): View {
   return section(
     "screen.document.themes",
     together(
-      state(view.readings.placed, ({ given, each }) => {
+      state(view.readings.placed, ({ each }) => {
         // Of what went from a theme, only what was placed of this document is missing here.
-        const went = [given, ...each.flatMap((read) => (read.is === "read" ? [read.value] : []))]
+        const went = each
+          .flatMap((read) => (read.is === "read" ? [read.value] : []))
           .flatMap(({ removed }) => removed)
           .filter((one) => one.document === document);
         const rows = each.flatMap((read) =>

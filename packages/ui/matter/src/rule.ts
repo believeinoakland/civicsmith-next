@@ -28,7 +28,7 @@ import {
 import { besideDone } from "./again.ts";
 import { daysSaid, type Of } from "./answer-shown.ts";
 import { askingForm, askingPress } from "./asking.ts";
-import { dateShown } from "./dates.ts";
+import { dateShown, fromUntil } from "./dates.ts";
 import { figureText } from "./figures.ts";
 import { missingPlace, questionPlace } from "./laying-seen.ts";
 import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
@@ -81,16 +81,15 @@ function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
       const { start, end } = reason.covered;
       const bound = (one: typeof start): View | null =>
         !one.stated ? null : "date" in one ? dateShown(asText(one.date.value)) : said("screen.matter.day-of-an-event");
-      return line(
-        together(said("screen.standard.began"), space, bound(start) ?? said("screen.subject.no-start")),
-        bound(end) ?? said("screen.subject.no-end"),
-      );
+      return fromUntil(bound(start), bound(end));
     }
     if ("knownThrough" in reason) return said("screen.matter.known-through");
     if ("excludedBy" in reason)
       return said(reason.excludedBy === "start" ? "screen.standard.before-start" : "screen.standard.after-end");
     if ("overriddenBy" in reason)
       return together(said("screen.standard.overridden-by"), space, names([reason.overriddenBy.norm]));
+    if ("boundNotStated" in reason && reason.lastKnown !== undefined)
+      return together(said("screen.standard.last-known"), space, dateShown(asText(reason.lastKnown.on)));
     if ("boundNotStated" in reason)
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason) return said("screen.standard.event-undated");

@@ -108,7 +108,7 @@ const KINDS: readonly Kind[] = [
     type: IDENTITY_CLAIM_TYPE,
     tables: [IDENTITY_CLAIM],
     read: (state, ctx, row, stands) =>
-      row.withdrawn_at !== null || !claimSeen(state, ctx, row, stands) ? null : claimRead(claimOf(row)),
+      row.withdrawn_at !== null || !claimSeen(state, ctx, row, stands) ? null : claimRead(claimOf(state, ctx, row)),
   },
   {
     type: PERSON_FACT_TYPE,

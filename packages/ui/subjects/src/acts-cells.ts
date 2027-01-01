@@ -1,7 +1,7 @@
 // A cell of a table of acts, and a group's value, which is one too: who it names, by which rule, and its code in words.
 // What the table holds are ids and codes, and none of them is ever shown.
 
-import { say } from "@civicsmith/edge-words";
+import { codeWord, say } from "@civicsmith/edge-words";
 import type { Norm } from "@civicsmith/substrate-norms";
 import {
   type Ask,
@@ -119,8 +119,11 @@ export function cellNamed(naming: Naming, column: string, value: string): View {
       return coded("time", value);
     case "decision":
       return coded("office-acts", value);
+    // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
     case "state":
-      return coded("obligations", value);
+      return value === "overdue"
+        ? together(said(codeWord("obligations", value)), called(": "), said("screen.calculation.acts-overdue"))
+        : coded("obligations", value);
     default:
       return coded("acts-table", value);
   }
@@ -187,6 +190,8 @@ const VOCABULARIES: readonly (readonly [vocabulary: string, columns: readonly st
   ["entities", ["subject_class"]],
   ["organisations", ["relationship"]],
   ["time", ["act"]],
+  ["obligations", ["state"]],
+  ["office-acts", ["decision"]],
 ];
 
 /** A group of acts by its values, each beside its column. */

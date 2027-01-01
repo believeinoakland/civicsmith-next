@@ -60,18 +60,14 @@ function lineEnds(runs: Runs, [element, run, offset]: Spot): Spot {
 type Items = {
   readonly stretches: readonly Stretch[];
   readonly places: ReadonlyMap<number, Extent>;
-  /** Each item's number as the document has it, by which a place on a page says which of them is meant. */
-  readonly keys: ReadonlyMap<number, string>;
   readonly runs: Runs;
 };
 /** `null` where a place of them is none on a page or in a paragraph, so that nothing can be placed among them. */
 function agendaItems(run: Run): Items | null {
   const kept: { readonly item: number; readonly stretch: StretchKept; readonly subject: boolean }[] = [];
-  const keys = new Map<number, string>();
   for (const { n, thing } of thingsHeld(run.state, run.document, 0)) {
     const subject = (thing.facts.subject ?? null) !== null;
     for (const stretch of thing.stretches ?? []) kept.push({ item: n, stretch, subject });
-    if (thing.key !== null) keys.set(n, thing.key);
   }
   const keyed = new Set(kept.flatMap(({ stretch }) => elementOf(stretch.keyed.place) ?? []));
   const runs = runsOf(run, keyed);
@@ -84,7 +80,7 @@ function agendaItems(run: Run): Items | null {
     const [opens, ends] = [spotAt(stretch.opens), spotAt(stretch.ends)];
     stretches.push({ item, opens, keyed: at, lineEnds: lineEnds(runs, at), ends, subject });
   }
-  return { stretches, places, keys, runs };
+  return { stretches, places, runs };
 }
 
 /** Whether text of a page or a paragraph is missing, or may be: a picture there that nobody read has words too. */
@@ -122,13 +118,13 @@ function fileOf(run: Run, { address, target }: LinkAt): Id<string> | null {
 
 /** A link of an item's. */
 type Tied = { readonly link: LinkAt; readonly item: number; readonly address: string };
-/** The place that says of which item a file is: the line of the item's number, a paragraph of its own; or, of a page,
- *  where nothing says where on it that line stands, the link's own rectangle, whose written form gives the number. */
-const basisOf = ({ link, item }: Tied, { places, keys }: Pick<Items, "places" | "keys">): Extent => {
+/** The place that a file is an item's by: the line of the item's number, a paragraph of its own; or, of a page,
+ *  where nothing says where on it that line stands, the link's own rectangle. Its written form doesn't give the item's
+ *  number: whoever holds a place keeps no words in it that its own fields don't say. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+const basisOf = ({ link, item }: Tied, places: Items["places"]): Extent => {
   const at = places.get(item) as Extent;
-  if (at.kind !== "pdf-page" || link.place === null) return at;
-  const key = keys.get(item);
-  return key === undefined ? link.place : { ...link.place, ref: `${link.place.ref} \u00b7 ${key}` };
+  return at.kind !== "pdf-page" || link.place === null ? at : link.place;
 };
 /** Whether a link stands in the part; `undefined` where it may, as one whose own place on a page isn't told. */
 function isInPart(run: Run, read: PartRead, { place, after, range }: LinkAt): boolean | undefined {
@@ -188,7 +184,7 @@ export async function drawFiles(run: Run): Promise<boolean> {
       if (isHere === undefined || link.address === null) untold.push({ link, item });
     }
   }
-  const among = items ?? { places: new Map<number, Extent>(), keys: new Map<number, string>() };
+  const among = items?.places ?? new Map<number, Extent>();
   const markOf = (one: Tied): string => sha256(JSON.stringify([canonicalExtent(basisOf(one, among)), one.address]));
   const filesNow = () =>
     tied.flatMap((one) => {
@@ -214,7 +210,7 @@ export async function drawFiles(run: Run): Promise<boolean> {
     untold.some(({ link, item }) => {
       if (link.address !== null) return fileOf(run, link) === held;
       if (link.place !== null && place.kind === "pdf-page") return extentCovers(link.place, place);
-      const at = item === undefined ? undefined : among.places.get(item);
+      const at = item === undefined ? undefined : among.get(item);
       return at === undefined || canonicalExtent(at) === canonicalExtent(place);
     });
   if (why === null || why === "place_gone" || why === "no_text")

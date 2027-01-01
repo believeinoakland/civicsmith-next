@@ -5,7 +5,7 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
-import { registerWordsForgetter } from "@civicsmith/kernel-work";
+import { registerLeftWords, registerWordsForgetter } from "@civicsmith/kernel-work";
 import { registerLawCites } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { beforeStartingRun } from "./before.ts";
@@ -18,6 +18,7 @@ import { producers } from "./items.ts";
 import { recordReceivedRun, recordSentRun } from "./letters.ts";
 import * as page from "./page.ts";
 import * as proposals from "./proposals.ts";
+import { takeLeftWords } from "./resting.ts";
 import { State } from "./state.ts";
 import { CLOCK } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -36,6 +37,8 @@ export const startActionDates: typeof C.startActionDates = (start) => {
   if (!consumer.ok) return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumer.code });
   const forgets = registerWordsForgetter(start.work, forgetActionWords(state));
   if (!forgets.ok) return refuse("registration_refused", { package: "kernel/work", packageCode: forgets.code });
+  const takes = registerLeftWords(start.work, takeLeftWords(state));
+  if (!takes.ok) return refuse("registration_refused", { package: "kernel/work", packageCode: takes.code });
   for (const producer of producers(state)) {
     const raised = registerItemProducer(start.items, producer);
     if (!raised.ok) return refuse("registration_refused", { package: "kernel/notice", packageCode: raised.code });

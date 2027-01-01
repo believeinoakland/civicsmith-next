@@ -59,6 +59,8 @@ export type Memory = {
   readonly made: Readonly<Record<FormKey, number>>;
   /** The day it is asked about; empty for none. */
   readonly day: string;
+  /** Whether it was to be asked with no day given. */
+  readonly dayless: boolean;
   /** The provision it is asked of; empty for the whole rule. */
   readonly path: string;
   /** What adopted it: another rule or something that happened. */
@@ -79,6 +81,7 @@ export type Memory = {
   readonly turnedAside: Turned;
   readonly turnedTemporal: Turned;
   readonly turnedReferential: Turned;
+  readonly turnedCourt: Turned;
   /** The pages turned to of the acts set beside the rule. */
   readonly turnedActs: Turned;
   /** The pages turned to of what each office took part in, by the office, to find its decision that relied on the rule. */
@@ -114,6 +117,7 @@ export const BEGUN: Memory = {
     ...{ portion: 0, override: 0 },
   },
   day: "",
+  dayless: false,
   path: "",
   adoptedBy: "",
   kind: "",
@@ -127,6 +131,7 @@ export const BEGUN: Memory = {
   turnedAside: [],
   turnedTemporal: [],
   turnedReferential: [],
+  turnedCourt: [],
   turnedActs: [],
   turnedDecisions: {},
 };
@@ -155,8 +160,10 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
 /** What is asked of other rules that this one names: the citation of each. */
 export type Cited = Bundle<unknown, Readonly<Record<string, Norm>>>;
 /** What each of several answers names, by its id: other rules, documents and events. */
-type Beside = Readonly<Record<string, Norm | HeldDocument | Event>>;
+export type Beside = Readonly<Record<string, Norm | HeldDocument | Event>>;
 export type Proposed = Bundle<Page<HeldProposal>, Beside>;
+/** One proposal, read by itself. */
+export type Taking = Bundle<HeldProposal, Beside>;
 export type Relations = Bundle<Page<Relation>, Beside>;
 export type Reads = {
   readonly read?: Named<NormRead>;
@@ -164,6 +171,8 @@ export type Reads = {
   readonly cited?: Cited;
   readonly temporal?: Relations;
   readonly referential?: Relations;
+  /** What a decision says of a rule, seen from either. */
+  readonly court?: Relations;
   readonly versions?: Bundle<NormRead, { readonly all: readonly Norm[] }>;
   readonly inForce?: Bundle<InForceAnswer, Beside>;
   readonly events?: EventsRead;
@@ -178,6 +187,8 @@ export type Reads = {
    *  member's that some may be made for. */
   readonly proposals?: Proposed;
   readonly proposalsAside?: Proposed;
+  /** The one whose form stands open: whether it can still be taken up, whatever page of them is shown. */
+  readonly taking?: Taking;
   readonly projects?: readonly ProjectStanding[];
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer } & {
   readonly [K in WhomKey as `whom-${K}`]?: Page<import("@civicsmith/substrate-entities").Entity>;

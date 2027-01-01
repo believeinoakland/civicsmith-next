@@ -37,9 +37,11 @@ import {
   removedSaid,
   sortOf,
   type Turned,
+  today,
   wentIn,
 } from "./parts.ts";
 import { type Part, turning } from "./person-page.ts";
+import { becameOf } from "./timeline-page.ts";
 
 const PAGE = 25;
 
@@ -167,7 +169,7 @@ export const eventsOn = ({ entity, more, view }: Part): View =>
                     event.putOff && event.when !== null
                       ? together(said("screen.person.event-was-to-be"), gapless, dayOf(event.when))
                       : null,
-                    event.status === null || event.status === "scheduled" ? null : said(codeWord("time", event.status)),
+                    becameOf(event, today(view.now).value),
                     event.where === null
                       ? null
                       : "entity" in event.where

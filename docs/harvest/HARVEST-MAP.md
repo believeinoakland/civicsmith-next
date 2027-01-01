@@ -2194,6 +2194,53 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1331** [The questions on evidence go to Haiku first](rulings/1331.md). 31 December, Bob
 - **1332** [Evidence for and against a claim joins the jobs asked in the new way: Haiku reached the mark](rulings/1332.md). 31 December, by the measures of item 1328
 - **1333** [An answer whose form the program put right counts as one without fault](rulings/1333.md). 31 December, Bob
+- **1334** [The session works toward the best architecture for every model without being prompted, and Opus 5.6 is tested](rulings/1334.md). 31 December, Bob
+- **1335** [A provision can be withdrawn, and what only another project's paper tells of a rule counts for nothing in a project](rulings/1335.md). 31 December, a session, under Bob's delegation
+- **1336** [What a litigation hold kept of an AI's words goes for good a day after the last hold ended](rulings/1336.md). 31 December, a session, under Bob's delegation
+- **1337** [No further rounds of test questions until the questions are free of bias](rulings/1337.md). 31 December, Bob
+- **1338** [How the first five AI jobs reach a member, put right against the code](rulings/1338.md). 31 December, a session, under Bob's delegation
+- **1339** [The name a person reads of a place is borne out by the place's own fields, or worked out from them](rulings/1339.md). 31 December, a session, under Bob's delegation
+- **1340** [A button may do reversible acts on the way to its own, and a press that breaks says so](rulings/1340.md). 31 December, a session, under Bob's delegation
+- **1341** [What a hold keeps of an AI's words in follows, letters and sweeps, and a file's property covered under every name it has](rulings/1341.md). 31 December, a session, under Bob's delegation
+- **1342** [What a member sees of the first five AI jobs where an answer falls short or nothing fits](rulings/1342.md). 31 December, a session, under Bob's delegation
+- **1343** [Three things that members were told though they may not know them](rulings/1343.md). 31 December, a session, under Bob's delegation
+- **1344** [An AI job larger than one message is done in parts](rulings/1344.md). 31 December, a session, under Bob's delegation
+- **1345** [What follows from Bob's blind judgments of 18 test questions](rulings/1345.md). 31 December, a session, under Bob's delegation
+- **1346** [Only a member named to read a source's stored detail records that the source agreed to its being shown](rulings/1346.md). 31 December, Bob
+- **1347** [Bob settled the seven test questions on which he and the key differed](rulings/1347.md). 31 December, Bob
+- **1348** [A certificate that an office handed to a member counts as the office's word once a second member agrees](rulings/1348.md). 31 December, Bob
+- **1349** [A litigation hold goes by what the dispute is about](rulings/1349.md). 31 December, Bob
+- **1350** [Evidence and rules wait for people's judgments, and the next AI run is on tables and editions alone](rulings/1350.md). 31 December, Bob
+- **1351** [What rests on a paper that is gone is told to whoever could see the paper as it went](rulings/1351.md). 31 December, a session, under Bob's delegation
+- **1352** [A session is refreshed at 50% of its context](rulings/1352.md). 31 December, Bob
+- **1353** [Opus is asked the new test questions first, on the subscription](rulings/1353.md). 31 December, Bob
+- **1354** [Six steps of four guides are worded and ordered to match the page](rulings/1354.md). 31 December, Bob
+- **1355** [Of a sentence worded otherwise a member always sees the words that differ, and an AI says only what a reader would now do or believe otherwise](rulings/1355.md). 31 December, a session, under Bob's delegation
+- **1356** [What an AI can't be asked in one message is asked in parts, and a member is told which papers were read together](rulings/1356.md). 31 December, a session, under Bob's delegation
+- **1357** [That a body issued a standard, an order or a judgment doesn't by itself bind it](rulings/1357.md). 1 January 2027, a session, under Bob's delegation
+- **1358** [What a member reads in a paper is told as the paper's only where it stands there, and two records as one person only by what the record says of them](rulings/1358.md). 1 January 2027, a session, under Bob's delegation
+- **1359** [Of a sentence that differs between two editions an AI says in one line what a reader would now do or believe otherwise, or nothing](rulings/1359.md). 1 January 2027, a session, under Bob's delegation
+- **1360** [Luna and Haiku are asked the new questions on tables and on two editions, once each](rulings/1360.md). 1 January 2027, Bob
+- **1361** [Five mends of our own words and forms, after Luna and Haiku were asked](rulings/1361.md). 1 January 2027, a session, under Bob's delegation
+- **1362** [Our own faults are mended before an AI is asked, a second round follows once Opus passes, and every area is to come as close to 100% as can be](rulings/1362.md). 1 January 2027, Bob
+- **1363** [Two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed](rulings/1363.md). 1 January 2027, Bob
+- **1364** [The wizard "Set up and claim" names the choice as its page does: "Somewhere else"](rulings/1364.md). 1 January 2027, Bob
+- **1365** [Who stops being an administrator is told so, and so are the administrators who are left](rulings/1365.md). 1 January 2027, Bob
+- **1366** [What tells who a protected source is stays out of a lawyer's file, as in a newsroom](rulings/1366.md). 1 January 2027, Bob
+- **1367** [The jobs on tables and on two editions are built in the words of the second round, and the program tells which column was taken](rulings/1367.md). 1 January 2027, a session, under Bob's delegation
+- **1368** [The order in which the seven areas of AI work are brought near 100%](rulings/1368.md). 1 January 2027, Bob
+- **1369** [Nobody judges test answers for now that no program can judge](rulings/1369.md). 1 January 2027, Bob
+- **1370** [Why table questions are answered wrongly, and what the program proves by itself](rulings/1370.md). 1 January 2027, a session, under Bob's delegation
+- **1371** [Of the locked copies only the taking out for a lawyer is built, and a complete copy doesn't carry them](rulings/1371.md). 1 January 2027, Bob
+- **1372** [A reply that is recorded ends the words "no reply", and never the date; what is put off for the team can be brought back](rulings/1372.md). 1 January 2027, a session, under Bob's delegation
+- **1373** [Most teams will have one AI account with one cheap model: an expensive one comes in judiciously, and a choice put to a member is one that a 9th grader can make](rulings/1373.md). 1 January 2027, Bob
+- **1374** [The expensive model comes before the member: a member gets involved only if it can't answer correctly](rulings/1374.md). 1 January 2027, Bob
+- **1375** [A member can readily adjust what an AI decided, so that the work corrects itself](rulings/1375.md). 1 January 2027, Bob
+- **1376** [Luna and Haiku answer the 24 table questions of the second round a second time](rulings/1376.md). 1 January 2027, Bob
+- **1377** [A member who asks the record gets the papers' own sentences](rulings/1377.md). 1 January 2027, Bob
+- **1378** [The cheap model isn't asked twice; when the expensive one is asked about a table](rulings/1378.md). 1 January 2027, a session, under Bob's delegation
+- **1379** [What nobody has said of a figure is told as not known, and a declared tie and its source are one step](rulings/1379.md). 1 January 2027, sessions, under Bob's delegation
+- **1380** [What can be changed is changed where it stands in the data, and not from a list](rulings/1380.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 

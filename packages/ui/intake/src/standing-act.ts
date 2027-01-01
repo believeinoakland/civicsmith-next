@@ -389,6 +389,16 @@ const sweepFields = ({ fields }: Pick<Sweep, "fields">): Parameters<typeof facts
   ],
 ];
 
+const ratifiedBy = (by: string, at: string): View =>
+  together(said({ key: "screen.watched.ratified-by", values: { member: by } }), called(", "), moment(at));
+/** Who last put a sweep in force that was stopped since: the sweep itself has that no longer, and its history has. */
+// canon:0fbxqg — Anyone, the instance included, may take a sweep out of force, and stopping breadth is never refused
+const wasRatified = ({ readings }: Watching): View =>
+  state(readings.history, ({ items }) => {
+    const put = items.find(({ did }) => did === "ratified");
+    return put === undefined || put.by === null ? null : paragraph(ratifiedBy(put.by, put.at));
+  });
+
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): View {
   const { readings, memory, remember } = view;
@@ -404,18 +414,23 @@ export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): 
       ),
       facts([
         ...sweepFields(sweep),
-        ["screen.watched.turn", turnOf(running).map((one) => (one === null ? null : [one, space]))],
+        // Of one that was taken out of force, `not_in_force` says no more than its state, and its word is of one that
+        // nobody ever put in force.
+        [
+          "screen.watched.turn",
+          stands === "out_of_force" ? op(stands) : turnOf(running).map((one) => (one === null ? null : [one, space])),
+        ],
         ["screen.watched.waiting", waiting === null ? op("backlog_unread") : called(String(waiting))],
         ["screen.watched.for", projectNamed(project, standings)],
         ["screen.watched.under", behind(sweep.behind)],
         ["screen.add.save", savedToo(readings.saving, fields.archiveSave)],
       ]),
       ratified === null
-        ? null
+        ? stands === "out_of_force"
+          ? wasRatified(view)
+          : null
         : paragraph(
-            said({ key: "screen.watched.ratified-by", values: { member: ratified.by } }),
-            called(", "),
-            moment(ratified.at),
+            ratifiedBy(ratified.by, ratified.at),
             ratified.stillOwner ? null : [called(". "), said("screen.watched.not-owner-now")],
           ),
       takenOut === null

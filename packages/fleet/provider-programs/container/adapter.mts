@@ -80,7 +80,7 @@ export function reasonOf(said: string): AnswerFailure {
   const isCrowded = /\boverloaded\b|\bat capacity\b/i.test(said);
   if (
     !isCrowded &&
-    /usage limit|rate.?limit|quota|limit (?:was |has been )?(?:reached|exceeded)|too many requests|\b429\b|out of (?:credits|tokens)|insufficient (?:account )?(?:credits|balance)/i.test(
+    /usage limit|rate.?limit|quota|limit (?:was |has been )?(?:reached|exceeded)|too many requests|\b429\b|out of (?:credits|tokens)|insufficient (?:account )?(?:credits|balance)|credit balance (?:is )?too low/i.test(
       said,
     )
   ) {

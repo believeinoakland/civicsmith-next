@@ -65,6 +65,7 @@ import type {
 import { askPowers, powersOn } from "./person-powers.ts";
 import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
+import { sectorOn } from "./person-sector.ts";
 import { addStatement, kindsFor } from "./person-stating.ts";
 import { askNorm, BODIES } from "./standard-page.ts";
 
@@ -200,12 +201,25 @@ function askMore(
         entities: [...("records" in cluster ? cluster.records : []), ...cluster.claims.flatMap(({ a, b }) => [a, b])],
         documents: cluster.claims.flatMap(passagesOf).map(({ document }) => document),
       })),
+      claims: named(look(OPS.claimsOfPerson, { person: id }), ({ standing, withdrawn }) => {
+        const all = [...standing, ...withdrawn];
+        return {
+          entities: all.flatMap(({ a, b }) => [a, b]),
+          documents: all.flatMap(passagesOf).map(({ document }) => document),
+        };
+      }),
       // One more than is shown is asked for, to tell whether there are others.
       candidates: named(look(OPS.samePersonCandidates, { person: id, limit: CANDIDATES + 1 }), (all) => ({
         entities: all.map(({ person }) => person),
       })),
     }),
-    ...(sort === "organization" && askOffices(id, memory, now)),
+    ...(sort === "organization" && {
+      ...askOffices(id, memory, now),
+      sectors: named(look(OPS.sectorsOf, { entity: id }), (all) => ({
+        documents: all.flatMap(({ basis }) => (basis === null ? [] : [basis.document])),
+      })),
+      sectorWent: taken(look(OPS.sectorRemoved, { entity: id }), ({ removed }) => removed),
+    }),
     ...((sort === "organization" || sort === "person") && {
       follows: look(OPS.follows, {
         which: "all",
@@ -219,7 +233,9 @@ function askMore(
   };
 }
 
-const SOURCES: readonly SourceKey[] = ["state", "tie", "claim-a", "claim-b", "outside", "duty"];
+const SOURCES: readonly SourceKey[] = [
+  ...(["state", "tie", "claim-a", "claim-b", "outside", "duty", "names", "sector"] as const),
+];
 const WHOM: readonly WhomKey[] = ["state", "tie", "claim", "outside"];
 
 /** Who they are today, and in how many documents they are named. */
@@ -276,7 +292,10 @@ export const person: Screen<Reads, Memory> = {
       removedLines: [],
       removedFacts: [],
     },
-    source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE, duty: NOWHERE },
+    source: {
+      ...{ state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE, duty: NOWHERE },
+      ...{ names: NOWHERE, sector: NOWHERE },
+    },
     whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE, outside: NOWHERE },
     law: NOWHERE,
     powerLaw: NOWHERE,
@@ -286,11 +305,14 @@ export const person: Screen<Reads, Memory> = {
     stating: "",
     statedBy: "",
     claimBasis: "",
+    sectorBy: "",
     ground: "",
     removing: "",
     removed: "",
     stated: "",
-    made: { state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0, outside: 0 },
+    made: {
+      ...{ state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0, outside: 0, names: 0, sector: 0 },
+    },
     unmatched: [],
     elsewhere: [],
     comparing: false,
@@ -359,6 +381,7 @@ export const person: Screen<Reads, Memory> = {
       ),
       wentIn(more.who, whoWent, view.liking.language),
       sortOf(entity.kind) === "office" ? layout("note", originSaid(more.origins, entity.id, more.places)) : null,
+      sectorOn(part),
       connectionsOn(part),
       waysOn(part),
       officesOn(part),

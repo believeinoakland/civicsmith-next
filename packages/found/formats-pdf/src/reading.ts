@@ -294,6 +294,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const count = Math.max(0, Math.min(asked, total - from));
   const encrypted = doc.isEncrypted();
   const pages: PageText[] = [];
+  const lines: PageReading["lines"][] = [];
   const undetermined: Marker[] = [];
   const links: PdfLink[] = [];
   // What the pages show, what they link to, and the files of the whole are each held to a bound of their own.
@@ -360,6 +361,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
         break;
       }
       pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
+      lines.push(res.lines);
       for (const one of res.undetermined) undetermined.push(one);
       for (const l of mine) links.push(l);
       if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
@@ -424,7 +426,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     pages: total,
     from,
     count: encrypted ? 0 : pages.length,
-    text: { pages: markable, undetermined: marks, counts: { chars, undetermined: marks.length } },
+    text: { pages: markable, lines, undetermined: marks, counts: { chars, undetermined: marks.length } },
     notes: toNotes(doc.notes, doc.losing),
     metadata: state.level.metadata,
     pageBoxes: state.level.pageBoxes,
@@ -432,6 +434,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     active,
     ...statedImages(listed),
     ...(listed.why === null || encrypted ? {} : { imagesListed: listed.images }),
+    ...(listed.placed.size === 0 ? {} : { picturesPlaced: [...listed.placed.values()] }),
     producer: state.level.producer,
     textGlyphs: glyphs,
     wordsTotal: words,

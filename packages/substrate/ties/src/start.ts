@@ -53,7 +53,9 @@ import {
   parsePlace,
   parseReadTheme,
   parseRules,
+  parseStepSources,
   parseThemes,
+  parseThemesOf,
   parseWithdraw,
   parseWithdrawPlacement,
   placeInTheme,
@@ -61,15 +63,17 @@ import {
   readTheme,
   recordFileMemberships,
   setAsideThemeProposal,
+  stepSources,
   systemRules,
   THEME_ID,
   themes,
+  themesOf,
   withdrawConnection,
   withdrawFromTheme,
   withdrawStepSource,
 } from "./declare.ts";
 import { chooseRun, derivationDue, deriveChanged, deriveRun } from "./derive.ts";
-import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun } from "./evidenced.ts";
+import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun, stepSourcesRun } from "./evidenced.ts";
 import { forgetThemeWords, tiesExpunged } from "./expunged.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -86,6 +90,7 @@ import {
   proposeRun,
   readThemeRun,
   setAsideRun,
+  themesOfRun,
   themesRun,
   withdrawPlacementRun,
 } from "./themes.ts";
@@ -260,6 +265,13 @@ export function startTies(
     ),
     provideOp(
       ops,
+      stepSources,
+      served(parseStepSources, (ctx, args) => stepSourcesRun(state, ctx, args)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
       recordFileMemberships,
       served(parseFileMemberships, (ctx, args) => recordFilesRun(state, ctx, args)),
       null,
@@ -339,6 +351,13 @@ export function startTies(
       ops,
       readTheme,
       served(parseReadTheme, (ctx, args) => readThemeRun(state, ctx, args)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      themesOf,
+      served(parseThemesOf, (ctx, args) => themesOfRun(state, ctx, args)),
       null,
       null,
     ),

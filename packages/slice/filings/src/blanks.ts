@@ -16,7 +16,7 @@ import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
 import { EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { actDay } from "./act-day.ts";
+import { actDayTold } from "./act-day.ts";
 import { whoseWords } from "./as-sent.ts";
 import { bareWords } from "./cutting.ts";
 import { FILINGS_MAX } from "./declare.ts";
@@ -246,7 +246,7 @@ class Filling {
       const why = this.keptEvent(act.event);
       if (why !== null) return why;
       const event = eventOf(time, whole(), act.event);
-      const given = event.ok ? actDay(this.state, held, event.value) : null;
+      const given = event.ok ? actDayTold(this.state, held, event.value) : null;
       const day = dayOf(given?.when ?? null);
       if (given === null || day === null) return "undetermined";
       // A day that a statement goes by is known by what gives it there too, which each reader is to see.
@@ -346,6 +346,8 @@ class Filling {
         const events = idsWithin(one.basis, EVENT_ID);
         const whys = events.flatMap((event) => this.keptEvent(event) ?? []);
         if (whys.length > 0) return joined(whys);
+        // A letter would give it to whom it is sent as a day that stands.
+        if (one.isDueUnfound === true) return "undetermined";
         const day = dayOf(dueOf(one));
         if (day === null) return "undetermined";
         return through(

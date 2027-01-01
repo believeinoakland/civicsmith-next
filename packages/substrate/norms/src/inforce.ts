@@ -67,6 +67,10 @@ function readBound(state: NormsState, ctx: Asker, row: Row, name: "start" | "end
   return { days: dayBand(bound.date as AsJson<DateTime>) };
 }
 
+/** The one day that a start is stated to be, `null` for none, or for one known only to a band. */
+const firstDay = (start: Read): string | null =>
+  "days" in start && start.days.earliest === start.days.latest ? start.days.latest : null;
+
 const decided = (
   answer: C.InForceAnswer["answer"],
   reason: C.InForceReason,
@@ -406,10 +410,13 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
     answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null && first === null) {
     const known = knownThrough(state, ctx, row, asked);
-    answer =
-      known !== null && date <= known.through
-        ? decided("in_force", { knownThrough: known.id as C.FactId }, id)
-        : decided("undetermined", { boundNotStated: "end" }, null);
+    const by = known?.id as C.FactId;
+    // On the one day it is stated to start no end is needed: the start's own words answer it, below.
+    if (known !== null && date <= known.through) answer = decided("in_force", { knownThrough: by }, id);
+    else if (date !== firstDay(start)) {
+      const last = known === null ? {} : { lastKnown: { on: known.through, by } };
+      answer = decided("undetermined", { boundNotStated: "end", ...last }, null);
+    }
   }
   // What counts for nothing isn't named either.
   const told = (bound: C.PeriodBound, read: Read): C.PeriodBound =>
@@ -608,7 +615,7 @@ export function versionInForce(
 export type HeldOver = "in" | "out" | "undetermined";
 
 /** The days on which `boundedAt`'s answer for a version, or a portion of it, may change: where its start's band begins
- *  and ends, the same of its captures, the first day of a norm that acts on it at an event with no day, and the day after each last day its end, a relation, any known-through record or
+ *  and ends, the day after that, the same of its captures, the first day of a norm that acts on it at an event with no day, and the day after each last day its end, a relation, any known-through record or
  *  a current-through date leaves it; and the first on which a later vote may have taken back the one that enacted it, or
  *  what ended it or an override of it. Every
  *  known-through record counts, not the latest alone: whoever leaves one out falls back on an earlier. */
@@ -624,6 +631,8 @@ function turns(state: NormsState, ctx: CallContext, row: Row, asked: Asked): rea
   ];
   const lasts = [
     captured?.after ?? null,
+    // With no end stated, the day it is stated to start is told apart from those after it.
+    "unstated" in end ? firstDay(start) : null,
     ...("days" in end ? [end.days.earliest, end.days.latest] : []),
     ...[...relations, ...doubts].flatMap((one) => ("first" in one ? [one.first, one.last] : [])),
     ...knownRows(state, ctx, row, asked).map((one) => text(one.through)),

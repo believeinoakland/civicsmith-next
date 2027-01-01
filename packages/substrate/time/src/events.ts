@@ -35,6 +35,7 @@ import { eventRemoved } from "./removed.ts";
 import {
   heldBound,
   idText,
+  inTextOf,
   isObject,
   json,
   keysAre,
@@ -56,6 +57,7 @@ import {
   EARNED,
   EVENT,
   GONE,
+  IN_TEXT,
   PARTICIPANT,
   PASSAGE_ON,
   RELATION,
@@ -114,7 +116,7 @@ export function attestationsSeen(
   return rowsIn(
     state,
     tx,
-    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
+    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
   ).filter((att) => attestationSeen(state, ctx, att));
 }
 
@@ -952,7 +954,7 @@ export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId)
 }
 
 /** An attestation row as the contract's `Attestation`. */
-function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
+export function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
   const by: AttestedBy =
     row.form === "dated_fact"
       ? {
@@ -968,6 +970,7 @@ function attestationOf(row: Readonly<Record<string, unknown>>, governing: Attest
     directness: text(row.directness) as Attestation["directness"],
     grade: json<Grade>(row.grade),
     governs: row.id === governing,
+    ...(row.form === "dated_fact" && { inText: inTextOf(row) }),
     ...uncheckedOf(row),
     ...staleOf(row),
   };

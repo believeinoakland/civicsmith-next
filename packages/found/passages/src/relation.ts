@@ -1,15 +1,7 @@
 // The one test of coverage: how two extents of one document stand, and whether a passage lies within held text.
 import type { Extent, ExtentRelation, Passage, Rect } from "../contract.ts";
-import {
-  type Corners,
-  canonicalExtent,
-  cellAt,
-  isRecord,
-  orderedRect,
-  plainCopy,
-  rangeCorners,
-  readExtent,
-} from "./extent.ts";
+import { type Corners, cellAt, rangeCorners } from "./a1.ts";
+import { canonicalExtent, isRecord, orderedRect, plainCopy, readExtent } from "./extent.ts";
 
 type Loose = { readonly [key: string]: unknown };
 

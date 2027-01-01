@@ -24,6 +24,7 @@ export type WithSubjects<T> = T & { readonly called: Reading<Answer<"labelsOf">>
 
 export type Text = Answer<"textOf">;
 export type Words = Answer<"readText">;
+export type Lines = Answer<"linesOf">;
 export type Unread = Answer<"unreadOf">;
 export type Versions = Answer<"heldAt">;
 export type Version = Versions["items"][number];
@@ -56,6 +57,9 @@ export type Reads = {
   readonly brought: With<Answer<"whyBroughtIn">, HeldDocument>;
   readonly text: Text;
   readonly words: Words;
+  /** The same words, and with them, of a document with pages, where the lines of the page stand, and, of a page of many,
+   *  the next of them. */
+  readonly lines: With<Words, With<Lines, Lines>>;
   readonly unread: Unread;
   readonly resting: Resting;
   readonly pieces: Pieces;
@@ -103,7 +107,11 @@ export type Reads = {
   readonly newer: Answer<"newerCopiesOf">;
   /** Whom its words name, with what each is called; and the documents that name one of them too. */
   readonly names: With<Answer<"resolutionsFor">, Answer<"labelsOf">>;
+  /** The parts of it in which names were looked for, and what came of that. */
+  readonly interpreted: Answer<"interpretedParts">;
   readonly naming: With<Answer<"documentsNaming">, HeldDocument>;
+  /** The amounts of money read from its words, with what each is called. */
+  readonly figures: With<Answer<"factsFromPassage">, Answer<"factLabelsOf">>;
   /** That something read of it went with a passage: of whom it names; and of the figures, the tables and the dates read
    *  from it. */
   readonly namesWent: Answer<"referencesRemoved">;
@@ -112,9 +120,11 @@ export type Reads = {
   readonly datesWent: Answer<"datesRemoved">;
   readonly asserted: With<Answer<"asserted">, HeldDocument>;
   readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
-  readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
+  readonly placed: With<Answer<"themesOf">, Answer<"readTheme">>;
   /** The matches with a posted copy that members recorded of it, on either side, those taken back too. */
   readonly matched: With<Answer<"matchesRecorded">, HeldDocument>;
+  /** The systems that the team's places name, among which a member says where it came from. */
+  readonly origins: Answer<"originsDeclared">;
   readonly redactions: Answer<"redactionsOf">;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: WithProjects<Answer<"watches">>;
@@ -175,12 +185,14 @@ export type Memory = {
   readonly judged: number | null;
   /** The passage the member chose on the page, to be cited or marked. */
   readonly passage: Chosen | null;
+  /** What is known of the lines of the page that the member means by it. */
+  readonly lines: LinesMeant | null;
   /** The one row or part opened to be acted on: its kind, and which. */
   readonly open: Opened | null;
   readonly finds: Finds;
-  /** What its holder is about to do about who may see it; how many further pages of projects they turned to, each by the
+  /** What the member is about to do about who may see it; how many further pages of projects they turned to, each by the
    *  project it is read after; and what they typed of a member's handle. */
-  readonly confiding: "share" | "hand" | null;
+  readonly confiding: "limit" | "share" | "hand" | null;
   readonly listedOn: readonly string[];
   readonly handle: string | null;
   /** What of it is to be read again, and the pages and the account for having them transcribed: the cost of each is then
@@ -219,6 +231,17 @@ export type Chosen = {
   readonly place: Placed;
   readonly text: string;
   readonly own: string;
+};
+/** Lines of a page that follow each other, by the first and the last, counted from zero among those that aren't blank. */
+export type LineRange = readonly [first: number, last: number];
+/** Of the passage whose key is `on`, and of no other: which lines of its page it is, `null` for the page whole; and, of
+ *  the page, why the words selected on it marked no line: they stand in several, which are `among`, or in too many to
+ *  choose from, or in such as can't be cited by themselves. */
+export type LinesMeant = {
+  readonly on: string;
+  readonly at: LineRange | null;
+  readonly among: readonly LineRange[];
+  readonly why: "which" | "many" | "apart" | null;
 };
 /** The words that say what the figures count, for which period and how settled they are, each a passage of the page; the
  *  part of the document that holds them, with its words where it is a passage, `null` for the whole; whom or where they are of; and how many times the member said so here, by which the fields for the next begin empty. */
@@ -260,6 +283,7 @@ export const BEGINS: Memory = {
   leaving: null,
   judged: null,
   passage: null,
+  lines: null,
   open: null,
   finds: null,
   confiding: null,

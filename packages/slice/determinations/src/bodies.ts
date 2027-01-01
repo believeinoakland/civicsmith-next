@@ -73,8 +73,9 @@ export type Turned = {
   readonly fact: string | null;
   readonly acts: readonly number[];
 };
-/** A body that issued a norm of a kind or adopted it, by which it holds for the parts of that body. */
-export type Holder = { readonly body: string; readonly kind: NormKind };
+/** A body that issued a norm of a kind or adopted it, and whether it holds for the parts of that body by it: a standard
+ *  that it only issued doesn't, and bears on an office that is outside all of that body alone. */
+export type Holder = { readonly body: string; readonly kind: NormKind; readonly forParts: boolean };
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export function turnedSince(
   { state, ctx }: Pick<Eyes, "state" | "ctx">,
@@ -94,10 +95,10 @@ export function turnedSince(
     ...outside.map(({ allOf, fact, kinds }) => ({ with: allOf as string, fact: fact as string, kinds })),
   ];
   if (compared.length === 0) return [];
-  return holders().flatMap(({ body, kind }) => {
+  return holders().flatMap(({ body, kind, forParts }) => {
     const its = readingsFrom(state, body, act);
     return compared.flatMap(({ kinds, ...one }) => {
-      if (one.with === body || kinds?.includes(kind) === false) return [];
+      if (one.with === body || kinds?.includes(kind) === false || (one.fact === null && !forParts)) return [];
       const acts = turnsBetween(readingsFrom(state, one.with, act), its, act);
       return acts.length === 0 ? [] : [{ body, ...one, acts }];
     });

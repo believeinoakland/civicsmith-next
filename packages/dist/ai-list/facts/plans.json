@@ -235,12 +235,15 @@
     "plan": "anthropic-api",
     "provider": "anthropic",
     "account": "API account",
-    "ways": ["key", "key_at_gateway", "reference", "federated"],
-    "signIn": null,
+    "ways": ["key", "key_at_gateway", "reference", "federated", "program_key"],
+    "signIn": {
+      "by": "program",
+      "program": "claude-code"
+    },
     "keyDoor": "anthropic",
     "unattended": [
       {
-        "ways": ["key", "key_at_gateway", "reference", "federated"],
+        "ways": ["key", "key_at_gateway", "reference", "federated", "program_key"],
         "answer": "allowed",
         "condition": null,
         "words": [
@@ -252,7 +255,7 @@
         ]
       }
     ],
-    "untried": [],
+    "untried": ["program_key"],
     "unread": []
   },
   {

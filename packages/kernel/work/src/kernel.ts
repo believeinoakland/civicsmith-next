@@ -6,6 +6,8 @@ import type {
   AssistantAbsent,
   HandOver,
   KindNotAsked,
+  LeftWordsRegistered,
+  LeftWordsTaker,
   Route,
   RouteAbsent,
   RouteRegistered,
@@ -48,6 +50,7 @@ export class Kernel {
   #questions: RunQuestions | null = null;
   #reads: RunReads | null = null;
   readonly #forgetters: Map<Owner, WordsForgetter> = new Map();
+  readonly #takers: Map<Owner, LeftWordsTaker> = new Map();
   // Set at the first request, id drawn or hand-over, whatever its outcome: from then on the packages and routes are
   // fixed for the kernel's life. After a restart a hand-over or a proposal may well come before any request.
   #closed = false;
@@ -141,6 +144,17 @@ export class Kernel {
 
   forgetters(): readonly { readonly owner: Owner; readonly forget: WordsForgetter }[] {
     return [...this.#forgetters].map(([owner, forget]) => ({ owner, forget }));
+  }
+
+  registerTaker(owner: Owner, take: LeftWordsTaker): Outcome<true, LeftWordsRegistered> {
+    this.#assertOpen();
+    if (this.#takers.has(owner)) return refuse("left_words_registered");
+    this.#takers.set(owner, take);
+    return accept(true);
+  }
+
+  takers(): readonly { readonly owner: Owner; readonly take: LeftWordsTaker }[] {
+    return [...this.#takers].map(([owner, take]) => ({ owner, take }));
   }
 
   /** What a call may see of what runs read: nothing, while nobody says. */
@@ -285,6 +299,10 @@ export class Hold {
     return this.#kernel.registerForgetter(this.#owner, forget);
   }
 
+  registerTaker(take: LeftWordsTaker): Outcome<true, LeftWordsRegistered> {
+    return this.#kernel.registerTaker(this.#owner, take);
+  }
+
   // The kernel closes at the first request, even one refused: startup ends when asking begins.
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   async ask(
@@ -349,6 +367,11 @@ export function registerWordsForgetter(
 }
 
 export const wordsForgetters = (work: WorkKernel): ReturnType<Kernel["forgetters"]> => Kernel.of(work).forgetters();
+
+export const registerLeftWords = (hold: WorkHold, take: LeftWordsTaker): Outcome<true, LeftWordsRegistered> =>
+  Hold.of(hold).registerTaker(take);
+
+export const leftWordsTakers = (work: WorkKernel): ReturnType<Kernel["takers"]> => Kernel.of(work).takers();
 
 export function isMadeAbout(hold: WorkHold, ctx: CallContext, made: Made, about: readonly string[] | null): boolean {
   return Hold.of(hold).isMadeAbout(ctx, made, about);

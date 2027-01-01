@@ -488,7 +488,11 @@ export function itsWords(things: Things, rule: RulePart): View {
       if (text.is !== "read" || text.value.of !== "text") return together(from, called(" · "), untold(text));
       const [unit] = text.value.is.items;
       if (unit === undefined) return small(said("screen.subject.words-none"));
-      const isWhole = unit.place.kind === extent.kind && unit.place.ref === extent.ref;
+      // A part outside a body is known by its element: several may be told by one name.
+      const isWhole =
+        unit.place.kind === "doc-part" && extent.kind === "doc-part"
+          ? unit.place.part === extent.part && unit.place.element === extent.element
+          : unit.place.kind === extent.kind && unit.place.ref === extent.ref;
       return together(
         layout("passage", written(unit.text)),
         small(

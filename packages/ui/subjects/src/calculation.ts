@@ -54,7 +54,7 @@ import {
 } from "./calculation-behind.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { askLabels, chosenInLine, figureSaid, figuresShown } from "./calculation-figures.ts";
+import { askLabels, chosenInLine, figureSaid, figuresShown, heldToSaid, isUntold } from "./calculation-figures.ts";
 import {
   aCheck,
   aNote,
@@ -155,11 +155,12 @@ const wentOf = ({
 
 /** What it came to, large, and out of what. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
-function cameTo({ results, terms, kind }: Calculation): View {
+function cameTo(given: Calculation): View {
+  const { results, terms, kind } = given;
   const { value, denominator } = results;
   const parts = partsOfShare({ results });
   const isShare = kind === "share" && "figure" in value && "value" in value.figure;
-  return bigNumber(
+  const number = bigNumber(
     parts !== null ? partsSaid(parts) : valueSaid(value),
     inLine(
       parts === null
@@ -172,6 +173,7 @@ function cameTo({ results, terms, kind }: Calculation): View {
       written(terms.counts),
     ),
   );
+  return together(number, isUntold(given) ? null : heldToSaid(given));
 }
 
 /** What was left out of the count, and never counted as nothing. */
@@ -256,7 +258,11 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
                           ? inLine(
                               "undetermined" in output.value
                                 ? undetermined(said(codeWord("calc", output.value.why)))
-                                : called(figureText(output.value)),
+                                : called(
+                                    op === "share" && "value" in output.value
+                                      ? percent(output.value.value)
+                                      : figureText(output.value),
+                                  ),
                               ofIts(output),
                             )
                           : called(figureText(output)),
@@ -625,7 +631,9 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
                   // Of a measure before a day and since, its two numbers stand together, beneath.
                   end: (shareInLine(one) ?? { end: resultSaid(one) }).end,
                   beneath: [
-                    ...(shareInLine(one) === null ? [] : measureInLine(one)),
+                    ...(shareInLine(one) === null
+                      ? [dateShown(one.period.value), heldToSaid(one)]
+                      : measureInLine(one)),
                     doubtOf(one),
                     chosenInLine(one),
                     removedSaid(wentOf(one), liking.language),
@@ -791,7 +799,8 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
           // Each form opens under its button, one at a time, so that none is emptied beneath the member as another opens.
           layout(
             "acts",
-            opens(view, "table", "screen.calculation.declare-table", true),
+            // A calculation is worked out from a table, so the way to one begins with that.
+            opens(view, "table", "screen.calculation.declare-table", true, [OPS.createCalculation]),
             opens(view, "ask", "screen.calculation.ask"),
           ),
           view.memory.form === "table" || view.memory.form === "ask" ? formsOn(view, null) : null,

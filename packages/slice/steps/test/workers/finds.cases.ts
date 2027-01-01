@@ -5,7 +5,7 @@ import { limitToProjects } from "@civicsmith/intake-withholding";
 import type { RunId } from "@civicsmith/kernel-ops";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { markCitable } from "@civicsmith/slice-content";
-import { LOOK_DEPTH_MAX, recordLead, registerKeptReader } from "@civicsmith/slice-looks";
+import { recordLead, registerKeptReader } from "@civicsmith/slice-looks";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -18,6 +18,8 @@ const AT = "https://city.example.org/lease";
 const REPLY = id("CORR-one");
 const ANOTHER = id("CORR-two");
 const RUN = "RUN-1" as RunId;
+/** The whole of a document, as a place. */
+const WHOLE = { kind: "document", ref: "document" } as const;
 const address = { kind: "address", address: AT } as const;
 
 const asked = async (w: World, given: readonly string[] = []) => {
@@ -93,7 +95,7 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual(await shown(), both(true));
     // An entity is no document, and a document no entity.
-    const passage = { kind: "passage", passage: { document: entity, extent: null } };
+    const passage = { kind: "passage", passage: { document: entity, extent: WHOLE } };
     for (const wrong of [passage, { kind: "entity", entity: held }])
       assert.equal(
         await w.refused("bo", C.recordStepLook, { ...looking(step), subject: wrong } as never),
@@ -110,7 +112,7 @@ export const Cases = casesObject({
     const { step } = await asked(w);
     const document = await w.read("Pat Lee told us of the lease.");
     const { entity } = await w.done("ann", createEntity, { kind: "person", label: "Pat Lee", aliases: [] } as never);
-    const passage = { document, extent: { kind: "document", ref: "document" } };
+    const passage = { document, extent: WHOLE };
     await w.done("ann", resolve, { document, references: [{ passage, text: "Pat Lee", key: null, name: "Pat Lee" }] });
     await w.limit(document, [TIPS]);
     const product = { record: entity };
@@ -134,7 +136,7 @@ export const Cases = casesObject({
     await w.limit(hidden, [DUES]);
     const code = (given: object, one: string = step) =>
       w.refused("bo", C.recordStepLook, { ...looking(one), ...given } as never);
-    const passage = { kind: "passage", passage: { document: hidden, extent: null } };
+    const passage = { kind: "passage", passage: { document: hidden, extent: WHOLE } };
     assert.deepEqual(
       [
         await code({}, planned),
@@ -183,16 +185,15 @@ export const Cases = casesObject({
       await code({ ...found, subject: { kind: "reference", reference: "the lease", document: held } }),
       "accepted",
     );
-    // An extent may nest as deep as the log takes one, and no deeper: what is accepted here always reaches the log.
-    const nested = (levels: number) =>
-      Array.from({ length: levels }).reduce<unknown>((inner) => ({ part: inner }), "page 2");
+    // A place that is none is refused here as the log would refuse it: what is accepted here always reaches the log.
+    const deep = Array.from({ length: 100_000 }).reduce<unknown>((inner) => ({ part: inner }), "page 2");
     const at = (extent: unknown) => ({ kind: "passage", passage: { document: held, extent } });
     assert.deepEqual(
       [
-        await code({ subject: at(nested(LOOK_DEPTH_MAX + 1)) }),
-        await code({ subject: at(nested(100_000)) }),
-        await code({ state: "present", result: at(nested(LOOK_DEPTH_MAX + 1)) }),
-        await code({ subject: at(nested(LOOK_DEPTH_MAX)) }),
+        await code({ subject: at(deep) }),
+        await code({ subject: at({ part: "page 2" }) }),
+        await code({ state: "present", result: at({ part: "page 2" }) }),
+        await code({ subject: at(WHOLE) }),
       ],
       ["subject_refused", "subject_refused", "result_unknown", "accepted"],
     );
@@ -261,7 +262,7 @@ export const Cases = casesObject({
     const found = { state: "present", result: { kind: "record", id: document } } as const;
     const looks = [
       await w.look(step, { subject: reference, note: "Bo asked." }, "bo"),
-      await w.look(step, { subject: { kind: "passage", passage: { document, extent: null } } }, "bo"),
+      await w.look(step, { subject: { kind: "passage", passage: { document, extent: WHOLE } } }, "bo"),
       await w.look(step, found, "bo"),
     ].map((one) => one.look);
     const names = async (who: "bo" | "cy") => [

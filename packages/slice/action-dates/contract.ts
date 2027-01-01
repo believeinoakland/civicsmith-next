@@ -24,10 +24,10 @@
 // |---|---|
 // | `taken_back` | the entry that carries it, or that states it for the other side, was taken back |
 // | `waived` | a member waived it |
-// | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on |
+// | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on, and never where its day is unfound |
 // | `nothing_owed` | what it depended on was canceled |
-// | `source_ended` | the law it rests on, or the portion of it, ended before it fell due (rule: a date whose law ended) |
-// | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read |
+// | `source_ended` | the law it rests on, or the portion of it, ended before it fell due (rule: a date whose law ended), and its day is not unfound |
+// | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read; or its day wasn't found in the words cited for it (`isDueUnfound`), and its first day has passed, or its law ended before that |
 // | `overdue` | the latest day it may fall on has passed |
 // | `possibly_overdue` | the earliest has passed, and the latest hasn't |
 // | `pending` | otherwise |
@@ -35,6 +35,10 @@
 // `settleClock` takes an open one to met or waived, and either back to open. It is told as passed once, when it first
 // reads `overdue`; again only where what it is counted from moved it later and that day passed too. While its action
 // has ended none is told; reopened, one that passed meanwhile is told, once.
+//
+// Rule: a day that isn't in the words cited for it. Whether the passage that a date cites gives its day, or any paper the
+// day of the event it goes by, is asked at each read and kept nowhere. Where it is found that none does, the day stays, as a
+// member entered it, and is marked; and nobody is told that it passed. Where that can't be told, nothing changes.
 //
 // Rule: a date whose law ended. It is owed no more once that law's last day in force has passed, where the first day it may
 // fall on comes after that; `ended` says which norm, which portion where that alone ended, and what day. What fell due by
@@ -84,7 +88,7 @@
 // of what was given is wrong (`field`), and a text's length and its bound (`size`, `bound`). What a package beneath
 // told of its own refusal is passed on whole.
 
-import type { Jurisdiction, When } from "@civicsmith/found-civil-time";
+import type { DateTime, Jurisdiction, When } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
@@ -212,7 +216,7 @@ import type {
   StageUnknown,
   VenueUnknown,
 } from "@civicsmith/substrate-calendar";
-import type { AsJson, Entities, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage, Entities, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
 import type { ObligationId, Obligations, OccurrenceKey, SourceEnded } from "@civicsmith/substrate-obligations";
 import type { EventUnknown, Time } from "@civicsmith/substrate-time";
@@ -226,11 +230,13 @@ import {
   datesChangedAfter as datesChangedAfterImpl,
   datesExpungedUnderHold as datesExpungedUnderHoldImpl,
   datesResting as datesRestingImpl,
+  isDateUnfound as isDateUnfoundImpl,
   judgeClockBasis as judgeClockBasisImpl,
   markableActions as markableActionsImpl,
   openRequestsFor as openRequestsForImpl,
   outwardActs as outwardActsImpl,
   recordSentFor as recordSentForImpl,
+  registerDayReader as registerDayReaderImpl,
   registerOutwardActSource as registerOutwardActSourceImpl,
   registerReplyFollower as registerReplyFollowerImpl,
   takeReminder as takeReminderImpl,
@@ -265,6 +271,7 @@ import {
   ACTION_DATES_READINGS as ACTION_DATES_READINGSImpl,
   actionDatesRebuild as actionDatesRebuildImpl,
 } from "./src/readings.ts";
+import { repliesAfter as repliesAfterImpl } from "./src/replied.ts";
 import { startActionDates as startActionDatesImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -443,6 +450,13 @@ export const judgeClockBasis: (
   OffendingItems
 > = judgeClockBasisImpl;
 
+/** Takes the handle, the call's context and a basis, and answers at once whether its day was found missing from the words
+ *  cited for it (rule: a day that isn't in the words cited for it): `false` too where that can't be told, and of a basis
+ *  that cites nothing and goes by no event. A passage is judged whether or not the call may see it, which the caller
+ *  asks first. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const isDateUnfound: (dates: ActionDates, ctx: CallContext, basis: ClockBasis) => boolean = isDateUnfoundImpl;
+
 /** Takes an action, an entry of its correspondence or `null`, and a dated entry, and puts it on the action's clock
  *  as the member's statement. A day is taken as law's only where a rule of the profiles gives it, or where the
  *  member names a law of the action's list whose norm the record holds as a law or an order, and cites the passage
@@ -512,23 +526,34 @@ export type DateSourceEnded = { readonly norm: NormId; readonly portion?: Portio
 /** A dated entry as it is read: what is due; its basis and the date worked out from it, with how it was counted and
  *  whether the calendar it was counted on was confirmed; whether the law sets it, as the due date itself says; whose it
  *  is; the law it cites; how it stands, that the law it rests on ended before its day (rule: a date whose law ended), or
- *  `null`, and on what day it was met; the step whose day it stands for, or `null`; the
+ *  `null`, and on what day it was met; that a reply is recorded (`replied`); the step whose day it stands for, or `null`; the
  *  occurrence of an adopted obligation that is told in its place to this caller when the date passes, or `null` (rule:
  *  who tells of a date); who stated it and whether the machine or a rule proposed it; the day the caller asked to be
  *  reminded, theirs alone, or `null`; and whether anything of it is withheld from the call. Where that is the passage
  *  its basis cites, `basis` is `null`, and `due` gives the day, which a member stated, with a citation of `null`; where
- *  it is the event the date goes by, `due` is `null` as well, and the date, unless it is settled, reads
- *  `undetermined`.
+ *  it is the event the date goes by, or that passage was found not to give the day, `due` is `null` as well, and the date,
+ *  unless it is settled, reads `undetermined`: the two are answered alike.
+ *
+ *  `isDueUnfound` is there, beside a day, where that day, or the event's that it is counted from, wasn't found in the words
+ *  cited for it (rule: a day that isn't in the words cited for it): `ended` is then `null`, and so is
+ *  `step` until the date is met.
  *
  *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter, or a document, removed since, and
  *  the day (`Event.removed` of `substrate/time`): the date may then be counted from an older day of it. It is empty for
- *  anybody else, for a date that goes by no event, and where the event is withheld; and nothing keeps it. */
+ *  anybody else, for a date that goes by no event, and where the event is withheld; and nothing keeps it.
+ *
+ *  `replied` says, of a date that stands `overdue` and isn't the team's own, that a reply is recorded that may have
+ *  brought what was due (rule: which replies come after a letter): one that may have come after the letter that carries the
+ *  date and after the one that states it, and is neither. `on` is the day of the last, and `null` where the day of any of
+ *  them isn't known, since that may be the last. Else it is `null`. It tells no more than the action's correspondence does to the
+ *  same call, and says nothing of whether the reply brought it, which is a member's word (`settleClock`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:7gta01 — Clock
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
 // canon:xenz0n — One date gives one reminder
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type ClockShown = {
   readonly clock: ClockId;
   readonly action: ActionId;
@@ -536,12 +561,14 @@ export type ClockShown = {
   readonly says: Written;
   readonly basis: AsJson<ClockBasis> | null;
   readonly due: AsJson<DueDate> | null;
+  readonly isDueUnfound?: true;
   readonly lawSets: boolean;
   readonly owedBy: OwedBy;
   readonly law: LawShown | null;
   readonly stands: ClockStands;
   readonly ended: DateSourceEnded | null;
   readonly metOn: string | null;
+  readonly replied: { readonly on: string | null } | null;
   readonly why: Written | null;
   readonly step: StepId | null;
   readonly toldBy: { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey } | null;
@@ -640,7 +667,8 @@ export const remindMe: Op<
  *  calendar file of their dates that are pending or possibly overdue, as text in the iCalendar form, which states
  *  the instant it was made. Each says in its own words what it is due by: the law, with its citation; the body's own
  *  commitment; what a report recommends or a contract states, never as the law's; what it must come before; the
- *  team's own window; or the day the other side stated, never as the law's. One counted in business days says
+ *  team's own window; or the day the other side stated, never as the law's. One whose day wasn't found in the words cited
+ *  for it says that, and a passage's own day then as nobody's. One counted in business days says
  *  whether a member confirmed the calendar. An uncertain one stands over every day it may fall on, and says that it
  *  is uncertain and why, as where the law lets its time start later than the receipt it is counted from. It is a file
  *  the member saves: there is no address to subscribe to. */
@@ -813,6 +841,19 @@ export const actionWhole: (
  *  waited for. */
 // canon:7gta01 — Clock
 export type ClockHeld = Omit<ClockShown, "toldBy">;
+
+/** Takes the entries of one action, in the order things happened, and one of them, a letter, or `null`; and returns the
+ *  replies that stand and may have come after it, as far as their days tell, whichever letter each is said to answer; of
+ *  no letter, or one that isn't among them, every reply (rule: which replies come after a letter).
+ *
+ *  Which replies come after a letter: one that answers it, by its own words or as `slice/action` tells it; one of the
+ *  very same day that stands after it in the order given; and any other that may have come later than the first moment
+ *  the letter may have been sent. One whose day isn't known may have. It is a reply whoever wrote it for the addressee,
+ *  and where nobody can say whose words it holds; but what was found elsewhere as the words of somebody named who isn't
+ *  the addressee is none. */
+// canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
+export const repliesAfter: (entries: readonly EntryShown[], sending: EntryId | null) => readonly EntryShown[] =
+  repliesAfterImpl;
 
 /** Takes the handle, the call's context and a date's id from outside, and returns the date, or refuses. It answers
  *  at once. */
@@ -1021,9 +1062,9 @@ export const setActionProposalAside: Op<
  *  three go on. A machine's own words in a proposal that no member made theirs, and why one was set aside, may rest on
  *  something else that its run had read, so they wait while any hold stands in the team: where the caller may be told all
  *  of them the act is refused by that, whether they named the proposal or what was taken up from it; of any other
- *  what they were told goes, as it does where no hold stands, and nothing says that the rest stays. What is named of
- *  several actions goes action by action, each in one commit, and every hold is asked
- *  before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
+ *  what they were told goes, as it does where no hold stands, and nothing says that the rest stays; it goes once none
+ *  does (`LeftWordsTaker` of `kernel/work`). What is named of several actions goes action by action, each in one commit,
+ *  and every hold is asked before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
  *  repeated after an interruption. The act's own reason can't be cut later, so one that begins with a web address is
  *  `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1072,10 +1113,12 @@ export const datesExpungedUnderHold: (
 
 // ---- what members are told ----
 
-/** What an item about a date that passed says: that no reply is recorded by it; that something the team owed is not
- *  recorded as done; or that it passed, its owner not being stated. Each comes with `day`, the latest day it might have
- *  fallen on. */
-export type DatePassedCode = "no_reply_by" | "ours_not_done" | "date_passed";
+/** What an item about a date that passed says: of one owed to the team, that no reply is recorded; or that one is, which
+ *  may have brought what was due (`replied` of `ClockShown`), with `came`, the day of the last, or `_undated` where that can't be
+ *  told; that something the team owed is not recorded as done; or that it passed, its owner not being stated. Each comes
+ *  with `day`, the latest day it might have fallen on. */
+export type DatePassedCode =
+  ("no_reply_by" | "reply_recorded" | "reply_recorded_undated") | ("ours_not_done" | "date_passed");
 
 /** How the item of a date that passed says the date was worked out, by its basis. Counted by a rule of the law, with
  *  `from`, the day or days it was counted from, and `citation`, the rule's; or before an event, with `from`, the day of
@@ -1121,7 +1164,7 @@ export type SourceEndedCode =
  *  whoever is told of the action (`toldOfAction` of `slice/action`). None is raised where an adopted obligation's
  *  own item tells it to that member (rule: who tells of a date), for a date of an action that has ended, or where
  *  the date can't be told. It offers `recordReceived` and `settleClock`, and `recordNoResponse` and `askFromAction`
- *  of `slice/action`. It stands for a step's own day too, which is then told once.
+ *  of `slice/action`; where a reply is recorded (`replied` of `ClockShown`), `settleClock` first and no silence. It stands for a step's own day too, which is then told once.
  *
  *  A To-do for each reminder whose day has come, to the member who asked for it alone, though its action has ended.
  *  It leaves by `remindMe`, or by itself (rule: how a reminder stands).
@@ -1220,6 +1263,16 @@ export type ReplyFollower = (ctx: CallContext, reply: ResponseRecorded) => Promi
 export const registerReplyFollower: (dates: ActionDates, follower: ReplyFollower) => Outcome<true, SlotFilled> =
   registerReplyFollowerImpl;
 
+/** Whether the text at a passage gives a date's day: `false` only where it was read whole and doesn't, and `null` where
+ *  that can't be told. It answers at once. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type DayGiven = (ctx: CallContext, passage: CitedPassage, date: DateTime) => boolean | null;
+/** Takes the handle and what tells that, which the composition root gives, and registers it; there is one. Until it is,
+ *  it can't be told of any passage. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const registerDayReader: (dates: ActionDates, reader: DayGiven) => Outcome<true, SlotFilled> =
+  registerDayReaderImpl;
+
 /** A team's outward acts of another package, for the record of actions of a project's case. `read` answers them as
  *  `outwardActs` gives this family's, each with the id of what it was done on, by which a draft cites it, or `null`
  *  where they can't be read. `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be
@@ -1296,9 +1349,9 @@ export const outwardActs: (dates: ActionDates) => {
 } = outwardActsImpl;
 
 /** A request for comment still open, as the signer of a case is shown it, once: whom the team asked and when; when
- *  the time to answer ends, or `null` where none is stated; and each reply of whoever was asked, the oldest first, with
- *  when it came, which claims it answers and how, `null` where nobody has laid it out, and whether it may be quoted. It
- *  is no count and no score. */
+ *  the time to answer ends, undetermined where one is stated whose day can't be told to the call, or `null` where none is
+ *  stated; and each reply of whoever was asked, the oldest first, with when it came, which claims it answers and how, `null`
+ *  where nobody has laid it out, and whether it may be quoted. It is no count and no score. */
 // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
 // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
 export type OpenRequest = {

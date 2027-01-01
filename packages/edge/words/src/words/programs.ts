@@ -194,7 +194,7 @@ export const CHECKER = {
   "engine.unit_mismatch": "two of its values are counted in different units",
   "engine.sort_not_quantity": "it orders rows by something that can't be counted",
   "engine.sum_mixed_kind": "it adds up different kinds of money",
-  "engine.sum_mixed_stage": "it adds money committed to money spent",
+  "engine.sum_mixed_stage": "it adds money at different stages, such as planned, committed or paid",
   "engine.sum_mixed_basis": "it adds up figures kept by different accounting rules",
   "engine.sum_mixed_currency": "it adds up different currencies",
   "engine.sum_mixed_period": "it adds up different periods",

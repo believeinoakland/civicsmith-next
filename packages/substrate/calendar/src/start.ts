@@ -26,6 +26,7 @@ import {
   dischargeStageRun,
   instancesForRun,
   placeInStageRun,
+  progressionsRun,
   readInstanceRun,
   readProgressionRun,
 } from "./progressions.ts";
@@ -76,6 +77,7 @@ export function startCalendar(
   const provisions = [
     provide(D.declareProgression, declareProgressionRun),
     provide(D.readProgression, readProgressionRun),
+    provide(D.progressions, progressionsRun),
     provide(D.placeInStage, placeInStageRun),
     provide(D.takeOutOfStage, takeOutOfStageRun),
     provide(D.placingsIn, placingsInRun),

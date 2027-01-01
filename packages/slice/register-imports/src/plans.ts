@@ -41,6 +41,7 @@ import {
   coversOf,
   datedBy,
   filesHeld,
+  placed,
   placeRefused,
   type Stated,
   settledRefused,
@@ -244,11 +245,12 @@ export function askedFor(
 export async function planRun(
   state: State,
   ctx: CallContext,
-  asked: PlanArgs,
+  { stated: given, ...rest }: PlanArgs,
 ): Answered<
   C.ImportPlan,
   C.ImportRefused | "not_a_session" | "capability_missing" | "source_unread" | "arguments_malformed"
 > {
+  const asked = { ...rest, stated: placed(given) };
   const project = asked.for === "team" ? null : asked.for.project;
   const may = mayAct(state, ctx, project);
   if (!may.ok) return may;

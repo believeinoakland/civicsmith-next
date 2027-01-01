@@ -14,7 +14,7 @@ export const OUTSIDE_ACTS = {
   invite_through_join_link: ["Join by this link", "A link is made for you, which lets you join once."],
   recover: ["Set a new password", "The code you give is used up, and you are signed out everywhere else."],
   reset_password: ["Set my password", "This link is used up, and you are signed out everywhere else."],
-  sign_in: ["Sign in", "You are signed in on this device."],
+  sign_in: ["Sign in", "You will be signed in on this device."],
   sign_out: ["Sign out", "You are signed out on this device."],
   told_of_court: ["I have read this", "You are not told this again here."],
   send_review_reading: [

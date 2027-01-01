@@ -55,7 +55,7 @@ Rules a change must keep:
 - `landing.ts`: a reading begun and landed, how each page stands, and what a search answers from. `ending.ts`: how it ends.
 - `in-place.ts`: some pages read again in the text held, from their first words to their end. `carrying.ts`: what a text is given of the one whose place it takes.
 - `picture-places.ts`: which pictures stand beside a text, and where. `pictures.ts`: what was read of them, and how the words of one land. `places.ts`: one place against another.
-- `reading.ts`: the text in order, the units a search names and the lines an engine read. `beside.ts`: what stands beside the text, a kind at a time. `follows.ts`: the units the index asks for, the feed of readings, and what the log of looks is told.
+- `reading.ts`: the text in order, the units a search names and the lines read. `beside.ts`: what stands beside the text, a kind at a time. `follows.ts`: the units the index asks for, the feed of readings, and what the log of looks is told.
 - `cited.ts`: what a citation is judged against, and whether a place lies in its document. `passages.ts`: the words at a place, and whether a text holds a value. `cells.ts`: the cells of a sheet, cut out of its rows. Pure.
 - `clearing.ts`: what goes, what is forgotten, and what the copies of an expunged document are written down as holding. `start.ts`: the start and the registrations. `readings.ts` has the rebuild too.
 
@@ -65,7 +65,7 @@ Pages read again in place have no text of their own: their landing's text is the
 
 What the ladder counted (`counts`), and each page's account as it is stored, stay as the reading had them once a picture is read; `missing.ts` alone takes what was read of pictures since into account, and every answer takes it from there.
 
-A rectangle of a page gives an engine's lines that lie inside it, as `extentRelation` says, and else the whole page, by its place; where others cross its edge, the place reads `in_part`. The cells of a sheet are cut to the place, a piece for each stretch of rows with words, whose place says which rows they are. A row with more cells than its block has columns was read before `found/formats` gave a tab inside a cell as a space, so its block is given whole.
+A rectangle of a page gives the lines that stand in it (`standsIn` of `places.ts`: with a quarter of their shorter side to spare, since two readers set a line's edges apart by a hair and lines set close overlap), each at what of its own rectangle lies there, and else the whole page, by its place; where others cross its edge, the place reads `in_part`. Of a page's own text it gives them only where they follow each other there. Such lines are kept as rectangles alone, and take their words from the page's one unit (`keptLines`, `linesIn` of `held.ts`). The cells of a sheet are cut to the place, a piece for each stretch of rows with words, whose place says which rows they are. A row with more cells than its block has columns was read before `found/formats` gave a tab inside a cell as a space, so its block is given whole.
 
 A text given up has no provenance of the ladder's. It is compared by what its page rows say (`toCompare`), never told to the ladder; one without pages compares as of another stretch.
 

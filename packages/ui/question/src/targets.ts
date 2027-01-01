@@ -52,6 +52,7 @@ type Read = Answer<"readText">;
 export type Told =
   | { readonly of: "content"; readonly content: Content }
   | { readonly of: "document"; readonly held: Answer<"heldDocument"> }
+  | { readonly of: "words"; readonly read: Read }
   | { readonly of: "observation"; readonly observation: Answer<"readObservation"> }
   | { readonly of: "question"; readonly question: Answer<"readQuestion"> }
   | { readonly of: "published"; readonly page: Answer<"readPublishedFinding"> }
@@ -391,6 +392,39 @@ function figureText(of: Figure): string {
   return `${of.currency === undefined ? "" : `${of.currency} `}${amount}${unit}`;
 }
 
+type Results = Answer<"readCalculation">["results"];
+/** What a step took a share or a ratio from, as the last such step of a calculation tells it; `null` where none did, or
+ *  one of the two can't be told. */
+function partsOf({ trace }: Results): { readonly part: string; readonly whole: string } | null {
+  const output = trace.findLast(({ op }) => op === "share" || op === "ratio")?.output;
+  if (typeof output !== "object" || output === null || !("numerator" in output)) return null;
+  const { numerator, denominator } = output;
+  return "undetermined" in numerator || "undetermined" in denominator
+    ? null
+    : { part: figureText(numerator), whole: figureText(denominator) };
+}
+/** A part of one in a hundred, to one place. */
+const percent = (share: string): string => `${Math.round(Number(share) * 1_000) / 10}%`;
+/** A number without the noughts that its last places hold. */
+const plainly = (value: string): string => (value.includes(".") ? value.replace(/\.?0+$/, "") : value);
+/** What a figure worked out came to: a share or a ratio never without what it was taken from. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+function cameTo({ results, kind }: Pick<Answer<"readCalculation">, "results" | "kind">, held: Figure): View {
+  const parts = partsOf(results);
+  const { denominator } = results;
+  if (parts !== null && "value" in held && held.sign !== "-")
+    return joined([
+      said({ key: "screen.calculation.of", values: parts }),
+      called(kind === "share" ? percent(held.value) : figureText({ ...held, value: plainly(held.value) })),
+    ]);
+  return joined([
+    called(figureText(held)),
+    denominator === null
+      ? null
+      : said({ key: "screen.calculation.out-of", values: { whole: figureText(denominator) } }),
+  ]);
+}
+
 /** What stands in place of a leg whose own thing isn't read. */
 const unread = (leg: Leg, reading: Reading<unknown>): Said => ({
   words: untold(reading),
@@ -568,15 +602,15 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
       from: [
         said("screen.question.worked-out"),
         "figure" in value
-          ? together(said("screen.question.came-to"), space, called(figureText(value.figure)))
+          ? together(said("screen.question.came-to"), space, cameTo(calculation, value.figure))
           : "rows" in value
             ? together(said("screen.question.came-to"), space, figure(value.rows))
             : "comparison" in value
               ? said(codeWord("analysis", value.comparison))
               : undetermined(said("screen.question.no-result")),
         calculation.accepted === null
-          ? said("screen.question.not-checked")
-          : together(said("screen.question.checked-by"), space, member(calculation.accepted.by)),
+          ? said("screen.calculation.not-accepted")
+          : together(said("screen.question.accepted-by"), space, member(calculation.accepted.by)),
       ],
       notes: [],
       went: [...(calculation.targetRemoved ?? []), ...(calculation.figuresRemoved ?? [])],

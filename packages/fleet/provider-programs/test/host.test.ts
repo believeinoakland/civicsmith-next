@@ -175,6 +175,39 @@ for (const facts of programCatalog.filter(({ takesKey }) => takesKey)) {
   });
 }
 
+// canon:j5fgvq — Anthropic allows Civicsmith's members to sign in directly with their own Claude subscription
+test("Claude Code has a key in its environment only where one was given in place of a sign-in, whatever the host has", async () => {
+  process.env.ANTHROPIC_API_KEY = "a key of the host's";
+  const at = await rig("claude-code");
+  try {
+    const [byKey, bySignIn] = [await signedIn(at, KEY, "/open-key"), await signedIn(at, CODE)];
+    // One after the other in one container, which is more than ever happens: each sign-in has its own.
+    for (const ref of [byKey, bySignIn]) await lines(await post(at, "/ask", asking(ref, "Greet me.")));
+    const answered = (await at.calls()).filter(({ text }) => text !== undefined);
+    assert.deepEqual(
+      answered.map(({ env, token }) => [env.includes("ANTHROPIC_API_KEY"), token]),
+      [
+        [true, KEY],
+        [false, "token-0"],
+      ],
+    );
+  } finally {
+    delete process.env.ANTHROPIC_API_KEY;
+    await at.close();
+  }
+});
+
+test("a key whose account has no credit left has reached its limit, and the program hasn't failed", async () => {
+  const at = await rig("claude-code");
+  try {
+    const ref = await signedIn(at, KEY, "/open-key");
+    const { end } = heard(await lines(await post(at, "/ask", asking(ref, "NO-CREDIT"))));
+    assert.equal(end?.kind === "failed" && end.code, "plan-limit");
+  } finally {
+    await at.close();
+  }
+});
+
 test("a tool the model tries ends the answer, whatever the program would have made of it", async () => {
   // Each in the form its kind of program reports a tool in.
   for (const program of [

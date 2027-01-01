@@ -11,13 +11,14 @@ import {
   type Row,
   sql,
   type Transaction,
+  tombstonesFor,
 } from "@civicsmith/kernel-store";
-import { type Uptake, withoutFreeWords } from "@civicsmith/kernel-work";
+import { type LeftWordsTaker, type Uptake, withoutFreeWords } from "@civicsmith/kernel-work";
 import { ACTION_FREE_WORDS } from "./declare.ts";
 import { type Audience, audienceOf, readingAll, removedBy } from "./gone.ts";
-import { runIn, type State } from "./state.ts";
+import { ITSELF, runIn, type State } from "./state.ts";
 import { PROPOSAL, PROPOSED } from "./tables.ts";
-import { accept, jsonOf, refuse } from "./values.ts";
+import { accept, jsonOf, must, refuse } from "./values.ts";
 
 /** Why such words stay, `null` where they go too: a hold stands somewhere in the team, or that can't be told. */
 export type Staying = "hold_in_place" | "hold_unknown" | null;
@@ -74,10 +75,6 @@ export function takeWords(
   const left = isLeft ? withoutTheirs(content, madeOf(row)) : null;
   const why = audience.asideBy === ctx.caller ? null : (row.why ?? null);
   const isStanding = left !== null && (why !== null || says(left, null));
-  if (isStanding && row.made === null && why === row.why) {
-    runIn(tx, sql`UPDATE ${PROPOSED} SET is_left = 1 WHERE proposal = ${proposal}`);
-    return accept(null);
-  }
   const gone = expunge(tx, PROPOSED, { proposal, action }, ground, ctx.caller, hold);
   if (!gone.ok) {
     const { code } = gone;
@@ -89,5 +86,29 @@ export function takeWords(
     tx,
     sql`INSERT INTO ${PROPOSED} (proposal, action, content, why, is_left) VALUES (${proposal}, ${action}, ${canonicalJson(left)}, ${why}, 1)`,
   );
-  return accept(told);
+  // Of one that is all kept as it was nobody is told, and the tombstone alone says whose act it was, by which it goes later.
+  return accept(row.made === null && why === row.why ? null : told);
 }
+
+/** Takes for good what a hold kept as somebody removed the rest, whole, once no hold stands: what a member made theirs of
+ *  it since stands on the action. It goes in the name of whoever removed the rest, by the last tombstone. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const takeLeftWords =
+  (state: State): LeftWordsTaker =>
+  (hold, most) => {
+    const left = state.rows(sql`SELECT proposal FROM ${PROPOSED} WHERE is_left = 1 ORDER BY proposal LIMIT ${most}`);
+    if (left.length === 0) return 0;
+    state.transact(null, (tx) => {
+      for (const row of left) {
+        const key = { proposal: String(row.proposal) };
+        const { tombstones } = must(
+          tombstonesFor(state.given.store, PROPOSED, key, 0, 1000),
+          "a proposal's tombstones",
+        );
+        const by = tombstones.at(-1)?.by ?? ITSELF;
+        must(expunge(tx, PROPOSED, key, { ground: "confidential" }, by, hold), "what a hold had kept");
+      }
+      return accept(true);
+    });
+    return left.length;
+  };

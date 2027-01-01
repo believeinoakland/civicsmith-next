@@ -112,6 +112,7 @@ const limit = record<C.AccountLimit>({
 const CONNECTS = [REASONED, true] as const;
 
 const onlyAccount = record<{ readonly account: C.AiAccountId }>({ account });
+const nothing = record<Record<string, never>>({});
 const onOff = record<{ readonly on: boolean }>({ on: flag });
 
 export const OPS = {
@@ -130,6 +131,9 @@ export const OPS = {
     ...CONNECTS,
   ),
   confirmKeyEntered: act<typeof C.confirmKeyEntered>("confirm_ai_key_entered", onlyAccount),
+  teamsKeyStore: look<typeof C.teamsKeyStore>("teams_ai_key_store", nothing),
+  beginKeyStore: act<typeof C.beginKeyStore>("begin_ai_key_store", nothing, ...CONNECTS),
+  removeKeyStore: act<typeof C.removeKeyStore>("remove_ai_key_store", nothing, ...CONNECTS),
   beginSignIn: act<typeof C.beginSignIn>(
     "begin_ai_sign_in",
     record({ for: signInFor, way: signInWay, told, limitsTold }),

@@ -39,6 +39,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { mayCite, onPassage } from "./citing.ts";
 import { toldApart } from "./diff.ts";
+import { linesIn, lineWays, markedOn, meant, type PageLines, parted } from "./lines.ts";
 import { mending } from "./mending.ts";
 import { INTAKE, joined, line, pageAt, pageOf, placeOf, RUNNING, sentences, space, turning } from "./parts.ts";
 import {
@@ -129,21 +130,30 @@ function passage(unit: Unit, someByMachine: boolean): PassageShown {
 function shownWords(view: DocumentView, units: readonly Unit[]): View {
   const { memory, remember } = view;
   const all = units.every(({ machineRead }) => machineRead);
+  const page = linesShown(view, units);
+  const marked = markedOn(view, page);
   const text = pageText({
-    passages: units.map((unit) => passage(unit, !all)),
+    passages:
+      page === null || marked === null
+        ? units.map((unit) => passage(unit, !all))
+        : parted(page, marked, passage(page.unit, !all).over),
     ...(mayCite(view) && {
       choosing: {
         chosen: memory.passage?.key ?? null,
-        choose: (key) => {
-          const unit = units.find((one) => `unit-${one.unit}` === key);
+        choose: (key, words) => {
+          // The words selected say which lines of a page are meant.
+          if (page !== null && key !== null && words !== null) return remember(meant(page, words));
+          // Of a page drawn in parts, any but the one marked leads back to the page whole.
+          const unit = key !== null && marked !== null ? page?.unit : units.find((one) => `unit-${one.unit}` === key);
           remember({
             passage:
               unit === undefined
                 ? null
                 : { key: `unit-${unit.unit}`, place: unit.place, text: wordsOf(unit), own: unit.text },
+            lines: null,
           });
         },
-        beneath: onPassage(view),
+        beneath: together(lineWays(view), onPassage(view)),
       },
     }),
   });
@@ -161,6 +171,13 @@ function shownWords(view: DocumentView, units: readonly Unit[]): View {
     },
     text,
   );
+}
+
+/** The page before the member by its lines, `null` where it isn't one page of a PDF, or nobody knows where they stand. */
+function linesShown({ readings: { lines } }: DocumentView, units: readonly Unit[]): PageLines | null {
+  const [unit, other] = units;
+  const read = lines.is === "read" ? lines.value.each[0] : undefined;
+  return unit === undefined || other !== undefined || read?.is !== "read" ? null : linesIn(unit, read.value);
 }
 
 /** Which page this is, the ways to the others, and the way to the file itself. */
@@ -195,10 +212,14 @@ function pageBar(view: DocumentView, text: Text, page: number | null): View {
   );
 }
 
+/** Why a page or a picture was not read. The word for `refused` is of a link that leads where Civicsmith doesn't go; here
+ *  the program that reads pictures of pages refused it. */
+const unreadWhy = (why: Parameters<typeof codeWord<"text">>[1]): View =>
+  said(why === "refused" ? "screen.document.reader-refused" : codeWord("text", why));
 /** Why a page has no words, as far as what was not read tells it. */
 function nothingOnIt(unread: Unread | null, page: number): View {
   const why = unread?.items.find((one) => one.of === "page" && one.page === page);
-  return why?.of === "page" ? undetermined(said(codeWord("text", why.why))) : empty("screen.document.no-words-here");
+  return why?.of === "page" ? undetermined(unreadWhy(why.why)) : empty("screen.document.no-words-here");
 }
 
 /** The words of the page the member is at. */
@@ -367,7 +388,7 @@ function unreadRow(item: Unread["items"][number], key: string): RowParts {
       return {
         ...row,
         words: said({ key: "screen.document.page", values: { page: item.page + 1 } }),
-        beneath: [said(codeWord("text", item.why)), item.owed ? said("screen.document.may-be-read-later") : null],
+        beneath: [unreadWhy(item.why), item.owed ? said("screen.document.may-be-read-later") : null],
       };
     case "page_in_part":
       return {
@@ -465,7 +486,7 @@ function pictureRow({ picture, at, words }: Reads["pictures"]["items"][number], 
             tag("screen.document.machine-read"),
             words.partlyLegible ? said("screen.document.partly-legible") : null,
           ]
-        : [said("screen.document.picture-unread"), said(codeWord("text", words.why))],
+        : [said("screen.document.picture-unread"), unreadWhy(words.why)],
     ...(words.are === "read" && {
       says: sentences(
         together(

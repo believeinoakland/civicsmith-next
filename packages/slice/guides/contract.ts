@@ -9,9 +9,10 @@
 // on all that its run had read by then (rule: on what a machine's words rest, of `kernel/work`). So to a call that may not
 // see all of that there is no such proposal, in any list, act or refusal, whether its text stands or was expunged, but for
 // one that a member took up as it was, with every word left as it was: that is theirs. Why one was set aside is told as
-// the AI's words are, and always to whoever set it aside, wherever the proposal is told at all. Once something that the
-// run had read is expunged, the text goes for good, but for one that a member made theirs, and so does why it was set
-// aside, by a litigation hold on anything in the team. The guide that a member wrote of one stays.
+// the AI's words are, and always to whoever set it aside, wherever the proposal is told at all; but once its text is gone
+// to nobody who may not see all that the run had read, whoever wrote it. Once something that the run had read is expunged,
+// the text goes for good, but for one that a member made theirs, and so does why it was set aside, by a litigation hold on
+// anything in the team. The guide that a member wrote of one stays.
 
 import type { Conflict, ProfileId, View } from "@civicsmith/found-jurisdictions";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -747,7 +748,7 @@ export type WordsExpunged = {
  *  `proposal_unknown` says that alone. While a litigation hold stands, or it cannot be told, the confidential ground is
  *  refused: a hold on the project for a proposal from a run over one that a member made or made theirs, any hold in the
  *  team for the rest, since they belong to no project, or rest on what an AI's run had read, as why an AI's was set aside
- *  may too. Where the caller isn't told why another set one aside, that alone stays by a hold elsewhere, and neither
+ *  may too. Where the caller isn't told why another set one aside, that alone stays until no hold stands, and neither
  *  whether it stands nor what keeps it is said. The other grounds proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
  *  covers. Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

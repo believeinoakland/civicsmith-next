@@ -4,6 +4,7 @@ import test from "node:test";
 import { codeWord, words } from "@civicsmith/edge-words";
 import * as gathering from "@civicsmith/intake-gathering";
 import * as review from "@civicsmith/intake-review";
+import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
@@ -33,6 +34,7 @@ import * as standingActs from "@civicsmith/slice-standing-acts";
 import * as steps from "@civicsmith/slice-steps";
 import * as understanding from "@civicsmith/slice-understanding";
 import * as watches from "@civicsmith/slice-watches";
+import * as obligations from "@civicsmith/substrate-obligations";
 import * as feed from "@civicsmith/ui-feed";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView, together } from "@civicsmith/ui-shell";
 import { elsewhere } from "../src/elsewhere.ts";
@@ -50,7 +52,7 @@ const MEMBER = {
   active: true,
   administrator: false,
   founder: false,
-  capabilities: ["contribute"],
+  capabilities: ["contribute", "create_projects"],
   expertise: [],
   cover: null,
 };
@@ -89,6 +91,7 @@ test("each op is asked for by its own name", () => {
     misnamed(OPS, {
       ...gathering,
       ...review,
+      ...text,
       ...authority,
       ...credentials,
       ...instance,
@@ -118,6 +121,7 @@ test("each op is asked for by its own name", () => {
       ...steps,
       ...understanding,
       ...watches,
+      ...obligations,
       ...feed,
     } as unknown as Parameters<typeof misnamed>[1]),
     [],
@@ -137,7 +141,7 @@ const item = (over: object) => ({
   case: { kind: "project", id: "PROJ-1" },
   homes: { cases: [TIPS], installation: false, unknown: [] },
   summary: { code: "asked", values: { by: "bo", expertise: "law", note: "Clause 4" } },
-  detail: { code: "from_owner", values: { by: "bo" } },
+  detail: { code: "asked_by", values: { by: "bo" } },
   basis: { rests: [{ kind: "document", id: "INFO-1" }], derivation: null },
   door: [{ op: { name: "take_check" }, on: { kind: "task", id: "t-1" } }],
   options: [],

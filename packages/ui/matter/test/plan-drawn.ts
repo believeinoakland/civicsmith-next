@@ -23,6 +23,7 @@ export const planOn = (
   memory: Partial<Memory> = {},
   remember: (change: Partial<Memory>) => void = () => {},
   suggested: SuggestedGiven = SUGGESTED,
+  more: Readonly<Record<string, Reading<never>>> = {},
 ) =>
   drawn(plan, {
     subject: "PLAN-1",
@@ -37,6 +38,7 @@ export const planOn = (
           : [],
       ) as Reading<never>,
       court: read<Answer<"courtNotice">>({ tell: false, told: [] }) as Reading<never>,
+      ...more,
     },
   });
 

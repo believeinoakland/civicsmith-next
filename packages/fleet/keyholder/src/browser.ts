@@ -6,13 +6,14 @@ import type { Brought, Deps, Settings } from "./deps.ts";
 import { FORM_MAX_BYTES } from "./limits.ts";
 import { isProgramSignInName, isStorePlace, isTestName, RETURN_PATH } from "./wire.ts";
 
-/** Where each form is sent: a connection's, a key for the gateway's store, a test's key, and the code of a sign-in in a
- *  provider's own program or the key that program runs by. */
+/** Where each form is sent: a connection's, a key for the gateway's store, a test's key, the code of a sign-in in a
+ *  provider's own program or the key that program runs by, and the team's key to its Cloudflare account. */
 export const GIVE_PATHS = {
   connection: "/give",
   store: "/give-key",
   test: "/give-test",
   program: "/give-code",
+  lasting: "/give-lasting",
 } as const;
 export const FORM = { ticket: "ticket", given: "given" } as const;
 
@@ -45,6 +46,7 @@ export async function answerBrowser(deps: Deps, request: Request): Promise<Respo
     const ticket = form.get(FORM.ticket) ?? "";
     const given = form.get(FORM.given) ?? "";
     if (pathname === GIVE_PATHS.connection) return finish(deps, settings, ticket, { by: "form", given });
+    if (pathname === GIVE_PATHS.lasting) return lastingKey(deps, settings, ticket, given.trim());
     if (pathname === GIVE_PATHS.program) return codeToProgram(deps, settings, ticket, given.trim());
     return pathname === GIVE_PATHS.store
       ? keyToStore(deps, settings, ticket, given.trim())
@@ -116,6 +118,15 @@ async function codeToProgram(deps: Deps, settings: Settings, ticket: string, cod
     signIn: says.signIn,
     ...(given.ok ? { given: "true" as const } : { refused: given.code }),
   });
+}
+
+/** Hands the team's key to its object, and says of it no more than whether it is kept. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+async function lastingKey(deps: Deps, settings: Settings, ticket: string, key: string): Promise<Response> {
+  // As with a connection's, no object is reached by a stranger's guess.
+  const isOurs = (await settings.sealer.slipSays("lasting", ticket)) !== null;
+  const given = isOurs ? await deps.lastingKey().give(ticket, key) : ({ ok: false, code: "ticket-unknown" } as const);
+  return onward(settings, { lasting: "true", ...(given.ok ? { given: "true" } : { refused: given.code }) });
 }
 
 const keyGiven = (given: { readonly ok: true } | { readonly ok: false; readonly code: KeyGiveCode }) =>

@@ -61,6 +61,7 @@ import type {
   RuleUnknown,
   RuleVersionStale,
   SharedJudged,
+  StepStated,
   SystemRule,
   TakenOut,
   TextMalformed,
@@ -119,6 +120,10 @@ export const TIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
 export const PAIRS_DEFAULT = 500 as const;
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 export const PAIRS_MAX = 5000 as const;
+
+/** The most ids one look for the sources of declared steps takes, and the most sources it tells of one relation. */
+export const STEPS_ASKED_MAX = 500 as const;
+export const STEP_SOURCES_TOLD = 10 as const;
 
 // ---- parsers ----
 
@@ -248,6 +253,7 @@ export type JudgeSharedArgs = {
   readonly reading: string | null;
 };
 export type AttachArgs = { readonly relation: string; readonly entity: string; readonly passage: unknown };
+export type StepSourcesArgs = { readonly of: readonly string[] };
 export type FileMembershipsArgs = { readonly memberships: readonly unknown[] };
 export type JudgeFileArgs = { readonly connection: string; readonly verdict: string; readonly reason: string };
 export type DeclareThemeArgs = { readonly name: string; readonly test: string };
@@ -255,6 +261,7 @@ export type PlaceArgs = { readonly theme: string; readonly target: unknown; read
 export type WithdrawPlacementArgs = { readonly theme: string; readonly target: unknown; readonly reason: string };
 export type ThemesArgs = { readonly words: string | null; readonly after: string | null; readonly limit: number };
 export type ReadThemeArgs = { readonly theme: string; readonly limit: number };
+export type ThemesOfArgs = { readonly document: string };
 export type ConnectionsOfArgs = { readonly of: string; readonly after: string | null; readonly limit: number };
 export type AssertedArgs = { readonly document: string; readonly limit: number };
 export type OverlapsArgs = { readonly a: string; readonly b: string; readonly at: string };
@@ -278,6 +285,7 @@ export const parseJudgeShared = parser<JudgeSharedArgs>({
   reading: "text?",
 });
 export const parseAttach = parser<AttachArgs>({ relation: "text", entity: "text", passage: "any" });
+export const parseStepSources = parser<StepSourcesArgs>({ of: "list" });
 export const parseFileMemberships = parser<FileMembershipsArgs>({ memberships: "list" });
 export const parseJudgeFile = parser<JudgeFileArgs>({ connection: "text", verdict: "text", reason: "text" });
 export const parseDeclareTheme = parser<DeclareThemeArgs>({ name: "text", test: "text" });
@@ -285,6 +293,7 @@ export const parsePlace = parser<PlaceArgs>({ theme: "text", target: "any", note
 export const parseWithdrawPlacement = parser<WithdrawPlacementArgs>({ theme: "text", target: "any", reason: "text" });
 export const parseThemes = parser<ThemesArgs>({ words: "text?", after: "text?", limit: "number" });
 export const parseReadTheme = parser<ReadThemeArgs>({ theme: "text", limit: "number" });
+export const parseThemesOf = parser<ThemesOfArgs>({ document: "text" });
 export const parseConnectionsOf = parser<ConnectionsOfArgs>({ of: "text", after: "text?", limit: "number" });
 export const parseAsserted = parser<AssertedArgs>({ document: "text", limit: "number" });
 export const parseOverlaps = parser<OverlapsArgs>({ a: "text", b: "text", at: "text" });
@@ -362,6 +371,14 @@ export const withdrawStepSource: Op<
   ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed,
   "authored"
 > = authoredOp("withdraw_step_source", parseWithdraw);
+
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+export const stepSources: Op<
+  StepSourcesArgs,
+  { readonly steps: readonly StepStated[] },
+  ArgumentsMalformed | EndUnknown,
+  "look"
+> = lookOp("step_sources", parseStepSources, ["interface"]);
 
 // The scheduler's class is admitted as well: the slice that reads documents reads what a member asked for in the
 // background.
@@ -489,6 +506,13 @@ export const readTheme: Op<
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = lookOp("read_theme", parseReadTheme);
+
+export const themesOf: Op<
+  ThemesOfArgs,
+  { readonly themes: readonly ThemeId[] },
+  ArgumentsMalformed | EndUnknown,
+  "look"
+> = lookOp("themes_of", parseThemesOf, ["interface"]);
 
 // The scheduler's class is admitted as well: a package that reads the same for everybody reads by its context.
 export const connectionsOf: Op<

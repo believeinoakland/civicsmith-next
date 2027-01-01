@@ -13,7 +13,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { asking, askingOfSilence } from "./action-asking.ts";
+import { asking, askingOfReply, askingOfSilence } from "./action-asking.ts";
 import { changingPart, laws, moving, promises, risk, standsFor } from "./action-changing.ts";
 import { letters } from "./action-letters.ts";
 import { past, routes } from "./action-past.ts";
@@ -40,7 +40,8 @@ const actionIn = ({ readings }: Pick<ActionView, "readings">): Action | null =>
   valueOf(readings.whole)?.given.action ?? null;
 
 /** A date that passed with nothing recorded and that isn't the team's own to keep. */
-const isSilent = ({ stands: how, owedBy }: Clock): boolean => how === "overdue" && owedBy !== "us";
+const isSilent = ({ stands: how, owedBy, replied }: Clock): boolean =>
+  how === "overdue" && owedBy !== "us" && replied === null;
 
 /** Why somebody who reads it can't act on it: they take no part in its project, or may not contribute. */
 function onlyReads(view: ActionView, action: Action): View | null {
@@ -81,9 +82,10 @@ const waysOn = (view: ActionView, action: Action): View | null => {
 function shown(view: ActionView, action: Action): View {
   const { memory, readings } = view;
   const labels = labelsHere(view);
-  const passed = (valueOf(readings.clocks)?.items ?? []).filter(isSilent);
+  const known = [...(action.next === null ? [] : [action.next]), ...(valueOf(readings.clocks)?.items ?? [])];
   const may = mayHere(view, action);
-  const isLate = (action.next !== null && isSilent(action.next)) || passed.length > 0;
+  const isLate = known.some(isSilent);
+  const hasReply = known.some(({ replied }) => replied !== null);
   return together(
     heading(
       "screen.action.purpose",
@@ -97,6 +99,7 @@ function shown(view: ActionView, action: Action): View {
     stands(action),
     action.next === null ? null : layout("box", paragraph(clockSaid(view, action.next))),
     isLate && may ? layout("box", askingOfSilence(view, action)) : null,
+    hasReply && may ? layout("box", askingOfReply()) : null,
     held(view, action),
     waysOn(view, action),
     section("screen.action.about", layout("stack", says(view, action), may ? changingPart(view, action) : null)),

@@ -157,7 +157,10 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     name: "Claude Code",
     version: "2.1.355",
     signInEnds: "code-pasted",
-    takesKey: false,
+    // Its provider lets nobody who runs it for others take away a way of signing in that it has, "the user's own API
+    // key" among them. https://code.claude.com/docs/en/legal-and-compliance, "Can customers offer Claude Code in their
+    // products?"
+    takesKey: true,
     modelNeeded: false,
     modelTaken: true,
     promptBytes: BY_FILE,

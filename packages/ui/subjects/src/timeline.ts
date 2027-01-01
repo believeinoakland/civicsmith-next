@@ -178,7 +178,7 @@ export const timeline: Screen<Reads, Memory> = {
         event !== "" && {
           behind: named(look(OPS.readEvent, { event }), (one) => ({ documents: restsOnDocuments(one) })),
         }),
-      ...(says === "word" && { zone: placeZone(now) }),
+      ...((says === "word" || says === "document") && { zone: placeZone(now) }),
       ...(entities.length > 0 &&
         flow === null && {
           flows: bundled(

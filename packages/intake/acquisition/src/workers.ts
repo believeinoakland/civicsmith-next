@@ -105,9 +105,20 @@ export async function askOcr(
   if (!("key" in file)) return file;
   const answer = await ocr.readPage({ key: file.key, digest: file.digest as PageRequest["digest"], ...asked });
   if (answer.ok) {
-    const { build, cap, digestChecked, engine, legibility, lines, measuredBy, page } = answer;
+    const { build, cap, digestChecked, engine, image, legibility, lines, measuredBy, page } = answer;
     const { name, version } = engine;
-    const read = { ok: true, build, engine: { name, version }, page, lines, legibility, cap, measuredBy } as const;
+    const { width, height, rotateDeg, turnedDeg } = image;
+    const read = {
+      ok: true,
+      build,
+      engine: { name, version },
+      page,
+      lines,
+      image: { width, height, rotateDeg, turnedDeg },
+      legibility,
+      cap,
+      measuredBy,
+    } as const;
     return { read, checked: digestChecked };
   }
   const refused = (as: OcrWorkerRefused["refused"], more: Partial<OcrRead & OcrWorkerRefused> = {}): OcrRead => ({

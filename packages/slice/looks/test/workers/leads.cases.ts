@@ -27,6 +27,7 @@ import {
   MINUTE,
   OPENED,
   OTHER,
+  onPage,
   purgeDocument,
   refusedWith,
   TIPS,
@@ -213,12 +214,18 @@ export const Cases = casesObject({
       { kind: "folder", id: "x" },
       { kind: "address", address: "" },
       { kind: "address", address: "a".repeat(3_000_000) },
-      { kind: "passage", passage: { document: open.document, extent: { part: "p".repeat(LOOK_PART_MAX) } } },
+      {
+        kind: "passage",
+        passage: {
+          document: open.document,
+          extent: { kind: "doc-part", ref: "part", part: "p".repeat(LOOK_PART_MAX), element: "footnote 1" },
+        },
+      },
       named("DOC-2026-9999"),
       named(lead),
       named(shut.document),
       { kind: "capture", capture: shut.capture },
-      { kind: "passage", passage: { document: shut.document, extent: { page: 1 } } },
+      { kind: "passage", passage: { document: shut.document, extent: onPage(1) } },
     ])
       refusedWith(
         await look(w, lead, { state: "present", result }),
@@ -235,7 +242,7 @@ export const Cases = casesObject({
     for (const result of [
       named(open.document),
       { kind: "capture", capture: open.capture },
-      { kind: "passage", passage: { document: open.document, extent: { page: 1 } } },
+      { kind: "passage", passage: { document: open.document, extent: onPage(1) } },
       { kind: "address", address: "https://clerk.example.gov/contract" },
     ])
       assert.deepEqual(written(await look(w, lead, { state: "present", result })).look.result, result);

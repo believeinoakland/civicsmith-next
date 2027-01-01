@@ -30,6 +30,7 @@ import {
   eventForAct,
   eventGrade,
   eventListed,
+  isDayUnfound,
   noHypothesisCited,
   type TeamTime,
 } from "@civicsmith/substrate-time";
@@ -41,6 +42,7 @@ import type {
   Instance,
   OverdueDerivation,
   ProgressionKey,
+  ProgressionNamed,
   Stage,
   StageReading,
   StageTiming,
@@ -55,6 +57,7 @@ import {
   parseDischarge,
   parseInstancesFor,
   parsePlace,
+  parseProgressions,
   parseReadInstance,
   parseReadProgression,
 } from "./declare.ts";
@@ -341,6 +344,34 @@ export async function readProgressionRun(
   return found === null ? refuse("progression_unknown") : accept(definitionShown(state, ctx, found));
 }
 
+/** The most progressions one page of their list holds. */
+const NAMED_MAX = 200;
+
+/** A page of the progressions declared, by key, each as its latest version has it; of a kind, those that follow it, as
+ *  `followed` judges an entity. */
+export async function progressionsRun(
+  state: CalendarState,
+  _ctx: CallContext,
+  given: unknown,
+): Answer<Page<ProgressionNamed>, "arguments_malformed" | "position_malformed"> {
+  const args = parseProgressions(given);
+  if (!args.ok) return args;
+  const { kind, after, limit } = args.value;
+  if (!limitOk(limit) || limit > NAMED_MAX) return refuse("arguments_malformed");
+  if (kind !== null && !(ENTITY_KINDS as readonly string[]).includes(kind)) return refuse("arguments_malformed");
+  if (after !== null && !isKey(after)) return refuse("position_malformed");
+  const rows = state.rows(
+    sql`SELECT d.progression, d.name, d.follows, d.version FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${after ?? ""} AND (${kind} IS NULL OR json_array_length(d.follows) = 0 OR ${kind} IN (SELECT value FROM json_each(d.follows))) ORDER BY d.progression LIMIT ${limit + 1}`,
+  );
+  const items = rows.slice(0, limit).map((row) => ({
+    key: text(row.progression) as ProgressionKey,
+    name: text(row.name),
+    follows: json<string[]>(row.follows),
+    version: Number(row.version),
+  }));
+  return accept({ items, next: rows.length > limit ? (items.at(-1)?.key ?? null) : null });
+}
+
 // ---- instances ----
 
 /** What an item placed in a stage reads as: an event's when and status, with what the call is told went from it, or a
@@ -361,7 +392,8 @@ function documentGrades(state: CalendarState, ctx: CallContext, entity: EntityId
 }
 
 /** An item as the call may see it, an event by the id it stands under; or `null` for an event or a document it may not
- *  see. An event's when is read only where the call may see the governing attestation, and its grade likewise. */
+ *  see. An event's when is read only where the call may see the governing attestation, and its grade likewise; and a day
+ *  that the passage cited for it was found not to give times nothing, so that nobody is overdue by it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function placedItem(
   state: CalendarState,
@@ -374,7 +406,7 @@ function placedItem(
     if (view === null) return null;
     return {
       id: view.id,
-      when: dateGiven(view) as DateTime | null,
+      when: isDayUnfound(state.time, ctx, view) ? null : (dateGiven(view) as DateTime | null),
       canceled: view.status === "canceled",
       putOff: view.putOff,
       grade: eventGrade(view),

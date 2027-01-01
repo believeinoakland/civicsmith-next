@@ -472,7 +472,7 @@ export const REFUSALS = {
   not_aside: ["This document is not set aside.", "There is nothing more to do."],
   grade_too_low: [
     "The grade of this copy is below B, so it can't be vouched for.",
-    "Capture the document from its own address, then vouch for that copy.",
+    "If whoever issued it has published it, capture it from there, then vouch for that copy.",
   ],
   never_in_a_batch: [
     "This document is crucial or contested, or it can't be told whether it is, so it is never vouched for together with others.",
@@ -846,6 +846,10 @@ export const REFUSALS = {
     "Name at least one active member.",
   ],
   source_unknown: ["There is no such source that you can see.", "Choose one of the sources offered."],
+  source_link_unknown: [
+    "Nothing of that kind is said of this source that you may read.",
+    "Open the page again to see what is there now.",
+  ],
   administrator_needs_vote: [
     "This member is an administrator. One is removed by a vote of all administrators.",
     "Start a vote.",
@@ -985,7 +989,10 @@ export const REFUSALS = {
     "Join it first, or choose a project you have joined.",
   ],
   password_wrong: ["That is not your password.", "Check it and try again."],
-  period_malformed: ["The period does not begin before it ends, or its dates can't be read.", "Check both dates."],
+  period_malformed: [
+    "The period can't be read, or doesn't begin before it ends.",
+    "Check its dates, or the name of its year.",
+  ],
   questions_unready: [
     "Nothing can yet tell whether a question exists, so no task over one can begin.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
@@ -1083,8 +1090,8 @@ export const REFUSALS = {
   ],
   ground_incomplete: ["The ground names no order or demand, and this one needs it.", "Name the order or the demand."],
   hold_in_place: [
-    "A litigation hold covers part of this, so it can't be removed.",
-    "The members who placed the hold can release it when it is over.",
+    "A litigation hold covers this, or may cover it, so it can't be removed now.",
+    "It can be removed once no hold is in the way. Whoever placed one releases it when it is over.",
   ],
   hold_unknown: [
     "It can't be told just now whether a litigation hold covers this, and what a hold covers may not be removed.",
@@ -1237,8 +1244,13 @@ export const REFUSALS = {
   ],
   federation_taken: ["Another account already uses that sign-in.", "Use that account, or have another sign-in set up."],
   key_not_found: ["No key was found where one should be.", "Enter the key again."],
+  key_store_not_installed: [
+    "Your team's Civicsmith was installed without what keeps AI keys.",
+    "An update can add it. Ask whoever installed your team's Civicsmith.",
+  ],
+  key_store_not_set_up: ["Your team can't keep AI keys yet.", "An administrator can set that up under AI providers."],
   key_store_unavailable: [
-    "The place where keys are kept did not answer, or your team's Civicsmith may not use it.",
+    "The place where keys are kept did not answer, or your team's Civicsmith has none.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   limit_malformed: [
@@ -2769,7 +2781,7 @@ export const REFUSALS = {
   ],
   letter_unearned: [
     "That grade is stronger than what the record shows there.",
-    "Choose a lower one, or add what would earn it.",
+    "Leave the grade out or choose one no stronger than the record's, or add what would earn it.",
   ],
   needs_the_hunch: [
     "Without this hunch nothing is left that supports the answer.",
@@ -3052,6 +3064,7 @@ export const REFUSALS = {
     "No check notices this now, or it is not something you can see.",
     "Go back to the list to see what is noticed now. What was decided of it before stays.",
   ],
+  noticed_undecided: ["Nobody has decided on this, so there is nothing to bring back.", "Read the list again."],
   noticed_unread: [
     "It can't be told just now whether this is still noticed.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
@@ -3094,7 +3107,7 @@ export const REFUSALS = {
   already_accepted: ["This calculation is already accepted.", "There is nothing more to do."],
   binding_roles_refused: [
     "The columns are not matched up in a way the money can be read by.",
-    "Say which columns hold the amount, who paid, who was paid, and the kind of money.",
+    "Say which columns hold the amount, from whom the money comes, to whom it goes, and its kind.",
   ],
   binding_unknown: ["There is no such matching of a table's columns that you can see.", "Go back to the table."],
   binding_withdrawn: ["That matching of columns has been withdrawn.", "Match the columns again."],
@@ -3308,7 +3321,7 @@ export const REFUSALS = {
     "Choose one from the list for this fund.",
   ],
   binding_refused: [
-    "Nobody has matched up this table's columns, or this row does not say who paid or was paid.",
+    "Nobody has matched up this table's columns, or this row does not say from whom the money comes or to whom it goes.",
     "Match the columns first, or enter the figure by hand.",
   ],
   bindings_unreadable: [
@@ -3321,11 +3334,11 @@ export const REFUSALS = {
   ],
   figures_wait: [
     "Sources give more than one figure for the same thing, and nobody has said which counts.",
-    "Choose which counts. Where two figures may be one payment, say on their pages whether they are.",
+    "Choose which counts. Where two figures may be one amount, say on their pages whether they are.",
   ],
   choice_unknown: [
-    "What was chosen to count isn't one of these figures, or two were chosen for one payment.",
-    "Choose one of the figures named for each payment.",
+    "What was chosen to count isn't one of these figures, or two were chosen for one amount.",
+    "Choose one of the figures named for each amount.",
   ],
   detector_unknown: ["There is no such check on money, or no such version of it.", "Choose one from the list."],
   fact_unknown: ["There is no such figure that you can see.", "Choose it again."],
@@ -3343,8 +3356,8 @@ export const REFUSALS = {
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   not_one_figure: [
-    "These figures can't state one payment: what their sources say of them differs.",
-    "Compare what is named here, or say that they are two.",
+    "These figures can't be recorded as one amount: what their sources say of them differs.",
+    "Compare what is named here. If they are separate amounts, say that instead.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [
@@ -3364,7 +3377,7 @@ export const REFUSALS = {
   same_standing: ["That is what your team says of these figures already.", "There is nothing more to do."],
   stage_mismatch: [
     "That stage does not fit this kind of money.",
-    "A stage is given for money already committed, spent or collected, and only then.",
+    "A stage is given for money already committed, spent, billed, paid or collected, and only then.",
   ],
   adopting_act_refused: [
     "What is named as adopting this is neither a rule your team holds nor a dated event that took place.",

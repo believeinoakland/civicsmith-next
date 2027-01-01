@@ -35,6 +35,7 @@ import {
   courtBeforeAny,
   documentAmong,
   line,
+  noneOf,
   orNull,
   sentences,
   turning,
@@ -290,7 +291,7 @@ export const milestones = (view: ProjectView): View =>
             ? courtBeforeAny(view.readings.court, OPS.takeOffMilestone.name)
             : null,
           items.length === 0
-            ? layout("note", said("screen.project.milestones-none"))
+            ? noneOf("screen.project.milestones-none", withheld)
             : layout("sheet", ...items.map((one) => milestoneRow(view, one))),
           withheld ? layout("small", said("screen.projects.some-withheld")) : null,
           turning("milestones", view.memory.milestonesOn, next, (milestonesOn) => view.remember({ milestonesOn })),

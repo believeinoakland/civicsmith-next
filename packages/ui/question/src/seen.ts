@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Matter, mattersWanted } from "./matters.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { pageAt, type Turned, valueIn } from "./parts.ts";
+import { asked, pageAt, type Turned, valueIn } from "./parts.ts";
 import {
   documentAsk,
   type Known,
@@ -569,6 +569,40 @@ function toCite(memory: Memory): Asked {
   };
 }
 
+/** A newer copy of a document, with how the passage cited stands there. */
+type Copy = Answer<"newerCopiesNoticed">[number];
+/** How many pieces of a newer copy's text are read from where it is most like what is cited. */
+const PIECES = 3;
+type Place = Extract<Copy["survives"], { readonly at: unknown }>["at"];
+/** Where a newer copy has the passage or what is most like it, `null` where nowhere, where it stands as it stood, or
+ *  where that can't be told. */
+export const placeIn = ({ survives }: Pick<Copy, "survives">): Place | null =>
+  survives !== null && "at" in survives ? survives.at : null;
+/** What is asked of newer copies: each document, and then the words of each that has a place like the passage. */
+const copiesAsked = (copies: readonly Copy[]): Ask<Told>[] => [
+  ...copies.map(({ document }) => documentAsk(document).ask),
+  ...copies.flatMap((copy) => {
+    const place = placeIn(copy);
+    return place === null
+      ? []
+      : [
+          taken(look(OPS.readText, { document: copy.document, from: { place }, limit: PIECES }), (read) => ({
+            of: "words" as const,
+            read,
+          })),
+        ];
+  }),
+];
+/** What came of that, copy by copy: its document, and its words where they were asked for. */
+export const copiesRead = <One extends Copy>(copies: readonly One[], read: readonly Reading<Told>[]) => {
+  const placed = copies.filter((copy) => placeIn(copy) !== null);
+  return copies.map((copy, at) => ({
+    ...copy,
+    held: valueIn(read[at]),
+    words: placeIn(copy) === null ? null : asked(read[copies.length + placed.indexOf(copy)]),
+  }));
+};
+
 /** What is asked of the one passage that the member looks into: the parts inside it that the record points at, or whether
  *  the newer copies of its document hold it, with those the record gave notice of. */
 function into(question: string, { doing }: Memory): Asked {
@@ -577,12 +611,8 @@ function into(question: string, { doing }: Memory): Asked {
   return what === "inside"
     ? { inside: look(OPS.narrowerParts, { question, version, leg }) }
     : {
-        newer: each(look(OPS.newerCopiesOf, { document, address }), ({ newer }) =>
-          newer.map((copy) => documentAsk(copy.document).ask),
-        ),
-        noticed: each(look(OPS.newerCopiesNoticed, { question, version, leg }), (all) =>
-          all.map((one) => documentAsk(one.document).ask),
-        ),
+        newer: each(look(OPS.newerCopiesOf, { document, address }), ({ newer }) => copiesAsked(newer)),
+        noticed: each(look(OPS.newerCopiesNoticed, { question, version, leg }), copiesAsked),
       };
 }
 

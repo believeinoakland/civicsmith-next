@@ -59,8 +59,8 @@ export const datasets = vocabulary<
     source_date: "The date of the table's source",
     words: "The source's own words",
     roles: "Which column holds what",
-    payer_fund: "The fund of whoever paid",
-    payee_fund: "The fund of whoever was paid",
+    payer_fund: "The fund that the money comes from",
+    payee_fund: "The fund that the money goes to",
     class_frozen: "It is itself a table of acts that a member froze",
     class_project: "It, or the table its identifiers are read through, was entered for another project alone",
     class_column: "It has no column of that name",
@@ -77,7 +77,7 @@ type ActsTable =
   | ("event" | "act" | "provision" | "covered" | "decider" | "subject" | "subject_class" | "relationship")
   | ("date" | "month" | "year" | "reason_said" | "reason" | "decision_said" | "decision" | "state")
   | ("yes" | "no" | "not_told" | "ended")
-  | ("stated" | "reported" | "none_stated" | "not_looked_for");
+  | ("stated" | "reported" | "not_found" | "not_checked" | "none_stated" | "not_looked_for");
 
 // canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
 // canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
@@ -104,6 +104,8 @@ export const actsTable = vocabulary<ActsTable>()({
   ended: "The rule ended before the act was due",
   stated: "Stated in the office's own document",
   reported: "Told only by another's document",
+  not_found: "Words were entered, and weren't found in the document's text as it was read",
+  not_checked: "Words were entered, and it can't be told whether the document's text has them",
   none_stated: "None stated in the documents read",
   not_looked_for: "Nobody has looked yet",
 });

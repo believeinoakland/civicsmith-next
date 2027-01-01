@@ -417,7 +417,7 @@ export function document(w: FullWorld, bytes?: Uint8Array, cites: readonly strin
 }
 
 export const onPage = (doc: string, page = 1): CitedPassage =>
-  ({ document: doc, extent: { kind: "pdf-page", ref: `page ${page}`, page } }) as unknown as CitedPassage;
+  ({ document: doc, extent: { kind: "pdf-page", ref: `page ${page}`, page: page - 1 } }) as unknown as CitedPassage;
 
 const days = (from: string | null, to: string | null) => ({ valid: { from, to, precision: "day", zone: ZONE } });
 

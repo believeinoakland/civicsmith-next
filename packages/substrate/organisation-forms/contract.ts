@@ -447,7 +447,9 @@ export type Structure = Truncated &
 
 /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming
  *  the lines it read and why: none covers the date, two do, one may but its validity neither includes nor excludes it
- *  (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, of any date, until
+ *  (`line_undetermined`), or the read was cut; or none covers it and one or more began by then and state no end
+ *  (`end_unstated`, with each of these in `begun`), so that whose it was is known up to a day and not on this one, and no
+ *  line that may cover it is open for another reason. A holder is never named from such a line. `removed` is of the office's `holds` lines, of any date, until
  *  one covering the date is recorded after; of an event that bounded one, after the day told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
@@ -457,6 +459,12 @@ export type HolderAt =
   | ({
       readonly holder: null;
       readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated";
+      readonly lines: readonly LineId[];
+    } & Removed)
+  | ({
+      readonly holder: null;
+      readonly undetermined: "end_unstated";
+      readonly begun: readonly Line[];
       readonly lines: readonly LineId[];
     } & Removed);
 
@@ -572,10 +580,18 @@ export type TieNoticed = {
   readonly at: Instant;
 };
 
-/** What the item about a tie that matched says: that a tie of the member's meets a project; the kinds of the ties,
- *  the entity, and whether the project has been told of them; and how it was matched, among the project's entities or
- *  as the payee of a money fact it holds. */
-export type OwnTieCode = "own_tie_matched" | "tie_and_project" | "matched_subject" | "matched_vendor";
+/** What the item about a tie that matched says: that a tie of the member's meets a project; whether the
+ *  project has been told of it, or, of several, of none, some or all of them; and how it was matched, among the
+ *  project's entities or as the payee of a money fact it holds. */
+export type OwnTieCode =
+  | "own_tie_matched"
+  | "tie_told"
+  | "tie_untold"
+  | "ties_told"
+  | "ties_some_told"
+  | "ties_untold"
+  | "matched_subject"
+  | "matched_vendor";
 
 // ---- expunging and export ----
 

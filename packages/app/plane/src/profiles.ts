@@ -60,6 +60,18 @@ export function jurisdictionOf(choice: ProfilesReader, stated: TeamZoneReader) {
     const differ = jurisdiction().conflicts.flatMap(({ at }) => /^lawful_demands\[(.+?)\]/u.exec(at)?.[1] ?? []);
     return [...new Set([...listed("lawful_demands"), ...differ])];
   };
+  /** The records systems the profiles name, each once by its origin, with what a person calls it: its name, or else the
+   *  origin itself. */
+  // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
+  const systemsNamed = () => {
+    const { systems } = jurisdiction().view;
+    const all = (Array.isArray(systems) ? systems : []) as readonly { origin?: unknown; name?: unknown }[];
+    const named = new Map<string, string>();
+    for (const { origin, name } of all.filter((one) => typeof one === "object" && one !== null))
+      if (typeof origin === "string" && !named.has(origin))
+        named.set(origin, typeof name === "string" && name !== "" ? name : origin);
+    return [...named].map(([system, name]) => ({ system, name }));
+  };
   /** A place's own profile alone, as it was shipped, with the digest of its canonical JSON as a case carries it: what a
    *  norm's list is read and counted by, whatever else the team has active or stated. */
   // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
@@ -86,10 +98,8 @@ export function jurisdictionOf(choice: ProfilesReader, stated: TeamZoneReader) {
     demandKnown: (kind: string) => demandKinds().includes(kind),
     // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
     systemOf: (address: string) => systemOf(jurisdiction(), [address]).origin,
-    systemKnown: (system: string) => {
-      const { systems } = jurisdiction().view;
-      return (Array.isArray(systems) ? systems : []).some((one: { origin?: unknown }) => one?.origin === system);
-    },
+    systemKnown: (system: string) => systemsNamed().some((one) => one.system === system),
+    systemsNamed,
     forget: () => combinations.clear(),
   };
 }

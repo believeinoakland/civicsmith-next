@@ -16,7 +16,7 @@ test("the keyholder as it is released has nothing that reaches into a container'
   assert.match(release.sha256, /^[0-9a-f]{64}$/);
   // Each class and entrypoint an installation names is there under that name.
   const { entrypoint, testerEntrypoint, ...its } = workerConfiguration;
-  const classes = [its.connectionClass, its.testKeyClass, its.placeClass, its.programSignInClass];
+  const classes = [its.connectionClass, its.testKeyClass, its.placeClass, its.lastingKeyClass, its.programSignInClass];
   const script = textOf(release.files.get(SCRIPT));
   const exported = script.slice(script.lastIndexOf("export {"));
   for (const name of [entrypoint, testerEntrypoint, its.programContainerClass, ...classes])

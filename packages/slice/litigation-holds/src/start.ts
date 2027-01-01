@@ -13,6 +13,7 @@ import * as D from "./declare.ts";
 import { expungeRun } from "./expunging.ts";
 import { publicationHeld } from "./held-asked.ts";
 import { producer } from "./items.ts";
+import { leftWordsConsumer } from "./left-words.ts";
 import { askRun, markRun, pressuresRun, recordRun } from "./pressure.ts";
 import { beforeRun, holdsRun } from "./reads.ts";
 import { holdFor, pressureSeenHere } from "./sight.ts";
@@ -40,6 +41,7 @@ export const startLitigationHolds: typeof C.startLitigationHolds = (start) => {
     ["slice/case-preparation", () => registerPreparationHolds(start.preparing, held)],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, holdsConsumer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, leftWordsConsumer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

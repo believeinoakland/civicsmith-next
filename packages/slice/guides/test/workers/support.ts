@@ -45,6 +45,8 @@ import {
 import {
   bindWorkPackage,
   createWork,
+  type LeftWordsTaker,
+  leftWordsTakers,
   registerRunReads,
   type WordsForgetter,
   type WorkHold,
@@ -127,6 +129,7 @@ const CALLERS = {
   bo: session("bo"),
   cy: session("cy"),
   dee: session("dee"),
+  eve: session("eve"),
   annRun: assistant(over("RUN-1", "project", TIPS), "ann"),
   annOtherRun: assistant(over("RUN-2", "question", "QST-1"), "ann"),
   boRun: assistant(over("RUN-3", "question", "QST-1"), "bo"),
@@ -144,7 +147,7 @@ const PRINCIPALS: Readonly<Record<string, Run["principal"]>> = {
 };
 
 const sightOf = (name: string | null): Sight => ({
-  projects: name === "ann" ? [TIPS] : [],
+  projects: name === "ann" || name === "eve" ? [TIPS] : [],
   skeleton: [],
   administers: false,
 });
@@ -158,6 +161,8 @@ export type World = {
   readonly blind: Set<CallContext["caller"]>;
   /** What guides gave that removes an AI's words. */
   readonly forgets: WordsForgetter;
+  /** What guides gave that takes what a hold kept of them. */
+  readonly takesLeft: LeftWordsTaker;
   readonly ctx: Readonly<Record<CallerName, CallContext>>;
   readonly guides: Parameters<typeof registerRulesCheck>[0];
   /** What guides was started with. */
@@ -277,6 +282,7 @@ export async function world(
     work,
     blind,
     forgets: given?.forget ?? assert.fail("nothing was given that removes an AI's words"),
+    takesLeft: leftWordsTakers(kernel)[0]?.take ?? assert.fail("nothing was given that takes what a hold kept"),
     guides,
     start,
     ctx: ctx as World["ctx"],

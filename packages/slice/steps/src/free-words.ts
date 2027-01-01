@@ -2,9 +2,10 @@
 // one up, and what is left of them once something that the AI's run had read is expunged.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { askHold, sql } from "@civicsmith/kernel-store";
+import { askHold, sql, tombstonesFor } from "@civicsmith/kernel-store";
 import {
   freeWordsOf,
+  type LeftWordsTaker,
   proposalsTold,
   type SetAside,
   type Uptake,
@@ -13,10 +14,10 @@ import {
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { clear, keepHold } from "./expunge.ts";
-import { accept } from "./outcome.ts";
+import { accept, must } from "./outcome.ts";
 import { type Proposal, proposalOf, seesNamed } from "./proposals.ts";
 import type { Eyes } from "./sight.ts";
-import { runIn, type StepsState } from "./state.ts";
+import { ITSELF, runIn, type StepsState } from "./state.ts";
 import { PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
 import { json, plain } from "./values.ts";
 
@@ -134,3 +135,24 @@ export const forgetStepWords =
         return accept(went);
       }),
     );
+
+/** Takes for good what a hold kept of an AI's words beneath a step's, as somebody removed those, once no hold stands: in
+ *  the name of whoever did, by the last tombstone. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const takeLeftWords =
+  (state: StepsState): LeftWordsTaker =>
+  (hold, most) => {
+    const left = state.rows(
+      sql`SELECT w.proposal FROM ${PROPOSAL_WORDS} w JOIN ${PROPOSAL} p ON p.proposal = w.proposal WHERE p.gone = 1 ORDER BY p.n LIMIT ${most}`,
+    );
+    if (left.length === 0) return 0;
+    state.write(null, (tx) => {
+      for (const row of left) {
+        const key = { proposal: String(row.proposal) };
+        const { tombstones } = must(tombstonesFor(state.given.store, PROPOSAL_WORDS, key, 0, 1000), "the tombstones");
+        const by = tombstones.at(-1)?.by ?? ITSELF;
+        must(clear({ tx, by, ground: { ground: "confidential" }, hold }, PROPOSAL_WORDS, key), "what a hold had kept");
+      }
+    });
+    return left.length;
+  };

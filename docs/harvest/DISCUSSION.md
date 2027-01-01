@@ -15,7 +15,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Don't subscribe to a pull request that holds documents alone;** turn on auto-merge.
 - **Say a thing to Bob once,** and when a status hasn't changed, say what did.
 - **The port state page:** a fresh worker each time, by [`port-state-notes.md`](port-state-notes.md).
-- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Bring [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) up to date first: it says what is current, one page, replaced whole.
+- **Refresh at 50%, and offer it no sooner** (item 1352: "We refresh at 50%"; the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself then, up to session depth 6 (490). Bring [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) up to date first: it says what is current, one page, replaced whole.
 
 ## Working with Bob
 
@@ -23,6 +23,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Give costs as what a team would pay a month. Check them against the source first.
 - Judge every provider and engine by one test: which of its words forbid what Civicsmith does? Where they are silent, say so and don't count it. Offer no reading the words don't carry. Test before recommending.
 - Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
+- Lead: with each result bring what it shows of the architecture and the next step, before he has to ask (1334): "you and I are supposed to both we working through this process to arrive at an optimal architecture".
 - He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
 - **Before raising a question,** ask whether his words already answer it. If they do, decide, record it and tell him in one line: "Why are you presenting this as a question? You know the answer" (993).
 - **While he is away** (494; again from 29 December 2026 until he is back, as a session reads 1138) no session stops to ask him. What is reserved to him waits for his answer (1138, reading 2), and the work that doesn't hang on it goes on. For the rest, follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"

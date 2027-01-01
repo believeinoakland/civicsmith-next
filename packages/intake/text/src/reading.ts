@@ -1,4 +1,4 @@
-// The text as it is read: its units in order, those a search names, and the lines an engine read of a page or a picture.
+// The text as it is read: its units in order, those a search names, and the lines read of a page or a picture.
 import type { Extent } from "@civicsmith/found-passages";
 import type { PageProducer } from "@civicsmith/found-reading";
 import { useOf } from "@civicsmith/intake-file-safety";
@@ -157,7 +157,7 @@ export const unitsNamed: typeof C.unitsNamed = (text, ctx, units) => {
   });
 };
 
-// ---- the lines an engine read ----
+// ---- the lines of a page or a picture ----
 
 export type LinesAsked = PageAsked & { readonly of: { readonly page: number } | { readonly picture: JsonValue } };
 type LineShown = AnswerOf<typeof C.linesOf>["items"][number];
@@ -190,6 +190,6 @@ export async function linesRun(
   return accept(pageOf(ctx, list, null, limit, linesShown(state, body, spot, (after.value?.[0] ?? -1) + 1)));
 }
 function* linesShown(state: State, body: Body, spot: string, from: number): Generator<Listed<LineShown>> {
-  for (const [n, line] of linesIn(state, body, spot, from))
+  for (const { n, line } of linesIn(state, body, spot, from))
     yield { key: [n], item: line as LineShown, says: line.text };
 }

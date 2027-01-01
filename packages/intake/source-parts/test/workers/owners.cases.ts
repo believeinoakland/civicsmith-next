@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import { inbox, inboxItem, inboxLocked } from "@civicsmith/intake-inbox";
 import { readDetail, recordDisclosure, source, sourceReader, sourcesLocked } from "@civicsmith/intake-sources";
-import { linkSourceToPerson, peopleLocked, registerSourceReader, sourceLinksOf } from "@civicsmith/substrate-people";
+import {
+  linkSourceToPerson,
+  peopleLocked,
+  readSourceLink,
+  registerSourceReader,
+  sourceLinksOf,
+} from "@civicsmith/substrate-people";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { world as begin, value } from "@civicsmith/world";
 import { inboxOf, knocks, sourcesOf } from "@civicsmith/world/intake-sources";
@@ -76,7 +82,9 @@ export const Cases = casesObject({
     await next.w.settle();
     assert.deepEqual(await next.w.done("ann", source, { source: item.source }), known);
     assert.deepEqual((await next.w.done("ann", inboxItem, { item: item.item })).words, handed.words);
-    assert.deepEqual(await next.w.done("ann", sourceLinksOf, { source: item.source, person: null }), [link]);
+    const [held] = await next.w.done("ann", sourceLinksOf, { source: item.source, person: null });
+    if (held === undefined) assert.fail("the link didn't come back");
+    assert.deepEqual(await next.w.done("ann", readSourceLink, { link: held.link }), link);
     const detail = { source: item.source, entry };
     assert.equal(JSON.stringify(await next.w.done("ann", readDetail, detail)).includes("Pat Lee"), true);
     // What bo was told stayed out is what bo no longer sees.

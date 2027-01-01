@@ -2,6 +2,7 @@
 // a document, a grade, a period and what something rests on are shown.
 
 import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
+import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { UnitShown } from "@civicsmith/intake-text";
 import type { Grade } from "@civicsmith/kernel-dimension";
@@ -472,19 +473,21 @@ export function settingAside(id: string, doing: (reasonIn: (given: Given) => str
   );
 }
 /** Opens a form, or closes the one that stands open: one form stands open at a time, and closing it drops what was
- *  written in it. */
+ *  written in it. Of a closed one a guide is told which acts stand in it (`acts`). */
 export const formButton = <F extends string>(
   open: F | "",
   change: (form: F | "") => void,
   name: F,
   label: Phrase,
   primary = false,
+  acts: readonly { readonly name: string }[] = [],
 ): View =>
   press({
     key: `open-${name}`,
     label: open === name ? "screen.timeline.close-form" : label,
     means: open === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
     ...(primary && open !== name && { tone: "primary" }),
+    ...(acts.length > 0 && open !== name && { opens: acts }),
     does: () => change(open === name ? "" : name),
   });
 /** One of several in a list that opens. */
@@ -586,6 +589,11 @@ export function documentSaid(names: Names, id: string): View {
   const held = names.document(id);
   return typeof held === "string" ? documentUntold(held) : documentName(held);
 }
+/** Whether two places in one document are one, whatever name each is told by: several parts outside a body, as the headers
+ *  of two sections, may be told by one name. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export const isOnePlace = (one: unknown, other: unknown): boolean =>
+  canonicalExtent(one as Extent) === canonicalExtent(other as Extent);
 /** A passage as something cites it, with what was found of its place when that was recorded: whether it lies inside its
  *  document could not be told of those listed beside it. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -594,19 +602,33 @@ export function placed(
   untold: readonly (CitedPassage & NonNullable<Unchecked["unchecked"]>)[],
 ): CitedPassage & Unchecked {
   const { document, extent } = passage;
-  const one = untold.find(
-    (other) => other.document === document && other.extent.kind === extent.kind && other.extent.ref === extent.ref,
-  );
+  const one = untold.find((other) => other.document === document && isOnePlace(other.extent, extent));
   return one === undefined
     ? passage
     : { ...passage, unchecked: { within: one.within, level: one.level, why: one.why } };
+}
+/** What the readers call the one table of a file that has no sheets (`found/formats`): no name of the file's own. */
+const ONLY_TABLE = "csv";
+/** Where in a document a passage is, in words: as the document's reader names the place, but cells of a file with no
+ *  sheets by themselves. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export function placeSaid(extent: {
+  readonly ref: string;
+  readonly sheet?: string;
+  readonly range?: string;
+  readonly cell?: string;
+}): View {
+  const cells = extent.range ?? extent.cell;
+  return extent.sheet === ONLY_TABLE && cells !== undefined
+    ? said({ key: "screen.document.cells", values: { cells } })
+    : called(extent.ref);
 }
 /** A passage: its document, and where in it, or that this could not be checked. */
 export const passageNamed = (names: Names, { document, extent, ...held }: CitedPassage & Unchecked): View =>
   inLine(
     extent.kind === "document"
       ? documentNamed(names, document)
-      : together(documentNamed(names, document), called(", "), called(extent.ref)),
+      : together(documentNamed(names, document), called(", "), placeSaid(extent)),
     ...doubtsOf(held),
   );
 
@@ -627,27 +649,43 @@ export function wordsSaid({ extent }: CitedPassage, words: Reading<Words> | unde
   if (words.is !== "read") return undetermined(said("screen.subject.words-unread"));
   const [unit] = words.value.items;
   if (unit === undefined) return note("screen.subject.words-none");
-  const isWhole = unit.place.kind === extent.kind && unit.place.ref === extent.ref;
+  const isWhole = isOnePlace(unit.place, extent);
   return together(layout("passage", written(unit.text)), isWhole ? null : note("screen.subject.words-begin"));
 }
 
 // ---- what a claim rests on ----
 
-/** A grade as the record earned it, or that it can't be told yet. */
-export function gradeOf(given: Grade): View {
+/** A grade as the record earned it, with what it was earned by where the screen can say that, or that it can't be told
+ *  yet. */
+export function gradeOf(given: Grade, because: ViewPart = null): View {
   if (given.scale === "testimony") return grade({ scale: "testimony", letter: "D", because: called(given.author) });
   return given.letter === null
     ? undetermined(said("screen.subject.grade-untold"))
-    : grade({ scale: given.scale, letter: given.letter });
+    : grade({ scale: given.scale, letter: given.letter, because });
 }
 
-/** What is said beside something a document gave: that a later reading of it no longer gives this; and that it can't be
- *  told whether the passage lies inside the document. */
+/** What is said beside a day that a member read in a document: that the words cited don't give it, or that this can't be
+ *  told. Nothing where they give it, or where the day is read in none. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const dayDoubt = (inText: boolean | null | undefined): ViewPart =>
+  inText === false
+    ? said("screen.subject.day-not-found")
+    : inText === null
+      ? undetermined(said("screen.subject.day-untold"))
+      : null;
+
+/** What is said beside something a document gave: that a later reading of it no longer gives this; that it can't be told
+ *  whether the passage lies inside the document; and of a day, whether the words cited give it. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export const doubtsOf = ({ stale, unchecked }: Stale & Unchecked): readonly ViewPart[] => [
+export const doubtsOf = ({
+  stale,
+  unchecked,
+  inText,
+}: Stale & Unchecked & { readonly inText?: boolean | null }): readonly ViewPart[] => [
   stale === undefined ? null : said("screen.subject.stale"),
   unchecked === undefined ? null : undetermined(said("screen.subject.unchecked")),
+  dayDoubt(inText),
 ];
 
 /** The spaces identifiers are of, each in words. */
@@ -746,6 +784,22 @@ export function daysOf(value: string): readonly [first: string, last: string] | 
     to === null || to === "unknown" ? "9999" : `${to.on}${"-12-31".slice(to.on.length - 4)}`,
   ];
 }
+/** The first and the last whole day of a span, `null` for an end left open; or `null` where they aren't known as days: a
+ *  time of a day, a day that is only about then or perhaps, one of several, or an end that isn't known. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function wholeDaysOf(value: string): { readonly start: string | null; readonly end: string | null } | null {
+  const band = /[TX]/.test(value) ? null : bandOf(value);
+  if (band === null || band.from === "unknown" || band.to === "unknown") return null;
+  const { from, to } = band;
+  if ([from, to].some((edge) => edge !== null && edge.doubt !== "")) return null;
+  const [year = "", month = "12", date] = to?.on.split("-") ?? [];
+  // The day before the first of the month that follows is the last of it.
+  const last = date ?? String(new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate());
+  return {
+    start: from === null ? null : `${from.on}${"-01-01".slice(from.on.length - 4)}`,
+    end: to === null ? null : `${year}-${month}-${last}`,
+  };
+}
 const INSTANT_OR_TIME = /^\d{4}-\d{2}-\d{2}T/;
 
 const DOUBTS: Readonly<Record<string, WordKey>> = {
@@ -800,6 +854,14 @@ export function periodSaid({ valid }: Valid): View {
     ? together(said("screen.subject.from"), gapless, dateShown(from), called(", "), said(end))
     : together(said("screen.subject.until"), gapless, dateShown(to as string), called(", "), said(start));
 }
+/** Two bounds within a sentence: from the one until the other; `null` for one that isn't stated, which is said. */
+export const fromUntil = (from: View | null, to: View | null): View => {
+  const start = from === null ? null : together(said("screen.subject.from"), gapless, from);
+  const end = to === null ? null : together(said("screen.subject.until"), gapless, to);
+  const [noStart, noEnd] = [said("screen.subject.no-start"), said("screen.subject.no-end")];
+  if (start === null) return together(end ?? noStart, called(", "), end === null ? noEnd : noStart);
+  return end === null ? together(start, called(", "), noEnd) : together(start, gapless, end);
+};
 const NO_DATES = "screen.subject.no-dates";
 /** Whether an event is stated to set a bound: where that event has no day, the bound is stated and its day isn't known. */
 const byEvent = (bound: Bound): boolean =>

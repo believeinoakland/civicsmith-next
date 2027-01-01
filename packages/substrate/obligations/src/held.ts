@@ -26,12 +26,12 @@ import type {
   PassageUndetermined,
   Withdrawal,
 } from "../contract.ts";
-import { type Behind, clauseKey } from "./behind.ts";
+import { type Behind, clauseKey, dueInTextOf } from "./behind.ts";
 import { answerFor, type Owed } from "./displaced.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
 import { usesRemoved } from "./matched.ts";
 import { passagesRemoved, whyRemoved } from "./removed.ts";
-import { idText, json, placeless, text, textOrNull } from "./shapes.ts";
+import { canonical, idText, json, placeless, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
 
@@ -122,15 +122,17 @@ function versionsOf(state: ObligationsState, id: string, texts: Gone): readonly 
   return state.rows(sql`SELECT * FROM ${VERSION} WHERE obligation = ${id} ORDER BY version`).map((row) => {
     const at = text(row.made_at) as Instant;
     const gone = texts(at);
+    const fields = placeless(json<ObligationFields>(row.fields), gone);
     return {
       version: Number(row.version),
-      fields: placeless(json<ObligationFields>(row.fields), gone),
+      fields,
       passagesUndetermined: json<readonly PassageUndetermined[]>(row.undetermined).filter(
         ({ passage }) => !gone.has(passage.document) && state.stands(passage, at),
       ),
       reason: textOrNull(row.reason),
       by: text(row.author) as Actor,
       at,
+      ...dueInTextOf(fields, row.due_in_text),
     };
   });
 }
@@ -418,6 +420,7 @@ export function obligationView(
 ): Obligation {
   const fields = fieldsOf(held);
   const row = held.row;
+  const isAsAdopted = canonical(held.versions[0]?.fields.source ?? null) === canonical(fields.source);
   const proposed =
     row.proposed_by === null
       ? null
@@ -433,7 +436,13 @@ export function obligationView(
     fields: focusSeen(ctx, fields),
     versions: held.versions.map((one) => versionSeen(state, ctx, one)),
     passagesRemoved: passagesRemoved(state, ctx, held),
-    adoption: { by: text(row.adopted_by) as Actor, at: text(row.adopted_at) as Instant, clause: text(row.clause) },
+    adoption: {
+      by: text(row.adopted_by) as Actor,
+      at: text(row.adopted_at) as Instant,
+      clause: text(row.clause),
+      // It was asked of the source that it was adopted from, and tells nothing of another that a revision names.
+      inText: row.in_text === null || !isAsAdopted ? null : Number(row.in_text) === 1,
+    },
     proposedBy: proposed,
     withdrawn: withdrawalOf(row),
     inForce: inForceOn(state, ctx, fields, day, period),

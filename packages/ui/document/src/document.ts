@@ -28,7 +28,9 @@ import {
 } from "@civicsmith/ui-shell";
 import { whyHere } from "./brought.ts";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
+import { askFigures, figuresRead } from "./figures.ts";
 import { cameFrom, matchedWith, removedForGood, thisCopy } from "./keeping.ts";
+import { withLines } from "./lines.ts";
 import { carriedLinks } from "./links.ts";
 import { lookedThrough } from "./looked.ts";
 import { rereadAsked } from "./mending.ts";
@@ -50,13 +52,15 @@ import {
 } from "./seen.ts";
 import { atItsHead, howItStands, senderWrote } from "./standing.ts";
 import { type ReadOfIt, subjectsMeasured } from "./stating.ts";
-import { connections, documentsAt, drawnHere, inThemes, themesAt } from "./tied.ts";
+import { connections, documentsAt, drawnHere, inThemes } from "./tied.ts";
 import { versions } from "./versions.ts";
 
 /** The most items of a list shown at once; and of one whose items are each asked about. */
 const PAGE = 50;
 const ASKED_ABOUT = 25;
-/** The most ids whose names are asked for at once, and the most connections looked through for themes. */
+/** The most parts of it that are asked for with what came of looking through each, as many as one page of them holds. */
+const PARTS = 200;
+/** The most ids whose names are asked for at once, and the most placements of a theme looked through for its own. */
 const LABELS = 500;
 
 /** Asks for readings, and for what the entities are called that the figures they tell of are of. */
@@ -104,8 +108,10 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ),
     looked: lookedThrough(document),
     askedWork: askAsked({ kind: "document", id: document }, memory.askedWork),
-    ...(memory.confiding === "share" && {
+    ...((memory.confiding === "share" || memory.confiding === "limit") && {
       ownProjects: look(OPS.ownProjects, {}),
+    }),
+    ...(memory.confiding === "share" && {
       bearings: look(OPS.limitedBearings, { document }),
       listed: each(look(OPS.directory, { after: null, limit: PAGE }), () =>
         memory.listedOn.map((after) => look(OPS.directory, { after, limit: PAGE })),
@@ -124,6 +130,9 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
     text: refreshed(look(OPS.textOf, { document })),
     words: refreshed(look(OPS.readText, { document, from, limit: UNITS })),
+    ...(memory.view === "page" && {
+      lines: withLines(document, look(OPS.readText, { document, from, limit: UNITS }), memory.page),
+    }),
     unread: look(OPS.unreadOf, listed("unread")),
     resting: each(
       look(OPS.restingOn, { on: document, after: pageAt(turnedIn(memory, "resting")), limit: ASKED_ABOUT }),
@@ -184,6 +193,10 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     names: each(look(OPS.resolutionsFor, { document }), (names) =>
       names.some(isMatch) ? [look(OPS.labelsOf, { ids: namedIds(names).slice(0, LABELS) })] : [],
     ),
+    // What was asked for is looked through in the background.
+    // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+    interpreted: refreshed(look(OPS.interpretedParts, { document, after: null, limit: PARTS })),
+    figures: askFigures(document),
     namesWent: look(OPS.referencesRemoved, { document }),
     figuresWent: taken(look(OPS.factsRemoved, { document }), ({ removed }) => removed),
     tablesWent: taken(look(OPS.tablesRemoved, { document }), ({ removed }) => removed),
@@ -195,12 +208,13 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     asserted: each(look(OPS.asserted, { document, limit: PAGE }), ({ member, source, containment }) =>
       others(documentsAt([...member, ...source, ...containment], document)),
     ),
-    placed: each(look(OPS.connectionsOf, { of: document, after: null, limit: LABELS }), ({ items }) =>
-      themesAt(items, document).map((theme) => look(OPS.readTheme, { theme, limit: LABELS })),
+    placed: each(look(OPS.themesOf, { document }), ({ themes }) =>
+      themes.slice(0, ASKED_ABOUT).map((theme) => look(OPS.readTheme, { theme, limit: LABELS })),
     ),
     matched: each(look(OPS.matchesRecorded, listed("matched", ASKED_ABOUT)), ({ items }) =>
       others([...new Set(items.map((one) => matchedWith(one, document)))]),
     ),
+    origins: look(OPS.originsDeclared, { document }),
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
     watches: withProjects(
@@ -240,7 +254,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
         finds.chosen !== null && { theirs: piecesOf(finds.chosen.id, `theirs-${finds.chosen.id}`) }),
     }),
     ...(finds !== null &&
-      (finds.for === "who" || finds.for === "figures"
+      (finds.for === "who" || finds.for === "named" || finds.for === "figures"
         ? { subjects: subjectsFound(finds.words) }
         : finds.for === "theme"
           ? { themes: themesFound(finds.words) }
@@ -366,6 +380,7 @@ export const document: Screen<Reads, Memory> = {
           passagesMarked(view),
           carriedLinks(view),
           itNames(view, held.document),
+          figuresRead(view),
           connections(view, held.document),
           inThemes(view, held.document),
           thisCopy(view, held),

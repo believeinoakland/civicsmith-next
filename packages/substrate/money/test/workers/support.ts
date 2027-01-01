@@ -763,7 +763,7 @@ export const inquiry = (w: World, restricted = false, cites: readonly string[] =
 
 /** A passage of one page of the document. */
 export const onPage = (document: string, page = 1): CitedPassage =>
-  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page } }) as unknown as CitedPassage;
+  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page: page - 1 } }) as unknown as CitedPassage;
 
 /** A passage of the whole document. */
 export const whole = (document: string): CitedPassage =>

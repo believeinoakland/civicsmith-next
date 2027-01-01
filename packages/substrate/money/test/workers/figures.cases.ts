@@ -199,7 +199,7 @@ export const Cases = casesObject({
       const byAssistant = () => Promise.all([given, ids[0], ids[1]].map((id) => read(id ?? "", w.ctx.assistant)));
       const [asHeld, ofRow] = [await byAssistant(), own[0]];
       assert.deepEqual(asHeld, [await read(given), stated, ofRow]);
-      w.keptPlaces.set(doc, (place) => place.kind !== "pdf-page" || place.page === 2);
+      w.keptPlaces.set(doc, (place) => place.kind !== "pdf-page" || place.page === 1);
       const without = { standing: "preliminary", words: null, passage: null, membersOnly: true };
       assert.deepEqual((await byAssistant()).slice(1), [without, { ...without, standing: "final" }]);
       assert.deepEqual([await read(ids[0] ?? ""), await read(ids[1] ?? "")], [stated, ofRow]);

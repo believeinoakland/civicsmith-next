@@ -58,6 +58,8 @@ function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<st
     ? "The team set this day itself. No law sets it."
     : "The other side stated this day. No law sets it.";
 }
+/** Of a date whose day was found missing, which says so whosever day it is. */
+const UNFOUND = "A day that it goes by wasn't found in the words cited for it, as they were read.";
 /** Whether a member confirmed the calendar that business days were counted on. */
 function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
   const confirmed = isConfirmed(trace);
@@ -108,8 +110,11 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
   const days = due && "due" in due ? daysOf(due.due) : null;
   if (shown === null || !due || days === null) return null;
   const trace = traceOf(due);
+  const isUnfound = shown.isDueUnfound === true;
   const about = [
-    dueBy(date.basis, shown, trace),
+    // A day that isn't in the words cited for it is told as nobody's.
+    isUnfound && "cites" in date.basis ? null : dueBy(date.basis, shown, trace),
+    isUnfound ? UNFOUND : null,
     countedOn(trace),
     uncertain(days, trace),
     shown.owedBy === "us" ? "The team owes this." : null,

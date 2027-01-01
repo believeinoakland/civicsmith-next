@@ -39,7 +39,10 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   somebody's own drawing, and the black is as they drew it.
  * - `page`: a whole page of a PDF, from zero, which stays in its place with nothing on it; or page 0, all of a picture.
  * - `metadata`: one of the file's own properties, by the name the file gives it (`Author` in a PDF, `creator` or a
- *   custom property's name in an office file); for a picture, any name, since its details all go together. */
+ *   custom property's name in an office file) or the one its reading does (`DocumentProperties` of `found/formats`:
+ *   `creator` for a PDF's `Author`). It goes wherever the file states it, under each name it has there. In a PDF
+ *   `creator` is the author and `Creator` the program; in an OpenDocument file `creator` takes the author and whoever
+ *   saved it last. For a picture, any name, since its details all go together. */
 export type Place =
   | { readonly at: "extent"; readonly extent: unknown; readonly chars?: readonly [from: number, to: number] }
   | {
@@ -126,7 +129,8 @@ export type LeftOut =
    *  where its font was ZapfDingbats. */
   | "fonts"
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
-   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. Of a workbook in
+   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes; and
+   *  what else of the file's own properties went by the name of one removed. Of a workbook in
    *  which a cell was removed, what its form's controls were set to, and properties linked to a cell. And what a
    *  PDF still held that none of its pages leads to, whatever it says: pages taken out of it, and the form fields and
    *  comments that no page lists; and the letters and annotations that show nothing, of a page marked by sight

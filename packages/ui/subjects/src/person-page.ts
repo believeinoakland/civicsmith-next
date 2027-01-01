@@ -19,20 +19,20 @@ import type {
 import type { NormRead, Outside } from "@civicsmith/substrate-norm-binding";
 import type { Norm } from "@civicsmith/substrate-norms";
 import type { Obligation } from "@civicsmith/substrate-obligations";
-import type { Line, RemovedForGood } from "@civicsmith/substrate-organisations";
-import type { Candidate, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
+import type { Line, RemovedForGood, SectorHeld } from "@civicsmith/substrate-organisations";
+import type { Candidate, ClaimsOn, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
-import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Law, Looking, Source, Whom } from "./choosing.ts";
 import type { RulesRead } from "./due-rules.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
+import type { GraphRead } from "./person-graph.ts";
 
 /** The places of the page where a passage is chosen, and those where somebody or something is. */
-export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside" | "duty";
+export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside" | "duty" | "names" | "sector";
 export type WhomKey = "state" | "tie" | "claim" | "outside";
 /** The lists of the page that are read a page at a time. */
 export type ListKey =
@@ -48,7 +48,8 @@ export type ListKey =
   | "removedFacts";
 
 /** The forms of the page. */
-export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove" | "outside";
+export type FormKey =
+  "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove" | "outside" | "names" | "sector";
 
 /** What is chosen of a duty being entered: the rule that asks it, the kind of event that sets it off, what says by when
  *  it is due, and the deadline rule where one of the places' does. Each is empty until it is chosen. */
@@ -77,6 +78,8 @@ export type Memory = {
   readonly stating: string;
   readonly statedBy: string;
   readonly claimBasis: string;
+  /** Whether a document says what kind of organization it is, or the member does; empty until it is chosen. */
+  readonly sectorBy: string;
   readonly ground: string;
   /** What is chosen to be removed for good, as `removable` names it; and what was last removed, whose act keeps its
    *  receipt. A line is one package's to remove and a person fact another's. */
@@ -122,15 +125,20 @@ export type More = {
   readonly count: Page<ConcernedDocument> & Removed;
   readonly naming: Naming;
   readonly events: Named<Page<Event> & Removed>;
-  readonly graph: Named<Walked>;
+  readonly graph: GraphRead;
   readonly who?: Named<Who>;
   readonly facts?: Named<readonly PersonFact[]>;
   readonly identity?: Named<IdentityCluster>;
+  /** Every claim that names this record, of whichever kind, with those withdrawn. */
+  readonly claims?: Named<ClaimsOn>;
   /** That some of the facts went with a passage of a letter. */
   readonly factsWent?: Removed["removed"];
   readonly candidates?: Named<readonly Candidate[]>;
   readonly offices?: Offices;
   readonly officeNames?: Named<LinesRead>;
+  /** What kind of organization it is, as members recorded it, the latest first; and what went of that. */
+  readonly sectors?: Named<readonly SectorHeld[]>;
+  readonly sectorWent?: Removed["removed"];
   readonly follows?: Page<Follow>;
   /** What it is recorded as outside of, with the rules, bodies and documents that this names. */
   readonly outside?: Bundle<OutsideRead, Readonly<Record<string, unknown>>>;

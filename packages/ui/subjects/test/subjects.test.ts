@@ -212,6 +212,7 @@ const about = (entity: object, more: object = {}, readings: object = {}, memory:
           count: yes(page()),
           naming: yes({ given: page(), more: {} }),
           events: named(page()),
+          claims: named({ standing: [], withdrawn: [], removed: [] }),
           graph: named({ paths: [], atDepth: [], hubs: [], truncated: null, removed: [] }),
           removedLines: yes(page()),
           ...more,
@@ -394,7 +395,8 @@ test("a name nobody matched is offered to be matched only where it is one they g
       }),
     },
   );
-  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 1);
+  // One beside the name found, and the one of the form that takes any passage.
+  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 2);
   assert.ok(text.includes("a. rao") && !text.includes("J. Ortega"));
 });
 
@@ -415,6 +417,8 @@ const between = (id: string, a: string, b: string, more: object = {}) => ({
   b,
   kind: "same_as",
   basis: { identifiers: { space: "person", value: "7" } },
+  ground: { found: "identifier_shared", bears: true },
+  inText: null,
   grade: { scale: "subject", letter: "A" },
   note: "",
   by: "bo",
@@ -424,13 +428,28 @@ const between = (id: string, a: string, b: string, more: object = {}) => ({
 });
 // canon:j4vmk8 — Where two records may be the same person, the member records a graded claim; records are never merged
 test("a claim is told of the two records it is about, and what both have is no reason that they are two", () => {
-  const cluster = (...claims: readonly object[]) =>
-    about({}, { identity: named({ person: "ENT-1", records: ["ENT-1", "ENT-7", "ENT-8"], claims, removed: [] }) });
-  const { text, keys } = cluster(between("IDC-1", "ENT-1", "ENT-7"), between("IDC-2", "ENT-7", "ENT-8"));
+  const own = between("IDC-1", "ENT-1", "ENT-7");
+  const claims = [own, between("IDC-2", "ENT-7", "ENT-8")];
+  const { text, keys } = about(
+    {},
+    {
+      identity: named({ person: "ENT-1", records: ["ENT-1", "ENT-7", "ENT-8"], claims, removed: [] }),
+      claims: named({ standing: [own], withdrawn: [], removed: [] }),
+    },
+  );
   assert.equal(text.split('"ENT-7"').length - 1, 2);
   assert.ok(text.includes('"ENT-8"') && keys.includes("screen.person.same-through"));
-  const apart = cluster(between("IDC-1", "ENT-1", "ENT-7", { kind: "not_same_as" })).keys;
-  assert.ok(apart.includes("screen.person.compared-identifiers") && !apart.includes("screen.person.basis-identifiers"));
+  // One that says otherwise joins no record to this one, so the cluster has nothing of it.
+  const ground = { found: "identifier_shared", bears: false };
+  const apart = about(
+    {},
+    {
+      identity: named({ person: "ENT-1", records: ["ENT-1"], claims: [], removed: [] }),
+      claims: named({ standing: [{ ...own, kind: "not_same_as", ground }], withdrawn: [], removed: [] }),
+    },
+  ).keys;
+  assert.ok(apart.includes("people.claim-though.identifier_shared"));
+  assert.ok(!apart.some((key) => key.startsWith("people.claim-because.")));
 });
 
 // canon:27322k — Person
@@ -461,7 +480,7 @@ const unmatched = (key: string | null) => ({
 // canon:27322k — Person
 test("two people of one name in one place are two to match, and a match to somebody else is told as that", () => {
   const { acts, act, remembered } = about({}, mayName(unmatched("1"), unmatched("2")));
-  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 2);
+  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 3, "two, and the form for any passage");
   act(OPS.resolve)?.then?.({ written: [{ reference: unmatched("1").reference, entity: "ENT-9" }] });
   const after = about(
     {},
@@ -871,6 +890,7 @@ const EVENT = {
       directness: "direct",
       grade: { scale: "capture", letter: "B" },
       governs: true,
+      inText: true,
     },
   ],
   aliases: [],
@@ -881,7 +901,7 @@ const EVENTS = { items: [EVENT], more: false };
 const CHOSEN = { words: "", chosen: { passage: FROM, document: { name: "Minutes", address: null }, excerpt: null } };
 // canon:dmcqcw — The member records an event from a cited passage
 test("an event rests on a passage with a date its document states, or on the member's word, and never on a passage alone", () => {
-  const fact = { id: "DTF-1", passage: FROM, kind: "meeting", value: day("2024-01-12"), method: "read" };
+  const fact = { id: "DTF-1", passage: FROM, kind: "meeting", value: day("2024-01-12"), method: "read", inText: true };
   const { act } = timed({ line: lined([]), dates: yes([fact]) }, { form: "event", says: "document", source: CHOSEN });
   const args = act(OPS.holdEvent)?.args;
   const said = { "kind-0": "vote", "status-0": "scheduled" };
@@ -1174,11 +1194,12 @@ test("a day that a body states and the team's own are neither of them said to be
       due: { basis: "commitment", date: null, cites: FROM },
       reported: [{ status: "implemented", cites: { ...FROM, extent: { ...FROM.extent, ref: "page 9" } } }],
     },
-    adoption: { clause: "section 4" },
+    adoption: { clause: "section 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: true },
+    versions: [{ version: 1, dueInText: true }],
     withdrawn: null,
   };
   const said = yes({
-    words: { items: [{ text: "The City will do so by June.", place: { kind: "pdf-page", ref: "page 9" } }] },
+    words: { items: [{ text: "The City will do so by June.", place: { ...FROM.extent, ref: "page 9" } }] },
   });
   const none = { occurrences: [], undated: [], outside: [], notOwed: [], unread: [], removed: [] };
   const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
@@ -1264,7 +1285,8 @@ const covering = (trigger: object) => ({
     ...{ obligor: "ENT-2", performance: { act: "Post the contract" }, trigger, due: { basis: "rule", date: null } },
     ...{ source: { kind: "practice", statement: "posts them", cites: [] }, reported: [] },
   },
-  adoption: { clause: "section 4" },
+  adoption: { clause: "section 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: true },
+  versions: [{ version: 1 }],
   withdrawn: null,
 });
 // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
@@ -1485,6 +1507,7 @@ test("an answer that comes after a duty is held is quoted beside those quoted be
       trigger: { kind: "date", date: day("2026-10-30") },
       reported: [quote("finding_agreed")],
     },
+    versions: [{ version: 1 }],
     withdrawn: null,
   };
   const { view } = drawn(dueDate, {
@@ -1529,6 +1552,7 @@ test("a quotation is taken back alone: one that another member added stays, and 
       trigger: { kind: "date", date: day("2026-10-30") },
       reported: [elsewhere, agreed, agreed],
     },
+    versions: [{ version: 1 }],
     withdrawn,
   });
   const shown = (one: object) =>
@@ -1919,7 +1943,14 @@ test("what was committed against what was paid is noticed at the level looked at
       facts: yes({ given: { given: page(), names: NAMES }, more: {} }),
       sets: yes(page()),
       checks: checked([
-        { noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] } },
+        {
+          noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] },
+          compared: {
+            first: { value: "81500", sign: "+", precision: "exact", currency: "GBP" },
+            against: { value: "72000", sign: "+", precision: "exact", currency: "GBP" },
+            relation: "higher",
+          },
+        },
         { check: "signed_against_award", undetermined: "no_award_held", waitsOn: [], suggested: null },
         {
           ...{ check: "change_orders_against_award", undetermined: "no_threshold_stated", shareSourceGone: true },
@@ -2072,7 +2103,7 @@ test("what is said of some figures, and the reason typed for it, is never that o
         { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }), "MNY-3": fact({ id: "MNY-3" }) },
         ["MNY-1", "MNY-2", "MNY-3"].map((id) => included(id)),
         { pair },
-        { pair: yes({ related: { figure: "undetermined" }, consistent: true, removed: [] }) },
+        { pair: yes({ related: { figure: "undetermined", why: "one_or_two_unsaid" }, consistent: true, removed: [] }) },
       ).view,
     )
       .filter(({ op }) => op === OPS.sayWhetherSame.name)
@@ -2348,7 +2379,9 @@ test("whether it was in force on a day is said with its reason, and what can't b
   assert.ok(on("not_in_force", { excludedBy: "start", boundBy: null }).includes("screen.standard.before-start"));
   assert.ok(on("overridden", { overriddenBy: { norm: "STD-2", path: "1" } }).includes("screen.standard.overridden-by"));
   assert.ok(
-    on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes("screen.standard.began"),
+    on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes(
+      "screen.standard.covered",
+    ),
   );
 });
 
@@ -2540,9 +2573,10 @@ test("the words of a rule that couldn't be read, or are only the beginning of it
   const read = (words: Reading<never>) =>
     rule({}, {}, {}, { words: yes({ given: {}, more: { "words 0": words } }) }).keys;
   assert.ok(read(UNREAD).includes("screen.subject.words-unread"));
-  const unit = (ref: string) => yes({ items: [{ text: "Repair within 24 hours.", place: { kind: "pdf-page", ref } }] });
-  assert.ok(!read(unit("page 1")).includes("screen.subject.words-begin"));
-  assert.ok(read(unit("page 1, first paragraph")).includes("screen.subject.words-begin"));
+  const unit = (place: object) => yes({ items: [{ text: "Repair within 24 hours.", place }] });
+  assert.ok(!read(unit(PASSAGE.extent)).includes("screen.subject.words-begin"));
+  const region = { ...PASSAGE.extent, ref: "page 1, region", rect: [0, 0, 5, 5] };
+  assert.ok(read(unit(region)).includes("screen.subject.words-begin"));
 });
 
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
@@ -3005,7 +3039,7 @@ test("a calculation worked out again is held to the same limit, of the same popu
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
-test("the form sends the natural resolution and nothing else chosen, a suggestion only once it is taken, and what is said of a cited figure", () => {
+test("the form sends what the member chooses of its figures and nothing else, a suggestion only once it is taken, and what is said of a cited figure", () => {
   const table = {
     ...{ key: "a".repeat(64), extent: { whole: "file" }, header: [], rows: 3, vintage: null, supersededBy: null },
     ...{ columns: [{ name: "paid", type: "date", role: "period" }], undetermined: { count: 0, listed: [] } },
@@ -3037,10 +3071,10 @@ test("the form sends the natural resolution and nothing else chosen, a suggestio
   };
   const sent = (memory: object, more?: object) => begun(memory).act(OPS.createCalculation)?.args(typed(more)) as Sent;
   const natural = { resolution: { by: "natural" }, combining: null, states: null, named: [] };
-  const plain = sent({});
+  const plain = sent({ over: "natural" });
   assert.deepEqual([plain.terms.figures, plain.recipe.steps.length], [natural, 1]);
   // Taking what is suggested fills it in: until then it is only shown.
-  const page_ = begun({});
+  const page_ = begun({ over: "natural" });
   assert.ok(page_.keys.includes("screen.calculation.suggested"));
   pressed(page_.view, "take-suggestion")(typed());
   const taken = sent(page_.remembered.at(-1) ?? {});
@@ -3818,7 +3852,7 @@ const POWER = {
     source: { kind: "norm", norm: "NRM-1", path: "§ 4" },
   },
   passagesRemoved: [],
-  adoption: { by: "ana", at: "2026-10-05T10:00:00.000Z", clause: "The clerk may waive the fee." },
+  adoption: { by: "ana", at: "2026-10-05T10:00:00.000Z", clause: "The clerk may waive the fee.", inText: true },
   withdrawn: null,
   inForce: { source: "norm", answer: { answer: "in_force", reason: {} } },
   uses: 1,
@@ -4142,7 +4176,8 @@ const REPORT = {
     matter: { proceeding: "ENT-5" },
     reported: [],
   },
-  adoption: { clause: "paragraph 4" },
+  adoption: { clause: "paragraph 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: null },
+  versions: [{ version: 1, dueInText: true }],
   withdrawn: null,
 };
 const NO_TIMES = { occurrences: [], undated: [], outside: [], notOwed: [], unread: [], removed: [] };
@@ -4247,6 +4282,8 @@ test("a duty is withdrawn with a reason, and then says who did and why, and asks
   assert.ok(keys.includes("screen.due-date.withdrawn") && text.includes("Held twice."));
   for (const op of [OPS.withdrawObligation, OPS.matchOccurrence]) assert.ok(!acts.includes(op.name));
   assert.ok(!keys.includes("screen.subject.overdue-asks") && !keys.includes("screen.due-date.met-say"));
+  // What was overdue then is told as that, and not as if it still asked for something.
+  assert.ok(keys.includes("screen.due-date.overdue-at-withdrawal") && !keys.includes("obligations.overdue"));
   assert.ok(oneTime(gone, { ...TIME, state: "pending" }).keys.includes("screen.due-date.not-due-at-withdrawal"));
   // Withdrawn before its day it has no time, and that isn't said to have been corrected.
   assert.ok(!oneTime(gone, null).keys.includes("screen.due-date.no-occurrence"));
@@ -4450,7 +4487,9 @@ test("which acts count and which don't stands before the number, and a list behi
     JSON.stringify(at),
   );
   assert.ok(text.includes('"part":"3","whole":"11"') && keys.includes("screen.calculation.measure-by-untold"));
-  assert.equal(text.split("%").length, 2);
+  // The result and its one step in the method say the share; the list behind it says none.
+  assert.equal(text.split("89.9%").length, 3);
+  assert.equal(text.split("%").length, 3);
   // Nor is it worked out again over another table.
   assert.ok(!keys.includes("screen.calculation.work") && act(OPS.acceptCalculation));
   // While what counts can't be read, no number stands without it.

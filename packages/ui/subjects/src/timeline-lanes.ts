@@ -43,8 +43,10 @@ import {
   inLine,
   moneyAt,
   note,
+  placeSaid,
   removedSaid,
   timelineOf,
+  today,
   UNTOLD,
   wordFor,
 } from "./parts.ts";
@@ -154,7 +156,7 @@ const documentIn = (more: Readonly<Record<string, Reading<LineAsked | FactAsked>
 };
 
 /** Who took part, each in their part, and how well the event is established. */
-const partsIn = ({ event, names }: Known): readonly ViewPart[] => {
+const partsIn = ({ event, names }: Known, day: string): readonly ViewPart[] => {
   const governing = event.attestations.find(({ governs }) => governs) ?? event.attestations[0];
   return [
     ...(names === null
@@ -167,7 +169,7 @@ const partsIn = ({ event, names }: Known): readonly ViewPart[] => {
             vote === null ? null : called(` (${vote})`),
           ),
         )),
-    becameOf(event),
+    becameOf(event, day),
     governing === undefined ? null : gradeOf(governing.grade),
     ...(governing === undefined ? [] : doubtsOf(governing)),
   ];
@@ -193,15 +195,23 @@ const followed = ({ id }: TimelineItem): View =>
     ),
   );
 
-function saysOf(line: Line, known: KnownEvents, item: TimelineItem, others: number, language: string): ViewPart {
+function saysOf(
+  line: Line,
+  known: KnownEvents,
+  item: TimelineItem,
+  others: number,
+  { liking, now }: Pick<TimelineView, "liking" | "now">,
+): ViewPart {
   const whole = known.all.get(item.id);
   return together(
     inLine(
       cameFrom(item),
-      ...(item.source !== "time" ? [] : whole === undefined ? [untoldSaid(known)] : partsIn(whole)),
+      ...(item.source !== "time" ? [] : whole === undefined ? [untoldSaid(known)] : partsIn(whole, today(now).value)),
       ...documentsOf(item).map((document) => documentIn(line.more, document)),
     ),
-    whole === undefined ? null : removedSaid([...whole.event.removed, ...whole.event.participantsRemoved], language),
+    whole === undefined
+      ? null
+      : removedSaid([...whole.event.removed, ...whole.event.participantsRemoved], liking.language),
     others === 0
       ? null
       : layout("small", undetermined(said({ key: "screen.timeline.order-others", values: { count: String(others) } }))),
@@ -360,7 +370,7 @@ export function lanesOn(view: TimelineView): View {
         key: `${item.source} ${item.id} ${item.kind}`,
         when: whenOf(item, known.all.get(item.id)),
         what: strong(nameOf(item)),
-        says: saysOf(line, known, item, item.source === "time" ? (others.get(item.id) ?? 0) : 0, liking.language),
+        says: saysOf(line, known, item, item.source === "time" ? (others.get(item.id) ?? 0) : 0, view),
         ours: item.lane === "what_we_did",
       });
       const cut = [whatTheyDid, whatWeDid].some(({ length }) => length >= memory.most);
@@ -409,7 +419,7 @@ export function lanesOn(view: TimelineView): View {
                     mark: withIcon("timeline"),
                     words: strong(nameOf(item)),
                     end: said("screen.timeline.undated-apart"),
-                    beneath: saysOf(line, known, item, 0, liking.language),
+                    beneath: saysOf(line, known, item, 0, view),
                   }),
                 ),
               ),
@@ -484,7 +494,7 @@ export function datedOn(view: TimelineView): View {
                 end: gradeOf(fact.grade),
                 beneath: [
                   documentIn(more, fact.passage.document),
-                  fact.passage.extent.kind === "document" ? null : called(fact.passage.extent.ref),
+                  fact.passage.extent.kind === "document" ? null : placeSaid(fact.passage.extent),
                   ...doubtsOf(fact),
                 ],
               }),

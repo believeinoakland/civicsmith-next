@@ -168,7 +168,7 @@ function* decisionsOf(state: State, side: string | null, finding: string | null,
     from = Number(rows.at(-1)?.n);
   }
 }
-/** The last thing a side decided of a finding: the one place that says it. */
+/** The last thing a side decided of a finding, or that it undid what it had: the one place that says it. */
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
 const lastOf = (state: State, side: string | null, finding: string): Decided | null => {
   for (const one of decisionsOf(state, side, finding)) return one;
@@ -207,9 +207,11 @@ const STANDS: Readonly<Record<Standing, { readonly isOpen: boolean }>> = {
   decided: { isOpen: false },
   "decided, and more found since": { isOpen: true },
 };
+/** `last` is `null` too for a side that undid its last decision: it has none then, here and wherever it is asked. */
 type Side = { readonly last: Decided | null; readonly isOpen: boolean };
 function sideOf(state: State, side: string | null, { instances, key }: Found): Side {
-  const last = lastOf(state, side, key);
+  const held = lastOf(state, side, key);
+  const last = held?.did === "reopened" ? null : held;
   const standing =
     last === null ? "undecided" : isFoundSince(state, last, instances) ? "decided, and more found since" : "decided";
   return { last, isOpen: STANDS[standing].isOpen };
@@ -328,7 +330,7 @@ export async function readNoticedRun(state: State, ctx: CallContext, args: ArgsO
   const { instances, key } = found.value;
   const page = pageAfter(state, `instances/${key}`, instances, (one) => one, args);
   if (!page.ok) return page;
-  const finding = findingShown(new Look(state, ctx), found.value, lastOf(state, args.project, key));
+  const finding = findingShown(new Look(state, ctx), found.value, sideOf(state, args.project, found.value).last);
   return accept({ finding, instances: { items: page.value.items.map(instanceShown), next: page.value.next } });
 }
 
@@ -429,7 +431,7 @@ export const decisionsBy: typeof C.decisionsBy = (handle, ctx, projects, before,
     .flatMap((project) => {
       const own: Decided[] = [];
       for (const one of decisionsOf(state, project, null)) {
-        if (one.did === "asked" || (until !== null && one.act.at >= until)) continue;
+        if (one.did === "asked" || one.did === "reopened" || (until !== null && one.act.at >= until)) continue;
         // Those of the instant the page ends with come too, so that none of them is parted from the rest.
         if (own.length >= most && own.at(-1)?.act.at !== one.act.at) break;
         own.push(one);
@@ -495,7 +497,7 @@ export async function decideRun(state: State, ctx: CallContext, args: ArgsOf<typ
     const refused = actRefused(state, ctx) ?? positionRefused(state, ctx, project);
     if (refused !== null) return refuse(refused);
     if (decide === "adopted" && project === null) return refuse("project_missing");
-    if (decide !== "adopted" && reason === null) return refuse("reason_missing");
+    if ((decide === "deferred" || decide === "set_aside") && reason === null) return refuse("reason_missing");
     return wordingJudged(reason, TEXT_MAX.reason, "reason");
   };
   const first = judge();
@@ -509,7 +511,10 @@ export async function decideRun(state: State, ctx: CallContext, args: ArgsOf<typ
     if (!why.ok) return why;
     const rests = restsNow(state, ctx, found);
     if (rests === null) return refuse("noticed_unknown");
-    writeDecision(state, tx, ctx.caller, found, rests, { project, did: decide, why: why.value, question: null });
+    const held = sideOf(state, project, found).last;
+    if (decide === "open" && (held === null || held.did === "asked")) return refuse("noticed_undecided");
+    const did = decide === "open" ? "reopened" : decide;
+    writeDecision(state, tx, ctx.caller, found, rests, { project, did, why: why.value, question: null });
     const last = lastOf(state, project, found.key) as Decided;
     return accept({ decision: decisionShown(new Look(state, ctx), last, found) });
   });

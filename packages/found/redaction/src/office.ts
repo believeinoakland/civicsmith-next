@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
 import { clearWorkbook, strayParts } from "./beside-cells.ts";
+import { isCalled } from "./called.ts";
 import {
   type CellRange,
   type Cuts,
@@ -28,7 +29,7 @@ import {
 } from "./cells.ts";
 import { keyOf, type Lost, lettersOf } from "./formulas.ts";
 import { Drawings, PICTURE_OR_DRAWING } from "./office-drawings.ts";
-import { dropParts, dropWritten, ownWords } from "./office-parts.ts";
+import { dropParts, dropWritten, ownWords, propertyParts } from "./office-parts.ts";
 import {
   blackPictures,
   hashesOf,
@@ -848,7 +849,7 @@ async function copyOf(
   } else await forgetUnused(format, parts);
   await blackPictures(format, parts, black, marked);
   if ([...black].some((name) => !marked.has(name))) leftOut.add("drawings");
-  await removeProperties(parts, properties, passages);
+  await removeProperties(format, parts, properties, passages, leftOut);
   await dropParts(format, parts, strays, leftOut);
   if (telling) await clearWorkbook(format, parts, telling.isClean, leftOut);
   await dropWritten(parts, leftOut);
@@ -1241,23 +1242,38 @@ function* propertiesOf(m: Markup): Generator<{ readonly name: string; readonly e
   }
 }
 
-async function removeProperties(parts: Parts, asked: ReadonlyMap<number, string>, passages: Passages): Promise<void> {
-  for (const [index, field] of asked) {
-    let found = false;
-    for (const name of PROPERTIES)
-      await parts.read(name, async (m) => {
-        const e = parts.edits();
-        for (const p of propertiesOf(m)) {
-          if (p.name !== field) continue;
-          found = true;
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+async function removeProperties(
+  format: OfficeFormat,
+  parts: Parts,
+  asked: ReadonlyMap<number, string>,
+  passages: Passages,
+  leftOut: LeftOuts,
+): Promise<void> {
+  if (!asked.size) return;
+  const kind = format.startsWith("od") ? "odf" : "ooxml";
+  const found = new Set<number>();
+  const stated = await propertyParts(parts);
+  for (const name of parts.names()) {
+    if (!PROPERTIES.has(name) && !stated.has(name)) continue;
+    await parts.read(name, async (m) => {
+      const e = parts.edits();
+      for (const p of propertiesOf(m)) {
+        const those = [...asked].filter(([, field]) => isCalled(kind, p.name, field));
+        if (!those.length) continue;
+        for (const [index] of those) {
+          // A place names one property: what else goes by its name is told of.
+          if (found.has(index)) leftOut.add("hidden_words");
+          found.add(index);
           for (const t of m.textsIn(p.element.open, p.element.close))
             if (visible(textOf(m, t))) passages.add(index, textOf(m, t), false);
-          e.put(p.element.from, p.element.to, "");
         }
-        if (e.any) await parts.write(name, m, e);
-      });
-    if (!found) throw noPlace("place_absent", index);
+        e.put(p.element.from, p.element.to, "");
+      }
+      if (e.any) await parts.write(name, m, e);
+    });
   }
+  for (const index of asked.keys()) if (!found.has(index)) throw noPlace("place_absent", index);
 }
 
 // ---- what no reader is shown ----

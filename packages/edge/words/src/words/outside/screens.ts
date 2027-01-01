@@ -466,6 +466,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.shell.act-cut": {
     en: "Done: {done} of {all}. Then your team's Civicsmith did not answer, so whether the next was done isn't certain, and those after it were not sent. Look at what this page shows now before you try again.",
   },
+  "screen.shell.act-partly": { en: "Part of this was done before it stopped, and that part stays." },
   "screen.shell.act-unanswered": {
     en: "Your team's Civicsmith did not answer, so whether this was done isn't certain. Look at what this page shows now before you try again.",
   },
@@ -492,7 +493,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This is your team's draft, and it is not public. The people outside your team it was shared with can read it, and nobody else outside is shown it. A court order the team can't defeat can still require it to be shown.",
     protected: true,
   },
-  "screen.shell.band-working": { en: "not public · seen by your team's members", protected: true },
+  "screen.shell.band-working": { en: "not public · seen only inside your team", protected: true },
   "screen.shell.cancel": { en: "Cancel" },
   "screen.shell.capture-a": { en: "An archive-grade copy, with a full record of how it was served." },
   "screen.shell.capture-b": { en: "We fetched it ourselves and fingerprinted it on receipt." },
@@ -735,7 +736,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph-money": { en: "Money" },
   "screen.shell.graph-money-means": {
-    en: "Money moved: who paid whom, with the amount and the period the source gives. A double line.",
+    en: "A figure of money: from whom it comes and to whom it goes. It may only have been planned or committed. A double line.",
   },
   "screen.shell.graph-office": { en: "an office" },
   "screen.shell.graph-organization": { en: "an organization" },
@@ -743,7 +744,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.shell.graph-part-means": {
     en: "Voted, signed, decided, presented or was party to a recorded event or decision. A dotted line.",
   },
-  "screen.shell.graph-payment": { en: "a payment" },
+  "screen.shell.graph-payment": { en: "a figure of money" },
   "screen.shell.graph-person": { en: "a person" },
   "screen.shell.graph-position": { en: "Position or membership" },
   "screen.shell.graph-position-means": {
@@ -755,7 +756,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph-source": { en: "Stated in a source" },
   "screen.shell.graph-source-means": {
-    en: "A declared step that a member has backed with a passage that states it, graded like that document. A bold line.",
+    en: "A declared step that a member has backed with a passage that states it, graded C. A bold line.",
   },
   "screen.shell.graph-trail": { en: "Trail" },
   "screen.shell.graph-trail-back": { en: "Press to make it the center again." },

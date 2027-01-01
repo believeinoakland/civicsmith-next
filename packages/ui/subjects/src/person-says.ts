@@ -42,6 +42,7 @@ import {
   note,
   pager,
   passageNamed,
+  placeSaid,
   removedSaid,
   sortOf,
   UNTOLD,
@@ -230,7 +231,7 @@ const naming = ({ entity, more, view }: Part): View =>
                   together(
                     said({ key: "screen.person.by-name", values: { name: matched } }),
                     called(", "),
-                    called(reference.passage.extent.ref),
+                    placeSaid(reference.passage.extent),
                   ),
                   ...doubtsOf(strongest),
                   disputed === null
@@ -259,6 +260,13 @@ const naming = ({ entity, more, view }: Part): View =>
   );
 
 const plain = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Whether a text has a name, letter for letter but for capitals, spaces and punctuation, and not as a part of a longer
+ *  word or number. */
+const hasName = (text: string, name: string): boolean =>
+  new RegExp(
+    `(?<!\\p{Ll})(?<!\\p{N}(?=\\p{N}))${[...plain(name)].join("[^\\p{L}\\p{N}]*")}(?!\\p{Ll})(?!(?<=\\p{N})\\p{N})`,
+    "u",
+  ).test(text.toLowerCase());
 const isOpen = (one: Resolution | Unresolved): one is Unresolved => "unresolved" in one;
 /** What tells a reference from every other: two with the same words at one place differ by the source's own key, or by
  *  the name they carry. */
@@ -299,7 +307,7 @@ function mayName({ entity, more, view }: Part): View {
             mark: withIcon("document"),
             words: [strong(name), dot, written(`“${reference.text}”`)],
             beneath: [
-              called(reference.passage.extent.ref),
+              placeSaid(reference.passage.extent),
               link(`/app/document/${encodeURIComponent(document)}`, said("screen.person.read-it")),
               ...doubtsOf(one),
               memory.unmatched.includes(key) ? said("screen.person.still-unmatched") : null,
@@ -379,6 +387,58 @@ function mayName({ entity, more, view }: Part): View {
     ),
     memory.joined === null ? null : note(joinedSaid(memory.joined)),
     memory.joined?.truncated === true ? note("screen.person.connected-cut") : null,
+    // In a document that nobody searched for names a name may stand all the same.
+    layout("links", link("/app/find", withIcon("search", said("screen.person.names-look")))),
+    passageNames(entity, view),
+  );
+}
+/** Saying that a passage names them, where no name was found in it by the record itself: the passage, the name as it
+ *  stands there, and how the member knows whom it means. A name that the passage shown doesn't have isn't taken, since it
+ *  is read from then on as the document's own. */
+// canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+function passageNames(entity: Entity, view: PersonView): View {
+  const { memory, remember } = view;
+  const key = `names-${memory.made.names}`;
+  return fold(
+    "names",
+    "screen.person.names-say",
+    form(
+      sourceIn(view, "names", "screen.person.names-passage"),
+      field({ name: `${key}-text`, label: "screen.person.names-text", takes: "line" }),
+      field({
+        name: `${key}-basis`,
+        label: "screen.person.names-basis",
+        help: "screen.person.testify-help",
+        takes: "lines",
+        ownWords: true,
+      }),
+      layout(
+        "acts",
+        act(OPS.testify, {
+          key: "names",
+          reason: "own",
+          args: ({ typed }) => {
+            const source = memory.source.names.chosen;
+            const [text, basis] = [typed(`${key}-text`).trim(), typed(`${key}-basis`).trim()];
+            if (source === null) return { missing: "screen.subject.source-needed" };
+            const { passage, excerpt } = source;
+            if (excerpt === null) return { missing: "screen.person.names-passage-needed" };
+            if (plain(text) === "") return { missing: "screen.person.names-needed" };
+            if (!hasName(excerpt.text, text)) return { missing: "screen.person.names-not-there" };
+            if (basis === "") return { missing: "screen.person.testify-needed" };
+            return {
+              document: passage.document,
+              reference: { passage, text, key: null, name: null },
+              entity: entity.id,
+              basis,
+            };
+          },
+          label: "screen.person.names-act",
+          then: () => remember(enteredFrom(memory, "names", ["names"], [])),
+        }),
+      ),
+    ),
   );
 }
 /** What joining the documents did: how many pairs were written, which may be none though documents were read. */

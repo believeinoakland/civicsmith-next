@@ -4,7 +4,7 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { Line } from "@civicsmith/substrate-organisations";
-import type { ClaimBasis, ClaimKind, IdentityClaim } from "@civicsmith/substrate-people";
+import type { ClaimKind, IdentityClaim } from "@civicsmith/substrate-people";
 import {
   act,
   type Choice,
@@ -39,13 +39,14 @@ import {
   entityNamed,
   gapless,
   gradeOf,
+  inLine,
   labelIn,
   labelSaid,
   type Names,
   note,
   passageNamed,
+  removedSaid,
   spaceWord,
-  wentIn,
   wordFor,
 } from "./parts.ts";
 import { type Part, unasked } from "./person-page.ts";
@@ -60,26 +61,10 @@ const BASES = {
   name: ["screen.person.rests-name", "C"],
   memberWord: ["screen.person.rests-word", "D"],
 } as const satisfies Readonly<Record<BasisName, readonly [Phrase, string]>>;
-/** Why, as a claim says it: that two records are one person, because of what both have; or, of any other claim, what was
- *  compared, since what both have is no reason that they are two. */
-const BECAUSE = {
-  identifiers: ["screen.person.basis-identifiers", "screen.person.compared-identifiers"],
-  corroborated: ["screen.person.basis-corroborated", "screen.person.compared-corroborated"],
-  name: ["screen.person.basis-name", "screen.person.compared-names"],
-  memberWord: ["screen.person.basis-word", "screen.person.basis-word"],
-} as const satisfies Readonly<Record<BasisName, readonly [Phrase, Phrase]>>;
 const isBasis = (name: string): name is BasisName => Object.hasOwn(BASES, name);
 const LETTERS = ["A", "B", "C", "D"] as const;
 const KINDS = { same_as: true, not_same_as: true, unsure: true } as const satisfies Readonly<Record<ClaimKind, true>>;
 
-const basisNameOf = (basis: ClaimBasis): BasisName =>
-  "identifiers" in basis
-    ? "identifiers"
-    : "corroborated" in basis
-      ? "corroborated"
-      : "name" in basis
-        ? "name"
-        : "memberWord";
 /** The passages a claim rests on. */
 export const passagesOf = ({ basis }: Pick<IdentityClaim, "basis">): readonly CitedPassage[] =>
   "corroborated" in basis
@@ -88,9 +73,22 @@ export const passagesOf = ({ basis }: Pick<IdentityClaim, "basis">): readonly Ci
       ? [basis.name.a, basis.name.b]
       : [];
 
+/** What is said beneath a passage that a claim cites for somebody's name: that the name isn't in it, or that this can't be
+ *  told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const nameDoubt = (inText: boolean | null | undefined): ViewPart =>
+  inText === false
+    ? said("screen.person.name-not-found")
+    : inText === true
+      ? null
+      : undetermined(said("screen.person.name-untold"));
+
+/** One claim, with what the record says of what it rests on, and its withdrawal or the act that withdraws it. */
 // canon:j4vmk8 — Where two records may be the same person, the member records a graded claim; records are never merged
+// canon:cm48q0 — Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
 function claimRow(names: Names, claim: IdentityClaim, self: string): View {
-  const because = said(BECAUSE[basisNameOf(claim.basis)][claim.kind === "same_as" ? 0 : 1]);
+  const { ground, inText, withdrawn } = claim;
+  const because = said(codeWord(ground.bears ? "people.claim-because" : "people.claim-though", ground.found));
   // A claim between two other records names them both.
   const [first, second] = claim.a === self ? [claim.b, null] : claim.b === self ? [claim.a, null] : [claim.a, claim.b];
   return row({
@@ -109,13 +107,23 @@ function claimRow(names: Names, claim: IdentityClaim, self: string): View {
     ],
     beneath: [
       together(said({ key: "screen.person.claimed-by", values: { member: claim.by } }), gapless, moment(claim.at)),
-      ...passagesOf(claim).map((passage) => passageNamed(names, passage)),
-      act(OPS.withdrawIdentityClaim, {
-        key: claim.id,
-        args: ({ reason }) => ({ claim: claim.id, reason }),
-        label: "screen.person.claim-withdraw",
-        tone: "quiet",
-      }),
+      ...passagesOf(claim).map((passage, nth) =>
+        inLine(passageNamed(names, passage), nameDoubt(nth === 0 ? inText?.a : inText?.b)),
+      ),
+      withdrawn === null
+        ? act(OPS.withdrawIdentityClaim, {
+            key: claim.id,
+            args: ({ reason }) => ({ claim: claim.id, reason }),
+            label: "screen.person.claim-withdraw",
+            tone: "quiet",
+          })
+        : together(
+            said({ key: "screen.person.withdrawn-by", values: { member: withdrawn.by } }),
+            gapless,
+            moment(withdrawn.at),
+            called(": "),
+            written(withdrawn.reason),
+          ),
     ],
     says: written(claim.note),
   });
@@ -137,7 +145,18 @@ const sharedLines = (mine: readonly Line[], theirs: readonly Line[]): readonly (
 
 /** How many records that may be the same person are shown at once. */
 export const CANDIDATES = 10;
-/** The records that may be the same person, each explained field by field. */
+/** What the two records have of one field: one line where both have the same, and a line for each where they differ. */
+const compared = (name: string, here: string, there: string): readonly View[] => {
+  const field = said(fieldWord(name));
+  const has = (one: string): View => (one === "" ? said("screen.person.candidate-nothing") : called(one));
+  return here === there
+    ? [together(field, called(": "), has(here))]
+    : [
+        together(field, called(": "), said("screen.person.candidate-here"), gapless, has(here)),
+        together(field, called(": "), said("screen.person.candidate-there"), gapless, has(there)),
+      ];
+};
+/** The records that may be the same person, each explained field by field, with what members said already of the two. */
 // canon:96be7r — A possible match is explained field by field, never with a probability
 const candidates = ({ more, view: { memory, remember } }: Part): ViewPart =>
   more.candidates === undefined
@@ -172,13 +191,16 @@ const candidates = ({ more, view: { memory, remember } }: Part): ViewPart =>
                             }),
                         }),
                   beneath: [
-                    ...fields.map(({ field: name, here, there }) =>
-                      together(
-                        said(fieldWord(name)),
-                        called(": "),
-                        here === there ? called(here) : together(called(here), called(" / "), called(there)),
+                    ...standingIn(more.claims)
+                      .filter(({ a, b }) => a === person || b === person)
+                      .map(({ kind, by }) =>
+                        together(
+                          said({ key: "screen.person.candidate-claimed", values: { member: by } }),
+                          gapless,
+                          said(codeWord("people", kind)),
+                        ),
                       ),
-                    ),
+                    ...fields.flatMap(({ field: name, here, there }) => compared(name, here, there)),
                     together(said("screen.person.candidate-earns"), gapless, gradeOf(earns)),
                   ],
                 });
@@ -376,46 +398,56 @@ function claiming(part: Part): View {
 const letterWord = (letter: string): WordKey | "screen.subject.no-name" =>
   wordFor("mark.grade", `${letter}.name`) ?? "screen.subject.no-name";
 
+/** The claims on this record that stand, as far as they were read. */
+const standingIn = (claims: Part["more"]["claims"]): readonly IdentityClaim[] =>
+  claims?.is === "read" ? claims.value.given.standing : [];
+
 /** "Same person?", for a person: the act takes two records of persons. */
 // canon:yg3g45 — The identity cluster is derived, rebuilt whenever a claim changes
 export function sameOn(part: Part): ViewPart {
   const { entity, more } = part;
-  if (more.identity === undefined) return null;
+  const { identity, claims } = more;
+  if (identity === undefined || claims === undefined) return null;
+  const cluster = identity.is === "read" ? identity.value.given : null;
+  // Both tell of the same claims, so one letter is told of once.
+  const went = [cluster, claims.is === "read" ? claims.value.given : null].flatMap((one) => one?.removed ?? []);
   return section(
     "screen.person.same",
     together(
-      wentIn(more.identity, ({ given }) => given.removed, part.view.liking.language),
-      state(
-        more.identity,
-        ({ given, names }) => {
-          const claims = given.claims.filter(({ withdrawn }) => withdrawn === null);
-          const others = "records" in given ? given.records.filter((one) => one !== entity.id) : [];
-          // What joins a record through another's claims is a claim between two others, and is told as that.
-          const own = claims.filter(({ a, b }) => a === entity.id || b === entity.id);
-          const between = claims.filter((claim) => !own.includes(claim));
-          const through = others.filter((one) => !claims.some(({ a, b }) => a === one || b === one));
-          return together(
-            "undetermined" in given ? undetermined(said("screen.person.same-undetermined")) : null,
-            own.length === 0 ? null : layout("sheet", ...own.map((claim) => claimRow(names, claim, entity.id))),
-            between.length + through.length === 0
-              ? null
-              : together(
-                  note("screen.person.same-through"),
-                  layout(
-                    "sheet",
-                    ...between.map((claim) => claimRow(names, claim, entity.id)),
-                    ...through.map((one) =>
-                      row({ key: one, mark: withIcon("subject"), words: entityNamed(names, one) }),
-                    ),
-                  ),
-                ),
-          );
-        },
-        {
-          none: ({ given }) => given.claims.every(({ withdrawn }) => withdrawn !== null),
-          empty: note("screen.person.same-none"),
-        },
+      removedSaid(went, part.view.liking.language),
+      cluster !== null && "undetermined" in cluster ? undetermined(said("screen.person.same-undetermined")) : null,
+      state(claims, ({ given: { standing, withdrawn }, names }) =>
+        together(
+          standing.length === 0
+            ? note("screen.person.same-none")
+            : layout("sheet", ...standing.map((claim) => claimRow(names, claim, entity.id))),
+          withdrawn.length === 0
+            ? null
+            : fold(
+                "withdrawn-claims",
+                { key: "screen.person.withdrawn", values: { count: withdrawn.length } },
+                layout("sheet", ...withdrawn.map((claim) => claimRow(names, claim, entity.id))),
+              ),
+        ),
       ),
+      state(identity, ({ given, names }) => {
+        // What joins a record through another's claims is a claim between two others, and is told as that.
+        const between = given.claims.filter(
+          ({ a, b, withdrawn }) => withdrawn === null && a !== entity.id && b !== entity.id,
+        );
+        const named = new Set([entity.id, ...[...given.claims, ...standingIn(claims)].flatMap(({ a, b }) => [a, b])]);
+        const through = "records" in given ? given.records.filter((one) => !named.has(one)) : [];
+        return between.length + through.length === 0
+          ? null
+          : together(
+              note("screen.person.same-through"),
+              layout(
+                "sheet",
+                ...between.map((claim) => claimRow(names, claim, entity.id)),
+                ...through.map((one) => row({ key: one, mark: withIcon("subject"), words: entityNamed(names, one) })),
+              ),
+            );
+      }),
       candidates(part),
       claiming(part),
     ),

@@ -7,10 +7,12 @@ import {
   day,
   field,
   form,
+  type Given,
   type GraphThing,
   graph,
   heading,
   layout,
+  type Phrase,
   press,
   type Screen,
   said,
@@ -24,8 +26,9 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type Chosen, choosing } from "./choosing.ts";
-import { between, bounds, built, chainRow, further, letterOf } from "./explore-chains.ts";
-import { drawnAs, GROUPS, type Group, groupNamed, type Hop, stepWord, type Walked } from "./explore-kinds.ts";
+import { between, bounds, built, chainRow, further, untoldSaid } from "./explore-chains.ts";
+import { joinedWalk, letterOf, wordOf } from "./explore-joined.ts";
+import { drawnAs, GROUPS, type Group, groupNamed, type Step, type Walked } from "./explore-kinds.ts";
 import {
   asks,
   BEGINS,
@@ -47,6 +50,16 @@ import { AT, asked, asText, orNull, sentences, space, wentFrom } from "./parts.t
 /** The presets: each ticks the kinds of one well-trodden way. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
 const PRESETS: readonly Group[] = ["money", "positions", "took-part"];
+
+/** As of when and how far, as the fields stand. */
+function boundsTyped({ typed }: Pick<Given, "typed">): Pick<Memory["settings"], "on" | "depth"> {
+  const depth = Number.parseInt(typed("depth"), 10);
+  return {
+    on: orNull(typed("on")),
+    depth: Number.isNaN(depth) ? null : Math.min(FARTHEST, Math.max(1, depth)),
+  };
+}
+const saidAs = (phrase: Phrase) => (typeof phrase === "string" ? { key: phrase } : phrase);
 
 /** What to follow, to where and as of when. Nothing is ticked but by the member or the preset they pressed. */
 // canon:6g85g5 — The member chooses which kinds of connection to follow
@@ -92,17 +105,8 @@ function settings(view: ExploreView): View {
           label: "screen.explore.explore",
           means: "screen.explore.explore-means",
           tone: "primary",
-          does: ({ ticked, typed }) => {
-            const depth = Number.parseInt(typed("depth"), 10);
-            remember({
-              ...WALKED_ANEW,
-              settings: {
-                kinds: ticked(kinds),
-                on: orNull(typed("on")),
-                depth: Number.isNaN(depth) ? null : Math.min(FARTHEST, Math.max(1, depth)),
-              },
-            });
-          },
+          does: (given) =>
+            remember({ ...WALKED_ANEW, settings: { kinds: given.ticked(kinds), ...boundsTyped(given) } }),
         }),
         ...PRESETS.map((group) =>
           press({
@@ -110,10 +114,13 @@ function settings(view: ExploreView): View {
             label: `screen.explore.preset-${group as "money" | "positions" | "took-part"}`,
             means: "screen.explore.preset-means",
             on: preset === group,
-            does: () =>
-              preset === group
-                ? remember({ ...WALKED_ANEW, preset: null, settings: { ...memory.settings, kinds: [] } })
-                : remember({ ...WALKED_ANEW, preset: group, settings: { ...memory.settings, kinds: [group] } }),
+            // The day and the number of steps stand in their fields, so a preset goes by them too.
+            does: (given) =>
+              remember({
+                ...WALKED_ANEW,
+                preset: preset === group ? null : group,
+                settings: { kinds: preset === group ? [] : [group], ...boundsTyped(given) },
+              }),
           }),
         ),
       ),
@@ -138,10 +145,17 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
   const stopped = new Set([...hubs, ...(truncated?.cut ?? [])].map(({ node }) => asText(node)));
   const things: readonly GraphThing[] = [...keys].map((key) => {
     const { name, is, says } = passed(key);
-    return { key, name: name ?? "", is, card: [name === null ? said(says) : called(name)], stopped: stopped.has(key) };
+    // What has no name of its own is drawn by what it is, as an event by its kind.
+    return {
+      key,
+      name: name ?? (is === "unstated" ? null : saidAs(says)),
+      is,
+      card: [name === null ? said(says) : called(name)],
+      stopped: stopped.has(key),
+    };
   });
   /** The steps from the center to something drawn. */
-  const wayTo = (key: string): readonly Hop[] => {
+  const wayTo = (key: string): readonly Step[] => {
     const path = paths.find((one) => one.hops.some(({ reaches }) => asText(reaches) === key));
     const at = path?.hops.findIndex(({ reaches }) => asText(reaches) === key) ?? -1;
     return path?.hops.slice(0, at + 1) ?? [];
@@ -157,15 +171,19 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
         from: asText(hop.forward ? hop.leaves : hop.reaches),
         to: asText(hop.forward ? hop.reaches : hop.leaves),
         kind: drawnAs(hop),
-        word: said(stepWord(hop)),
+        word: said(wordOf(hop)),
         grade: letter,
         card: [
-          said(stepWord(hop)),
+          said(wordOf(hop)),
+          hop.states === undefined ? null : said("screen.explore.stated"),
+          hop.alone ? said("screen.explore.stated-alone") : null,
           presented.presented === "graded"
             ? letter === null
               ? said("screen.explore.grade-untold")
               : null
-            : said(presented.presented === "hunch" ? "screen.explore.hunch-means" : "screen.explore.declared-means"),
+            : hop.untold !== undefined
+              ? untoldSaid([hop])
+              : said(presented.presented === "hunch" ? "screen.explore.hunch-means" : "screen.explore.declared-means"),
         ],
       };
     }),
@@ -196,7 +214,8 @@ function wentOn({ readings: { around: near, between: far, shorter }, liking }: E
 function around(view: ExploreView): View {
   const { address, memory, readings, remember } = view;
   const center = trailOf(address, memory).at(-1) ?? "";
-  return state(asked(readings.around), ({ given: walk }) => {
+  return state(asked(readings.around), (read) => {
+    const walk = joinedWalk(read);
     const { paths, hubs, depth, atDepth, truncated } = walk;
     const limits = bounds(view, walk);
     return together(
@@ -240,6 +259,18 @@ function around(view: ExploreView): View {
   });
 }
 
+const elsewhere = ({ address, memory, remember, go }: ExploreView): View =>
+  layout(
+    "acts",
+    press({
+      label: "screen.explore.start-elsewhere",
+      means: "screen.explore.start-elsewhere-means",
+      tone: "quiet",
+      does: () =>
+        address.subject === null ? remember({ ...BEGINS, today: memory.today }) : go(screenAddress(AT.explore)),
+    }),
+  );
+
 // canon:7yvajn — Explore connections
 export const explore: Screen<Reads, Memory> = {
   id: "explore",
@@ -267,7 +298,24 @@ export const explore: Screen<Reads, Memory> = {
           choose: (from: Chosen | null) => remember({ ...WALKED_ANEW, from }),
         }),
       );
-    const from = passedShown(passedIn(view)(start));
+    // What isn't there, or is hidden, is said to be neither, before anything is drawn of it.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    if (readings.start?.is === "refused")
+      return together(
+        heading(
+          "screen.explore.purpose",
+          "screen.explore.title",
+          state(readings.start, () => null),
+        ),
+        elsewhere(view),
+      );
+    const passed = passedIn(view)(start);
+    if (passed.absent)
+      return together(
+        heading("screen.explore.purpose", "screen.explore.title", said("screen.explore.nothing-there")),
+        elsewhere(view),
+      );
+    const from = passedShown(passed);
     return together(
       heading(
         "screen.explore.purpose",
@@ -290,18 +338,7 @@ export const explore: Screen<Reads, Memory> = {
         ),
       ),
       settings(view),
-      layout(
-        "acts",
-        press({
-          label: "screen.explore.start-elsewhere",
-          means: "screen.explore.start-elsewhere-means",
-          tone: "quiet",
-          does: () =>
-            address.subject === null
-              ? remember({ ...BEGINS, today: memory.today })
-              : view.go(screenAddress(AT.explore)),
-        }),
-      ),
+      elsewhere(view),
       wentOn(view),
       around(view),
       memory.to === null ? null : between(view),

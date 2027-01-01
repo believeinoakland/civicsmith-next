@@ -85,7 +85,7 @@ Drawn by one screen, and so not here: the plan's tray (`mk-tray`).
 
 ## Tests
 
-`test/view.test.ts` needs no browser. The others run the interface of `test/page/` in a real Chromium: `shell.test.ts` what it does, `session.test.ts` who is here and away, `standing.test.ts` what stays the member's as things change. What they share is `test/desk.ts`, over `test/program.ts`, which answers in the main program's form. `CHROMIUM` names the browser's program where it isn't at a usual place.
+`test/view.test.ts` needs no browser. The others run the interface of `test/page/` in a real Chromium: `shell.test.ts` what it does, `session.test.ts` who is here and away, `standing.test.ts` what stays the member's as things change, `steps.test.ts` an act with steps and a press that breaks, `pausing.test.ts` what a field tells after a pause, `leading.test.ts` where a guide leads while an act isn't on the page. What they share is `test/desk.ts`, over `test/program.ts`, which answers in the main program's form. `CHROMIUM` names the browser's program where it isn't at a usual place.
 
 ## Dependencies
 

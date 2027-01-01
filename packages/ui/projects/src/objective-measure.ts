@@ -209,7 +209,9 @@ function earlier(view: ObjectiveView): View {
     : state(asked(readings.history), ({ items, next, withheld, sourceWithheld }) =>
         together(
           items.length === 0
-            ? layout("small", said("screen.objective.history-none"))
+            ? withheld || sourceWithheld
+              ? null
+              : layout("small", said("screen.objective.history-none"))
             : layout(
                 "sheet",
                 ...items.map((one) => {
@@ -255,8 +257,11 @@ export const established = (view: ObjectiveView): View =>
                 row({
                   key: "objective",
                   mark: withIcon("status"),
-                  words: scopeSaid(view, work.objective) ?? said("screen.objective.about-none"),
-                  beneath: byAndWhen(work.objective),
+                  words: wordsOf(work.objective.statement),
+                  beneath: line(
+                    scopeSaid(view, work.objective) ?? said("screen.objective.about-none"),
+                    byAndWhen(work.objective),
+                  ),
                   says: work.objective.why === null ? null : wordsOf(work.objective.why),
                 }),
               ),

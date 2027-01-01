@@ -130,7 +130,8 @@ export const REACHED = table(
   (t) => [sql`CREATE TABLE ${t} (removed INTEGER NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (removed, hold))`],
   kept,
 );
-/** How far each feed was read, by its name; and the secret that positions of a page are sealed under. */
+/** How far each feed was read, by its name; when what a hold kept of an AI's words was last asked for; and the secret that
+ *  positions of a page are sealed under. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], kept);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([

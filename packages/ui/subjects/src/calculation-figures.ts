@@ -62,6 +62,7 @@ import {
   removedSaid,
   screenOfDocument,
   spanGiven,
+  wholeDaysOf,
   wordFor,
   zoneIn,
 } from "./parts.ts";
@@ -74,6 +75,8 @@ type Missing = { readonly missing: Phrase };
 
 const COMBININGS = ["sum", "last", "first", "average", "highest", "lowest"] as const satisfies readonly Combining[];
 const NATURAL = "natural";
+/** The days that the calculation is worked out for. */
+const WITHIN = "within";
 const NAMED = "named";
 /** The period that a calculation worked out again was taken over, which no menu lists as it stands. */
 const KEPT = "kept";
@@ -101,9 +104,11 @@ const standingWord = (standing: FigureTold["standing"]): View => said(standingPh
 // ---- choosing ----
 
 /** What a form combines: whether any figure is added up or otherwise made one, for which a way is needed; and whether a
- *  period can be asked for at all, which it can't of a share, whose part is of the very rows of its whole. */
-export type Combines = { readonly figures: boolean; readonly periods: boolean };
-export function combinesOf({ steps }: Recipe): Combines {
+ *  period can be asked for at all, which it can't of a share, whose part is of the very rows of its whole. `within`:
+ *  whether its figures can be held to the days that it is worked out for, which then stands unless the member chooses
+ *  otherwise. */
+export type Combines = { readonly figures: boolean; readonly periods: boolean; readonly within: boolean };
+export function combinesOf({ steps }: Recipe): Omit<Combines, "within"> {
   const figures = steps.some(
     (one) => one.op === "sum" || (one.op === "group" && one.over !== undefined && one.measure.op !== "count"),
   );
@@ -113,27 +118,38 @@ export function combinesOf({ steps }: Recipe): Combines {
   };
 }
 
-/** Which period is chosen, as the menu has it: what the member chose here, or what the calculation was taken over. */
-const overNow = ({ memory }: CalculationView, { resolution }: FiguresChosen): string =>
-  memory.over || (resolution.by === "natural" ? NATURAL : KEPT);
+/** Whether two spans are of the same days, each known by its first and its last. */
+const isSameDays = (over: Period, value: string): boolean => {
+  const days = wholeDaysOf(value);
+  return over.unit === "named" && days !== null && over.start === days.start && over.end === days.end;
+};
+/** Whether what stands was held to the very days that it was worked out for. */
+export const isHeldToIts = ({ resolution }: FiguresChosen, { value }: { readonly value: string }): boolean =>
+  resolution.by !== "natural" && isSameDays(resolution.over, value);
+/** Which period is chosen, as the menu has it: what the member chose here, the days it is worked out for where the
+ *  figures can be held to them, or what the calculation was taken over. */
+const overNow = ({ memory }: CalculationView, { resolution }: FiguresChosen, within: boolean): string =>
+  memory.over || (within ? WITHIN : resolution.by === "natural" ? NATURAL : KEPT);
 const combiningNow = ({ memory }: CalculationView, { combining }: FiguresChosen): string =>
   memory.combining || (combining ?? "");
 const countingNow = ({ memory }: CalculationView, { states }: FiguresChosen): string =>
   memory.counting || (states === null ? NOTHING : states.by === "latest" ? "latest" : `standing-${states.standing}`);
 
-/** What is asked of a calculation's figures. The natural resolution stands, and nothing else is chosen for the member. */
+/** What is asked of a calculation's figures. A total or a count is held to the days it is worked out for where its rows
+ *  say theirs, and else the natural resolution stands; nothing else is chosen for the member. */
+// canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function figureFields(
   view: CalculationView,
   held: FiguresChosen | null,
-  { figures, periods }: Combines,
+  { figures, periods, within }: Combines,
   inputs: readonly Pick<Input, "name">[],
 ): View {
   const { memory, remember } = view;
   const stands = held ?? UNCHOSEN;
-  const over = overNow(view, stands);
+  const over = overNow(view, stands, within);
   // What was found of the figures was found by another choice, so it goes with that.
   const change = (some: Parameters<typeof remember>[0]): void => remember({ ...some, tried: null });
   return subsection(
@@ -146,8 +162,9 @@ export function figureFields(
             at(view, "over"),
             "screen.calculation.over-period",
             [
+              ...(within ? [{ value: WITHIN, words: said("screen.calculation.within") }] : []),
               { value: NATURAL, words: said("screen.calculation.over-natural") },
-              ...(stands.resolution.by === "natural"
+              ...(within || stands.resolution.by === "natural"
                 ? []
                 : [
                     {
@@ -189,7 +206,7 @@ export function figureFields(
             (value) => change({ combining: value }),
             "screen.calculation.combining-help",
           ),
-      !periods ? null : suggestion(view, stands, figures, inputs.length > 1),
+      !periods ? null : suggestion(view, stands, { figures, within }, inputs.length > 1),
       menuAtOnce(
         at(view, "counting"),
         "screen.calculation.counting",
@@ -230,14 +247,19 @@ const namedOf = ({ memory }: CalculationView, { named }: FiguresChosen): readonl
 
 /** What the system suggests, which is shown as that and holds only once the member takes it. */
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
-function suggestion(view: CalculationView, stands: FiguresChosen, figures: boolean, isSeveral: boolean): ViewPart {
+function suggestion(
+  view: CalculationView,
+  stands: FiguresChosen,
+  { figures, within }: Pick<Combines, "figures" | "within">,
+  isSeveral: boolean,
+): ViewPart {
   const { readings, memory, remember } = view;
   const asked = readings.suggested;
   if (asked === undefined || asked.is === "waiting") return null;
   const reading = asked.is === "read" ? asked.value : asked;
   if (reading === null || reading === undefined || reading.is === "waiting") return null;
   return state(reading as Reading<ResolutionSuggested>, (given) => {
-    const now = overNow(view, stands);
+    const now = overNow(view, stands, within);
     const over = given.over !== null && now === NATURAL ? given.over : null;
     const wants = figures && (over !== null || now !== NATURAL) && given.combining !== combiningNow(view, stands);
     const combining = wants ? given.combining : null;
@@ -283,17 +305,27 @@ function suggestion(view: CalculationView, stands: FiguresChosen, figures: boole
 }
 
 /** What was chosen, as the acts take it; or what is missing of it. `held` is what the terms of a calculation worked out
- *  again say, `null` for a new one, and is kept as it stands where nothing was chosen anew. */
+ *  again say, `null` for a new one, and is kept as it stands where nothing was chosen anew. What is held to the days
+ *  that it is worked out for follows them: `period` is the span that is given now. */
 export function figuresGiven(
   view: CalculationView,
   { typed }: Given,
   held: FiguresChosen | null,
-  { figures, periods }: Combines,
+  { figures, periods, within }: Combines,
+  period: { readonly value: string },
 ): { readonly figures: FiguresChosen } | Missing {
   const { over, taken, combining: way, counting, named } = view.memory;
-  if (held !== null && over === "" && way === "" && counting === "" && named === null) return { figures: held };
   const stands = held ?? UNCHOSEN;
+  const isWithin = periods && overNow(view, stands, within) === WITHIN;
+  const isMoved = isWithin && !isHeldToIts(stands, period);
+  if (held !== null && !isMoved && [over, way, counting].every((one) => one === "") && named === null)
+    return { figures: held };
   let { resolution, states } = stands;
+  if (isMoved) {
+    const { start, end } = wholeDaysOf(period.value) ?? { start: null, end: null };
+    if (start === null || end === null) return { missing: "screen.calculation.within-needed" };
+    resolution = { by: "asked", over: { unit: "named", start, end } };
+  }
   if (periods && over === NATURAL) resolution = { by: "natural" };
   if (periods && over === TAKEN && taken !== null) resolution = { by: "accepted", over: taken };
   const unit = oneOf(UNITS, over);
@@ -447,6 +479,8 @@ export function triedOn(
   const { memory, readings } = view;
   if (memory.tried === null) return null;
   if ("missing" in memory.tried) return note(memory.tried.missing);
+  // What is tried is what the form came to: of a span, with what was chosen of its figures.
+  const asked = memory.tried.args as Pick<Calculation, "period" | "terms">;
   const trial = (readings.trial ?? { is: "waiting" }) as Reading<Tried>;
   if (trial.is === "refused" && trial.refusal.code === "figures_wait")
     return differing(view, held ?? UNCHOSEN, waitingIn(trial.refusal), inputs, names);
@@ -455,6 +489,7 @@ export function triedOn(
   return state(trial, ({ given: { results, targetRemoved = [], figuresRemoved = [] }, more }) =>
     together(
       note("screen.calculation.looked-says"),
+      heldToSaid({ ...asked, inputs, results }),
       removedSaid([...targetRemoved, ...figuresRemoved], view.liking.language),
       ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
     ),
@@ -694,6 +729,105 @@ function figuresOf(
     chosen === null ? null : together(note("screen.calculation.figures-own"), chosenShown(chosen)),
   );
 }
+
+/** How what a result counts lies to the dates that it is stated for, as far as it isn't simply within them.
+ *  `beyond`: from when to when what is counted is, where that reaches outside; `unplaced`: how many figures have a day
+ *  that isn't known; `unlooked`: nothing tells of some of it whether it lies within; `only`: a shorter or another period
+ *  than those dates, which alone was counted. */
+export type HeldTo = {
+  readonly beyond: { readonly from: string; readonly to: string } | null;
+  readonly unplaced: number;
+  readonly unlooked: boolean;
+  readonly only: { readonly start: string; readonly end: string } | null;
+};
+/** Tells how what a result counts lies to the dates that it is stated for. A result's dates are what a member wrote, and
+ *  hold nothing by themselves: so this stands beside the result wherever it is shown with its dates. The rule, by what
+ *  the result itself tells (`InputFigures`), of each input of which anything is counted (`count` above 0):
+ *  1. its `span` begins before the first of the dates or ends after the last: `beyond`, with the span of all such inputs;
+ *  2. `unplaced` is above 0: their days aren't known, and are counted together (`unplaced`);
+ *  3. neither a `span` nor anything `unplaced`, as of a set, a sample or a list of uses: `unlooked`. So too where the
+ *     dates can't be read as whole days, or the result doesn't tell its figures (`results.figures` is `null`). And so of
+ *     an input that is a calculation itself: its span is only what a member stated it for. Where all that it counted was
+ *     held to a period named by its days that lies within these dates, nothing needs saying of it, whatever it is
+ *     stated for.
+ *  4. And of the whole result: where its figures were taken over a period named by its days that isn't these dates,
+ *     `only` that was counted.
+ *  Several may hold at once. Where none does, or the result is no value, nothing needs saying: all of these are empty. */
+// canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function heldTo({
+  period,
+  inputs,
+  results: { value, figures },
+  terms,
+}: {
+  readonly period: { readonly value: string };
+  readonly inputs: readonly Pick<Input, "name" | "ref">[];
+  readonly results: Pick<Calculation["results"], "value" | "figures">;
+  readonly terms: { readonly figures: FiguresChosen | null };
+}): HeldTo {
+  if ("undetermined" in value) return { beyond: null, unplaced: 0, unlooked: false, only: null };
+  const dates = wholeDaysOf(period.value);
+  const isWorkedOut = ({ input }: InputFigures): boolean => {
+    const ref = inputs.find(({ name }) => name === input)?.ref;
+    return ref !== undefined && "calculation" in ref;
+  };
+  const isHeldWithin = ({ chosen }: InputFigures): boolean => {
+    const held = chosen === null || chosen.resolution.by === "natural" ? null : chosen.resolution.over;
+    return (
+      held?.unit === "named" &&
+      dates !== null &&
+      (dates.start === null || held.start >= dates.start) &&
+      (dates.end === null || held.end <= dates.end)
+    );
+  };
+  const counted = (figures ?? []).filter((one) => one.count > 0 && !(isWorkedOut(one) && isHeldWithin(one)));
+  const spans = counted.flatMap(({ span }) => (span === null ? [] : [span]));
+  const [from = "", to = ""] = [
+    spans.map((one) => one.from).sort()[0],
+    spans
+      .map((one) => one.to)
+      .sort()
+      .at(-1),
+  ];
+  const isBeyond = (span: { readonly from: string; readonly to: string }): boolean =>
+    dates !== null &&
+    ((dates.start !== null && span.from < dates.start) || (dates.end !== null && span.to > dates.end));
+  const over =
+    terms.figures === null || terms.figures.resolution.by === "natural" ? null : terms.figures.resolution.over;
+  return {
+    beyond: spans.some(isBeyond) ? { from, to } : null,
+    unplaced: counted.reduce((all, one) => all + one.unplaced, 0),
+    unlooked:
+      figures === null ||
+      (dates === null && counted.length > 0) ||
+      counted.some((one) => one.span === null && one.unplaced === 0) ||
+      counted.some((one) => isWorkedOut(one) && one.span !== null && !isBeyond(one.span)),
+    only: over?.unit === "named" && !isSameDays(over, period.value) ? { start: over.start, end: over.end } : null,
+  };
+}
+/** The same in words, beneath the result, one line for each; nothing where nothing needs saying. */
+export const heldToSaid = (of: Parameters<typeof heldTo>[0]): ViewPart => {
+  const { beyond, unplaced, unlooked, only } = heldTo(of);
+  const lines = [
+    beyond === null
+      ? null
+      : together(said("screen.calculation.held-beyond"), gapless, daysSaid(beyond.from, beyond.to)),
+    unplaced === 0
+      ? null
+      : said(
+          unplaced === 1
+            ? "screen.calculation.held-unplaced-one"
+            : { key: "screen.calculation.held-unplaced", values: { count: unplaced } },
+        ),
+    unlooked ? said("screen.calculation.held-unlooked") : null,
+    only === null ? null : together(said("screen.calculation.held-only"), gapless, daysSaid(only.start, only.end)),
+  ].filter((one) => one !== null);
+  return lines.length === 0 ? null : together(...lines.map((one) => layout("note", one)));
+};
+/** Whether the page says by itself that a result doesn't tell the figures behind it (`figuresShown`). */
+export const isUntold = ({ engine, terms, results }: Pick<Calculation, "engine" | "terms" | "results">): boolean =>
+  engine !== "workbook" && terms.figures !== null && results.figures === null;
 
 /** What always stands with a result: what was chosen of its figures, those it was made from with their periods, and those
  *  left out. What lies between their periods is not remarked on. */

@@ -132,8 +132,7 @@ async function misstatedIn(
   if (size > WORDS_MAX) return misstated("words", said("size", size), said("bound", WORDS_MAX));
   if (standing.passage.in !== "document") return accept(true);
   const { document, place } = standing.passage;
-  const extent = readExtent(place);
-  if ("refused" in extent || ("ok" in extent && !extent.ok)) return misstated("place");
+  if (!readExtent(place).ok) return misstated("place");
   const read = await readPassage(
     state.given.record,
     ctx,
@@ -148,6 +147,19 @@ async function misstatedIn(
   return read.value.holds === false ? misstated("place") : accept(true);
 }
 
+/** What is said of a file, with the place of the passage that states its standing as it was read: the form a person reads
+ *  is the place's own, never words of whoever sent it. A place that can't be read stays, to be refused. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+function placed(settled: C.FileSettled): C.FileSettled {
+  const { standing } = settled;
+  if (typeof standing !== "object" || standing === null || standing.standing === "undetermined") return settled;
+  if (standing.passage.in !== "document") return settled;
+  const read = readExtent(standing.passage.place);
+  if (!read.ok) return settled;
+  const passage = { ...standing.passage, place: read.extent as unknown as typeof standing.passage.place };
+  return { ...settled, standing: { ...standing, passage } };
+}
+
 /** The most steps of moving rows that a member's own act waits for; `register-rows` does the rest. */
 const STEPS = 4;
 
@@ -156,13 +168,14 @@ const STEPS = 4;
 export async function settleRun(
   state: State,
   ctx: CallContext,
-  { file: asked, said: settled, reason }: ArgsOf<typeof C.settleFile>,
+  { file: asked, said: given, reason }: ArgsOf<typeof C.settleFile>,
 ): Promise<Outcome<C.SourceFile, Refusals<typeof C.settleFile>, OffendingItems>> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const seen = seenFile(state, ctx, asked);
   if (seen === null) return refuse("source_file_unknown");
   if (reason !== null && !isReason(reason)) return refuse("reason_malformed");
+  const settled = placed(given);
   const fault = await misstatedIn(state, ctx, settled);
   if (!fault.ok) return fault;
   const done = state.transact(ctx, (tx) => {

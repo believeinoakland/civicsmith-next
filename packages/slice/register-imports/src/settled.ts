@@ -1,5 +1,6 @@
 // What a file is taken to cover, its date and its standing: from what it says of itself, and what a member said of it.
 import { type CivilPeriod, compare, comparePeriods, namedPeriod, type When } from "@civicsmith/found-civil-time";
+import { readExtent } from "@civicsmith/found-passages";
 import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import { heldDocuments } from "@civicsmith/intake-review";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -66,6 +67,21 @@ export function standingBy(said: FileStanding, stated: Stated | null): FileStand
     ? { standing: "undetermined", words: null, passage: null, by: stated.by }
     : ({ ...stated.standing, by: stated.by } as FileStanding);
 }
+
+/** What a member says of files, with the place of each passage that states a standing as it was read: the form a person
+ *  reads is the place's own, never words of whoever sent it. A place that can't be read stays as it is, to be refused. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export const placed = (stated: readonly C.PartSettled[]): readonly C.PartSettled[] =>
+  stated.map((one) => {
+    const { standing } = one;
+    if (standing === null || standing === "withdrawn" || standing.standing === "undetermined") return one;
+    const { passage } = standing;
+    if (passage.in !== "document") return one;
+    const read = readExtent(passage.place);
+    if (!read.ok) return one;
+    const place = read.extent as unknown as typeof passage.place;
+    return { ...one, standing: { ...standing, passage: { ...passage, place } } };
+  });
 
 const WORDS_MOST = 500;
 const field = (value: string): RefusalFact => ({ name: "field", code: value });

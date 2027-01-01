@@ -80,13 +80,8 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
     ["undetermined", "detail", "from_receipt"],
     [determineAuthority, forwardTask, putTaskAside],
   ),
-  checkAsked: kind(
-    2,
-    "check_asked",
-    ["asked", "taken_by_you", "passed_to_you", "from_owner"],
-    [takeCheck, recordCheck],
-  ),
-  checkUntaken: kind(3, "check_untaken", ["untaken", "from_owner"], "status"),
+  checkAsked: kind(2, "check_asked", ["asked", "taken_by_you", "passed_to_you", "asked_by"], [takeCheck, recordCheck]),
+  checkUntaken: kind(3, "check_untaken", ["untaken", "asked_by"], "status"),
   joinAsked: kind(4, "join_asked", ["asks_to_join", "from_request"], [answerRequest]),
   ballotOpen: kind(
     5,
@@ -215,7 +210,9 @@ function askedItem(state: State, ctx: CallContext, task: Task, holder: Actor | n
       ? words(holder === null ? "asked" : "taken_by_you", asks)
       : words("passed_to_you", { ...asks, from: passed.by, said: passed.note });
   return {
-    ...derived(subject, words("from_owner", { by })),
+    // Said alike to all: who owns the project tells of it, and some of those reached may not see it.
+    // canon:z00r6r — Sight: discoverable and hidden
+    ...derived(subject, words("asked_by", { by })),
     kind: FEED_ITEMS.checkAsked,
     key: id,
     subject: named(subject, title),
@@ -236,7 +233,7 @@ function untakenItem(state: State, ctx: CallContext, task: Task, title: string |
   const focus = projectSeen(state, ctx, id);
   const said = words("untaken", { expertise, reached });
   return {
-    ...derived(subject, words("from_owner", { by })),
+    ...derived(subject, words("asked_by", { by })),
     kind: FEED_ITEMS.checkUntaken,
     key: id,
     subject: named(subject, title),

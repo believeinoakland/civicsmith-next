@@ -241,15 +241,27 @@ export const besideTold = ({ data }: Told, documents: readonly Told[]): View | n
 
 // ---- a place in a document ----
 
-/** A place as the ops answer one: its kind, how a person reads it, and its page where it has one, counted from zero. */
-export type Placed = { readonly kind: string; readonly ref: string; readonly page?: number };
-/** A place as it is said: a page by its number, any other as its reader names it. */
-export const placeOf = ({ kind, ref, page }: Placed): View =>
-  kind === "document"
-    ? said("screen.document.whole")
-    : page === undefined
-      ? called(ref)
-      : said({ key: "screen.document.page", values: { page: page + 1 } });
+/** A place as the ops answer one: its kind, how a person reads it, its page where it has one, counted from zero, and of
+ *  cells their sheet and which they are. */
+export type Placed = {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+  readonly sheet?: string;
+  readonly cell?: string;
+  readonly range?: string;
+};
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
+/** A place as it is said: a page by its number, cells of a file of one table by theirs, any other as its reader names
+ *  it. */
+export function placeOf({ kind, ref, page, sheet, cell, range }: Placed): View {
+  if (kind === "document") return said("screen.document.whole");
+  if (sheet === NO_SHEET && range !== undefined)
+    return said({ key: "screen.document.cells", values: { cells: range } });
+  if (sheet === NO_SHEET && cell !== undefined) return said({ key: "screen.document.cell", values: { cell } });
+  return page === undefined ? called(ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+}
 
 /** What is said of words that are not simply the document's own text: that they stand beside it, that the file hides
  *  them, and that a machine read them. */
@@ -275,12 +287,12 @@ const KINDS: Readonly<Record<string, readonly [name: Phrase, opens: string]>> = 
   observation: ["screen.find.kind-observation", "observation"],
   action: ["screen.find.kind-action", "action"],
   plan: ["screen.find.kind-plan", "plan"],
-  watch: ["screen.find.kind-watch", "watch"],
   follow: ["screen.find.kind-follow", "follow"],
 };
 /** What a kind of thing is called. */
 export const kindNamed = (kind: string): Phrase => KINDS[kind]?.[0] ?? "screen.find.kind-other";
-/** The kinds a member may choose among in a list of everything held, of those that this copy holds at all. */
+/** The kinds a member may choose among in a list of what is held, of those that this copy holds at all. A watched address
+ *  is none: it is told to no search and no list but its own page's. */
 export const kindsAmong = (held: readonly string[]): readonly string[] =>
   Object.keys(KINDS).filter((kind) => kind !== "observation" && (kind === "subject" || held.includes(kind)));
 
@@ -291,6 +303,34 @@ export const kindsAmong = (held: readonly string[]): readonly string[] =>
 // canon:crnvxr — Find
 export const markedKind = (kind: string): string | null =>
   ["document", "subject", "follow", "inquiry", "action", "plan"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
+
+/** What is said in place of a name of something listed that has none: a document's address, or the first words of what
+ *  somebody wrote. */
+type Nameless = {
+  readonly address?: string;
+  readonly begins?: { readonly text: string; readonly machineWritten: boolean };
+};
+/** Something listed, by its name, else by what tells it from others. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const listedNamed = ({
+  kind,
+  id,
+  name,
+  address,
+  begins,
+}: Nameless & Record<"kind" | "id", string> & { readonly name: string | null }): View => {
+  if (name !== null && name.trim() !== "") return itemNamed(kind, id, name);
+  if (address !== undefined) return itemNamed(kind, id, address);
+  if (begins === undefined) return itemNamed(kind, id, null);
+  const shown = itemNamed(kind, id, inShort(begins.text));
+  return begins.machineWritten ? together(shown, space, origin({ by: "machine" })) : shown;
+};
+/** The most characters of what stands in a name's place. */
+const NAME_MOST = 90;
+export const inShort = (text: string): string => {
+  const plain = text.replace(/\s+/g, " ").trim();
+  return plain.length > NAME_MOST ? `${plain.slice(0, NAME_MOST)}…` : plain;
+};
 
 /** Something held, by its name. */
 export const itemNamed = (kind: string, id: string, name: string | null): View => {
@@ -303,7 +343,6 @@ const OWNERS: Readonly<Record<string, string>> = {
   inquiry: "@civicsmith/slice-inquiry",
   action: "@civicsmith/slice-action",
   plan: "@civicsmith/slice-plans",
-  watch: "@civicsmith/slice-operations",
   follow: "@civicsmith/slice-following",
 };
 /** Where a thing stands, in its owner's words. */
@@ -330,7 +369,10 @@ const LANES: Readonly<Record<string, readonly [name: Phrase, looks: Phrase]>> = 
   obligations: ["screen.find.lane-obligations", "screen.find.lane-records-looks"],
   judgments: ["screen.find.lane-judgments", "screen.find.lane-records-looks"],
   ties: ["screen.find.lane-ties", "screen.find.lane-records-looks"],
-  inquiry: ["screen.find.lane-inquiry", "screen.find.lane-records-looks"],
+  analysis: ["screen.find.lane-calculations", "screen.find.lane-records-looks"],
+  calendar: ["screen.find.lane-calendar", "screen.find.lane-records-looks"],
+  understanding: ["screen.find.lane-hypotheses", "screen.find.lane-records-looks"],
+  question_reading: ["screen.find.lane-questions", "screen.find.lane-questions-looks"],
 };
 export const laneNamed = (lane: string): Phrase => LANES[lane]?.[0] ?? "screen.find.lane-other";
 export const laneLooks = (lane: string): Phrase => LANES[lane]?.[1] ?? "screen.find.lane-records-looks";
@@ -340,7 +382,7 @@ export const valueShown = (lane: string, value: string | number | boolean): View
   const word =
     typeof value === "string"
       ? (foreignCodeWord(`@civicsmith/substrate-${lane}` as never, value) ??
-        foreignCodeWord(`@civicsmith/slice-${lane}` as never, value))
+        foreignCodeWord(`@civicsmith/slice-${lane.replaceAll("_", "-")}` as never, value))
       : null;
   return word === null ? called(String(value)) : said(word);
 };

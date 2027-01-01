@@ -110,6 +110,7 @@ import {
   placeInStage as placeInStageImpl,
   placingsIn as placingsInImpl,
   placingsOf as placingsOfImpl,
+  progressions as progressionsImpl,
   proposeDeadline as proposeDeadlineImpl,
   readInstance as readInstanceImpl,
   readProgression as readProgressionImpl,
@@ -452,6 +453,24 @@ export const readProgression: Op<
   "look"
 > = readProgressionImpl;
 
+/** A progression as a list names it, by its latest version: its key, its name, the entity kinds an instance follows (none
+ *  named: of any kind) and that version's number. */
+export type ProgressionNamed = Pick<Definition, "key" | "name" | "follows" | "version">;
+
+/** Takes an entity kind (or `null` for every progression), a position (a key, or `null` for the first page) and a limit
+ *  (at most 200), and answers a page of the progressions declared, each once, as its latest version has it, by key; of a
+ *  kind, those that an entity of it can be followed through, one that names no kind among them. The flow is known to the
+ *  whole team, as `readProgression` has it, and of a basis nothing is told here. What is no entity kind is refused as
+ *  malformed. Any text of a key's shape is a position, whether or not a progression has it. Members alone: the assistant
+ *  isn't admitted. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const progressions: Op<
+  { readonly kind: string | null; readonly after: string | null; readonly limit: number },
+  Page<ProgressionNamed>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = progressionsImpl;
+
 /** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses, as
  *  `readProgression` does for that key and the version `null`, but for the basis, which it withholds only once nobody may
  *  read it any more, and not for the call's sight.
@@ -463,7 +482,8 @@ export const progressionOf: (calendar: Calendar, key: string) => Outcome<Definit
   progressionOfImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
- *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off and its new
+ *  presupposes; `anchor_undated`, the item it is timed from has no when, or a day that the
+ *  passage cited for it was found not to give (`isDayUnfound` of `substrate/time`); `anchor_postponed`, it was put off and its new
  *  day is not known (`Event.putOff` of `substrate/time`), so nothing is overdue for it; `calendar_undetermined`, the
  *  count on the calendar is undetermined; `basis_undetermined`, the definition's basis names a norm that the call
  *  may see, and whose force is undetermined; of one it may not see nothing is told, and the stage reads as with no norm
@@ -834,8 +854,8 @@ export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" |
  *  the day it states it was published, or by the whole span of those days where it states several. A case bears
  *  lateness out where everything belonging to it was met after the last day, on every reading of the dates; does not
  *  where anything was met by then; and otherwise cannot be told: where nothing belonging to it was placed, however long
- *  ago, since the team's placing nothing does not say that nothing appeared; where a date is missing or a band does not
- *  settle it; where the case is an event put off, whose day may be the old one; or where what was placed is dated
+ *  ago, since the team's placing nothing does not say that nothing appeared; where a date is missing or was found not to be in the
+ *  passage cited for it, or a band does not settle it; where the case is an event put off, whose day may be the old one; or where what was placed is dated
  *  before the case. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:q38tsa — A measure is reported whichever way it cuts

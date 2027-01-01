@@ -2,10 +2,11 @@
 // told by whoever may see all of that. As far as a case says nothing, everybody may.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { ExpungeGround } from "@civicsmith/kernel-store";
+import { askHold, type ExpungeGround } from "@civicsmith/kernel-store";
 import {
   bindWorkPackage,
   createWork,
+  leftWordsTakers,
   registerRoute,
   registerRunReads,
   type WorkKernel,
@@ -51,4 +52,10 @@ export function forgets(
   const given = wordsForgetters(runsOf(w).work).find(({ owner }) => owner === FILINGS_PACKAGE.name);
   if (given === undefined) throw new TypeError("no forgetter was given");
   return given.forget({ by: "ai-1", from }, { ground: { ground }, by: actor("ann") });
+}
+/** Has this package take for good what a hold kept of a machine's words, by the hold's answer; and answers how many. */
+export function takesLeft(w: World): Promise<number> {
+  const given = leftWordsTakers(runsOf(w).work).find(({ owner }) => owner === FILINGS_PACKAGE.name);
+  if (given === undefined) throw new TypeError("no taker was given");
+  return askHold(w.holds(FILINGS_PACKAGE).store, { form: "whole" }, (hold) => given.take(hold, 20));
 }

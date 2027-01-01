@@ -62,7 +62,7 @@ export const MARKS = {
   ],
   "gap.withheld": [
     "Withheld",
-    "Something is here that you can't see, kept back by its source or by who may see it. That it exists is shown, never hidden.",
+    "Where you see this mark, something is here that you can't see, kept back by its source or by who may see it. Some things that you may not see aren't told of at all.",
   ],
   "gap.unrated": ["Unrated", "Not graded yet."],
   "gap.nobody": ["Nobody looked", "No one has searched for this yet. Not the same as “looked for, not found”."],
@@ -86,7 +86,7 @@ export const MARKS = {
     "Found by search",
     "Civicsmith matched these words in what your team holds. Nothing is recorded: a member records it, from its passage, with the usual act.",
   ],
-  "path.working": ["Working", "Not public; seen by your team's members."],
+  "path.working": ["Working", "Not public; seen only inside your team."],
   "path.shared-for-review": [
     "Shared for review",
     "Named outsiders can read this draft until the owner stops sharing it.",

@@ -264,7 +264,7 @@ export const PARSE = {
   decideNoticed: parser<ArgsOf<typeof C.decideNoticed>>({
     finding: text,
     project: orNull(text),
-    decide: word("adopted", "deferred", "set_aside"),
+    decide: word("adopted", "deferred", "set_aside", "open"),
     reason: orNull(reasonGiven),
   }),
   askOfNoticed: parser<ArgsOf<typeof C.askOfNoticed>>({

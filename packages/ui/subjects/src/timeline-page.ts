@@ -29,6 +29,7 @@ import {
   atTimes,
   type Bundle,
   dateShown,
+  daysOf,
   documentSaid,
   type EventHeld,
   entitiesOf,
@@ -40,6 +41,7 @@ import {
   named,
   note,
   pager,
+  placeSaid,
   type Turned,
   UNTOLD,
 } from "./parts.ts";
@@ -312,15 +314,17 @@ export function eventSaid({ event, names }: Known): View {
   );
 }
 
-/** What became of an event, where that is more than that it stands; it is undetermined where no source the member may see
- *  says it. */
+/** What became of an event, where that is more than that it stands, and that it is still to come where its first day is
+ *  later than the one given; it is undetermined where no source the member may see says it. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-export const becameOf = ({ status }: Event): ViewPart =>
-  status === null
-    ? undetermined(said("screen.timeline.status-untold"))
-    : status === "scheduled"
-      ? null
-      : said(codeWord("time", status));
+export function becameOf({ status, when, putOff }: Pick<Event, "status" | "when" | "putOff">, today: string): ViewPart {
+  if (status === null) return undetermined(said("screen.timeline.status-untold"));
+  const became = status === "scheduled" ? null : said(codeWord("time", status));
+  const [first = ""] = when === null ? [] : (daysOf(when.value) ?? []);
+  const isToCome = !putOff && status !== "canceled" && status !== "postponed" && first > today;
+  if (!isToCome) return became;
+  return became === null ? said("screen.timeline.to-come") : inLine(became, said("screen.timeline.to-come"));
+}
 
 const FELL_THROUGH: readonly unknown[] = ["canceled", "postponed", "rescheduled"];
 /** Choosing one event of a page of them. One that was put off or canceled says so. */
@@ -372,5 +376,5 @@ export function restsOn({ by }: Event["attestations"][number], names: Names): Vi
     );
   if (by.passage === null) return said("screen.person.event-by-date");
   const { document, extent } = by.passage;
-  return inLine(documentSaid(names, document), extent.kind === "document" ? null : called(extent.ref));
+  return inLine(documentSaid(names, document), extent.kind === "document" ? null : placeSaid(extent));
 }

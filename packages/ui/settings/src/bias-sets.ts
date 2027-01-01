@@ -11,6 +11,7 @@ import {
   fold,
   layout,
   moment,
+  type Phrase,
   paragraph,
   press,
   row,
@@ -25,7 +26,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type BiasView, decidesFor, kindSaid, labelOf, mayWrite, subjectNamed, worded } from "./bias-seen.ts";
+import { type BiasView, decidesFor, isInside, kindSaid, labelOf, mayWrite, subjectNamed, worded } from "./bias-seen.ts";
 import { beginning, revising, writing } from "./bias-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, line, memberNamed, space, turning } from "./parts.ts";
@@ -36,9 +37,9 @@ const standing = (stands: BiasSet["shown"]["standsAt"]): View =>
 
 // ---- the list ----
 
-const listOf = ({ remember }: BiasView, { items }: Answer<"biasSets">): View =>
+const listOf = ({ remember }: BiasView, { items }: Answer<"biasSets">, none: Phrase = "screen.bias.sets-none"): View =>
   items.length === 0
-    ? empty("screen.bias.sets-none")
+    ? empty(none)
     : layout(
         "sheet",
         ...items.map(({ set, title, state: stands, standing: number, offered }) =>
@@ -86,7 +87,8 @@ const all = (view: BiasView): View => {
           "screen.bias.sets-project",
           state(asked(readings.sets), (page) =>
             together(
-              listOf(view, page),
+              // Of one that they aren't in, only that they can see none.
+              listOf(view, page, isInside(view) === true ? "screen.bias.sets-none" : "screen.bias.sets-none-seen"),
               turning("sets", memory.setsTurned, page.next, (setsTurned) => remember({ setsTurned })),
             ),
           ),

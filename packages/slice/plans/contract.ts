@@ -733,8 +733,8 @@ export type OptionStarted = "option_started";
 export type Disposition = "open" | "chosen" | "declined" | "done" | "blocked";
 /** A date an option hangs on, as it is read: its key, the same however often the option is written again; what is
  *  due; its basis, `null` where the call may not see what it names or its words are gone, and the day worked out
- *  from it, `null` where the basis names an event withheld; the entry of the option's action, not yet settled and
- *  seen by the call, that falls due the same day, both being certain, which is then the same date, the first stated
+ *  from it, `null` where the basis names an event withheld, or a passage withheld that was found not to give the day;
+ *  the entry of the option's action, not yet settled and seen by the call, that falls due the same day, both being certain, which is then the same date, the first stated
  *  where several do, or `null`; where there is none, and one of that day is owed no more since its law ended, that
  *  (`sourceEnded`), and else `null`: no check points at such a date, and no reminder of it comes; and the day the caller
  *  asked to be reminded of it, there or here, theirs alone, or `null`. */
@@ -1093,8 +1093,9 @@ export type ScenarioShown = {
  *  refuses: an option's regulated date has passed, or falls before the phase that holds it can start; it serves only
  *  matters no longer live, or, while it addresses somebody, only suspected ones; it lobbies for a norm since
  *  superseded; a judgment leads nowhere; or a scenario that addresses somebody has no phase answering a hostile
- *  response. `undetermined` says that it can't be told: so read the checks over an option's matters wherever the plan
- *  withholds anything from the call, since one it may not see may read otherwise. Nothing is pointed out of a closed plan, a
+ *  response. `undetermined` says that it can't be told: so read a date that goes by a day which no paper gives, that of
+ *  the passage it cites or of an event (`isDateUnfound` of `slice/action-dates`), and the checks over an option's matters
+ *  wherever the plan withholds anything from the call, since one it may not see may read otherwise. Nothing is pointed out of a closed plan, a
  *  scenario set aside, or an option declined or done; and one that lobbies for no existing requirement is refused as it
  *  is written. */
 // canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags

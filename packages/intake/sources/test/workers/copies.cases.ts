@@ -94,8 +94,9 @@ export const Cases = casesObject({
     refusedWith(await w.ask("cy", settleConsent, { ...said, consent: other?.consent ?? "" }), "not_in_doubt");
     refusedWith(await w.ask("cy", settleConsent, { ...said, reason: " " }), "words_malformed");
     refusedWith(await w.ask("bo", settleConsent, said), "capability_missing");
-    const settled = { holds: "consent", by: "cy", at: at(w.clock.now()), reason: said.reason };
-    assert.deepEqual((await w.done("cy", settleConsent, said)).doubts, [{ ...doubt, settled }]);
+    refusedWith(await w.ask("cy", settleConsent, said), "detail_withheld");
+    const settled = { holds: "consent", by: "ann", at: at(w.clock.now()), reason: said.reason };
+    assert.deepEqual((await w.done("ann", settleConsent, said)).doubts, [{ ...doubt, settled }]);
     assert.equal(await shown(w, source), 2);
     assert.deepEqual(await w.notices("cy"), []);
     refusedWith(await w.ask("cy", settleConsent, { ...said, holds: "withdrawal" }), "not_in_doubt");
