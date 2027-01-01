@@ -1642,7 +1642,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/review-copies": {
     starting: ["ComposerRegistered", "RegistrationRefused"],
-    between_packages: ["ComposeRefused", "MissingToldTo", "StatementFacts"],
+    between_packages: ["ComposeRefused", "MissingToldTo", "StatementFacts", "WayWent"],
   },
   "slice/run-kinds": {
     between_packages: ["RunOpenedBy"],
