@@ -47,7 +47,8 @@ export const daysGiven: typeof C.daysGiven = (when, zone) => {
   return isBounded(ends) ? ends : null;
 };
 
-/** What one attestation rests on, and the day it gives; `null` for one that rests on no document held. */
+/** What one attestation rests on, and the day it gives, none where its passage was found not to; `null` for one that rests
+ *  on no document held. */
 function restingOn(state: State, { by }: Attestation, zone: string) {
   if (!("datedFact" in by)) return null;
   const fact = datedFactHeld(state, by.datedFact);
@@ -56,7 +57,10 @@ function restingOn(state: State, { by }: Attestation, zone: string) {
   const letter = gradeHeld(state, idOf(fact.passage.document));
   // A member's own account of the day, and a copy without a letter, are evidence of nothing.
   const isEvidence = letter.ok && letter.value.letter !== null;
-  const ends = fact.stale || !isEvidence ? null : endsOf(fact.value as Parameters<typeof bounds>[0], zone);
+  // A day that the passage was found not to give is a member's reading, and shows of no act when it was.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isTold = isEvidence && !fact.stale && fact.inText !== false;
+  const ends = !isTold ? null : endsOf(fact.value as Parameters<typeof bounds>[0], zone);
   return { documents, ends, fact, isEvidence };
 }
 /** Of the days given, those that say something of their own: one less exact, within which a more exact one lies, adds

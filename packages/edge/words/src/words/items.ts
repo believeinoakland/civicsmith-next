@@ -1075,6 +1075,13 @@ export const ITEMS = {
       message: "An owner of another project that draws on this step wrote to you about its cost.",
     },
   },
+  identity_claim_withdrawn: {
+    name: "Another member withdrew what you said of two records",
+    says: {
+      claim_withdrawn: "{by} withdrew what you said on whether {person} and {other} are one person.",
+      withdrawn_because: "The reason {by} gave: {reason}",
+    },
+  },
   successor_overdue: {
     name: "What should have come next has not",
     says: {

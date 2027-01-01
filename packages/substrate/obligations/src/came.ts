@@ -29,6 +29,14 @@ function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: st
   return earliest === null || latest === null || latest <= today ? "yes" : "unsure";
 }
 
+/** The same of what an event dates: one said to be still to come, by a day that the passage cited for it was found not to
+ *  give, may have been, since a member said that it met the duty. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function cameOn(state: ObligationsState, { when, isDayUnfound }: ReturnType<typeof matchDate>, asOf: string): Came {
+  const came = cameBy(state, when, asOf);
+  return came === "no" && isDayUnfound ? "unsure" : came;
+}
+
 /** Whether a money fact says that the money went: it stands, and is of what was paid or collected. What was proposed or
  *  adopted is a plan, and what was encumbered or incurred comes before it is paid. */
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
@@ -52,13 +60,13 @@ export function matchCame(
   asOf: string,
   by = ctx,
 ): Came {
-  if (match.event !== null) return cameBy(state, matchDate(state, ctx, match).when, asOf);
+  if (match.event !== null) return cameOn(state, matchDate(state, ctx, match), asOf);
   const facts = match.payment ?? [];
   const isDoubted = facts.map((id) => factOf(state.money, by, id)).some((read) => read.ok && !isPaid(read.value));
   if (isDoubted) return "unsure";
   const each = facts.map((id): Came => {
-    const { when, from } = factDate(state, ctx, id, by);
-    const came = cameBy(state, when, asOf);
+    const read = factDate(state, ctx, id, by);
+    const [came, { from }] = [cameOn(state, read, asOf), read];
     return from.length === 0 && came === "unsure" ? "yes" : came;
   });
   return (["no", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";

@@ -30,6 +30,7 @@ import {
   eventForAct,
   eventGrade,
   eventListed,
+  isDayUnfound,
   noHypothesisCited,
   type TeamTime,
 } from "@civicsmith/substrate-time";
@@ -361,7 +362,8 @@ function documentGrades(state: CalendarState, ctx: CallContext, entity: EntityId
 }
 
 /** An item as the call may see it, an event by the id it stands under; or `null` for an event or a document it may not
- *  see. An event's when is read only where the call may see the governing attestation, and its grade likewise. */
+ *  see. An event's when is read only where the call may see the governing attestation, and its grade likewise; and a day
+ *  that the passage cited for it was found not to give times nothing, so that nobody is overdue by it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function placedItem(
   state: CalendarState,
@@ -374,7 +376,7 @@ function placedItem(
     if (view === null) return null;
     return {
       id: view.id,
-      when: dateGiven(view) as DateTime | null,
+      when: isDayUnfound(state.time, ctx, view) ? null : (dateGiven(view) as DateTime | null),
       canceled: view.status === "canceled",
       putOff: view.putOff,
       grade: eventGrade(view),

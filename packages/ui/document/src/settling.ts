@@ -537,13 +537,13 @@ function assumptions(view: TensionView, question: string): View {
                         space,
                         said(told.shown ? "screen.contradiction.is-shown" : "screen.contradiction.not-shown"),
                       ),
-                  ...explored.map(({ question: id, state: stands, claim }) =>
+                  ...explored.map(({ question: id, state: stands, words, claim }) =>
                     paragraph(
                       line(
                         thing({
                           kind: "question",
                           id,
-                          name: claim === null ? said("screen.contradiction.its-question") : written(claim),
+                          name: written(claim ?? words),
                           card: [said("screen.document.question-card")],
                         }),
                         said(codeWord("inquiry", stands)),

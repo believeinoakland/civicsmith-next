@@ -17,8 +17,8 @@ const LISTED_MAX = 1000;
 /** How many rows are read from storage at a time. */
 const BATCH = 200;
 
-/** A page of the standing person facts after an id that the call may see, in the order of the ids; the next page's place
- *  is the last fact answered, so it tells of none passed over. */
+/** A page of the standing person facts after an id that the call may see, but those that their passage was found not to
+ *  state, in the order of the ids; the next page's place is the last fact answered, so it tells of none passed over. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
 export function personFactsListed(
   people: People,
@@ -38,7 +38,7 @@ export function personFactsListed(
     );
     for (const row of rows) {
       const one = factView(state, ctx, row, stands);
-      if (one !== null) seen.push(one);
+      if (one !== null && one.inText !== false) seen.push(one);
       if (seen.length > limit) break;
     }
     const last = rows.at(-1);
@@ -49,7 +49,7 @@ export function personFactsListed(
   return accept({ items, next: seen.length > limit ? (items.at(-1)?.id ?? null) : null });
 }
 
-/** The standing localities of each person, as the call sees them. */
+/** The standing localities of each person, as the call sees them, but those that their passage was found not to state. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 export function localitiesFor(
   people: People,
@@ -58,6 +58,8 @@ export function localitiesFor(
 ): readonly (readonly PersonFact[])[] {
   const state = PeopleState.of(people).serve();
   return of.map((person) =>
-    factsOfPerson(state, ctx, person).filter(({ kind, withdrawn }) => kind === "locality" && withdrawn === null),
+    factsOfPerson(state, ctx, person).filter(
+      ({ kind, withdrawn, inText }) => kind === "locality" && withdrawn === null && inText !== false,
+    ),
   );
 }

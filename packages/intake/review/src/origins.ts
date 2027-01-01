@@ -56,5 +56,9 @@ export async function declareRun(
 export async function originsRun(state: State, ctx: CallContext, args: { readonly document: string }) {
   if (!isSession(ctx)) return refuse("not_a_session");
   if (!isSeen(state, ctx, args.document)) return refuse("document_unknown");
-  return accept({ origin: originOf(state, args.document), declared: declarationsOf(state, args.document) });
+  return accept({
+    origin: originOf(state, args.document),
+    declared: declarationsOf(state, args.document),
+    systems: state.given.systemsNamed?.() ?? [],
+  });
 }

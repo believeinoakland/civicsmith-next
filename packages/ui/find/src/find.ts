@@ -29,6 +29,7 @@ import {
   askOf,
   BEGINS,
   type FindView,
+  listsQuestions,
   type Memory,
   type NarrowedBy,
   onlyOf,
@@ -39,11 +40,18 @@ import {
 } from "./find-seen.ts";
 import { OPS } from "./ops.ts";
 import { AT, asText, isDocument, isProject, kindNamed, kindsAmong, laneNamed, pageAt, turning } from "./parts.ts";
+import { calledIn, withNames } from "./records-said.ts";
 
 /** How much of each part of the record is shown at first, and how much on a page of one. */
 const AT_FIRST = 10;
 const PAGE = 25;
 const MANY = 200;
+
+/** The project whose questions are listed, where the member looks in what it is focused on. */
+const drawnOnIn = (address: Address, memory: Memory) => {
+  const where = within(address, memory);
+  return where.in === "focus" ? { project: where.project, how: "draws" as const } : null;
+};
 
 /** The most documents asked for by their ids to say what they are called. */
 const NAMED = 50;
@@ -59,13 +67,26 @@ function asks(address: Address, memory: Memory) {
     mine: look(OPS.mySelections, {}),
     ...(address.subject !== null &&
       isProject(address.subject) && { project: look(OPS.projectStanding, { project: address.subject }) }),
-    ...(words && { found: look(OPS.search, { ask, after: null, limit: AT_FIRST }) }),
-    ...(words && on !== null && { more: look(OPS.search, { ask, after: pageAt(on.turned), limit: PAGE }) }),
+    ...(words && { found: withNames(look(OPS.search, { ask, after: null, limit: AT_FIRST })) }),
+    ...(words && on !== null && { more: withNames(look(OPS.search, { ask, after: pageAt(on.turned), limit: PAGE })) }),
     ...(words && memory.counted && { counts: look(OPS.countMatches, { ask }) }),
     ...(words && by !== null && { values: look(OPS.countValues, { ask, ...by }) }),
     ...(!words && { themes: look(OPS.themes, { words: null, after: pageAt(memory.themesOn), limit: MANY }) }),
     // What a colleague brings in shows by itself while the list stands on the screen.
     ...(!words &&
+      listsQuestions(memory) && {
+        asked: refreshed(
+          look(OPS.questions, {
+            states: null,
+            about: null,
+            project: drawnOnIn(address, memory),
+            after: pageAt(memory.turned),
+            limit: PAGE,
+          }),
+        ),
+      }),
+    ...(!words &&
+      !listsQuestions(memory) &&
       theme === null && {
         listed: refreshed(
           look(OPS.browse, {
@@ -311,7 +332,7 @@ export const find: Screen<Reads, Memory> = {
       heldTogether(view),
       wordsOf(view.address, view.memory) === ""
         ? browsing(view)
-        : state(view.readings.found, (found) => answered(view, found)),
+        : state(view.readings.found, ({ given, each: names }) => answered(view, given, calledIn(names))),
       nobodyHasLooked(view),
       whatCanBeTyped(view),
     ),

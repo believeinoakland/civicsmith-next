@@ -191,10 +191,16 @@ const checked = ({ readings }: ExploreView, path: Path): View =>
     "box",
     state(asked(readings.checked), ({ hops, matches, lead }) => {
       const again = hops.filter((hop) => hop.rederived);
+      // A step that wasn't worked out again rests on what it cites, or on nothing but a member's word.
+      const uncited = path.hops.filter(({ derivation, cites }) => derivation === null && cites.length === 0).length;
+      const cited = hops.length - again.length - uncited;
       const untold = again.some((hop) => hop.rederived && hop.undetermined);
       return sentences(
+        uncited === 0 ? null : strong(said({ key: "screen.explore.checked-uncited", values: { count: uncited } })),
         again.length === 0
-          ? said("screen.explore.checked-cited")
+          ? uncited === 0
+            ? said("screen.explore.checked-cited")
+            : null
           : matches
             ? // That each step comes out as it did says nothing of whether its dates settle the day.
               path.undetermined
@@ -203,10 +209,10 @@ const checked = ({ readings }: ExploreView, path: Path): View =>
             : untold
               ? undetermined(said("screen.explore.checked-untold"))
               : strong(said("screen.explore.checked-not")),
-        again.length > 0 && again.length < hops.length
-          ? said({ key: "screen.explore.checked-rest", values: { count: hops.length - again.length } })
+        cited > 0 && cited < hops.length
+          ? said({ key: "screen.explore.checked-rest", values: { count: cited } })
           : null,
-        lead ? said("screen.explore.lead-means") : null,
+        lead && uncited === 0 ? said("screen.explore.lead-means") : null,
       );
     }),
   );
@@ -229,7 +235,11 @@ function sourcesOf(view: ExploreView, { hops }: Path): View {
         beneath:
           cites.length > 0
             ? together(said("screen.explore.rests-on"), space, joined(cites.map((id) => documentAmong(documents, id))))
-            : said(hop.cites.length === 0 ? "screen.explore.cites-nothing" : "screen.explore.cites-record"),
+            : hop.cites.length > 0
+              ? said("screen.explore.cites-record")
+              : hop.derivation !== null
+                ? said("screen.explore.cites-nothing")
+                : together(said("screen.explore.cites-nothing"), space, tag("screen.explore.lead")),
         says: hop.undetermined ? undetermined(said("screen.explore.day-untold")) : null,
       });
     }),

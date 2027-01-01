@@ -462,6 +462,7 @@ test("a sentence of an item asks only for the values its package gives with that
     key_pending: ["member"],
     noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version", "act", "who", "day"],
     hypothesis_offered: ["statement", "false_alarms", "how"],
+    identity_claim_withdrawn: ["by", "person", "other", "reason"],
     own_tie_matched: [
       "member",
       "entity",

@@ -49,6 +49,7 @@ import {
   AT,
   asText,
   documentAt,
+  FIND,
   isProject,
   joined,
   line,
@@ -131,6 +132,22 @@ const UNSTATED = {
   not_read: "screen.contradiction.not-read",
 } as const;
 
+/** That it can't be told of when a document is, with why. Where nobody has recorded a date of it, whatever its words say,
+ *  that is the reason; `document` leads to where one is read and recorded. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const undated = (why: "not_stated" | "several" | "not_read", document: string | null): View =>
+  why !== "not_stated"
+    ? unstated(why)
+    : together(
+        undetermined(said("screen.contradiction.no-date")),
+        document === null
+          ? null
+          : [
+              space,
+              link(screenAddress(FIND.findIn, { subject: document }), said("screen.contradiction.look-for-date")),
+            ],
+      );
+
 /** What a document says it is, by the word its kind has. */
 function kindWord(value: string): View | null {
   const word = foreignCodeWord("@civicsmith/found-recognisers" as never, value);
@@ -210,7 +227,11 @@ export function sideShown(view: Parameters<typeof wentFrom>[0], title: Phrase, o
         date === null
           ? null
           : "undetermined" in date
-            ? together(said("screen.contradiction.dated"), space, unstated(date.undetermined))
+            ? together(
+                said("screen.contradiction.dated"),
+                space,
+                one.document === null ? unstated(date.undetermined) : undated(date.undetermined, one.document.id),
+              )
             : together(said("screen.contradiction.dated"), space, dateShown(date.value.value)),
         kind === null
           ? null
@@ -280,7 +301,9 @@ function factRow(
     "undetermined" in one
       ? what === "standing"
         ? unsettled(one.undetermined)
-        : unstated(one.undetermined)
+        : what === "document_date"
+          ? undated(one.undetermined, null)
+          : unstated(one.undetermined)
       : together(
           what === "document_kind"
             ? (kindWord(one.value) ?? undetermined(said("screen.contradiction.kind-unworded")))

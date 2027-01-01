@@ -5,7 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { mayStandOutside } from "@civicsmith/slice-action";
 import { type DeterminationHeld, statementOf } from "@civicsmith/slice-determinations";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
-import { dateGiven, type Event } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, isDayUnfound } from "@civicsmith/substrate-time";
 import type { State } from "./state.ts";
 import { zoneIn } from "./view.ts";
 
@@ -53,4 +53,11 @@ export function actDay(
   }
   const day = oneOf((zones.size === 0 ? [zone] : [...zones]).map((one) => daysGiven(given, one)));
   return day === null ? null : { when: { value: day, precision: "day", zone } as DateTime, by: [] };
+}
+/** The same as a text may say it: no day of the event's own that the passage cited for it was found not to give. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function actDayTold(state: State, held: Parameters<typeof actDay>[1], event: Event): ReturnType<typeof actDay> {
+  const day = actDay(state, held, event);
+  const isOwn = day !== null && day.by.length === 0;
+  return isOwn && isDayUnfound(state.given.time, state.given.whole(), event) ? null : day;
 }

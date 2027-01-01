@@ -1093,7 +1093,8 @@ export type ScenarioShown = {
  *  refuses: an option's regulated date has passed, or falls before the phase that holds it can start; it serves only
  *  matters no longer live, or, while it addresses somebody, only suspected ones; it lobbies for a norm since
  *  superseded; a judgment leads nowhere; or a scenario that addresses somebody has no phase answering a hostile
- *  response. `undetermined` says that it can't be told: so read the checks over an option's matters wherever the plan
+ *  response. `undetermined` says that it can't be told: so read a date that goes by an event's day which no paper gives
+ *  (`isDayUnfound` of `substrate/time`), and the checks over an option's matters wherever the plan
  *  withholds anything from the call, since one it may not see may read otherwise. Nothing is pointed out of a closed plan, a
  *  scenario set aside, or an option declined or done; and one that lobbies for no existing requirement is refused as it
  *  is written. */

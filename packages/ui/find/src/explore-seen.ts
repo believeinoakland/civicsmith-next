@@ -30,6 +30,8 @@ export type Passed = {
   readonly is: GraphThing["is"];
   readonly person: boolean;
   readonly says: Phrase;
+  /** Whether the record has nothing by this id that the caller may see, which is all it says of something hidden. */
+  readonly absent?: true;
 };
 export type Named<T> = { readonly given: T; readonly each: readonly Reading<readonly Passed[]>[] };
 
@@ -193,6 +195,7 @@ export function namesOf(ids: readonly string[]): readonly Ask<readonly Passed[]>
               is: (kind === null ? undefined : IS[kind]) ?? "unstated",
               person: kind === "person",
               says: label === null ? ("screen.explore.not-named" as const) : ("screen.find.kind-subject" as const),
+              ...(label === null && kind === null && { absent: true as const }),
             })),
           ),
         ]),

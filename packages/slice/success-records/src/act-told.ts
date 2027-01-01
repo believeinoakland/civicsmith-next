@@ -42,7 +42,9 @@ function passagesOf({ given }: State, { by }: Attestation): { readonly on: reado
   if (!("datedFact" in by)) return { on: [], when: null };
   const fact = datedFactOf(given.time, given.whole(), by.datedFact);
   if (fact === null) return { on: [], when: null };
-  return { on: [fact.passage, ...(by.passage === null ? [] : [by.passage])] as readonly Passage[], when: fact.value };
+  const on = [fact.passage, ...(by.passage === null ? [] : [by.passage])] as readonly Passage[];
+  // One that the passage was found not to give is no day that a document gives.
+  return { on, when: fact.inText === false ? null : fact.value };
 }
 /** Each attestation by documents that count, by its id. */
 function byDocuments(state: State, project: Id<string>, event: Event | null) {
@@ -139,12 +141,15 @@ export function actTold(
   const dated = daysStated(state, stated, can);
   const zone = (dated === "several" ? null : dated?.zone) ?? zoneOf(state) ?? undefined;
   const its = dateGiven(event);
-  const governs = event.attestations.find((one) => one.governs)?.id ?? "";
+  const governing = event.attestations.find((one) => one.governs);
+  const governs = governing?.id ?? "";
   const alike = [...papers].find(([id, { when }]) => {
     return its !== null && when !== null && going.has(id) && daysOf(when, zone) === daysOf(its, zone);
   });
   const isWord = !papers.has(governs) && papers.size === 0;
-  const told = its === null ? null : going.has(governs) || isWord ? its : (alike?.[1].when ?? null);
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isGiven = going.has(governs) && governing?.inText !== false;
+  const told = its === null ? null : isGiven || isWord ? its : (alike?.[1].when ?? null);
   // An act is called by the days that its outcome goes by, and no other day stands beside those.
   const days = dated === "several" ? null : (dated?.days ?? null);
   const isOther = told !== null && days !== null && daysOf(told, zone) !== canonicalJson(days as unknown as JsonValue);

@@ -12,6 +12,7 @@ import {
   link,
   type Missing,
   moment,
+  origin,
   type Phrase,
   paragraph,
   row,
@@ -29,7 +30,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { whereTold } from "./find-results.ts";
-import type { Browsed, FindView, Reads } from "./find-seen.ts";
+import { type Browsed, type FindView, listsQuestions, type Reads, setLookedIn, within } from "./find-seen.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -37,10 +38,11 @@ import {
   asText,
   besideLater,
   documentAmong,
-  itemNamed,
+  inShort,
   joined,
   kindNamed,
   line,
+  listedNamed,
   markedKind,
   placeOf,
   sentences,
@@ -183,6 +185,72 @@ const changedOn = ({ changed }: Listed): View =>
 
 const EMPTY: Phrase = "screen.find.nothing-listed";
 
+/** What a list of what is held doesn't hold, said beside every list of all kinds, with the way to what stands apart. */
+// canon:5bp3ng — Absence at one level is not evidence of absence at the next
+const notInIt = (): View =>
+  together(
+    layout("small", said("screen.find.browse-not-in")),
+    layout("links", link("/app/watched", withIcon("clock", said("screen.find.browse-watched")))),
+  );
+
+/** The team's questions, which their keeper lists. They can be narrowed to a project that draws on them, and by nothing
+ *  else here: narrowed otherwise, none is listed, and that is said in place of there being none. */
+// canon:crnvxr — Find
+// canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
+function questionsListed(view: FindView): View {
+  const { address, memory, readings, remember } = view;
+  if (memory.only !== null || setLookedIn(memory) !== null) return cannotNarrow(["inquiry"]);
+  return state(asked(readings.asked), ({ items, next }) => {
+    const all = items.map(({ question, words, state: stands, at, askedBy, origin: from }) => ({
+      ...{ kind: "inquiry" as Listed["kind"], id: question as unknown as Listed["id"], name: words },
+      ...{ state: stands as unknown as Listed["state"], changed: at, awaitsReview: false, marks: null, data: null },
+      // Until somebody takes one up that the machine raised, nobody has asked it.
+      isAsked: from.from !== "machine" || askedBy !== null,
+      isRaised: from.from === "machine" || (from.from === "package" && from.raised !== null),
+    }));
+    return together(
+      layout(
+        "small",
+        said(
+          within(address, memory).in === "focus"
+            ? "screen.find.browse-questions-drawn"
+            : "screen.find.browse-questions",
+        ),
+      ),
+      rows({
+        name: "all",
+        rows: all.map((item) => ({
+          key: item.id,
+          pick: called(item.name ?? item.id),
+          words: strong(named(item)),
+          beneath: line(
+            item.state === null ? null : stateOf(item.kind, item.state),
+            together(
+              said(item.isAsked ? "screen.find.asked" : "screen.question.surfaced"),
+              space,
+              moment(asText(item.changed)),
+            ),
+            item.isRaised ? origin({ by: "machine" }) : null,
+          ),
+        })),
+        hold: { acts: (picked) => onPicked(view, all, picked) },
+        empty: said(EMPTY),
+      }),
+      turning("listed", memory.turned, next, (turned) => remember({ turned })),
+    );
+  });
+}
+const cannotNarrow = (kinds: readonly string[]): View =>
+  layout(
+    "small",
+    together(
+      said("screen.find.left-out-kinds"),
+      space,
+      joined(kinds.map((kind) => said(kindNamed(kind)))),
+      called("."),
+    ),
+  );
+
 /** Where the list looked, and whether it is all of that: it says that it lists everything only where it does. */
 // canon:ejktdf — Search, traversal and the assistant's looking start inside the project's selection, with the whole record one visible step away
 function listedFrom({ memory }: FindView, within: Browsed["within"]): View {
@@ -196,12 +264,14 @@ function listedFrom({ memory }: FindView, within: Browsed["within"]): View {
 export function browsing(view: FindView): View {
   const { memory, readings, remember } = view;
   if (memory.theme !== null) return state(asked(readings.theme), (placed) => inTheme(view, placed));
+  if (listsQuestions(memory)) return questionsListed(view);
   return state(asked(readings.listed), (listed) => {
     const { items, next, total, awaitingReview, leftOut, within, unread } = listed;
     const hold = { acts: (picked: readonly string[]) => onPicked(view, items, picked) };
     return together(
       memory.flagStood ? layout("note", said("screen.find.flag-stood")) : null,
       layout("small", listedFrom(view, within)),
+      memory.kind === null ? notInIt() : null,
       layout(
         "small",
         line(
@@ -209,17 +279,7 @@ export function browsing(view: FindView): View {
           strong(said({ key: "screen.find.total-awaiting", values: { count: awaitingReview } })),
         ),
       ),
-      leftOut.length === 0
-        ? null
-        : layout(
-            "small",
-            together(
-              said("screen.find.left-out-kinds"),
-              space,
-              joined(leftOut.map((kind) => said(kindNamed(kind)))),
-              called("."),
-            ),
-          ),
+      leftOut.length === 0 ? null : cannotNarrow(leftOut),
       unread ? layout("small", said("screen.find.unread")) : null,
       memory.as === "table"
         ? table({
@@ -268,7 +328,7 @@ export function browsing(view: FindView): View {
             name: "all",
             rows: items.map((item) => ({
               key: item.id,
-              pick: called(item.name ?? item.id),
+              pick: called(item.name ?? item.address ?? inShort(item.begins?.text ?? item.id)),
               words: strong(named(item)),
               beneath: line(
                 said(kindNamed(item.kind)),
@@ -287,7 +347,7 @@ export function browsing(view: FindView): View {
     );
   });
 }
-const named = ({ kind, id, name }: Listed): View => itemNamed(kind, id, name);
+const named = (item: Listed): View => listedNamed(item);
 
 /** What a member placed in a theme, and apart from it what was only proposed for it. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

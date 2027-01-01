@@ -116,7 +116,7 @@ export const Cases = casesObject({
       await stated(w, meeting.id, "postponed");
       assert.deepEqual(over(w, putOff, ["2025-02-28", "2025-03-01"]), [NO, OPEN], "a repeal at an event put off");
       const { days } = value(inForceTurns(w.norms, w.ctx.ann, { norm: putOff.id, path: null }));
-      assert.deepEqual(days, ["2010-01-01", "2025-03-01"]);
+      assert.deepEqual(days, ["2010-01-01", "2010-01-02", "2025-03-01"]);
     },
 
   // canon:3nfd2b — Norms that share an instrument key are its versions

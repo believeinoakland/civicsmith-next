@@ -192,8 +192,11 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
   const project = projectOf(address);
   const register = registerOf(address, memory);
   const { looking } = memory;
-  const among = looking?.for === "entity" ? "subjects" : isPassage(looking?.for ?? "") ? "passages" : "documents";
-  const looked = lookedFor(looking, [among]);
+  // The document that holds a register's file is known by the words in it as well as by its name.
+  const looked = lookedFor(
+    looking,
+    looking?.for === "entity" ? ["subjects"] : isPassage(looking?.for ?? "") ? ["passages"] : ["documents", "passages"],
+  );
   return {
     ...(project !== null && { project: look(OPS.projectStanding, { project }) }),
     zone: look(OPS.teamZone, {}),

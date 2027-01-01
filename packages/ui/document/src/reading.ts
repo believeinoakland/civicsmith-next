@@ -195,10 +195,14 @@ function pageBar(view: DocumentView, text: Text, page: number | null): View {
   );
 }
 
+/** Why a page or a picture was not read. The word for `refused` is of a link that leads where Civicsmith doesn't go; here
+ *  the program that reads pictures of pages refused it. */
+const unreadWhy = (why: Parameters<typeof codeWord<"text">>[1]): View =>
+  said(why === "refused" ? "screen.document.reader-refused" : codeWord("text", why));
 /** Why a page has no words, as far as what was not read tells it. */
 function nothingOnIt(unread: Unread | null, page: number): View {
   const why = unread?.items.find((one) => one.of === "page" && one.page === page);
-  return why?.of === "page" ? undetermined(said(codeWord("text", why.why))) : empty("screen.document.no-words-here");
+  return why?.of === "page" ? undetermined(unreadWhy(why.why)) : empty("screen.document.no-words-here");
 }
 
 /** The words of the page the member is at. */
@@ -367,7 +371,7 @@ function unreadRow(item: Unread["items"][number], key: string): RowParts {
       return {
         ...row,
         words: said({ key: "screen.document.page", values: { page: item.page + 1 } }),
-        beneath: [said(codeWord("text", item.why)), item.owed ? said("screen.document.may-be-read-later") : null],
+        beneath: [unreadWhy(item.why), item.owed ? said("screen.document.may-be-read-later") : null],
       };
     case "page_in_part":
       return {
@@ -465,7 +469,7 @@ function pictureRow({ picture, at, words }: Reads["pictures"]["items"][number], 
             tag("screen.document.machine-read"),
             words.partlyLegible ? said("screen.document.partly-legible") : null,
           ]
-        : [said("screen.document.picture-unread"), said(codeWord("text", words.why))],
+        : [said("screen.document.picture-unread"), unreadWhy(words.why)],
     ...(words.are === "read" && {
       says: sentences(
         together(

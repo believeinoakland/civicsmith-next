@@ -67,6 +67,18 @@ export const STALE = table(
   created((t) => [sql`CREATE TABLE ${t} (fact TEXT PRIMARY KEY, document TEXT NOT NULL, marked_at TEXT NOT NULL)`]),
 );
 
+/** Whether the passage of a dated fact gives its day, by the last time the fact was given and that could be told; no row
+ *  where it never could. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const IN_TEXT = table(
+  "day_in_text",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [sql`CREATE TABLE ${t} (fact TEXT PRIMARY KEY, document TEXT NOT NULL, in_text INTEGER NOT NULL)`]),
+);
+
 /** Everything a dated fact was drawn for, once each: a request, a finding or an event of the record; the proposal whose
  *  taking up made it (`proposal`); or the member who only asked for it (`member`, `asked_by` then naming them); who drew
  *  it then, and when. */
@@ -420,6 +432,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   EARNED,
   DRAWN_FOR,
   STALE,
+  IN_TEXT,
   EVENT,
   ATTESTATION,
   PASSAGE_ON,

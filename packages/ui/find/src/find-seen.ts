@@ -6,6 +6,8 @@ import type { Answer } from "./ops.ts";
 import type { Turned } from "./parts.ts";
 
 export type Found = Answer<"search">;
+/** An answer, with what those are called whom the records it found name by their ids. */
+export type FoundNamed = { readonly given: Found; readonly each: readonly Reading<Answer<"labelsOf">>[] };
 export type Lane = Found["lanes"][number];
 export type Searched = Extract<Lane, { readonly searched: true }>;
 export type Browsed = Answer<"browse">;
@@ -24,12 +26,14 @@ export type Reads = {
   /** What the member holds together now. */
   readonly mine: Answer<"mySelections">;
   /** What the words find, in every part looked in; and one part alone, further on. */
-  readonly found: Found;
-  readonly more: Found;
+  readonly found: FoundNamed;
+  readonly more: FoundNamed;
   readonly counts: Answer<"countMatches">;
   readonly values: Answer<"countValues">;
   /** What is held, where no words are given; or what was placed in a theme. */
   readonly listed: Browsed;
+  /** The team's questions, which that list doesn't hold. */
+  readonly asked: Answer<"questions">;
   readonly theme: Naming<Answer<"readTheme">>;
   /** What of the held set the member opened is a thing with a name. */
   readonly within: Naming<Browsed>;
@@ -140,6 +144,9 @@ export const onlyOf = ({ only }: Memory) =>
     : only.since === null
       ? { only: only.is as "watched" | "flagged" | "awaiting_review" }
       : { only: "changed_since" as const, since: only.since };
+
+/** Whether the member lists the team's questions, which are asked of their own keeper. */
+export const listsQuestions = ({ kind, theme }: Memory): boolean => kind === "inquiry" && theme === null;
 
 /** What is asked of a search. */
 export const askOf = (address: Address, memory: Memory) => ({

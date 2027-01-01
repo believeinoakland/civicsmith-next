@@ -106,7 +106,12 @@ const seenIn = (answer: LaneAnswer | LaneCount): LaneSeen => ({
 /** What was found at the levels of the lanes looked in, or at all four. */
 // canon:y24kyr — Four levels, in any order
 // canon:5bp3ng — Absence at one level is not evidence of absence at the next
-function levelsOf(call: Call, answers: readonly (LaneAnswer | LaneCount)[], isOne: boolean): readonly LevelTold[] {
+function levelsOf(
+  call: Call,
+  answers: readonly (LaneAnswer | LaneCount)[],
+  tally: TextTally | null,
+  isOne: boolean,
+): readonly LevelTold[] {
   const seen = answers.map(seenIn);
   const { lanes, notSearched } = call.words;
   const told = (["meaning", "content", "documents", "internet"] as const).map((level): LevelTold => {
@@ -116,7 +121,11 @@ function levelsOf(call: Call, answers: readonly (LaneAnswer | LaneCount)[], isOn
       level,
       found: looked.some((one) => one?.found === "some") ? "some" : looked.length > 0 ? "none" : "not_looked",
       whole:
-        of.length > 0 && of.every((one) => one?.whole === true) && (level !== "meaning" || notSearched.length === 0),
+        of.length > 0 &&
+        of.every((one) => one?.whole === true) &&
+        (level !== "meaning" || notSearched.length === 0) &&
+        // A lane looked in whole says nothing of the text that no program has read.
+        (level !== "content" || tally === null || tally.allSearched),
     };
   });
   if (!isOne) return told;
@@ -220,12 +229,13 @@ export function answered(
     return { ...answer, next: sealed(secret, made, place as unknown as JsonValue) };
   });
   const named = namedBy(lanes);
+  const tally = tallyFor(call, ready, lanes);
   return accept(
     plain({
       ...readTold(call, read.value, query, reading),
       lanes,
-      levels: levelsOf(call, lanes, from !== null),
-      tally: tallyFor(call, ready, lanes),
+      levels: levelsOf(call, lanes, tally, from !== null),
+      tally,
       documents: documentsTold(call, named),
       observations: observationsTold(call, named),
       limit,
@@ -253,12 +263,13 @@ export function counted(
   const by = decided(read.value, ask.join);
   if (by === null) return refuse("query_too_large");
   const lanes = by.ready.map((one) => countOfLane(one));
+  const tally = tallyFor(call, by.ready, lanes);
   return accept(
     plain({
       ...readTold(call, read.value, by.asked, by),
       lanes,
-      levels: levelsOf(call, lanes, false),
-      tally: tallyFor(call, by.ready, lanes),
+      levels: levelsOf(call, lanes, tally, false),
+      tally,
     }),
   );
 }
