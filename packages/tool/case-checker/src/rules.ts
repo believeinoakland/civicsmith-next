@@ -5,7 +5,7 @@ import { combine, get, profileId, ruleListKnown } from "@civicsmith/found-jurisd
 import { type DayFrom, type RuleList, type Turn, type Worked, workOut } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CaseDocument, CaseRule, JudgedRef } from "@civicsmith/slice-case-document";
-import { askedAgain, civicsmithSays, type OutcomeTold } from "@civicsmith/slice-case-facts";
+import { askedAgain, civicsmithSays, type OutcomeTold, thingCalled } from "@civicsmith/slice-case-facts";
 import { caseFilePath, readStatedParts, type StatedFault, type StatedParts } from "@civicsmith/slice-case-judging";
 import type { ListStands, Missing, OpenCaseFile, RuleCheck, RuleLimits } from "../contract.ts";
 import { fromUtf8 } from "./platform.ts";
@@ -212,10 +212,15 @@ export function checkRules(
       }
       const made = workedBy(rule, list, place);
       const others = new Set(leftOut.flatMap(({ why, document: one }) => (why === "another_act" ? [one] : [])));
-      const again =
-        made === null
-          ? null
-          : civicsmithSays(list, made, { what: act.what, office: act.office, reaches, leftOut: others.size });
+      // The office by its name and its numbers, or by its name alone, as a case could be signed before.
+      // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+      // canon:pmnrez — An older case document is read in the form it was signed in
+      const offices = [thingCalled({ name: act.office, numbers: act.named.office.numbers }), act.office];
+      const isSaidSo =
+        made !== null &&
+        offices.some(
+          (office) => civicsmithSays(list, made, { what: act.what, office, reaches, leftOut: others.size }) === says,
+        );
       const isFound = otherwise.some((one) => one.determination === determination && one.norm === norm);
       if (isFound || !isByOurs(rule, list, made))
         missing.push({ code: "rule_calendar_differs", at, place: by.place.profile });
@@ -223,7 +228,7 @@ export function checkRules(
         at,
         reads: made?.states.is ?? null,
         part: made === null ? null : list.part,
-        agrees: made !== null && asJson(made) === asJson(worked) && again === says,
+        agrees: isSaidSo && asJson(made) === asJson(worked),
         list: stands,
         limits: LIMITS,
       });

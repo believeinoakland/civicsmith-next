@@ -160,6 +160,11 @@ class Naming {
     const read = entityOf(this.#state.given.entities, this.#ctx, id);
     return read.ok ? read.value : null;
   }
+  /** The office judged, by its name always. */
+  office(id: string): ThingNamed {
+    const held = this.entity(id);
+    return held === null ? { name: null, numbers: [] } : { name: held.label, numbers: this.numbers(held) };
+  }
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   thing(held: Entity): readonly ThingNamed[] {
     if (held.kind === "person" && this.#as !== "team") {
@@ -224,6 +229,10 @@ const kindCalled = (kind: Event["kind"]): ActKind => kind;
 const daysOf = (when: Told["when"], dated: ActDated | null): ActDated["days"] =>
   dated?.days ?? (when === null ? null : daysGiven(when, dated?.zone ?? when.zone));
 
+/** An office by its name, and by each published number of it whose paper `goes`. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const officeTold = (state: State, ctx: CallContext, office: string, goes: Goes): ThingNamed =>
+  new Naming(state, ctx, goes, "team").office(office);
 /** An act by what may be told of it (rule: which act it is). Told outside the team, the data
  *  gives a day only where the words do, and else the days as the record holds them; `told` for a kind and a when that the
  *  caller judged. */
@@ -238,8 +247,7 @@ export function detailsTold(
 ): Details {
   const { time } = state.given;
   const naming = new Naming(state, ctx, goes, as);
-  const its = naming.entity(of.office);
-  const office = its === null ? { name: null, numbers: [] } : { name: its.label, numbers: naming.numbers(its) };
+  const office = naming.office(of.office);
   const event = of.event === null ? null : eventListed(time, ctx, idOf(of.event));
   // That a number of the office isn't told holds nothing back of the act.
   naming.isCut = false;

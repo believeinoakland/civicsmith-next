@@ -23,4 +23,15 @@
 
 ## The office in a statement
 
-Civicsmith's statement for a letter or a packet names the office by its name and its published numbers (`thingCalled` of `slice/case-facts`). The statement in a case (`stateRule` of `slice/case-facts`, held again by `tool/case-checker`) and on a determination's page (`slice/determinations` `src/saying.ts`) names it by its name alone; a case gives the numbers beside, where it names the act.
+Civicsmith's statement names the office by its name and its published numbers, by one function (`thingCalled` of `slice/case-facts`), wherever it stands:
+
+| Where | Which numbers |
+|---|---|
+| a letter, a packet | each whose paper may stand outside; that paper is among those that the statement rests on |
+| a rule in a case (`stateRule`, called by `slice/success-records` `src/ruling.ts`) | those that the case gives of the act's office as data (`act.named.office.numbers`), each from a paper that may go with the case, and no other |
+| a determination's page (`slice/determinations` `src/saying.ts`) | each whose paper the reader sees, as with the rest of what that page calls the act; it goes nowhere from there |
+
+- **A case signed by the name alone still verifies.** `slice/case-judging` and `tool/case-checker` take either form, and no other number. The format stays `civicsmith-case/1`: a version is open until the first case is signed in it, and none has been. A checker built before this would call the new form false; none was given out.
+- **Nothing is told as moved by this change.** What voids a prepared case goes by marks of the evidence and by the act's details, which held the office's numbers already; a next edition is compared by what each rule reads, and not by its words.
+- **In a case the number's paper isn't carried.** It is judged, and a number whose paper may not go with the case is left out; but the paper is neither brought into the case by the number nor named beside it. The same holds of every number that a case gives of an act as data, where `CaseAct` of `slice/case-document` says that the paper "goes with the case". For Arch.
+- The comments of four contracts stay true and weren't touched, so that no suite above is due by a comment.
