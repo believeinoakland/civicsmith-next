@@ -82,4 +82,4 @@ In plain Node, from given readings (`test/given.ts`): `test/question.test.ts` wh
 
 ## Dependencies
 
-Every package but `ui/shell` and `edge/words` is imported for its types alone; the tests import the ops themselves. No third-party dependency.
+Every package but `ui/shell`, `ui/apart` and `edge/words` is imported for its types alone; the tests import the ops themselves. No third-party dependency.
