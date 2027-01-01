@@ -397,7 +397,7 @@ function workedOutBy(stated: Stated, { list: by, by: given }: OutcomeTold, key: 
     ),
     // Whole, each by itself, where a narrow page can break them.
     list([file(by.sha256, "screen.published.rule-list-file"), file(place.sha256, "screen.published.rule-place-file")]),
-    paragraph(said("screen.published.rule-teams_word")),
+    paragraph(said("screen.published.rule-teams_word"), called(" "), said("screen.published.rule-teams_word-handed")),
   );
 }
 

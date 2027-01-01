@@ -791,6 +791,7 @@ test("a rule stands with Civicsmith's statement, what each question rests on and
     "rule-had_handed",
     "rule-left_out-another_act",
     "rule-teams_word",
+    "rule-teams_word-handed",
     "rule-effect_not_stated",
     "rule-rests",
   ])
