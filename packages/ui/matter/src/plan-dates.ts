@@ -26,7 +26,8 @@ import type { Answer } from "./ops.ts";
 import { asked, asText, choosingAtOnce, joined, line, small, wentFrom, whenOf } from "./parts.ts";
 import { lookedFor } from "./plan-looking.ts";
 import { missing, whenDay } from "./plan-parts.ts";
-import type { DateMade, Option, Place, PlanView, Writing } from "./plan-seen.ts";
+import type { DateMade, Option, PlanView, Writing } from "./plan-seen.ts";
+import { placeOf } from "./things.ts";
 
 const BASES = ["window", "commitment", "report", "contract", "law", "dependency"] as const;
 type From = (typeof BASES)[number];
@@ -45,12 +46,6 @@ const MOST = 20;
 export const datesOf = ({ dates }: Option): readonly DateMade[] =>
   dates.map(({ date, says }, nth) => ({ nth, key: date, says: says.words ?? "", basis: null, shown: null }));
 
-const placeSaid = (place: Place): View =>
-  place.kind === "document"
-    ? said("screen.document.whole")
-    : "page" in place && typeof place.page === "number"
-      ? said({ key: "screen.document.page", values: { page: place.page + 1 } })
-      : called(asText(place.ref));
 const nameIn = (found: Answer<"search">, id: unknown): string => {
   const held = found.documents.find(({ document }) => String(document) === String(id));
   return held === undefined ? "" : asText(held.name?.trim() || held.address || held.uncaptured || "");
@@ -65,7 +60,7 @@ const citing = ({ readings }: PlanView, writing: Writing, remake: (change: Parti
         "cites",
         documentCalled(writing.cites.name),
         () => remake({ cites: null }),
-        placeSaid(writing.cites.place),
+        placeOf(writing.cites.place),
       )
     : lookedFor(writing, remake, {
         ...{ slot: "cites", label: "screen.action.cites", help: "screen.action.cites-help" },
@@ -85,7 +80,7 @@ const citing = ({ readings }: PlanView, writing: Writing, remake: (change: Parti
                     `${excerpt.cutBefore ? "…" : ""}${excerpt.text}${excerpt.cutAfter ? "…" : ""}`,
                     excerpt.matches.map(({ from, to }) => ({ from: from + shift, to: to + shift })),
                   ),
-                  says: line(documentCalled(name), placeSaid(place)),
+                  says: line(documentCalled(name), placeOf(place)),
                   take: () => remake({ cites: { id: String(document), name, place }, sought: null }),
                 },
               ];

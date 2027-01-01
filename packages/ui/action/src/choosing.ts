@@ -47,10 +47,18 @@ import {
 /** What is being looked for, and for which choice on the screen. */
 export type Looking = { readonly for: string; readonly words: string } | null;
 export type Named = { readonly id: string; readonly name: string };
-/** A passage somebody chose: the document, the place in it, and what the page calls them. */
-export type Passage = Named & {
-  readonly place: { readonly kind: string; readonly ref: string; readonly page?: number };
+/** A place as the ops answer one: its kind, how a person reads it, its page where it has one, counted from zero, and of
+ *  cells their sheet and which they are. */
+type Placed = {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+  readonly sheet?: string;
+  readonly cell?: string;
+  readonly range?: string;
 };
+/** A passage somebody chose: the document, the place in it, and what the page calls them. */
+export type Passage = Named & { readonly place: Placed };
 
 type Subjects = Answer<"subjectsNamed">;
 type Found = Answer<"search">;
@@ -402,13 +410,18 @@ export const choosingPassage = (given: {
       };
     },
   });
-/** A place in a document: a page by its number, any other as its reader names it. */
-export const placeSaid = ({ kind, ref, page }: Passage["place"]): View =>
-  kind === "document"
-    ? said("screen.document.whole")
-    : page === undefined
-      ? called(ref)
-      : said({ key: "screen.document.page", values: { page: page + 1 } });
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
+/** A place as it is said: a page by its number, cells of a file of one table by theirs, any other as its reader names
+ *  it. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export const placeSaid = ({ kind, ref, page, sheet, cell, range }: Placed): View => {
+  if (kind === "document") return said("screen.document.whole");
+  if (sheet === NO_SHEET && range !== undefined)
+    return said({ key: "screen.document.cells", values: { cells: range } });
+  if (sheet === NO_SHEET && cell !== undefined) return said({ key: "screen.document.cell", values: { cell } });
+  return page === undefined ? called(ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+};
 
 // ---- a law, a standard, a policy or a decision ----
 
