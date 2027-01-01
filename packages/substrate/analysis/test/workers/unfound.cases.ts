@@ -1,15 +1,18 @@
 // A calculation that counts a figure whose passage was found not to have its amount, or its year, says of no duty that it
 // was met, nor that it wasn't.
 import assert from "node:assert/strict";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { type MoneyFactId, registerFigureReader } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { acceptCalculation, createCalculation, occurrenceEvidence } from "../../contract.ts";
 import {
+  captured,
   column,
   day,
   entity,
   heldDuty,
   occurrenceOf,
+  page,
   payment,
   table,
   targetPolicy,
@@ -47,7 +50,10 @@ export const Cases = casesObject({
     const [low, high] = [await atLeast("0.2"), await atLeast("0.4")];
     const question = { question: "What share was paid?", period: YEAR, methodNote: null, focus: null };
 
-    type Part = { readonly moneyFacts: readonly MoneyFactId[] } | { readonly calculation: string };
+    type Part =
+      | { readonly moneyFacts: readonly MoneyFactId[] }
+      | { readonly calculation: string }
+      | { readonly figure: object; readonly cites: CitedPassage };
     /** What one of four is told to be of a duty of the rule given, once accepted. */
     const says = async (part: Part, norm: string) => {
       const isTable = "moneyFacts" in part;
@@ -112,5 +118,11 @@ export const Cases = casesObject({
     assert.deepEqual(await both({ moneyFacts: [resting] }), untold, "that of the figure it was read from");
     assert.deepEqual(await both(await counted(found)), told, "through a calculation");
     assert.deepEqual(await both(await counted(noAmount)), untold, "through a calculation, its amount");
+    // One typed in, whose own passage was asked for it (`typedHeld`).
+    const [has, lacks] = [page(captured(w)), page(captured(w))];
+    w.fakes.figures = async (_ctx, { document }) => ({ amount: document !== lacks.document, period: null });
+    const typedIn = (cites: CitedPassage) => ({ figure: { value: "1", sign: "+", precision: "exact" }, cites });
+    assert.deepEqual(await both(typedIn(has)), told, "typed in");
+    assert.deepEqual(await both(typedIn(lacks)), untold, "typed in, and not in its passage");
   },
 });

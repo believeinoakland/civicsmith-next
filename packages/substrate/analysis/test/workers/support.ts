@@ -397,6 +397,8 @@ export type Fakes = {
   }[];
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
+  /** What is found of a figure typed in, in the words cited for it: that it can't be told, until a case says otherwise. */
+  figures: AnalysisStart["figures"];
 };
 
 /** Everything a case starts from. */
@@ -671,6 +673,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     positions: new Map(),
     parts,
     discoverable: new Set(),
+    figures: async () => ({ amount: null, period: null }),
   };
   const sees = (ctx: CallContext, project: string) =>
     ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
@@ -770,6 +773,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     },
     policies,
     keptFrom,
+    figures: (ctx, passage, stated) => fakes.figures(ctx, passage, stated),
     sheets: options.sheets ?? null,
   };
   const analysis = value(startAnalysis(start));
@@ -1355,14 +1359,14 @@ export async function occurrenceOf(w: World, obligation: string): Promise<string
   return one.key;
 }
 
-/** Takes from every calculation held what its evaluation read, as one made before that was kept has it. */
-export function forgetRead(state: DurableObjectState): void {
+/** Takes from every calculation held what its evaluation read, or another part, as one made before that was kept has it. */
+export function forgetRead(state: DurableObjectState, part = "read"): void {
   const db = state.storage.sql;
   const [table] = db
     .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%\\_held\\_json' ESCAPE '\\'")
     .toArray();
   if (table === undefined) assert.fail("no table of what is held in runs is held");
-  db.exec(`DELETE FROM "${table.name}" WHERE holder LIKE '% read'`);
+  db.exec(`DELETE FROM "${table.name}" WHERE holder LIKE '% ${part}'`);
 }
 
 /** Takes from every calculation held what was chosen of its figures and told of them, as one made before that has it. */
