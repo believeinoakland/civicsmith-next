@@ -2,7 +2,7 @@
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { CapturePage } from "@civicsmith/intake-capture";
-import type { BroughtIn, HeldCapture, HeldSuggestion, reviewForRelease } from "@civicsmith/intake-review";
+import type { HeldCapture, HeldSuggestion, reviewForRelease } from "@civicsmith/intake-review";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-question-reading";
 import {
@@ -42,7 +42,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { besideLater } from "./later.ts";
+import { type Brought, besideLater, broughtOf, isUntold } from "./later.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -67,7 +67,7 @@ type Reads = {
   readonly held: WithProjects<CapturePage<HeldCapture>>;
   readonly aside: CapturePage<HeldCapture>;
   /** Why each of the page was brought in, with the later states of its figures that the member may see. */
-  readonly brought: { readonly each: readonly Reading<readonly (BroughtIn | null)[]>[] };
+  readonly brought: { readonly each: readonly Reading<Brought>[] };
   readonly questions: InquiryPage<QuestionListed>;
   /** The project the screen was opened from. */
   readonly project: ProjectStanding;
@@ -213,13 +213,13 @@ function heldRow(view: Held, one: HeldCapture): HeldRow {
   const { document } = held;
   const open = view.memory.review === document;
   const reasons = reasonsRead(view);
-  const why = reasons?.is === "read" ? reasons.value.find((told) => told?.document === document) : null;
+  const why = reasons?.is === "read" ? reasons.value.given.find((told) => told?.document === document) : null;
   return {
     key: document,
     words: strong(documentNamed(held)),
     beneath: factsOf(view, one),
     says: [
-      why == null ? null : besideLater(why),
+      why == null || reasons?.is !== "read" ? null : besideLater(why, isUntold(reasons.value, document)),
       ...(notInABatch.length === 0
         ? []
         : [
@@ -377,7 +377,7 @@ export const held: Screen<Reads, Memory> = {
       ),
       aside: page("set_aside", turnedAside),
       brought: each(page("held", turned), ({ items }) =>
-        items.length === 0 ? [] : [look(OPS.whyBroughtIn, { documents: items.map(({ held }) => held.document) })],
+        items.length === 0 ? [] : [broughtOf(items.map(({ held }) => held.document))],
       ),
       questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
       ...(subject !== null &&
