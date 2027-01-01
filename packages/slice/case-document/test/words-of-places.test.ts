@@ -55,8 +55,8 @@ test("a passage read stands at its page, and beneath it what a checker looks by,
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("of a paper without a day the text says what the case gives, and never that the paper gives none", () => {
   const text = writeCaseDocument(caseOf({ determinations: [byRules([told()])] }));
-  assert.ok(text.includes("- No day is given here as its own.\n"));
-  assert.ok(text.includes("- No day is given here as its own; its copy was taken on 2026-02-10.\n"));
+  assert.ok(text.includes("- No day is given here as this document's own.\n"));
+  assert.ok(text.includes("- No day is given here as this document's own; its copy was taken on 2026-02-10.\n"));
   assert.ok(Object.values(words).every((one) => !/gives no day/.test(one)));
 });
 
@@ -113,7 +113,7 @@ test("an amount that rests on a figure not found is told with that figure, and b
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 test("a text in the words that stood before is refused by its page, so that none is signed in them", () => {
   const text = writeCaseDocument(caseOf({ determinations: [byRules([told()])] }));
-  const before = text.replaceAll("- No day is given here as its own.\n", "- It gives no day of its own.\n");
+  const before = text.replaceAll("- No day is given here as this document's own.\n", "- It gives no day of its own.\n");
   assert.notEqual(before, text);
   const read = readCaseDocument(before);
   assert.deepEqual(!read.ok && read.code, "case_page_differs");

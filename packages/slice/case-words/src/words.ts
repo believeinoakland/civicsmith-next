@@ -454,8 +454,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.laid_sums": "Every sum of money in that document:",
   "rule.sum_said": "The sum just named is another one, in the team's words: {says}",
   "rule.dated": "It gives {day} as its own day:",
-  "rule.copy_taken": "No day is given here as its own; its copy was taken on {day}.",
-  "rule.undated": "No day is given here as its own.",
+  "rule.copy_taken": "No day is given here as this document's own; its copy was taken on {day}.",
+  "rule.undated": "No day is given here as this document's own.",
   "rule.through.unchecked": "Some of its pages were read by a machine and checked by nobody.",
   "rule.through.part": "Not every page of it was read.",
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days

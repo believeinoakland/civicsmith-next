@@ -1401,8 +1401,10 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-laid_sums": { en: "Every sum of money in that document:" },
   "screen.published.rule-sum_said": { en: "The sum just named is another one, in the team's words: {says}" },
   "screen.published.rule-dated": { en: "It gives {day} as its own day:" },
-  "screen.published.rule-copy_taken": { en: "No day is given here as its own; its copy was taken on {day}." },
-  "screen.published.rule-undated": { en: "No day is given here as its own." },
+  "screen.published.rule-copy_taken": {
+    en: "No day is given here as this document's own; its copy was taken on {day}.",
+  },
+  "screen.published.rule-undated": { en: "No day is given here as this document's own." },
   "screen.published.rule-through-unchecked": { en: "Some of its pages were read by a machine and checked by nobody." },
   "screen.published.rule-through-part": { en: "Not every page of it was read." },
   "screen.published.rule-not_counted-says_nothing": { en: "Nothing that answers the question was read there." },

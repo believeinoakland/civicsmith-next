@@ -216,7 +216,8 @@ export const ITEMS = {
         "What is held or was suggested against a claim of this case has changed since it was prepared. Prepare the case again.",
       edition_overtaken: "Another edition was published since this case was prepared.",
       material_deleted: "Something this case brings was deleted because it is unlawful to hold.",
-      check_fails: "A check that this case passed now fails. Run the checks to see which.",
+      check_fails:
+        "A check that this case passed now fails, or this version of Civicsmith writes cases in other words. Run the checks to see which fails; if none does, prepare the case again.",
       put_back: "Your team's copy was put back, so the prepared text is gone. Prepare the case again.",
     },
   },
