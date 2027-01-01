@@ -1,0 +1,7 @@
+n47q82fds  requirement  0f52ww  Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it  (open)
+  change cq95y6jbp: Harvest map §6 item 1392: an event recorded by mistake is withdrawn and can be brought back, and what becomes of what goes by it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it. A source known not to have been in force on the day that sets an occurrence off gives none. Where that isn't known, the occurrence stands as its dates give it, overdue too, and says beside it that nobody has recorded whether the source was in force that day.
+    body now:
+      Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it. A source known not to have been in force on the day that sets an occurrence off gives none. Where that isn't known, the occurrence stands as its dates give it, overdue too, and says beside it that nobody has recorded whether the source was in force that day. But where that isn't known because an event that the source goes by was withdrawn as a mistake, an occurrence that its dates would call overdue or met late is undetermined.
+  cited at: packages/substrate/obligation-forms/contract.ts (Occurrence)
