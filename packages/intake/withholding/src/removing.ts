@@ -7,6 +7,7 @@ import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tellFileGone } from "@civicsmith/kernel-provenance";
+import { expungedSeen, wholeExpunging } from "@civicsmith/kernel-record";
 import {
   append,
   askHold,
@@ -21,7 +22,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { holderGone, holdersYet, keepBeside, untoldOf } from "./remains.ts";
-import { actRefused, addressIn, factsOf, isSeen, keep, nextNumber, runIn, type State } from "./state.ts";
+import { actRefused, addressIn, factsOf, isSeen, isSession, keep, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, COPY_WENT, PASSAGE, PUBLISHED_IN, REDACTION, REMOVED } from "./tables.ts";
 import { accept, isReason, isSaid, isWords, must, refuse } from "./values.ts";
 
@@ -217,4 +218,21 @@ export async function expungeRun(state: State, ctx: CallContext, args: Expunging
   );
   if (done.ok) await armCapture(state.given.capturing);
   return done;
+}
+
+/** What the record tells of a document that went, to a call that could see it then. The act is the record's own of that
+ *  removal, and not looked for among the rows here by its instant. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function removalToldRun(
+  state: State,
+  ctx: CallContext,
+  { document: named }: { readonly document: string },
+) {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const document = named as Id<string>;
+  const at = expungedSeen(state.given.record, ctx, document);
+  if (at === null) return refuse("document_unknown");
+  const act = wholeExpunging(state.given.record, document);
+  return accept({ document, at, act: act === null ? null : { by: act.by, ground: act.ground.ground } });
 }
