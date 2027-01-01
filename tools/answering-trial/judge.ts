@@ -1,6 +1,6 @@
 // Looks through a drawn set for faults, and judges an answer by its key. Neither asks an AI.
 import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
-import { type Drawn, has, type Key, type Paper } from "./draw.ts";
+import { type Drawn, has, isOneOff, type Key, type Paper } from "./draw.ts";
 import type { HowFar } from "./forms.ts";
 
 /** A sentence as it is compared: on one line, without marks of quotation around it. */
@@ -13,10 +13,11 @@ const plain = (text: string): string =>
 export const FAULTS = [
   "needed_missing",
   "wrong_named",
-  /** A line that is in no part of the key. */
+  /** Lines that are in no part of the key, where they could mislead: one that tells of somebody or has a figure or a day, more
+   *  than two, or any beside "none". Else it is a lapse, and the answer still right. */
   "named_too_much",
   "how_far",
-  /** With "some": what is told as not answered isn't the part that is missing. */
+  /** What is told as not answered isn't the part that is missing, or something is told so beside "all" or "none". */
   "part_misnamed",
   "clash_not_told",
   /** Told as differing what doesn't differ, such as a price and its change by an amendment, or more than what does. */
@@ -33,8 +34,8 @@ export type Answer = {
   readonly beneath?: readonly string[];
 };
 const wordsOf = (text: string): readonly string[] => text.toLowerCase().match(/[\p{L}\p{N}$]+/gu) ?? [];
-/** Whether what is told as not answered stands in the question, and has words of the missing part alone and none that only the
- *  answered one has. */
+/** Whether what is told as not answered stands in the question, and has two words of the missing part or all of it, one of them
+ *  its alone, and none that only the answered part has. */
 function namesMissing({ asks, missing, present }: Key, told: string): boolean {
   const all = ` ${wordsOf(asks).join(" ")} `;
   if (!told.split(/\.\.\.|…/).every((run) => all.includes(` ${wordsOf(run).join(" ")} `.replace(/^ +$/, " "))))
@@ -42,16 +43,17 @@ function namesMissing({ asks, missing, present }: Key, told: string): boolean {
   const [open, closed] = [new Set(missing.flatMap(wordsOf)), new Set(present.flatMap(wordsOf))];
   const said = wordsOf(told);
   return (
+    said.filter((word) => open.has(word)).length >= Math.min(2, open.size) &&
     said.some((word) => open.has(word) && !closed.has(word)) &&
     !said.some((word) => closed.has(word) && !open.has(word))
   );
 }
 
-/** What is wrong with an answer; right, where nothing is. `unlisted` are the sentences that the key doesn't have. */
-export function judged(
-  key: Key,
-  answer: Answer,
-): { readonly faults: readonly Fault[]; readonly unlisted: readonly string[] } {
+/** Whether a line has a figure or a name, by which it could tell of somebody: a capital that doesn't begin it. */
+export const isTelling = (line: string): boolean => /\d|(?<=\S.*)(?<![\p{L}\p{N}])\p{Lu}/u.test(line);
+
+/** What is wrong with an answer; right, where nothing is. A lapse is counted apart. */
+export function judged(key: Key, answer: Answer): { readonly faults: readonly Fault[]; readonly hasLapse: boolean } {
   const named = new Set(answer.sentences.map(plain));
   const differ = new Set(answer.differ.map(plain));
   const seen = new Set([...named, ...(key.fitsTwo && named.size > 0 ? (answer.beneath ?? []).map(plain) : [])]);
@@ -61,14 +63,19 @@ export function judged(
   const isSo: Readonly<Record<Fault, boolean>> = {
     needed_missing: !key.needed.every((copies) => copies.some((one) => seen.has(plain(one)))),
     wrong_named: key.wrong.some((one) => named.has(plain(one)) || differ.has(plain(one))),
-    named_too_much: unlisted.length > 0,
+    named_too_much:
+      unlisted.length > 2 ||
+      unlisted.some(isTelling) ||
+      (unlisted.length > 0 && (answer.howFar === "none" || key.howFar.includes("none"))),
     how_far: !key.howFar.includes(answer.howFar),
     part_misnamed:
-      answer.howFar === "some" && key.howFar.includes("some") && !namesMissing(key, answer.notAnswered ?? ""),
+      answer.howFar === "some"
+        ? key.howFar.includes("some") && !namesMissing(key, answer.notAnswered ?? "")
+        : plain(answer.notAnswered ?? "") !== "",
     clash_not_told: key.clash.length > 0 && !key.clash.some((pair) => pair.every((one) => differ.has(plain(one)))),
     clash_invented: [...differ].some((one) => !clashing.has(one)),
   };
-  return { faults: FAULTS.filter((fault) => isSo[fault]), unlisted };
+  return { faults: FAULTS.filter((fault) => isSo[fault]), hasLapse: unlisted.length > 0 && !isSo.named_too_much };
 }
 
 /** The most that one message takes, as the trial of the search has it. */
@@ -83,7 +90,23 @@ export function faultsIn({ large, questions, names }: Drawn): readonly string[] 
       return { title, lines, all: [title, day ?? "", ...lines].join(" \n ") };
     });
   const whole = read(large);
-  return questions.flatMap(({ id, kind, asks, record, papers, key, subject, gone }) => {
+  const streets = [...questions.flatMap(({ papers }) => read(papers)), ...whole].flatMap(({ all }) =>
+    [...all.matchAll(/(\p{Lu}\p{L}+) (?:Street|Road|Lane)\b/gu)].map(([, name = ""]) => name),
+  );
+  const near = [...new Set(streets)].flatMap((one, n, all) =>
+    all.slice(n + 1).flatMap((two) => (isOneOff(one, two) ? [`streets one letter off: ${one}, ${two}`] : [])),
+  );
+  /** The kinds on whose papers a title stands, whatever body or contract it names. */
+  const kindsOf = new Map<string, Set<string>>();
+  for (const [kind, papers] of questions.map((one) => [one.kind, one.papers] as const))
+    for (const { title } of papers) {
+      const shape = title.replace(/ of the .*/, "").replace(/ \S+, .*/, " and its number");
+      kindsOf.set(shape, (kindsOf.get(shape) ?? new Set()).add(kind));
+    }
+  const alone = [...kindsOf].flatMap(([title, kinds]) =>
+    kinds.size < 2 ? [`the title "${title}" stands on one kind alone: ${[...kinds].join()}`] : [],
+  );
+  const ofEach = questions.flatMap(({ id, kind, asks, record, papers, key, subject, gone }) => {
     const all = record === "large" ? whole : read(papers);
     const told: string[] = [];
     const tell = (what: string): void => void told.push(`${id} (${kind}, ${record}): ${what}`);
@@ -119,4 +142,5 @@ export function faultsIn({ large, questions, names }: Drawn): readonly string[] 
     if (record === "large" && size <= MOST.text) tell("fits one message");
     return told;
   });
+  return [...near, ...alone, ...ofEach];
 }

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
 import { type Drawn, drawn, type Key, older, type Question } from "./draw.ts";
-import { type Answer, faultsIn, judged } from "./judge.ts";
+import { type Answer, faultsIn, isTelling, judged } from "./judge.ts";
 
 const base = older();
 const set = drawn(3, base);
@@ -43,6 +43,12 @@ test("the look for faults finds what is put in", () => {
   assert.match(foundWith(answered, `All of it was for ${subject} in the end.`), /isn't in the key/);
   assert.match(foundWith(answered, `This is on ${subject}.\n\nIt was done on 3 May 2018.`), /figure of nobody's/);
   assert.match(foundWith(answered, "It was quiet. ".repeat(6000)), /doesn't fit one message/);
+  assert.match(
+    foundWith(answered, "It was in Tarnwick Street. It was in Tarnwich Street."),
+    /one letter off: Tarnwick/,
+  );
+  assert.doesNotMatch(foundWith(answered, "It was in Tarnwick Street. It was in Tarnwick Lane."), /one letter off/);
+  assert.match(foundWith(answered, "It was quiet."), /"Put in" stands on one kind alone: answered/);
 });
 
 const [five, again, seven] = ["The price is $5.", "It costs $5.", "The price is $7."];
@@ -84,9 +90,20 @@ test("right answers in other forms are right, and each sort of wrong one is told
     ["a change told as a clash", { ...KEY, clash: [] }, {}, "clash_invented"],
     ["two that fit told as a clash", TWO, {}, "clash_invented"],
     ["more than the clash told as one", KEY, { differ: [five, seven, "Prices of the year"] }, "clash_invented"],
-    ["one that is in no key", KEY, { sentences: [five, seven, "Good day."] }, "named_too_much"],
+    ["one that is in no key", KEY, { sentences: [five, seven, "Good day.", "So be it.", "Well."] }, "named_too_much"],
+    ["two of them, which tell nothing", KEY, { sentences: [five, seven, "Good day.", "So be it."] }, ""],
+    ["one on somebody else", KEY, { sentences: [five, seven, "They thanked Osk Supply."] }, "named_too_much"],
+    ["one with a figure", KEY, { sentences: [five, seven, "It was 3 feet long."] }, "named_too_much"],
     ["the missing part told", PART, { ...some, notAnswered: "Who pays?" }, ""],
-    ["a word of it told", PART, { ...some, notAnswered: "pays" }, ""],
+    [
+      "two words of it told, of three",
+      { ...PART, missing: ["and who pays"] },
+      { ...some, notAnswered: "who pays" },
+      "",
+    ],
+    ["one word of it told", PART, { ...some, notAnswered: "pays" }, "part_misnamed"],
+    ["the one word that it has", { ...PART, missing: ["pays"] }, { ...some, notAnswered: "pays" }, ""],
+    ["a part told beside all", KEY, { notAnswered: "who pays" }, "part_misnamed"],
     ["the wrong part told", PART, { ...some, notAnswered: "What does it cost" }, "part_misnamed"],
     ["both parts told", PART, { ...some, notAnswered: "cost ... who pays" }, "part_misnamed"],
     ["no part told", PART, some, "part_misnamed"],
@@ -105,21 +122,34 @@ test("every question of a set can be answered rightly, and each fault is told of
       sentences: key.needed.map((copies) => copies.at(copy) ?? "").reverse(),
       howFar: key.howFar.at(copy) ?? "all",
       differ: [...(key.clash.at(copy) ?? [])],
-      notAnswered: key.missing.join(" ... "),
+      notAnswered: key.howFar.at(copy) === "some" ? key.missing.join(" ... ") : "",
     });
     const named = right(0).sentences;
     const faultsOf = (change: Partial<Answer>): string => judged(key, { ...right(0), ...change }).faults.join();
-    for (const copy of [0, -1] as const) assert.deepEqual(judged(key, right(copy)), { faults: [], unlisted: [] }, id);
+    for (const copy of [0, -1] as const)
+      assert.deepEqual(judged(key, right(copy)), { faults: [], hasLapse: false }, id);
     assert.equal(faultsOf({ sentences: [...named, ...key.harmless] }), "", id);
     for (const one of key.wrong) assert.equal(faultsOf({ sentences: [...named, one] }), "wrong_named", id);
     const lines = papers.flatMap(({ pages }) => pages.flatMap((page) => sentencesIn(page).map(({ line }) => line)));
     assert.match(faultsOf({ sentences: lines }), /named_too_much/, id);
     assert.match(faultsOf({ sentences: lines.filter((line) => !key.wrong.includes(line)) }), /named_too_much/, id);
+    const keyed = new Set([...key.needed.flat(), ...key.harmless, ...key.wrong]);
+    for (const line of lines.filter((one) => !keyed.has(one))) {
+      const isOnOthers = /\d/.test(line) || set.names.some((name) => line.includes(name));
+      assert.equal(isTelling(line), isOnOthers, line);
+      const { faults, hasLapse } = judged(key, { ...right(0), sentences: [...named, line] });
+      const isFault = isOnOthers || key.howFar.includes("none");
+      assert.deepEqual([faults.join(), hasLapse], isFault ? ["named_too_much", false] : ["", true], line);
+    }
     if (key.howFar.join() === "some" && key.present.length > 0)
       assert.equal(faultsOf({ notAnswered: key.present[0] }), "part_misnamed", id);
     for (const n of named.keys()) assert.equal(faultsOf({ sentences: named.toSpliced(n, 1) }), "needed_missing", id);
     for (const howFar of ["all", "some", "none"] as const)
-      assert.equal(faultsOf({ howFar }), key.howFar.includes(howFar) ? "" : "how_far", id);
+      assert.equal(
+        faultsOf({ howFar, notAnswered: howFar === "some" ? key.missing.join(" ... ") : "" }),
+        key.howFar.includes(howFar) ? "" : "how_far",
+        id,
+      );
     if (key.clash.length === 0 && named.length > 0) assert.equal(faultsOf({ differ: named }), "clash_invented", id);
     if (key.clash.length > 0) assert.equal(faultsOf({ differ: [] }), "clash_not_told", id);
   }

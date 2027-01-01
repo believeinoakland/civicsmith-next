@@ -3,7 +3,7 @@
 // afterwards. The same seed and the same large record give the same set. Every name, number, day and amount is invented.
 import { FILLER, type Paper as Older, drawn as drawnOlder } from "../search-trial/draw.ts";
 import { LOOSE } from "../search-trial/loose.ts";
-import { BESIDE, EIGHT, type Form, type HowFar, OTHERS, SEVEN } from "./forms.ts";
+import { ANY, BESIDE, EIGHT, type Form, type HowFar, OTHERS, SEVEN } from "./forms.ts";
 
 export type Paper = {
   readonly title: string;
@@ -54,6 +54,7 @@ const BEGINS = words(
 );
 const ENDS = words("wick erne olt ingham ary isk ovan umber ettle aby orrin esque audry illow enfeld ostrand");
 const SUFFIX = words("Services Construction Consulting Systems Associates Supply");
+const STREETS = words("Street Road Lane");
 const GIVEN = words(
   "Orvella Tavin Merrit Quillon Sabrel Joriah Lindel Corvin Thessaly Brannic Maribeth Alden Roswitha",
 );
@@ -94,6 +95,14 @@ export const has = (text: string, run: string): boolean => {
   for (let at = all.indexOf(one); at >= 0; at = all.indexOf(one, at + 1))
     if (!isSign(all[at - 1]) && !isSign(all[at + one.length])) return true;
   return false;
+};
+
+/** Whether two words differ by one sign: another, one more or one fewer. */
+export const isOneOff = (one: string, two: string): boolean => {
+  if (one.length > two.length) return isOneOff(two, one);
+  const at = [...one].findIndex((sign, n) => sign !== two[n]);
+  if (at < 0) return two.length === one.length + 1;
+  return one.slice(at + (one.length === two.length ? 1 : 0)) === two.slice(at + 1);
 };
 
 /** The large record of the trial of the search: as a run of it wrote it, or its invented papers alone. */
@@ -140,9 +149,9 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
       return value;
     }
   };
-  const pool = mixed(BEGINS.flatMap((begin) => ENDS.map((end) => begin + end))).filter(
-    (name) => !before.includes(name.toLowerCase()),
-  );
+  const pool = mixed(BEGINS.flatMap((begin) => ENDS.map((end) => begin + end)))
+    .filter((name) => !before.includes(name.toLowerCase()))
+    .reduce<string[]>((all, name) => (all.some((other) => isOneOff(name, other)) ? all : [...all, name]), []);
   /** Those asked about are in no other question; the others may come again. */
   const [asked, rest] = [pool.slice(0, 190), pool.slice(190)];
 
@@ -150,28 +159,22 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
     `${GIVEN[(GIVEN.indexOf(whole.split(" ")[0] ?? "") + n) % GIVEN.length]} ${surname}`,
     surname,
   ];
-  /** Somebody or something else with nearly the same name: a firm with another ending, a person with another given name, and a
-   *  street or a contract that is one sign off. */
+  /** Somebody or something else with nearly the same name: a firm with another ending, a street too, a person with another
+   *  given name, and a contract's number that is one figure off. */
   const nearly = (key: string, all: readonly string[]): readonly string[] => {
     const [whole = "", head = ""] = all;
+    const other = (ends: readonly string[]): string => one(ends.filter((end) => !whole.endsWith(end)));
     if (key === "who") return kinOf(all, 2);
-    if (key === "firm") return [`${head} ${one(["& Sons", ...SUFFIX].filter((end) => !whole.endsWith(end)))}`, head];
-    for (;;) {
-      const at = 2 + upTo(whole.length - 2);
-      const sign = whole[at] ?? "";
-      const other = one([..."aeiou0123456789"]);
-      const isLike = key === "no" ? /\d/.test(sign) && /\d/.test(other) : /[aeiou]/.test(sign) && /[a-z]/.test(other);
-      const made = whole.slice(0, at) + other + whole.slice(at + 1);
-      const name = made.split(" ")[0] ?? "";
-      if (
-        isLike &&
-        other !== sign &&
-        at < whole.length - (key === "no" ? 0 : 5) &&
-        !pool.includes(name) &&
-        !before.includes(name.toLowerCase())
-      )
-        return [made];
-    }
+    if (key === "firm") return [`${head} ${other(["& Sons", ...SUFFIX])}`, head];
+    if (key === "place") return [`${whole.split(" ")[0]} ${other(STREETS)}`];
+    const at = 2 + upTo(whole.length - 2);
+    const number = (figure: string): string => whole.slice(0, at) + figure + whole.slice(at + 1);
+    return [
+      fresh(
+        () => number(String(1 + upTo(9))),
+        (no) => [no],
+      ),
+    ];
   };
 
   /** Gives each name in braces its value, the same wherever it stands, and tells every way to write it. */
@@ -208,7 +211,7 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
       if (kind === "work") return [one(WORKS)];
       if (kind === "body") return [one(["Commission", "Board", "Council"])];
       const its = name();
-      if (kind === "place") return [`${its} ${one(["Street", "Road", "Lane"])}`];
+      if (kind === "place") return [`${its} ${one(STREETS)}`];
       return kind === "firm" ? [`${its} ${one(SUFFIX)}`, its] : [`${one(GIVEN)} ${its}`, its];
     };
     const valueOf = (key: string): readonly string[] => {
@@ -240,14 +243,16 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
       .reduce((all, word) => `${all}${all.length - all.lastIndexOf("\n") + word.length > 90 ? "\n" : " "}${word}`);
   const plain = (n: number): readonly string[] => mixed(PLAIN).slice(0, n);
   /** A sentence or two on others, as the questions' own papers have them. */
-  const onOthers = (at: number): readonly string[] =>
-    Array.from({ length: 1 + upTo(3) }, () => filling(false).fill(one(OTHERS), at));
+  const onOthers = (at: number, most = 3): readonly string[] =>
+    Array.from({ length: 1 + upTo(most) }, () => {
+      const [, text] = one(OTHERS.filter(([, each]) => !each.includes("this contract")));
+      return filling(false).fill(text, at);
+    });
   /** A page with the lines that count, in their order, among others. */
   const pageOf = (lines: readonly { readonly text: string; readonly isRow: boolean }[], at: number): string => {
     const blocks: string[] = [];
     let run: string[] = lot() < 0.5 ? [...plain(1 + upTo(2))] : [];
     const close = (): void => void (run.length > 0 && blocks.push(inLines(run.join(" "))), (run = []));
-    if (lot() < 0.3) blocks.push(inLines(onOthers(at).join(" ")));
     for (const [n, { text, isRow }] of lines.entries()) {
       if (!isRow) run.push(text);
       else {
@@ -258,6 +263,8 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
     }
     if (lot() < 0.5) run.push(...plain(1 + upTo(2)));
     close();
+    // Those on others come last, so that a title fits what its paper tells first.
+    if (lot() < 0.3) blocks.push(inLines(onOthers(at).join(" ")));
     return [
       inLines(plain(2 + upTo(3)).join(" ")),
       ...blocks,
@@ -274,11 +281,16 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
     };
   };
   const someDay = (): number => fresh(() => 14_900 + upTo(4000), daysForms);
-  /** Papers on others bear titles like those that count. */
-  const TITLES = Object.values({ ...EIGHT, ...SEVEN }).flatMap((forms) =>
-    forms.flatMap(({ papers }) => papers.map(([title]) => title.replace(/ @.*/, ""))),
-  );
-  const someTitle = (): string => filling(false).fill(one(TITLES));
+  /** A paper on others, with the title that fits its first sentence, or one under which anything may stand. */
+  const paperOnOthers = (): Paper => {
+    const at = someDay();
+    const { fill } = filling(false);
+    const [title, text] = one(OTHERS);
+    const first = fill(text, at);
+    const isAny = !text.includes("this contract") && lot() < 0.5;
+    const lines = [first, ...(lot() < 0.4 ? [] : onOthers(at, 2))].map((each) => ({ text: each, isRow: false }));
+    return paperOf(isAny ? one(ANY) : fill(title), at, lines);
+  };
 
   const question = (
     id: string,
@@ -337,23 +349,15 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
     const keys = new Set([form.asks, ...lines].flatMap(keysIn));
     for (const [key, all] of Object.entries(BESIDE)) {
       if (!inAsks.includes(key)) continue;
-      const at = someDay();
+      // So long after all else that what it tells of comes after the contract's own days.
+      const at = fresh(() => of.dayAt(5) + 302 + upTo(300), daysForms);
       const text = fill(one(all), at);
       told.set("w", [...(told.get("w") ?? []), text]);
-      papers.push(paperOf(someTitle(), at, [{ text, isRow: false }]));
+      papers.push(paperOf(one(ANY), at, [{ text, isRow: false }]));
     }
     // The fewest and the most that a message of 28 papers leaves room for.
     const others = record === "large" ? 1 + upTo(4) : 2 + upTo(20);
-    for (let n = 0; n < others; n++) {
-      const at = someDay();
-      papers.push(
-        paperOf(
-          someTitle(),
-          at,
-          onOthers(at).map((text) => ({ text, isRow: false })),
-        ),
-      );
-    }
+    for (let n = 0; n < others; n++) papers.push(paperOnOthers());
     const numbered = [...told.keys()].filter((role) => /\d/.test(role)).sort();
     const toldOf = (n: number): readonly string[] => told.get(String(n)) ?? [];
     const [a = 0, b = 0] = without.length > 0 ? [] : (form.clash ?? []);
@@ -391,7 +395,7 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
           .replaceAll("‹who›", who)
           // What is still to come, a paper tells before its day.
           .replaceAll("‹day›", isToCome ? "{d2}" : "{d1}")
-          .replaceAll("‹amount›", of === "firm" ? "{$1}" : "{fee1}")
+          .replaceAll("‹amount›", of === "firm" && !says.startsWith("Monthly") ? "{$1}" : "{fee1}")
           .replaceAll("‹count›", "{n1}");
       return {
         asks: to(asks, of === "firm" ? "{asked}" : "{who}"),
@@ -427,9 +431,13 @@ export function drawn(seed: number, base: readonly Paper[]): Drawn {
     question(`a${String(n + 1).padStart(2, "0")}`, kind, name, form, record, without, isHard),
   );
   // The older invented papers, whose titles are a word and a number, get titles like ours.
-  const large = base.map((paper) =>
-    /^[A-Z][a-z ]+ \d+$/.test(paper.title) ? { ...paper, title: someTitle() } : paper,
-  );
+  const large = base.map((paper) => {
+    if (!/^[A-Z][a-z ]+ \d+$/.test(paper.title)) return paper;
+    const text = paper.pages.join(" ");
+    const body = /\bthe (\w+)\s+voted/.exec(text)?.[1];
+    const title = body ? `Minutes of the ${body}` : /\scompleted\s+the\s/.test(text) ? "Completion record" : one(ANY);
+    return { ...paper, title };
+  });
   for (const { record, papers } of questions)
     if (record === "large") for (const paper of papers) large.splice(upTo(large.length + 1), 0, paper);
   return { large, questions, names: pool };
