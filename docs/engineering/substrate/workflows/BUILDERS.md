@@ -20,9 +20,9 @@ Every package is built by the workflow (`units.js`); the [README](README.md) say
 
 | What is added | The list | Its test |
 |---|---|---|
-| A handle: a type `Branded<object, ...>` in a kernel contract | both patterns of `tools/lint/handles.grit` | `test/lint.test.ts` in `tools/checks` |
+| A `Branded<object, ...>` or `Branded<{ ... }, ...>` type in a kernel contract | a handle: both patterns of `tools/lint/handles.grit`; plain data: `DATA` in the test itself | `test/lint.test.ts` in `tools/checks` |
 | A type with codes, in any contract | the words in `edge/words` `src/words/codes`; or `test/read.ts` (whose words it has), or `test/unmet-types.ts` (why nobody meets it) | `test/bound.test.ts` in `edge/words` |
-| An op that a screen asks, of a package it didn't ask before | the owners in that screen's case "each op is asked for by its own name" | that test file of the `ui` package |
+| An op that a screen asks, of a package it didn't ask before | the owners in that screen's case that calls `misnamed` | that test file of the `ui` package |
 
 For writing a contract and for drawing a split:
 
