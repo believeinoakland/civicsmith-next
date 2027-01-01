@@ -109,7 +109,9 @@
 // exhibit that is none now moves the first and the last, until the member approves it once more. An act whose event was
 // withdrawn for a call moves them all, and `movedBy` says so. Of what moved and may not be seen by the call nothing is
 // told, not even that something is withheld: the project's owners who see it have a To-do (`FILINGS_ITEMS`). The approval
-// stands however it moved, and whoever gave it looks at the text again, and approves it once more, before sending it.
+// stands however it moved, and whoever gave it looks at the text again, and approves it once more, before sending it:
+// `moved` of an approval compares with what stood as that one was given, where `basisMoved` goes by when the version was
+// written, and an event whose withdrawal its giver was told of by then moves it no more.
 //
 // Rule: how a text stands.
 //
@@ -755,7 +757,7 @@ export type FileLeft = Omit<OutgoingFile, "format" | "words"> & {
 /** A member's approval of one version: who, when, how they are credited; what they approved; `text`, the canonical JSON
  *  of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and stakes
  *  then, the project's `expunged` once it was, a cover's `name` for its member alone, else `null`; the fingerprint of the words alone, the same in every copy that
- *  has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; each sentence that they let stay though something in it is in
+ *  has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; whether, while it stands and the text isn't sent, something the text rests on moved since it was given (rule: what moved); each sentence that they let stay though something in it is in
  *  nothing it cites, with what is missing, both `null` once words of it are gone, and why, as they said it and when; and when
  *  and why it was taken back, or `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words
  *  the file prints, or, where only a document's passage was removed, in part, `left` being the rest; or `withheld`,
@@ -782,6 +784,7 @@ export type Approval = {
   };
   readonly fingerprint: Sha256Hex | null;
   readonly replaced: boolean;
+  readonly moved: boolean;
   readonly stays: readonly {
     readonly sentence: string | null;
     readonly missing: string | null;

@@ -14,7 +14,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { accusedBeside, accusedIn } from "./accusing.ts";
 import { followSending } from "./as-sent.ts";
-import { basisNow } from "./basis.ts";
+import { basisApproved, basisNow } from "./basis.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { actOnText, Eyes, textSeen } from "./eyes.ts";
 import { approvalsHeld, fillsHeld, isFingerprint, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
@@ -201,7 +201,7 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       const { file, fingerprint } = fileOf(eyes, latest);
       const stamp = stampFor(state.facts, ctx, text.project, utf8(file), args.credit);
       if (!stamp.ok) return stamp;
-      const basis = basisNow(state, upon(eyes, latest));
+      const basis = basisApproved(eyes, upon(eyes, latest));
       const kept = { text: text.text, version: version.version, file, stamp: stamp.value, fingerprint, basis };
       const approval = keepApproval(state, tx, ctx, { ...kept, stays: stays.value });
       return accept({ text: kept.text, version: kept.version, approval });

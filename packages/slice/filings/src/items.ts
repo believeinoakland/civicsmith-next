@@ -5,14 +5,12 @@ import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notic
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { actionOver } from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
-import { basisMoved } from "./basis.ts";
 import { PACKAGE_NAME, recordTextSent, TYPE, takeBackApproval } from "./declare.ts";
 import { type Eyes, textSeen } from "./eyes.ts";
 import { type ApprovalHeld, approvalsHeld, textsApprovedBy } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
-import { latestOf, listsGone, upon } from "./outgoing.ts";
+import { approvalMoved, latestOf } from "./outgoing.ts";
 import { OTHERWISE } from "./owners-told.ts";
-import { statementsMoved } from "./placed.ts";
 import { isApprovalGood, sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -44,10 +42,9 @@ function reminded(state: State, eyes: Eyes, of: VersionOf): ApprovalHeld | null 
   return mine ?? null;
 }
 function itemOf(eyes: Eyes, of: VersionOf, held: ApprovalHeld) {
-  const { approval, at, by, basis } = held;
+  const { approval, at, by } = held;
   const { text, project, action } = of.text;
-  const moved = basisMoved(eyes, upon(eyes, of), basis) || statementsMoved(eyes, of) || listsGone(eyes, of, held);
-  const code = moved ? "approved_basis_moved" : "approved_unsent";
+  const code = approvalMoved(eyes, of, held) ? "approved_basis_moved" : "approved_unsent";
   const says = { code, values: {} } as const;
   return {
     ...{ kind: UNSENT, key: approval, subject: { kind: TYPE.name, id: text, title: null }, instances: [] },

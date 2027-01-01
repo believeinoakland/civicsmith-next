@@ -288,6 +288,13 @@ function fileShown(
   if (whole) return { file: jsonOf<C.OutgoingFile>(text), text, gone: null, left: null };
   return { ...none, gone: "expunged", left: leftOf(eyes, of, rest) };
 }
+/** Whether something that a text rests on moved since an approval of it was given that stands, as far as the call may see,
+ *  while the text isn't sent. */
+// canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
+export const approvalMoved = (eyes: Eyes, of: VersionOf, held: ApprovalHeld): boolean =>
+  held.state === "standing" &&
+  sentNow(eyes.state, of.text.text) === null &&
+  (basisMoved(eyes, upon(eyes, of), held.basis) || statementsMoved(eyes, of) || listsGone(eyes, of, held));
 /** Whether the file of an approval that stands lists as an exhibit what is none now, as a passage that was laid by a slip
  *  and laid anew since, told to a call that may see the file. The file stays as it was approved, and approving once more
  *  makes one without it. */
@@ -336,6 +343,7 @@ export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.
       matterStake,
     },
     replaced: held.state === "replaced",
+    moved: approvalMoved(eyes, of, held),
     stays: staysShown(eyes, of.version, approval),
     takenBack: ended === null || why === null ? null : { at: ended.at, why },
   };

@@ -38,7 +38,7 @@ export type BasisNow = (state: State, of: RestsUpon) => string;
 /** The same of what the call may see alone, for how a text read to it (`TextSeen`). */
 export type BasisSeen = (eyes: Eyes, of: RestsUpon) => string;
 /** Whether what the call may see of a text's basis stands otherwise than it did when `basis` was kept, or the event of an
- *  act beneath it was withdrawn for the call. Of what moved and may not be seen nothing is said, not even that something
+ *  act beneath it was withdrawn for the call and wasn't yet when it was kept. Of what moved and may not be seen nothing is said, not even that something
  *  is withheld, since that would tell of it: the owners who may see it are told (`owners-told.ts`). At once. */
 export type BasisMoved = (eyes: Eyes, of: RestsUpon, basis: string) => boolean;
 
@@ -182,15 +182,24 @@ function sees(eyes: Eyes, rested: Rested): boolean {
 }
 export const basisSeen: BasisSeen = (eyes, of) => digested(restedOn(eyes.state, of).filter((one) => sees(eyes, one)));
 
-/** Whether the act of a determination that a text rests on or cites was withdrawn for the call (`isActWithdrawn`). */
-export const restsOnWithdrawn = (
-  eyes: Eyes,
-  { action, cites }: { readonly action: string; readonly cites: readonly { readonly on: CiteHeld }[] },
-): boolean =>
+type Resting = { readonly action: string; readonly cites: readonly { readonly on: CiteHeld }[] };
+/** The determinations that a text rests on or cites whose act was withdrawn for the call (`isActWithdrawn`). */
+const withdrawnUnder = (eyes: Eyes, { action, cites }: Resting): readonly string[] =>
   [
-    ...determinationsUnder(actionWhole(eyes.state.facts, action)),
-    ...cites.flatMap(({ on }) => ("determination" in on ? [on.determination] : [])),
-  ].some((id) => isActWithdrawn(eyes.sight, id));
+    ...new Set([
+      ...determinationsUnder(actionWhole(eyes.state.facts, action)),
+      ...cites.flatMap(({ on }) => ("determination" in on ? [on.determination] : [])),
+    ]),
+  ].filter((id) => isActWithdrawn(eyes.sight, id));
+export const restsOnWithdrawn = (eyes: Eyes, of: Resting): boolean => withdrawnUnder(eyes, of).length > 0;
+
+/** The name, in the basis of an approval, of those whose act was withdrawn already for whoever gave it, as they saw. */
+const WITHDRAWN = "withdrawn";
+export const basisApproved: BasisSeen = (eyes, of) => {
+  const known = withdrawnUnder(eyes, of);
+  const basis = basisNow(eyes.state, of);
+  return known.length === 0 ? basis : canonicalJson({ ...JSON.parse(basis), [WITHDRAWN]: known.join(",") });
+};
 
 /** What a name of a basis stands for that is there no more: a thing that was taken off the action, or a date of it. */
 const goneFrom = (action: string, name: string): Rested => ({
@@ -210,12 +219,13 @@ const goneFrom = (action: string, name: string): Rested => ({
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const basisMoved: BasisMoved = (eyes, of, basis) => {
-  const was = JSON.parse(basis) as Readonly<Record<string, string>>;
+  const { [WITHDRAWN]: known = "", ...was } = JSON.parse(basis) as Readonly<Record<string, string>>;
   const now = restedOn(eyes.state, of);
   const gone = Object.keys(was).filter((name) => !now.some((one) => one.name === name));
   const moved = [
     ...now.filter((one) => was[one.name] !== digestOf(one.stands)),
     ...gone.map((name) => goneFrom(of.action, name)),
   ];
-  return restsOnWithdrawn(eyes, of) || moved.some((one) => sees(eyes, one));
+  const isNews = (id: string): boolean => !known.split(",").includes(id);
+  return withdrawnUnder(eyes, of).some(isNews) || moved.some((one) => sees(eyes, one));
 };
