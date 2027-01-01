@@ -8,10 +8,11 @@
 - **The draft of a next edition lists the outcomes carried to it** by their words, and tells its owners which it leaves out, for the reason that the check gives (`c4q48b`). A fault in an outcome's words names it, and where it is changed.
 - **A paper that only a rule or an undoing brings has a name** where the case lists it and where members are asked about it. A member kept at the level of the last edition is told that they are asked anew; others read no more than before.
 - A rule that waits for its finding is "Chosen, and not in this edition", no longer "In this case" (`pqeqn9`).
+- **On the public page a document with no title is called by its address** and the day on which the team took it in, as the signed edition states both. It was "A document with no title". A review copy, its file and the draft say the same (`bas156`).
 
 *Not done:* the check still gives one reason for several causes of an outcome left out (`nwz2hvms2`), and the page of the act behind a waiting outcome can't be linked from it.
 
-**Must act:** `ui/published` `caseAddress`, `editionAddress`, `docketAddress`, `entryAddress`, `entryToCome` -> none: new, and nothing else changed.
+**Must act:** `ui/published` `caseAddress`, `editionAddress`, `docketAddress`, `entryAddress`, `entryToCome`, `materialTitle` -> none: new, and nothing else changed.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
