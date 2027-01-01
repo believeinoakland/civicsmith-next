@@ -1,0 +1,72 @@
+{
+ "reason": "Harvest map §6 item 1392: who reads a match made before a paper was added; a day that a later look didn't find in its paper; what a member made themself asks nobody who issued it; and an act that did nothing has no receipt, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1392",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "nee22w",
+   "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone. (Not built yet: Explore connections still shows a match to whoever doesn't see the event that set the duty off.)",
+   "note": "A paper added to an event later would have opened a match, with its reason, to whoever sees that paper alone."
+  },
+  {
+   "op": "source",
+   "key": "nee22w",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "s9p9w3",
+   "body": "Where a member enters words as a rule's or a contract's own, a day as a document's, a fact as what a document says of a person, or a figure of money with its year, the text at the passage cited is asked whether it has them. The answer is kept with what was entered: it has them, it hasn't, or that can't be told. Of a date of an action or of a plan's option it is asked anew each time the date is read. Civicsmith also looks again by itself from time to time. That the passage didn't give the day, as the date was stated or at a look since, is kept with the date until such a look finds that it does, and holds wherever that can't be told now. Nothing is refused for it, since a scan may be read wrongly.\n\nWhat wasn't found is told as the member's reading, and where it can't be told whether the text has it, that is said. \"Not found\" is said only of a text that was read whole, and not by a machine. Of a figure it is said only once the ways in which a source may print it were tried, and of a year only where the passage says another. (Not built yet: nothing of this is said beside a figure that was read from another figure, one in what Find lists, one by which an objective is judged, or one that a calculation in a case counts.)\n\nA case that discloses a contradiction with an amount that wasn't found says beside it that the amount wasn't found in the words cited for it and is what a member entered. No sentence of fact can rest on that amount there.\n\nBy a day that its passage was found not to give, nothing is told to be overdue, late or in time. A duty, and a date of an action, reads as not due yet until that day, with the doubt beside it, and as undetermined after it, with that reason. A date of an action or of a plan's option counts as not found too once the record no longer holds the paper cited, whatever its text gave before, since nobody can look it up. No letter and no case gives such a day, and it puts no documents in order. Where another document gives the same day, it is that document's.\n\nAn amount or a limit that its passage was found not to have sets no duty running, and shows none to lie outside its limits. A duty met by a payment whose day wasn't found is told neither as in time nor as late, unless another of its payments, on a day that was found, shows that it was late. Where a calculation that counts such a figure measures whether a duty was met, that is undetermined once the duty was due. Civicsmith itself proposes no contradiction between two amounts for one payment where one of them wasn't found; a member may still set them against each other.",
+   "note": "Only what was found as the date was stated was kept. What a later look finds is kept too now."
+  },
+  {
+   "op": "source",
+   "key": "s9p9w3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "q9dbj2",
+   "body": "A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue. None is made of what a member says they made or got in person: that is original evidence, and no capture of a document that somebody published. What they were handed, sent or downloaded is asked about.",
+   "note": "It said that every such capture makes a task. What a member made has no issuer to ask for."
+  },
+  {
+   "op": "source",
+   "key": "q9dbj2",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "link",
+   "src": "q9dbj2",
+   "rel": "see",
+   "dst": "y8kt8x"
+  },
+  {
+   "op": "edit",
+   "key": "y0cd3w",
+   "body": "An undetermined authority raises a task. The task is a team-scoped record that may name a project as its focus. Where it names one, the task goes to that project's owners; where it names none, or the project has no owner, to a team administrator. Who may see the task follows the rule for a hidden project's thinking. The assignee may forward it to the member best placed to attest. What a member says they made or got in person raises none.",
+   "note": "The same exception, where the rule itself stands."
+  },
+  {
+   "op": "source",
+   "key": "y0cd3w",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "ne7r9a",
+   "body": "An act's receipt says what was written, by whom and when. A preview answers with nothing written. An act that answers item by item and did none of them has no receipt: each item says why it was refused.",
+   "note": "An act that did nothing of what was asked was told with a receipt, as though something had been recorded."
+  },
+  {
+   "op": "source",
+   "key": "ne7r9a",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  }
+ ]
+}

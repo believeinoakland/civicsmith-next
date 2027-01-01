@@ -1,0 +1,168 @@
+{
+ "reason": "Harvest map §6 item 1392, as built in the pull request of that item: an office as the giver of a paper; a certificate of fewer days; what a case tells of an act beside it; the editions that an outcome rests on; a rule whose finding isn't published yet; withdrawn cases on the team's pages; and a newer edition on the docket. Technical readings of the session under Bob's delegation.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1392",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "office",
+   "parent": "856vn7",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "An office or a public body that gave a paper is named as its giver, and is no source",
+   "body": "Of a file that a member was handed or sent, or downloaded, they say who gave it: an office or a public body, by its name; a person; or nobody, since the member took it from a public place. Nothing is chosen for them. What else they wrote then can be read on the document's page by whoever may see the document.\n\nAn office that gave something is no source. It has no history and no page as a source, nobody's consent is asked, and it isn't tied to the offices that the record follows. Its name is what the member wrote. Nobody but that member checks that it names no person, and the office isn't asked to confirm it. A member's own handle is refused.\n\nA case says that the office gave the document to the team, and who brought it in, as that member is credited; or that a member took it from a public place. Where it was fetched from a site as well, the case tells that instead. Nothing else that was written as it came in is told outside the team. Where a person who isn't named gave the same bytes too, the case tells neither that nor when.\n\nIn a team's copy put back, what was said only as a file came in counts for nothing until a member says again who gave it, or opens a part of the copy that says so.\n\nThe file of a letter and of a packet for the team's lawyer calls a document as a published case would: by the name of its file, where how it came in may be told; else by its address, where no person gave it, and of a private link by the site alone. Otherwise it is \"a document\"."
+  },
+  {
+   "op": "source",
+   "key": "@office",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "link",
+   "src": "@office",
+   "rel": "see",
+   "dst": "d5fzkw"
+  },
+  {
+   "op": "link",
+   "src": "@office",
+   "rel": "see",
+   "dst": "hpw9ba"
+  },
+  {
+   "op": "link",
+   "src": "@office",
+   "rel": "see",
+   "dst": "170x29"
+  },
+  {
+   "op": "link",
+   "src": "@office",
+   "rel": "see",
+   "dst": "877fx6"
+  },
+  {
+   "op": "link",
+   "src": "@office",
+   "rel": "see",
+   "dst": "g7b99s"
+  },
+  {
+   "op": "edit",
+   "key": "g7b99s",
+   "body": "That something wasn't done, such as a vote, a notice or a declaration, counts as shown only where the record named for it is held complete for the days in question, or its keeper says so in writing. Otherwise the answer is not known, and Civicsmith says which records are held, for which days, and what is missing. Every outcome names the records it rests on and their last day.\n\nThe keeper's writing counts only for the days that it surely speaks of, and these must be every day asked for, and none past the day that the paper bears. Its words on time are read by a few settled forms, such as \"by\" or \"as of\" a day, \"from\" one day \"to\" another, and \"to date\". \"By\", \"as of\", \"on or before\", \"through\" and \"up to and including\" a day take that day in; \"before\", \"until\", \"to\" and \"up to\" a day don't. So a certificate that nothing was filed \"before\" or \"to\" the day of the act says nothing of that day. A paper with no word of time speaks of every day to its own. One that speaks of a single meeting, or of time in any other way, leaves the answer not known, and Civicsmith says why. Where the days that a paper lacks are the first or the last of those asked for, it names them, and where they are the last it says what to ask the office to write.\n\nWhere another writing of the keeper's shows every day asked for, one that falls short by its days alone, or whose days can't be told, says nothing against it and is set aside. One that says the thing was done, holds a word that isn't known, or was read by a machine alone may speak against it, and keeps the answer not known. Two writings of fewer days are never added up to one that covers them all.\n\nA paper of the keeper's that wasn't fetched from the keeper's own site, but was handed to a member, counts as the keeper's word once that member says from whom they have it and since what day, and a second member has looked at the paper and agrees. Where an office is said to have given it already, that office is shown and the day alone is asked. A day before the paper's own, or after the one on which the copy came in, is refused. Where whoever says it brought the paper in themself, and nothing was said yet of who gave it, the office is kept as the paper's giver too, and stays so when the word is taken back. Whatever is then stated says beside it that it rests on a certificate which the team says it was given, by whom and on what day; so does a published case. In a team of one nobody can agree, so such a paper doesn't count. One that two members vouched for goes on counting when the team has since shrunk to one. Whoever gave such a word can take it back, and any member can take back that of one who has left. Both words fall where the document's file is another. A paper whose source the team doesn't name can't be vouched for so by anybody who may see that. Whoever may not see what it was made from is asked as of any other paper and isn't told; but no case rests on one. What shows that something was done never counts by being handed over.",
+   "note": "Which words take in the last day wasn't said, and it decides whether a certificate counts. New are: a certificate of fewer days set aside, the days that Matter names, and the office kept as the paper's giver. And it isn't true any more that a paper of an unnamed source can never be vouched for: who may not see that isn't told."
+  },
+  {
+   "op": "source",
+   "key": "g7b99s",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "nh6ewp",
+   "body": "In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads \"cause not established\". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.\n\nWhere the same case states what came of the act, that is told beside the act and in the finding against it, with the way to the outcome: that the office undid the act, by which document of its own and of which day; that another act of the office followed the rule, and, where the dates don't show that it came later, that this is the team's word; or that a harm was addressed. That the effect isn't stated is said only where the case states none of these either. The case tells only what it states itself: not of a cure that the team holds and the case leaves out, nor of one that was ended after the edition was signed. Where two acts are told in the same words, and neither their dates nor a cure tells them apart, what came of one is told beside the other as of what may be another act.",
+   "note": "What the office undid, or what was put right, was told only among the outcomes, while the finding said that the effect wasn't stated."
+  },
+  {
+   "op": "source",
+   "key": "nh6ewp",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "e2accy",
+   "body": "A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads \"undetermined\" while something it needs has fallen away: when the check behind its held findings is void and the case wasn't prepared again with that finding, when the source team withdraws or revises the accepted edition, when every published edition of the team's own in which its finding makes the same claim was withdrawn, when the edition can't be read, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.",
+   "note": "An outcome no longer falls when the one edition it rests on is withdrawn, as long as another stands in which the finding says the same; and a case prepared again carries it on. No edition is ever deleted."
+  },
+  {
+   "op": "source",
+   "key": "e2accy",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "t1ys5v",
+   "body": "A determination resting on held findings moves to the edition when the case is published, by itself.\n\nWhen that edition is withdrawn, the determination moves by itself to the newest edition that stands and in which the finding makes the same claim, word for word. The grounds and the strength aren't compared. Where there is none, it reads \"undetermined\" until there is one, or a member looks at it again.\n\nWhile its own edition stands, a newer one moves nothing. Civicsmith says that there is one, though not whether it has the finding. When a member looks at the determination again, it moves to the newest edition that stands and has the finding, whatever the finding claims there. A letter that cites an edition itself never moves.",
+   "note": "It said nothing of what comes after the publication: which edition an outcome rests on once that one is withdrawn, or a newer one is there."
+  },
+  {
+   "op": "source",
+   "key": "t1ys5v",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "pqeqn9",
+   "body": "A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the case is prepared again for the same edition with that finding in it, and then goes on by the new check. Where the finding was left out, or the prepared case was taken back, it stays undetermined until the case is prepared with it, or a member has the determination rest on another finding. When the case is published, the determination re-pins to the published edition.",
+   "note": "Running the check again carries a determination on only where the finding is still in the case, and a rule on such a finding waits for a later edition."
+  },
+  {
+   "op": "source",
+   "key": "pqeqn9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "add",
+   "ref": "next",
+   "parent": "fe3qs2",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "A rule whose finding isn't published yet stays out of the case, and can go into the next edition",
+   "body": "A case states a rule's outcome only where no finding that it rests on is merely checked and held. One that rests on such a finding is left out of the edition, also where the finding is published for the first time with that very edition. So is a cure or a harm addressed that names such an outcome. It stops nothing: the edition can be signed without it.\n\nThe owners are told that the rule is left out, and when it can go in: where its finding is first published with this edition, into the next one; else, into an edition that is made after the finding is published. They put it in themselves."
+  },
+  {
+   "op": "source",
+   "key": "@next",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "link",
+   "src": "@next",
+   "rel": "see",
+   "dst": "pqeqn9"
+  },
+  {
+   "op": "link",
+   "src": "@next",
+   "rel": "see",
+   "dst": "t1ys5v"
+  },
+  {
+   "op": "link",
+   "src": "@next",
+   "rel": "see",
+   "dst": "1vvs96"
+  },
+  {
+   "op": "edit",
+   "key": "66req8",
+   "body": "The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases. Beside the link to its complete edition, as a file, stands that it was withdrawn, when, and where the docket is. The file itself can't say it, since its fingerprint is fixed when it is published, and whoever opens it directly isn't told.\n\nOn the team's own pages a case, its draft, its project and the project's dashboard say that an edition was withdrawn.",
+   "note": "A complete edition handed on told nobody that it was withdrawn, and the team's own pages didn't say so either."
+  },
+  {
+   "op": "source",
+   "key": "66req8",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "8p0q9n",
+   "body": "The first shelf has a required core, each item a task for the project's owner until done: every response the subject sends; any public statement by the subject that the team has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; and responses from those granted standing. Until an owner has listed a newer edition, the docket's page leads to it all the same, and never says that nothing was added. That isn't an entry, and the task stays. On a docket of several pages, an edition that another page lists may be told of again.",
+   "note": "A docket said that nothing was added while newer editions stood, until an owner had listed them."
+  },
+  {
+   "op": "source",
+   "key": "8p0q9n",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  }
+ ]
+}

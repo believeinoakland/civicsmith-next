@@ -1,0 +1,36 @@
+{
+ "reason": "Harvest map §6 item 1392: words that call a person or an office corrupt, a liar or the like are refused as words on a rule are, decided by the session while Bob is away and provisional until he answers (the entry on them is provisional); and words on a rule are looked for on the docket and in bias statements too, which follows from items 990 and 995.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1392",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "c02xkd",
+   "body": "In a conclusion, a letter, a filing, the text of a case, a packet for the team's lawyer, an entry of the public docket, or a bias statement that is proposed or in force, a member's own words say what happened and what shows it. Outside a quotation, a sentence saying that an office or an official violated, broke or failed to follow a rule, or that they followed one, is refused as the conclusion is made, the letter approved, the case signed, the packet assembled, the entry prepared, or the bias statement proposed or adopted. Of a bias statement its text and its justification are judged; of an entry, what the team wrote for it, but for the reason of a deletion, since nothing may hold up taking away what is unlawful to hold. In a conclusion that holds for its claim, its reasons, what would overturn it and what is said beside it; its question may ask it. In a packet, a theory says what the lawyer might weigh, such as whether the rule was followed, and never that it was or wasn't. The refusal says how to go on: in a conclusion, an entry or a bias statement, say what happened and what shows it; in a letter, a filing, a case or a packet, do that or place Civicsmith's own statement. Such sentences are known by a list of words for each language, which misses some and now and then stops a harmless one. What a document says is quoted as that document's words: a quotation is let stand only where its words are found in something cited there, and never in a member's own account. Where that can't be told, it is refused, and so it always is on the docket and in a bias statement. A packet for the team's defense quotes each challenged statement as what was said then. Where a project's thinking is opened to the public with its case, the case isn't refused for such a sentence written there: a reason that says so is left out, a conclusion that says so is left out with its reason and the words of its question stand in its place, and the case says that something was left out for that.",
+   "note": "A bias statement past its draft, and what the team writes for an entry of the public docket, are now held to this too. Nothing quoted is let stand there, and the reason of a deletion isn't judged."
+  },
+  {
+   "op": "source",
+   "key": "c02xkd",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "6pjqx3",
+   "body": "Strong scrutiny language without a verdict passes. A verdict is one on whether a source is to be believed, and, once the statement is proposed or in force, also one on a person or an office, such as that they are corrupt or a liar, or on whether somebody followed a rule.",
+   "note": "It could be read as letting a verdict on a person pass, since the verdict rule beside it speaks of sources alone."
+  },
+  {
+   "op": "source",
+   "key": "6pjqx3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "2acn4m",
+   "body": "In a conclusion, a determination, a letter, a filing, the text of a case, a packet for the team's lawyer, an entry of the public docket, and a bias statement that is proposed or in force, a member's own words never say of a person or an office that they are corrupt, a crook, a liar, a fraud or guilty, or that they lied, committed fraud, bribed somebody, were bribed, or covered something up, in an opinion neither. The member says what happened and what shows it. A reviewer's comment that a case carries never says it either, nor does the assistant in its own voice. Such sentences are known by a short list of words, held for English alone so far, and only where a person or an office stands right beside them as whom they are said of. It goes by words and not by meaning, so it misses some, such as \"stole\" or \"the mayor, who signed the lease, lied\", and now and then stops a harmless one. A quotation is let stand only where its words are found in something cited there, and never in a member's own account; on the docket and in a bias statement none is, since that can't be told there. A plain question, a plain denial, and what a court did, such as that somebody was charged, pleaded guilty or was convicted, are not such words. Notes, hunches, questions and drafts stay free, and so does the reason of a deletion from the docket. In a project's thinking that is opened with its case, such words are left out as words on a rule are. What was approved, concluded or adopted before stands, and its next version is judged.",
+   "note": "Held against the code: only English has such a list; what is found in a bias statement is in its text and its justification; a deletion's reason isn't judged; a question or a denial passes only where it is plain; determinations, reviewers' comments and the assistant are held to it too; and what stood before isn't looked through again."
+  }
+ ]
+}

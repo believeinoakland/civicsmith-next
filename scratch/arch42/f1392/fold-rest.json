@@ -1,0 +1,150 @@
+{
+ "reason": "Harvest map §6 item 1392, as built in the pull request of that item: cover names kept apart from handles and locked in a team's copy; a cover given to a member who has none; the look for addresses and telephone numbers on a docket; what an owner is told before a deletion; what goes with a paper while a hold stands; and the entries beside those on words that accuse. Technical readings of the session under Bob's delegation, but for the words that accuse, decided while he is away.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1392",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "0mywrp",
+   "body": "Only administrators see cover and handle together, except where the member chooses attribution by cover. A member also sees their own cover, on Your account, in their own signed-in session alone.\n\nNo copy of the team's record sets the two side by side in the open. Where a member goes by their cover in a case, a letter or an answer to other projects, it is kept that they did, and not which cover it was. Of a letter approved under a cover, only whoever approved it sees which, and they alone can take the file to send.\n\nThis can't hide a pairing from everybody. A teammate who compares what went out under a cover with what the record shows of who wrote or approved it may tell whose it is, and whoever holds the team's hosting account can read all that is kept there. Members read both on Your account.",
+   "note": "A case's credit, a letter's stamp and an answer to other projects kept the cover beside the handle, so that the record itself and every copy of it paired the two. And the entry promised more than can be kept."
+  },
+  {
+   "op": "source",
+   "key": "0mywrp",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "5871np",
+   "body": "There are two kinds of copy of a team's working record. A complete copy carries an administrator's signature and the whole record, sources included: who gave what, their details, consents, withdrawals and read log, all of it locked. Locked with it are the words that may name who gave something and that every reader of their document sees: who a member said gave a document, a stranger's note sent with a file, the words that show a document genuine, and a signed account's words with their signature. Which cover name goes with whose handle is locked too, under the passphrases of the administrators who chose one; where none did by the day named, it stays out. The person whose words a member's own account of what they saw or heard passes on isn't among these: that name travels unlocked in both kinds, with the account. The copies that a litigation hold keeps locked are in neither kind. Each copy always says so, hold or none. Until such a hold ends, a team keeps every Civicsmith that the hold stood in. Whoever takes a copy or signs for one is told so first. A reduced copy needs no signature. It leaves out who a source is, what is held of them, and which cover name is whose, and keeps the marks of a paid service and what shows a document to be genuine, whose words stay behind where they may name somebody. Each copy says which kind it is and what it left out. What was sent or published under a cover name goes along in both kinds as it went out. Neither carries the ties that members declared, contacts that documents state of people, members' standing questions and reminders, or the security tools connected: these are entered anew after a move. Nor does either carry the cover name of somebody proposed as an administrator who hasn't been invited yet; in a copy put back such a proposal is over. Neither carries a secret: a password, an AI account's sign-in or a signing key. There are two exceptions. The key by which sources' secrets are known goes along in a complete copy, in its locked part alone, and never in a reduced one. The key by which the marks of what was removed for good are read goes along in both kinds, not locked, and is shown to administrators alone. Files still waiting in the inbox stay behind in both kinds; whoever asks for a copy, whoever signs it and the members who may see sources are told so first.",
+   "note": "A copy of either kind paired covers and handles in the open. And the whole record isn't carried: some of what members wrote never leaves, which the entry didn't say."
+  },
+  {
+   "op": "source",
+   "key": "5871np",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "e02e5x",
+   "body": "Whether a member's pairing is published is decided per member, by the member or by an administrator; where the two differ, the member's choice governs. Known and anonymous members coexist without structural difference. The cover is one of the attributions a member may choose for published work, and is published only at the member's choice. Where an administrator gives a cover to a member who has none, an earlier yes to publishing the pairing ends, whoever said it, since it was said of another cover; a no stays.",
+   "note": "A yes was said of one cover name, and would else hold for another given later."
+  },
+  {
+   "op": "source",
+   "key": "e02e5x",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "x29w33",
+   "body": "A cover is required. An administrator assigns it when the invitation is made.\n\nThe founder goes by their handle and has none. A member can also be without one in a team's copy put back. An administrator who opens their part of a complete copy brings the covers back, but never in place of one given since, nor one that somebody else was given since. Or an administrator gives the member a new one. The member is told. What was published under an earlier one stays as it is.\n\nA cover that a member has is never changed. A new one is refused where another member has it or, as far as the record knows, joined by it, or where somebody yet to join is invited or proposed under it. In a copy put back without the covers, the record doesn't know which one somebody had before. An invitation isn't checked against the covers that members have.",
+   "note": "After a move a member can be without a cover, and there was no way to give one. The founder never had one."
+  },
+  {
+   "op": "source",
+   "key": "x29w33",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "3k91tn",
+   "body": "The roster: invitations, capabilities, expertise, administrators, joining through the website.\n\n**Acts:** Invite a member; Give a cover name to a member who has none; Make a reset link for a member; Withdraw a member's signing key; Register a key for this member; Change what a member may do; Change a member's status; Endorse an administrator; Remove an administrator; Confirm declared expertise; Withdraw an expertise; Withdraw an unused invitation; Create a website key; Turn on the reusable join link.\n\n**It must show:**\n- Cover and handle together (administrators only).\n- Ballot arithmetic: votes needed, eligible, have, awaiting.\n- Before an administrator agrees to a new one: each link by an administrator that was used on that member's account in the last 90 days, who made it, and when.\n- Each key's status and whether it attests now, with why (undetermined stated).\n- Expertise as declared vs confirmed, with history.\n- Projects each member participates in.\n- Each key's origin (administrator or self) and who registered it; a self-registered browser-held key attests exactly as an administrator-registered one.\n- An administrator-only act refused to others reads the standard sentence, then what to do next or instead.\n- Every administrator is told of a self-registered key and may revoke it, through the feed item each of them receives.\n\n**It must never show or do:**\n- Never delete a member; revoked keeps history.\n- Never let the cover field invite a legal name.\n- Never report a machine credential as holding capabilities.\n- Never let a member re-activate their own revoked key; only an administrator does.",
+   "note": "A new act on a member's row."
+  },
+  {
+   "op": "source",
+   "key": "3k91tn",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "a91wgz",
+   "body": "One captured document: its copy and grade note, its words by page with citing, its versions set beside each other, the links it carries, the people and organizations it names, and what cites it.\n\n**Acts:** Read the grade note; Vouch for this copy; Cite a passage; Retire; Attest; Say this is a person we follow; Watch for changes; Check for a new version now; Find in this; Have the assistant read pages; Type a page's words yourself; Move my citations to this copy; Keep citing the version I cited; Ask whether a newer copy exists; Compare two revisions; Copy a fingerprint; Open an outside link; Choose the mention that counts; Explore connections; Read this document again with OCR; Confirm that this typing matches the page; Check whether its route can be shown; Assert this connection; Report this match as wrong; Say where this document came from; Say who this name is; Say these two contradict; Place it in a theme; Propose it for a theme; Reject a hunch, with a reason; Read the steps it is threaded to; Thread it to a step; Follow this item into another dimension; Search the registers; Find the people and offices it names.\n\n**It must show:**\n- The source material itself, never only an AI summary.\n- Capture grade earned (direct at most B, archive at most C, observation none) and what it rests on.\n- Machine-read text labeled as machine-read, never as publisher text.\n- Content-axis state: indexed full / partial / none, not extracted, undetermined.\n- Versions of the same address and whether monitoring watches it.\n- That asking a public archive to fetch an address publishes the team's interest, at the point of the act.\n- Who gave it (a source, an office or a public body, the unnamed knocker, or nobody) apart from the member who captured it, and what that member wrote of it as it came in.\n- Its grade on the one A-D scale with the capture icon, never read as whether it is true; whether it is co-attested.\n- For work from another team, the origin mark; a hover shows who produced it, which edition, who accepted it and why.\n- The attestation attempts made at capture, late attestations (\"proves the bytes existed by <date>, not at capture\"), and the capturing member's signed accounts, to those who may see the capture's record.\n- For a doorbell document: 'received, not fetched', the member's authored letter stated as authored, and the knock's receipt as its chain.\n- The links it carries grouped, each with a verdict word, and a warning that the member is about to leave the record before an outside link opens.\n\n**It must never show or do:**\n- Never imply that a published hash certifies authenticity.\n- Never claim 'these bytes are new' on a question never asked.",
+   "note": "An office can be a document's giver, and is no source; and what was written as it came in is now shown."
+  },
+  {
+   "op": "source",
+   "key": "a91wgz",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "vkn739",
+   "body": "No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.\n\nWhile a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.\n\nA person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. A phone number or a street address in them holds the case back, wherever it comes from, until it is taken out or a member says that it is an office's, an organization's or a place's, or no such thing at all. It is the same with one in a member's observation or signed account that the case carries: it isn't covered there, and the member writes another. One written in a form that Civicsmith doesn't know isn't found. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. On a docket each is covered too in a document that was public by a member's word alone, and not as Civicsmith itself finds. A document filed for a docket, or brought by an owner for an entry, is looked through by machine for what reads as a street address or a phone number, as a case's documents are. Each one found holds the entry until it is covered in a copy, or a member says why it is no person's. A response goes only as it was sent, so one of which a member says that it gives a person's is listed as received, as said below. The machine can miss one. A document that no machine can read is told as that, for a member to look through, and holds nothing; one that can't be read just then holds the entry until it can. A reaction, a photo that the team adds, and a document that Civicsmith itself finds to have been public aren't looked through. In the words that the team writes for an entry, one is shown to the owner who signs, and holds nothing back. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.\n\nThe phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.",
+   "note": "On a docket nobody but the member looked for these; now a machine looks first, as for a case. The entry also has to say what that look doesn't cover."
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "693q64",
+   "body": "Where a document in a published edition is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone, but for any table or figure made from it, which goes too. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed, nor what it states of a rule that was worked out from that document. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. The captured copy that an entry of the case's docket carries may be destroyed on the same ground; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. For each edition it tells them which findings and which rules' outcomes rest on the document, whether its title stays in the signed text, and that the text still quotes or cites it. Where no quotation or citation is found, it says that it can't tell whether words that somebody wrote there say what the document held, and never that there are none. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.",
+   "note": "The owner wasn't told which rules' outcomes rest on the document, nor that its title and words may stay in the signed text."
+  },
+  {
+   "op": "source",
+   "key": "693q64",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "5md28d",
+   "body": "A locked copy is what stays of something that was removed as confidential, or cleared on its day, while a litigation hold stood and didn't refuse it. It keeps each thing as it was, and the files that it names. No screen, search, count or AI shows it, and no copy of the team carries it. It isn't encrypted: whoever holds the team's hosting account can read the storage.\n\nAll locked copies go for good a day after the last hold in the team has ended. A hold placed within that day keeps them. Nothing tells that they went.\n\nWhat goes because it is unlawful to hold, or under a recorded court order or a listed lawful demand, leaves no locked copy, and takes along the locked copy of an archive that holds the same file. The locked text of a prepared case goes for good too, once anything that it quotes is destroyed. (Not built yet: where a document was locked already and only then goes under a court order or a lawful demand, such a text keeps its words until the hold has ended. Nobody can read it there, and it can be destroyed by the prepared case's own id.) Where something is out of sight already and only then proves to be one of these, a member destroys what may be locked of that one document or thing, by its id, with the ground, a reason and their password. The answer is the same whether or not there was a copy. The id of a project, an action, a case or a question is refused, as too much for one word. (No screen offers this act yet.)",
+   "note": "It promised that nothing of what a court orders removed stays locked. The text of a prepared case can still hold its words, where the document was locked before."
+  },
+  {
+   "op": "source",
+   "key": "5md28d",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "1ps0f1",
+   "body": "A publisher may edit everything that is proposed for a case. Before signing, Civicsmith goes through the text as it then stands. It refuses a statement marked as fact that no evidence supports, and shows each opinion that seems to make a claim, and each sentence marked as fact that seems to judge or to ask something in its own words. It shows too each statement on a rule's open words that seems to say what somebody knew, wanted or hid, or what the rule is for, which it may only quote. The publisher corrects the text, or confirms how it is marked, and only then signs. Any later edit starts the review again. It is asked of every case, one without an opinion too.\n\nAn opinion that Civicsmith only suspects of making a claim isn't refused for that: the publisher's confirmation settles it. One that says somebody broke or followed a rule, or that calls a person or an office corrupt, a liar or the like, is refused, and so is a reviewer's comment that says it. No check finds every claim put as an opinion, and Civicsmith says so where the publisher confirms. No second member's confirmation is needed.",
+   "note": "An opinion or a reviewer's comment that accuses a person or an office is refused as one on a rule is."
+  },
+  {
+   "op": "source",
+   "key": "1ps0f1",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "q0306b",
+   "body": "The owners may leave out evidence that points against a claim of the case. What points against none needs no mention. Before signing, Civicsmith shows them what the record open to the project holds against each claim, evidence once brought to a question and withdrawn included, as far as it has been connected to the question or Civicsmith has noticed it. What they then leave out, the case names as left out. Where naming it would expose a source or what can't be published, or would give a name that the owners keep out of the case's own words, the case says only that something was left out. While the evidence stays out, that can't be taken out.\n\nWhat only an AI has suggested points against a claim, and no member has taken up or set aside, the owners are shown before signing too, as far as each may see it, marked as the AI's suggestion and apart from the evidence. The edition isn't signed until each has been decided on: an owner connects it to the question, or sets it aside, with a reason if they wish. One that is connected is in the case or named as left out, as any other evidence is; one that is set aside is named as set aside. So nothing is hidden by doing nothing.\n\nSo it is too with each other answer that an AI suggested to the same question and that no member has taken up. Civicsmith can tell that it is another answer, but not whether it contradicts the claim, so an owner says first whether it speaks against the claim. If it does, the owner connects what it rests on to the question, or sets it aside, and the case names it as set aside. If it doesn't, the owner says so with one click, and the case doesn't name it. Who said so, and when, is kept for the project's members who may see what it rests on, and the case doesn't tell of it.\n\nAn answer that makes the case's claim word for word is no other answer; one that makes no claim is. What the AI marked as cutting against another answer says nothing of the case's claim. Once a member has taken up one that an owner said speaks against the claim, nobody is asked about it any more, but what supports it is evidence against the claim: in the case, or named as left out. Of another answer that a member suggested nobody is asked, and the case doesn't name it. One that a member suggested without a claim counts by what it marks as cutting against.\n\nFor both kinds:\n\n- Each is decided on for each claim that the case makes. That something was connected as cutting against another claim of the same question decides nothing on this one.\n- One owner's decision is enough for each. An owner decides only on those that they may see.\n- One that comes after an edition was prepared is decided on too before that edition is signed.\n- One that rests on something limited is decided on by an owner who may see it. Until then that owner can't agree to the edition, and the others see only that this agreement is still awaited, and nothing of the reason. Where no owner may see it, it holds nothing up, and the signing says nothing of it.\n\nBeside these the owners are told how many suggestions against the case's claims were set aside, an AI's or a member's, and where to find them, so that nobody signs unaware of them. Each owner is told only of those that they may see.\n\nThe case names each suggestion against its claims that was set aside, where all that it rests on is open to the whole project, with the reason where one was given. It states it as an AI's or a member's suggestion that was set aside, never as evidence against the claim, and doesn't say who set it aside. Of one that rests on something limited the case says nothing, not even that there was one; the owners who may see it are told of it before they sign. Where all that it rests on is open to the project, but naming it would expose a source or what can't be published, or would give such a name, or its words say that somebody broke or followed a rule, or call a person or an office corrupt, a liar or the like, the case says only that something was set aside. What is covered in the rest of a case, such as a home address, is covered here too. A member who writes a reason is told that it may be published.\n\nThe owners are told which of those set aside the case names, which it only says were set aside, and which it says nothing of, each as far as they may see it.\n\nNo conclusion conflicts with what is left out: one that the evidence left out contradicts isn't published, whether the evidence is named or not. The owners reword the conclusion, bring the evidence in, or drop the conclusion. Whether the two contradict each other Civicsmith tells from the conflicts in the record; of a passage of a document, only once the team holds the two irreconcilable.",
+   "note": "The words of a suggestion set aside are judged by the same judge as every other text of a case, which now finds words that accuse too."
+  },
+  {
+   "op": "source",
+   "key": "q0306b",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "bas156",
+   "body": "The public page: findings, strengths, timeline, people named, evidence; checkable without the team.\n\n**Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.\n\n**It must show:**\n- Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.\n- The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).\n- The bias manifest and authored acknowledgment.\n- Each opinion marked as its author's, and never to be taken for what the evidence shows.\n- The evidence left out that points the other way, named, or only that something was left out.\n- Each suggestion against a claim that was set aside, as a suggestion and never as evidence, with the reason where one was given; or only that something was set aside, where naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule, or call a person or an office corrupt, a liar or the like.\n- With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.\n- The reason, where no outcome is stated of a rule.\n- Signer and deliverer; deliverer undetermined stated for older records.\n- Edition and supersession, surfaced not followed.\n- The team's identity: display name with short name; its web domain only while verified, with the date.\n- Evidence package risk classification.\n- Visuals that open layer by layer on screen, and a print version that carries the whole case.\n- Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.\n- Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.\n- For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.\n- The origin mark on work from other teams.\n- A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.\n\n**It must never show or do:**\n- Never show working material, but for the suggestions set aside that the case names, or that a fence exists.\n- Never tell that a suggestion was set aside that rests on something limited in the project.\n- Never compose a case score.\n- Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').",
+   "note": "The same, on the public page."
+  },
+  {
+   "op": "source",
+   "key": "bas156",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  }
+ ]
+}

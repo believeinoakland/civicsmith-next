@@ -1,0 +1,180 @@
+{
+ "reason": "Harvest map §6 item 1392: an event recorded by mistake is withdrawn and can be brought back, and what becomes of what goes by it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1392",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "event",
+   "parent": "sxxs0r",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back",
+   "body": "Any member can withdraw an event that was recorded by mistake, whoever recorded it, with a reason. What is withdrawn is what they see of it: for whoever sees another paper that attests the event, it goes on standing by that paper. What was withdrawn stays, marked so, and counts for nothing. Whoever could see it reads who withdrew it, when and why, and any member among them can bring it back. No AI does either.\n\nWhat rests on the event stays, and reads its day as not known. No other day stands in for it. A finding, an outcome and a prepared case that rest on it are marked, or are judged again.\n\nWhoever sees no more of an event than what was withdrawn reads it as it stood then. They aren't told of anything recorded of it since, since that would tell them that somebody still sees it.\n\nAn event that a public register's row attests isn't withdrawn. What became of it is said instead, as it is of one that was called off or moved."
+  },
+  {
+   "op": "source",
+   "key": "@event",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "link",
+   "src": "@event",
+   "rel": "see",
+   "dst": "c8rw4e"
+  },
+  {
+   "op": "link",
+   "src": "@event",
+   "rel": "see",
+   "dst": "hwv8dh"
+  },
+  {
+   "op": "link",
+   "src": "@event",
+   "rel": "see",
+   "dst": "vydbpq"
+  },
+  {
+   "op": "link",
+   "src": "@event",
+   "rel": "see",
+   "dst": "aef3q8"
+  },
+  {
+   "op": "add",
+   "ref": "late",
+   "parent": "2bd3mr",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "No duty and no stage is called late because something behind it was withdrawn as a mistake",
+   "body": "Where a duty, or a stage of a progression, would read overdue or late, and an event that it goes by was withdrawn as a mistake, so that this can't be told, it is undetermined, with that reason, until a member puts right what it goes by or the event is brought back. For a duty that is what met it, the law that it rests on, and what it was measured by. For a stage it is its own item, one placed after it, or the one it was timed from; and where its own item was withdrawn, it isn't called missing either. A measure of how often a stage is late counts no case as late beside an item of that stage that was withdrawn, whoever asks.\n\nWhoever still sees the event by another paper goes by that paper, and by it a duty may be overdue. Whoever withdrew the event isn't told of a paper that they can't see.\n\nAn occurrence that the event itself set off is gone, with what was recorded of it, until the event is brought back. Before the act the member reads which duties lose something so, as far as they may see them, and which of these are overdue or were last recorded so. Nothing is refused for it. The event's page says afterward that it was withdrawn. (Not built yet: the duty's own page doesn't say that an occurrence went so.)"
+  },
+  {
+   "op": "source",
+   "key": "@late",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "link",
+   "src": "@late",
+   "rel": "see",
+   "dst": "@event"
+  },
+  {
+   "op": "link",
+   "src": "@late",
+   "rel": "see",
+   "dst": "0f52ww"
+  },
+  {
+   "op": "link",
+   "src": "@late",
+   "rel": "see",
+   "dst": "vh3ss6"
+  },
+  {
+   "op": "link",
+   "src": "@late",
+   "rel": "see",
+   "dst": "kqg8pf"
+  },
+  {
+   "op": "link",
+   "src": "@late",
+   "rel": "see",
+   "dst": "nee22w"
+  },
+  {
+   "op": "link",
+   "src": "@late",
+   "rel": "see",
+   "dst": "5wvpvb"
+  },
+  {
+   "op": "edit",
+   "key": "0f52ww",
+   "body": "Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it. A source known not to have been in force on the day that sets an occurrence off gives none. Where that isn't known, the occurrence stands as its dates give it, overdue too, and says beside it that nobody has recorded whether the source was in force that day. But where that isn't known because an event that the source goes by was withdrawn as a mistake, an occurrence that its dates would call overdue or met late is undetermined.",
+   "note": "It said that an occurrence whose source isn't known to have been in force stands as its dates give it, overdue too. Where that isn't known because something was withdrawn as a mistake, it is undetermined instead."
+  },
+  {
+   "op": "source",
+   "key": "0f52ww",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "kqg8pf",
+   "body": "A measured occurrence may cite a calculation as its evidence.\n\nA calculation meets a duty only where the limit it was judged by is the duty's own rule, for the body that owes the duty, and that rule binds and is met. One by which that rule isn't met leaves the duty as it is without it. One that says nothing of that rule, a bare figure among them, is shown beside the duty as what it is, and the duty is then pending until it was due and undetermined after that.\n\nA duty to make or publish a calculation is met by the document or event that shows it.\n\nA calculation counts only for days that have come. One of days still to come counts for nothing yet; one of days that are running is not judged yet. One that meets the duty counts while what a member matched is still to come.\n\nOne that met the duty, and is stale only since that rule may not have stood for the body all through what it measured, says nothing of the rule any more. So it is with one that met the duty and rests on an event withdrawn as a mistake, or whose payments were told apart by one withdrawn since it was made. The duty is then undetermined once it was due, and never overdue by that. One by which the rule wasn't met leaves the duty as it is without it all the same: a doubt about the rule takes no \"overdue\" away.",
+   "note": "A calculation that rests on a withdrawn event says no more that the duty was met, and nobody is late for that."
+  },
+  {
+   "op": "source",
+   "key": "kqg8pf",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "rqr2w3",
+   "body": "A pay obligation cites money facts, and its discharge is recorded.\n\nA payment discharges the duty only where every money fact matched stands, not withdrawn, and is actual, and paid or collected. Of a figure proposed or adopted, or of money encumbered, incurred or assessed, it isn't known. One dated by its accounting period alone counts from that period's first day. One dated by an event that was withdrawn as a mistake has no day: neither its period nor a later event that it names stands in, and the duty is undetermined once it was due.",
+   "note": "A payment whose event was withdrawn would else be taken for one dated by its period alone."
+  },
+  {
+   "op": "source",
+   "key": "rqr2w3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "aef3q8",
+   "body": "A cascade event is one of: a gated deletion; a change in a source's status, a use withdrawn and an identity made firmer included; the retraction or re-issue of something published upstream, an edition superseded or withdrawn included; an annotation addressed with a substantive change; a moved date of an event a record rests on; the correction or the withdrawal of a participant in such an event; the joining or the splitting of such events, where somebody comes to be read in one or is no more; the parting of two that were joined; the withdrawal, as recorded by mistake, of such an event, of part of what was recorded of it, or of an event linked to it, and the bringing back of any of these. An expunging of cited material is drafted as a further event, and binds nothing until its check exists.",
+   "note": "The withdrawal of an event, and its being brought back, flag what rests on it. The entry lists every cause, and this one is new."
+  },
+  {
+   "op": "source",
+   "key": "aef3q8",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "fgqh1e",
+   "body": "Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.\n\nThat the vote by which a norm was adopted or enacted, or at which it starts or ends, was reversed or amended, or that such a statement was withdrawn, is such a change, told to whoever may see both votes and what says so. So is it that either vote was withdrawn as recorded by mistake, or brought back, told to whoever could see what was withdrawn and, where that was the vote that reversed or amended, may see the other vote and what says so.",
+   "note": "A vote that was withdrawn as a mistake, or brought back, marks the norm as a statement withdrawn does."
+  },
+  {
+   "op": "source",
+   "key": "fgqh1e",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "4v8k5m",
+   "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So it is where the record comes to give an act that it names otherwise, or to hold another act that what it says would fit too. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an AI's new suggestion against a claim, that rests only on what is open to the whole project, and that an owner has to decide on first; an owner's word that another answer of an AI's to the same question, resting on no more than that, speaks against the claim; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. Nor does another answer of which no owner has said anything yet, or one said not to speak against the claim; but the case isn't signed until an owner has said it. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.\n\nWhere a finding of the case was moved by something that not everybody in the project may see, such as something done to a limited paper that it rests on, no cause is told: the case is undetermined until it is judged again for whoever prepared it. So it is where a subject was untied from a question, or a flag on a finding was cleared before the case was looked at, since nothing tells any more by what it had been set. And so it is where an event that a finding of the case rests on, or one linked to it, was withdrawn as a mistake or brought back, and the project couldn't see what was withdrawn. Where the case keeps how an event stood, and such a paper moves that event's day or who took part in it, nothing at all is said unless it makes a difference to what the case states.",
+   "note": "A withdrawal that the project can't see voids nothing by name, but the case has to be judged again."
+  },
+  {
+   "op": "source",
+   "key": "4v8k5m",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "e9kx2j",
+   "body": "What they did and what we did, in two lanes; the matters the project follows through a progression; one matter's steps with its documents and findings; and a progression's steps and basis.\n\n**Acts:** Record an event; Add who took part; Say who it was instead; Say that somebody took no part, with a reason; Link events; Withdraw a link, with a reason; Say what became of an event; Say that an event was recorded by mistake, with a reason; Bring it back; Read a day from a passage; Keep a suspected cause as a hunch; Look for dates in this project; Read a matter's steps; Thread a document to a step; Record a lawful skip, with reason and citation; Set a finding aside; Read a progression; Declare or revise a progression; Follow something through a progression; Follow this item into another dimension; Search; Explore connections; Search the registers.\n\nAn event whose first day is still ahead is marked as still to come, unless it was put off or canceled.\n\n**It must show:** on the page of one event, what was put right of who took part. Each one who was corrected or withdrawn stands there as they stood, with who is in their place, if anybody, and who did it, when and why. Where a later row of the source itself changed it, the page says that, with the day, and names nobody.\n\nIt must show too, of an event that was withdrawn, what the member could see of it, by whom it was withdrawn, when and why. Where they still see the event by something else, its page says that some of what was recorded of it was withdrawn. Before the act it shows which duties lose what the event set off, as far as the member may see them, or that this couldn't be read. It never hints at a paper that they can't see.",
+   "note": "Two new acts, and what stands on the page before and after them."
+  },
+  {
+   "op": "source",
+   "key": "e9kx2j",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  }
+ ]
+}
