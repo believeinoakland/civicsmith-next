@@ -2,6 +2,7 @@
 import { type Due, due, setBy, type Undetermined } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -40,15 +41,17 @@ export function isUnfound(state: State, ctx: CallContext, basis: C.ClockBasis): 
   if ("cites" in basis) {
     const at = basis.basis === "rule" ? basis.anchor.at : basis.date;
     const date = typeof at === "string" ? ({ value: at, precision: "second", zone: "UTC" } as const) : at;
-    return state.days?.(state.given.whole(), basis.cites, date) === false;
+    const given = state.days?.(state.given.whole(), basis.cites, date) ?? null;
+    // What nobody can look up any more is held against nobody.
+    return given === false || (given === null && !bundleHeld(state.given.record, basis.cites.document));
   }
   const { event } = namedIn(basis);
   const held = event === null ? null : eventOf(state.given.time, ctx, event);
   return held?.ok === true && isDayUnfound(state.given.time, ctx, held.value);
 }
 /** When a date is due, to this call, and whether that day was found missing, which is asked only where it is called for.
- *  Where the call may not see the passage and that gives no such day, it is told what it is of an event it may not see,
- *  whatever the day: else it would learn what the passage says. */
+ *  Where the call may not see the passage and that gives no such day, or is gone, it is told what it is of an event
+ *  it may not see, whatever the day: else it would learn what the passage says. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type DueSeen = { readonly due: DueDate | null; readonly unfound: () => boolean };
 export function dueSeen(eyes: Eyes, date: HeldClock, basis: C.ClockBasis): DueSeen {

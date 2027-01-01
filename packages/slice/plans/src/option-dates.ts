@@ -1,11 +1,12 @@
 // A date an option hangs on: when it is due now, whether it is one on the clock of the option's action, how it is read,
 // and the reminders members ask for of it. A day is worked out at each reading and kept nowhere.
 import { due, parseEdtf, setBy } from "@civicsmith/found-civil-time";
-import { compareInstants, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ClockHeld, courseOf, isDateUnfound, takeReminder } from "@civicsmith/slice-action-dates";
+import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -27,7 +28,8 @@ function idAt(basis: unknown, ...path: readonly string[]): string | null {
 }
 /** The event a basis counts from or comes before. */
 export const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
-/** Whether a date goes by a day that the passage cited for it, the date's own or an event's, was found not to give. */
+/** Whether a date goes by a day that the passage cited for it, the date's own or an event's, was found not to give, or whose
+ *  own passage is gone. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const isByUnfound = ({ eyes: { state, ctx } }: Pick<Door, "eyes">, { basis }: DateHeld): boolean =>
   isDateUnfound(state.given.dates, ctx, basis);
@@ -50,9 +52,15 @@ export function namedBy(basis: unknown): readonly Named[] {
 const whyOf = (rows: PlanRows, eyes: Eyes, { why }: DateHeld): string | null =>
   why === null ? null : writtenAt(rows, eyes, why).words;
 
+/** Whether a document is kept from the call, which isn't so of one that is gone and that the call could see. */
+const isHidden = (rows: PlanRows, eyes: Eyes, id: string): boolean =>
+  !eyes.sees({ kind: "document", id }, rows) &&
+  (eyes.tellsOfSource(id) || thingsSeen(eyes.state.given.stances, eyes.ctx, [id as Id<string>])[0] !== "gone");
+
 /** The date a basis gives now, by what the call may see; `null` where the event it goes by is withheld, or the
- *  passage it cites is and was found not to give the day, which would else tell what that says. One that can't be counted
- *  any more, its rule or its office having gone, is undetermined. */
+ *  passage it cites is and was found not to give the day, or is gone, which would else tell what that says or
+ *  that it went. Whoever could see a passage that is gone keeps the day. One that can't be counted any more, its rule or its
+ *  office having gone, is undetermined. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
 function counted(rows: PlanRows, eyes: Eyes, date: DateHeld): DueDate | null {
@@ -63,8 +71,7 @@ function counted(rows: PlanRows, eyes: Eyes, date: DateHeld): DueDate | null {
   const event = eventOf(basis);
   if (event !== null && !eyes.sees({ kind: "event", id: event }, rows)) return null;
   const document = citedBy(basis);
-  if (document !== null && !eyes.sees({ kind: "document", id: document }, rows) && isByUnfound({ eyes }, date))
-    return null;
+  if (document !== null && isHidden(rows, eyes, document) && isByUnfound({ eyes }, date)) return null;
   const answer = dueDate(eyes.state.given.calendar, eyes.ctx, ask);
   if (answer.ok) return answer.value;
   const gone = answer.code === "event_unknown" || answer.code === "when_stale";

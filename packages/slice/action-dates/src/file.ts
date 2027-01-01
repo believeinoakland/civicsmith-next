@@ -59,7 +59,8 @@ function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<st
     : "The other side stated this day. No law sets it.";
 }
 /** Of a date whose day was found missing, which says so whosever day it is. */
-const UNFOUND = "A day that it goes by wasn't found in the words cited for it, as they were read.";
+const UNFOUND =
+  "A day that it goes by can't be found in the words cited for it: they don't give it, as they were read, or they were removed.";
 /** Whether a member confirmed the calendar that business days were counted on. */
 function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
   const confirmed = isConfirmed(trace);

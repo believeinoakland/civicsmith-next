@@ -733,7 +733,7 @@ export type OptionStarted = "option_started";
 export type Disposition = "open" | "chosen" | "declined" | "done" | "blocked";
 /** A date an option hangs on, as it is read: its key, the same however often the option is written again; what is
  *  due; its basis, `null` where the call may not see what it names or its words are gone, and the day worked out
- *  from it, `null` where the basis names an event withheld, or a passage withheld that was found not to give the day;
+ *  from it, `null` where the basis names an event withheld, or a passage withheld that was found not to give the day, or is gone;
  *  the entry of the option's action, not yet settled and seen by the call, that falls due the same day, both being certain, which is then the same date, the first stated
  *  where several do, or `null`; where there is none, and one of that day is owed no more since its law ended, that
  *  (`sourceEnded`), and else `null`: no check points at such a date, and no reminder of it comes; and the day the caller
