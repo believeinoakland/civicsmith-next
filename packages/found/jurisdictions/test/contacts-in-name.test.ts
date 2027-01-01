@@ -58,6 +58,30 @@ test("one is found where no sign or capital parts its words, where another sign 
     assert.deepEqual(foundIn(name), [], name);
 });
 
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+test("a name's street that has no street word is found by a town's own list of addresses, and by no number before a word alone", () => {
+  const oakland = profileId("oakland-alameda");
+  const held = oakland === null ? null : get(oakland);
+  assert.ok(held);
+  const town = combine([held]);
+  assert.ok(town.ok);
+  const { view } = town;
+  const { in: inName } = contactFinder(view, "name");
+  const isFound = (name: string) => contactsInName(view, name, inName).length > 0;
+  for (const name of [
+    "Smith, J - 1423 Broadway.pdf",
+    "1423-Broadway-Apt-4.pdf",
+    "https://files.example/p/2657-las-aromas",
+    "2657LasAromas.pdf",
+  ])
+    assert.equal(isFound(name), true, name);
+  for (const name of ["Broadway corridor study 2026.pdf", "9999 Broadway.pdf", "412 Calle Elm.pdf", "412 Agendas.pdf"])
+    assert.equal(isFound(name), false, name);
+  // What looks through a text goes by a street word alone, and no other town's list tells of this one's.
+  assert.deepEqual(contactFinder(view).in("1423 Broadway"), []);
+  assert.deepEqual(contactFinder(made.view, "name").in("1423 Broadway"), []);
+});
+
 test("a number that is no house's and no telephone's leaves a name as it is", () => {
   for (const name of [
     "Resolution 88412.pdf",

@@ -22,7 +22,7 @@ import { extractOf, type FileTraveling } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { confirmedAs, isWithArchive } from "./confirming.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
-import { addressFree, nameTold, originTold } from "./person-facts.ts";
+import { addressFree, archiveTold, insideTold, nameTold, originTold } from "./person-facts.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -234,10 +234,11 @@ async function extractsStated(making: Making, { material, source: from }: Stated
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 function fileCame(
-  { moment }: Making,
+  making: Making,
   { withheld, timestamps, handed, called }: Stated["source"],
   { origin, inside, sha256 }: FileTraveling,
 ): Pick<RegisterExtract["file"], "origin" | "inside"> {
+  const { moment } = making;
   const isAll = !withheld && timestamps === "any";
   // Of a file expunged since, which has no fingerprint any more, no address is told either (`RegisterFile`).
   const address = sha256 === null ? null : called.address;
@@ -245,7 +246,12 @@ function fileCame(
     const from = isAll ? origin.address : address;
     return { origin: { came: "served", address: from, at: moment(origin.at), changed: origin.changed }, inside };
   }
-  if (isAll) return { origin: { came: "given", at: moment(origin.at), published: origin.published }, inside };
+  // The file that its publisher served is public with every name in it; one that somebody gave may not be.
+  if (isAll)
+    return {
+      origin: { came: "given", at: moment(origin.at), published: origin.published },
+      inside: inside === null ? null : insideTold(making, inside),
+    };
   const since = typeof timestamps === "object" ? timestamps.since : origin.at;
   return address !== null && handed === null
     ? { origin: { came: "served", address, at: moment(since), changed: null }, inside: null }
@@ -356,7 +362,10 @@ async function documentStated(
       : handedStated(making, one, receipt);
   const vouched = await membersStated(making, one, receipts, told);
   const { releases, confirmed, sealed, is } = one;
-  const archive = confirmed.shown.find((shown) => shown.by === "archive");
+  const confirming = confirmed.shown.map((shown) =>
+    shown.by === "archive" ? { ...shown, locator: archiveTold(making, one, shown.locator) } : shown,
+  );
+  const archive = confirming.find((shown) => shown.by === "archive");
   const undetermined = {
     undetermined: true,
     basis:
@@ -381,7 +390,7 @@ async function documentStated(
     ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
     // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.
     archivedCopy: !confirmed.cutFromServed && archive !== undefined && "locator" in archive ? archive.locator : null,
-    attestations: [...vouched, ...confirmed.shown, on({ by: "project", at: entered }), { by: "team" }],
+    attestations: [...vouched, ...confirming, on({ by: "project", at: entered }), { by: "team" }],
     captureGrade: one.grade,
     selfAttested: isRelied ? selfAttestedOf(making, one, told) : null,
     releases: releases.map((release) => releasedStated(release, told)),

@@ -48,7 +48,7 @@ export async function calledOutsideRun(state: State, ctx: CallContext, { documen
   const session = sessionRefused(ctx);
   if (session !== null) return refuse(session);
   const { view } = state.given.jurisdiction();
-  const { in: look } = contactFinder(view);
+  const { in: look } = contactFinder(view, "name");
   const holdsContact = (name: string): boolean => contactsInName(view, name, look).length > 0;
   return accept(documents.map((one) => calledOut(state, ctx, holdsContact, one)));
 }

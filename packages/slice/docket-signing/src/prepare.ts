@@ -316,25 +316,26 @@ function filingWhole(filing: FilingNow, captured: EntryCapture | null): OfOneEdi
   }
 }
 
-/** What an entry states of a document that it brings, without what of its address a street address or a telephone number
- *  stands in: where nobody said in their own words where it came from (`origin`), and neither the record nor a member
- *  has it that anybody can get it there. Of words of their own the owner is told (`contactsIn`). */
+/** What an entry states of a document that it brings, without what of its web address, or of that of its copy in a public
+ *  archive, which holds the same, a street address or a telephone number stands in: where neither the record nor a member
+ *  has it that anybody can get it there. Where the document came from in words of somebody's own (`origin`) stays, and the
+ *  owner is told (`contactsIn`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-function withOrigin(
+function withAddresses(
   state: State,
   captured: EntryCapture | null,
   document: string | null,
-  origin: string | null,
+  own: string | null,
 ): EntryCapture | null {
-  if (captured === null || document === null || origin !== null) return captured;
-  const { origin: address, original } = captured;
+  if (captured === null || document === null) return captured;
+  const { origin, archived, original } = captured;
   const { view } = state.given.jurisdiction();
-  const { in: look } = contactFinder(view);
+  const { in: look } = contactFinder(view, "name");
   const holds = (text: string): boolean => contactsInName(view, text, look).length > 0;
-  const isSaid = original !== undefined && "address" in original && original.address === address;
-  if (isSaid || !holds(address) || isCalledOpenly(state.given.renditions, document as Id<string>, address))
-    return captured;
-  return { ...captured, origin: addressKept(address, holds) };
+  const said = original !== undefined && "address" in original ? original.address : null;
+  const isOpen = origin === said || isCalledOpenly(state.given.renditions, document as Id<string>, origin);
+  const kept = (address: string): string => (!isOpen && holds(address) ? addressKept(address, holds) : address);
+  return { ...captured, origin: own === null ? kept(origin) : origin, archived: archived && kept(archived) };
 }
 
 /** A filing as one of its three entries says it, or why there is none. */
@@ -363,7 +364,7 @@ function ofFiling(
   const shown = published(state, ctx, filing.case, brings);
   if (!shown.ok) return shown;
   if (asked.place === "filing") {
-    const captured = withOrigin(state, shown.value.captured, shown.value.brings, states?.origin ?? null);
+    const captured = withAddresses(state, shown.value.captured, shown.value.brings, states?.origin ?? null);
     return accept({ said: { edition, body: filingWhole(filing, captured) }, shown: shown.value });
   }
   if (asked.place === "receipt") {
@@ -451,7 +452,7 @@ function ofTheOwners(
     }
     const shown = brings === null ? null : published(state, ctx, of, brings);
     if (shown !== null && !shown.ok) return shown;
-    const captured = withOrigin(state, shown?.value.captured ?? null, shown?.value.brings ?? null, origin);
+    const captured = withAddresses(state, shown?.value.captured ?? null, shown?.value.brings ?? null, origin);
     const body = { kind: "disclosure", shelf: "listed", says: says.value, captured } as const;
     return accept({ said: { edition: asked.edition, body }, shown: shown?.value ?? null });
   }
@@ -668,12 +669,15 @@ const originalIn = (body: EntryBody): readonly OriginalAt[] =>
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function contactsIn(state: State, body: EntryBody): C.EntryTold["contacts"] {
   const { view } = state.given.jurisdiction();
-  const finder = contactFinder(view);
+  const [finder, ofNames] = [contactFinder(view), contactFinder(view, "name")];
   const found = wordsIn(body).flatMap(([where, words]) => {
-    const look = (text: string) =>
-      finder.in(text).map(({ is, from, to }) => ({ is, in: where, words: text.slice(from, to) }));
     // Where a document came from, or can be got, may be an address whose words no blanks part.
-    return where === "origin" || where === "original" ? contactsInName(view, words, look) : look(words);
+    const isAddress = where === "origin" || where === "original";
+    const look = (text: string) =>
+      (isAddress ? ofNames : finder)
+        .in(text)
+        .map(({ is, from, to }) => ({ is, in: where, words: text.slice(from, to) }));
+    return isAddress ? contactsInName(view, words, look) : look(words);
   });
   return { found, readsStreets: finder.readsStreets };
 }

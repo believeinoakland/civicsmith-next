@@ -61,7 +61,7 @@ What a package beneath tells a call went with a letter's old file, of what the c
 
 `src/timeline-out.ts` tells which events the owners left out of the timeline bear on a claim, once the determinations are read, so that the case names them; `timeline_events` tells the owners the same of every event before they choose. An event they left out is known by its id alone, in the draft and in the pins (`eventsOut`).
 
-`nameTold` of `src/person-facts.ts` is what the case may call a document by its file's name: none in which a telephone number or a street address stands, unless the name itself was public, since no look covers a name; it goes by its address, its fingerprint or no title. `originTold` there is the same of its web address, of which the site is left.
+`nameTold` of `src/person-facts.ts` is what the case may call a document by its file's name: none in which a telephone number or a street address stands, unless the name itself was public, since no look covers a name; it goes by its address, its fingerprint or no title. `originTold` there is the same of its web address, of which the site is left, and `archiveTold` of its copy in a public archive.
 
 `src/confirming.ts` is the one place that says what confirms a document in the case: a timestamp over the archive that it was cut from counts only where that archive goes along, which is known once `materials.ts` has stated how the document travels; whoever reads `confirmed` for the case asks it.
 
