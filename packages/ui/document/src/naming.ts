@@ -14,6 +14,7 @@ import {
   layout,
   link,
   list,
+  type Phrase,
   press,
   type RowParts,
   row,
@@ -301,28 +302,44 @@ function whomItNames(view: DocumentView, document: string): View | null {
   );
 }
 
+type PartsRead = Reads["interpreted"];
+/** What came of looking for names in the document and in parts of it: whether all of it was looked through; whether any of
+ *  it was or is to be; whether any is waited for; and why some couldn't be, where that leaves something out. */
+function looking({ items }: PartsRead) {
+  const names = items.flatMap(({ part, kinds }) =>
+    kinds.flatMap((one) => (one.kind === "names" ? [{ part, state: one.state }] : [])),
+  );
+  const stands = (how: (typeof names)[number]["state"]["stands"]): boolean =>
+    names.some((one) => one.state.stands === how);
+  const isWhole = names.some((one) => one.part.kind === WHOLE_DOCUMENT.kind && one.state.stands === "done");
+  // Where all of it was looked through, a part that couldn't be by itself leaves nothing out.
+  const why = isWhole
+    ? []
+    : [...new Set(names.flatMap(({ state: one }) => (one.stands === "not_done" ? [one.why] : [])))];
+  return { isWhole, isPartly: stands("done") || stands("waiting"), isWaiting: stands("waiting"), why };
+}
+/** What is said beside that no connection was found, where nobody has looked for the names by which one would be; `null`
+ *  where some of it was looked through, or it isn't known. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function notLookedFor({ readings: { interpreted } }: DocumentView): Phrase | null {
+  if (interpreted.is !== "read" || interpreted.value.next !== null) return null;
+  const { isPartly, isWaiting, why } = looking(interpreted.value);
+  if (isWaiting) return "screen.document.names-waiting";
+  if (isPartly) return null;
+  return why.length === 0 ? "screen.document.connections-unasked" : "screen.document.connections-not-looked";
+}
 /** What came of looking for names, where none was matched: that nobody has looked, that it goes on, or that none of
  *  those found is somebody the team follows, in all of it or in the parts that were looked through, since a part that is
  *  only cited is looked through by itself; and wherever they couldn't be looked for, that and why. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 function lookedFor(view: DocumentView, anyMatched: boolean): View {
-  return state(view.readings.interpreted, ({ items }) => {
-    const names = items.flatMap(({ part, kinds }) =>
-      kinds.flatMap((one) => (one.kind === "names" ? [{ part, state: one.state }] : [])),
-    );
-    const stands = (how: (typeof names)[number]["state"]["stands"]): boolean =>
-      names.some((one) => one.state.stands === how);
-    const isWhole = names.some((one) => one.part.kind === WHOLE_DOCUMENT.kind && one.state.stands === "done");
-    // Where all of it was looked through, a part that couldn't be by itself leaves nothing out.
-    const why = isWhole
-      ? []
-      : [...new Set(names.flatMap(({ state: one }) => (one.stands === "not_done" ? [one.why] : [])))];
-    const isPartly = stands("done") || stands("waiting");
+  return state(view.readings.interpreted, (parts) => {
+    const { isWhole, isPartly, isWaiting, why } = looking(parts);
     return together(
       anyMatched || (why.length > 0 && !isPartly)
         ? null
         : empty(
-            stands("waiting")
+            isWaiting
               ? "screen.document.names-waiting"
               : isWhole
                 ? "screen.document.names-none"

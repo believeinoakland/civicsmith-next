@@ -2920,6 +2920,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "Other documents this one is connected to, how the connection is known, and connections you state yourself.",
   },
   "screen.document.connections-none": { en: "The record has found no connection to another document." },
+  "screen.document.connections-not-looked": { en: "Names could not be looked for in it, so there may be one." },
+  "screen.document.connections-unasked": { en: "Nobody has had names looked for in it, so there may be one." },
   "screen.document.contradiction-card": {
     en: "Two things your team holds that may contradict each other. It opens on a page of its own.",
   },
@@ -3035,6 +3037,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.figures-period-needed": {
     en: "Say the kind of period with its first and last day, and choose the words that say so.",
   },
+  "screen.document.figures-read": { en: "Amounts read in it" },
+  "screen.document.figures-read-means": {
+    en: "The amounts of money that were read from its words and are recorded. Each opens its own page, where it can be withdrawn. Amounts read from the rows of a table aren't listed here.",
+  },
+  "screen.document.figures-read-more": { en: "More were read from its words than are listed here." },
+  "screen.document.figures-read-none": { en: "No amount read from its words is recorded that you can see." },
   "screen.document.figures-says": {
     en: "State under your name what this document's figures count, for which period, and how settled it says they are. Choose the words that say each on the page above. What you leave out is undetermined, and no figures are taken for final that the document doesn't call so.",
   },
@@ -3160,6 +3168,30 @@ const INSIDE_SCREEN_WORDS = {
     en: "Whoever can see into none of its projects can't open it. Where something they can see rests on it, they are told only that something is withheld.",
     protected: true,
   },
+  "screen.document.lines-after": { en: "The line after" },
+  "screen.document.lines-apart": {
+    en: "These words can't be marked by themselves: other words of the page stand among them, or where they stand isn't known.",
+  },
+  "screen.document.lines-before": { en: "The line before" },
+  "screen.document.lines-less": { en: "One line less" },
+  "screen.document.lines-many": {
+    en: "These words stand on the page in many places. Select more of them, so that it's clear which you mean.",
+  },
+  "screen.document.lines-means": {
+    en: "Changes which lines of the page you have chosen. Nothing is cited or marked yet.",
+  },
+  "screen.document.lines-more": { en: "One line more" },
+  "screen.document.lines-next-apart": {
+    en: "The next line can't be added, since other words of the page stand between.",
+  },
+  "screen.document.lines-no-further": { en: "The lines after these can't be chosen one by one." },
+  "screen.document.lines-read-again": { en: "Reading the document again may change that." },
+  "screen.document.lines-some": { en: "Choose only some lines of it" },
+  "screen.document.lines-these": { en: "Choose: {words}" },
+  "screen.document.lines-untold": {
+    en: "The lines of this page can't be chosen one by one, since where each of them stands isn't known.",
+  },
+  "screen.document.lines-which": { en: "These words stand on the page more than once. Choose which you mean:" },
   "screen.document.link-beside": { en: "Captured with it." },
   "screen.document.link-beside-says": { en: "It leads to a file that came with this page." },
   "screen.document.link-final": { en: "Final." },
@@ -3310,6 +3342,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.origin-none": {
     en: "The places your team works in name no records system yet, so there is none to choose.",
   },
+  "screen.document.part-of-page": { en: "Part of page {page}" },
   "screen.document.reader-refused": { en: "The program that reads pictures of pages refused it" },
   "screen.document.stated": { en: "What members state of it" },
   "screen.document.stated-back": { en: "Taken back" },
