@@ -1,12 +1,12 @@
-// Where a member's own words say whether somebody followed a rule: by the language's lists of such words, outside
-// quotations, or in one whose words nobody else is shown to have written.
+// Where a member's own words say whether somebody followed a rule, or call somebody corrupt, a liar or the like: by the
+// language's lists of such words, outside quotations, or in one whose words nobody else is shown to have written.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { type LanguageWord, type LanguageWordKind, languageWords } from "@civicsmith/found-jurisdictions";
 import type { Accusing } from "../contract.ts";
 import { standAmong } from "./phrases.ts";
 
 /** The kinds of word looked for. The first is the one without which a language has no list. */
-const KINDS = ["accusing_words", "followed_words"] as const satisfies readonly LanguageWordKind[];
+const KINDS = ["accusing_words", "followed_words", "blaming_words"] as const satisfies readonly LanguageWordKind[];
 
 type Stretch = { readonly start: number; readonly end: number };
 /** The marks a quotation begins with, and those it ends with. One that isn't closed in its line is no quotation, and a
@@ -102,17 +102,20 @@ function closedUp(text: string, apart: RegExp): { readonly text: string; readonl
   };
 }
 
+/** A word as it is looked for: with its own flags, but for how the search itself goes, and without regard to letter case
+ *  where it gives none. */
+const sought = ({ re, flags = "i" }: LanguageWord["pattern"]): RegExp =>
+  new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${re})(?![\p{L}\p{N}])`, `gu${flags.replace(/[guy]/g, "")}`);
+
 /** Every stretch of a text in which one of the words stands. */
 function standing(text: string, words: readonly LanguageWord[], apart = SPACING): readonly Accusing[] {
   const closed = closedUp(text, apart);
   return words.flatMap(({ pattern }) =>
-    [...closed.text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern.re})(?![\p{L}\p{N}])`, "giu"))].map(
-      (m) => {
-        const start = closed.at(m.index);
-        const end = closed.at(m.index + m[0].length - 1) + 1;
-        return { start, end, words: text.slice(start, end) };
-      },
-    ),
+    [...closed.text.matchAll(sought(pattern))].map((m) => {
+      const start = closed.at(m.index);
+      const end = closed.at(m.index + m[0].length - 1) + 1;
+      return { start, end, words: text.slice(start, end) };
+    }),
   );
 }
 /** The same in the order of the text, without those that lie in a longer. */
@@ -142,12 +145,14 @@ function wordsOf(place: Jurisdiction): readonly LanguageWord[] | null {
 }
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 export function accusingWords(text: string, place: Jurisdiction): readonly Accusing[] | null {
   const words = wordsOf(place);
   return words && outsideQuotes(text, words);
 }
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 export function accusingUnlessGiven(
   text: string,
   place: Jurisdiction,

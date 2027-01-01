@@ -1,7 +1,8 @@
 // The words of English that say of somebody that they violated, broke or failed to follow a rule (`accusing_words`). A
 // member's own text that holds one outside a quotation is refused where a member concludes, signs or approves, so what
 // stands here is what a member must reword: an exact word or phrase in each of its forms, and no guess at what a sentence
-// means. The words that a rule was followed are "en-followed.ts".
+// means. The words that a rule was followed are "en-followed.ts", and those that call somebody corrupt or a liar are
+// "en-blaming.ts".
 //
 // A word that a rule alone can suffer ("violated", "noncompliant") stands by itself. One that has other uses ("broke",
 // "ignored", "followed") is found only with a rule's name beside it, at most four plain words between, none of which
@@ -15,7 +16,7 @@
 // What this misses: whatever says it with none of these words ("the mayor ignored the council", "went behind the
 // board's back", "the rule is broken each time", "exceeded its powers", "had no right to"), a rule called by
 // another name ("ignored SB 1421"), a rule named further off or across a comma, a misspelling, and words of wrong that name
-// no rule ("corrupt", "guilty", "improper", "covered up"). What it stops though harmless: words behind "whether" with more
+// no rule ("improper", "unfair"). What it stops though harmless: words behind "whether" with more
 // than a plain subject between ("whether the mayor, who signed it, violated the charter"), a denial, a question or a
 // condition in the same words ("did not violate", "how can this be done without violating the Act?"), a private person's
 // or a thing's failing ("the tenant failed to pay", "the pump failed to start"), and a report of what
