@@ -27,11 +27,13 @@ import {
   actionWhole,
   claimOf,
   claimsImported,
+  determinationRead,
   determinationsUnder,
   determinationWhole,
   idsWithin,
   importedKey,
   importedUnder,
+  isActWithdrawn,
 } from "./rests.ts";
 import { Eyes, openToReaders } from "./sight.ts";
 import { State } from "./state.ts";
@@ -43,7 +45,10 @@ import type { BlankKept, PassageKept } from "./write.ts";
 
 type Why = Exclude<Extract<C.BlankFilled, { readonly value: null }>["why"], "passage_removed">;
 /** Which reason is told where several parts have none: what the call may not know first, what is only missing last. */
-const WHYS: readonly Why[] = ["withheld", "not_for_all", "expunged", "undetermined", "yours_to_fill", "not_recorded"];
+const WHYS: readonly Why[] = [
+  ...(["withheld", "not_for_all", "expunged", "cure_withdrawn"] as const),
+  ...(["undetermined", "yours_to_fill", "not_recorded"] as const),
+];
 type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through" | "passages" | "states">;
 const isWhy = (part: Part): part is Why => typeof part === "string";
 const from = (value: string, ...things: readonly Id<string>[]): Part => ({
@@ -255,6 +260,12 @@ class Filling {
     return this.judged((held) => {
       const { act } = held;
       if (act.event === null) return "not_recorded";
+      // The call may not be told which event that is, though it knows the event, as of a determination made since that one
+      // was withdrawn for it: then this is withheld, as from who never saw the event.
+      if (determinationRead(this.state, this.eyes.ctx, held.determination)?.act.event === null) {
+        this.eyes.withheld = true;
+        return "withheld";
+      }
       const why = this.keptEvent(act.event);
       if (why !== null) return why;
       const event = eventOf(time, whole(), act.event);
@@ -272,6 +283,8 @@ class Filling {
     const judged = determinationsUnder(this.action).map((id): Why | null => {
       const why = this.kept(id);
       if (why !== null) return why;
+      // Which rules are named turns on how they read, which isn't told once the act was withdrawn for the call.
+      if (isActWithdrawn(this.eyes, id)) return "undetermined";
       return determinationWhole(this.state, id)?.standing.is === "live" ? null : "undetermined";
     });
     const whys = judged.flatMap((why) => why ?? []);
@@ -304,7 +317,10 @@ class Filling {
       if (now !== null && "says" in now) {
         given.push(now);
         whys.push(...now.documents.flatMap((document) => this.kept(document) ?? []));
-      } else whys.push(why ?? (now !== null && now.none === "withheld" ? "withheld" : "undetermined"));
+      } else {
+        const none = now?.none ?? null;
+        whys.push(why ?? (none === "withheld" || none === "cure_withdrawn" ? none : "undetermined"));
+      }
     }
     if (whys.includes("withheld")) this.eyes.withheld = true;
     if (whys.length > 0) return joined(whys);

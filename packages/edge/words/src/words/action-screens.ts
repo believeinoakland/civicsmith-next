@@ -1669,7 +1669,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.on-action": { en: "The action:" },
   "screen.hold.on-case": { en: "The case:" },
   "screen.hold.on-help": {
-    en: "A hold on a project covers its actions and its cases. To cover something else as well, place another hold there.",
+    en: "A hold on a project covers its actions and its cases. To cover another action, case or project as well, place another hold on that.",
   },
   "screen.hold.on-needed": { en: "Say what the hold is on first." },
   "screen.hold.on-none": {

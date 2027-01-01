@@ -46,6 +46,10 @@ export const readyEntry: typeof Contract.readyEntry = async (docket, ctx, entry)
   if (act.file !== null) {
     const asked = await kernel.editions.askFile(act.file);
     if (!asked.ok) return asked.code === "file_not_carried" ? refuse(asked.code, { file: act.file }) : asked;
+    // A size that isn't the file's would stand in public under an owner's signature.
+    const captured = "captured" in act.entry.body ? act.entry.body.captured : null;
+    const stated = captured !== null && "bytes" in captured ? captured.bytes : undefined;
+    if (stated !== undefined && stated !== asked.value.bytes) return refuse("file_not_carried", { file: act.file });
     stored = asked.value;
   }
   const standing = await keyAccepted(kernel, ctx, act.signer, act.key);

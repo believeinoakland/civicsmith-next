@@ -183,7 +183,10 @@ export const Cases = casesObject({
     await found.publish({ of: edition.case });
     assert.equal(await judged(w, asked), "edition_not_standing newer_edition");
     const after = await w.done("ann", readDetermination, { determination: id });
-    assert.deepEqual([after.determination.standing, after.determination.stirred], [{ is: "live" }, ["newer_edition"]]);
+    assert.deepEqual(
+      [after.determination.standing, after.determination.stirred],
+      [{ is: "live" }, ["newer_edition_same"]],
+    );
     assert.notEqual(after.determination.seen, before.determination.seen);
   },
 

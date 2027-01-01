@@ -92,9 +92,9 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     tie_unattested: "A tie is told that nobody vouched for.",
     sentence_framed: "A sentence is framed by the declared bias.",
     claim_not_shown:
-      "A finding gives a quotation, date, figure or name that none of its evidence has. Change the claim, or add evidence that shows it. If it comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it.",
+      "A finding gives a quotation, date, figure or name that none of its evidence has. Change the claim, or add evidence that shows it. If it comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it. Read that figure in again from a passage that has it, or have it worked out from one.",
     words_not_shown:
-      "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have. If it comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it.",
+      "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have. Change those words, or add evidence that shows it. If it comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it. Read that figure in again from a passage that has it, or have it worked out from one.",
     sentence_unsupported:
       "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote or a question asks. A question that a determination leaves open shows nothing that happened: cite what answers it. If it comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it.",
     sentence_fact_not_cited:

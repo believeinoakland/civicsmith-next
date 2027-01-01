@@ -92,6 +92,26 @@
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and
 // it is so for a paper limited to other projects.
 //
+// Rule: an event withdrawn. Once something of an event was withdrawn, as recorded by mistake, a case goes by that event only
+// where what the whole project sees attests it still. What a paper out of some owners' sight still holds of it changes
+// nothing, and nothing says that there is one (`8vc2p7`): every owner is given the same case, and the same cause.
+//
+// | The event | The case |
+// |---|---|
+// | of a determination's act | leaves the determination out (`notGiven`, `event_withdrawn`), and each outcome that names it (`whyOut`, `event_withdrawn`) |
+// | by which a cure goes that nobody ended: the later act's, or that by which the document that shows the act undone is told as the office's own | leaves out that the rule was broken (`notGiven`, `cure_withdrawn`), and each outcome of that breach, until the event is brought back or a member ends the link: a breach is never stated without an undoing that the record may still show. Not where another cure of it stands |
+//
+// Whoever couldn't see what was withdrawn, or doesn't see the cure, isn't told of it: for them the case waits (`unseen`), as
+// where the later act's event was one that not all could see. A cure by a document that not all the project sees goes by
+// the rule of an act undone.
+//
+// Rule: what goes with a breach outside a case. Where Civicsmith states in a letter or a packet that a rule was not
+// followed, it says beside it every cure that stands and that the whole project sees (`stand` of `curesBeside`). While the
+// event behind one is withdrawn as above, and no other stands, it states nothing of that breach (`withdrawn`). A cure that
+// not all the project sees, by its document, its later act or the event of either, one linked only since its event was
+// withdrawn for the project among them, changes nothing of what is stated and is told by nothing: whoever sees it is
+// told before they let the words out (`apart`) where these name no other cure, since nobody else can know that.
+//
 // Rule: what is said of the act. The event is read as though it held only those attestations that rest on no document, or
 // on documents that count in the project (open to every member, or limited to projects of which it is one), the project
 // being the determination's own. What another project alone holds, hidden or not, moves nothing here, and nothing says so
@@ -200,6 +220,7 @@ import type { OutcomeOut } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import type { Contents } from "@civicsmith/slice-content";
 import type {
+  CureShown,
   DemandKindUnlisted,
   DeterminationActId,
   DeterminationId,
@@ -236,6 +257,7 @@ import {
   SUCCESS_RECORDS_TEAM_TEXTS as SUCCESS_RECORDS_TEAM_TEXTSImpl,
   SUCCESS_RECORDS_TYPES as SUCCESS_RECORDS_TYPESImpl,
 } from "./src/bundles.ts";
+import { curesBeside as curesBesideImpl } from "./src/cures-beside.ts";
 import {
   carryOutcome as carryOutcomeImpl,
   expungeFromSuccessRecords as expungeFromSuccessRecordsImpl,
@@ -511,7 +533,8 @@ export type OutcomeCarriedAsked =
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
  *  since the day of the act behind it may not be known. Once an event that a harm or a cure goes by was withdrawn for the
  *  call, as recorded by mistake, `holds` is `false` to it, and carrying one is refused, whatever a paper out of its sight
- *  still holds of that event. One carried since such an event was withdrawn so, which only who sees that paper can do, isn't told to that call. `withheld` says whether something of it is (the head's rule).
+ *  still holds of that event. To a call that sees such a paper it holds, and `out` says that no case goes by it
+ *  (rule: an event withdrawn). One carried since such an event was withdrawn so, which only who sees that paper can do, isn't told to that call. `withheld` says whether something of it is (the head's rule).
  *  `determination` is the one of the breach, `null` for a success; and `out`, the cause for which no case could state it
  *  now, as far as the record tells that before a case is made: why it holds no more, or why what was linked couldn't be
  *  shown in one, though the record counts the act as undone; `null` for none. What else a case leaves it out for, its
@@ -639,6 +662,27 @@ export const outcomesPublished: (
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 export const determinationsForCases: (successes: Successes) => DeterminationsForCases = determinationsForCasesImpl;
+
+/** What goes with a breach that is stated outside the team and outside a case (rule: what goes with a breach outside a
+ *  case): the cures that `stand`, the first linked first, as the whole record reads them; whether it is stated not at all,
+ *  since the event behind one was `withdrawn`; whether the call is told of either (`isTold`): it sees those cures, or saw
+ *  that event; and the cures that it sees and not all the project does (`apart`). */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export type CuresBeside = {
+  readonly stand: readonly CureShown[];
+  readonly withdrawn: boolean;
+  readonly isTold: boolean;
+  readonly apart: readonly CureShown[];
+};
+/** Takes the handle, the call's context and a norm of a determination that reads `not_followed`, and returns that at once. Which
+ *  documents may go outside isn't asked. Internal, but for `isTold` and `apart`: it goes by the project's sight. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const curesBeside: (
+  successes: Successes,
+  ctx: CallContext,
+  of: { readonly determination: string; readonly norm: string; readonly portion: string | null },
+) => CuresBeside = curesBesideImpl;
 
 // ---- removing what may not be held ----
 

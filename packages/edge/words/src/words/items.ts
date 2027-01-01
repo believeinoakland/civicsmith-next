@@ -209,7 +209,7 @@ export const ITEMS = {
       register_changed: "A row of a public register that this case states has changed.",
       actions_changed: "What your team did toward others has changed since this case was prepared.",
       determination_changed:
-        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or an event that either goes by was withdrawn or brought back, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
       left_out_changed:
         "What is held or was suggested against a claim of this case has changed since it was prepared. Prepare the case again.",
       edition_overtaken: "Another edition was published since this case was prepared.",

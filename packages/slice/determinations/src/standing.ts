@@ -13,12 +13,22 @@ import { findingNow } from "./findings.ts";
 import type { Cause, StandingOf, StandingShown, StoodNow } from "./forms.ts";
 import { goneFacts } from "./gone.ts";
 import { type Grounds, groundsOf } from "./grounds.ts";
-import { type DeterminationKept, latestLook, type Pinned, restsAt, type StoodWhat, supersededBy } from "./kept.ts";
+import {
+  type DeterminationKept,
+  determinationKept,
+  latestLook,
+  lineOf,
+  type Pinned,
+  restsAt,
+  type StoodWhat,
+  supersededBy,
+} from "./kept.ts";
 import { type Mark, mark } from "./moves.ts";
 import { actDay, type Bound, boundBy } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
-import { isOurs, normKey } from "./spelling.ts";
+import { isActWithdrawn, isOurs, normKey, tellsOfAct } from "./spelling.ts";
 import type { State } from "./state.ts";
+import { actKept } from "./words.ts";
 
 // ---- what stood at a look ----
 
@@ -107,6 +117,31 @@ const STATES = Object.freeze({
 export const standingOf: StandingOf = (state, kept) =>
   STATES.superseded(state, kept) ?? STATES.undetermined(state, kept) ?? STATES.live();
 
+/** Whether a call is told of which act a determination is, and so in whose place it was made (`tellsOfAct`). */
+export const isActTold = (eyes: Eyes, { event, act }: Pick<DeterminationKept, "event" | "act">): boolean => {
+  if (!isActWithdrawn(eyes.state, eyes.ctx, event)) return true;
+  const made = actKept(eyes.state, act);
+  return made === null || tellsOfAct(eyes, event, made.at);
+};
+/** Whether a call is told that a determination is of an act whose event was withdrawn for it, so that it makes nothing more
+ *  of that one. One made since reads to it as to who never saw the event, and is acted on alike. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isOfWithdrawn = (eyes: Eyes, kept: DeterminationKept): boolean =>
+  isActWithdrawn(eyes.state, eyes.ctx, kept.event) && isActTold(eyes, kept);
+/** The determinations of a line as a call is told them: those of which it is told that they are of one act, and apart from
+ *  them those made since that act's event was withdrawn for it. */
+export const lineTold = (eyes: Eyes, kept: DeterminationKept): readonly DeterminationKept[] =>
+  lineOf(eyes.state, kept.line).filter((one) => isActTold(eyes, one) === isActTold(eyes, kept));
+/** How one stands as a call is told it: by one that it isn't told the act of, no place was taken but that of another such. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const standingTold = (eyes: Eyes, kept: DeterminationKept): ReturnType<StandingOf> => {
+  const { state } = eyes;
+  const stands = standingOf(state, kept);
+  const later = stands.is === "superseded" ? determinationKept(state, stands.by) : null;
+  const isTold = later === null || isActTold(eyes, later) || !isActTold(eyes, kept);
+  return isTold ? stands : (STATES.undetermined(state, kept) ?? STATES.live());
+};
+
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:cyhzyr — Matter
 /** The causes that the eyes may be told of, each once. */
@@ -118,7 +153,7 @@ export const causesTold = (eyes: Eyes, causes: readonly Cause[]): readonly C.Uns
   ),
 ];
 export const standingShown: StandingShown = ({ eyes }, kept) => {
-  const stands = standingOf(eyes.state, kept);
+  const stands = standingTold(eyes, kept);
   if (stands.is !== "undetermined") return stands;
   // That it reads undetermined is one answer for everybody, and so is why: what is named is a finding that the
   // determination shows to whoever sees it, and never what moved it.

@@ -20,6 +20,7 @@ import {
   accountOf,
   citeSeen,
   claimsImported,
+  determinationFor,
   determinationWhole,
   documentImported,
   documentPublished,
@@ -152,20 +153,26 @@ class Reading {
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
     if (account === null) return [];
     const { act, norms, cause } = account.held;
+    // What put the breach right was linked by a member, and is of another act or another paper, which a sentence cites itself.
+    const cured = account.cured.toSorted((one, other) => other.length - one.length);
+    const ofAct = ({ point, says }: (typeof account.points)[number]): string => {
+      const end = point === "statement" ? cured.find((one) => says.endsWith(one)) : undefined;
+      return end === undefined ? says : says.slice(0, -end.length);
+    };
     const isOpen = ({ point }: (typeof account.points)[number]): boolean => point === "uncertain";
     const event = act.event === null ? null : this.given((ctx) => eventOf(state.given.time, ctx, act.event));
     const office = this.entity(act.office);
     return [
       besideTheirs(
         [
-          ...account.points.filter((one) => !isOpen(one)).map((one) => one.says),
+          ...account.points.filter((one) => !isOpen(one)).map(ofAct),
           ...account.reached,
           whole === null || event === null ? null : dayOf(actDayTold(state, whole, event)?.when ?? null),
           ...(office === null ? [] : [office.label, ...office.aliases]),
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
           cause?.says.words,
         ],
-        account.points.filter(isOpen).map((one) => one.says),
+        [...account.points.filter(isOpen).map((one) => one.says), ...cured],
         // One that reads undetermined found neither, so a sentence that says either departs from it.
         { determined: norms.map(({ outcome }) => (outcome === "undetermined" ? "unclear" : outcome)) },
       ),
@@ -240,7 +247,7 @@ async function holdsOf(eyes: Eyes, { on: cite, thing }: Cited): Promise<Holds> {
       return because.length > 0 ? null : reading.finding(rests);
     }
     if ("determination" in cite) {
-      if (determinationWhole(state, cite.determination)?.standing.is !== "live") return null;
+      if (determinationFor(own, cite.determination)?.standing.is !== "live") return null;
       return reading.determination(cite.determination);
     }
     return reading.entry(cite.entry);

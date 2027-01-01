@@ -52,12 +52,14 @@ export const Cases = casesObject({
       await w.done("ann", addParticipant, author as never);
       await w.pass(SECOND);
       await w.done("bo", withdrawEvent, { event: own.id, reason: "The office never wrote it." });
-      const unowned = [false, "not_the_office"];
+      // No case goes by the letter any more, nor states the breach without it, which each of them is told.
+      const inNoCase = [true, "event_withdrawn"];
+      const over = [false, "event_withdrawn"];
       assert.deepEqual(
         [await told("ann"), await told("bo")],
         [
-          [stands, stands],
-          [unowned, stands],
+          [inNoCase, inNoCase],
+          [over, inNoCase],
         ],
       );
       // Carrying it tells him of no such paper either: it is refused to him, though ann, who sees the paper, may carry it.
@@ -67,13 +69,12 @@ export const Cases = casesObject({
       await w.done("ann", carryOutcome, carrying({ cure }, its));
       await w.pass(SECOND);
       await w.done("ann", withdrawEvent, { event: own.id, reason: "The paper is of another letter." });
-      assert.deepEqual(await told("bo"), [stands, unowned]);
+      assert.deepEqual(await told("bo"), [inNoCase, over]);
       assert.equal(await refused({ cure }), "nothing_to_carry");
 
       await w.pass(SECOND);
       await w.done("bo", withdrawEvent, { event: its.act, reason: "It was never signed." });
-      const withdrawn = [false, "event_withdrawn"];
-      assert.deepEqual(await told("bo"), [withdrawn, withdrawn]);
+      assert.deepEqual(await told("bo"), [over, over]);
       assert.deepEqual(
         [await refused({ cure }), await refused({ addressed })],
         ["nothing_to_carry", "nothing_to_carry"],

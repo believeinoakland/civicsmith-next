@@ -4,7 +4,7 @@
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence } from "@civicsmith/slice-case-document";
 import type { SentenceFault } from "../contract.ts";
-import { allNotHeld, type Held, heldIn, namesHeld, plain, statedIn } from "./stated.ts";
+import { allNotHeld, countsUnfound, type Held, heldIn, namesHeld, plain, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----
 
@@ -292,6 +292,8 @@ type Reading = {
   readonly held: Held;
   /** What a member wrote there, which shows only a sentence of what the team says or asks. */
   readonly theirs: Held | null;
+  /** The figures of calculations over one that wasn't found. */
+  readonly unfound: readonly Held[];
   readonly role: Evidence["role"];
   readonly claim: InBoth<Claim> | "not_adopted" | null;
 };
@@ -321,11 +323,12 @@ function reader(evidence: SentenceEvidence): (cite: Cite) => Reading | null {
     once(readings, canonicalJson(cite), () => {
       const found = evidence.of(cite);
       if (found === null) return null;
-      const { texts, claim, role, membersWords: theirs = [] } = found;
+      const { texts, claim, role, membersWords: theirs = [], unfound = [] } = found;
       return {
         evidence: found,
         held: once(helds, texts, () => heldIn(texts)),
         theirs: theirs.length === 0 ? null : once(helds, theirs, () => heldIn(theirs)),
+        unfound: unfound.length === 0 ? [] : [once(helds, unfound, () => heldIn(unfound))],
         role,
         claim:
           claim === null ? null : claim.adopted ? once(claims, claim.text, () => claimBoth(claim.text)) : "not_adopted",
@@ -351,6 +354,7 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     const faults: SentenceFault[] = [];
     const held: Held[] = [];
     const theirs: Held[] = [];
+    const entered: Held[] = [];
     const cited: Evidence[] = [];
     // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
     const isTheirs = isOfTheTeam(stated.own);
@@ -363,6 +367,7 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
         continue;
       }
       held.push(found.held);
+      entered.push(...found.unfound);
       if (found.theirs !== null && (isTheirs || isAsking || (cite.to === "look" && cameToNothing(stated.own))))
         theirs.push(found.theirs);
       cited.push(found.evidence);
@@ -375,7 +380,8 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
       // Members' words alone show nothing that happened.
       if (sentence.as === "fact" && !isTheirs && cited.every((one) => one.texts.length === 0 && one.membersWords))
         faults.push(...sentence.cites.map((cite) => fault("sentence_unsupported", cite, null)));
-      const [missing] = allNotHeld(stated, [...held, ...theirs], names);
+      const shown = [...held, ...theirs];
+      const [missing] = [...allNotHeld(stated, shown, names), ...countsUnfound(stated.own, shown, entered, names)];
       if (missing !== undefined) faults.push(fault("sentence_fact_not_cited", null, missing.said));
     }
     return faults;

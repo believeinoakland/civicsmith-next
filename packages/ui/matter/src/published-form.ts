@@ -58,6 +58,8 @@ export function publishedForm(known: Known, effect: ViewPart): View | null {
       // canon:nh6ewp — The published form of an obligation-against-act finding
       callsForCause(judged) ? subsection("screen.matter.cause", causeSaid(known)) : null,
       subsection("screen.matter.effect", effect),
+      // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+      judged.rests.some(({ from }) => from === "held") ? small(said("screen.matter.published-waits-finding")) : null,
       small(said("screen.matter.published-form-says")),
     ),
   );

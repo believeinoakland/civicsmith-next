@@ -47,7 +47,7 @@ import {
 import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { noticesFor } from "./points.ts";
-import { citeSeen, determinationWhole, findingsUnder } from "./rests.ts";
+import { citeSeen, determinationWhole, findingsUnder, restsOnWithdrawn } from "./rests.ts";
 import { sentencesRead, sentencesShown } from "./sentences.ts";
 import { Eyes, type TextSeen, textSeen } from "./sight.ts";
 import { digestsTold, fingerprintsTold, sentNow, versionSent } from "./standing.ts";
@@ -145,7 +145,7 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
     return { name: blank, value, from: "changed" in from ? { changed: things } : things };
   });
 }
-/** That a passage was removed from a blank of a version, and when: `null` while a hold still stops that. */
+/** That a passage was removed from a blank of a version, and when: `null` until it is, at the next run. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const removedFrom = (state: State, act: string, blank: string) =>
   ({ why: "passage_removed", at: emptiedAt(state, act, fillSlot(blank)) }) as const;
@@ -259,6 +259,7 @@ export function listsGone(eyes: Eyes, of: VersionOf, approval: ApprovalHeld): bo
   const file = fileHeld(state, approval, of.version);
   const whole = Eyes.on(state, state.given.whole(), of.text.action);
   if (file === null || whole === null || !fileSeen(eyes, of, approval, file.rest)) return false;
+  if (restsOnWithdrawn(eyes, upon(eyes, of))) return false;
   const now = new Set(piecesListed(whole, of).map(pieceKey));
   return file.rest.exhibits.some(({ piece }) => !now.has(pieceKey(piece)));
 }

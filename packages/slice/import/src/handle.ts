@@ -9,7 +9,7 @@ import { editionOf } from "./held.ts";
 import { FEED_MOST } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ImportState, withinOf } from "./state.ts";
-import { CHANGE, UNDER_HOLD } from "./tables.ts";
+import { CHANGE, DONE, UNDER_HOLD } from "./tables.ts";
 import { jsonOrNull, limitOf, numberOrNull } from "./values.ts";
 
 export const registerWrittenOn: typeof C.registerWrittenOn = (hold, removes) => {
@@ -34,6 +34,17 @@ export const registerPublisherWordsCopied: typeof C.registerPublisherWordsCopied
 };
 
 type Told = Extract<C.ImportChange, { readonly happened: "publisher_moved" }>["move"];
+type Expunged = Extract<C.ImportChange, { readonly happened: "expunged" }>["act"];
+/** By which act an edition went, as its history says it, which each expunging of one writes in the commit that tells of it. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function expungedBy(state: ImportState, edition: string): Expunged {
+  const row = state.row(
+    sql`SELECT by_actor, json_extract(said, '$.ground') AS ground FROM ${DONE} WHERE edition = ${edition} AND did = 'expunged' AND json_extract(said, '$.what') = 'edition' ORDER BY n DESC LIMIT 1`,
+  );
+  const ground = row?.ground;
+  if (row == null || row.by_actor === null || (ground !== "confidential" && ground !== "unlawful_to_hold")) return null;
+  return { ground: { ground }, by: String(row.by_actor) as Actor };
+}
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const importChangesAfter: typeof C.importChangesAfter = (importing, after, limit) => {
   const state = ImportState.of(importing);
@@ -50,9 +61,10 @@ export const importChangesAfter: typeof C.importChangesAfter = (importing, after
         findings: jsonOrNull<readonly C.ImportedFindingId[]>(row.findings),
       };
       const happened = String(row.happened) as C.ImportChange["happened"];
-      return happened === "publisher_moved"
-        ? { ...base, happened, move: moveNumbered(state.given.held, Number(row.move) as MoveNumber) as Told }
-        : { ...base, happened };
+      if (happened === "publisher_moved")
+        return { ...base, happened, move: moveNumbered(state.given.held, Number(row.move) as MoveNumber) as Told };
+      if (happened === "expunged") return { ...base, happened, act: expungedBy(state, base.edition) };
+      return { ...base, happened };
     });
   return { items, next: items.at(-1)?.position ?? after };
 };

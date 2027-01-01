@@ -33,6 +33,8 @@ class Account {
   private readonly claims: ReadonlyMap<string, string>;
   /** Whom a harm reached of which it isn't known how large it is, once `consequences` is read. */
   readonly reached: string[] = [];
+  /** What its statements tell, at their end, of what put a breach right, once `statements` is read. */
+  readonly cured: string[] = [];
   constructor(eyes: Eyes, held: DeterminationShown, claims: ReadonlyMap<string, string>) {
     this.eyes = eyes;
     this.held = held;
@@ -81,7 +83,9 @@ class Account {
     const { determination, norms } = this.held;
     return norms.flatMap(({ norm, portion }) => {
       const now = statedTo(this.eyes.state, this.eyes.ctx, { determination, norm, portion });
-      return "says" in now ? [this.point("statement", now.says)] : [];
+      if (!("says" in now)) return [];
+      if (now.beside !== "") this.cured.push(now.beside);
+      return [this.point("statement", now.says)];
     });
   }
   /** How the two sit: what the comparison notes and quotes, and what the findings beneath it claim. */
@@ -176,7 +180,7 @@ function figureIn(value: Computed["value"]): string | null {
 }
 
 /** A determination that the call may see, with its points, as far as it may see them, and whom its harms of an unknown
- *  size `reached`. */
+ *  size `reached`, and what its statements tell of what put a breach right (`cured`). */
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
@@ -186,7 +190,7 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
-  return { held: held.value, points, reached: account.reached };
+  return { held: held.value, points, reached: account.reached, cured: account.cured };
 }
 /** The points of an account of what an action rests on, as far as the call may see. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it

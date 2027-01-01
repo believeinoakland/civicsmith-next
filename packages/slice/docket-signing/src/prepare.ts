@@ -6,12 +6,14 @@
 import { contactFinder, contactsInName } from "@civicsmith/found-jurisdictions";
 import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import { docketStatement } from "@civicsmith/found-signatures";
+import { type InboxId, messagesNaming } from "@civicsmith/intake-inbox";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import {
+  arrivalsToName,
   DOCKET_PACKAGE,
   DOCKET_TEXT_MAX,
   type FilingNow,
@@ -47,6 +49,7 @@ import {
   type PublishedEntry,
   putBackAt,
   type RefusalDetail,
+  readDocketEntry,
   type TeamDiffers,
   WITHDRAWN_RESPONSE,
   writeDocketEntry,
@@ -184,7 +187,7 @@ function isLacking(state: State, of: Id<"CASE">, entry: number): boolean {
 
 /** An entry as it would be public now. `brings` is the document whose copy it states, as `EntryFacts` has it, and
  *  `carries` the file that goes with it; `printed` is what is said of anyone's home in that, for a document of the
- *  team's own. */
+ *  team's own; and `unread` what of it no machine could look through. */
 export type Composed = {
   readonly asked: C.EntryAsked;
   readonly project: Id<string>;
@@ -194,6 +197,7 @@ export type Composed = {
   readonly sha256: Sha256Hex;
   readonly brings: Id<string> | null;
   readonly carries: Published["file"];
+  readonly unread: Published["unread"];
   readonly printed: HomeDetailsPrinted | null;
   readonly answers: Answered | null;
   readonly told: Pick<
@@ -341,6 +345,29 @@ function withAddresses(
   const isOpen = origin === said || isCalledOpenly(state.given.renditions, document as Id<string>, origin);
   const kept = (address: string): string => (!isOpen && holds(address) ? addressKept(address, holds) : address);
   return { ...captured, origin: own === null ? kept(origin) : origin, archived: archived && kept(archived) };
+}
+
+/** What an entry signed says of its file, by the fields that earlier entries didn't have: one that lacks a field is judged
+ *  without it, so that what was signed stays what it was. */
+export type FileTold = { readonly kind: boolean; readonly bytes: boolean };
+export function fileTold(text: string): FileTold {
+  const read = readDocketEntry(text);
+  const captured = read.ok && "captured" in read.value.body ? read.value.body.captured : null;
+  const has = (field: keyof FileTold): boolean => captured !== null && field in captured;
+  return { kind: has("kind"), bytes: has("bytes") };
+}
+/** What an entry says, with the size of the file that goes with it; of one signed before, `told` as it says it. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+function withSize(said: Said, file: Published["file"], told: FileTold | null): Said {
+  const { body } = said;
+  if (file === null || !("captured" in body) || body.captured === null || !body.captured.carried) return said;
+  const { kind, ...rest } = body.captured;
+  const captured = {
+    ...rest,
+    ...(kind === undefined || told?.kind === false ? {} : { kind }),
+    ...(told?.bytes === false ? {} : { bytes: file.bytes }),
+  };
+  return { ...said, body: { ...body, captured } } as Said;
 }
 
 /** A filing as one of its three entries says it, or why there is none. */
@@ -541,14 +568,16 @@ export function entryRefused(
 
 /** What of an entry's words no member says of anybody: that they broke or followed a rule, are corrupt, lied or the like,
  *  in quotation marks too, since no document's text is at hand here. The first of its texts that says so is told of. A
+ *  line on where a document came from is judged as a member typed it (`typed`), and not one that is an address alone. A
  *  deletion's reason isn't judged: nothing holds up taking away what is unlawful to hold, and it may say so. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-function wordsAccuse(state: State, body: EntryBody): Told<C.WordsAccuse> | null {
+function wordsAccuse(state: State, body: EntryBody, typed: string | null): Told<C.WordsAccuse> | null {
   if (body.kind === "document_deletion" || body.kind === "copy_deletion") return null;
   for (const [where, words] of wordsIn(body)) {
-    if (where !== "says" && where !== "reason" && where !== "summary") continue;
+    const isOwnLine = where === "origin" && words === typed && !(beginsWithAddress(words) && !/\s/u.test(words));
+    if (where !== "says" && where !== "reason" && where !== "summary" && !isOwnLine) continue;
     const found = accusingUnlessGiven(words, state.given.jurisdiction(), () => []) ?? [];
     if (found.length > 0)
       return refuseWith("words_accuse", [
@@ -559,8 +588,13 @@ function wordsAccuse(state: State, body: EntryBody): Told<C.WordsAccuse> | null 
   return null;
 }
 
-/** An entry signed already: the day it bears, and its placing, `null` until that is kept. */
-export type AsSigned = { readonly day: EntryDay; readonly own: C.PlacingId | null };
+/** An entry signed already: the day it bears; its placing, `null` until that is kept; and what it says of its file, for
+ *  one kept, since until then it is prepared again as entries are now. */
+export type AsSigned = {
+  readonly day: EntryDay;
+  readonly own: C.PlacingId | null;
+  readonly told: FileTold | null;
+};
 
 /** Composes what was gathered into the entry it would be now, or, of one signed, on the day it bears, or refuses. It
  *  waits for nothing, and asks again everything that may have changed since. */
@@ -598,8 +632,10 @@ export function compose(
       ? ofFiling(asked, filing ?? must(refuse("filing_unknown"), "a filing"), state, ctx, brings)
       : ofTheOwners(asked, of, state, ctx, brings);
   if (!made.ok) return made;
-  const { said, shown } = made.value;
-  const accusing = wordsAccuse(state, said.body);
+  const { shown } = made.value;
+  const said = withSize(made.value.said, shown?.file ?? null, signed?.told ?? null);
+  const own = "filing" in asked ? (filing?.states ?? null) : asked.place === "disclosure" ? asked.document : null;
+  const accusing = wordsAccuse(state, said.body, own?.origin ?? null);
   if (accusing !== null) return accusing;
   const { entry: number, previous } = next.value;
   const today = state.given.today();
@@ -626,8 +662,6 @@ export function compose(
     }
     return entryRefused({ ...foreseen, code }, entry, document);
   }
-  const states = filing?.states ?? null;
-  const own = asked.place === "disclosure" ? asked.document : states;
   return accept({
     asked,
     project,
@@ -637,6 +671,7 @@ export function compose(
     sha256: sha256(text),
     brings: document,
     carries: shown?.file ?? null,
+    unread: shown?.unread ?? null,
     printed: own !== null && "printed" in own ? own.printed : null,
     answers,
     told: {
@@ -695,12 +730,13 @@ async function personsIn(state: State, ctx: CallContext, body: EntryBody) {
 }
 /** What is told of the copy an entry carries. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-function copyTold({ carries, entry, printed }: Composed): C.CarriedCopyTold | null {
+function copyTold({ carries, entry, printed, brings, unread }: Composed): C.CarriedCopyTold | null {
   if (carries === null) return null;
   const copy = "captured" in entry.body ? (entry.body.captured?.copy ?? null) : null;
   const isOwnFile = copy === null || (copy.as === "cleaned_copy" && copy.nothingToClean);
   const { signedIn, supplied, publicBy } = carries;
-  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, publicBy, printed };
+  const holds = brings === null || copy?.as !== "cleaned_copy" ? null : { document: brings, copy: copy.copy };
+  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, holds, publicBy, printed, unread };
 }
 /** Whether an entry may lead to the original of a copy it carries, and isn't meant to: the very address at which a member
  *  said that anybody can get that, it gives on purpose, and any other may be a link that wasn't open to anybody. A
@@ -732,6 +768,24 @@ async function lacksTarget(state: State, ctx: CallContext, { asked, entry }: Com
   return (await Unsure.seenBy(state, ctx, entry.case))?.names(asked.entry) !== true;
 }
 
+/** The messages of the inbox that give the number its sender has of a response, any of which may take it back, as far as the
+ *  owner may see them. Nothing is held back by one: that takes a member who read it and recorded it. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+async function messagesOn(state: State, ctx: CallContext, { asked, filing }: Composed): Promise<readonly InboxId[]> {
+  if (filing?.kind !== "response" || filing.document === null || asked.place === "response_withdrawn") return [];
+  const { ops } = state.given;
+  // One that was cut from a file that came through the inbox, as from an archive, has that file's number.
+  const came = await call(ops, ctx, arrivalsToName, { document: filing.document });
+  const from = came.ok ? came.value.arrivals.flatMap((one) => (one.throughInbox ? [one.of] : [])) : [];
+  const messages = new Set<InboxId>();
+  for (const document of new Set([filing.document, ...from])) {
+    const named = await call(ops, ctx, messagesNaming, { of: document });
+    if (!named.ok) throw new TypeError(`docket-signing: the inbox refused an owner's look (${named.code})`);
+    for (const message of named.value.messages) messages.add(message);
+  }
+  return [...messages];
+}
+
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */
 export async function tell(state: State, ctx: CallContext, composed: Composed): Promise<C.EntryTold> {
   const { entry, told, filing } = composed;
@@ -740,8 +794,10 @@ export async function tell(state: State, ctx: CallContext, composed: Composed): 
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);
   const { persons, truncated } = await personsIn(state, ctx, entry.body);
+  const messages = await messagesOn(state, ctx, composed);
   return {
     ...told,
+    messages,
     lacksTarget: await lacksTarget(state, ctx, composed),
     mayBeListedAs,
     notAllNamed,

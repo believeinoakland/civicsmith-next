@@ -13,6 +13,7 @@ const PHOTO: PhotoShown = {
   publicBy: null,
   marks: [],
   copy: { is: "unmarked" },
+  uncoverable: null,
 };
 const page = (...items: readonly unknown[]) => yes({ items, next: null, standings: [] });
 const KEYS = ["photo-jpeg-unread", "photo-not-shown"].map((key) => `screen.document.${key}`);

@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
-import { isAside, isFiled, itemId, mayMove, type Sent, sentItem, waitingOn } from "./sent.ts";
+import { isAside, isFiled, itemId, mayMove, type Sent, sentItem, waitingOn, withMessages } from "./sent.ts";
 import {
   actRefused,
   add,
@@ -220,7 +220,8 @@ export async function sentRun(
   const published = caseOf(state, args.case);
   if (published === null) return refuse("case_unknown");
   const page = waitingOn(state, ctx, published.case, args.after, limitOf(args.limit));
-  return page === null ? refuse("position_malformed") : accept(page);
+  if (page === null) return refuse("position_malformed");
+  return accept({ ...page, items: await Promise.all(page.items.map((one) => withMessages(state, ctx, one))) });
 }
 
 type Aside = Extract<Result<typeof C.claimsSetAside>, { readonly ok: true }>["value"]["items"][number];

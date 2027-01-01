@@ -30,6 +30,7 @@ Rules a change must keep:
 ## How it is built
 
 - `src/crossing.ts`: the values an entry passes through; `verify.ts` and `placing.ts` make them in turn. `src/judge.ts` holds every refusal, asked at clearing, at foreseeing and again in the commit.
+- `src/entry-format.ts`: the form. A field added since entries were first signed is one that may be left out (`leftOut`), so that an earlier entry reads as it did; the size an entry states is held to the published file by `readyEntry`.
 - `src/documents.ts`: of which bytes a document is, what its deletion takes, and what stands against an act.
 - `src/standing.ts`: what was deleted from an edition or an entry, and how an edition stands.
 - `src/numbers.ts`: a row on a case's numbers is told by the count of times a copy was put back, since a copy brings along the rows of the one it was made of; by these rows `entriesLacking` tells which copy put back first lacked an entry.

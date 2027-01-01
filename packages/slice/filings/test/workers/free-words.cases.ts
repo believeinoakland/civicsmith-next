@@ -135,6 +135,7 @@ export const Cases = casesObject({
       const byAi = await propose(aiIn(TIPS), FIRST, "The minutes say zanzibar.");
       const own = await propose("bo", SECOND, "It reads as a charge.");
       runsOf(w).seesAll = (caller) => caller === "ann";
+      // No locks are registered in this world: with them these words go too, into a locked copy, and nobody is refused.
       w.here.hold = "elsewhere";
       const removes = (what: { readonly act: string } | { readonly proposal: string }, who: Who = "ann") =>
         w.refused(who, expungeFromFilings, {

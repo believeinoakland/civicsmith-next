@@ -36,6 +36,7 @@ Export classes (`RENDITIONS_READINGS`): marks, words on sold text and the secret
 - `carrying.ts` answers how documents travel in two steps: first all that takes a wait, for every document of the call, then all the answers in one turn.
 - `pictures.ts` and `png.ts` make a picture; `translating.ts` asks the translator.
 - `start.ts` registers, and provides every op; `declare.ts` declares them with their parsers and rungs; `values.ts` holds every bound.
+- What a copy holds unseen (`src/unseen.ts`) is read by `findUnseen` of `found/redaction` from the copy's own file, and by nothing else; whoever makes more of it told raises `WAY`.
 - The tests are `test/workers/`, over the real content, intake and kernel (`support.ts`), with a bucket that can fail, stand still, or let something happen while a file is on its way; `states.cases.ts` walks a copy by the table of the contract, `waiting.cases.ts` what is lost to a call while it waits.
 
 ## Dependencies

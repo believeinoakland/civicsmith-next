@@ -6,7 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as D from "@civicsmith/slice-determinations";
 import { tellOfBreach } from "@civicsmith/slice-determinations";
 import { eventDateHeld } from "@civicsmith/substrate-time";
-import { cureSeen, type Eyes, isCureWithdrawn, type Showing } from "./eyes.ts";
+import { cureSeen, determinationSeen, type Eyes, isCureWithdrawn, type Showing } from "./eyes.ts";
 import { type CureKept, curesLinkedBy, curesLinkedTo } from "./kept.ts";
 import {
   breachPart,
@@ -40,6 +40,17 @@ export function readUnder(
   const under = (determination: D.DeterminationId) =>
     readUnderIn(lineOf(state, determination), { norm, portion })?.determination ?? determination;
   return { breach: under(breach), by: "followed" in by ? under(by.followed) : null };
+}
+
+/** The same as a call is told it: of a line, by the determinations that it is told are of one act. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function readUnderFor(state: State, ctx: CallContext, cure: CureKept): ReturnType<typeof readUnder> {
+  const under = (determination: D.DeterminationId) => {
+    const told = determinationSeen(state, ctx, determination)?.eyes.line;
+    const line = lineOf(state, determination).filter((one) => told?.has(one.determination) ?? true);
+    return readUnderIn(line, cure)?.determination ?? determination;
+  };
+  return { breach: under(cure.breach), by: "followed" in cure.by ? under(cure.by.followed) : null };
 }
 
 /** Whether an event was before another, by all dates held. */
@@ -135,7 +146,7 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
   const linked = actKept(state, cure.cure);
   if (linked === null) throw new TypeError("breach-effects: a cure no act linked");
   const norm = showing.thing(cure.norm);
-  const { breach, by } = readUnder(state, cure);
+  const { breach, by } = readUnderFor(state, ctx, cure);
   const because = cure.ended === null ? standsNot(state, ctx, cure) : null;
   const turnsOnOrder = cure.ended === null && (because === null || because === "order_untold");
   if (turnsOnOrder && isDateWithheld(eyes, cure)) showing.leaveOut();
@@ -165,18 +176,18 @@ const shownTo = (eyes: Eyes, cures: readonly CureKept[]): readonly D.CureShown[]
   });
 /** The cures shown on a determination's page: those of its breaches, and those of others' by it. */
 export const curesShown = (eyes: Eyes, kept: InLine): Pick<D.DeterminationHeld, "curedBy" | "cures"> => {
-  const { state } = eyes;
-  const line = lineOf(state, kept.determination);
+  const { state, ctx } = eyes;
+  const line = lineOf(state, kept.determination).filter(({ determination }) => eyes.line.has(determination));
   const ofLine = (linked: (state: State, determination: string) => readonly CureKept[]) =>
     line.flatMap(({ determination }) => linked(state, determination));
   return {
     curedBy: shownTo(
       eyes,
-      ofLine(curesLinkedTo).filter((cure) => readUnder(state, cure).breach === kept.determination),
+      ofLine(curesLinkedTo).filter((cure) => readUnderFor(state, ctx, cure).breach === kept.determination),
     ),
     cures: shownTo(
       eyes,
-      ofLine(curesLinkedBy).filter((cure) => readUnder(state, cure).by === kept.determination),
+      ofLine(curesLinkedBy).filter((cure) => readUnderFor(state, ctx, cure).by === kept.determination),
     ),
   };
 };

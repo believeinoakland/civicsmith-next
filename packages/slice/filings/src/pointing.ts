@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { actDay } from "./act-day.ts";
 import { type CiteHeld, proposalsHeld, type ReasonHeld } from "./held.ts";
 import { PHRASINGS } from "./phrasings.ts";
-import { actionWhole, determinationRead, determinationsUnder, determinationWhole } from "./rests.ts";
+import { actionWhole, determinationRead, determinationsUnder, determinationWhole, isActWithdrawn } from "./rests.ts";
 import { type Eyes, sayingTo } from "./sight.ts";
 import { primaryOf } from "./splitting.ts";
 import type { State } from "./state.ts";
@@ -69,7 +69,7 @@ function staffNamed(eyes: Eyes, cited: readonly string[]): readonly Finds[] {
   for (const id of new Set([...(action === null ? [] : determinationsUnder(action)), ...cited])) {
     // Whoever holds the office is so whoever asks; who acted is told only as the call may see it.
     const held = determinationWhole(state, id);
-    if (held === null) continue;
+    if (held === null || isActWithdrawn(eyes, id)) continue;
     const { event, office } = held.act;
     const read = event === null ? null : eventOf(time, whole(), event);
     const day = read?.ok === true ? (actDay(state, held, read.value)?.when ?? null) : null;

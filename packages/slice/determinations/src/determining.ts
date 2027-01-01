@@ -4,6 +4,7 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { keepNorms } from "@civicsmith/slice-norm-answers";
+import type { EventUnknown } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { acting, actOn, makeDetermination, onRecord } from "./acts.ts";
 import { pairOf } from "./answers.ts";
@@ -47,7 +48,7 @@ import { type QuestionPin, Questions } from "./questions.ts";
 import { wholeShown } from "./reading.ts";
 import { copiesTakenOver, settledFrom } from "./shown.ts";
 import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
-import { pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
+import { isOfWithdrawn, pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { seenHolds } from "./stirred.ts";
 import { CAUSE } from "./tables.ts";
@@ -186,13 +187,18 @@ export const runBegin: RunOf<typeof C.beginDetermination> = (state, ctx, { proje
 
 // ---- one that stands ----
 
-type OnRefused = C.DeterminationUnknown | C.DeterminationSuperseded;
-/** The determination an act is on, which nothing took the place of; or the newest, which it is made on instead. */
+type OnRefused = C.DeterminationUnknown | C.DeterminationSuperseded | EventUnknown;
+/** The determination an act is on, which nothing took the place of; or the newest, which it is made on instead. Of an act
+ *  that the call is told was withdrawn nothing is made, and no later one is told of. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function onNewest(state: State, ctx: CallContext, asked: string) {
   const on = onRecord(state, ctx, determinationSeen(state, ctx, asked), "determination_unknown");
   if (!on.ok) return on;
-  const newest = lineOf(state, on.value.kept.line).at(-1)?.determination ?? on.value.kept.determination;
-  return newest === on.value.kept.determination
+  const { eyes, kept } = on.value;
+  if (isOfWithdrawn(eyes, kept))
+    return refuse<OnRefused, OffendingItems>("event_unknown", { items: [kept.determination] });
+  const newest = lineOf(state, kept.line).at(-1)?.determination ?? kept.determination;
+  return newest === kept.determination
     ? on
     : refuse<OnRefused, OffendingItems>("determination_superseded", { items: [newest] });
 }
@@ -299,8 +305,10 @@ export const runStateCause: RunOf<typeof C.stateCause> = async (state, ctx, { de
         ["reason", why.value] as const,
         ...(judged.value === null ? [] : [["cause", judged.value.text] as const]),
       ]);
-      const by = actOn(state, tx, eyes, "cause", kept.determination, kept.determination, texts);
       const shownBy = judged.value === null ? null : written(judged.value.shownBy);
+      const by = actOn(state, tx, eyes, "cause", kept.determination, kept.determination, texts, {
+        causes: (act) => (shownBy === null ? [] : [act]),
+      });
       runIn(
         tx,
         sql`INSERT INTO ${CAUSE} (act, determination, shown_by) VALUES (${by}, ${kept.determination}, ${shownBy})`,

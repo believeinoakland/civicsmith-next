@@ -45,10 +45,10 @@ const CLEAN_BYTES = boundOf("document", "clean_bytes");
 
 /** What a member's document is cleaned from: its file alone, which never changes. */
 // Another word for each way that leaves out more than the one before, so that a copy made before stands no longer; the
-// second leaves out all that a file says of itself.
-const CLEAN = "clean-2";
-/** What a copy made in an older way is said to be made from. */
-export const CLEANED_BEFORE = "clean";
+// second leaves out all that a file says of itself, and the third who keeps other figures for a sheet.
+const CLEAN = "clean-3";
+/** What a copy made in each older way is said to be made from. */
+export const CLEANED_BEFORE = ["clean", "clean-2"] as const;
 /** What the copy of a photo that was public is made from: its file alone, whatever was marked on it. */
 const PUBLIC = "public";
 

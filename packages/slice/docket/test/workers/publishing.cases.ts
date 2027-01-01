@@ -95,7 +95,7 @@ export const Cases = casesObject({
         const day = (await w.shown(filing)).withdrawn;
         assert.notEqual(day, null);
         const nothing = { brings: null, captured: null, file: null, senderUntold: false, withdrawnOnce: false };
-        assert.deepEqual(withdrawn, { may: true, ...nothing, withdrawn: day });
+        assert.deepEqual(withdrawn, { may: true, unread: null, ...nothing, withdrawn: day });
       }
       const untold = receipt.may && receipt.senderUntold;
       return { whole: whyNot(whole), receipt: whyNot(receipt), withdrawn: whyNot(withdrawn), untold };

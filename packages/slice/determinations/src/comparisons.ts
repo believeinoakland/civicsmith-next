@@ -20,7 +20,7 @@ import { type Tells, tellingTo } from "./free-words.ts";
 import { isGone } from "./gone.ts";
 import type { DeterminationKept, NormKept } from "./kept.ts";
 import { eventGone, notesOf, toldTo } from "./removed.ts";
-import { eventTold, normKey, officeNow, sameAct } from "./spelling.ts";
+import { eventTold, normKey, officeNow, sameAct, tellsOfAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
@@ -59,7 +59,6 @@ const comparisonIn = (row: Row): ComparisonKept => ({
   request: orNullText(row.request),
   machine: row.machine === 1,
   by: String(row.by_actor) as Actor,
-  at: String(row.at) as Instant,
   state: String(row.state) as ComparisonState,
   aside: row.aside === null ? null : { ...readAs<Omit<SetAside, "reason">>(row.aside), reason: orNullText(row.reason) },
   taken: row.taken === null ? null : readAs<Omit<SetAside, "reason">>(row.taken),
@@ -68,6 +67,7 @@ const comparisonNamed = (row: Row) => ({
   proposal: String(row.proposal) as WorkProposalId,
   event: String(row.event),
   office: String(row.office),
+  at: String(row.at) as Instant,
   content: readAs<ComparisonContent>(row.content),
 });
 
@@ -146,7 +146,7 @@ export function contentKept(
     [COMPARISON_USED, COMPARISON_CONTENT],
   ] as const) {
     const row = state.row(
-      sql`SELECT k.proposal, k.project, k.event, k.office, w.content FROM ${table} k LEFT JOIN ${words} w USING (proposal) WHERE k.proposal = ${proposal}`,
+      sql`SELECT k.proposal, k.project, k.event, k.office, k.at, w.content FROM ${table} k LEFT JOIN ${words} w USING (proposal) WHERE k.proposal = ${proposal}`,
     );
     if (row === null) continue;
     const named = row.content === null ? null : comparisonNamed(row);
@@ -210,10 +210,10 @@ export function foundToLay(eyes: Eyes, kept: DeterminationKept, reads: readonly 
     });
   });
 }
-type NamedIn = Pick<ComparisonKept, "proposal" | "event" | "office" | "content">;
+type NamedIn = Pick<ComparisonKept, "proposal" | "event" | "office" | "at" | "content">;
 type Seeing = (eyes: Eyes) => boolean;
 /** What a comparison names, and itself, each as what tells whether some eyes see it. */
-function* namedIn({ proposal, event, office, content }: NamedIn): Generator<Seeing> {
+function* namedIn({ proposal, event, office, at, content }: NamedIn): Generator<Seeing> {
   const thing =
     (id: string): Seeing =>
     (eyes) =>
@@ -226,6 +226,7 @@ function* namedIn({ proposal, event, office, content }: NamedIn): Generator<Seei
     };
   yield (eyes) => !eyes.tellsOfSource(proposal);
   yield thing(event);
+  yield (eyes) => tellsOfAct(eyes, event, at);
   yield (eyes) => eyes.seesEntity(office);
   for (const { norm, rows, found } of content.norms) {
     yield thing(norm);

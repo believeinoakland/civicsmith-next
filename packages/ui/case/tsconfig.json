@@ -158,6 +158,9 @@
       "path": "../../substrate/time"
     },
     {
+      "path": "../apart"
+    },
+    {
       "path": "../published"
     },
     {

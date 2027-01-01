@@ -95,9 +95,14 @@ export const isBreach = (reads: Reads): boolean => reads === "not_followed";
 export const isCleared = ({ reads, part, broken }: Pick<NormInLine, "reads" | "part" | "broken">): boolean =>
   (reads === "followed" || reads === "asked_nothing") && broken.every((one) => coversPart(part, one));
 
-/** Every part of harm read under a determination, the replaced ones with it, the oldest first. */
-export const harmEverUnder = (state: State, kept: InLine): readonly ConsequenceKept[] => {
-  const line = lineOf(state, kept.determination);
+/** Every part of harm read under a determination, the replaced ones with it, the oldest first; for a call, by those of the
+ *  line that it is told are of one act (`told`). */
+export const harmEverUnder = (
+  state: State,
+  kept: InLine,
+  told: ReadonlySet<string> | null = null,
+): readonly ConsequenceKept[] => {
+  const line = lineOf(state, kept.determination).filter(({ determination }) => told?.has(determination) ?? true);
   return line
     .flatMap(({ determination }) => partsRecordedOn(state, determination))
     .filter((part) => readUnderIn(line, part)?.determination === kept.determination)
@@ -122,10 +127,12 @@ function normActedOn(
   const isTold = path?.ok !== false && eyes.sees(norm) && eyes.tellsOfBreach(named);
   const line = lineOf(state, kept.determination);
   const last = isTold ? readUnderIn(line, named) : null;
-  const one = isTold ? normIn(kept, named) : undefined;
+  const one = normIn(kept, named);
   const placeOf = ({ determination }: InLine) => line.findIndex((each) => each.determination === determination);
   if (last !== null && placeOf(last) > placeOf(kept))
     return refuse("determination_superseded", { items: [last.determination] });
+  // Before how it stands: to whom the breach isn't told, that would differ by a later one that they aren't told of.
+  if (!isTold) return refuse("not_a_breach", { items: [idOf(norm)] });
   if (standingOf(state, kept.determination) === "undetermined")
     return refuse("determination_unsettled", { items: [kept.determination] });
   return one === undefined ? refuse("not_a_breach", { items: [idOf(norm)] }) : accept(one);

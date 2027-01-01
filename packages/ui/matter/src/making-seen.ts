@@ -3,6 +3,7 @@
 // by side.
 
 import type { FindingAsked } from "@civicsmith/slice-determinations";
+import { askChosen, type Chosen as ChosenRead, type Found as FoundNamed, lookForWhom } from "@civicsmith/ui-apart";
 import { type Address, type Arguments, type Ask, each, look, type Reading, type View } from "@civicsmith/ui-shell";
 import { LISTED, type Looking } from "./choosing-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
@@ -74,7 +75,9 @@ export type MakingReads = {
   /** The question a determination is made from, and the two sides of the contradiction it came of. */
   readonly from?: Answer<"readQuestion">;
   readonly sides?: Answer<"comparisonFrom">;
-  readonly bodies?: Answer<"subjectsNamed">;
+  readonly bodies?: FoundNamed;
+  /** What tells the office chosen from another of its name. */
+  readonly officeApart?: ChosenRead;
   readonly events?: With<Answer<"eventsFor">>;
   readonly rules?: Answer<"normsIn">;
   readonly parts?: With<Answer<"namesOfNorms">>;
@@ -188,7 +191,7 @@ export const askRests = (project: string | null): object =>
   }) satisfies { readonly [K in keyof MakingReads]: Ask<MakingReads[K]> | undefined };
 
 /** What is asked while a determination is being made, and no more than is needed yet. */
-export function askMaking(address: Address, making: Making | null): object {
+export function askMaking(address: Address, making: Making | null, now: () => number): object {
   const question =
     address.subject === NEW && address.within !== null && isQuestion(address.within) ? address.within : null;
   const made = making ?? (address.subject === NEW ? NOTHING_YET : null);
@@ -208,8 +211,9 @@ export function askMaking(address: Address, making: Making | null): object {
       }),
     ...(looking?.slot === "office" &&
       words !== "" && {
-        bodies: look(OPS.subjectsNamed, { words, kinds: OFFICES, after: null, limit: LISTED }),
+        bodies: lookForWhom(words, OFFICES, now, LISTED),
       }),
+    ...(made.office !== null && { officeApart: askChosen(made.office.id, now) }),
     ...(made.office !== null &&
       made.event === null && {
         events: withThings(

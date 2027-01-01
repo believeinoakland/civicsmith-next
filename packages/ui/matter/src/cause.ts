@@ -47,6 +47,10 @@ export const pickedRows = (
         ),
       );
 
+/** Adds a passage to those picked, each once. */
+export const withPicked = (all: readonly Picked[], one: Picked): readonly Picked[] =>
+  all.some(({ document, address }) => document === one.document && address === one.address) ? all : [...all, one];
+
 /** Why it happened, with the ways to say it and to take it back for whoever takes part in the project. */
 export function whyItHappened(view: MatterView, known: Known, mayAct: boolean): View | null {
   const { judged } = known;
@@ -110,7 +114,7 @@ function statingCause(view: MatterView, { determination, cause }: Judged): View 
       choosingPiece(view, causing, change, {
         slot: "cause",
         label: "screen.matter.look-cause",
-        take: (piece) => ({ by: [...causing.by, piece] }),
+        take: (piece) => ({ by: withPicked(causing.by, piece) }),
       }),
       court.note,
       layout(

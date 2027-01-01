@@ -43,6 +43,25 @@ export const determinationRead = (state: State, ctx: Eyes["ctx"] | null, id: str
 export function determinationWhole(state: State, id: string): DeterminationHeld | null {
   return determinationRead(state, null, id);
 }
+/** Whether the event of a determination's act was withdrawn for a call, as recorded by mistake. Whether anything of the
+ *  determination reads otherwise to the whole record then tells whether a paper that the call may not see still holds the
+ *  event: so nothing that a call is told of it goes by the whole record's read, and that something is withheld is said. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isActWithdrawn = ({ state, ctx }: Eyes, id: string): boolean =>
+  determinationRead(state, ctx, id)?.act.withdrawn === true;
+/** A determination by which something is judged for a call: as it is, but the call's own read of it once its act was
+ *  withdrawn for it. */
+export const determinationFor = (eyes: Eyes, id: string): DeterminationHeld | null =>
+  determinationRead(eyes.state, isActWithdrawn(eyes, id) ? eyes.ctx : null, id);
+/** Whether something that a text rests on or cites is such a determination. */
+export const restsOnWithdrawn = (
+  eyes: Eyes,
+  { action, cites }: { readonly action: string; readonly cites: readonly { readonly on: CiteHeld }[] },
+): boolean =>
+  [
+    ...determinationsUnder(actionWhole(eyes.state, action)),
+    ...cites.flatMap(({ on }) => ("determination" in on ? [on.determination] : [])),
+  ].some((id) => isActWithdrawn(eyes, id));
 export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
   restsOf(action).flatMap((on) => ("determination" in on ? [on.determination] : []));
 

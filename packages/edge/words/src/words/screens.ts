@@ -7,14 +7,18 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { CURE_SCREEN_WORDS } from "./cure-screens.ts";
+import { DOCKET_SENT_SCREEN_WORDS } from "./docket-sent-screens.ts";
 import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
+import { GOES_OUT_SCREEN_WORDS } from "./goes-out-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { LOW_SCREEN_WORDS } from "./low-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { OUTCOME_SCREEN_WORDS } from "./outcome-screens.ts";
+import { DOCKET_SAYS_SCREEN_WORDS } from "./outside/docket-says.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
@@ -24,6 +28,7 @@ import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
+import { SAID_SO_SCREEN_WORDS } from "./said-so-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
@@ -12785,6 +12790,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.outcome-over": {
     en: "Nothing changes in public by itself. Say here how things stand now, publish a next edition, or withdraw this one.",
   },
+  "screen.docket.event-over": {
+    en: "If the event did happen, bring it back on its own page, and this goes from here. The page of the act leads to it.",
+  },
   "screen.docket.outcome-needed": { en: "Choose what came of it." },
   "screen.docket.owed-say": { en: "This has to be on the public docket. It stays here until an owner has listed it." },
   "screen.docket.owed-tag": { en: "To be listed" },
@@ -14386,7 +14394,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.carry-says-needed": { en: "Write what readers of the case are told." },
   "screen.matter.carry-undone-says": {
-    en: "It waits for the next edition of a published case, where an owner decides. It goes in only if that edition also states this rule as not followed. The case then brings the office's document and says that the act was undone, never that the rule was followed.",
+    en: "It waits for the next edition of a published case, where an owner decides. It goes in only if that edition also states this rule as not followed. The case then brings the office's document and says that the act was undone, never that the rule was followed. If no case can show that document, this page says so, and why, once this waits here.",
   },
   "screen.matter.no-case-to-carry": { en: "This project has no other published case that it could go into." },
   "screen.matter.published-case": { en: "A published case of this project." },
@@ -14401,9 +14409,14 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof DOCKET_TOLD_SCREEN_WORDS
+    | keyof typeof DOCKET_SAYS_SCREEN_WORDS
+    | keyof typeof DOCKET_SENT_SCREEN_WORDS
     | keyof typeof GIVEN_SCREEN_WORDS
     | keyof typeof OUTCOME_SCREEN_WORDS
+    | keyof typeof CURE_SCREEN_WORDS
+    | keyof typeof SAID_SO_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
+    | keyof typeof GOES_OUT_SCREEN_WORDS
     | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PAPER_SCREEN_WORDS
@@ -14429,9 +14442,14 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof DOCKET_TOLD_SCREEN_WORDS &
+  typeof DOCKET_SAYS_SCREEN_WORDS &
+  typeof DOCKET_SENT_SCREEN_WORDS &
   typeof GIVEN_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
+  typeof CURE_SCREEN_WORDS &
+  typeof SAID_SO_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
+  typeof GOES_OUT_SCREEN_WORDS &
   typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PAPER_SCREEN_WORDS &
@@ -14453,9 +14471,14 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
   ...DOCKET_TOLD_SCREEN_WORDS,
+  ...DOCKET_SAYS_SCREEN_WORDS,
+  ...DOCKET_SENT_SCREEN_WORDS,
   ...GIVEN_SCREEN_WORDS,
   ...OUTCOME_SCREEN_WORDS,
+  ...CURE_SCREEN_WORDS,
+  ...SAID_SO_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,
+  ...GOES_OUT_SCREEN_WORDS,
   ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PAPER_SCREEN_WORDS,

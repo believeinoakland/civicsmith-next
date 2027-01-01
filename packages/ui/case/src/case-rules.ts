@@ -33,7 +33,7 @@ import {
   rulesHere,
   wasInLast,
 } from "./rules-seen.ts";
-import { actNamed, caseSays, partSaid, ruleNamed, statedOf } from "./rules-stated.ts";
+import { actNamed, caseSays, officeApart, partSaid, ruleNamed, statedOf } from "./rules-stated.ts";
 import { choosing, mayChoose, rulesTold } from "./rules-told.ts";
 
 const placeOf = (determination: string, { norm, portion }: Rule): RuleOf => ({
@@ -103,6 +103,7 @@ function actBox(
   return layout(
     "box",
     strong(actNamed(id, act)),
+    officeApart(act),
     chosen.length > 0 && isUnread(reading) ? unreadSaid(reading) : null,
     !may || later === null
       ? null

@@ -83,7 +83,7 @@ import type {
   StatementKind,
 } from "../contract.ts";
 import { type Block, heading, type Item, item, list, listed, paragraph, quote } from "./blocks.ts";
-import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
+import { againstOfficeStated, cureStands, fellShort, officeCalled, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { heldToWords } from "./held-to.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
@@ -554,7 +554,7 @@ function notInIt(teller: Teller): readonly Block[] {
         const unknown = say("label.not_stated");
         return item(
           say("determination.act", {
-            office: act?.office ?? unknown,
+            office: act === undefined ? unknown : officeCalled(act),
             what: act?.what ?? unknown,
             when: act === undefined ? unknown : whenWords(say, act.when),
           }),
@@ -1234,7 +1234,7 @@ function determinations(teller: Teller): readonly Block[] {
         heading(say("label.cite_determination", { item: place + 1 })),
         list([
           say("determination.act", {
-            office: act.office,
+            office: officeCalled(act),
             what: act.what,
             when: whenWords(say, act.when),
           }),
@@ -1259,7 +1259,7 @@ function judgedWords({ doc, inOneLine: say }: Teller, { determination, norm }: J
   // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.
   const said = {
     item: determination + 1,
-    office: judged === undefined ? say("label.not_stated") : judged.act.office,
+    office: judged === undefined ? say("label.not_stated") : officeCalled(judged.act),
     what: judged === undefined ? say("label.not_stated") : judged.act.what,
     title: by?.title ?? say("label.not_stated"),
     norm: by?.norm ?? say("label.not_stated"),

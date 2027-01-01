@@ -7,7 +7,16 @@ import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { BasisMoved, BasisNow, BasisSeen, MayPrepare, RestsUpon } from "./given.ts";
-import { actionWhole, citeSeen, determinationRead, determinationsUnder, determinationWhole, restsOf } from "./rests.ts";
+import {
+  actionWhole,
+  citeSeen,
+  determinationRead,
+  determinationsUnder,
+  determinationWhole,
+  isActWithdrawn,
+  restsOf,
+  restsOnWithdrawn,
+} from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { carriedBy, isCarriedTold, normsNamed, ofKey, tellsOfBreach } from "./statement.ts";
@@ -102,7 +111,8 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
     },
     ...restsOf(action).flatMap((on): readonly Rested[] => {
       const [thing = ""] = Object.values(on) as readonly string[];
-      const seen = (eyes: Eyes) => eyes.sees(thing as Id<string>);
+      const seen = (eyes: Eyes) =>
+        eyes.sees(thing as Id<string>) && !("determination" in on && isActWithdrawn(eyes, thing));
       if ("determination" in on)
         return [{ name: `rests:${thing}`, stands: judged(state, thing), seen }, ...normsJudged(state, thing, seen)];
       if (!("question" in on)) return [{ name: `rests:${thing}`, stands: true, seen }];
@@ -124,7 +134,8 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
 function ofCite(state: State, { on, thing }: RestsUpon["cites"][number]): readonly Rested[] {
   const { actions, determinations, whole } = state.given;
   const name = `cite:${Object.values(on)[0]}`;
-  const seen = (eyes: Eyes) => citeSeen(eyes, { on, thing });
+  const seen = (eyes: Eyes) =>
+    citeSeen(eyes, { on, thing }) && !("determination" in on && isActWithdrawn(eyes, on.determination));
   if ("entry" in on) {
     const held = entryOf(actions, whole(), on.entry);
     return [{ name, stands: held.ok ? [held.value.stands, held.value.expunged] : null, seen }];
@@ -176,7 +187,7 @@ export const basisMoved: BasisMoved = (eyes, of, basis) => {
     ...gone.map((name) => goneFrom(of.action, name)),
   ];
   const told = moved.filter((one) => sees(eyes, one));
-  if (told.length < moved.length) eyes.withheld = true;
+  if (told.length < moved.length || restsOnWithdrawn(eyes, of)) eyes.withheld = true;
   return told.length > 0;
 };
 

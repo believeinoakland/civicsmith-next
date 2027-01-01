@@ -22,7 +22,8 @@ export type JudgeFinding = (
   project: unknown,
   asked: C.FindingAsked,
 ) => Promise<Outcome<FindingJudged, C.FindingRefused, OffendingItems>>;
-/** What became of a pinned finding, by the table of its states. `newerEdition` only stirs. Of one that is `cited`, as a
+/** What became of a pinned finding, by the table of its states. `newer` tells how a
+ *  newer edition of its case that stands has it, `null` where none is newer, and only stirs. Of one that is `cited`, as a
  *  letter names an edition, another edition never takes the place. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 export type FindingNow = (
@@ -33,7 +34,7 @@ export type FindingNow = (
   readonly named: FindingNamed;
   readonly rests: C.RestsOnHeld;
   readonly because: readonly C.Unsettled[];
-  readonly newerEdition: boolean;
+  readonly newer: Extract<C.Stirred, `newer_edition_${string}`> | null;
 };
 /** The pin of a finding as it stands now, for a look that keeps it; `isSeen`, whether the member who looks sees it. */
 export type PinAnew = (state: State, pin: C.FindingPin, isSeen: boolean) => C.FindingPin;

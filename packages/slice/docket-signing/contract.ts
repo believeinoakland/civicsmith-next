@@ -25,8 +25,8 @@
 // being placed on that docket stops, to be signed again; but what a stopped call left of an act that never waits, or
 // of any entry that is public already, is finished first, by the next such act or by `docket-placing`.
 //
-// Rule: words that accuse. What the team writes for an entry, in a disclosure, an outcome, the summary of a reaction or a
-// reason, stands in public for good, and never says that somebody broke or followed a rule, nor calls a person or an
+// Rule: words that accuse. What the team writes for an entry, in a disclosure, an outcome, the summary of a reaction, a
+// reason, or a line on where a document came from that is more than an address, stands in public for good, and never says that somebody broke or followed a rule, nor calls a person or an
 // office corrupt, a liar or the like: it says what happened. It is judged by `accusingUnlessGiven` of
 // `found/rule-questions`, as the entry is prepared and each time it is composed again until it is public, and refused
 // (`WordsAccuse`); in quotation marks too, since no document's text is at hand here to tell whether it has the words: the
@@ -104,6 +104,7 @@ import type { ContactFinder, ContactPlace } from "@civicsmith/found-jurisdiction
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
+import type { InboxId } from "@civicsmith/intake-inbox";
 import type { Reviewing } from "@civicsmith/intake-review";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -341,12 +342,13 @@ export type LateDisclosure = {
 
 /** Answers, for an owner's call and a case's newest standing edition (rule: newest standing edition), what a signing
  *  today would have to disclose of it that it does not, contradictions left out, which the docket asks for itself;
- *  `null` among them for each thing of it that cannot be told, and `null` alone where nothing can. */
+ *  `null` among them for each thing of it that cannot be told, `acceptance_ended` for what isn't known of another team's
+ *  finding since nobody accepts it any more, which an owner can end, and `null` alone where nothing can be told. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type LateDisclosures = (
   ctx: CallContext,
   edition: EditionRef,
-) => Promise<readonly (LateDisclosure | null)[] | null>;
+) => Promise<readonly (LateDisclosure | "acceptance_ended" | null)[] | null>;
 
 /** A reader of late disclosures is already registered. */
 export type LateDisclosuresRegistered = "late_disclosures_registered";
@@ -673,11 +675,16 @@ export type PrepareRefused =
  *  - `supplied`: someone brought the file and it goes as they brought it, so that it may hold hidden details, such as
  *    who wrote it or where a photo was taken;
  *  - `cleaned`: which copy goes in place of the file, `null` where the file itself does;
+ *  - `holds`: of a document a member supplied that goes cleaned, or held nothing to clean, the document and the digest of
+ *    the copy, by which the owner is shown what it holds and no page of it shows (`copyHolds` of `slice/renditions`);
+ *    `null` of any other;
  *  - `publicBy`: who said that anybody can get the original of what goes, and where: the entry says where, and not who;
  *    of the owner's own the owner who signs; `null` where the record shows that it was public, or nobody said so;
  *  - `printed`: what is said of anyone's home in it, and beside a member's word that anybody can get it too, for a document
  *    of the team's own; `null` for a response and a
- *    statement, of which the filing says it (`HomeDetails`). */
+ *    statement, of which the filing says it (`HomeDetails`);
+ *  - `unread`: what of it no machine could look through for a home address or a telephone number, `all` or a `part`, as
+ *    a scan: whoever signs looks there; `null` for none, and of what isn't looked through (`MayPublish`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -686,8 +693,10 @@ export type CarriedCopyTold = {
   readonly signedIn: boolean;
   readonly supplied: boolean;
   readonly cleaned: EntryCopy["as"] | null;
+  readonly holds: { readonly document: Id<string>; readonly copy: Sha256Hex } | null;
   readonly publicBy: PublicBySaid | null;
   readonly printed: HomeDetailsPrinted | null;
+  readonly unread: "all" | "part" | null;
 };
 
 /** A stretch of an entry's words that reads as a telephone number or a street address: which of the two, in which of
@@ -715,6 +724,10 @@ export type ContactTold = {
  *    say so, or ask them, before it is public;
  *  - `withdrawnOnce`: whether it lists a response, or that one was received, whose very document was sent as a response
  *    to the same case before and withdrawn (`slice/docket`'s `mayPublish`). It is told whatever `senderUntold` says;
+ *  - `messages`: of an entry that lists a response, or that one was received, the items in the inbox, sent by people with
+ *    no account, that give the number its sender was given for it, as far as the owner may see them (`messagesNaming` of
+ *    `intake/inbox`), given for it or for what it was cut from: any of them may take it back. The owner reads them first, and a member records a taking back, by
+ *    which alone it is held; none found doesn't say that nobody took it back;
  *  - `mayBeListedAs`, `notAllNamed`: for a filing and a new edition, the entries of which one may list it already, as
  *    `Owed` has them, so that nobody lists it twice unawares; and one that a copy put back lacks and that is known to;
  *  - `persons`, `truncated`: the persons in no public role whom the team's own words in it may name, whoever of the team
@@ -748,6 +761,7 @@ export type ContactTold = {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type EntryTold = {
   readonly stamps: readonly EditionRef[];
   readonly final: boolean;
@@ -755,6 +769,7 @@ export type EntryTold = {
   readonly otherLimited: boolean;
   readonly senderUntold: boolean;
   readonly withdrawnOnce: boolean;
+  readonly messages: readonly InboxId[];
   readonly mayBeListedAs: readonly number[];
   readonly notAllNamed: boolean;
   readonly persons: readonly PersonNamed[];
@@ -1250,11 +1265,12 @@ export type CaseWithdrawnCode = "edition_withdrawn" | "editions_withdrawn" | "wi
  *  for the entry that one was withdrawn; for one the docket doesn't owe, `declineFiling` alone. Of one that may be
  *  listed already it says that first, with the entries, and what is to be done of it in its detail.
  *
- *  Of the same kind, one To-do for each case, to the owners, while something could not be looked for that its newest
- *  standing edition may have to disclose: which, as `docketOwes` names it in `untold`; raised as of when that edition
- *  was published. While no reader of late disclosures is registered, which no owner can mend, `docketOwes` alone says
- *  that they were not looked for. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves
- *  by itself alone, once all is looked for.
+ *  Of the same kind, one To-do for each case, to the owners, while the record couldn't be looked through for what
+ *  contradicts its newest standing edition, or nothing could be told of what else it would have to disclose
+ *  (`LateDisclosures` answered `null` alone), or an acceptance that it rests on ended; raised as of when that edition was published. That one thing among the rest
+ *  can't be told, `docketOwes` alone says, in `untold`, and the case's page with it: that is what this owner may not see,
+ *  and a To-do on it would stand as long as the edition does, whatever they or another owner did. It leads to
+ *  `placeEntry`, for a disclosure an owner knows of all the same, and leaves by itself alone, once all is looked for.
  *
  *  A To-do for each case, to the owners, while `untold` has `taken_back` and the case's numbers were compared (rule: what
  *  a copy put back can't tell). It offers `placeEntry`, to take back here too what was taken back, and leaves by the

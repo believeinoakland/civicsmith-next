@@ -89,24 +89,28 @@ export function carriedIn(view: MatterView): Pick<InCases, "reading"> & {
   return { carried: [...waits.map(({ it }) => it), ...past], reading };
 }
 
+/** Why no case could state a cure that was carried to one, as far as the record tells that before a case is made; `null`
+ *  where nothing tells so, as of one that nobody carried yet. */
+export const outOf = (view: MatterView, cure: string): Carried["out"] =>
+  casesIn(view).waits.find(({ it }) => keyOf(it.what) === keyOf({ cure }) && it.out !== null)?.it.out ?? null;
+
 /** Whether a harm put right or a cure of this rule may go into a case: only while the determination stands and the rule
  *  reads that it wasn't followed, since a case tells of neither without that. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export const mayGo = ({ standing }: Pick<Judged, "standing">, { reads }: Pick<Rule, "reads">): boolean =>
   standing.is === "live" && reads === "not_followed";
 
-/** Why no case could state it, as far as the record tells that before a case is made: the one cause, and its document. */
+/** Why no case could state it, as far as the record tells that before a case is made: the one cause. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-const whyInNoCase = (things: Things, { why, paper, cannotGo }: NonNullable<Carried["out"]>): View =>
-  layout(
-    "stack",
-    small(
-      said("screen.case.outcome-no-case"),
-      said(codeWord("case-checks", why)),
-      cannotGo === null ? null : said(codeWord("case-checks", cannotGo)),
-    ),
-    paper === null ? null : small(documentNamed(things, String(paper))),
+export const causeOut = ({ why, cannotGo }: NonNullable<Carried["out"]>): View =>
+  small(
+    said("screen.case.outcome-no-case"),
+    said(codeWord("case-checks", why)),
+    cannotGo === null ? null : said(codeWord("case-checks", cannotGo)),
   );
+/** The same with its document. */
+const whyInNoCase = (things: Things, out: NonNullable<Carried["out"]>): View =>
+  layout("stack", causeOut(out), out.paper === null ? null : small(documentNamed(things, String(out.paper))));
 /** Where it waits already: for which case, in which words, that no case can state it where so it is, and why, and the way
  *  to take it back. */
 const waitingRow = (view: MatterView, things: Things, { in: one, it }: Waits, takesPart: boolean): View =>

@@ -279,7 +279,7 @@ export const theCase: Screen<Reads, Memory> = {
             : [{ words: said("screen.case.of-project"), to: at("case", projectOf(address)) }]),
         ],
   memory: NOTHING,
-  asks,
+  asks: (address, memory, _me, _beside, now) => asks(address, memory, now),
   draw: (view) => {
     if (isAsk(projectOf(view.address))) return whatIsAsked(view);
     if (isElsewhere(projectOf(view.address))) return elsewhere(projectOf(view.address));

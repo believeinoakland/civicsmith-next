@@ -1259,7 +1259,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
-    between_packages: ["CarriedInCase", "DeterminationsForCases", "FindingStatedAs", "StatedInCase"],
+    between_packages: ["CarriedInCase", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {
     between_packages: [
@@ -1347,6 +1347,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/docket": {
     starting: ["FilingExpungedRegistered", "PlacingsRegistered"],
     between_packages: ["DocketMoved", "EntryDid", "FilingFits", "FilingToMake", "ToPublish"],
+    // How much of a document no machine could read: `ui/case` says each in a sentence of its screen.
+    shape: ["MayPublish"],
   },
   "slice/docket-documents": {
     starting: ["SoldTextsRegistered"],
@@ -1358,6 +1360,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/docket-signing": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
+    between_packages: ["LateDisclosures"],
+    shape: ["CarriedCopyTold"],
   },
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
@@ -1628,14 +1632,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/renditions": {
     starting: ["RegistrationRefused", "TranslatorRegistered"],
-    between_packages: [
-      "CopyUnknown",
-      "CoverRefused",
-      "CoverUnmade",
-      "NotLookedThrough",
-      "NotPictured",
-      "PictureUnmade",
-    ],
+    between_packages: ["CoverRefused", "CoverUnmade", "NotLookedThrough", "NotPictured", "PictureUnmade"],
     shape: ["PhotoPublic"],
   },
   "slice/restore": {

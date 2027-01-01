@@ -15,7 +15,7 @@ import { textKept } from "./norms.ts";
 import { markOf } from "./reading.ts";
 import { without } from "./shown.ts";
 import { eventNow, isActWithdrawn, officeNow, withdrawnAt } from "./spelling.ts";
-import { standingOf } from "./standing.ts";
+import { lineTold, standingOf } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -64,6 +64,7 @@ export const determinationSight: typeof C.determinationSight = (handle, ctx, id)
     determination,
     gate: eyes.gate,
     kept: norms.flatMap(({ norm }) => textKept(state, ctx, norm)),
+    line: lineTold(eyes, kept).map((one) => one.determination),
     mayTell: ({ norm, portion }, that) => {
       // The whole record's own context is shown everything, and to nobody.
       if (ctx.class === "scheduler") return true;

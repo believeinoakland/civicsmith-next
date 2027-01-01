@@ -8,12 +8,12 @@ import { readFor, spokenOf } from "./answers.ts";
 import { type ArgsOf, DETERMINATIONS_PAGE_MAX, look, type RunOf } from "./declare.ts";
 import type { Eyes } from "./eyes.ts";
 import { determinationSeen, type Seen } from "./eyes.ts";
-import { type DeterminationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
+import { type DeterminationKept, latestLook, restsAt } from "./kept.ts";
 import { pageOf } from "./pages.ts";
 import { type CausesRead, causesRead } from "./questions.ts";
 import { heldShown, normsListed } from "./reading.ts";
 import { eventNow, eventTold, isOurs, officeNow } from "./spelling.ts";
-import { standingOf, standingShown } from "./standing.ts";
+import { isActTold, standingShown, standingTold } from "./standing.ts";
 import type { State } from "./state.ts";
 import { questionsSeen, stirredShown, underPins } from "./stirred.ts";
 import { DETERMINATION } from "./tables.ts";
@@ -67,7 +67,7 @@ function isReadAs(eyes: Eyes, kept: DeterminationKept, norms: DeterminationKept[
   if (reads === null && asked.outcome === null) return true;
   const { state, ctx } = eyes;
   if (!eyes.sees(eventNow(state, kept.event))) return false;
-  const isUndetermined = standingOf(state, kept).is === "undetermined";
+  const isUndetermined = standingTold(eyes, kept).is === "undetermined";
   return readFor(state, ctx, kept, norms).some((read) => {
     if (read === null || ("none" in read.shows && read.shows.none === "withheld")) return false;
     const now = spokenOf(read.reads, isUndetermined);
@@ -83,19 +83,19 @@ function isReadAs(eyes: Eyes, kept: DeterminationKept, norms: DeterminationKept[
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 function isAsked(state: State, { kept, eyes }: Seen<DeterminationKept>, asked: Asked): boolean {
-  const { determination, project, event, office, norms } = kept;
+  const { project, event, office, norms } = kept;
   if (asked.project !== null && asked.project !== project) return false;
-  if (!asked.superseded && supersededBy(state, determination) !== null) return false;
+  if (!asked.superseded && standingTold(eyes, kept).is === "superseded") return false;
   if (asked.office !== null && officeNow(state, asked.office) !== officeNow(state, office)) return false;
   const [sought, judged] = [eventTold(eyes, asked.event ?? event), eventTold(eyes, event)];
-  if (asked.event !== null && (sought !== judged || !eyes.sees(judged))) return false;
+  if (asked.event !== null && (sought !== judged || !eyes.sees(judged) || !isActTold(eyes, kept))) return false;
   const named = norms.filter(({ norm }) => (asked.norm ?? norm) === norm && eyes.sees(norm));
   if (asked.norm !== null && named.length === 0) return false;
   if (!isReadAs(eyes, kept, named, asked)) return false;
   if (asked.finding === null) return true;
   return (
     eyes.sees(asked.finding) &&
-    restsAt(state, latestLook(state, determination).act).some(
+    restsAt(state, latestLook(state, kept.determination).act).some(
       (one) => (isOurs(one) ? one.finding : one.work) === asked.finding,
     )
   );
@@ -116,7 +116,10 @@ function listed(state: State, ctx: CallContext, id: string, causes: CausesRead):
   const { kept, eyes } = seen;
   const showing = eyes.showing();
   const read = {
-    act: { event: showing.thing(eventTold(eyes, kept.event)), office: officeNow(state, kept.office) },
+    act: {
+      event: isActTold(eyes, kept) ? showing.thing(eventTold(eyes, kept.event)) : showing.leaveOut(),
+      office: officeNow(state, kept.office),
+    },
     norms: normsListed(showing, kept),
     standing: standingShown(showing, kept),
   };

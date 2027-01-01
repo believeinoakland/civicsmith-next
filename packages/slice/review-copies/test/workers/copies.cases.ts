@@ -96,7 +96,16 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const question = await w.question("Was it leased?");
       const draft = await w.start();
-      const act = { what: "the lease", office: "the Port", when: null, actedBy: [] };
+      // The office is called by its published numbers too, so the act has what it is told by, as every kept copy's does.
+      const named = {
+        kind: "other",
+        days: null,
+        office: { name: "the Port", numbers: [] },
+        concerned: [],
+        parties: [],
+      };
+      const told = { ...named, within: null, rows: [], settles: false };
+      const act = { what: "the lease", named: told, office: "the Port", when: null, actedBy: [] };
       const rule = (is: string) => ({ binding: { answer: "binds" }, worked: { states: { is, compares: null } } });
       const rests = [{ from: "this_case", finding: "f0" }];
       w.composing.evidence = {

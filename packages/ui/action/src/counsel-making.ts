@@ -67,6 +67,7 @@ import {
 import { kindAmong, type Tier } from "./shown.ts";
 import { listedSaid } from "./start-rests.ts";
 import { citeAsked } from "./text-sentences.ts";
+import { determinedApart } from "./told-apart.ts";
 import { strengthOf } from "./worth.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -150,7 +151,7 @@ function listed(view: CounselView): readonly Listed[] {
           called(": "),
           subjectNamed(labels as never, String(one.act.office)),
         ),
-        beneath: listedSaid(one),
+        beneath: layout("stack", determinedApart(more.determinedApart, String(one.act.office)), listedSaid(one)),
       }),
     ),
     ...evidence.map(

@@ -138,7 +138,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   > &
   Pick<typeof analysis, "calculationsOf"> &
   Pick<typeof money, "moneyOf"> &
-  Pick<typeof entities, "labelsOf" | "readEntity" | "subjectsNamed"> &
+  Pick<typeof entities, "labelsOf" | "readEntity"> &
   Pick<typeof binding, "readNorm"> &
   Pick<typeof norms, "namesOfNorms" | "normsIn"> &
   Pick<typeof duties, "namesOfObligations" | "obligationsOf" | "occurrencesOf"> &
@@ -247,7 +247,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   setScenarioAside: opRef("set_scenario_aside"),
   stateAddressed: opRef("state_addressed"),
   stateCause: opRef("state_cause"),
-  subjectsNamed: opRef("subjects_named"),
   successRecords: opRef("success_records"),
   supersede: opRef("supersede_determination"),
   takeBackHanded: opRef("take_back_handed"),

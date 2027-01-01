@@ -2,6 +2,7 @@
 // judged where a case and the docket ask it (`intake/sources`), and what its name says where a case asks that
 // (`contactsInName` of `found/jurisdictions`); nothing here judges either again.
 import { contactFinder, contactsInName } from "@civicsmith/found-jurisdictions";
+import { captureHold, documentsSeen } from "@civicsmith/intake-capture";
 import { attributionOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -24,7 +25,7 @@ function calledOut(
   ctx: CallContext,
   holdsContact: (name: string) => boolean,
   document: string,
-): C.CalledOutside {
+): Omit<C.CalledOutside, "here"> {
   const { sources } = state.given;
   const told = sources === undefined ? null : attributionOf(sources, ctx, document as Id<string>, "public");
   if (!told?.ok) return { document, name: null, address: null, linkKept: false, leftOut: false };
@@ -50,5 +51,7 @@ export async function calledOutsideRun(state: State, ctx: CallContext, { documen
   const { view } = state.given.jurisdiction();
   const { in: look } = contactFinder(view, "name");
   const holdsContact = (name: string): boolean => contactsInName(view, name, look).length > 0;
-  return accept(documents.map((one) => calledOut(state, ctx, holdsContact, one)));
+  const seen = documentsSeen(captureHold(state.given.capturing), ctx, documents as readonly Id<string>[]);
+  const here = seen.map((one) => one?.name?.trim() || one?.address || one?.uncaptured?.trim() || null);
+  return accept(documents.map((one, at) => ({ ...calledOut(state, ctx, holdsContact, one), here: here[at] ?? null })));
 }

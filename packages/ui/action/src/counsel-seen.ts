@@ -31,6 +31,7 @@ import {
   worded,
 } from "./parts.ts";
 import { isDocument, isEntity, sourcesOf } from "./text-seen.ts";
+import { askDeterminedApart, type DeterminedApart } from "./told-apart.ts";
 
 export type Packet = Answer<"readPacket">["packet"];
 export type Holds = NonNullable<Packet["holds"]>;
@@ -217,6 +218,7 @@ export type Ground = Bundle<
   Place,
   {
     readonly determined: ListedPart<Answer<"determinations">>;
+    readonly determinedApart?: DeterminedApart;
     readonly evidence?: Answer<"whereEvidenceStands">;
     readonly pressure?: Pressing;
     readonly templates: Answer<"templates">;
@@ -295,7 +297,12 @@ const placeOf = ({ is, id }: Which): Ask<Place> => {
   return taken(look(OPS.ownProjects, {}), () => ({ project: id, action: null }));
 };
 /** The next version of a packet for an action is made of what that action's first is. */
-const groundOf = (which: Which, { of, for: is, about }: Draft, askedWork: AskedMemory): Ask<Ground> =>
+const groundOf = (
+  which: Which,
+  { of, for: is, about }: Draft,
+  askedWork: AskedMemory,
+  now: () => number,
+): Ask<Ground> =>
   bundled(
     placeOf(of === null || of.action === null ? which : { is: "action", id: of.action }),
     ({ project, action }) => ({
@@ -306,6 +313,7 @@ const groundOf = (which: Which, { of, for: is, about }: Draft, askedWork: AskedM
         }),
         ({ items }) => items.map(({ act }) => String(act.office)),
       ),
+      determinedApart: askDeterminedApart(project, now),
       ...(project !== null && { evidence: look(OPS.whereEvidenceStands, { project, after: null, limit: PAGE }) }),
       ...(is === "defense" && {
         pressure: bundled(
@@ -331,7 +339,11 @@ const mattersOf = (about: readonly ({ readonly determination: unknown } | { read
   questions: about.flatMap((one) => ("question" in one ? [one.question] : [])),
 });
 
-export function asks(address: CounselView["address"], memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
+export function asks(
+  address: CounselView["address"],
+  memory: Memory,
+  now: () => number,
+): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const which = whichOf(address.subject);
   const { is, id } = which;
   const { looking, version, opened, saving } = memory;
@@ -358,7 +370,7 @@ export function asks(address: CounselView["address"], memory: Memory): { readonl
         }),
     ...(is === "action" && { action: refreshed(look(OPS.readAction, { action: id })) }),
     ...(draft !== null && {
-      ground: groundOf(which, draft, memory.askedWork),
+      ground: groundOf(which, draft, memory.askedWork, now),
       about: bundled(look(OPS.ownProjects, {}), () =>
         around({
           determinations: draft.about.flatMap((one) => (one.is === "determination" ? [one.id] : [])),

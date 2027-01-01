@@ -20,19 +20,21 @@ function nextPosition(state: State, tx: Transaction): number {
   return next;
 }
 /** Tells of a determination, by the values of `EFFECTS`, and whether it rests on a held finding not yet published from
- *  then on. So whatever changes what it rests on is written before it is told. */
+ *  then on. So whatever changes what it rests on is written before it is told. `causes` are the acts by which a cause was
+ *  said, as the feed gives them. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export function tell(
   state: State,
   tx: Transaction,
   one: { readonly determination: string; readonly project: string },
   did: C.DeterminationsChanged["did"],
+  causes: readonly string[] | null = null,
 ): void {
   const rests = restsAt(state, latestLook(state, one.determination).act);
   const unpublished = rests.some(({ pin }) => isUnpublished(state, pin)) ? 1 : 0;
   runIn(
     tx,
-    sql`INSERT INTO ${CHANGED} (position, determination, project, did, at, unpublished) VALUES (${nextPosition(state, tx)}, ${one.determination}, ${one.project}, ${did}, ${state.instant()}, ${unpublished})`,
+    sql`INSERT INTO ${CHANGED} (position, determination, project, did, at, unpublished, causes) VALUES (${nextPosition(state, tx)}, ${one.determination}, ${one.project}, ${did}, ${state.instant()}, ${unpublished}, ${causes === null ? null : JSON.stringify(causes)})`,
   );
 }
 /** Has each held finding whose case was published rest from then on on the edition, at every look, and tells it once of
@@ -99,6 +101,7 @@ export const determinationsChangedAfter: typeof C.determinationsChangedAfter = (
     did: String(row.did) as C.DeterminationsChanged["did"],
     at: String(row.at) as Instant,
     restsOnUnpublished: row.unpublished === null ? null : row.unpublished === 1,
+    causes: row.causes === null ? null : (JSON.parse(String(row.causes)) as readonly C.DeterminationActId[]),
   }));
   return { changes, next };
 };

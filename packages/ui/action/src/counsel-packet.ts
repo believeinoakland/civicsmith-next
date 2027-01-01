@@ -450,7 +450,7 @@ function head(view: CounselView, { packet, versions: all, otherwise }: Answer<"r
       marksShown(packet),
       versions(view, packet, all),
       packet.moved ? layout("box", said("screen.brief-counsel.moved")) : null,
-      rulesOtherwise(otherwise, "screen.brief-counsel.rule-otherwise", "screen.brief-counsel.rule-otherwise-says"),
+      rulesOtherwise(otherwise, "screen.brief-counsel"),
       facts([
         ["screen.brief-counsel.for", said(codeWord("counsel-packets", packet.for))],
         [

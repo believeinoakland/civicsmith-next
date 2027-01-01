@@ -199,7 +199,7 @@ export const COMPARISON_CONTENT = table(
 // ---- what is told, and what the consumer keeps ----
 
 /** `unpublished` is whether the determination rested, from the change on, on a held finding not yet published: `NULL` of a
- *  change told before that was kept. */
+ *  change told before that was kept. `causes` is the acts that `causes` of `DeterminationsChanged` has, as JSON. */
 export const CHANGED = table(
   "changed",
   (t) => [
@@ -208,7 +208,10 @@ export const CHANGED = table(
   "determination",
   "never",
   [],
-  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN unpublished INTEGER`] }],
+  [
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN unpublished INTEGER`] },
+    { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN causes TEXT`] },
+  ],
 );
 /** An expunging that went on while a hold stood, or could not be asked. */
 export const UNDER_HOLD = table(

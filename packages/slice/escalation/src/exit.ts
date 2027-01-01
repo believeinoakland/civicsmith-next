@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { pursuedTold, type Told, toldOf } from "./breach.ts";
 import { mayMove } from "./effects.ts";
 import { documentsSeen, type Reader, type Seen } from "./eyes.ts";
-import { type HeldNorms, heldNorms, isUnnoted, keyOf, type Line, lastOf, type Norm, partOf } from "./line.ts";
+import { type HeldNorms, heldNorms, isUnnoted, keyOf, lastOf, type Norm, partOf } from "./line.ts";
 import type { NormEnded } from "./standing.ts";
 import type { State } from "./state.ts";
 
@@ -18,7 +18,7 @@ export type ExitNow = { readonly exit: C.ExitShown; readonly isWhole: boolean };
  *  cures are read under the last determination that names its norm. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export function curesSeen(
-  line: Line,
+  line: readonly DeterminationHeld[],
   shown: readonly (DeterminationHeld | null)[],
 ): readonly { readonly key: string; readonly cure: CureShown }[] {
   const keys = new Map(

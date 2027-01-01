@@ -7,7 +7,7 @@ import { heldFor, pairOf } from "./answers.ts";
 import { determinationSeen } from "./eyes.ts";
 import { determinationKept, type NormKept } from "./kept.ts";
 import { normKey } from "./spelling.ts";
-import { standingOf } from "./standing.ts";
+import { standingOf, standingTold } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, because, refuse } from "./values.ts";
 
@@ -26,7 +26,7 @@ export const statementOf: typeof C.statementOf = (handle, ctx, id, of, mayGo, un
   const norm = kept.norms.find((one) => normKey(one.norm, one.portion) === normKey(of.norm, of.portion));
   // One that isn't among its norms, or that the call may not see, has no statement, and nothing says which.
   if (norm === undefined || !eyes.sees(norm.norm)) return refuse("no_statement", because("not_stated"));
-  if (standingOf(state, kept).is !== "live") return refuse("no_statement", because("not_live"));
+  if (standingTold(eyes, kept).is !== "live") return refuse("no_statement", because("not_live"));
   const stated = normStatement(state.given.answers, ctx, pairOf(kept, norm), mayGo, undated, within);
   if (!stated.ok) {
     const why = ["withheld", "not_publishable"].find((one) => one === stated.code) ?? "not_stated";
