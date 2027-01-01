@@ -35,6 +35,8 @@ export const PUBLISHED_ROWS = "published the file these rows were read from";
 export const THE_TEAM = "the team";
 export const GAVE = "gave it to the team";
 export const TOOK_IN = "brought it into the team's record";
+/** What a member did with a paper that nobody gave them, as they said. */
+export const TOOK_FROM_PUBLIC = "took it from a public place, and brought it into the team's record";
 export const MADE = "made it, and brought it into the team's record";
 export const WROTE = "wrote it";
 

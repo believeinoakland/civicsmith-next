@@ -239,11 +239,7 @@ export const Cases = casesObject({
       assert.deepEqual(await covers(1), ["held_back", false]);
       assert.deepEqual(await covers(3), ["not_followed", true]);
       const { faults } = await check(w, draft);
-      assert.deepEqual(
-        new Set(faults.map((fault) => fault.check)),
-        new Set(["custody_incomplete"]),
-        "of how it came alone",
-      );
+      assert.deepEqual(faults, [], "that the member took them from a counter says how they came");
       const before = await compose();
       assert.deepEqual(before.leftOut, first.leftOut);
 
