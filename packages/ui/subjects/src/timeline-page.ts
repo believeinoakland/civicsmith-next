@@ -4,9 +4,9 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { DefinitionRead, Instance } from "@civicsmith/substrate-calendar";
+import type { DefinitionRead, Instance, ProgressionNamed } from "@civicsmith/substrate-calendar";
 import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
-import type { DatedFact, Event, Sequence, Timeline } from "@civicsmith/substrate-time";
+import type { DatedFact, Event, RelationRead, Sequence, Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,
   called,
@@ -57,8 +57,16 @@ export function shownBy(subject: string | null, within: string | null): Shown {
   return things.length === 0 ? { things, flow: named[0] ?? null } : { things, flow: within };
 }
 
+/** The one event that the address names and nothing else, by the id it is named by there; `null` for any other timeline.
+ *  What was recorded of an event is put right on its own page alone, so that no act stands beside the wrong one of many. */
+export const aloneIn = ({ things, flow }: Shown): string | null => {
+  const [only, ...others] = things;
+  return only !== undefined && others.length === 0 && flow === null && isEvent(only) ? only : null;
+};
+
 /** The forms of the page. One stands open at a time. */
-export type FormName = "" | "event" | "who" | "link" | "attest" | "thread" | "skip" | "aside" | "flow";
+export type FormName =
+  "" | "event" | "who" | "link" | "attest" | "became" | "instead" | "thread" | "skip" | "aside" | "flow";
 /** A step as it is being written. What is typed of it stands in its fields. */
 export type StepDraft = {
   readonly key: string;
@@ -82,6 +90,14 @@ export type Memory = {
   readonly role: string;
   readonly source: Looking<Source>;
   readonly whom: Looking<Whom>;
+  /** The kinds that one is looked for among, to be followed through a flow of steps; `null` for any. */
+  readonly kinds: readonly EntityKind[] | null;
+  /** What else the timeline is to show, looked for by itself: nobody chosen there takes part in an event. */
+  readonly another: Looking<Whom>;
+  /** Whose part in an event is being put right, by the part's own id; and whether not everything that rests on the last
+   *  one put right could be marked. */
+  readonly participant: string;
+  readonly unmarked: boolean;
   /** The days shown, as they were written, and how many items of each lane. */
   readonly from: string;
   readonly until: string;
@@ -108,7 +124,12 @@ export const recorded = ({ made }: Memory): Partial<Memory> => ({
   role: "",
   source: NOWHERE,
   whom: NOWHERE,
+  participant: "",
+  unmarked: false,
 });
+
+/** Whether the days to be shown are written the wrong way round: then no timeline is asked for. */
+export const isTurnedRound = ({ from, until }: Memory): boolean => from !== "" && until !== "" && from > until;
 
 /** Events of one thing, and whether there are more than were read. */
 export type EventsRead = Named<{
@@ -176,9 +197,17 @@ export type FactAsked =
 export type DatedRead = Bundle<Page<{ readonly document: string }> & Removed, Readonly<Record<string, FactAsked>>>;
 export type FlowAsked = { readonly flow: DefinitionRead };
 type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
+/** What is read of the links of the events on a line; none are asked for where the line has no event. */
+export type LinksAsked = { readonly links?: Named<readonly RelationRead[]> };
+export type LinksRead = Bundle<Timeline, LinksAsked>;
 export type Reads = {
   readonly line?: Bundle<Timeline, Readonly<Record<string, LineAsked>>>;
   readonly subjects?: readonly Label[];
+  readonly links?: LinksRead;
+  /** The one event that the address names and nothing else, with the names of what it rests on. */
+  readonly own?: Named<Event>;
+  /** The progressions declared, whatever kind each follows. */
+  readonly progressions?: Page<ProgressionNamed>;
   readonly flows?: Bundle<Page<Instance>, Readonly<Record<string, FlowAsked>>>;
   readonly matter?: Named<Instance>;
   readonly flow?: DefinitionRead;
@@ -192,6 +221,7 @@ export type Reads = {
   readonly zone?: string | null;
   readonly source?: SearchAnswer;
   readonly whom?: Page<Entity>;
+  readonly another?: Page<Entity>;
 } & { readonly [K in `about-${string}`]?: EventsRead } & { readonly [K in `dated-${string}`]?: DatedRead };
 export type TimelineView = ScreenView<Reads, Memory>;
 
@@ -364,7 +394,7 @@ export const chooseHappened = ({
   );
 
 /** The documents an event's records rest on. */
-export const restsOnDocuments = ({ attestations }: Event): readonly string[] =>
+export const restsOnDocuments = ({ attestations }: Pick<Event, "attestations">): readonly string[] =>
   attestations.flatMap(({ by }) => ("datedFact" in by && by.passage !== null ? [by.passage.document] : []));
 /** What a record behind an event rests on, in plain words, for a list to choose from. */
 export function restsOn({ by }: Event["attestations"][number], names: Names): View {

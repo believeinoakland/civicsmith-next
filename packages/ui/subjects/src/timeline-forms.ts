@@ -161,7 +161,7 @@ function readingDay({ memory, readings }: TimelineView, { passage }: Source): Vi
 /** What an event, a part or a link rests on: a passage, with one of the dates its document states; or, but for a cause,
  *  their own word. */
 // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
-function evidence(
+export function evidence(
   view: TimelineView,
   { isCause = false }: { readonly isCause?: boolean } = {},
 ): {
@@ -255,6 +255,14 @@ function evidence(
   };
 }
 
+/** What became of an event: that it stands, or that it was put off, moved or canceled. */
+export const chooseStatus = ({ made }: TimelineView["memory"]): View =>
+  menu(
+    `status-${made}`,
+    "screen.timeline.status",
+    Object.entries(STATUSES).map(([value, words]) => ({ value, words: said(words) })),
+  );
+
 /** The events there are to choose from: of a pair whose order is to be settled, those two alone. */
 const eventsIn = (view: TimelineView): readonly Choice[] => {
   const { pair } = view.memory;
@@ -299,11 +307,7 @@ function anEvent(view: TimelineView, things: readonly string[]): View {
       "screen.timeline.kind",
       Object.keys(KINDS).map((value) => ({ value, words: said(codeWord("time", value as EventKind)) })),
     ),
-    menu(
-      `status-${made}`,
-      "screen.timeline.status",
-      Object.entries(STATUSES).map(([value, words]) => ({ value, words: said(words) })),
-    ),
+    chooseStatus(memory),
     rests.fields,
     field({ name: `where-${made}`, label: "screen.timeline.where", help: "screen.subject.date-empty", takes: "line" }),
     several
@@ -489,6 +493,7 @@ const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }
   who: [OPS.addParticipant],
   link: [OPS.relateEvents],
   attest: [OPS.attest],
+  became: [OPS.setStatus],
 };
 /** Opens a form, or closes the one that stands open. */
 export const opens = ({ memory, remember }: TimelineView, name: FormName, label: Phrase, primary = false): View =>
