@@ -199,9 +199,6 @@
     },
     {
       "path": "../../packages/slice/norm-answers"
-    },
-    {
-      "path": "../world-answers"
     }
   ]
 }
