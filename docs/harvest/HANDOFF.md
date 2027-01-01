@@ -6,87 +6,88 @@
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run. A new test is read line by line against the code first; the older cases, in the package and in those above it, are searched for the behavior that the unit changes. New cases go into a small test file of their own, which runs first by `once`, after its type check (`tools/build-cache/README.md`). Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **The count, not yet no:** runs that needn't have been, before each landing's own list: nine for item 1394 (`units/br-next/runs-avoidable.md`), 13 for 1396 (`units/br-rest-after/runs-avoidable.md`), one each for 1397, unit 8 and br-save-once. Nearly all were a new case that failed first by its own set-up, which reading would have shown.
+> **The count, not yet no:** runs that needn't have been, before each landing's own list: 14 for item 1396, two for 1397, three so far for 1399. Port #48 had five of these, and each is a lesson below; the older ones: `units/br-rest-after/runs-avoidable.md`.
 >
 > **Learned on 1 January** (what came before stands in `runs/worker.md` and [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md)):
-> (1) Where an answer gets a new field or names one thing more, search the older cases for `includes(<id>)` and for checks of the whole answer: 1394's list stopped at one that the search had missed (`choosing.cases.ts` of slice/success-records; the code was right).
-> (2) A made-up context or sight given to an inner function, and an expectation guessed and not traced, made most of 1396's 13: write beside each assertion the line of code that gives its value.
-> (3) What is hidden, destroyed or published is judged by ONE function, and its places are listed by the types. Where a list can't be whole, one standing sentence says so; that ended the third reading of the files that go out.
-> (4) While a list runs, the next landing is written, read, joined and searched on branches of its own, from the head that lands.
+> (1) A new case runs only once the code beneath it is final: two files passed, then the code changed, and both were due again (1397 `numbers-from`, 1399-a `outcome-fell`).
+> (2) Each act that a case makes is held against its op's refusals first: a public paper can't be limited to a project, and a determination can't rest on an edition that isn't the newest (1399-a `rules-over`).
+> (3) An expected answer is read off the function that gives it: an opinion with a figure and no cite is a fault there (1399-b `uncited`).
+> (4) A made-up value is one that the contract allows: "exact" is no value of `recomputed` (1396 `calculation-unfound`).
 
-**The exchange with an AI is being designed anew** (items [1307](rulings/1307.md) to [1317](rulings/1317.md), [1325](rulings/1325.md)). **Lifted** for `nb130nq5g`, `nbbywq8as`, `n0tbg9zbq`, `ndcgpp9s7` and `ndv3ngsqk`, all Port B's (item [1385](rulings/1385.md); unit 9 of [`notices-order.md`](../engineering/slices/port/owed/notices-order.md), as it is numbered now). Else, until Arch says otherwise ([1313](rulings/1313.md); the limit is Arch's), nothing new is built or mended in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`, nor in what an AI is told or answers, wherever it stands. Notices there wait; of one that shows somebody what they may not see, tell Arch.
+As of 1 January 2027, about 15:35 UTC, by Port #48 (`session_01RAN5emgnaMJQgx3JXzuvE6`, depth 42), for **Port #49, depth 43**, which Port #48 starts itself (item [1137](rulings/1137.md)). **Arch** is Arch #44 (`session_01RAN5enZaWunbJ1uh59TzGN`), **Port B** is Port B #30 (`session_01RAN5enP5jFdVedtms9pbW8`), or whoever follows them: `list_sessions` shows it. Port #44 is archived. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
 
-As of 1 January 2027, about 12:50 UTC, by Port #47 (`session_01RAN5emGL9hx77ukTfR1aCj`, depth 41), for **Port #48, depth 42**, which Port #47 starts itself (item [1137](rulings/1137.md)). **Arch** is Arch #43 (`session_01RAN5emSFDEL81m8G6TeyEX`), **Port B** is Port B #28 (`session_01RAN5eo5CjfpWZeyZy99WDQ`; #29 follows it), or whoever follows them: `list_sessions` shows it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
+**Bob is back since about 14:40 UTC.** His words of 1 January, as Arch told them; the pages of 1403 to 1408 come to `main` with claude/arch44:
+- **Item [1401](rulings/1401.md),** about 15:02 UTC, in chat to Arch #44: "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build." **So no walk is started.** The work on AI is Port B's, by Arch's order; the notices are ours too. The limit of item 1313 is ended.
+- **Item [1402](rulings/1402.md),** about 15:14, in chat to Arch #44: "There are elements of investigations that require knowing addresses, phone numbers, and email addresses. That information is kept in the record with other information. However that information is not published unless it's already public and is material to the case." Nothing new is built on "never kept", nor on a public document showing its addresses as they are.
+- **Items 1403, 1404 and 1405,** 15:09, 15:16 and 15:18, in the viewer, each: "As recommended." 1403: words such as corrupt or liar stay stopped, as built. 1404: three steps in the guides, with 1398. 1405: a letter and a lawyer's packet don't count as published, and may give such a detail.
+- **Item 1408,** about 15:26, in chat to Arch #44: "If whoever lands a change already knows which packages it covers, then why aren't they just producing notices for the packages it knows the change covers? That should be a standard part of the notice generation process." **So each landing's description names, for each entry that it changes, the packages that still owe something, one sentence each, or "none".** Every place that cites the entry (`canon cites <key>`) is looked at, and a sentence that became untrue is mended in the landing itself. Since 15:33 UTC (pull request 1470) the canon takes a fold only with `owes`: for each entry changed, added by a ref or retired, and each implements link, `{"package", "asks"}` or `[]`. So every row of a landing's `folds.md` names who owes.
 
-**Bob is away for an extended period, and the work goes on** (item [1384](rulings/1384.md)). He typed to Port #43 in chat on 1 January 2027, about 02:20 UTC: "I'm going to be away from my computer for an extended period. Keep development going in this and all other sessions. Have the sessions refresh themselves at 50% or greater. The biggest priorities are working through notices and walking to identify those areas of the workflow that are working correctly and identifying flaws, filing them as notices, and working through them. You have plenty of tokens - but don't waste them." And a few minutes later: "Also, watch over the other sessions to ensure that they don't get stuck behind a question for me. Questions should only be posted in the viewer, not here in the sessions."
-
-**So Port looks at Arch's and Port B's sessions once an hour,** by a scheduled task that it makes itself in its first hour (Port #47's is deleted at the handover; Port #44's for the look a day later stays): (1) `list_sessions`; where one is blocked, failed, or idle with work left, its last events are read, and `send_message` reminds it in Bob's words that a question goes into the viewer with a recommendation, which it follows meanwhile, and that the work goes on; nothing is approved in Bob's name; (2) Port's own workers, `ci` and runs: do they move?; (3) its own context by `get_session`: at 42% nothing new, at 50% the handover. Where all is well, nobody is told.
+**From item [1384](rulings/1384.md),** typed to Port #43 about 02:20 UTC and a few minutes later, this holds still: "Have the sessions refresh themselves at 50% or greater." "You have plenty of tokens - but don't waste them." "Questions should only be posted in the viewer, not here in the sessions." The hourly look at Arch's and Port B's sessions goes on, by a scheduled task that Port makes itself, until Bob or Arch ends it: is one blocked, failed or idle with work left; do Port's own workers, `ci` and runs move; how full is its context (at 42% nothing new, at 50% the handover). Nothing is approved in Bob's name, and where all is well nobody is told.
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions stand only in the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
-**Everything needed is on GitHub:** the branches named here, and the notes on `claude/p47-scratch`: `runs/` below is its folder `scratch/p47/runs/`, `units/` is `scratch/p47/units/units/`. What happened, newest last: `runs/todo-p47.md`; where it is newer than this page it governs. Read each head again with `git ls-remote origin 'refs/heads/claude/*'`. Arch gave the numbers 1394 to 1397; a page of each comes with Arch's recording.
+**The look of 2 January is called off** (Arch, 15:02 UTC), and its scheduled task turned off. It was to show that a standing question tells, a day later and once, only the member who keeps it of a paper that somebody else brought in since: "Tar Lane" as something new, "potholes" as read by the assistant and labeled so. Nobody else was to see either, and the assistant was to have read that one paper alone (`units/walk-2/6/day-later.md`).
+
+**Everything needed is on GitHub:** the branches named here, and the notes on `claude/p48-scratch`: `runs/` below is its folder `scratch/p48/runs/`, `units/` is `scratch/p48/units/units/`. What happened, newest last: `runs/todo-p48.md`; where it is newer than this page it governs. Read each head again with `git ls-remote origin 'refs/heads/claude/*'`.
 
 ## What is open, in the order in which it is done
 
-The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it, by [`notices-order.md`](../engineering/slices/port/owed/notices-order.md). Item [1392](rulings/1392.md) is on `main` (pull request 1457, b1b7cee636), and its notices are closed but for those that stay open.
+1394 and 1395 are on `main`. The landings go **1396 with 1397, then 1398 (Port B's), then 1399, 1409, X.**
 
-### 1. Item 1394 is on `main`
+### 1. Items 1396 and 1397, one landing: claude/br-joint-1396-c a3307d65b3
 
-Pull request 1460, merged 13:24 UTC on 1 January, a2a298afe5. Its list of 118 packages passed whole; one old case, made right, was its only failure. Arch has the head and the count (nine), folds and closes by its own list (claude/arch43-scratch, `scratch/arch43/f1394/`; what stays open and why: `open.md` there). Look once that the ids of `units/br-next/ids.txt` are closed. Port B begins the list of 1395 on this `main`.
+Read, older cases searched, types green, and `main` with 1395 in it. **Its one list runs:** 91 packages in 11 groups. `cure-beside` and `owners-told` of slice/filings have passed, so `n0np4jq45` and `ng7d9h8cg` close with the landing.
 
-`njstsv6a8` stays open for its last line, the project's link to its acts, which is in Port B's unit 5. **Question `qrw2wda6x`** (a home address in a file's name or a web address) stands in the viewer; its first option is built, and nothing waits for it. Arch puts a sentence of it right at the landing.
+**State of the list:** STATE-1396
 
-### 2. The third walk: what 1392 and 1394 changed
+**Another container takes it up so:** the worktree by `runs/tree.sh br-joint-1396-c`, then `runs/list.sh /home/user/br-joint-1396-c br-joint-1396 runs/groups.txt`, in the background. What passed is in the shared record and isn't run again. `main` isn't taken in meanwhile, and nobody touches a file there. `ui/shell`, `dist/bundler` and `e2e/journeys` are left to `ci`.
 
-Agreed by Arch, and **Port #48's first work.** `units/walk-3/task.md` is the whole task: two walkers, on the head of claude/br-next whose list has passed, and not on 1396's, whose suites haven't run. A walks the case, B letters, the docket, a hold and a withdrawn event. Both read `units/walk-case/how.md` and `plan.md`, and write down what works as well as what doesn't. What 1396 mends already is marked so; the rest is filed as notices, and Arch and Port B are told.
+**After the list** (files in `units/br-joint-1396/`):
+1. Write Arch right before the pull request is opened: it unlinks `y8zgab`, `07m27g`, `hpvkta` and `xcm3zz` from `g137f4`.
+2. `canon package-keys` on slice/filing-facts and slice/filings; commit.
+3. The pull request with `body.md`. Its last part is item 1408's list: that goes before the two closing lines.
+4. `runs/merge26.sh <pr>` WITHOUT ids: Arch folds first and closes by `ids.txt`, which names those that stay open, each with its reason (`nak7qjn3r` and `n8kzxc041` among them).
+5. Tell Arch (head, count of avoidable runs) and Port B #30, which waits for our merge to run the list of 1398. Until then nothing that changes `pnpm-lock.yaml` goes onto `main`.
 
-### 3. Item 1396: ours, on claude/br-rest-after, once 1395 is on `main`
+### 2. Item 1399: what the third walk found
 
-Units 2, 4 and 6 of Arch's page and what their readings left, joined: b6804f9ba9. Built, read, and its older cases searched (`read-1.md`, `old-cases-a.md`, `-b.md`). Arch has read it, and has a fold drafted (`scratch/arch43/f1396/`). Its whole suites haven't run. **It waits for 1394, and for item 1395,** Port B's units 1, 3 and 5, which lands first. Then, in this order (files in `units/br-rest-after/`):
-1. `main` taken in, once.
-2. **`after-1395.md`, all of it:** what was kept by a joined event's id, in seven packages (`joined-rest.md`, `joined-left-j1.md`); Port B's screen for joining events, whose branch comes from Port B, read; the line in Matter on a law whose repealing vote was withdrawn (`HOLD-matter.md`); `DeterminationListed`; cases that go by the order of `calculationsOf`. A reader of all that, and the older cases searched for what 1395 and this change.
-3. Types of the whole, `runs/parse.mjs`, biome, key lists, `canon merged --dry-run`.
-4. `slice/filings` `test/cure-beside.test.ts` by `once`, before everything else: it has run on no machine, and `n0np4jq45` closes by it.
-5. The ONE list, by "Suites due" in `left.md` and what step 2 opened; `runs/groups.py` makes the groups.
-6. The pull request with `body.md`, and the merge without ids. `ids.txt` says what closes and what stays open, each with its reason.
+Arch's words, which govern: `units/br-1399/task.md`; the drawing: `design.md`. The slices are built in two halves:
+- **claude/br-1399-a 2a80f26ad6** (built to f23988fd65): an edition that states an outcome which the team no longer stands by (`account-1.md`, `left-1.md`). Read once, five of weight 2 mended in 41e283cdf3 (`read-1a.md`); that commit's own reader writes `read-1a-2.md`.
+- **claude/br-1399-b b6303c187c:** the letter (`account-2.md`, `left-2.md`).
 
-Not looked at: `n14tcd6vb`, `n0djnswpy` and `np25bcfay`, on slice/action-dates and slice/escalation.
+**State of the readers:** STATE-1399
 
-### 4. Item 1397: slice/filings divided, and the owners' To-do
+**Left, in this order:**
+1. **First, on 1399-a: a paper removed for good** under a published outcome is told to the owners too, by Arch's word of 15:30 UTC at the end of `task.md`, which has the words and the places (`fellByPaper`, `ruleEnded`, `items.ts`, a case, a row in `folds.md`). Not built; then a reader.
+2. **`small-counts.md`** (`nbn2tmtjf`, `nfngpj2vz`; some 230 lines), a builder's, once both halves are read, since it shares case-checks with one and filing-facts with the other. Arch's word at its end governs: a small number from a public list may stand in a case; a LETTER IS STOPPED by one from a list that wasn't public, as a case is, with the way on.
+3. **Step U, the screens,** by part 0 of `design.md`: ui/matter, ui/published, ui/subjects; ui/projects, ui/document; then, on 1398's head, ui/action, ui/question, ui/find. Its screens are read: claude/sm-b29-rest f9c3dea7e1 is the base. Ask Port B's word for its screens first.
+4. The join, a reading by somebody new, the older cases searched by reading, `folds.md` into the description with item 1408's list.
+5. One list, once 1398 is on `main`. **A-18 is built last,** if there is room. Which notices close whole or in part: `design.md`, part 8.
 
-`slice/filing-facts` beneath it, way 1, approved by Arch as technical (`units/br-split-filings/design.md`); then the To-do for an owner who sees a cure that a letter's writer can't (`ng7d9h8cg`), and Arch's flaw on `OutgoingFile` (`nwrncrcn1`, weight 3: an office named in a letter without its published number). One list for all, after 1396.
+### 3. Item 1409, right behind 1399
 
-**It is built and read once:** claude/br-split-filings 79de2afcf1, from 1396's head 59800b3a81. `slice/filing-facts` is 53,910 bytes, `slice/filings` about 83,600. Each owner has a To-do of their own, which only they end. Arch has folded the entry, `k53axc`, with its keys.
+`contact-details.md` in `port/owed/` on claude/arch44 is the map. Two parts: (1) its landing 0, some 300 lines: e-mail addresses are found and held back or covered as telephone numbers are, in a case's own words, accounts, file names and web addresses; one at the domain of an office or organization that the record knows counts as its own. (2) Item 1405: before a letter is approved its writer is shown each detail found, and leaves it in or takes it out; a packet goes whole. What 1394 built in slice/filings and slice/counsel-packets, leaving such names out, goes again. **The rest of 1402 waits for Arch's order:** the check at the way out comes before anything is kept.
 
-**What is left, in this order:**
-1. Somebody new reads 79de2afcf1 alone (slice/filings `owners-told.ts`, its case, two texts in edge/words).
-2. By Arch's word (1 January, 12:53 UTC): the statement in a case (`stateRule`, slice/case-document) and on a determination's page (slice/determinations `saying.ts`) gives the office's published numbers too, by the one function that the letter uses. It changes what a signed case is checked by: `tool/case-checker` and its specification go along. Then a reader.
-3. 1396 as landed taken in, with the five comments of b6804f9ba9; the lines for joined events in slice/filings then stand in slice/filing-facts `rests.ts`, `blanks.ts`, `points.ts`.
-4. **Once 1396 is on `main`, tell Arch:** it takes from g137f4 what the new package alone implements; then `package-keys` on both, before `ci`.
-5. slice/filings `owners-told.test.ts` by `once`, first of all: the gate has let it run nowhere yet. Then the list; the merge.
+### 4. Landing X, by Arch's word (`units/after-1399/arch.md`, `page.md`)
 
-### 5. Unit 8, with Port B's unit 7 and claude/br-save-once
+- **`nj1rr41cy`,** who is told how a duty stood, with item 1297: after 1400; if that is late, X begins with the next. With a fixed limit in place of a measurement. `units/br-one-judge/design.md` is redrawn in two places first (`page.md`, 2 b).
+- **Locked copies taken out for a lawyer** (items [1363](rulings/1363.md), [1366](rulings/1366.md), [1371](rulings/1371.md)), some 1,450 lines: `units/br-hold-subject/landing-4-design.md`, `landing-4.md`. The page decrypts by a small, known and audited library at a fixed version, never by cryptography of ours, shown against a known test vector in the one test file.
+- **The table of a duty's acts** (`nk11dd1v5`), some 500 lines.
+- **The comments on holds in 19 packages:** `comments.patch.md` is the patch, `looks.md` the reasons. With them the three looks that `closed.md` leaves open, and `nsnxvxy2k`.
 
-One landing, since a change of `ui/shell` makes nearly every screen's suite due. Who lands it, and its number: agree with Port B and Arch.
-- **claude/br-looking** (looking and asking), final at d164e66d28, on 1394's head: eight notices. Arch rewords `vq7txc` with it: with the switch off a member may still start the assistant on a calculation that they asked for. `app/plane` `asked-self` and `ui/feed` `whose` changed after their last run, and run in the list (`units/br-looking/left.md`).
-- **claude/br-save-once** (`nm2620ms1`: a save of a draft composed the case twice), final at c77c874056, on br-doubt's head. `ui/shell`'s contract has 4 bytes left with it (`units/br-save-once/left.md`).
-- **Port B's unit 7,** the shell, with the last of `nmwaccbt5`.
+### 5. Landing Y, and the report of a fault
 
-### 6. The second walk's look a day later
+**Y,** what a government is held to, and numbers of people by race and the like (items [954](rulings/954.md), 973), some 7,600 lines: **not begun without a word from Arch,** which has put its size to Bob. **The report of a fault** is Bob's (item [1113](rulings/1113.md), 28 December): "But I suggest that we add this capability later just before the first general release goes out."
 
-The copy lives in the container of Port #44 (`session_01RAN5en73aadQ5FCU5MhwAc`), which makes the look itself on **2 January, 04:56 UTC** (`units/walk-2/6/day-later.md`), files what it finds and tells Port. Tell it that you follow Port #47. Don't archive Port #44's session before.
+### 6. After that
 
-### 7. After that
+1. **What 1399 leaves of the third walk** (`design.md`, part 8; `units/walk-3/notices.md`): first `npgaz2y28`, which changes the signed text, so before a team's first case. Notices that are nobody's yet: `page.md`, 7.
+2. **The acts that no screen asks for** (`units/walk/later.md`): a list that Bob sees before the trial installation.
+3. **The proposed determination** ([1125](rulings/1125.md), [1127](rulings/1127.md), [1158](rulings/1158.md)) and **poor pages and tables read by AIs** ([1120](rulings/1120.md), [1122](rulings/1122.md)): with the work on AI. **Then** the trial installation, the full development release ([457](rulings/457.md)), real AIs ([459](rulings/459.md)).
 
-1. **Ours, a landing of its own before any real team's papers:** `nj1rr41cy` (`units/br-one-judge/design.md`), with the kernel change for the installer's probe credential. Its design wants a measurement, which is put to Bob first, in the viewer. Two that destroy without asking a hold stay so, by Arch: unfinished uploads (`intake/gathering`) and a run's words over no project (`slice/assistant`, `7z23py`).
-2. **Locked copies taken out for a lawyer** (items [1363](rulings/1363.md), [1366](rulings/1366.md), [1371](rulings/1371.md)): after the walks, before a team's first real hold. Only the taking out, some 1,450 lines; no complete copy carries them. `units/br-hold-subject/landing-4-design.md` and `landing-4.md`. To be seen by hand first: whether each browser lets a page opened from a disk decrypt.
-3. **The acts that no screen asks for** (`units/walk/later.md`): a list that Bob sees before the trial installation.
-4. **The proposed determination** ([1125](rulings/1125.md), [1127](rulings/1127.md), [1158](rulings/1158.md)); **poor pages and tables read by AIs** ([1120](rulings/1120.md), [1122](rulings/1122.md)); Port B's rest of [like cases](../engineering/slices/port/owed/like-cases.md) and of [what a government is held to](../engineering/slices/port/owed/held-to.md) ([954](rulings/954.md)).
-5. **Then** the trial installation and its walks, the full development release ([457](rulings/457.md)), real AIs ([459](rulings/459.md)).
+The gap in `kernel/store` (`n8ntse084`, `n1yfy6w9a`) waits with court orders (items 727, 731). Two that destroy without asking a hold stay so, by Arch: unfinished uploads (`intake/gathering`) and a run's words over no project (`slice/assistant`, `7z23py`).
 
-The gap in `kernel/store` (`n8ntse084`, `n1yfy6w9a`) waits with court orders (items 727, 731).
-
-**Port B's now:** item 1395 (units 1, 3 and 5), then unit 7, then 9 and 10 of Arch's page, and what [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) names; where the two differ, Arch's page is the newer. Ask it before you open a package that stands there.
+**Port B's now** ([`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md)): item 1398, the shell with our br-looking and br-save-once; the exchange with an AI; and item 1400, the ids of joined events with **the screen that joins them.** That screen never lands before two notices of ours are met, on `RuleUnshown` of slice/case-check-forms and `DraftEvent` of slice/case-drafts: we mend them, at a time agreed with Port B. Ask it before you open a package that stands on its page.
 
 ## The installer, and a real install
 
@@ -100,21 +101,21 @@ It is built (item [1279](rulings/1279.md)), against stand-ins alone. **Owed befo
 
 **None stands by a ruling:** item 1300's ended with 1387, and item 1304 is met (1375). Asked before a first case all the same: `nj1rr41cy`. **And before a team's first real litigation hold:** the taking out of locked copies (item 1371).
 
-**Before a team's first letter goes out as a file:** 1394 (`neeqy4a3f`, weight 1: a file's name with a home address in it), and 1396 (`n0np4jq45`, weight 1: a letter that says a rule was broken, and not that the office put it right). **Before a team's first case:** 1394, and 1396 (`n409stcen`, `n3njz16vz`), which change what is checked or signed.
+**Before a team's first letter goes out as a file:** 1396 (`n0np4jq45`, weight 1: a letter that says a rule was broken, and not that the office put it right) and 1399 (`nvmz6sak3`, `nfngpj2vz`). **Before a team's first case:** 1396 (`n409stcen`, `n3njz16vz`) and 1399 (`nbn2tmtjf`), then `npgaz2y28`.
 
 ## Whose is what
 
-**Port B's** page is [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). `claude/sm-b*` isn't changed by us. **Not ours** unless Arch says so: `ui/ai`, `ui/question`, `slice/use-counts`, `substrate/datasets`, `kernel/work` with what item [1229](rulings/1229.md) changes; the tests of AI models (Arch's). Short messages about which files are whose, and what has landed, go straight to Port B; all else through Arch.
+**Port B's** page is [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). `claude/sm-b*` isn't changed by us. **Not ours** unless Arch says so: the exchange with an AI (`found/ai-*`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`), `ui/ai`, `ui/question`, `slice/use-counts`, `substrate/datasets`, `kernel/work` with what item [1229](rulings/1229.md) changes; the tests of AI models (Arch's). Short messages about which files are whose, and what has landed, go straight to Port B; all else through Arch.
 
 **We owe its `ui/question`,** or it builds them: "Plan what to do", the link to `/app/action-plan/<question>` (`owed/ui-plans.md`); and who else said that another answer does or doesn't speak against a claim (`VersionListed`; `owed/br-12a.md`).
 
 **Ours when next opened:** comments in `slice/determinations`, `case-checks` and `filings` say "a frozen table of acts", which may also be events that a member picked (`ofActs`). **Of the rebuild,** each asked of Arch first: **12a,** the bridge comes out, and **12b,** the answer's names (`action-answers.md` and `determinations-answers.md` in [`contracts/`](../engineering/slices/contracts/), §8 of each); **11,** Oakland's four lists and California's drafts (`units/br-11/left.md`; [`br-6b2-part.md`](../engineering/slices/port/owed/br-6b2-part.md)). Still owed: [`br-10d.md`](../engineering/slices/port/owed/br-10d.md), [`br-10e.md`](../engineering/slices/port/owed/br-10e.md), [`br-route.md`](../engineering/slices/port/owed/br-route.md), and jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md).
 
-**Never merged:** `claude/walk-case`, `claude/walk-here`, `claude/br-people-lists`, `claude/br-people-2b`, `claude/br-next-read`, `claude/br-next-old2` and, once it is made, `claude/walk-3`; nor, by itself, a branch that a joint holds.
+**Never merged:** `claude/walk-case`, `claude/walk-here`, `claude/walk-3`, `claude/br-people-lists`, `claude/br-people-2b`, `claude/br-next-read`, `claude/br-next-old2`; nor, by itself, a branch that a joint holds.
 
 ## For Arch
 
-Decisions, entries to fold and readings for Bob to overturn stand in each unit's `body.md`. None of it is Bob's word, and nothing waits for one. To tell Bob sometime: nothing looks through a docket's documents for addresses by itself. **Names of documents that hold a home address may reach an AI** through `slice/assistant`: told to Arch, which has it in unit 9; nobody has read it through.
+Decisions, entries to fold and readings for Bob to overturn stand in each unit's `body.md` or `folds.md`. None of it is Bob's word. To tell Bob sometime: nothing looks through a docket's documents for addresses by itself. **Names of documents that hold a home address may reach an AI** through `slice/assistant`: told to Arch, which has it in unit 9.
 
 ## What was learned
 
@@ -126,16 +127,15 @@ Decisions, entries to fold and readings for Bob to overturn stand in each unit's
 
 - **No AI is asked,** of any provider (item [1135](rulings/1135.md): "So stop testing until the AI tests have themselves been fully tested and debugged, and corrected."). What Bob allowed since has ended (item [1303](rulings/1303.md)).
 - **Who says that a rule was broken** (items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): the evidence decides, and Civicsmith states what it shows; never a member, and it is never written that Civicsmith or a list decides.
-- **The report of a fault** is built just before the first general release (item [1113](rulings/1113.md)).
 - **No list is shipped as it stands:** the twelve are drafts that no person has checked ([1049](rulings/1049.md)).
 - **Court orders** (items [727](rulings/727.md), [731](rulings/731.md)): nothing new is built to remove, withhold or destroy something because a court orders it. One document that is illegal to possess can still be destroyed in a published case (item [772](rulings/772.md)).
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
-- **Contracts near the limit of 100,000 bytes,** counted on claude/br-rest-after b6804f9ba9: `intake/sources` 99,999, `slice/case-facts` 99,998, `kernel/store` 99,997, `intake/text` and `intake/interpretation` 99,996, `intake/capture` 99,995, `slice/contradiction` 99,994, `slice/assistant` 99,993, `substrate/norms` 99,991, `substrate/money` 99,988, `ui/shell` 99,985, `slice/filings` 99,983 (some 83,600 with 1397), `substrate/time` 99,980, `slice/determinations` 99,976, `substrate/analysis` 99,974, `slice/citing` 99,962, `slice/project-stances` 99,959, `substrate/obligations` 99,958, `slice/plans` 99,957. **Over it already, on `main` too:** `slice/find` 101,118 (99,761 with unit 8). Whoever opens one shortens its comments first; `substrate/norms` is due to be split.
+- **Contracts near the limit of 100,000 bytes,** counted on claude/br-joint-1396-c a3307d65b3: `intake/sources` 99,999, `slice/case-facts` 99,998, `kernel/store` 99,997, `intake/text` and `intake/interpretation` 99,996, `intake/capture` 99,995, `slice/plans` and `slice/contradiction` 99,994, `slice/assistant` 99,993, `substrate/norms` 99,991, `ui/shell` 99,985, `slice/citing` 99,962, `slice/project-stances` 99,959, `substrate/money` 99,841, `substrate/obligations` 99,671, `substrate/analysis` 99,617, `slice/determinations` 99,599. **Over it already, on `main` too:** `slice/find` 101,118 (99,761 with 1398). `slice/filings` has room: 83,696, and 90,087 with 1399. Whoever opens one shortens its comments first; `substrate/norms` and `slice/case-facts` are due to be split.
 - **Never start** the old runs of workflows (`waveNN-pieces.js`, `six-pieces.js`, `small-p2*`, `wizard-scripts`): they are done.
 
 ## With Bob
 
-**Open in the viewer,** both decided while he is away, asking whether he agrees: `qck0b90w8` (on `c02xkd`; words that call somebody corrupt or a liar; built in 1392) and `qrw2wda6x` (on `vkn739`; a home address in a name or a web address; built in 1394). Nothing waits for either. The one on dividing slice/filings was closed by Arch as technical. To look: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. That something waits for him is written only with his own words, and where he typed them (item 1160). What is decided in his absence goes there as a question of its own.
+**Open in the viewer,** all three Arch's, on item 1402: `qn6gvf6gh` (addresses in a case's copy of a public document), `qhr9kr03j` (in a whole register brought in), `qgknc87aw` (a sender's own, in an answer to a case). Nothing in hand waits for them. To look: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. That something waits for him is written only with his own words, and where he typed them (item 1160). What is decided in his absence goes there as a question of its own.
 
 - **Before the trial installation** he is told first (item 1160, reading 4); so before a real install, or anything else that item names.
 - **Only he can do:** [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do". Item [1104](rulings/1104.md) is done.
@@ -150,15 +150,15 @@ Decisions, entries to fold and readings for Bob to overturn stand in each unit's
 | Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions: ask it before you use a number. |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
-| **To take the runs over** | From `claude/p47-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p47/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/614275567912/scratchpad` by `S`, and `session_01RAN5emGL9hx77ukTfR1aCj` by your session's id. (3) In `runs/save.sh` change p47 and "Port #47" to your number, and in `runs/worker.md` "Port #47"; begin your own list, `todo-p48.md`. (4) Bring the first paragraph of `runs/later.md`, to which every worker is sent, up to the hour. (5) The runners `run-br-*.mjs` name worktrees under `/home/user/`: make each with `runs/tree.sh` first |
+| **To take the runs over** | From `claude/p48-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p48/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/578150189813/scratchpad` by `S`, and `session_01RAN5emgnaMJQgx3JXzuvE6` by your session's id. (3) In `runs/save.sh` change p48 and "Port #48" to your number, and in `runs/worker.md` "Port #48"; begin your own list, `todo-p49.md`. (4) Bring the first paragraph of `runs/later.md`, to which every worker is sent, up to the hour. (5) The runners `run-br-*.mjs` name worktrees under `/home/user/`: make each with `runs/tree.sh` first |
 | How a worker is started | With the Agent tool. Its prompt names `runs/worker.md` first, which binds every worker, then the unit, the worktree, the branch, what to read, what it closes, and what to return |
-| The units' notes | `units/walk/` for the first walk, `units/walk-2/`, `units/walk-case/`; `units/br-*/` for the rebuild |
+| The units' notes | `units/walk/` for the first walk, `units/walk-2/`, `units/walk-case/`, `units/walk-3/`; `units/br-*/` for the rebuild |
 | `runs/go.sh <unit>`, with `runs/run-<unit>-run.mjs` | Begins a unit's list, and lets it go on after a mend: what passed isn't run again. After a failure nothing more begins. `pnpm check` waits its turn by itself (1374), so no other limit is used. `plan` as the runner's argument prints the order and runs nothing |
 | `runs/once-list.mjs <worktree> <out folder> <list>` | Runs each line "package file" by `pnpm -w once`, lowest first, and stops at a failure; what passed isn't run again. `goon.sh <worktree> <unit> <list>` lets it go on after a mend; `failed.sh <unit>` prints the heart of each failure |
-| `runs/groups.py`, `runs/list.sh <worktree> <unit> <groups file>` | The first makes a landing's groups, lowest first, from two outputs of `due.mjs`; the second runs each by one `pnpm check`, stops at a failure, and goes on from there when started again. 1394's list ran so |
+| `runs/groups.py`, `runs/list.sh <worktree> <unit> <groups file>` | The first makes a landing's groups, lowest first, from two outputs of `due.mjs`; the second runs each by one `pnpm check`, stops at a failure, and goes on from there when started again. 1396's list runs so |
 | `runs/watch.sh <unit>` | Ends when that list has ended or stopped, and prints how. Start it in the background |
 | `runs/save.sh`, `runs/saveloop.sh`, `runs/push.sh` | `save.sh` pushes the scratch to your branch, of `units/` the `.md` files and little else. `saveloop.sh` runs it every 20 minutes, and `push.sh` with it: start it with `setsid`, again after each restart of the container. `push.sh` pushes your branches' commits that GitHub lacks, but none with an open pull request |
-| `runs/merge26.sh <pr> [<ids>]` | Merges by the rule of item 1005, and closes the notices named. Run it in the background; it ends with `MERGED`, `CONFLICT`, `CLOSED` or `CI FAILED`. Of a merge that the permission check refuses, tell Arch |
+| `runs/merge26.sh <pr> [<ids>]` | Merges by the rule of item 1005, and closes the notices named; give none, since Arch closes them after its folds. Run it in the background; it ends with `MERGED`, `CONFLICT`, `CLOSED` or `CI FAILED`. Of a merge that the permission check refuses, tell Arch |
 | `runs/after.sh <pr waited for> <pr> [<ids>]` | Waits until the first is merged, then runs `merge26.sh` for the second |
 | `runs/words-all.mjs <worktree>`, `runs/due.mjs <worktree> <out.json>` | Every barred word at once; what each package's suite rests on (now by the worktree's own tool): compare two worktrees, and spare what is due for no changed behavior |
 | `runs/cifail.sh <pr>`; `runs/tree.sh <branch without claude/>` | What failed in `ci`; makes a worktree at `/home/user/<name>`, with its packages |
