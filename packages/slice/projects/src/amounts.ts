@@ -81,6 +81,9 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
+/** Whether the words cited for a figure were found not to have its amount, or its year or day. */
+const isUnfound = ({ inText }: MoneyFact): boolean => inText?.amount === false || inText?.period === false;
+
 async function amountJudged(
   state: State,
   ctx: CallContext,
@@ -119,6 +122,10 @@ async function amountJudged(
   for (const value of counted) total = total === null || value === null ? null : addDecimals(total, value);
   if (total === null || counted.length < sum.counted.length) return untold("not_addable");
   const [min, max] = [wanted.min, wanted.max].map((bound) => (bound === null ? null : parseDecimal(bound)));
+  const amount = { total: decimalText(total), from: sum.counted };
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const unfound = facts.filter((fact) => sum.counted.includes(fact.id) && isUnfound(fact)).map(({ id }) => id);
+  if (unfound.length > 0) return { amount: { ...amount, unfound }, fits: null, from, removed };
   const fits = (!min || compareDecimals(total, min) >= 0) && (!max || compareDecimals(total, max) <= 0);
-  return { amount: { total: decimalText(total), from: sum.counted }, fits, from, removed };
+  return { amount, fits, from, removed };
 }

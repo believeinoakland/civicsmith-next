@@ -652,7 +652,8 @@ export type NeedKey = Branded<string, "NeedKey">;
  *  the kind and phase of the facts counted, `null` for any; and the days their period lies in. What an instance comes
  *  to is added up from the standing facts that concern the entity followed, or an event placed in the instance, of
  *  those the call may see, as `summable` of `substrate/money-sums` counts them. Facts that may not be added together,
- *  or of which it isn't settled what counts, leave the instance undetermined, never out. */
+ *  of which it isn't settled what counts, or that rest on words that weren't found to have them, leave the instance
+ *  undetermined, never out. */
 // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type AmountWanted = {
@@ -876,7 +877,9 @@ export type NeedUnknown = "need_unknown";
  *  exists, with that request; the stages held with no record in them, since the skip is lawful or nothing was owed,
  *  each as the timeline reads it (`discharged`); the letter its connections have and the item whose link sets it, of
  *  those the caller may see (`Instance.weakest` of `substrate/calendar`); and the amount it comes to with the facts it
- *  was added up from, or why it cannot be. Where its amounts may not be added together, `apart` has what `summable`
+ *  was added up from, or why it cannot be. `unfound`, there only where there is one: those of `from` whose amount, or
+ *  year or day, wasn't found in the words cited (`FigureInText` of `substrate/money`). The total then rests on what
+ *  members entered, and neither meets the need nor puts the instance outside it. Where its amounts may not be added together, `apart` has what `summable`
  *  of `substrate/money-sums` answers of those the caller may see: each axis that differs with the values found, the facts
  *  whose periods overlap, and a longer period over which they could be added, which a member asks for by the days of the
  *  need; it is `null` where nothing refuses the sum and it only can't be told. `removed` is what the caller is told went,
@@ -898,7 +901,7 @@ export type InstanceRead = {
   readonly letter: GradeLetter | null;
   readonly weakest: Id<string> | null;
   readonly amount:
-    | { readonly total: string; readonly from: readonly MoneyFactId[] }
+    | { readonly total: string; readonly from: readonly MoneyFactId[]; readonly unfound?: readonly MoneyFactId[] }
     | {
         readonly total: null;
         readonly why: "not_addable" | "period_undetermined" | "too_many";
