@@ -25,7 +25,8 @@ import { type Content, contentOf, type Offers, type Sizes } from "./view.ts";
 import { mayGoUnsaid } from "./weight.ts";
 
 /** One thing asked: the ask as last drawn, which drawing that was, the how manieth of all that was asked here it was the
- *  last time, what came of it, and whether that time it was not answered, so that it is to be asked again. */
+ *  last time, or was told by an act's answer, what came of it, and whether that time it was not answered, so that it is
+ *  to be asked again. */
 type Asked = { ask: HeldAsk; same: string; turn: number; nth: number; drawn: number; came: Came | null; owed: boolean };
 
 /** What an instance needs of the interface it stands in. */
@@ -221,14 +222,16 @@ export class Instance {
     this.#at.redraw();
   }
 
-  /** Puts what an act answered in the place of what the screen asked, and answers which that is. What was asked again
-   *  since the act was sent is left alone: that one may tell of more. */
+  /** Puts what an act answered in the place of what the screen asked, and answers which that is. What was asked again,
+   *  or answered so by another act, since this one was sent is left alone: that one may tell of more. */
   #take({ ask, answer, since }: AlsoAnswered): readonly Asked[] {
     const same = sameAs(held(ask));
     const its = [...this.#asked.values()].filter((one) => one.same === same && one.nth <= since);
     for (const asked of its) {
       // What still comes of the time before is dropped.
       asked.turn += 1;
+      this.#asks += 1;
+      asked.nth = this.#asks;
       asked.owed = false;
       asked.came = { is: "read", value: answer };
     }

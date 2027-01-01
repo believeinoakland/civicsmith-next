@@ -163,3 +163,16 @@ test("a question still under way from before the act gives way to what the act a
   await turn();
   assert.deepEqual([shown(on), on.asked], ["after", ["words", "check", "words"]]);
 });
+
+test("of two acts under way at once, the answer that comes last but was made first isn't left standing", async () => {
+  const on = await opened();
+  on.press("save", saving);
+  on.press("save", { ...saving, key: "another part" });
+  const [first, second] = on.sent;
+  second?.(receipt({ checked: "with both" }));
+  await turn();
+  assert.deepEqual([shown(on), on.asked], ["with both", ["words"]]);
+  first?.(receipt({ checked: "without the second" }));
+  await turn();
+  assert.deepEqual([shown(on), on.asked], ["with both", ["words", "words", "check"]]);
+});

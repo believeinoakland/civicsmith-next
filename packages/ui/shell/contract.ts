@@ -1173,9 +1173,9 @@ export type SignsIn = "own_device" | "shared_device";
  *  - `names`, how to name an item in a refusal, for those the screen shows.
  *  - `next`, what the same press also does once it is answered, by `send`, before the screen goes on. Where that fails
  *    the act stands and nothing is said, so only what the member can see and do again elsewhere belongs here.
- *  - `then`, what the screen does once it is answered. Whatever the screen reads is read again, but for what `answers`
- *    gives: something it asks, with the answer to that which the act's own holds, or `null`. That isn't asked again this
- *    once, unless it was since the act was sent. Not with `every`.
+ *  - `then`, what the screen does once it is answered. All it reads is read again, but for what `answers` gives:
+ *    something it asks, with what the act's answer holds of it, or `null`. That isn't asked again this once, unless asked
+ *    or so given since the act was sent. Not with `every` or `next`.
  *  - `refused`, what the screen does once the act itself was refused, told the refusal, which stands beside the button
  *    in any case: for a screen that asks for something only then; of a step, a dry run or an item of `every` never.
  *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in, at the address `opens`

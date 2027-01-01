@@ -775,7 +775,7 @@ export class Acts {
       }
     }
     at.busy = false;
-    this.#came(key, at, { op, by, whole, args, since }, options, came);
+    this.#came(key, at, { op, by, whole, args, since: options.next === undefined ? since : null }, options, came);
   }
 
   /** Sends an act for each of several, and tells of them together: what was refused, and where the program stopped
@@ -847,7 +847,8 @@ export class Acts {
       readonly by: OpDescription | null;
       readonly whole: boolean;
       readonly args: unknown;
-      /** How much the screen had asked as the act was sent; of one sent for each of several it is not told. */
+      /** How much the screen had asked as the act was sent; of one sent for each of several, or with a step after
+       *  it by which its answer may be old, it is not told. */
       readonly since?: number | null;
       /** Of an act sent for each of several: those refused, and where it was cut short. */
       readonly refused?: Standing["itemsRefused"] | null;
