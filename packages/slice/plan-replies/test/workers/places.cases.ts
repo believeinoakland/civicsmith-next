@@ -1,5 +1,5 @@
 // The place of the passage that a proposed option's date rests on: kept as it was read, under none of the words it was
-// sent with; and a date that cites nothing where it must is refused.
+// sent with; and a date that cites nothing where it must is refused, as is one whose passage lies outside its document.
 import assert from "node:assert/strict";
 import { type OptionProposal, openPlan } from "@civicsmith/slice-plans";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -51,5 +51,7 @@ export const Cases = casesObject({
       );
       assert.deepEqual(w.keeps(PLAN_REPLIES_PACKAGE, WORDS), []);
       assert.equal(await w.refused("ann", proposeOption, dated(null)), "basis_malformed");
+      const far = dated({ document, extent: paragraph(9_000) });
+      assert.equal(await w.refused("ann", proposeOption, far), "basis_malformed");
     },
 });

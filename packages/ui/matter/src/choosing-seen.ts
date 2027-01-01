@@ -10,6 +10,8 @@ export type Looking = {
   readonly words: string;
   readonly document: string | null;
   readonly name: View | null;
+  /** That it was pressed with nothing typed, and not only opened. */
+  readonly empty?: boolean;
 } | null;
 export type Seeking = { readonly looking: Looking };
 

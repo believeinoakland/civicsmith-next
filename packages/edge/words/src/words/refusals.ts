@@ -127,6 +127,7 @@ import {
   OUTSIDE_OWNERS_REFUSALS,
   OUTSIDE_REFUSALS,
 } from "./outside/refusals.ts";
+import { STAYING_REFUSALS } from "./staying-in.ts";
 
 /** What the ops of each package refuse with. */
 type OfOps =
@@ -4243,6 +4244,7 @@ export const REFUSALS = {
     "Ask for the page to be read.",
   ],
   ...OUTSIDE_REFUSALS,
+  ...STAYING_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
 /** A text about a norm, refused by the norms' core, by a package that passes the core's refusal on, or by such a package

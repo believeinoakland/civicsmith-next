@@ -5,4 +5,4 @@
 ## Must act
 
 - `substrate/calendar` `DeadlineTold`, `workOutDeadline` -> none: the shape is the same. By the day of an event that its paper was found not to give, `due` is `null`, `stands` is `undetermined` and `why` is `anchor_undated`, a code it had already.
-- `substrate/obligations` `Arising`, `arisingIn` -> `ui/subjects`: on a proceeding's page (`ordersOn` in `src/proceeding.ts`), say beside each time why it is undetermined (`reason`), whether the words cited give its day (`dueInText`, `isDueUnfound`) and whether what it rests on was in force (`sourceInForce`), as the due date's own page does, and tell what was removed of that last answer. It comes with unit 4; until then the page says what it did.
+- `substrate/obligations` `Arising`, `arisingIn` -> none: each time says more, and nothing was taken away. `ui/subjects`, which alone reads it, says it on a proceeding's page in the same pull request: why a time is undetermined, whether the words cited give its day, whether what it rests on was in force, and what was removed of that.

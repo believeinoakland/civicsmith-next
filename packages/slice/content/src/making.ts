@@ -3,7 +3,7 @@
 
 import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
-import { type PassagePart, type PassageText, passageParts } from "@civicsmith/intake-text";
+import { nameOutside, type PassagePart, type PassageText, passageParts } from "@civicsmith/intake-text";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -53,7 +53,7 @@ function placeNow(
   const parsed = parsePlace(value, facts);
   if (!parsed.ok) return parsed;
   const place = parsed.value;
-  const bounds = held(place, facts);
+  const bounds = held(place, facts, nameOutside(state.given.text, document, place));
   if (!bounds.ok) return bounds;
   const made = { document, capture, place, unchecked: bounds.value.unchecked, order: orderOf(place, facts), reading };
   if (place.kind === "image") {
@@ -304,7 +304,7 @@ function placeInAccount(
   const parsed = parsePlace(value, facts);
   if (!parsed.ok) return parsed;
   const place = parsed.value;
-  const bounds = held(place, facts);
+  const bounds = held(place, facts, null);
   if (!bounds.ok) return bounds;
   if (place.kind === "image") return withoutText("whole");
   const { unchecked } = bounds.value;

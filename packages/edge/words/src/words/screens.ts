@@ -6,13 +6,16 @@
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
+import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
+import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
+import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TWICE_SCREEN_WORDS } from "./twice-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
@@ -207,7 +210,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.payer-hidden": { en: "paid by an account you can't see" },
   "screen.assistant.proposed": { en: "What it proposed." },
   "screen.assistant.proposed-none": { en: "It proposed nothing." },
-  "screen.assistant.proposed-says": { en: "Each waits where it is kept, until a member takes it up there or not." },
+  "screen.assistant.proposed-says": { en: "What becomes of each is for a member to decide." },
   "screen.assistant.read": { en: "Find what is worth citing" },
   "screen.assistant.read-means": {
     en: "The assistant reads this document, and proposes passages worth citing and what they connect to.",
@@ -14360,11 +14363,14 @@ const INSIDE_SCREEN_WORDS = {
 } as const satisfies Record<string, ScreenWord> & {
   readonly [K in
     | keyof typeof ACTION_SCREEN_WORDS
+    | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
+    | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
+    | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
     | keyof typeof TWICE_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
@@ -14375,22 +14381,28 @@ const INSIDE_SCREEN_WORDS = {
  *  than the compiler writes down. */
 export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ACTION_SCREEN_WORDS &
+  typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
+  typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
+  typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
   typeof TWICE_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
   ...ACTION_SCREEN_WORDS,
+  ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
+  ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
+  ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
   ...TWICE_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,

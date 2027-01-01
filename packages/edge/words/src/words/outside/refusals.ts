@@ -420,6 +420,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.cell": "Cell",
   "refusal.fact.range": "Cells",
   "refusal.fact.part": "Part",
+  "refusal.fact.element": "Name inside that part",
   // One of several figures that a member is to choose among.
   "refusal.fact.money_fact": "Money figure",
   "refusal.fact.figure": "Figure",

@@ -88,12 +88,16 @@ export function startWith(start: PublicReadStart, outside: Outside): Started {
   provide(ops.showAccount, async (ctx, { account, warned }) => {
     const admin = administers(ctx);
     if (!admin.ok) return admin;
-    if (account !== null) {
-      if (!warned) return refuse("warning_unshown");
-      if (!accountHolds(account)) return refuse("text_refused");
-    }
-    set(kernel, "account", account === null ? null : JSON.stringify(account), ctx.caller);
-    return accept({ account: accountOf(kernel) });
+    if (!warned) return refuse("warning_unshown");
+    if (!accountHolds(account)) return refuse("text_refused");
+    set(kernel, "account", JSON.stringify(account), ctx.caller);
+    return accept({ account });
+  });
+  provide(ops.takeAccountOff, async (ctx) => {
+    const admin = administers(ctx);
+    if (!admin.ok) return admin;
+    set(kernel, "account", null, ctx.caller);
+    return accept({ account: null });
   });
   provide(ops.setLogo, async (ctx, { picture }) => {
     const admin = administers(ctx);

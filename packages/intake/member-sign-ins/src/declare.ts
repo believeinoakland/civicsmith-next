@@ -193,3 +193,14 @@ export const beginOwnBrowserFetch: typeof C.beginOwnBrowserFetch = authoredOp({
     costsShown: list(oneOf(OWN_BROWSER_COSTS)),
   }),
 });
+
+// The source was asked before it, so it is an op of its own: a weight is an op's, whatever its arguments.
+export const beginHeldCopy: typeof C.beginHeldCopy = authoredOp({
+  name: "begin_held_copy",
+  classes: SESSION,
+  weight: observing(false),
+  parse: parser<Args<typeof C.beginHeldCopy>>({
+    address: () => true,
+    costsShown: list(oneOf(OWN_BROWSER_COSTS)),
+  }),
+});

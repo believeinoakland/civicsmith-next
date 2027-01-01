@@ -5,6 +5,7 @@
 
 import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
+import { STAYING_ACTS } from "./staying-in.ts";
 
 export const ACTS = {
   open_plan: [
@@ -1556,6 +1557,7 @@ export const ACTS = {
     "Your words stand beside what you checked, under your name. They change nothing in it.",
   ],
   ...OUTSIDE_ACTS,
+  ...STAYING_ACTS,
   declare_aspiration: [
     "Say what you want to achieve",
     "It sets which work goes first, and never what is recorded, kept or shown. Every member can read your team's and your own. A project's is read only by whoever can see the project's own work.",
@@ -1928,12 +1930,12 @@ export const WARNED_ACTS = {
   read_register_import_again: ["Read it again", "Its site is asked again, under your name in the record."],
   look_at_register: [
     "Look at this file",
-    "At an address, its site is asked for the beginning of the file, under your name in the record. A document your team holds is read here, and no site is asked.",
+    "Its site is asked for the beginning of the file, under your name in the record.",
   ],
   measure_register: ["Find out how large it is", "Its site is asked now, under your name in the record."],
   plan_register_import: [
     "Plan it",
-    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record. Rows from a document your team holds are read here, and no site is asked.",
+    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record. For rows from a document, it is asked for the headings alone, where the register keeps them apart.",
   ],
   remove_row: [
     "Remove this row for good",

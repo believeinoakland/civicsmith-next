@@ -370,6 +370,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
+  claim_identity: onIt("person"),
   clear_ai_account_stop: onAi,
   close_project: onProject("project"),
   compare_captures: onDocument("document"),

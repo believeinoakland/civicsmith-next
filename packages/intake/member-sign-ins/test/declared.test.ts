@@ -26,7 +26,7 @@ test("no class but a member's session reaches anything", () => {
   const ops = Object.values(contract).flatMap((item) =>
     typeof item === "object" && item !== null && "description" in item ? [describeOp(item as never)] : [],
   );
-  assert.equal(ops.length, 9);
+  assert.equal(ops.length, 10);
   for (const { name, classes } of ops) assert.deepEqual([...classes], ["interface"], String(name));
   // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
   assert.deepEqual(

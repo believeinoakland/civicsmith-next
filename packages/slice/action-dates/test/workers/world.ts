@@ -48,7 +48,7 @@ import { actor, world as begin, starter, TIPS, value, type Who, type World } fro
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { biasOf } from "@civicsmith/world/slice-bias";
-import { paragraph } from "@civicsmith/world/slice-content";
+import { contentsOf, paragraph } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { casesOf, stateInCase } from "@civicsmith/world/stated-cases";
@@ -199,7 +199,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
     startActionDates({
       ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
       ...{ work: workOf(w), items: own.items(ACTION_DATES_ITEMS) },
-      ...{ actions: actionsOf(w), holds: holdsOf(w) },
+      ...{ actions: actionsOf(w), holds: holdsOf(w), contents: contentsOf(w) },
       ...{
         determinations: determinationsOf(w),
         steps: stepsOf(w),

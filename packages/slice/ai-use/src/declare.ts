@@ -41,7 +41,9 @@ export const OPS = {
     record({ items: list(account as unknown as Read<C.AttentionItem>, ITEMS_MAX) }),
     OWN_SETTINGS,
   ),
-  shareCounts: act<typeof C.shareCounts>("share_ai_counts", record({ on: flag }), SENT_OUTSIDE),
+  shareCounts: act<typeof C.shareCounts>("share_ai_counts", record({}), SENT_OUTSIDE),
+  // Nothing leaves by it, so it is an op of its own: a weight is an op's, whatever its arguments.
+  stopSharingCounts: act<typeof C.stopSharingCounts>("stop_sharing_ai_counts", record({})),
   myAi: look<typeof C.myAi>("my_ai", record({ project: orNull(text as Read<ProjectId>) })),
   aiUse: look<typeof C.aiUse>(
     "ai_use",

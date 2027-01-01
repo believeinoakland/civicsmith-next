@@ -73,7 +73,7 @@ async function waitFor(viewer: Viewer, piece: Piece, document: Id<string>): Prom
   const facts = new Viewer(state, ctx).current(document)?.facts ?? NO_FACTS;
   const [all, at]: Part[][] = [[], []];
   const read = await rowsAt(rows, ctx, document, WHOLE, (part) => all?.push(part));
-  const isHeldThere = read.ok && held(piece.place, facts).ok;
+  const isHeldThere = read.ok && held(piece.place, facts, null).ok;
   const readAt = isHeldThere ? await rowsAt(rows, ctx, document, piece.place, (part) => at?.push(part)) : read;
   if (!readAt.ok) return { words, there: readAt.code === "document_not_in_use" ? "held" : null };
   return { words, there: { all: all ?? [], at: isHeldThere ? (at ?? null) : null } };
@@ -88,7 +88,7 @@ function otherOf(viewer: Viewer, document: Id<string>, { there }: Waited): Outco
   if (holder === null || holder.capture === null) return refuse("there_unread");
   if (holder.heldFrom !== null) return refuse("there_held");
   const current = viewer.current(document);
-  const holds = (place: Extent): boolean => held(place, current?.facts ?? NO_FACTS).ok;
+  const holds = (place: Extent): boolean => held(place, current?.facts ?? NO_FACTS, null).ok;
   const boxOf = (page: number): Rect | null => current?.facts.pageBoxes?.get(page) ?? null;
   if (current?.rows === true) {
     if (there === null || there === "held") return refuse(there === null ? "there_unread" : "there_held");

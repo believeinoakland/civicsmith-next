@@ -154,16 +154,19 @@ import {
   expungeRegisterWords as expungeRegisterWordsImpl,
   IMPORT_ID as IMPORT_IDImpl,
   identifierSubject as identifierSubjectImpl,
+  importHeldRegister as importHeldRegisterImpl,
   importReadings as importReadingsImpl,
   importRegister as importRegisterImpl,
   imports as importsImpl,
   openRegisterProposals as openRegisterProposalsImpl,
+  planHeldImport as planHeldImportImpl,
   planImport as planImportImpl,
   prefillFilter as prefillFilterImpl,
   proposeForRegisters as proposeForRegistersImpl,
   REGISTER_IMPORTS_BUNDLES as REGISTER_IMPORTS_BUNDLESImpl,
   REGISTER_IMPORTS_PACKAGE as REGISTER_IMPORTS_PACKAGEImpl,
   REGISTER_WORK as REGISTER_WORKImpl,
+  readHeldImportAgain as readHeldImportAgainImpl,
   readImportAgain as readImportAgainImpl,
   readingRows as readingRowsImpl,
   readPlan as readPlanImpl,
@@ -542,6 +545,10 @@ export type ImportRefused =
   | ProjectUnknown
   | NotJoined;
 
+/** The register's site would have to be asked: the plan is from there, or the register keeps its headings at an address
+ *  of their own. `planImport`, `importRegister` and `readImportAgain` do that, and say that it goes out. */
+export type SiteNeeded = "site_needed";
+
 /** Takes a register, its parts (`null` for all), a filter, where from and for whom, what the member says already of its
  *  files, none for no part, and how to count, and answers the plan, worked out by what each file is taken to cover.
  *  `estimate`: from the source's own figures and a small part of the register, at once. `count`: every row, by reading
@@ -554,7 +561,8 @@ export type ImportRefused =
  *  Every file a count asks of the source is in the log of looks (`slice/looks`), under the plan, however the count
  *  ends, and seen there by the plan's maker alone, also once the plan is forgotten. An estimate is the member's own
  *  look at how big it is, as `measureRegister` of `slice/registers` is, and is in no log. Admitted to a session of a
- *  member who holds contribute and, for a project, has joined it; what it asks of the source cannot be taken back. */
+ *  member who holds contribute and, for a project, has joined it; what it asks of the source cannot be taken back. Of a
+ *  document, the site is asked for the headings alone, where the register has them at an address of their own. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:x2ecqv — A member's own search, view or read is not an observation
 export const planImport: Op<
@@ -571,6 +579,24 @@ export const planImport: Op<
   ArgumentsMalformed | NotASession | CapabilityMissing | ImportRefused | SourceUnread,
   "authored"
 > = planImportImpl;
+
+/** As `planImport`, of a document that the record holds, and asks no site anything, now or as its count goes on; refused
+ *  with `SiteNeeded` where it would have to. Its weight says that nothing leaves. Admitted as `planImport` is. */
+// canon:x2ecqv — A member's own search, view or read is not an observation
+export const planHeldImport: Op<
+  {
+    readonly register: string;
+    readonly parts: readonly string[] | null;
+    readonly filter: RowFilter;
+    readonly document: string;
+    readonly for: ImportFor;
+    readonly stated: readonly PartSettled[];
+    readonly by: "estimate" | "count";
+  },
+  ImportPlan,
+  ArgumentsMalformed | NotASession | CapabilityMissing | ImportRefused | SourceUnread | SiteNeeded,
+  "authored"
+> = planHeldImportImpl;
 
 /** The caller made no plan of that id, or it is over a week old. */
 export type PlanUnknown = "plan_unknown";
@@ -826,7 +852,8 @@ export type PeriodUnconfirmed = "period_unconfirmed";
  *  What a project brings in anew is its stated interest, so it is watched wherever it can be (`NotWatched`), which the
  *  plan said; `setWatched` ends that. Admitted to a session of a member who holds contribute and, for a project, has
  *  joined it; never to a machine. A plan begun twice, or two that say the same, come to one import and one reading: the
- *  second answers `stood`. Any such member may read ahead for the team, once shown its size. */
+ *  second answers `stood`. Any such member may read ahead for the team, once shown its size. Of a plan from a document,
+ *  the site is asked for the headings alone, where the register has them at an address of their own. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:9vkpjy — Every act on a project checks the actor's own position
@@ -848,6 +875,32 @@ export const importRegister: Op<
   | ImportRefused,
   "authored"
 > = importRegisterImpl;
+
+/** As `importRegister`, of a plan from a document that the record holds, and asks no site anything, now or as the
+ *  reading goes on; refused with `SiteNeeded` where it would have to. Its weight has no effect outside. What is kept of the rows is
+ *  a document like any other, whose fingerprint alone a timestamp service is sent (`intake/attestations`). A reading
+ *  that another act began goes on as it was begun. Admitted as `importRegister` is, and begun by either, two that say
+ *  the same come to one import and one reading. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export const importHeldRegister: Op<
+  {
+    readonly plan: string;
+    readonly confirmed: readonly { readonly part: string; readonly covers: FileCovers }[];
+    readonly reason: string | null;
+  },
+  { readonly import: RegisterImport; readonly stood: boolean },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | PlanUnknown
+  | PlanCounting
+  | PlanStale
+  | PeriodUnconfirmed
+  | ImportRefused
+  | SiteNeeded,
+  "authored"
+> = importHeldRegisterImpl;
 
 /** No import of that id is held, or the call may not see it; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -889,6 +942,7 @@ export type NothingUnderWay = "nothing_under_way";
  *  goes by what was confirmed for it, and a reason as `importRegister` does, and reads it again now by its own filter,
  *  as the caller's act, whatever its filter asks by and whether or not it is watched or fetching paused. It goes on by
  *  itself; a file that says another period than the member confirmed ends it (`period_unconfirmed` of `ReadingCut`).
+ *  Of a document, the site is asked for the headings alone, where the register has them at an address of their own.
  *  Admitted to a session of a member who holds contribute and, where the import is a project's, has joined it. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 export const readImportAgain: Op<
@@ -907,6 +961,28 @@ export const readImportAgain: Op<
   | Exclude<ImportRefused, RegisterUnknown | ProjectUnknown | FilterMalformed>,
   "authored"
 > = readImportAgainImpl;
+
+/** As `readImportAgain`, of a document that the record holds, and asks no site anything, now or as the reading goes on;
+ *  refused with `SiteNeeded` where it would have to. Its weight has no effect outside. What is kept is stamped as
+ *  `importHeldRegister` says. Admitted as `readImportAgain` is. */
+// canon:r449qm — A register behind a member's account or a fee is read only at that member's act
+export const readHeldImportAgain: Op<
+  {
+    readonly import: string;
+    readonly document: string;
+    readonly stated: readonly PartSettled[];
+    readonly reason: string | null;
+  },
+  RegisterImport,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ImportUnknown
+  | ReadingUnderWay
+  | SiteNeeded
+  | Exclude<ImportRefused, RegisterUnknown | ProjectUnknown | FilterMalformed>,
+  "authored"
+> = readHeldImportAgainImpl;
 
 /** Takes an import, and stops its reading under way: what came in stays, and the reading says it was cut. A file being
  *  kept comes in all the same. Admitted to any session of a member who may see the import. */

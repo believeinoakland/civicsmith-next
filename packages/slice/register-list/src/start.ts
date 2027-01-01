@@ -6,7 +6,7 @@ import { registerFileReferences, registerFocusReader } from "@civicsmith/kernel-
 import { expunge, joinTransaction, type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { correctRun, nameRun, registersRun } from "./acts.ts";
-import { lookRun, measureRun } from "./asked.ts";
+import { lookHeldRun, lookRun, measureRun } from "./asked.ts";
 import * as D from "./declare.ts";
 import { describe, limitOn, shownTo } from "./described.ts";
 import { describedThen } from "./reading.ts";
@@ -44,6 +44,7 @@ export const startRegisterList: typeof C.startRegisterList = (start) => {
     provide(D.registers, PARSE.registers, registersRun),
     provide(D.measureRegister, PARSE.measureRegister, measureRun),
     provide(D.lookAtRegister, PARSE.lookAtRegister, lookRun),
+    provide(D.lookAtHeldRegister, PARSE.lookAtHeldRegister, lookHeldRun),
     provide(D.nameRegister, PARSE.nameRegister, nameRun),
     provide(D.correctRegister, PARSE.correctRegister, correctRun),
   ];

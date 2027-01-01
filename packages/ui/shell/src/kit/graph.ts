@@ -1,5 +1,6 @@
-// A graph of connections: the center in the middle, what the record joins to it around it, and what is joined to those
-// one step further out. Where each thing stands is worked out here, and drawn as shapes, lines and letters.
+// A graph of connections: the center in the middle, what the record joins to it around it, what is joined to those one
+// step further out, and a chain that goes on from there beneath them all, to its end. Where each thing stands is worked
+// out here, and drawn as shapes, lines and letters.
 
 import type { Connection, GraphShown, GraphThing, View } from "../../contract.ts";
 import {
@@ -18,12 +19,14 @@ import {
 import {
   type Body,
   type Box,
+  type Curve,
   filledBy,
   holding,
   type Line,
   laid,
   type Picture,
   type Point,
+  pointOf,
   type Run,
   SQUAT,
 } from "./lines.ts";
@@ -54,11 +57,18 @@ const THINGS: Readonly<Record<GraphThing["is"], Phrase>> = {
 };
 
 /** The size of the center and of the others, and how far each ring stands from the center, wider than it is tall. A ring
- *  grows by `GROWN` until nothing in it stands on anything else. */
+ *  grows by `GROWN` until nothing in it stands on anything else. What a chain has further out stands `DOWN` apart, which
+ *  leaves room for the words under each and for a line that can be seen. */
 const [CENTER, OTHER] = [30, 22];
 const NEAR: Point = [240, 144];
 const FAR: Point = [400, 279];
 const GROWN = 1.08;
+const DOWN = 160;
+/** How much taller than wide the rings are tried where several lines join the same two, the least first. */
+const TALLER = [1, 1.5, 2];
+/** How far towards the one that several lines lead to a picture wider than its place opens, at most: the center is still
+ *  in sight on a phone. */
+const TOWARDS = 120;
 /** How far apart those of one ring's thing are fanned, and the widest such a fan opens, in radians. */
 const [FANNED, FAN_MOST] = [0.55, 0.9 * Math.PI];
 /** The most letters of a name under its shape. */
@@ -81,7 +91,7 @@ const at = (value: number): string => value.toFixed(1);
 /** A thing by all that where it stands turns on: its shape, whether exploring stopped at it, and half the room its words
  *  take from side to side. */
 type Sized = { readonly is: GraphThing["is"]; readonly limit: boolean; readonly half: number };
-type Joined = Pick<Line, "from" | "to" | "wide">;
+type Joined = Pick<Line, "from" | "to" | "pointed" | "wide">;
 
 /** A thing where it stands, with what its shape and its words take up there. */
 function bodyOf({ is, limit, half }: Sized, [x, y]: Point, middle: boolean): Body {
@@ -110,13 +120,19 @@ function clash(one: Body, other: Body): boolean {
   return a[0] < b[2] + FREE && b[0] < a[2] + FREE && a[1] < b[3] + FREE && b[1] < a[3] + FREE;
 }
 
-/** Where each thing stands, by its key, in a picture that many times its least size; and whether one is the center,
- *  stands next to it, or further out. What nothing drawn leads to is not drawn. */
+/** Where each thing stands, by its key, in a picture that many times its least size, its rings taller by `tall` still;
+ *  which one several lines join to the center, if any; and how many rings out one stands, 0 for the center. What neither
+ *  those rings nor the chain lead to is not drawn. */
 function placed(
   center: string,
   things: ReadonlyMap<string, Sized>,
   steps: readonly Joined[],
-): { bodies: (size: number) => ReadonlyMap<string, Body>; ringOf: (key: string) => number } {
+  chain: readonly string[],
+): {
+  bodies: (size: number, tall: number) => ReadonlyMap<string, Body>;
+  multiple: string | null;
+  ringOf: (key: string) => number;
+} {
   const besides = new Map<string, Set<string>>();
   for (const { from, to } of steps)
     for (const [one, other] of [
@@ -127,10 +143,29 @@ function placed(
   const beside = (key: string): readonly string[] => [...(besides.get(key) ?? [])];
   const near = beside(center).filter((key) => key !== center);
   const taken = new Set([center, ...near]);
-  const beyond = near.map((key) => {
+  const fans = near.map((key) => {
     const further = beside(key).filter((one) => !taken.has(one));
     for (const one of further) taken.add(one);
     return further;
+  });
+  const down = [...new Set(chain)].filter((key) => !taken.has(key));
+  // What the chain has in neither ring stands under the last of it that is in one.
+  const last = chain.findLast((key) => taken.has(key)) ?? center;
+
+  // A word beside one of several lines to the same thing has more room between them where they run across, so the thing
+  // with the most stands at the side. Else a chain that goes on further out begins straight below the center, where the
+  // page scrolls and a narrow screen shows it.
+  const lines = near.map(
+    (key) => steps.filter(({ from, to }) => (from === center && to === key) || (from === key && to === center)).length,
+  );
+  const most = Math.max(...lines);
+  const [brought, side] =
+    most > 1 ? [lines.indexOf(most), 0] : [down.length > 0 ? near.indexOf(chain[1] ?? "") : -1, Math.PI / 2];
+  // That last one stands in the middle of its fan then, so that the rest goes down from about the middle too.
+  const beyond = fans.map((fan, index) => {
+    if (side === 0 || index !== brought || !fan.includes(last)) return fan;
+    const others = fan.filter((key) => key !== last);
+    return others.toSpliced(others.length >> 1, 0, last);
   });
 
   // Those near the center share the circle evenly while what lies beyond each fits its share. Where it doesn't, half the
@@ -139,10 +174,12 @@ function placed(
   const many = beyond.reduce((sum, { length }) => sum + length, 0);
   const crowded = near.length > 1 && beyond.some(({ length }) => length * FANNED > even);
   const shares = beyond.map(({ length }) => (crowded ? even / 2 + (Math.PI * length) / many : even));
-  const turned = shares.map(
+  const upright = shares.map(
     (share, index) =>
       -Math.PI / 2 + shares.slice(0, index).reduce((sum, one) => sum + one, 0) + (share - (shares[0] ?? 0)) / 2,
   );
+  const turn = brought === -1 ? 0 : side - (upright[brought] ?? 0);
+  const turned = upright.map((angle) => angle + turn);
   const fanned = beyond.flatMap((further, index) => {
     const apart = Math.min(FANNED, Math.min(shares[index] ?? 0, FAN_MOST) / further.length);
     return further.map((key, nth) => [key, (turned[index] ?? 0) + (nth - (further.length - 1) / 2) * apart] as const);
@@ -165,25 +202,41 @@ function placed(
     return by;
   };
   const middle: Standing = [center, bodyOf(things.get(center) as Sized, [0, 0], true)];
-  const first = (size: number): readonly Standing[] =>
+  const first = (size: number, tall = 1): readonly Standing[] =>
     ring(
       near.map((key, index) => [key, turned[index] ?? 0]),
-      [NEAR[0] * size, NEAR[1] * size],
+      [NEAR[0] * size, NEAR[1] * size * tall],
     );
   const by = grown(first, [middle]);
-  const second = (size: number, inner: number): readonly Standing[] =>
-    ring(fanned, [NEAR[0] * inner + (FAR[0] - NEAR[0]) * size, NEAR[1] * inner + (FAR[1] - NEAR[1]) * size]);
+  const second = (size: number, inner: number, tall = 1): readonly Standing[] =>
+    ring(fanned, [NEAR[0] * inner + (FAR[0] - NEAR[0]) * size, (NEAR[1] * inner + (FAR[1] - NEAR[1]) * size) * tall]);
   const beyondBy = grown((size) => second(size, by), [middle, ...first(by)]);
+  const bodies = (size: number, tall: number): ReadonlyMap<string, Body> => {
+    const rings = new Map([middle, ...first(by * size, tall), ...second(beyondBy * size, by * size, tall)]);
+    const [x] = (rings.get(last) as Body).at;
+    const lowest = Math.max(...[...rings.values()].map(({ at: [, y] }) => y));
+    // The rest of the chain stands beneath everything else.
+    const beneath = down.map(
+      (key, nth): Standing => [key, bodyOf(things.get(key) as Sized, [x, lowest + DOWN * size * (nth + 1)], false)],
+    );
+    return new Map([...rings, ...beneath]);
+  };
   return {
-    bodies: (size) => new Map([middle, ...first(by * size), ...second(beyondBy * size, by * size)]),
-    ringOf: (key) => (key === center ? 0 : near.includes(key) ? 1 : 2),
+    bodies,
+    multiple: most > 1 ? (near[brought] as string) : null,
+    ringOf: (key) => (key === center ? 0 : near.includes(key) ? 1 : down.includes(key) ? 3 + down.indexOf(key) : 2),
   };
 }
 
 /** Where everything drawn stands: the things, and each step between two of them. */
-function pictured(center: string, things: ReadonlyMap<string, Sized>, steps: readonly Joined[]): Picture {
-  const { bodies: standing, ringOf } = placed(center, things, steps);
-  const least = standing(1);
+function pictured(
+  center: string,
+  things: ReadonlyMap<string, Sized>,
+  steps: readonly Joined[],
+  chain: readonly string[],
+): Picture {
+  const { bodies: standing, multiple, ringOf } = placed(center, things, steps, chain);
+  const least = standing(1, 1);
   const lines = steps
     .filter(({ from, to }) => least.has(from) && least.has(to) && from !== to)
     .map((one): Line => {
@@ -192,14 +245,14 @@ function pictured(center: string, things: ReadonlyMap<string, Sized>, steps: rea
       return { ...one, along: 0.5 + 0.12 * outward };
     });
   // The picture grows until every line, word and grade has room of its own. The things keep their size meanwhile, so what
-  // stands in a line's way takes ever less of it.
-  let [size, bodies, found] = [1, least, laid(least, lines)];
-  while (found === null) {
-    size *= GROWN;
-    bodies = standing(size);
-    found = laid(bodies, lines);
-  }
-  return { bodies, ...found };
+  // stands in a line's way takes ever less of it. Several lines to one thing need room above each other, so there it grows
+  // taller first, which is the way that a page scrolls.
+  for (let size = 1; ; size *= GROWN)
+    for (const tall of multiple === null ? [1] : TALLER) {
+      const bodies = standing(size, tall);
+      const found = laid(bodies, lines);
+      if (found !== null) return { bodies, multiple, ...found };
+    }
 }
 
 const shapeOf = (is: GraphThing["is"], r: number): Content => {
@@ -223,30 +276,39 @@ const chip = (letter: Content, x: number, y: number, subject: boolean): Content 
     element("rect", { x: -9, y: -8, width: 18, height: 16, rx: 2 }),
     element("text", { "text-anchor": "middle", y: 4.5 }, [letter]),
   ]);
+/** A step of another kind has no color of its own: those of the others are reserved for them. */
+const uncolored = (kind: Kind) => kind === "other" && ({ stroke: "currentColor" } as const);
 const lineOf = (kind: Kind, d: string): readonly Content[] => [
   element("path", {
     class: `e e-${KINDS[kind][0]}`,
     d,
-    // It has no color of its own: those of the others are reserved for them.
-    ...(kind === "other" && { stroke: "currentColor", "stroke-dasharray": "3 3" }),
+    ...uncolored(kind),
+    ...(kind === "other" && { "stroke-dasharray": "3 3" }),
   }),
   ...(kind === "money" ? [element("path", { class: "e e-money-in", d })] : []),
 ];
 
+const drawnAt = ([x, y]: Point): string => `${at(x)} ${at(y)}`;
+/** The open point at a line's end. */
+const tipOf = (kind: Kind, curve: Curve): Content => {
+  const [one, end, other] = pointOf(curve).map(drawnAt);
+  return element("path", { class: `e e-${KINDS[kind][0]} e-tip`, d: `M${one} L${end} L${other}`, ...uncolored(kind) });
+};
+
 // canon:rv0aqz — What reads at a glance on a dashboard
 export function graph(given: GraphShown): View {
   const known = new Map(given.things.map((one) => [one.key, one]));
-  const { trail } = given;
+  const { trail, chain = [] } = given;
   const center = trail.at(-1);
-  if (center === undefined || !trail.every((key) => known.has(key)))
-    throw new Error("a graph whose center, or what was its center, is not among its things");
+  if (center === undefined || ![...trail, ...chain].every((key) => known.has(key)))
+    throw new Error("a graph whose center, or what was its center, or its chain is not among its things");
   // How much room the words take is known only once they are said in the member's language.
   return made({ is: "sized", draw: (sizes) => graphIn(sizes, given, center, known) });
 }
 
 function graphIn(
   { letters: long, kept }: Sizes,
-  { trail, things, steps, choose }: GraphShown,
+  { trail, things, steps, chain = [], choose }: GraphShown,
   center: string,
   known: ReadonlyMap<string, GraphThing>,
 ): Content {
@@ -259,11 +321,18 @@ function graphIn(
   });
   const joined = steps
     .filter(({ from, to }) => known.has(from) && known.has(to))
-    .map(({ from, to, word }): Joined => ({ from, to, wide: LETTER * long(several(...parts(word))) }));
+    .map(
+      ({ from, to, kind, word }): Joined => ({
+        from,
+        to,
+        pointed: kind !== "same",
+        wide: LETTER * long(several(...parts(word))),
+      }),
+    );
   // Working it out may take a large graph longer than a member would wait at each redraw, so it is done again only when
   // something it turns on is no longer the same.
-  const { bodies, runs, filled } = kept(JSON.stringify([center, sized, joined]), () =>
-    pictured(center, new Map(sized), joined),
+  const { bodies, multiple, runs, filled } = kept(JSON.stringify([center, sized, joined, chain]), () =>
+    pictured(center, new Map(sized), joined, chain),
   );
   const drawn = steps.filter(({ from, to }) => bodies.has(from) && bodies.has(to) && from !== to);
   const nameOf = (key: string): Name => known.get(key)?.name ?? null;
@@ -274,7 +343,7 @@ function graphIn(
   };
 
   const stepOf = (one: Connection, { curve, grade, word: [wordX, wordY] }: Run): Content => {
-    const [start, towards, end] = curve.map(([x, y]) => `${at(x)} ${at(y)}`);
+    const [start, towards, end] = curve.map(drawnAt);
     const d = `M${start} Q${towards} ${end}`;
     const word = parts(one.word).map((part) => letters(part));
     const [, kind, means] = KINDS[one.kind];
@@ -291,6 +360,7 @@ function graphIn(
       [
         element("path", { class: "hit", d }),
         ...lineOf(one.kind, d),
+        ...(one.kind === "same" ? [] : [tipOf(one.kind, curve)]),
         element(
           "text",
           {
@@ -370,6 +440,8 @@ function graphIn(
   const [left, top] = [whole[0] - EDGE, whole[1] - EDGE];
   const [wide, tall] = [whole[2] + EDGE - left, whole[3] + EDGE - top];
 
+  const opens = multiple === null ? 0 : Math.min((bodies.get(multiple) as Body).at[0] / 2, TOWARDS);
+
   const legend = (name: Phrase, means: Phrase, shown: readonly Content[]): Content =>
     element(
       "span",
@@ -407,8 +479,9 @@ function graphIn(
         ];
       }),
     ]),
-    // Where the picture is wider than its place, it opens with the center in the middle.
-    element("div", { class: "gwrap", "data-middle": `${Math.round(-left)} ${center}` }, [
+    // Where the picture is wider than its place, it opens with the center in the middle, or beside what several lines join
+    // to it, so that their words are in sight.
+    element("div", { class: "gwrap", "data-middle": `${Math.round(opens - left)} ${center}` }, [
       element(
         "svg",
         {
@@ -443,6 +516,14 @@ function graphIn(
         ...(Object.keys(KINDS) as Kind[]).map((kind) =>
           legend(KINDS[kind][1], KINDS[kind][2], lineOf(kind, "M1 8 H35")),
         ),
+        legend("screen.shell.graph-point", "screen.shell.graph-point-means", [
+          ...lineOf("position", "M1 8 H35"),
+          tipOf("position", [
+            [1, 8],
+            [18, 8],
+            [35, 8],
+          ]),
+        ]),
         legend("screen.shell.graph-grade", "screen.shell.graph-grade-means", [chip(text("B"), 18, 8, false)]),
         legend("screen.shell.graph-limit", "screen.shell.graph-limit-means", [
           element("circle", { class: "node-lim", cx: 18, cy: 8, r: 6 }),

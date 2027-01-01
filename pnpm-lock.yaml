@@ -4218,6 +4218,9 @@ importers:
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../content
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../determinations
@@ -4318,9 +4321,6 @@ importers:
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing
-      '@civicsmith/slice-content':
-        specifier: workspace:*
-        version: link:../content
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction

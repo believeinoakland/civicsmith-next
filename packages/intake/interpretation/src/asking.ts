@@ -1,6 +1,12 @@
 // The acts by which a part comes to be interpreted: a member opens it, asks for it, or cites it.
 import { type Extent, type ExtentBounds, readExtent } from "@civicsmith/found-passages";
-import { type PlaceFinding, type PlaceRefused, passageParts, type TextHeld } from "@civicsmith/intake-text";
+import {
+  nameOutside,
+  type PlaceFinding,
+  type PlaceRefused,
+  passageParts,
+  type TextHeld,
+} from "@civicsmith/intake-text";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -22,12 +28,13 @@ function placeRead(given: JsonValue): Outcome<Extent, "place_malformed", Offendi
   return refuse("place_malformed", { facts: [...field, reason] });
 }
 type Bounds = PlaceFinding["bounds"];
-/** What a place lies outside of, `null` where it lies in the document. `intake/text` judges it. A place that has no text
+/** What a place, or a name in it, lies outside of, `null` where it lies in the document. `intake/text` judges it. A place that has no text
  *  of its own, as a picture whose words nobody read, is one all the same. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 function outsideOf(state: State, ctx: CallContext, document: string, place: Extent): Bounds | null {
   const found = passageParts(state.given.text, ctx, document as Id<string>, place);
-  return !found.ok && found.code === "place_outside" ? ((found.bounds ?? null) as Bounds | null) : null;
+  if (found.ok) return nameOutside(state.given.text, document as Id<string>, place);
+  return found.code === "place_outside" ? ((found.bounds ?? null) as Bounds | null) : null;
 }
 /** A place that a member gave, in a document whose text stands. */
 export function placeGiven(
