@@ -1,7 +1,7 @@
 import os,sys,shutil
 src,dst=sys.argv[1:]
 for d,ds,fs in os.walk(src):
-  ds[:]=[x for x in ds if x not in('p15x','npm','save.tree','node_modules','.git','dist','__pycache__')]
+  ds[:]=[x for x in ds if not (d.endswith('units/br-case') and x in('t','t2')) and x not in('p15x','npm','save.tree','node_modules','.git','dist','__pycache__')]
   for f in fs:
     p=os.path.join(d,f)
     if d.endswith('/walk/pictures') and f.endswith('.png'):

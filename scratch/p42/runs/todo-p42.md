@@ -36,3 +36,12 @@
 - 00:52 1421 share 4 FAILED: edge/words say.test (avoided word "knows" in screen.person.fact-locality): mended, pushed once share 1 has ended. avoid.py holds new sentences against the lists: RUN IT on each branch before its PR. due.mjs tells which suites a change makes due.
 - 00:56 br-hold-1 READ 80d7ab590a; br-hold-2 BUILT f7e70b6665 but for two gaps. STARTED its reader, who closes them (placer counts as told: decided by Port #42).
 - 01:00 br-case: join read, 1348 BUILT WHOLE 8971a59fd8. STARTED sixth reader, who writes the landing pages (units/br-case).
+- 01:04 br-type1 c6efb0e16b and br-rest-find 74c44f6043 READ by Port #42: go into br-rest-joint (its worker told). PORT B #23 = session_01RAN5eohbz3byCSZxv8Ghri, told. ARCH #40 asks Bob about "seven areas" order: watch for it.
+- 01:07 ARCH #40, Bob "As recommended." twice: item 1363 (locked copies out by two members together for a lawyer + sealed in a complete copy: FOURTH landing of 1349, on paper first) and 1365 (A9: who is no administrator any more, and those left, get a line in the To-do; the one voted out reads the reason). STARTED br-vote-told (1365), into the joint.
+- 01:13 ARCH points for landing 4: units/br-hold-subject/landing-4.md; with landing 2 send Arch texts of 5qbxm3 title + 9vk4q9. 1365: line cleared by own "Seen"; expunged reason says so; deactivated get nothing.
+- 01:18 br-vote-told BUILT + READ ae1df3ab26: into br-rest-joint (worker told). Free worker slot: one.
+- 01:20 STARTED paper br-undo (nrsnf3mcc ntzdaa84m nk57g0z00 nxcq6f9rx).
+- 00:57 (true time) PORT B #23: "unfound" changes ui/action clockSaid: agreed. ns5kmjtr4 (ui/case, four buttons, opens): on br-case after 1418. It tells before opening substrate/time.
+- 01:00 1421 MERGED (item 1358), 13 notices closed. Avoidable: 2 single files, 1 suite (edge/words). NEXT: Port B 1418 (replies, tables A, guides), then money; then br-rest-joint.
+- 01:04 br-hold-2 READ (reading-1.md; four losses, three tellings mended) eefe98916c; 1+2 as ONE pull request, 65 suites. STARTED next reader: seven commits, a list of every op, sparing suites, landing 3 if cheaper now. "unfound" of Port B changes ui/matter clocks.ts + ui/action: agreed.
+- 01:08 PAPER br-undo DONE; STARTED its blind reader + builder on claude/br-undo from origin/claude/sm-b23-reads. Port B told.

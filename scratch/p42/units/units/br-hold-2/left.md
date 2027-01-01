@@ -1,28 +1,25 @@
-# Left of br-hold-2 (landing 2, the switch; worktree /home/user/br-hold-2, branch claude/br-hold-2, on top of claude/br-hold-1)
-Written by its builder. NOTHING WAS RUN: types, biome and Node's parser only. Nobody but the builder has read it. Main isn't merged in since br-walk-joint.
+# Left of landing 2 (branch claude/br-hold-2, pushed; holds landing 1 whole)
+Read once by somebody new (reading-1.md). NOTHING WAS RUN. Nobody but the reader has read the reader's seven commits, 08fcac039f and on.
 
 ## To be done before it lands
-1. **A reading by somebody new**, slice/litigation-holds/src/judge.ts, told.ts, removed.ts and left-words.ts first.
-2. **Trap 13 has no case**: the whole way once in app/plane (removed under a hold, gone everywhere, released, gone for good). Not built.
-3. **Trap 10's rest, and the inbox's and sources' three losses, have no case of their own**: code only (inbox/src/consumers.ts, inbox.ts stopWaiting; sources/src/consumers.ts, removing.ts isWritersAlone).
-4. **A published document deleted as unlawful is told to no placer any more**: slice/publication/src/deletion.ts:172 tells by its own feed, asked over the whole store, and now hears "none"; it calls no `expunge`, so the store's feed hasn't it either. No evidence is lost by it; whoever placed a hold isn't told. Needs a line in slice/publication (one suite more) or Arch's word. No canon notice was raised.
-5. `key lists`: run `canon package-keys --check --since origin/main` after main is in. They were written anew before the last commits.
+1. Take origin/main in (claude/br-walk-joint is on it since 1421), then `canon package-keys --check --since origin/main`.
+2. New files first, by `pnpm -w once`: landing 1's eight (see ../br-hold-1/left.md), and `locks` (litigation-holds), `locked` (inbox, sources), `held` and `alone` (app/plane); `bearing` of ui/shell in `ci` alone.
+3. Then the suites below.
 
-## Suites due, each once (new files first by `pnpm -w once`)
-slice/litigation-holds (new: locks.test.ts), edge/words, ui/action, app/plane (new: alone.test.ts), intake/inbox, intake/sources; ui/shell in `ci` alone (new: bearing.test.ts).
-**Six more than the design counts**, because `place_hold` now takes `dispute` and `tell`, and the package's start takes `aloneIn`: slice/plans, filings, action-dates, counsel-packets, plan-replies, escalation. Only their tests changed (a helper or a call).
+## Suites due (S/p18/runs/due.mjs, against the walk's joint)
+**Together 65; apart 55 + 22 = 77. One pull request spares 12.** The design's nine for landing 1 is wrong: 46 more rest on the whole contract of kernel/store, which any new item changes, mostly since their tests hand that contract on whole.
+- Own code changed (24): kernel/store, passages, authority; intake/captured-files, inbox, sources; slice/assistant, import-keeping, looks, standing, understanding, litigation-holds, publication, action-dates, counsel-packets, escalation, filings, plan-replies, plans; ui/feed, action, shell; edge/words; app/plane.
+- The other 41 only by what they rest on: list with `python3 -I S/p19/units/br-hold-2/cmp.py S/p19/units/br-hold-2`.
+- Two more than before by this reading: kernel/authority and slice/publication (authority was due by the store anyway).
 
-## Where the code goes another way than the design, for the reader to judge
-- **"A fresh answer that names no id of the thing locks"** holds only of what is its owner's by the place. Where the package gives `own`, the id surely stands in the act, so a second note removed within ten minutes is asked about and not locked unsaid.
-- By the place and with no ground (a schedule, or an act without one): a told owner's thing is locked, not asked.
-- A hold whose sentence was expunged while it stands: what a told member removes is locked, since they can't be asked.
-- Whoever placed a hold isn't counted as told unless they name themselves (design 4 and 6). Their own notes go unasked.
-- `beforeReleasing` no longer answers `no_project` and `freesInbox`, which would be untrue. It is a look that an AI may ask too: it is told less, nothing new. The sentence and the names are in reads of their own (`hold_dispute`, `asked_to_keep`), for a member's session alone, so that no AI is told them.
-- The store's feed gives a line for every commit; what follows one removal by the same member within two days is told as one item.
-- `destroy_locked_copy` and the shell's question: the first has no screen, as `expunge_from_holds` has none.
-- The shell asks nothing for an act sent for each of several (`every`): such a refusal is shown as it is.
-- An imported or hidden document counts as made in a private matter only if it was limited to it from its creation on; one captured and then limited is locked.
-- The sentence beside the dispute reads "Leave out what they aren't meant to learn." (the coordinator's wording; the design is changed too).
-- Unreachable sentences on "a hold stands in your team" (screens.ts, deletion and removed-under-hold) were left, since their screens belong to packages not touched.
+## The builder's departures from the design, judged
+- Changed: the placer counts as told; ten minutes for an answer that names nothing of the thing is one.
+- Kept: by the place a schedule locks; a hold whose sentence is gone locks what a told member removes; `before_releasing` says less; the two reads are for a member's session alone; what follows within two days is one item; an act sent for each of several shows the refusal (no removal is sent so today: read in ui/home and ui/find); no screen for destroy_locked_copy.
 
-Nothing was built for taking locked copies out (qdgzh260m), and nothing shuts either answer out.
+## Known and left
+- Landing 3 (the nine, and case-evidence): a covered thing with an AI's words is locked, not refused.
+- Where the holds can't be read, a plain deletion beside an asking that says so is copied by nothing. Every asking was looked at: only `remove` of slice/case-evidence/src/consumer.ts clears small rows then (no words); landing 3's `follows` ends it.
+- slice/run-web's leftovers of a run are asked of by document: a document since limited to a project that the member isn't in could answer `hold_in_place`. Not followed to its end.
+- The words on "a hold stands in your team" (screens.ts) are unreachable; they go with their screens' next change.
+- slice/assistant's contract has 100,178 bytes, as before; nothing was added.
+- Nothing was built for taking copies out (item 1363, landing 4).
