@@ -14,7 +14,7 @@ import { type FilesUnavailable, type Row, sql, type Transaction } from "@civicsm
 import type { BytesJudged, DocumentUnknown, FileSafety, FileUnknown } from "../contract.ts";
 import { foundAltered, foundWhole, type Of, readAt, soundAt } from "./altered.ts";
 import { markAltered, takeArrived } from "./arrivals.ts";
-import { alteredSince, askedFile, type FileRow, rowOf } from "./files.ts";
+import { alteredSince, askedFile, type FileRow, ownDigest, rowOf } from "./files.ts";
 import { changing } from "./judge.ts";
 import { lookBegun } from "./notes.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -287,7 +287,7 @@ function want(state: SafetyState, row: FileRow, since: number): void {
 
 export function soundSince(safety: FileSafety, document: Id<string>, file: Sha256Hex | null): Instant | null {
   const state = SafetyState.of(safety);
-  const digest = file ?? rowOf(state, document, null)?.file ?? null;
+  const digest = file ?? ownDigest(state, document);
   if (digest === null) return null;
   return soundAt(state, { document, file: digest });
 }

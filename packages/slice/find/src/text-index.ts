@@ -129,14 +129,6 @@ const countHeld = (state: FindState, document: Id<string>, reading: string): num
     state.row(sql`SELECT COUNT(*) AS n FROM ${UNIT} WHERE document = ${document} AND reading = ${reading}`)?.n ?? 0,
   );
 
-/** Whether the index holds fewer units of a document's text than `intake/text` does, by how many it holds of a reading:
- *  it is being made again. */
-// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-export function isShort(state: FindState, document: Id<string>, held: (reading: string) => number): boolean {
-  const asked = unitsHeld(state.given.text, document, null, 1);
-  return asked.ok && held(asked.value.reading) < asked.value.held;
-}
-
 type Owing = { readonly document: Id<string>; readonly isAnew: boolean; readonly brought: UnitsPosition | null };
 
 /** Brings one batch of a document's text up to what `intake/text` holds: held against it where that is not begun, and

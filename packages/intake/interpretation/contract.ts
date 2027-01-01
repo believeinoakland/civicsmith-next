@@ -6,8 +6,8 @@
 //
 // The text itself is `intake/text`'s, which alone says what of it is missing, and where; everything here that rests on
 // that asks it (`passageParts`, `textsHeld`). The work of reading is `intake/acquisition`'s, which stands above: it has a
-// document's kind judged and read here, and lands what was found, by a hold that no other package has (`KindLanding`),
-// and it answers what only it knows (`registerAbove`).
+// document's kind judged and read here, and lands what was found, by `KindLanding`, and it answers what only it knows
+// (`registerAbove`).
 //
 // Everything is kept for a document, never for bytes alone: two documents of the same bytes are read apart, and no
 // answer about the one tells that the other is held. A document the call may not see answers exactly as one that is not
@@ -67,8 +67,10 @@ import type {
   ReadingUnderWay,
   RegistrationRefused,
   TextComplete,
+  TextHeld,
   TextKeeping,
   TextLookBound,
+  TextUntold,
   TextWaiting,
 } from "@civicsmith/intake-text";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
@@ -1450,17 +1452,16 @@ export type AddressesDiffer = "addresses_differ";
 
 /** Takes two documents of one address, the earlier first, and answers what changed between them, worked out now and
  *  kept nowhere. Where nothing is certain it reports the difference rather than say there is none. Both must be in use.
- *  The same bytes need no reading. One whose reading was refused whole, as a kind with no reader, is compared by its
- *  bytes alone, and the difference is told as one nobody could read; one being read again is
- *  compared by the reading held; and one never read to its end is refused until it is. Where either is a list read in
- *  part (`KindTold`'s `in_part`), the two are compared by their substance alone, so that no entry is told as gone that
+ *  The same bytes need no reading. One whose reading was refused whole, as a kind with no reader, and a public
+ *  register's kept file are compared by their bytes alone, and the difference is told as one nobody could read; one
+ *  being read again is compared by the reading held; and one never read to its end is refused until it is. Where either
+ *  is a list read in part (`KindTold`'s `in_part`), the two are compared by their substance alone, so that no entry is told as gone that
  *  was only not read. Two texts that read alike are told as unchanged only where neither has text missing (`textLost`);
  *  else what is missing may differ, and the verdict is `undetermined`. The words an engine read in a picture beside the
  *  text are left out of both, so that a picture read in one of them alone is no change; where the words read in the
  *  pictures of both differ, the two are told neither as unchanged nor as routine, and where nothing else settles it the
- *  verdict is `undetermined`. A public register's kept file is compared by its bytes alone, as one refused whole is.
- *  Whoever watches the address records what was observed. Admitted to a member's session, to the assistant and to the
- *  scheduler. */
+ *  verdict is `undetermined`. Whoever watches the address records what was observed. Admitted to a member's session, to
+ *  the assistant and to the scheduler. */
 // canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
 // canon:5etp4n — The failure asymmetry governs every default: when uncertain, be noisy
 // canon:yf46t8 — Two captures are compared by evidentiary digest only when both normalize under the same handler, key and version, with certainty
@@ -1550,8 +1551,7 @@ export const followWords: (
 ) => void = followWordsImpl;
 
 /** Takes the hold, the open transaction in which a picture's words landed, the document and the picture's place, and
- *  has its interpreted agendas' files looked at again, since words now read may show where a link belongs, and each
- *  part at that place that had no text (`no_text`). */
+ *  has its interpreted agendas' files looked at again, and each part at that place that had no text (`no_text`). */
 export const followPicture: (kinds: KindLanding, tx: Transaction, document: Id<string>, picture: Extent) => void =
   followPictureImpl;
 
@@ -1562,10 +1562,12 @@ export const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string
 
 /** Takes the hold, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns of each
  *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers, or of what `Named`
- *  leaves out, than this program has, or had none and would have one now; `false` for one of which no text is held. */
+ *  leaves out, than this program has, or had none and would have one now; `false` for one of which no text is held.
+ *  `texts`: what `textsHeld` gave this call of them, asked where left out. */
 // canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
 export const kindReadersNewer: (
   kinds: KindLanding,
   ctx: CallContext,
   documents: readonly Id<string>[],
+  texts?: readonly (TextHeld | TextUntold | null)[],
 ) => readonly boolean[] = kindReadersNewerImpl;
