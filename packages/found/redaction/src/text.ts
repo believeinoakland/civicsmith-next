@@ -130,7 +130,7 @@ export async function redactText(
       : new Set<number>();
   const still = new StillShown();
   again.pieces.forEach(({ text: now, place }, i) => {
-    still.note(passages, place, says(now), unseen.has(i) || passages.inShown(says(now)));
+    still.note(passages, place, [says(now)], unseen.has(i) || passages.inShown(says(now)));
   });
   if (format === "html") proveHtml(written, passages, again);
   else {
@@ -536,7 +536,12 @@ async function redactRows(
     if (says !== (left.get(f) ?? f.says)) throw unproven("copy_differs");
     addTimes(inCells, passages.timesIn(says));
     const cell = `${letters(f.column)}${f.row}`;
-    still.note(passages, { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell }, says, passages.inShown(says));
+    still.note(
+      passages,
+      { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell },
+      [says],
+      passages.inShown(says),
+    );
   }
   // One that stands in the whole more often than in its cells runs over two, or is written in another way.
   provePlain(decode(copy, "delimited", null).text, passages, inCells);

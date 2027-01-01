@@ -937,7 +937,7 @@ async function provePdf(
   await proveReading(g, copy, original, cuts, { shownAt, said }, passages);
   const still = new StillShown();
   for (const i of [...new Set([...shownAt, ...said.keys()])].sort((a, b) => a - b))
-    still.note(passages, place(i), (said.get(i) ?? []).join("\n"), shownAt.has(i));
+    still.note(passages, place(i), said.get(i) ?? [], shownAt.has(i));
   return { still, unread: unread.map(place) };
 }
 

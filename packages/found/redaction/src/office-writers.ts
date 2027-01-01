@@ -20,6 +20,8 @@ function insteadOf(e: Element, a: Attr): string | null {
   const isWriter = /^(?:cmAuthor|author|person)$/.test(e.local);
   if (local === "author" || local === "userName" || (isWriter && /^(?:name|displayName)$/.test(local))) return WRITER;
   if (local === "initials") return INITIALS;
+  // Where the list of a letter sent to many lies, and how it is asked.
+  if (local === "val" && /^(?:connectString|query|udl)$/.test(e.local)) return "";
   // The folder a workbook was last saved in.
   if (e.local === "absPath" && local === "url") return "";
   if (isWriter && /^(?:userId|providerId)$/.test(local)) return "None";
@@ -34,28 +36,40 @@ function isNaming(e: Element): boolean {
   return isOfNote && /^(?:creator|(?:creator|sender)-initials)$/.test(e.local);
 }
 
+/** A file on somebody's own machine or in their office's folders. */
+const LOCAL = /^(?:file:|[a-z]:[\\/]|\\\\)/i;
+
+/** Where a file that the package leads to lies, as the copy has it, or null where that stays: no template's address, and of
+ *  another file on somebody's machine its name alone. */
+function leadingTo(type: string, target: string): string | null {
+  if (/\/attachedTemplate$/i.test(type)) return "about:blank";
+  if (!LOCAL.test(target) || !/\/(?:externalLinkPath|mailMerge(?:Header)?Source)$/i.test(type)) return null;
+  return target.split(/[\\/]/).at(-1) || "about:blank";
+}
+
 /** Gives every writer of the package one name, and takes out where the file lay. */
 export async function forgetWriters(parts: Parts, leftOut: LeftOuts): Promise<void> {
-  const templates = new Map<string, Set<string>>();
-  for await (const r of relationships(parts))
-    if (r.external && r.id !== null && /\/attachedTemplate$/i.test(r.type ?? "")) {
-      const ids = templates.get(r.rels) ?? new Set();
-      ids.add(r.id);
-      templates.set(r.rels, ids);
-    }
+  const leading = new Map<string, Map<string, string>>();
+  for await (const r of relationships(parts)) {
+    const instead = r.external && r.id !== null ? leadingTo(r.type ?? "", r.target) : null;
+    if (instead === null || r.id === null) continue;
+    const ids = leading.get(r.rels) ?? new Map<string, string>();
+    ids.set(r.id, instead);
+    leading.set(r.rels, ids);
+  }
   for (const name of parts.names())
     await parts.read(name, async (m) => {
       const e = parts.edits();
-      const ids = templates.get(name);
+      const ids = leading.get(name);
       for (const x of m.elements) {
         if (isNaming(x)) {
           const instead = /initials$/.test(x.local) ? INITIALS : WRITER;
           if (x.close > x.open && m.source.slice(x.open, x.close) !== instead) e.put(x.open, x.close, instead);
           continue;
         }
-        const isTemplate = ids?.has(valueOf(m, x, "Id") ?? "") ?? false;
+        const leads = ids?.get(valueOf(m, x, "Id") ?? "");
         for (const a of x.attrs) {
-          const instead = isTemplate && a.name === "Target" ? "about:blank" : insteadOf(x, a);
+          const instead = leads !== undefined && a.name === "Target" ? leads : insteadOf(x, a);
           if (instead !== null && a.to > a.from && m.source.slice(a.from, a.to) !== instead)
             e.put(a.from, a.to, escapeXml(instead));
         }

@@ -4,7 +4,7 @@
 // "1234" is not found inside "12345"; one of several words is found wherever its letters stand.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { LeftOut } from "../contract.ts";
+import type { LeftOut, RedactOptions } from "../contract.ts";
 import { partsTold } from "./parts-told.ts";
 import { bytesOf, decodeAs, latin1 } from "./platform.ts";
 import { Refused, type Room } from "./refusal.ts";
@@ -301,7 +301,8 @@ export class Passages {
   private readonly allowed = new Needles();
   private readonly runs = new Needles();
   private readonly ownWords = new Needles();
-  /** What somebody may be told by and that doesn't stop a copy where it stands: a name or a number of a long passage. */
+  /** What somebody may be told by and that doesn't stop a copy where it stands: a name or a number of a long passage, and
+   *  what the caller lets stand so. */
   private readonly alike = new Needles();
   /** The last words of the names, looked for where one is written as a name is, with a capital. */
   private readonly surnames = new Set<string>();
@@ -313,20 +314,24 @@ export class Passages {
   private room: Room | null = null;
   private readonly mayStand: ReadonlySet<number>;
   private readonly neverStand: ReadonlySet<number>;
+  private readonly namesMayStand: ReadonlySet<number>;
+  private readonly homesMayStand: ReadonlySet<number>;
   /** Places that are pieces of one thing, and what is said at each piece, until they are put together. */
   private readonly together: readonly (readonly number[])[];
   private readonly pieces = new Map<number, Set<string>>();
   private isSettled = false;
 
-  /** `mayStand` has the places whose words may stand elsewhere where a reader sees them, and nowhere else; `together`
-   *  lists of places, each the pieces of one thing in their order, or one place that is a thing by itself as well;
-   *  `neverStand` the places whose words may be read nowhere else. */
-  constructor(
-    mayStand: readonly number[] = [],
-    together: readonly (readonly number[])[] = [],
-    neverStand: readonly number[] = [],
-  ) {
+  /** As `RedactOptions` has each: places by their index, and lists of such. */
+  constructor({
+    mayStand = [],
+    namesMayStand = [],
+    homesMayStand = [],
+    neverStand = [],
+    together = [],
+  }: Pick<RedactOptions, "mayStand" | "namesMayStand" | "homesMayStand" | "neverStand" | "together"> = {}) {
     this.mayStand = new Set(mayStand);
+    this.namesMayStand = new Set(namesMayStand);
+    this.homesMayStand = new Set(homesMayStand);
     this.neverStand = new Set(neverStand);
     this.together = together.flatMap((all) => (all.length > PIECES_MOST ? all.map((place) => [place]) : [all]));
     for (const place of this.together.flat()) this.pieces.set(place, new Set());
@@ -348,7 +353,7 @@ export class Passages {
   }
 
   // Looks for what of a passage tells somebody by itself, beside the whole of it. In a part that no reader is shown each
-  // is looked for alike; where a reader is, a name or a number of a long passage is only told of.
+  // is looked for alike; where a reader is, a name or a number of a long passage is only told of, and what the caller says.
   private seekParts(place: number, text: string, shown: boolean, isPage: boolean): void {
     const isLong = isPage || (text.match(/\S+/g)?.length ?? 0) > LONG;
     const { parts, surnames } = partsTold(text);
@@ -357,14 +362,15 @@ export class Passages {
       const needle = this.needleFor(says);
       if (needle === null) continue;
       if (kind === "name") this.names.add(needle);
-      const isFirm = kind === "address" || kind === "contact" || !isLong;
+      const isHome = kind === "address" || kind === "contact";
+      const isFirm = isHome ? !this.homesMayStand.has(place) : !isLong && !this.namesMayStand.has(place);
       if (!shown) this.ownWords.add(needle);
       else if (!isFirm) {
         this.runs.add(needle);
         if (!mayStand) this.alike.add(needle);
       } else {
         (mayStand ? this.allowed : this.whole).add(needle);
-        if (!isLong && this.neverStand.has(place)) this.never.add(needle);
+        if (isHome && !isLong && this.neverStand.has(place)) this.never.add(needle);
       }
     }
     if (shown && !mayStand) for (const one of surnames) this.surnames.add(fold(one).letters);
@@ -376,7 +382,9 @@ export class Passages {
     if (letters.length < LEAST) return null;
     let words = 0;
     for (let i = 0; i < letters.length; i++) words += edges[i]!;
-    this.room?.take(NEEDLE + 2 * letters.length);
+    // A list says the same of many of its rows.
+    if (![this.whole, this.allowed, this.ownWords, this.alike].some((set) => set.has(letters)))
+      this.room?.take(NEEDLE + 2 * letters.length);
     return needleOf(letters, words);
   }
 
@@ -470,8 +478,8 @@ export class Passages {
     return this.timesOf([this.never], text).size > 0;
   }
 
-  /** Whether a text a reader is shown has a name or a number of what was removed that doesn't stop the copy: one of a long
-   *  passage, or a name's last word by itself. */
+  /** Whether a text a reader is shown has something of what was removed that doesn't stop the copy: a name or a number of
+   *  a long passage, what the caller lets stand so, or a name's last word by itself. */
   isAlike(text: string): boolean {
     this.settle();
     if (this.surnames.size > 0)
@@ -489,8 +497,9 @@ export class Passages {
   inNamesOf(bytes: Uint8Array): boolean {
     if (this.names.size === 0) return false;
     const s = latin1(bytes);
-    for (const m of s.matchAll(NARROW)) if (this.inNameOf(utf8Of(m[0]))) return true;
-    for (const m of s.matchAll(WIDE)) if (this.inNameOf(m[0].replaceAll("\0", ""))) return true;
+    const says = (one: string): boolean => this.inNameOf(one.replace(MAKERS, "|"));
+    for (const m of s.matchAll(NARROW)) if (says(utf8Of(m[0]))) return true;
+    for (const m of s.matchAll(WIDE)) if (says(m[0].replaceAll("\0", ""))) return true;
     return false;
   }
 
@@ -541,6 +550,11 @@ export class Passages {
   }
 }
 
+/** Who made the colour profiles and fonts that programs put into every file: a paper that names one as a seller would
+ *  have no copy. */
+const MAKERS =
+  /hewlett[ -]packard|adobe systems|apple computer|eastman kodak|microsoft corporation|monotype imaging|bitstream vera/gi;
+
 const NARROW = /(?:[\t\n\r\x20-\x7e]|[\xc3-\xdf][\x80-\xbf]|[\xe0-\xef][\x80-\xbf]{2}){4,}/g;
 const WIDE = /(?:[\x20-\x7e\xa0-\xff]\0){4,}|(?:\0[\x20-\x7e\xa0-\xff]){4,}/g;
 const utf8Of = (s: string): string => (/[\x80-\xff]/.test(s) ? decodeAs(bytesOf(s), "utf-8") : s);
@@ -562,10 +576,11 @@ export interface Copy {
 export class StillShown {
   private readonly all: { readonly place: Extent; readonly is: "shown" | "never" | "alike" }[] = [];
 
-  /** Notes what the text at `place` shows; `isShown` says whether a passage stands there that may not. Answers whether
+  /** Notes what the texts at `place` show; `isShown` says whether a passage stands there that may not. Answers whether
    *  the place is noted. */
-  note(passages: Passages, place: Extent, text: string, isShown: boolean): boolean {
-    const is = passages.inNever(text) ? "never" : isShown ? "shown" : passages.isAlike(text) ? "alike" : null;
+  note(passages: Passages, place: Extent, texts: readonly string[], isShown: boolean): boolean {
+    const isNever = texts.some((text) => passages.inNever(text));
+    const is = isNever ? "never" : isShown ? "shown" : texts.some((text) => passages.isAlike(text)) ? "alike" : null;
     if (is !== null) this.all.push({ place, is });
     return is !== null;
   }

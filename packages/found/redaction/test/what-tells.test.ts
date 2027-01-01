@@ -34,12 +34,21 @@ test("an address, a number and a name of a covered line stop the copy where they
     ["Nils Hart, clerk", "Hart, Nils"],
     ["Call 510-555-0147 or write", "My number is 555-0147"],
     ["Case 24-00113, fee $1,250", "see 24-00113"],
+    ["SSN 123-45-6789, on file", "no. 123-45-6789"],
+    ["Hart, Nils: 4 berths", "So said Nils Hart."],
+    ["J. Hart, a clerk", "signed J. Hart"],
+    ["i live at 4 mast lane now", "at 4 Mast Ln."],
+    ["123 SE 4th Avenue, Oakland", "at 123 Southeast 4th Ave."],
+    ["100 West Street, Oakland", "at 100 W. Street"],
+    ["4 Mast Lane Nils Hart", "Nils Hart came"],
   ] as const)
     assert.equal(refused(await make(covered, elsewhere)), SHOWN, elsewhere);
   for (const [covered, elsewhere] of [
     [home, "She came to Port Ellery from 19 Lantern Steps."],
     ["Nils Hart, the Town Clerk", "The Town Clerk spoke in 2027."],
     ["Filed 05/04/2027, fee $1,250", "On 05/04/2027 he paid $1,250."],
+    ["It took 5 days in court, she said", "He spent 5 days in court."],
+    ["He lives in Oakland, California", "The Oakland, California port"],
   ] as const)
     assert.deepEqual(copied(await make(covered, elsewhere)).stillShown, [], elsewhere);
 
@@ -53,6 +62,14 @@ test("an address, a number and a name of a covered line stop the copy where they
   const allow = { shownElsewhere: "allow" } as const;
   assert.equal(copied(await make(home, "I live at 9 Lantern Steps.", allow)).stillShown.length, 1);
   assert.equal(refused(await make(home, "I live at 9 Lantern Steps.", { ...allow, neverStand: [0] })), SHOWN);
+  // That binds the address and not the name beside it.
+  const both = `Nils Hart, ${home}`;
+  assert.equal(copied(await make(both, "Nils Hart came", { ...allow, neverStand: [0] })).stillShown.length, 1);
+  // A part that the caller lets stand is told of, and the passage whole still stops the copy.
+  const parts = { namesMayStand: [0], homesMayStand: [0] };
+  assert.equal(copied(await make(both, `${home} is Nils Hart's`, parts)).stillShown.length, 1);
+  assert.equal(refused(await make(both, both, parts)), SHOWN);
+  assert.equal(refused(await make(both, home, { namesMayStand: [0] })), SHOWN);
 });
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason

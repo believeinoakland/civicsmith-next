@@ -314,10 +314,12 @@ async function makeCover(
   const places = asked.map(({ place }) => place as Place);
   // What a member marked by eye may lie on a scan, whose words the page can hold again unseen.
   const bySight = asked.flatMap(({ place }, at) => (byHand.includes(place) ? [at] : []));
-  // Of a page that goes whole nobody said which address on it was meant, and a letterhead's stands on every page. Each
-  // address and number anywhere else was looked for by itself, and is asked for as a place of its own.
-  const mayStand = places.flatMap((place, at) => (isWholePage(place) ? [at] : []));
-  const options = { declaredType: held.mediaType, bySight, together, mayStand };
+  // A case covers homes and telephone numbers, and never a name that stands beside one. And of a page that goes whole
+  // nobody said which address on it was meant, and a letterhead's stands on every page: each address and number anywhere
+  // else was looked for by itself, and is asked for as a place of its own.
+  const namesMayStand = [...places.keys()];
+  const homesMayStand = places.flatMap((place, at) => (isWholePage(place) ? [at] : []));
+  const options = { declaredType: held.mediaType, bySight, together, namesMayStand, homesMayStand };
   const made = file === null ? TOO_LARGE : await redactFile(file, places, options);
   if (!made.ok)
     return {

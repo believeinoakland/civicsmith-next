@@ -624,7 +624,7 @@ export async function redactOffice(
     copied.push(p.kind);
     // What may stand in sight may not in a comment, a deleted text or a hidden sheet.
     const isTold = isAside(p) ? passages.isIn(p.text) : passages.inShown(p.text);
-    if (still.note(passages, p.place, p.text, isTold)) whole.take(TAKEN_WEIGHT);
+    if (still.note(passages, p.place, [p.text], isTold)) whole.take(TAKEN_WEIGHT);
     if (isTold ? allow : passages.inAllowed(p.text)) {
       const text = fold(p.text);
       whole.take(3 * text.letters.length);

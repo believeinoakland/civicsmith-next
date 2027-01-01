@@ -6,10 +6,11 @@
 //
 // Rule: what tells. Of a passage removed these are looked for by themselves too, told by how they are written, in the
 // Latin script, and by nobody's list of people: a house number with its street, as far as the street's name goes and its
-// kind written out or in short, or a box at a post office; a telephone number, with its area's number or without, and a
+// kind written out or in short, in small letters too where the kind ends it, or a box at a post office; a telephone number, with its area's number or without, and a
 // mail address; any other number of six digits or more but a day, two years, a sum with a sign of money or commas, and a
 // postal code; and a name, two words or three with a capital beside each other, in either order, but for titles, offices,
-// months and the like. Not its other words: a town, a house number or a first name alone. One that still stands where a reader sees it
+// months and the like, with its initials and without. Not its other words: a town, a house number or a first name alone; nor
+// the name of whoever is told after a street and a comma, where a town stands. One that still stands where a reader sees it
 // stops the copy as the whole passage would, but for the names and numbers of a page taken out whole or of more than
 // forty words, which are told of (`stillShown`). Where no reader is shown them all are taken out.
 
@@ -158,8 +159,8 @@ export type LeftOut =
  * or are in a picture, which is not read here: what is proved of those is that they are gone from the place itself.
  * `stillShown` lists where a removed passage still stands in the copy, where the caller asked for that to be allowed; and,
  * whatever they asked, where a reader sees the last word of a name in it by itself, written with a capital, or a name or a
- * long number of a page taken out whole or of a passage of more than forty words, which don't stop a copy: a person
- * looks there. Of the places in `mayStand` it says only where their words stand out of sight. `unread` lists where the copy may show words that could not be looked through, so that a person must:
+ * long number of a page taken out whole or of a passage of more than forty words, which don't stop a copy, or what the
+ * caller lets stand so (`namesMayStand`, `homesMayStand`): a person looks there. Of the places in `mayStand` it says only where their words stand out of sight. `unread` lists where the copy may show words that could not be looked through, so that a person must:
  * each picture of an office file no place named, by its hash; each page of a PDF that still shows a picture, or letters
  * whose font does not say which they are; and the whole of a document whose pictures have no place of their own. Of a
  * file that is itself a picture, `unsought` tells it. Of a web page, a text, JSON, XML and a delimited file it is empty: a
@@ -327,9 +328,15 @@ export interface RedactRefusal {
  *  switched off too, count as in sight. What another place takes out in the same words is looked for all the same, and
  *  an index that no place has changes nothing.
  *
- *  `neverStand` lists places, each by its index, whose words may be read nowhere else, whatever the two before allow: the
- *  copy is refused as `still_shown`. It binds the passage, and what tells in it by itself (rule: what tells) unless it
- *  is a page taken out whole or has more than forty words, of which nobody said which address was meant.
+ *  `namesMayStand` and `homesMayStand` list places, each by its index, of which a part that stands elsewhere by itself
+ *  (rule: what tells) doesn't stop the copy: the former its names and other numbers, the latter its addresses, telephone
+ *  numbers and mail addresses. The passage as a whole stops it all the same, and where no reader is shown them the parts
+ *  are taken out as any are.
+ *
+ *  `neverStand` lists places, each by its index, whose words may be read nowhere else, whatever `shownElsewhere` and `mayStand`
+ *  allow: the copy is refused as `still_shown`. It binds the passage whole, and each address, telephone number and mail
+ *  address in it by itself, unless it is a page taken out whole or has more than forty words, of which nobody said which
+ *  address was meant. A name beside them may stand where the others allow it.
  *
  *  `together` lists places that are the pieces of one thing, each by its index in `places` and in the thing's own order,
  *  as `findPlaces` gives them for an address whose house number and street stand in two cells. They are looked for
@@ -352,6 +359,8 @@ export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";
   readonly mayStand?: readonly number[];
+  readonly namesMayStand?: readonly number[];
+  readonly homesMayStand?: readonly number[];
   readonly neverStand?: readonly number[];
   readonly together?: readonly (readonly number[])[];
   readonly bySight?: readonly number[];
