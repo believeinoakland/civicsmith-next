@@ -168,7 +168,12 @@ export async function cleanPdf(
 
   const marks = marked(file, reached.numbers, rootNum);
   const at = atOf(file);
-  const aims = aimsOf((objectOf(file, rootNum) as { map: Dict }).map, at);
+  const root = (objectOf(file, rootNum) as { map: Dict }).map;
+  const form = at(root.AcroForm);
+  // Its pages say only that another program is to draw it, from what the copy would leave out.
+  if (at(root.NeedsRendering) === true && isDict(form) && form.map.XFA)
+    throw refusedAt("document-unreadable", "pdf-form-drawn-elsewhere");
+  const aims = aimsOf(root, at);
   const images = { stripped: 0, unchanged: 0 };
   let removed = Boolean(trailer.Info || trailer.ID);
   const queue = [rootNum];
@@ -375,9 +380,10 @@ function marked(file: PdfRevision, numbers: readonly number[], rootNum: number):
   const waiting: (PdfValue | undefined)[] = [isDict(root) ? root.map.Pages : undefined];
   let pages = 0;
   while (waiting.length > 0) {
-    const n = refNum(waiting.pop());
-    if (n === null || !marks.add(n, LISTED)) continue;
-    const node = objectOf(file, n);
+    const next = waiting.pop();
+    const n = refNum(next);
+    if (n !== null && !marks.add(n, LISTED)) continue;
+    const node = deref(next);
     if (!isDict(node)) continue;
     const kids = deref(node.map.Kids);
     if (kids !== null && typeof kids === "object" && kids.t === "arr") for (const kid of kids.items) waiting.push(kid);

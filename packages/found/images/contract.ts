@@ -764,7 +764,9 @@ export interface Cleaned {
  * printer settings, a date its format requires being written as the first of January 1980 at midnight; every embedded
  * image stripped or refused; a web page's bytes as they are without its comments, the properties an office program left in
  * it, its record of itself for programs, its title, what its scripts and its hidden fields hold, and every description of it but those that say how it is shown. Text
- * carries nothing to remove. A PDF's copy is opened and read again, and refused as `document-unreadable` where any of this is
+ * carries nothing to remove. Where a field in an office file draws one of its properties, the copy shows what the field
+ * showed, as text or as a field that is never drawn anew. A PDF whose pages are drawn from a form of another kind alone
+ * (XFA, drawn as the file is opened) is refused as `document-unreadable`, since its copy would show none of it. A PDF's copy is opened and read again, and refused as `document-unreadable` where any of this is
  * still in it. Not taken out, since a reader of the document is given them: a picture's description in an office file or a
  * web page, and the names of sheets, styles and bookmarks. The document's and each part's size are judged first.
  */

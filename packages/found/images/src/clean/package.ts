@@ -19,7 +19,17 @@ import { utf8 } from "../platform.ts";
 import { refused, refusedAt } from "../refusal.ts";
 import { cleanImage, imageKind, mediaKind } from "./images.ts";
 import { isFileName, isLocal, isPath, namesPath } from "./places.ts";
-import { attributesAt, editXml, FIXED_DATE, NOWHERE, newScan, type QName, type Scan, type XmlRules } from "./xml.ts";
+import {
+  AS_SHOWN,
+  attributesAt,
+  editXml,
+  FIXED_DATE,
+  NOWHERE,
+  newScan,
+  type QName,
+  type Scan,
+  type XmlRules,
+} from "./xml.ts";
 
 /** The most entries a package may hold. */
 const CLEAN_MAX_ENTRIES = boundOf("office", "entries");
@@ -96,8 +106,9 @@ function ooxmlRules(
   removed: ReadonlySet<string>,
   dropped: ReadonlySet<string> | undefined,
   hasOwnViews: boolean,
+  hasLinks: boolean,
 ): XmlRules | null {
-  const own = ownRules(name.toLowerCase(), name, removed, hasOwnViews);
+  const own = ownRules(name.toLowerCase(), name, removed, hasOwnViews, hasLinks);
   if (!dropped?.size) return own;
   const r: XmlRules = own ?? {};
   if (/(^|\/)_rels\/[^/]*\.rels$/.test(name))
@@ -144,13 +155,24 @@ const OLD_DRAWINGS = [
   })),
   { attr: ["o", "suggestedsigneremail"] as const, value: "" as const },
 ];
+/** Whether a field in Word, by its instruction, draws one of the file's properties, or names a file on a computer. With
+ *  the properties gone Word would draw the first empty, in a page's head as soon as it is opened. */
+const OF_FILE =
+  /^\s*(?:TITLE|SUBJECT|AUTHOR|KEYWORDS|COMMENTS|LASTSAVEDBY|DOCPROPERTY|DOCVARIABLE|INFO|CREATEDATE|SAVEDATE|PRINTDATE|EDITTIME|REVNUM|TEMPLATE)(?![a-z])/i;
+const isOfFile = (instruction: string): boolean => OF_FILE.test(instruction) || namesPath(instruction);
 /** The numbers Word gives each sitting in which something was written: two papers that share one were written in one
  *  file, so they lead from this one to others of the same hand. */
 const SITTINGS = "rsidR rsidRPr rsidRDefault rsidP rsidTr rsidSect rsidDel"
   .split(" ")
   .map((one) => ({ attr: ["w", one] as const, value: null }));
 
-function ownRules(n: string, name: string, removed: ReadonlySet<string>, hasOwnViews: boolean): XmlRules | null {
+function ownRules(
+  n: string,
+  name: string,
+  removed: ReadonlySet<string>,
+  hasOwnViews: boolean,
+  hasLinks: boolean,
+): XmlRules | null {
   if (name === "[Content_Types].xml" && removed.size)
     return { drop: [{ el: ["ct", "Override"], when: (a) => removed.has(normalizePartName(a.PartName ?? "")) }] };
   if (n.endsWith(".rels"))
@@ -174,8 +196,14 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>, hasOwnV
     )
   )
     return { attrs: DRAWINGS };
-  if (hasOwnViews && /^xl\/(?:worksheets|chartsheets)\/[^/]+\.xml$/.test(n))
-    return { remove: [["x", "customSheetViews"]] };
+  if ((hasOwnViews || hasLinks) && /^xl\/(?:worksheets|chartsheets)\/[^/]+\.xml$/.test(n))
+    return {
+      remove: hasOwnViews ? [["x", "customSheetViews"]] : [],
+      attrs: ["display", "tooltip"].map((a) => ({
+        ...{ el: ["x", "hyperlink"] as const, attr: ["", a] as const },
+        ...{ value: null, when: isPath },
+      })),
+    };
   if (n === "xl/connections.xml")
     return {
       attrs: [
@@ -183,6 +211,8 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>, hasOwnV
         ...named(["x", "dbPr"], ["connection"]),
         ...named(["x", "dbPr"], ["command", "serverCommand"], null),
         ...named(["x", "textPr"], ["sourceFile"], null),
+        ...named(["x", "olapPr"], ["localConnection"], null),
+        ...named(["x15", "oledbPr"], ["connection"]),
       ],
     };
   if (/^word\/.+\.xml$/.test(n))
@@ -191,7 +221,8 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>, hasOwnV
         ...SITTINGS,
         ...DRAWINGS,
         ...OLD_DRAWINGS,
-        { el: ["w", "fldSimple"], attr: ["w", "instr"], value: "", when: namesPath },
+        { el: ["w", "fldSimple"], attr: ["w", "instr"], value: AS_SHOWN, when: isOfFile },
+        { el: ["w", "hyperlink"], attr: ["w", "tooltip"], value: "", when: isPath },
         ...(
           [
             ["w", "author"],
@@ -212,7 +243,7 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>, hasOwnV
         ...named(["cr", "reactionInfo"], ["dateUtc"], null),
         ...named(["cr", "user"], ["userId", "userName", "userProvider"]),
       ],
-      emptyWhen: [{ el: ["w", "instrText"], when: namesPath }],
+      textWhen: [{ el: ["w", "instrText"], when: isOfFile, to: AS_SHOWN }],
       remove: [
         // A box that repeats one of the file's properties would be filled anew from it, and so stand empty.
         ["w", "dataBinding"],
@@ -301,6 +332,36 @@ const ODF_ATTRS = [
   { attr: ["officeooo", "rsid"] as const, value: null },
   { attr: ["officeooo", "paragraph-rsid"] as const, value: null },
 ] as const;
+/** The fields that draw one of the file's properties. With these gone they would be drawn empty, so each gives way to the
+ *  text that it shows. */
+const ODF_OF_FILE = (
+  "title subject description keywords initial-creator creator creation-date creation-time modification-date " +
+  "modification-time print-date print-time printed-by editing-duration editing-cycles user-defined template-name"
+)
+  .split(" ")
+  .map((one): QName => ["text", one]);
+/** A formula names a linked file by its whole address, and so does the sheet on which its values are kept: a number in
+ *  its place, the same wherever the part names the file. */
+const LINKED_FILE = /(&apos;|')(file:(?:(?!\1)[^"<>])*)\1(?=#)/gi;
+function linkedFiles(): XmlRules["attrs"] {
+  const numbers = new Map<string, number>();
+  const value = (v: string): string =>
+    v.replace(LINKED_FILE, (_, quote: string, address: string) => {
+      if (!numbers.has(address)) numbers.set(address, numbers.size + 1);
+      return `${quote}file:///${numbers.get(address)}${quote}`;
+    });
+  const when = (v: string): boolean => /file:/i.test(v);
+  return (
+    [
+      ["table", "formula"],
+      ["table", "name"],
+      ["table", "expression"],
+      ["table", "condition"],
+      ["style", "condition"],
+      ["calcext", "value"],
+    ] as QName[]
+  ).map((attr) => ({ attr, value, when }));
+}
 const isPrinterItem = ([k, v]: [string, string]): boolean =>
   (k === "name" || k.endsWith(":name")) && ODF_PRINTER_ITEMS.has(v);
 
@@ -324,7 +385,8 @@ function odfRules(name: string): XmlRules | null {
       drop: [{ el: ["config", "config-item"], when: (a) => Object.entries(a).some(isPrinterItem) }],
       empty: ODF_EMPTIED,
     };
-  if (/\.xml$/i.test(name)) return { empty: ODF_EMPTIED, attrs: ODF_ATTRS };
+  if (/\.xml$/i.test(name))
+    return { empty: ODF_EMPTIED, unwrap: ODF_OF_FILE, attrs: [...ODF_ATTRS, ...(linkedFiles() ?? [])] };
   return null;
 }
 
@@ -633,7 +695,9 @@ export async function cleanPackage(
         images.stripped++;
       } else images.unchanged++;
     } else {
-      const rules = family === "ooxml" ? ooxmlRules(n, removed, dropped.get(n), hasOwnViews) : odfRules(n);
+      // A sheet's links to other files stand in a part beside it.
+      const hasLinks = names.has(n.replace(/([^/]+)$/, "_rels/$1.rels"));
+      const rules = family === "ooxml" ? ooxmlRules(n, removed, dropped.get(n), hasOwnViews, hasLinks) : odfRules(n);
       if (rules?.authorRuns) bytes = withoutAuthorRuns(bytes);
       if (rules) bytes = await editXml(bytes, rules, { inPlace: e.method === 8 && bytes === r.bytes, where: n, scan });
     }
