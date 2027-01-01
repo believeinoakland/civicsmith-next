@@ -30,6 +30,7 @@ import { besideDone } from "./again.ts";
 import { daysSaid, type Of } from "./answer-shown.ts";
 import { askingForm, askingPress } from "./asking.ts";
 import { dateShown, fromUntil } from "./dates.ts";
+import { editionSays } from "./edition-says.ts";
 import { figureText } from "./figures.ts";
 import { missingPlace, questionPlace } from "./laying-seen.ts";
 import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
@@ -516,6 +517,7 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
       : none === "withheld"
         ? null
         : noneStated(known, one, none, mayAct ? layout("acts", besideDone(view, known)) : null),
+    none === "withheld" ? null : editionSays(view, one),
     withheld && none !== "withheld" ? small(said("screen.matter.more-withheld")) : null,
     missingShown(within, known, one, mayAct),
     answers.length === 0 ? null : strong(said("screen.matter.questions")),
