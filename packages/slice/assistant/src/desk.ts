@@ -35,7 +35,7 @@ import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
 import { choosesAgain, comes, type Entered, ends, enters, hasNoRoom, stillAt } from "./entering.ts";
-import { messageOf, prepares } from "./exchange.ts";
+import { givesOut, messageOf, prepares } from "./exchange.ts";
 import { wayOf } from "./jobs.ts";
 import { move } from "./moves.ts";
 import { directed } from "./openings.ts";
@@ -164,7 +164,15 @@ function searchesBy(state: State, run: AtWork, { adapter }: Chosen): Asks["searc
 
 async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<StepOrder | typeof HALT> {
   const { work } = run;
-  if (work.asks !== null) return orderOf(state, ctx, run, work.asks);
+  if (work.asks !== null) {
+    // Given out again after a release, it may be another message than was told of.
+    if (work.job !== null)
+      state.transact(ctx, (tx) => {
+        tellsVersion(tx, run, givesOut(state, tx, run));
+        return accept(true);
+      });
+    return orderOf(state, ctx, run, work.asks);
+  }
   const step = must(work.step === null ? refuse("absent") : accept(work.step), "the step a run is at");
   const spent = firstSpent(leftOf(state, run), ["minutes", "calls", "tokens", "sent"]);
   if (spent !== null) {
@@ -199,7 +207,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     if (now === null || now.work.asks !== null) return refuse("not_so");
     keepChosen(state, tx, now, chosen);
     runIn(tx, sql`UPDATE ${WORK} SET asks = ${written(asks)} WHERE n = ${run.n}`);
-    tellsVersion(tx, now, now.work.job === null ? INSTRUCTIONS_VERSION : messageOf(state, now).made);
+    tellsVersion(tx, now, now.work.job === null ? INSTRUCTIONS_VERSION : givesOut(state, tx, now));
     return accept(true);
   });
   if (!given.ok) state.given.accounts.end(chosen.hold);

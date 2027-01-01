@@ -46,12 +46,12 @@ const reads = (name: string, asked: JsonValue, answered: JsonValue) => {
 test("no part is given more tools than every provider takes, each tells a model of itself, and all work can be handed in", () => {
   for (const uses of Object.values(PART_USES))
     assert.ok(TOOLS.filter(({ use }) => (uses as readonly string[]).includes(use)).length <= 128);
-  // What only comes with the work that asks for it is offered to no part.
+  // What only comes with the work that asks for it is offered to no part, nor what the program alone looks by.
   const alone = TOOLS.filter(({ parts }) => parts?.length === 0).map(({ op }) => nameOf(op));
   const asked = WORK_TAKEN.flatMap(({ kind, only }) => [kind.receiver.name as string, ...(only ?? []).map(nameOf)]);
   assert.deepEqual(
     alone.filter((name) => !asked.includes(name)),
-    [],
+    ["browse"],
   );
   for (const { op } of TOOLS) assert.notEqual(describeOp(op as Parameters<typeof describeOp>[0]).model, null);
   for (const { kind, only } of WORK_TAKEN) {

@@ -20,7 +20,7 @@ const COST = "The audit cost $6,000.";
 const NOTHING = { things: [], work: [], look: null } as const;
 
 /** A driver whose record has these papers, each of one page. */
-async function asking(state: DurableObjectState, env: CasesEnv) {
+export async function asking(state: DurableObjectState, env: CasesEnv) {
   const d = driver(state, env);
   const { w, own } = d;
   await w.ready();
@@ -73,7 +73,7 @@ async function asking(state: DurableObjectState, env: CasesEnv) {
   };
   return { ...d, given, papers, result };
 }
-const reply = (sentences: readonly string[], differ: readonly string[] = []) =>
+export const reply = (sentences: readonly string[], differ: readonly string[] = []) =>
   JSON.stringify({ answers: "all", sentences, differ, not_answered: "" });
 
 export const Cases = casesObject({
