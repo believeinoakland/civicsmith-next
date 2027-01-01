@@ -1,27 +1,41 @@
-// How all that a text rests on stands, and whether it moved (the contract's head, "what moved"); and whether a text may
-// be prepared for an action at all. Both go by what is so, and tell a call only what it may see.
+// How all that a text rests on stands, and whether it moved (the contract's head, "what moved"). It goes by what is so, and
+// tells a call only what it may see.
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { type ActionHeld, type Written as ActionWords, entryOf } from "@civicsmith/slice-action";
-import { type ClockHeld, clockOf, courseOf } from "@civicsmith/slice-action-dates";
+import { type ActionHeld, type ActionId, type Written as ActionWords, entryOf } from "@civicsmith/slice-action";
+import { type ClockHeld, type ClockId, clockOf, courseOf } from "@civicsmith/slice-action-dates";
 import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import type * as C from "../contract.ts";
-import type { BasisMoved, BasisNow, BasisSeen, MayPrepare, RestsUpon } from "./given.ts";
+import type { Eyes } from "./eyes.ts";
 import {
   actionWhole,
+  type CiteHeld,
   citeSeen,
   determinationRead,
   determinationsUnder,
   determinationWhole,
   isActWithdrawn,
   restsOf,
-  restsOnWithdrawn,
 } from "./rests.ts";
-import { actionSeen, type Eyes } from "./sight.ts";
+import { actionSeen } from "./sight.ts";
 import type { State } from "./state.ts";
-import { carriedBy, isCarriedTold, normsNamed, ofKey, tellsOfBreach } from "./statement.ts";
+import { carriedBy, isCarriedTold, normsNamed, ofKey } from "./statement.ts";
 import { asJson, must } from "./values.ts";
-import { goesToVenue } from "./venue.ts";
+
+/** What a version or an approval rests on. A date by which an answer is asked is one of the action's, all of which are
+ *  part of it. */
+export type RestsUpon = {
+  readonly action: ActionId;
+  readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
+  readonly answerBy: ClockId | null;
+};
+/** How all that a text rests on stands now, by readers that ask no caller: a digest for each thing by a name of its own,
+ *  as canonical JSON. A version and an approval each keep it (`basis`), and nothing else tells what moved. At once. */
+export type BasisNow = (state: State, of: RestsUpon) => string;
+/** The same of what the call may see alone, for how a text read to it (`TextSeen`). */
+export type BasisSeen = (eyes: Eyes, of: RestsUpon) => string;
+/** Whether what the call may see of a text's basis stands otherwise than it did when `basis` was kept; what moved and
+ *  may not be seen sets `withheld` alone. At once. */
+export type BasisMoved = (eyes: Eyes, of: RestsUpon, basis: string) => boolean;
 
 /** A value with each member's words in it named by the act that wrote them, and by whether they are gone, so that no
  *  digest is of words that are removed for good. */
@@ -77,7 +91,7 @@ const isNamingTold = (eyes: Eyes, action: string, determinations: readonly strin
     return (determinationWhole(eyes.state, id)?.norms ?? []).every(({ norm, portion }) =>
       mine.some((one) => one.norm === norm && one.portion === portion && !one.withheld),
     );
-  }) && carriedBy(eyes.state, action).every((one) => isCarriedTold(eyes, one));
+  }) && carriedBy(eyes.state, action).every((one) => isCarriedTold(eyes.sight, one));
 
 /** Something a text rests on: its name in a basis, how it stands, and whether a call sees it. */
 type Rested = { readonly name: string; readonly stands: unknown; readonly seen: (eyes: Eyes) => boolean };
@@ -112,7 +126,7 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
     ...restsOf(action).flatMap((on): readonly Rested[] => {
       const [thing = ""] = Object.values(on) as readonly string[];
       const seen = (eyes: Eyes) =>
-        eyes.sees(thing as Id<string>) && !("determination" in on && isActWithdrawn(eyes, thing));
+        eyes.sees(thing as Id<string>) && !("determination" in on && isActWithdrawn(eyes.sight, thing));
       if ("determination" in on)
         return [{ name: `rests:${thing}`, stands: judged(state, thing), seen }, ...normsJudged(state, thing, seen)];
       if (!("question" in on)) return [{ name: `rests:${thing}`, stands: true, seen }];
@@ -135,7 +149,7 @@ function ofCite(state: State, { on, thing }: RestsUpon["cites"][number]): readon
   const { actions, determinations, whole } = state.given;
   const name = `cite:${Object.values(on)[0]}`;
   const seen = (eyes: Eyes) =>
-    citeSeen(eyes, { on, thing }) && !("determination" in on && isActWithdrawn(eyes, on.determination));
+    citeSeen(eyes.sight, { on, thing }) && !("determination" in on && isActWithdrawn(eyes.sight, on.determination));
   if ("entry" in on) {
     const held = entryOf(actions, whole(), on.entry);
     return [{ name, stands: held.ok ? [held.value.stands, held.value.expunged] : null, seen }];
@@ -163,6 +177,16 @@ function sees(eyes: Eyes, rested: Rested): boolean {
 }
 export const basisSeen: BasisSeen = (eyes, of) => digested(restedOn(eyes.state, of).filter((one) => sees(eyes, one)));
 
+/** Whether the act of a determination that a text rests on or cites was withdrawn for the call (`isActWithdrawn`). */
+export const restsOnWithdrawn = (
+  eyes: Eyes,
+  { action, cites }: { readonly action: string; readonly cites: readonly { readonly on: CiteHeld }[] },
+): boolean =>
+  [
+    ...determinationsUnder(actionWhole(eyes.state, action)),
+    ...cites.flatMap(({ on }) => ("determination" in on ? [on.determination] : [])),
+  ].some((id) => isActWithdrawn(eyes.sight, id));
+
 /** What a name of a basis stands for that is there no more: a thing that was taken off the action, or a date of it. */
 const goneFrom = (action: string, name: string): Rested => ({
   ...{ name, stands: null },
@@ -189,27 +213,4 @@ export const basisMoved: BasisMoved = (eyes, of, basis) => {
   const told = moved.filter((one) => sees(eyes, one));
   if (told.length < moved.length || restsOnWithdrawn(eyes, of)) eyes.withheld = true;
   return told.length > 0;
-};
-
-/** Whether an action has ended. */
-export const actionOver = ({ state }: ActionHeld): boolean => state === "resolved" || state === "abandoned";
-
-// canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
-// canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
-// canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
-export const mayPrepare: MayPrepare = (eyes, purpose) => {
-  const { state, action: seen } = eyes;
-  if (seen === null) throw new TypeError("filings: a text is prepared for an action");
-  const action = actionWhole(state, seen.action);
-  const refused: C.TextPrepareRefused[] = [];
-  if (actionOver(action)) refused.push("action_over");
-  // Whoever isn't told what a statement gave is told the same whatever it gave.
-  const tells =
-    tellsOfBreach(state, action.action) || !carriedBy(state, action.action).every((one) => isCarriedTold(eyes, one));
-  const unstated = action.tier.governs === "undetermined" && tells;
-  if (unstated && goesToVenue(state, action.action)) refused.push("risk_unstated");
-  if (action.tier.governs === "not_without_counsel") refused.push("counsel_drafts");
-  const documented = restsOf(action).some((on) => "determination" in on || "question" in on);
-  if (purpose.for !== "action" && !documented) refused.push("nothing_to_document");
-  return refused;
 };

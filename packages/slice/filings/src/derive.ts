@@ -4,6 +4,7 @@
 import { parseId } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
+import { thingsOf } from "./blanks.ts";
 import {
   approvalsHeld,
   type FileRest,
@@ -14,7 +15,6 @@ import {
   said,
   signaturesHeld,
   staysSlot,
-  thingsOf,
   versionsHeld,
 } from "./held.ts";
 import { runIn, type State } from "./state.ts";

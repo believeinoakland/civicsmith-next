@@ -9,11 +9,12 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, EntryId } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
-import type { DeterminationId, FindingPin } from "@civicsmith/slice-determinations";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { thingsOf } from "./blanks.ts";
 import { parted } from "./cutting.ts";
+import type { Cited, CiteHeld } from "./rests.ts";
 import { type ApprovalState, approvalStates } from "./stands.ts";
 import { add, runIn, type State } from "./state.ts";
 import {
@@ -189,9 +190,6 @@ export type FillHeld = {
   /** `null` once it is expunged, or a document whose passage it holds is held no more. */
   readonly value: string | null;
 };
-/** The things a blank was read from, or that what a member changed was. */
-export const thingsOf = ({ from }: Pick<FillHeld, "from">): readonly Id<string>[] =>
-  typeof from === "string" ? [] : "changed" in from ? from.changed : from;
 /** The documents from which a blank was filled with passages, as it names them. */
 export const documentsIn = (one: Pick<FillHeld, "from">): readonly InformationId[] =>
   thingsOf(one).flatMap((thing) => {
@@ -312,9 +310,6 @@ export function partsLeft(state: State, of: VersionHeld): readonly (string | { r
 export const standsWhole = (state: State, of: VersionHeld, fills: readonly FillHeld[]): boolean =>
   (said(state, of.act, "words")?.words ?? null) !== null && fills.every((one) => one.value !== null);
 
-/** What a sentence cites, as it is kept: a finding by its pin, from which alone what it is now is told. */
-export type CiteHeld =
-  { readonly finding: FindingPin } | { readonly determination: DeterminationId } | { readonly entry: EntryId };
 /** Why a sentence was pointed out, by a list, by the record, or by a proposal. */
 export type ReasonHeld = {
   readonly for: C.PointedOut["for"];
@@ -327,7 +322,7 @@ export type MarkHeld = {
   readonly mark: number;
   readonly sentence: string;
   readonly as: C.StatedAs;
-  readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
+  readonly cites: readonly Cited[];
   /** Why it stands is the slot `whySlot(mark)` of the version's act. */
   readonly resolved: "stands" | null;
   /** The reasons that stood as it was resolved. */

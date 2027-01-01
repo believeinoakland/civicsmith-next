@@ -344,7 +344,6 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
 import { wordsAccusing as wordsAccusingImpl } from "./src/accusing.ts";
 import { lettersAsSent as lettersAsSentImpl } from "./src/as-sent.ts";
-import { briefingOf as briefingOfImpl } from "./src/blanks.ts";
 import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
 import {
   approveText as approveTextImpl,
@@ -379,6 +378,7 @@ import {
   filingsExpungedUnderHold as filingsExpungedUnderHoldImpl,
   stakeCopies as stakeCopiesImpl,
 } from "./src/expunge.ts";
+import { briefingOf as briefingOfImpl } from "./src/from-record.ts";
 import { FILINGS_ITEMS as FILINGS_ITEMS_IMPL } from "./src/items.ts";
 import { textsOfAction as textsOfActionImpl } from "./src/outgoing.ts";
 import { ownWordsChecker as ownWordsCheckerImpl } from "./src/own-words.ts";

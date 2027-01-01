@@ -17,8 +17,8 @@ import {
 import { versionToUse } from "@civicsmith/slice-filing-templates";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { Eyes } from "./eyes.ts";
 import {
-  type CiteHeld,
   documentsIn,
   type FillHeld,
   fillsHeld,
@@ -30,6 +30,7 @@ import {
   writtenBy,
 } from "./held.ts";
 import { type Answered, isCopyOfLetter, isOwnLetter, lettersAnswered } from "./own-letters.ts";
+import type { CiteHeld } from "./rests.ts";
 import {
   accountOf,
   actionWhole,
@@ -39,7 +40,6 @@ import {
   isActWithdrawn,
   versionPublished,
 } from "./rests.ts";
-import { Eyes } from "./sight.ts";
 import { sentencesAt } from "./splitting.ts";
 import { State } from "./state.ts";
 import { isCleared } from "./statement.ts";
@@ -179,7 +179,7 @@ class Quotable {
     const { state, ctx } = this.eyes;
     if ("finding" in cite) this.finding(findingStands(state.given.determinations, cite.finding).rests);
     else if ("determination" in cite) {
-      const held = determinationFor(this.eyes, cite.determination);
+      const held = determinationFor(this.eyes.sight, cite.determination);
       if (held !== null && this.eyes.sees(cite.determination)) this.determination(held);
     } else {
       const entry = entryOf(state.given.actions, ctx, cite.entry);
@@ -228,7 +228,7 @@ const isNamed = ({ blank, from, acts }: FillHeld): boolean =>
 function allCleared(eyes: Eyes, action: string): boolean {
   const { state } = eyes;
   const determinations = determinationsUnder(actionWhole(state, action));
-  if (determinations.some((one) => isActWithdrawn(eyes, one))) return false;
+  if (determinations.some((one) => isActWithdrawn(eyes.sight, one))) return false;
   const norms = determinations.flatMap((determination) =>
     (determinationWhole(state, determination)?.norms ?? []).map(({ norm, portion }) => ({
       determination,

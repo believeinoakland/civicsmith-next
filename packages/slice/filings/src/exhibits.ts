@@ -8,9 +8,8 @@ import { earnedBy, materialHeld, type PieceNamed } from "@civicsmith/slice-conte
 import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import type { CiteHeld } from "./held.ts";
 import { type EvidenceStated, type GradeStated, kindIn } from "./profile.ts";
-import { accountOf, actionWhole, determinationFor, restsOf, versionPublished } from "./rests.ts";
+import { accountOf, actionWhole, type CiteHeld, determinationFor, restsOf, versionPublished } from "./rests.ts";
 import { Eyes } from "./sight.ts";
 import { State } from "./state.ts";
 import { asJson } from "./values.ts";

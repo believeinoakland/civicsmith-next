@@ -11,19 +11,21 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { accusedBeside, accusedIn } from "./accusing.ts";
 import { followSending } from "./as-sent.ts";
-import { basisNow, mayPrepare } from "./basis.ts";
+import { basisNow } from "./basis.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { stakeDeclared, stampFor } from "./disclosures.ts";
+import { actOnText, Eyes, textSeen } from "./eyes.ts";
 import { approvalsHeld, fillsHeld, isFingerprint, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
 import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lines.ts";
+import { mayPrepare } from "./may-prepare.ts";
 import { approvalShown, latestOf, nowShown, signatoryShown, upon } from "./outgoing.ts";
+import { notCurrent, placedIn } from "./placed.ts";
 import { asRead } from "./prepare.ts";
 import { accusesOf, type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
-import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
+import { placeRefused } from "./sight.ts";
+import { rulesOtherwise } from "./spoken.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { notCurrent, placedIn } from "./statement.ts";
-import { rulesOtherwise } from "./told-otherwise.ts";
 import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
 import { LONG, wordingOf } from "./wording.ts";
 import { keepApproval, keepSending, keepSignature, keepTakenBack, knowAgain } from "./write.ts";
@@ -68,7 +70,7 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   const give = (code: C.ApproveRefused, sentences: readonly string[] = [], blanks: readonly string[] = []) =>
     void refusals.push({ code, sentences, blanks: blanks as readonly C.BlankName[] });
   if (sentNow(state, text.text) !== null) give("text_sent");
-  for (const code of mayPrepare(asking, text.purpose)) give(code);
+  for (const code of mayPrepare(asking.sight, text.purpose)) give(code);
 
   const words = said(state, version.act, "words")?.words ?? null;
   if (words === null) give("words_removed");

@@ -22,10 +22,10 @@ import {
   stampFor,
   type TextPurpose,
 } from "../../contract.ts";
+import type { RestsUpon } from "../../src/basis.ts";
 import { basisMoved, basisNow, basisSeen } from "../../src/basis.ts";
-import { blanksGiven } from "../../src/blanks.ts";
-import type { RestsUpon } from "../../src/given.ts";
-import { Eyes } from "../../src/sight.ts";
+import { Eyes } from "../../src/eyes.ts";
+import { blanksGiven } from "../../src/from-record.ts";
 import { carrying } from "./cited.ts";
 import { stateOf } from "./kept.ts";
 import { OWN, prepare, readAs } from "./saying.ts";

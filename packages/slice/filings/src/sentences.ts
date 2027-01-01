@@ -11,8 +11,8 @@ import type * as C from "../contract.ts";
 import { type Accuses, accusedIn } from "./accusing.ts";
 import { FILINGS_MAX } from "./declare.ts";
 import { checked, type SentenceChecked } from "./evidence.ts";
+import { type Eyes, isToldOf } from "./eyes.ts";
 import {
-  type CiteHeld,
   type MarkHeld,
   marksHeld,
   proposalHeld,
@@ -24,8 +24,8 @@ import {
   writtenBy,
 } from "./held.ts";
 import { pointedIn, reasonKey } from "./pointing.ts";
+import type { CiteHeld } from "./rests.ts";
 import { citeSeen, determinationWhole } from "./rests.ts";
-import { type Eyes, isToldOf } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { sentenceState } from "./stands.ts";
 import type { State } from "./state.ts";
@@ -80,7 +80,7 @@ async function citeShown(eyes: Eyes, { on }: Cited): Promise<C.TextCite> {
 /** What a sentence cites, in its order; all that the call may not see stands once, by the sentence's place. */
 // canon:343836 — A write over a stale base is never silently applied
 async function citesShown(eyes: Eyes, cites: readonly Cited[], place: number): Promise<readonly C.TextCite[]> {
-  const seen = cites.filter((one) => citeSeen(eyes, one));
+  const seen = cites.filter((one) => citeSeen(eyes.sight, one));
   const shown = await Promise.all(seen.map((one) => citeShown(eyes, one)));
   return seen.length === cites.length ? shown : [...shown, { withheld: place }];
 }
@@ -104,7 +104,7 @@ export const accusesOf = (accused: ReturnType<typeof accusedIn>, sentence: strin
 export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> {
   const read = sentencesRead(eyes, of);
   const asked = read.map(({ words, mark }) => ({ words, as: mark?.as ?? "fact", cites: mark?.cites ?? [] }));
-  const found = await checked(eyes, asked, of.language);
+  const found = await checked(eyes.sight, asked, of.language);
   const cites = await citesOf(eyes, asked);
   const text = textHeld(eyes.state, of.text);
   if (text === null) throw new TypeError("filings: a version of no text");
@@ -243,7 +243,7 @@ function sentencesNamed(
 }
 /** By the place of each sentence of a version, what it cites that the call may not see. */
 const hiddenIn = (eyes: Eyes, before: VersionHeld): readonly (readonly Cited[])[] =>
-  sentencesRead(eyes, before).map(({ mark }) => (mark?.cites ?? []).filter((one) => !citeSeen(eyes, one)));
+  sentencesRead(eyes, before).map(({ mark }) => (mark?.cites ?? []).filter((one) => !citeSeen(eyes.sight, one)));
 
 /** Judges one thing cited: that it is one to rest on, and stands. */
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence

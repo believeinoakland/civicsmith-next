@@ -8,14 +8,14 @@ import type * as C from "../contract.ts";
 import { dayOf, dueOf } from "./blanks.ts";
 import { disclosedBy } from "./disclosures.ts";
 import { exhibitsSeen, piecesUnder } from "./exhibits.ts";
-import { type CiteHeld, marksHeld, type TextHeld, type VersionHeld } from "./held.ts";
-import { kindIn } from "./profile.ts";
+import type { Eyes } from "./eyes.ts";
+import { marksHeld, type TextHeld, type VersionHeld } from "./held.ts";
+import { piecesPlaced } from "./placed.ts";
+import type { CiteHeld } from "./rests.ts";
 import { findingsUnder } from "./rests.ts";
-import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
-import { piecesPlaced } from "./statement.ts";
 import { asJson } from "./values.ts";
-import { standardOf, venueSeen } from "./venue.ts";
+import { advisoryOf, standardOf, venueSeen } from "./venue.ts";
 
 /** A text's version, by which all that is made of it is asked for. */
 export type VersionOf = { readonly text: TextHeld; readonly version: VersionHeld };
@@ -61,8 +61,8 @@ function answerBy(eyes: Eyes, of: VersionOf): readonly C.FaceLine[] {
 // canon:a99j6g — A tier 2 filing carries its advisory note recommending legal review before filing
 function advice(eyes: Eyes, action: ActionHeld): readonly C.FaceLine[] {
   const { state } = eyes;
-  if (action.tier.governs !== "file_with_caution" || !venueSeen(eyes)) return [];
-  return [{ line: "advice", says: kindIn(state.given.profiles().view, action.kind)?.advisory ?? null }];
+  if (action.tier.governs !== "file_with_caution" || !venueSeen(eyes.sight)) return [];
+  return [{ line: "advice", says: advisoryOf(state, action.kind) }];
 }
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 function stake(eyes: Eyes, { stake: says }: ActionHeld): readonly C.FaceLine[] {
@@ -77,7 +77,7 @@ const mayBeQuoted = (eyes: Eyes, action: ActionHeld, purpose: C.TextPurpose): bo
 export const piecesListed = (eyes: Eyes, of: VersionOf) => [
   ...piecesPlaced(eyes.state, of.version),
   ...piecesUnder(
-    eyes,
+    eyes.sight,
     citesUnder(eyes, of).map(({ on }) => on),
   ),
 ];
@@ -89,12 +89,12 @@ export function printedWith(eyes: Eyes, of: VersionOf) {
   if (action === null) throw new TypeError("filings: a text is printed for an action");
   const { press } = action;
   const cites: readonly CiteHeld[] = citesUnder(eyes, of).map(({ on }) => on);
-  const { exhibits, standard } = exhibitsSeen(eyes, standardOf(eyes), piecesListed(eyes, of));
+  const { exhibits, standard } = exhibitsSeen(eyes.sight, standardOf(eyes.sight), piecesListed(eyes, of));
   const contestable = exhibits.filter((one) => one.atVenue === "contestable").map(({ piece }) => piece);
   const lines: readonly C.FaceLine[] = [
     ...stake(eyes, action),
     ...advice(eyes, action),
-    ...disclosedBy(eyes, action.action, findingsUnder(eyes, cites)).map(
+    ...disclosedBy(eyes.sight, action.action, findingsUnder(eyes.sight, cites)).map(
       (what) => ({ line: "discloses", what }) as const,
     ),
     ...(mayBeQuoted(eyes, action, of.text.purpose) ? [{ line: "may_be_quoted" } as const] : []),

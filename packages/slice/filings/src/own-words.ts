@@ -8,8 +8,8 @@ import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { type ArgsOf, FILINGS_MAX, PARSE } from "./declare.ts";
 import { checked, type SentenceChecked } from "./evidence.ts";
+import { Eyes } from "./eyes.ts";
 import { citesOf, marksJudged } from "./sentences.ts";
-import { Eyes } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { State, sessionRefused } from "./state.ts";
 import { accept, refuse, sentenceKey, wordsOf } from "./values.ts";
@@ -54,7 +54,7 @@ export async function checkOwnWordsRun(state: State, ctx: CallContext, args: Arg
     return { words: one, as: mark?.as ?? ("fact" as const), cites: mark?.cites ?? [] };
   });
   // Of own words a position is told to be unread too, since each is answered with how it stands.
-  const found = await checked(eyes, sentences, language, { unreadIn: "all" });
+  const found = await checked(eyes.sight, sentences, language, { unreadIn: "all" });
   const shown = await citesOf(eyes, sentences);
   return accept({
     sentences: sentences.map(({ words: said, as }, at) => {

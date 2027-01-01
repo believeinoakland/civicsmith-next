@@ -2,7 +2,6 @@
 // version's digests may be told.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { entryOf } from "@civicsmith/slice-action";
-import { actionOver } from "./basis.ts";
 import {
   approvalsHeld,
   fillsHeld,
@@ -13,7 +12,7 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import { actionWhole } from "./rests.ts";
+import { actionOver, actionWhole } from "./rests.ts";
 import { mayMove } from "./stands.ts";
 import type { State } from "./state.ts";
 

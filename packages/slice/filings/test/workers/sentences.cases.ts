@@ -27,10 +27,10 @@ import {
   proposeForFilings,
   type SentenceMark,
 } from "../../contract.ts";
+import { Eyes } from "../../src/eyes.ts";
 import { versionsHeld } from "../../src/held.ts";
 import { phrasingsHeld } from "../../src/pointing.ts";
 import { citesStand } from "../../src/sentences.ts";
-import { Eyes } from "../../src/sight.ts";
 import { occurrenceTexts } from "../../src/worked-out.ts";
 import { keepSending } from "../../src/write.ts";
 import { codes, findingOf, judged, letter, mark, readBy, stating } from "./cited.ts";
@@ -236,7 +236,10 @@ export const Cases = casesObject({
     const [one = assert.fail("no occurrence")] = (await w.done("ann", occurrencesOf, window)).occurrences;
     const read = async (who: Who) => {
       const eyes = Eyes.onNone(stateOf(w), await w.as(who));
-      return [(await occurrenceTexts(eyes, { obligation, occurrence: one.key }, () => null)) !== null, eyes.withheld];
+      return [
+        (await occurrenceTexts(eyes.sight, { obligation, occurrence: one.key }, () => null)) !== null,
+        eyes.withheld,
+      ];
     };
     assert.deepEqual(
       [await read("ann"), await read("dee")],

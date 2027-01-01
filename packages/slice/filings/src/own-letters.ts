@@ -20,8 +20,9 @@ import {
   entryOf,
 } from "@civicsmith/slice-action";
 import { wasCut } from "./as-sent.ts";
+import { Eyes, textSeen } from "./eyes.ts";
 import { sendingsHeld, sentBy, stillHeld, textsHeld, type VersionHeld, versionsHeld, wordsFilled } from "./held.ts";
-import { actionSeen, Eyes, textSeen } from "./sight.ts";
+import { actionSeen } from "./sight.ts";
 import type { State } from "./state.ts";
 import { OUTGOING, SENDING, SIGNATURE } from "./tables.ts";
 import { bareOf } from "./values.ts";

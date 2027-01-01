@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { accusedBeside } from "./accusing.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { stampFor } from "./disclosures.ts";
-import { Eyes } from "./sight.ts";
+import { Eyes } from "./eyes.ts";
 import { sentencesOf } from "./splitting.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, asJson, must, refuse, utf8 } from "./values.ts";

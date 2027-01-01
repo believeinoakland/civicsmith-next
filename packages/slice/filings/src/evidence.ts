@@ -14,10 +14,10 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actDayTold } from "./act-day.ts";
 import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
-import type { MarkHeld } from "./held.ts";
 import { accountOfDetermination } from "./points.ts";
 import {
   accountOf,
+  type Cited,
   citeSeen,
   claimsImported,
   determinationFor,
@@ -26,9 +26,11 @@ import {
   documentPublished,
 } from "./rests.ts";
 import { Eyes } from "./sight.ts";
-import { primaryOf } from "./splitting.ts";
 import type { State } from "./state.ts";
 import { calculationTexts, occurrenceTexts } from "./worked-out.ts";
+
+/** The part of a language's tag by which its lists are found. */
+export const primaryOf = (language: string): string => language.split("-")[0]?.toLowerCase() ?? "";
 
 type Said = readonly (string | null | undefined)[];
 const saidOf = (texts: Said): readonly string[] => texts.filter((one) => typeof one === "string");
@@ -231,7 +233,6 @@ function noted(entry: EntryShown): readonly (string | null)[] {
   ].map((one) => one ?? null);
 }
 
-type Cited = MarkHeld["cites"][number];
 /** What one cite holds for a call; `null` for one that stands no more, which bears out nothing. `whole` is whether the
  *  call may see all of what it holds, and `unread` whether some of its document's text isn't read. */
 type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boolean; readonly unread: boolean };

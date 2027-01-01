@@ -2,11 +2,12 @@
 // what is so; and is shown to a call, or told as withheld, by what that call sees.
 import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
-import { type ActionHeld, actionOf, entryOf } from "@civicsmith/slice-action";
+import { type ActionHeld, actionOf, type EntryId, entryOf } from "@civicsmith/slice-action";
 import {
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,
+  type FindingPin,
   findingStands,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
@@ -20,10 +21,15 @@ import {
 } from "@civicsmith/slice-import";
 import { findingAt, publishedEdition } from "@civicsmith/slice-publication";
 import { basesHeld } from "@civicsmith/slice-question-reading";
-import type { CiteHeld } from "./held.ts";
 import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { must } from "./values.ts";
+
+/** What a sentence cites, by its id: a finding by its pin, from which alone what it is now is told. */
+export type CiteHeld =
+  { readonly finding: FindingPin } | { readonly determination: DeterminationId } | { readonly entry: EntryId };
+/** The same with the thing that it is of, by which a call may see it or not. */
+export type Cited = { readonly on: CiteHeld; readonly thing: Id<string> };
 
 /** An action as it is, whoever may see what it rests on. */
 export const actionWhole = (state: State, action: string): ActionHeld =>
@@ -33,6 +39,8 @@ export const actionWhole = (state: State, action: string): ActionHeld =>
 /** What an action rests on, as it is; what it only advances is none of it. */
 export const restsOf = (action: ActionHeld): readonly ActionHeld["rests"][number]["on"][] =>
   action.rests.filter((one) => one.as === "rests_on").map(({ on }) => on);
+/** Whether an action has ended. */
+export const actionOver = ({ state }: ActionHeld): boolean => state === "resolved" || state === "abandoned";
 /** A determination as a call sees it, or as it is for `null`; `null` where that is none. */
 export const determinationRead = (state: State, ctx: Eyes["ctx"] | null, id: string): DeterminationHeld | null =>
   state.once(ctx, `determination ${id}`, () => {
@@ -53,15 +61,6 @@ export const isActWithdrawn = ({ state, ctx }: Eyes, id: string): boolean =>
  *  withdrawn for it. */
 export const determinationFor = (eyes: Eyes, id: string): DeterminationHeld | null =>
   determinationRead(eyes.state, isActWithdrawn(eyes, id) ? eyes.ctx : null, id);
-/** Whether something that a text rests on or cites is such a determination. */
-export const restsOnWithdrawn = (
-  eyes: Eyes,
-  { action, cites }: { readonly action: string; readonly cites: readonly { readonly on: CiteHeld }[] },
-): boolean =>
-  [
-    ...determinationsUnder(actionWhole(eyes.state, action)),
-    ...cites.flatMap(({ on }) => ("determination" in on ? [on.determination] : [])),
-  ].some((id) => isActWithdrawn(eyes, id));
 export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
   restsOf(action).flatMap((on) => ("determination" in on ? [on.determination] : []));
 
@@ -77,7 +76,7 @@ export const findingsUnder = (eyes: Eyes, cites: readonly CiteHeld[]): readonly 
 
 /** Whether a call may see what a sentence cites. A finding the team published is everybody's, whoever may see the
  *  question behind it. */
-export function citeSeen(eyes: Eyes, { on, thing }: { readonly on: CiteHeld; readonly thing: Id<string> }): boolean {
+export function citeSeen(eyes: Eyes, { on, thing }: Cited): boolean {
   if ("determination" in on) return eyes.sees(on.determination);
   if ("finding" in on)
     return findingStands(eyes.state.given.determinations, on.finding).rests.from === "published" || eyes.sees(thing);

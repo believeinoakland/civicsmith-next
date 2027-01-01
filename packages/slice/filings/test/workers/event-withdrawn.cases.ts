@@ -107,7 +107,7 @@ export const Cases = casesObject({
       const action = await opened(w, one.office, { tier: "file_freely", rests });
       const filled = async () => {
         const eyes = Eyes.on(stateOf(w), await w.as("bo"), action) ?? assert.fail("bo sees the action");
-        const its = blanksGiven(eyes, new Map()).find(({ name }) => name === "act_day");
+        const its = blanksGiven(eyes, new Map(), () => "undetermined").find(({ name }) => name === "act_day");
         return its?.value ?? (its !== undefined && "why" in its && its.why);
       };
       assert.equal(await filled(), "2026-05-01");

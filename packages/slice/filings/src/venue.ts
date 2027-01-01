@@ -9,7 +9,7 @@ import {
   kindNow,
   type VenueForOffice,
 } from "@civicsmith/slice-action";
-import { statesStandard } from "./profile.ts";
+import { kindIn, statesStandard } from "./profile.ts";
 import { actionWhole } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
@@ -76,3 +76,7 @@ export function standardOf(eyes: Eyes): string | null {
   const venue = venueOf(state, state.given.whole(), whole) ?? null;
   return venue === null || "untold" in venue ? null : action.kind;
 }
+/** What the profile advises for a filing of a kind of the second tier, `null` where it advises nothing. */
+// canon:a99j6g — A tier 2 filing carries its advisory note recommending legal review before filing
+export const advisoryOf = (state: State, kind: string): string | null =>
+  kindIn(state.given.profiles().view, kind)?.advisory ?? null;

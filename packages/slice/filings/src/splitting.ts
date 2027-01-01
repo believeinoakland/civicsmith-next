@@ -1,11 +1,9 @@
 // The one splitter of words into sentences. A sentence keeps every mark a member made on it by its words, so the rules
 // are this package's own and few: a platform's would change with its version.
 import { languageWords } from "@civicsmith/found-jurisdictions";
+import { primaryOf } from "./evidence.ts";
 import type { State } from "./state.ts";
 import { sentenceKey, spelled } from "./values.ts";
-
-/** The part of a language's tag by which its lists are found. */
-export const primaryOf = (language: string): string => language.split("-")[0]?.toLowerCase() ?? "";
 
 /** What a full stop may follow without ending a sentence, in the view's own language: the words that found/jurisdictions
  *  holds for it. Of another language none is held. */

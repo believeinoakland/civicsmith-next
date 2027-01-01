@@ -3,15 +3,16 @@
 import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
-import { actionOver, basisMoved } from "./basis.ts";
+import { basisMoved } from "./basis.ts";
 import { PACKAGE_NAME, recordTextSent, TYPE, takeBackApproval } from "./declare.ts";
+import { type Eyes, textSeen } from "./eyes.ts";
 import { type ApprovalHeld, approvalsHeld, fileHeld, textsApprovedBy } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
 import { latestOf, listsGone, upon } from "./outgoing.ts";
-import { type Eyes, textSeen } from "./sight.ts";
+import { statementsMoved } from "./placed.ts";
+import { actionOver } from "./rests.ts";
 import { sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
-import { statementsMoved } from "./statement.ts";
 import { accept, must, refuse } from "./values.ts";
 
 const UNSENT = must(

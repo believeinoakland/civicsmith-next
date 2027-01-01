@@ -8,15 +8,17 @@ import type { Wording } from "@civicsmith/slice-action";
 import { type ClockId, clockOf } from "@civicsmith/slice-action-dates";
 import { versionToUse } from "@civicsmith/slice-filing-templates";
 import type * as C from "../contract.ts";
-import { basisNow, mayPrepare } from "./basis.ts";
-import { blanksGiven, claimsRead, givenSeen, type PassageGiven, passagesGiven } from "./blanks.ts";
+import { basisNow } from "./basis.ts";
+import { claimsRead, type PassageGiven } from "./blanks.ts";
 import { bareWords, parted } from "./cutting.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
+import { actOnAction, actOnText, type Eyes } from "./eyes.ts";
+import { blanksGiven, givenSeen, passagesGiven } from "./from-record.ts";
 import type { ClaimsRead } from "./given.ts";
 import { documentsIn, fillsHeld, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
+import { mayPrepare } from "./may-prepare.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
-import { actOnAction, actOnText, type Eyes } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
 import { accept, asJson, blanksIn, filled, holdsPassage, refuse, spelled, statementApart, wordsOf } from "./values.ts";
@@ -167,7 +169,7 @@ async function versionWritten<K extends string>(
     const may = place();
     if (!may.ok) return may;
     const { eyes, before } = may.value;
-    const claims = await claimsRead(eyes);
+    const claims = await claimsRead(eyes.sight);
     const stated = statedNow(may.value, asked, claims);
     if (!stated.ok) return stated;
     const marks = await marksJudged(eyes, asked.marks, {
@@ -199,7 +201,7 @@ async function versionWritten<K extends string>(
     if (kept.code !== "judged_otherwise") return kept as Exclude<typeof kept, { readonly code: "judged_otherwise" }>;
   }
 }
-const firstRefused = (eyes: Eyes, purpose: C.TextPurpose) => mayPrepare(eyes, purpose)[0] ?? null;
+const firstRefused = (eyes: Eyes, purpose: C.TextPurpose) => mayPrepare(eyes.sight, purpose)[0] ?? null;
 
 // canon:5azazj — Communication
 // canon:extqfz — Filing

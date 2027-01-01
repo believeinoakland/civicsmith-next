@@ -15,7 +15,6 @@ import { followBundle, makeBundle } from "./bundle.ts";
 import { bared, passageMark } from "./cutting.ts";
 import { derive } from "./derive.ts";
 import {
-  type CiteHeld,
   documentsIn,
   fillSlot,
   type MarkHeld,
@@ -28,8 +27,9 @@ import {
   Writing,
   whySlot,
 } from "./held.ts";
+import type { PlacedHeld } from "./placed.ts";
+import type { Cited } from "./rests.ts";
 import { add, runIn, type State } from "./state.ts";
-import type { PlacedHeld } from "./statement.ts";
 import {
   APPROVAL,
   CITE,
@@ -74,7 +74,7 @@ export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: s
 export type MarkKept = {
   readonly sentence: string;
   readonly as: C.StatedAs;
-  readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
+  readonly cites: readonly Cited[];
   readonly resolved: { readonly stands: Reason } | null;
   readonly covered: readonly ReasonHeld[];
 };
