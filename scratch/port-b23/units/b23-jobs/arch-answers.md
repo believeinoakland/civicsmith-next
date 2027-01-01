@@ -23,3 +23,9 @@ Bob put the expensive model before the member (item 1374). So under a table's re
 
 # The coordinator, 01:40 UTC, carrying out Arch's "it mustn't be offered"
 T2 makes the one line in found/ai-exchange (`backOf`, src/rounds.ts): after a fault that is both `isOnce` and `isFirm`, "If your answer is right as it stands, give it again ..." isn't said. No job has such a fault today, so EXCHANGE_VERSION stays "1". The two texts ending "Give another column." are such faults; the two others are `isOnce` alone. Told to Arch.
+
+# Item 1375 (01:41 UTC; docs/engineering/slices/port/owed/ai-adjust.md, on claude/arch40-1374, soon main). REPLACES the "sign of doubt" of item 1374's heading for T3.
+PIECE 1 of ai-adjust.md §7 goes in as T3's `days-gone-by.ts`; piece 2 (a table's other picks) does NOT (its own landing after the gate's F1). A plain function: for a recipe carried out by `first`, `last` or a year's rows, it gives the column of days gone by (heading, span, an example cell), the other columns of days, and what comes out with each, whether the same or not. It asks no AI, stores nothing. Where no day was used, or there is no other column of days: an empty list, ordinary. The driver (later) reads the doubt from the same function: no separate sign. Nothing is drawn for a member now but the one line of the day gone by.
+
+# Item 1380 (01:44 UTC; ai-adjust.md redrawn on claude/arch40-inline, soon main). ADDS to item 1375's heading, for T3, and for what T2's result carries.
+No block "What this goes by": a member presses the very thing in the data (a heading, a date, a name, a count) and a small menu opens there. So the function's answer says, for each thing that can be changed, WHERE it stands in the result (which column's heading or cells, which word or number of the sentence above); and the RESULT carries the cells of the day it went by, so that they can be shown and pressed. Piece 1 alone (the day), as before.

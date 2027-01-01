@@ -39,3 +39,11 @@
 - 1418 = item 1372, folded. ITEM 1373 (Bob; arch-answers.md, 4th heading): governs T3/T4's choice of another column of days (design §30, claude/arch40-1371). TO MEND when ui/wizards is touched: the stale title comments of f41m5x, 3cerzt, d7qnty in src/library.ts (subjects-2 or the next ui unit)
 - ITEM 1374 replaces 1373 for T3/T4: only the line of the day column gone by; another column's other result is handed over as a sign of doubt with both results (arch-answers.md, 5th heading). Bears on 9a/9b: the driver asks the strong model of the same account, then the member
 - T1 BUILT 465e5e1a2d (704+317), 0 needless. T2 after E1. tie-item BUILDER going (sm-b23-tie on money's head)
+- ITEM 1375 (ai-adjust.md): piece 1 goes in T3 as a plain function (arch-answers.md, last heading); piece 2 own landing after F1; pieces 3-7 later, ask Arch whose. Told Arch
+- X+E1 BUILT b6f77e34d4, 0 needless; joined with T1 on sm-b23-jobs-t; T2 BUILDER going there; E2 (cases of editions + CLAUDE) at the next free slot on sm-b23-jobs
+- 1430 MERGED 447f242a28 (money, reads, ngr6pbg2n); nine notices raised. Port #43 NOT STARTED at 01:43: when it stands in list_sessions tell it that money is on main. b23-find/notice-subjects-csv.md: raise only if subjects-1's reader didn't mend it. Ask #43 about closing n8rh445th (the picture is raised on ui/shell graph now)
+- tie-item BUILT 2d3fe51f32, READ BY ME sound, its two suites running (suites-tie.log); joins the next landing (unfound or subjects-1). E2 builder + first reader of X/E1 going (sm-b23-jobs; read-e.md)
+- 1430 = item 1379. ITEM 1380 (arch-answers.md, last heading): T3's function also says WHERE each thing stands; the result carries the cells of the day gone by
+- PORT #43 = session_01RAN5eojbYmvUNd3mXEx7W2, lands claude/br-rest-joint now; I LAND NO CODE before it, and take main in after it, before the next suites that depend on it
+- ARCH #41 = session_01RAN5emhqZu7kEiEgXmz6Ed follows Arch #40: write to it from now on
+- Arch #41: at 42% begin no new piece; hand over before 50% by NEXT-SESSION-PROMPT.md (prompt to Bob)
