@@ -37,7 +37,9 @@ const hasWord = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);
 // ---- days ----
 
 const MONTHS = "january february march april may june july august september october november december".split(" ");
-const MONTH = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:[a-z]*)\\.?";
+/** A month whole or shortened, and no other word that begins so: "decision 2051" is no December. */
+const MONTH =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
 const DAY = "(\\d{1,2})(?:st|nd|rd|th)?";
 /** The ways in which a question writes a day, or a month of a year, each with the places of its year, month and day. */
 const WRITTEN: readonly { readonly as: RegExp; readonly at: readonly [year: number, month: number, day: number] }[] = [

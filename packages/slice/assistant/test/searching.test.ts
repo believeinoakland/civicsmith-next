@@ -48,7 +48,7 @@ function record(more: { readonly refuses?: string; readonly isShort?: boolean; r
       return { ok: true, value: { items: items.slice(0, limit), total: items.length, unread: false } };
     },
     readText: async ({ document, from, limit }) => {
-      if (document === more.textless) return { ok: false, code: "no_text" };
+      if (document === more.textless) return { ok: false, code: "text_not_read" };
       if (from !== null && "after" in from) return { ok: false, code: "position_malformed" };
       const first = from === null ? 0 : (from.place.page ?? 0);
       const units = (PAPERS[document]?.pages ?? []).map((text, page) => ({
@@ -81,6 +81,9 @@ test("a question is searched by its quoted words, days, numbers, names and the b
   assert.equal(day?.says, "4 May 2051");
   for (const written of ['"may 4 2051"', '"4th day of may 2051"', '"2051 05 04"', '"5 4 51"'])
     assert.ok(day?.query.includes(written), written);
+  // A word that only begins as a month does is none.
+  const queries = soughtIn("What did the decision 2051 say?").map(({ query }) => query);
+  assert.deepEqual(queries, ['"2051"', "decis*"]);
   // A long quotation is searched by its first 40 words, since a query has a longest.
   const [long] = soughtIn(`Who wrote "${"pier ".repeat(900)}"?`);
   assert.equal(long?.query, `"${"pier ".repeat(40).trim()}"`);
