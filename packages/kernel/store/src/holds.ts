@@ -15,7 +15,7 @@ import type {
   Store,
   WholeStore,
 } from "../contract.ts";
-import { type Asked, askedOf, lockAskedOf } from "./locks.ts";
+import { type Asked, askedOf, lockAskedOf, overOf } from "./locks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Handle, StoreState } from "./state.ts";
 
@@ -129,18 +129,16 @@ export async function askHoldOf<T>(
     }
   };
   if (state.lockJudge === null) return onAnswer(state, target, (stands) => answering(stands, null));
-  let lockAsked = lockAskedOf(asking, target, project);
   return inOneTurn(
     state,
     () => {
       // Said in the turn in which it is asked, so that the answer is to what stands then.
       [asking, target] = say();
-      lockAsked = lockAskedOf(asking, target, project);
-      return judged(state, lockAsked);
+      return judged(state, lockAskedOf(asking, target, project));
     },
     "unknown",
     (answer) => {
-      const asked = askedOf(state, lockAsked, asking.follows ?? null, answer);
+      const asked = askedOf(state, asking, overOf(target, project), answer);
       // What follows a removal waits for nothing: it goes, or is locked.
       if (asking.follows !== undefined) return answering(false, asked);
       return answering(answer === "unknown" ? null : answer === "covered", asked);

@@ -866,13 +866,15 @@ export const tombstonesFor: (
 
 /** What an asking says of what its work removes: what it is `over`, as `askHold` takes it; the `ground`, left out where
  *  a schedule clears it; the bundles `about` whose holds may refuse it, where it is over rows of none; whose `own` a
- *  thing is that its member alone ever saw; and the document whose removal it `follows`. */
+ *  thing is that its member alone ever saw; the document whose removal it `follows`; and `unseen`, where whoever removes
+ *  it doesn't see all it is over, so that no hold on that refuses it. */
 export type HoldAsking = {
   readonly over: WholeStore | OneBundle;
   readonly ground?: ExpungeGround["ground"];
   readonly about?: readonly Id<string>[];
   readonly own?: { readonly member: Actor; readonly thing: string };
   readonly follows?: Id<string>;
+  readonly unseen?: boolean;
 };
 
 /** Asks as `askHold` does, saying more (rule: locked copies); given as a function, anew at each asking, since whose a thing

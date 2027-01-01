@@ -88,37 +88,46 @@ export type Asked = {
   readonly about: readonly string[];
 };
 
-// An asking over all that a project's store holds is asked as that project's, whose hold it is then judged by.
+/** What an asking is over: one of all that a project's store holds is of that project, whose hold it is then judged by. */
+export const overOf = (target: WholeStore | OneBundle, project: string | null): WholeStore | OneBundle =>
+  target.form === "whole" && project !== null ? { form: "bundle", bundle: project as Id<string> } : target;
+// Of what whoever removes it doesn't see the judge is told nothing, so that it can neither say that a hold covers it nor
+// whose alone it is.
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export const lockAskedOf = (
-  { about, own, ground }: HoldAsking,
+  { about, own, ground, unseen }: HoldAsking,
   target: WholeStore | OneBundle,
   project: string | null,
 ): LockAsked =>
   Object.freeze({
-    over:
-      target.form === "whole" && project !== null
-        ? ({ form: "bundle", bundle: project as Id<string> } as const)
-        : target,
-    about: Object.freeze([...(about ?? [])]),
+    over: unseen === true ? ({ form: "whole" } as const) : overOf(target, project),
+    about: Object.freeze(unseen === true ? [] : [...(about ?? [])]),
     own: own ?? null,
     ground: ground ?? null,
   });
 
 export function askedOf(
   state: StoreState,
-  { over, about, own, ground }: LockAsked,
-  follows: Id<string> | null,
+  { about = [], own, ground, follows }: HoldAsking,
+  over: WholeStore | OneBundle,
   judged: LockJudged,
 ): Asked {
   const bundle = over.form === "bundle" ? [over.bundle] : [];
   // A member's own thing may hang on a document that stays, which it then says nothing of.
   // What follows a document's removal is of that document alone: the bundle its rows stand under stays.
-  const ids = new Set<string>(follows !== null ? [follows] : own === null ? bundle : [own.thing]);
+  const ids = new Set<string>(follows !== undefined ? [follows] : own === undefined ? bundle : [own.thing]);
   const isHeld = judged !== "no_hold";
-  const isFree = isHeld && (follows === null ? judged === "free" : wentForGood(state, follows));
+  const isFree = isHeld && (follows === undefined ? judged === "free" : wentForGood(state, follows));
   // Whoever is answered that a hold covers it, or that this can't be told, removes nothing as given in confidence.
-  const isLocking = follows === null ? judged === "locked" : isHeld && !isFree;
-  return { isLocking, isFree, isHeld, ground, ids: [...ids], about: [...new Set([...ids, ...bundle, ...about])] };
+  const isLocking = follows === undefined ? judged === "locked" : isHeld && !isFree;
+  return {
+    isLocking,
+    isFree,
+    isHeld,
+    ground: ground ?? null,
+    ids: [...ids],
+    about: [...new Set([...ids, ...bundle, ...about])],
+  };
 }
 // What follows a removal does as that did: the copy is looked for first, since an earlier part of the same thing may
 // have gone for good; of one that left neither word it can't be told, and the copy is kept.

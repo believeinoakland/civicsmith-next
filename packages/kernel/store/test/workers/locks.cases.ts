@@ -276,8 +276,19 @@ export const Cases = casesObject({
     const scopes = value(
       bindPackage(store, { name: pkg("app-c"), scope: "project", tables: [], idKinds: [], dependsOn: [] }),
     );
-    await askHold(projectStore(scopes, "P1" as Id<string>), WHOLE, () => {});
+    const inProject = projectStore(scopes, "P1" as Id<string>);
+    await askHold(inProject, WHOLE, () => {});
     assert.deepEqual(judge.asked.at(-1), { over: over("P1"), about: [], own: null, ground: null });
+    // Of what whoever removes it doesn't see, nothing says to the judge what it is.
+    for (const [handle, target] of [
+      [inProject, WHOLE],
+      [own, over("B1")],
+    ] as const)
+      await askHoldOf(handle, { over: target, about: ["B2" as Id<string>], unseen: true }, () => {});
+    assert.deepEqual(
+      judge.asked.slice(-2),
+      [WHOLE, WHOLE].map((each) => ({ over: each, about: [], own: null, ground: null })),
+    );
 
     for (const [id, bundle] of [
       ["n1", "D1"],
