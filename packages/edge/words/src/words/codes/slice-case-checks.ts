@@ -208,7 +208,7 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails:
-    "A check the case passed doesn't hold any more, or this version of Civicsmith writes cases in other words. Its owners can see which, and prepare the case again.",
+    "A check the case passed doesn't hold any more, or this version of Civicsmith writes or checks cases otherwise. Its owners can run the checks, and prepare the case again.",
 });
 
 /** Which of what `determination_changed` stands for it was. Only an owner who may see all that the case rests on reads

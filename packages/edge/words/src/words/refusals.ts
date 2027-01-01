@@ -4142,8 +4142,8 @@ export const REFUSALS = {
     "Choose one of the names it uses, or file it as from somebody else.",
   ],
   edition_names_nobody: [
-    "This edition names nobody the case is about.",
-    "File it as from somebody else. If they should have the same right as somebody a case is about, ask an owner of the case's project to give it to them.",
+    "This edition lists nobody as the one the case is about, and that name isn't in its text.",
+    "If the text names them in other words, give those. Otherwise file it as from somebody else. An owner of the case's project can give them the same right as somebody a case is about.",
   ],
   not_the_filer: [
     "Only the member who filed this, or an owner of the case's project, can take it back.",

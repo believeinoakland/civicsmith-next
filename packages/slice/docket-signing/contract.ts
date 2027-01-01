@@ -341,7 +341,10 @@ export const startDocketSigning: (
  *  One that reads `borne_out` is the other way about: the record bears out what the edition states, an outcome or an act, as
  *  far as the call can be told. It is given whether or not the docket says anything of it, with `of`, and with `says` `null`
  *  where nothing has the words. It is owed only while the last entry known to stand on the same thing was of that
- *  edition and answered another of its ways, and never since before that entry was public. */
+ *  edition and answered another of its ways, and never since before that entry was public. Its giver gives it only where what
+ *  all of the project see bears that out too: else an owner who sees more would be told to take back what the others
+ *  are owed, and each would undo the other's entry without end. What answers a key answers it for every later edition, so a
+ *  key of what each edition states anew has the edition in it. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export type LateDisclosure = {
