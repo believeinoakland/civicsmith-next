@@ -71,7 +71,7 @@
 // | A detail that | Is told outside the team |
 // |---|---|
 // | a document states | where every passage of one statement of it may go |
-// | a public register's own row states | always. One of a proceeding's register by its published number, never by this copy's id of it |
+// | a public register's own row states | always. One of a proceeding's register by the proceeding's published number, never by this copy's id of it |
 // | only a member's word gives | where no document attests the event: else it may have been read in one that can't be told of |
 // | is a number of an office, a thing or a party | where the passage it was read from may go; one with none, never |
 // | is a person | as "a person": who is named is for the rules of a case |
@@ -824,7 +824,7 @@ export type Unsettled =
   "check_void" | "check_unread" | "source_moved" | "acceptance_ended" | "acceptance_unread" | "edition_withdrawn";
 /** Something that moved under a determination since a member last looked, and leaves it as it stands: a finding was
  *  reopened, or a cause to look at it again stands (`causesOn` of `slice/reevaluation`, as the call reads it), but for
- *  those known as it was first named here; its case has a newer edition; something about whether a norm applies was
+ *  those known as it was first named here; its case has a newer published edition; something about whether a norm applies was
  *  changed (`NormShown.changed`); the event was placed at another date, a participant of it corrected, or something of it,
  *  or of one linked to it, withdrawn or brought back; a piece stands no longer in the newest copy that the call sees, by
  *  one that came since; a figure of it, or of its harm, moved (`figureNow`); something else that either cites was flagged;
