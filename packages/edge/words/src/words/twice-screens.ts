@@ -13,7 +13,7 @@ export const TWICE_SCREEN_WORDS = {
   "screen.due-date.case": { en: "The case it arises in" },
   "screen.money.in-question": { en: "Go to the project's questions" },
   "screen.money.in-question-says": {
-    en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who knows budgets, and you can keep your reading as a hunch.",
+    en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who is familiar with budgets, and you can keep your reading as a hunch.",
   },
   "screen.money.own-copy": { en: "Get the office's own copy" },
   "screen.money.own-copy-says": {
