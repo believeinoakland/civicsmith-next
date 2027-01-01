@@ -27,13 +27,17 @@ export type Relations = Named<readonly DeclaredRelation[]> & { readonly beside?:
 const AT_ONCE = 500;
 export const askStated = (ids: readonly string[]): Ask<Stated> =>
   look(OPS.stepSources, { of: [...new Set(ids)].slice(0, AT_ONCE) });
-/** The same, with the names of the documents that the passages stand in. */
-export const askStatedNamed = (ids: readonly string[]): Ask<Named<Stated>> =>
-  named(askStated(ids), ({ steps }) => ({
-    documents: steps.flatMap(({ sources }) =>
-      sources.flatMap(({ cites }) => cites.map(({ document }) => document as string)),
-    ),
-  }));
+/** The documents that the passages attached to a declared step stand in, each once. */
+export const documentsOf = ({ sources }: StepStated): readonly string[] => [
+  ...new Set(sources.flatMap(({ cites }) => cites.map(({ document }) => document as string))),
+];
+/** The same of every tie of a list, as many at once as may be asked, with the names of those documents. */
+export const askStatedNamed = (ids: readonly string[]): readonly Ask<Named<Stated>>[] =>
+  Array.from({ length: Math.ceil(ids.length / AT_ONCE) }, (_, nth) =>
+    named(askStated(ids.slice(nth * AT_ONCE, (nth + 1) * AT_ONCE)), ({ steps }) => ({
+      documents: steps.flatMap(documentsOf),
+    })),
+  );
 
 const isSource = ({ kind }: Hop): boolean => kind === "step_source";
 const isDeclared = ({ owner, presented }: Hop): boolean =>
@@ -43,8 +47,14 @@ export const statedIds = (steps: readonly Hop[]): readonly string[] =>
   steps.filter((hop) => isSource(hop) || isDeclared(hop)).map(({ id }) => id);
 
 /** A step of a picture: as it was walked; or a declared one with the passages attached to it, which a walk gives apart. Of
- *  a declared one whose passages aren't read, it isn't known whether there are any (`untold`). */
-export type Told = { readonly hop: Hop; readonly states?: StepStated; readonly untold?: "waiting" | "unread" };
+ *  a declared one whose passages aren't read, it isn't known whether there are any (`untold`). What a passage states may
+ *  no longer stand (`alone`). */
+export type Told = {
+  readonly hop: Hop;
+  readonly states?: StepStated;
+  readonly untold?: "waiting" | "unread";
+  readonly alone?: boolean;
+};
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 export function joined(steps: readonly Hop[], reading: Reading<Stated> | undefined): readonly Told[] {
   const seen = new Set<string>();
@@ -56,8 +66,8 @@ export function joined(steps: readonly Hop[], reading: Reading<Stated> | undefin
     const states = reading.value.steps.find(
       ({ relation, sources }) => (relation as string) === id || sources.some((one) => one.id === id),
     );
-    // Of a passage whose tie no longer stands, that it states something is all there is to say.
-    if (states === undefined || states.kind === null) return [{ hop }];
+    if (states === undefined) return [{ hop }];
+    if (states.kind === null) return [{ hop, alone: true }];
     if (seen.has(states.relation)) return [];
     seen.add(states.relation);
     return [{ hop, states }];
@@ -68,14 +78,18 @@ export function joined(steps: readonly Hop[], reading: Reading<Stated> | undefin
  *  that none is; or that this could not be read. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export function statedOn(id: string, [reading]: readonly Reading<Named<Stated>>[] = []): View {
-  if (reading?.is !== "read")
-    return reading?.is === "waiting"
-      ? said("screen.shell.loading")
-      : undetermined(said("screen.explore.stated-unread"));
-  const { given, names } = reading.value;
-  const states = given.steps.find(({ relation }) => relation === id);
-  if (states === undefined) return tag("screen.explore.declared", { means: "screen.explore.declared-means" });
+export function statedOn(id: string, readings: readonly Reading<Named<Stated>>[] = []): View {
+  const [found] = readings.flatMap((one) => {
+    const states = one.is === "read" ? one.value.given.steps.find(({ relation }) => relation === id) : undefined;
+    return one.is !== "read" || states === undefined ? [] : [{ states, names: one.value.names }];
+  });
+  if (found === undefined) {
+    if (readings.some(({ is }) => is === "waiting")) return said("screen.shell.loading");
+    return readings.length === 0 || readings.some(({ is }) => is !== "read")
+      ? undetermined(said("screen.explore.stated-unread"))
+      : tag("screen.explore.declared", { means: "screen.explore.declared-means" });
+  }
+  const { states, names } = found;
   return together(
     ...states.sources.map(({ cites, assertedBy, grade, ...held }) =>
       layout(

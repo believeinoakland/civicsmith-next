@@ -166,7 +166,7 @@ function askMore(
         entities: all.flatMap(({ from, to }) => [from, to]),
         documents: all.flatMap(({ cites }) => (cites === null ? [] : [cites.document])),
       }),
-      (all) => (all.length === 0 ? [] : [askStatedNamed(all.map((one) => one.id))]),
+      (all) => askStatedNamed(all.map((one) => one.id)),
     ),
     documents: named(
       look(OPS.concerns, { entity: id, after: after(memory.turned.documents), limit: DOCUMENTS }),

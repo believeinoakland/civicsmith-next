@@ -81,6 +81,17 @@ test("two of one name are each told by what is recorded of them, and nobody else
     );
     assert.ok(JSON.stringify(view).includes("Name of ENT-9"));
   }
+  // What was still being read as one was chosen is not said to be on its way for good.
+  const [one] = FOUND.items;
+  assert.ok(one !== undefined);
+  const chosen = { ...one, apart: { identifiers: [], registered: AT, who: WAITING } };
+  const keys: readonly string[] = keysIn(
+    chooseWhom({
+      ...{ key: "whom", label: "screen.timeline.who", help: "screen.timeline.who-help", kinds: null, but: null },
+      ...{ stands: { words: "fenn", chosen }, change: () => undefined, found: undefined },
+    }),
+  );
+  assert.ok(keys.includes("screen.subject.added-on") && !keys.includes("screen.subject.who-waiting"));
 });
 
 // ---- a case entered before ----
@@ -132,7 +143,7 @@ const PASSAGE = {
   extent: { kind: "pdf-page", page: 0, ref: "page 1" },
 } as Source["passage"] & Connection["cites"][number];
 const [RELATION, SOURCE] = ["REL-1" as StepStated["relation"], "CON-1" as Connection["id"]];
-const hop = (id: string, more: Pick<Hop, "owner" | "kind" | "presented">): Hop => ({
+const hop = (id: string, more: Pick<Hop, "owner" | "kind" | "presented"> & Partial<Hop>): Hop => ({
   ...{ id: id as Hop["id"], leaves: "ENT-1" as Entity["id"], reaches: "ENT-2" as Entity["id"], forward: true },
   ...{ cites: [], undetermined: false, derivation: null, ...more },
 });
@@ -143,6 +154,7 @@ const DECLARED = hop(RELATION, {
 const ATTACHED = hop(SOURCE, {
   ...{ owner: "@civicsmith/substrate-ties" as Hop["owner"], kind: "step_source" as Hop["kind"] },
   presented: { presented: "graded", grade: { scale: "connection", letter: "C" }, ends: null },
+  undetermined: true,
 });
 const STATED: StepStated = {
   ...{ relation: RELATION, kind: "member_of", more: false },
@@ -192,11 +204,15 @@ test("a declared tie and the passage attached to it are one, in the picture and 
     ...{ reached: null, level: null, hubs: [], truncated: null, atDepth: [], visited: 2, at: AT, depth: 2 },
     removed: [],
   };
+  const [UNDATED, ALONE] = ["screen.person.graph-undated", "screen.explore.stated-alone"];
   const picture = (steps: readonly StepStated[]) =>
     part(connectionsOn, { graph: yes({ given: walked, names: NAMES, beside: [yes({ stated: { steps } })] }) });
   const [one, apart] = [picture([STATED]), picture([])];
   assert.ok(one.says("screen.explore.stated") > 0 && one.says(BARE) === 0);
   assert.ok(apart.says("screen.explore.stated") === 0 && apart.says(BARE) > 0);
+  // What was declared is of no date; and a passage whose tie was withdrawn says that what it states no longer stands.
+  assert.ok(one.says(UNDATED) === 0 && one.says("screen.person.graph-cites") > 0);
+  assert.ok(picture([{ ...STATED, kind: null }]).says(ALONE) > 0 && one.says(ALONE) === 0);
 
   const list = (beside: Reading<Named<{ readonly steps: readonly StepStated[] }>>) =>
     part(saysOn, { relations: yes({ given: [TIE], names: NAMES, beside: [beside] }) });

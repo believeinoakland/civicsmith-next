@@ -197,8 +197,14 @@ export const chooseWhom = (given: {
   choosing<Whom, Found>({
     ...given,
     placeholder: "screen.subject.whom-words",
-    shown: (chosen) =>
-      inLine(entityThing(chosen), chosen.apart === undefined ? null : apartSaid(chosen.apart, entityNamed)),
+    // It stands as it was when they were chosen: nothing more comes of what was still being read then.
+    shown: ({ apart, ...chosen }) =>
+      inLine(
+        entityThing(chosen),
+        apart === undefined
+          ? null
+          : apartSaid(apart.who?.is === "waiting" ? { ...apart, who: null } : apart, entityNamed),
+      ),
     offered: (found) => {
       const alike = apartIn(found);
       return found.items

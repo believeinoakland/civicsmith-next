@@ -41,7 +41,7 @@ import {
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
 import type { Memory, Part } from "./person-page.ts";
-import { askStated, type Hop, joined, type Stated, statedIds, type Told } from "./person-stated.ts";
+import { askStated, documentsOf, type Hop, joined, type Stated, statedIds, type Told } from "./person-stated.ts";
 
 /** How far a picture reaches. */
 const STEPS = 2;
@@ -249,9 +249,10 @@ function drawnAs({ hop: { owner, kind, presented }, states, untold }: Told): Dra
 }
 
 function connection(told: Told, labels: Reading<FactLabels>): Connection {
-  const { hop, states, untold } = told;
+  const { hop, states, untold, alone } = told;
   const { kind, word, more = null } = drawnAs(told);
   const source = states?.sources[0];
+  const cites = states === undefined ? hop.cites : documentsOf(states);
   const [from, to] = hop.forward ? [hop.leaves, hop.reaches] : [hop.reaches, hop.leaves];
   const { presented } = hop;
   return {
@@ -273,6 +274,7 @@ function connection(told: Told, labels: Reading<FactLabels>): Connection {
     card: [
       more === null ? null : said(more),
       source === undefined ? null : said("screen.explore.stated"),
+      alone ? said("screen.explore.stated-alone") : null,
       presented.presented === "declared" && source === undefined
         ? untold === undefined
           ? said("screen.explore.declared-means")
@@ -281,8 +283,10 @@ function connection(told: Told, labels: Reading<FactLabels>): Connection {
             : undetermined(said("screen.explore.stated-unread"))
         : null,
       presented.presented === "hunch" ? said("screen.explore.hunch-means") : null,
-      hop.cites.length === 0 ? null : said({ key: "screen.person.graph-cites", values: { count: hop.cites.length } }),
-      hop.undetermined ? said("screen.person.graph-undated") : null,
+      cites.length === 0 ? null : said({ key: "screen.person.graph-cites", values: { count: cites.length } }),
+      states?.more ? said("screen.explore.stated-more") : null,
+      // What somebody declared is of no date, so that none of its passages is.
+      hop.undetermined && states === undefined ? said("screen.person.graph-undated") : null,
     ].filter((one) => one !== null),
   };
 }
