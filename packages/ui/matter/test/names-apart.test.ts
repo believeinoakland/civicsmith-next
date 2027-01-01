@@ -8,16 +8,19 @@ import { called, keysIn, type Reading, type View } from "@civicsmith/ui-shell";
 import { harmForm } from "../src/harm-making.ts";
 import { matter } from "../src/matter.ts";
 import type { MatterView } from "../src/matter-seen.ts";
+import type { Answer } from "../src/ops.ts";
 import { plan } from "../src/plan.ts";
-import { type Laying, nearApart, type PlanView, type Writing } from "../src/plan-seen.ts";
+import { type Laying, type Memory, namedByPlan, type PlanView, type Writing } from "../src/plan-seen.ts";
 import { whomTo } from "../src/plan-whom.ts";
 import { type HarmMade, MONEY_OF, NO_FIGURE, NOTHING_WAS } from "../src/telling-seen.ts";
+import { keysNamed } from "../src/things.ts";
 import { givenTo } from "./drawn.ts";
 import { AT, yes } from "./given.ts";
 import { planOn } from "./plan-drawn.ts";
-import { PLAN } from "./plan-given.ts";
+import { PLAN, read as readAs } from "./plan-given.ts";
 
 const UNREAD: Reading<never> = { is: "unreached" };
+const WAITING: Reading<never> = { is: "waiting" };
 const fenn = (id: string, kind: EntityKind): Entity => ({
   ...{ id: id as Entity["id"], kind, label: "Fenn", aliases: [], identifiers: [] },
   ...{ registered: AT as Entity["registered"], removed: [] },
@@ -117,22 +120,38 @@ test("whom a step of a plan speaks to, and whose duty it waits for, is told from
   assert.deepEqual(laid({ owes: NAMED }, { owesApart: yes(CHOSEN) }), [1, 0]);
 });
 
-test("each office that a plan names already is told apart too, those whose acts it is about among them", () => {
-  const given = { plan: { ...PLAN, options: PLAN.options.slice(0, 1) } };
-  const act = { given: { determination: { act: { office: "ENT-7" } } }, each: [UNREAD] };
-  const near = yes({ given, each: [yes({ of: "office", is: CHOSEN }), yes({ of: "act", is: act })] });
-  const view = { readings: { near } } as unknown as PlanView;
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("each office that a plan names already is told apart too, as the choice among them is opened", () => {
+  const read = readAs<Answer<"readActionPlan">>({ plan: PLAN });
+  const given = read.is === "read" ? read.value : assert.fail("the plan is read");
+  const labels = yes({ of: "labels", is: [{ id: "ENT-1", label: "Fenn", kind: "office" }] });
+  const each = keysNamed(namedByPlan(given)).map((key) => (key === "labels" ? labels : WAITING));
+  const kept: Partial<Memory>[] = [];
+  const closed = { laying: { ...LAYING, choosing: null } };
+  const { view } = planOn({}, "joined", closed, (some) => kept.push(some), undefined, { plan: yes({ given, each }) });
+  givenTo<{ readonly does: () => void }>(view, "duty-0").does();
+  const laying = kept[0]?.laying ?? assert.fail("nothing was kept");
+  assert.deepEqual([laying.choosing, laying.near], [0, [NAMED]]);
+
+  const near = (reading: Reading<never>) =>
+    planOn({}, "joined", { laying }, undefined, undefined, { "near:ENT-1": reading });
   assert.deepEqual(
-    ["ENT-1", "ENT-7", "ENT-9"].map((office) => nearApart(view, office)?.is),
-    ["read", "unreached", undefined],
+    [yes(CHOSEN), UNREAD].map((reading) => told(near(reading).view)),
+    [
+      [1, 0],
+      [0, 1],
+    ],
   );
-  const asked = (subject: string, laying: Partial<Laying>) => {
-    const memory = { ...plan.memory, laying: { ...LAYING, ...laying } };
-    const asks = plan.asks({ subject, within: null, secret: null }, memory, null, null, () => 0);
-    return ["near", "owesApart"].filter((name) => name in asks);
+  const isComing = "screen.subject.who-waiting";
+  const coming: Chosen = { ...CHOSEN, others: { is: "waiting" } };
+  assert.deepEqual(
+    [WAITING, yes(coming), yes(CHOSEN)].map((reading) => near(reading).keys.includes(isComing)),
+    [true, true, false],
+  );
+  const asked = (change: Partial<Laying>) => {
+    const memory = { ...plan.memory, laying: { ...laying, ...change } };
+    const asks = plan.asks({ subject: "PLAN-1", within: null, secret: null }, memory, null, null, () => 0);
+    return ["near:ENT-1", "owesApart"].filter((name) => name in asks);
   };
-  assert.deepEqual(
-    [asked("PLAN-1", {}), asked("PLAN-1", { owes: NAMED }), asked("PROJ-1", {})],
-    [["near"], ["owesApart"], []],
-  );
+  assert.deepEqual([asked({}), asked({ owes: NAMED }), asked({ choosing: null })], [["near:ENT-1"], ["owesApart"], []]);
 });

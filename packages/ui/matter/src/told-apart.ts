@@ -21,3 +21,9 @@ export function besideFound(found: Found): (one: Pick<Entity, "id" | "kind">) =>
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export const besideChosen = (reading: Reading<Chosen | undefined> | undefined): View | null =>
   chosenApart(reading as Reading<Chosen> | undefined, labelSaid);
+/** Says it of one that the record names and that is still to be chosen: also that it is still being read, so that nobody is
+ *  taken for the only one of a name before that is known. */
+export const besideOffered = (reading: Reading<Chosen | undefined> | undefined): View | null =>
+  reading?.is === "waiting" || (reading?.is === "read" && reading.value?.others.is === "waiting")
+    ? said("screen.subject.who-waiting")
+    : besideChosen(reading);

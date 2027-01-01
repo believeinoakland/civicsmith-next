@@ -32,8 +32,6 @@ import {
   type Hangs,
   type Known,
   type Laying,
-  nearApart,
-  officesTo,
   type Phase,
   type PhaseMade,
   type PlanView,
@@ -42,7 +40,7 @@ import {
   scenarioStated,
 } from "./plan-seen.ts";
 import { whyUntold } from "./rule.ts";
-import { besideChosen, besideFound } from "./told-apart.ts";
+import { besideChosen, besideFound, besideOffered } from "./told-apart.ts";
 
 type PhaseAsked = Taken<"layOutScenario">["phases"][number];
 const MOST = 50;
@@ -169,7 +167,7 @@ function officesNear(
   { plan, things }: Known,
 ): readonly { readonly id: string; readonly name: string }[] {
   const ids = [
-    ...officesTo(plan),
+    ...plan.options.flatMap(({ to }) => (to?.is === "office" ? [String(to.office)] : [])),
     ...determinationsIn(plan).flatMap((id) => {
       const read = actIn(view, id);
       return read === null ? [] : [String(read.judged.act.office)];
@@ -221,7 +219,10 @@ function dutyChosen(
       });
     return together(
       chosenRow(`duty-${phase.nth}`, name === "" ? said("screen.explore.a-duty") : called(name), () =>
-        remake({ phases: rephrase(laying, phase, { duty: null, hangs: {} }), choosing: phase.nth }),
+        remake({
+          ...{ phases: rephrase(laying, phase, { duty: null, hangs: {} }), choosing: phase.nth },
+          near: officesNear(view, known),
+        }),
       ),
       choosing !== phase.nth
         ? together(
@@ -252,13 +253,13 @@ function dutyChosen(
   if (choosing !== phase.nth)
     return press({
       ...{ key: `duty-${phase.nth}`, label: "screen.plan.duty-choose", means: "screen.plan.duty-choose-means" },
-      does: () => remake({ choosing: phase.nth, owes: null, sought: null }),
+      does: () => remake({ choosing: phase.nth, owes: null, near: officesNear(view, known), sought: null }),
     });
   if (owes === null)
     return lookedFor(laying, remake, {
       ...{ slot: "owes", label: "screen.plan.duty-whose", found: asked(readings.offices) },
-      near: officesNear(view, known).map((one) => ({
-        ...{ key: one.id, shown: called(one.name), says: besideChosen(nearApart(view, one.id)) },
+      near: (laying.near ?? []).map((one) => ({
+        ...{ key: one.id, shown: called(one.name), says: besideOffered(readings[`near:${one.id}`]) },
         take: () => remake({ owes: one, sought: null }),
       })),
       all: (found) => {

@@ -13,7 +13,6 @@ import {
   type Reading,
   refreshed,
   type ScreenView,
-  taken,
   type View,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS, type Taken } from "./ops.ts";
@@ -37,11 +36,6 @@ export type Listed = Answer<"determinations">;
 /** What the plan names by an id, each asked for with the plan. */
 type OfPlan = { readonly given: Answer<"readActionPlan">; readonly each: readonly Reading<With<Judged>>[] };
 type OfActions = { readonly given: Answer<"readActionPlan">; readonly each: readonly Reading<Answer<"readAction">>[] };
-/** Of each office that a plan names, what tells it from another of its name; that of an act comes with the act. */
-type NearRead =
-  | { readonly of: "office"; readonly is: ChosenRead }
-  | { readonly of: "act"; readonly is: { readonly given: Judged; readonly each: readonly Reading<ChosenRead>[] } };
-type OfNear = { readonly given: Answer<"readActionPlan">; readonly each: readonly Reading<NearRead>[] };
 type OfLine = {
   readonly given: Answer<"planTimeline">;
   readonly each: readonly Reading<Answer<"correspondence"> | Answer<"clocks">>[];
@@ -88,7 +82,7 @@ export type Reads = {
   /** What is looked for as a scenario is laid out: who owes something, what they owe, and when it falls due. */
   readonly offices?: Found;
   /** What tells each office that is likely meant, and the one that was chosen, from another of its name. */
-  readonly near?: OfNear;
+  readonly [near: `near:${string}`]: ChosenRead;
   readonly owesApart?: ChosenRead;
   readonly duties?: Answer<"obligationsOf">;
   readonly times?: Answer<"occurrencesOf">;
@@ -154,6 +148,8 @@ export type Laying = {
   readonly phases: readonly PhaseMade[];
   readonly choosing: number | null;
   readonly owes: Chosen | null;
+  /** The offices whose duties are likely meant, as the page knew them when that choice was opened. */
+  readonly near?: readonly Chosen[];
   readonly sought: Sought;
 };
 export type Sorted = "category" | "first-date" | "last-date" | "matter" | "disposition";
@@ -488,53 +484,23 @@ function askWriting(writing: Writing | null, now: () => number) {
   };
 }
 
-/** The offices that a plan's options address, each once. */
-export const officesTo = ({ options }: Pick<Plan, "options">): readonly string[] => [
-  ...new Set(options.flatMap(({ to }) => (to?.is === "office" ? [String(to.office)] : []))),
-];
-/** What tells each office that a plan names from another of its name: those its options address, and those whose acts it is
- *  about. */
-const askNear = (plan: string, now: () => number): Ask<OfNear> =>
-  each(look(OPS.readActionPlan, { plan }), (given): readonly Ask<NearRead>[] => [
-    ...officesTo(given.plan).map((office) => taken(askChosen(office, now), (is): NearRead => ({ of: "office", is }))),
-    ...determinationsIn(given.plan).map((determination) =>
-      taken(
-        each(look(OPS.readDetermination, { determination }), (judged) => [
-          askChosen(String(judged.determination.act.office), now),
-        ]),
-        (is): NearRead => ({ of: "act", is }),
-      ),
-    ),
-  ]);
-/** The same of one of them, as it was read. */
-export function nearApart({ readings }: PlanView, office: string): Reading<ChosenRead> | undefined {
-  if (readings.near === undefined || readings.near.is !== "read") return readings.near as Reading<never> | undefined;
-  const near = readings.near.value;
-  if (near === undefined) return undefined;
-  const nth = officesTo(near.given.plan).indexOf(office);
-  const own = nth < 0 ? undefined : near.each[nth];
-  if (own !== undefined)
-    return own.is !== "read" ? own : own.value.of === "office" ? { is: "read", value: own.value.is } : undefined;
-  for (const one of near.each)
-    if (one.is === "read" && one.value.of === "act" && String(one.value.is.given.determination.act.office) === office)
-      return one.value.is.each[0];
-  return undefined;
-}
-
 /** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due. What an
  *  office only may do is no duty: nobody meets it or misses it. The times begun already are among them, since a phase may
  *  wait for an answer that is owed now: the days asked for are those on which something set the time running, up to a year
  *  ahead. */
-function askLaying(laying: Laying | null, plan: string | null, now: () => number) {
+function askLaying(laying: Laying | null, now: () => number) {
   if (laying === null) return {};
-  const { sought, owes, phases, choosing, since } = laying;
+  const { sought, owes, phases, choosing, since, near = [] } = laying;
   const words = sought?.words ?? "";
   const duty = phases.find(({ nth }) => nth === choosing)?.duty ?? null;
   const today = since.slice(0, 10);
   const inAYear = `${Number(today.slice(0, 4)) + 1}${today.slice(4).replace("-02-29", "-02-28")}`;
   return {
     ...(words !== "" && { offices: lookForWhom(words, null, now, LISTED) }),
-    ...(plan !== null && choosing !== null && duty === null && owes === null && { near: askNear(plan, now) }),
+    ...(choosing !== null &&
+      duty === null &&
+      owes === null &&
+      Object.fromEntries(near.map(({ id }) => [`near:${id}`, askChosen(id, now)]))),
     ...(owes !== null && {
       owesApart: askChosen(owes.id, now),
       duties: look(OPS.obligationsOf, {
@@ -572,6 +538,6 @@ export const asks = (
     ...(id !== null && !isList(address) && askPlan(id, memory)),
     ...(id !== null && !isList(address) && askChoosing(choosingIn({ address, memory }), memory)),
     ...askWriting(memory.writing, now),
-    ...askLaying(memory.laying, id === null || isList(address) ? null : id, now),
+    ...askLaying(memory.laying, now),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };
