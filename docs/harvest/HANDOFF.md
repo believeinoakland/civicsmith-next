@@ -6,7 +6,7 @@
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run. A new test is read line by line against the code first; the older cases, in the package and in those above it, are searched for the behavior that the unit changes. New cases go into a small test file of their own, which runs first by `once`, after its type check (`tools/build-cache/README.md`). Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **The count, not yet no:** runs that needn't have been: 13 at 1387, five on the three branches for item 1390, and **five on the branches for item 1392**: four for made-up data of a new case that was wrong (claude/br-1392-d 2, claude/br-1392-b 2), one because other files were edited while a test ran, so its pass wasn't kept (claude/br-1392-e). Reading would have shown the four.
+> **The count, not yet no:** runs that needn't have been: 13 at 1387, five on the three branches for item 1390, and **six on the branches for item 1392**: five for a new case that was wrong (claude/br-1392-d 2, -b 2, -a 1), one because other files were edited while a test ran, so its pass wasn't kept (claude/br-1392-e). Reading would have shown the five.
 >
 > **Learned on 1 January** (more in `runs/worker.md`): (1) Whoever writes a new test file runs it alone, once, as soon as its reading is done and nothing beneath it is open (Arch). A joint names its settled base once, and each branch takes it in once. (2) Before `ci`, the three lists of [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md) ("Lists in other packages"); a push cuts a running `ci` off, so a mend waits for its last share. (3) What a question gives as Bob's word is looked up first, in the ruling itself: one needed a correction (items [1087](rulings/1087.md) and [1125](rulings/1125.md)).
 >
@@ -38,8 +38,8 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 
 | Branch | What | Head |
 |---|---|---|
-| claude/br-1392-a | Who gave a paper, an office too, reaches the case; nothing of a withheld giver does | 10213edf4b, its fourth reading in hand |
-| claude/br-1392-b | What a case and its page say wrongly of evidence, editions and an undoing; a prepared text under a hold | b328f8fe9a, its last five commits being read |
+| claude/br-1392-a | Who gave a paper, an office too, reaches the case; nothing of a withheld giver does | 75e5c96f73, final |
+| claude/br-1392-b | What a case and its page say wrongly of evidence, editions and an undoing; a prepared text under a hold | 099c3545f6, its last two commits being read |
 | claude/br-1392-c | Two people of one name told apart, by one judge (`ui/apart`) | 0e013b42ab, final |
 | claude/br-1392-d | Cover names: locked in a complete copy, left out of a reduced one, given anew (holds c) | 7c5e52f4db, final |
 | claude/br-1392-e | Words that call somebody corrupt or a liar (`2acn4m`, `qck0b90w8`) | 215523ae80, final |
@@ -48,9 +48,10 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 **STATE-JOIN**
 
 1. **Join them** on claude/br-1392 by `units/br-1392/task-join.md`: b, a, d (with c), c, e, f, then the two patches, the lander's lines and the 15 citations of `84qp3v` (new title); no suite runs. It writes `body.md`, `ids.txt` and `join-lines.md`, whose lines somebody else reads.
-2. **Name the head to Port B #26.** It joins claude/sm-b25-withdraw and its others (sm-b26-*) to it, and runs the ONE list of suites, ours among them; none runs here.
-3. **Just before the pull request opens, we write to Arch:** it folds `v0sc9r`'s new title first, and only then do its 11 citations change (`e/left.md`). Port B #26, which lands it, opens it, with our `body.md` in its text; Port #46 drives 1392 with it (Arch).
-4. **After the merge and Arch's fold** we close the notices of our `ids.txt`, Port B its own. **Not closed,** since parts remain: `nx139b0s0`, `ngzzwgsts`, `n8dcah9sm`, `n5q042jw6`, `ncxmcpcwh`, `n4v5zecds`, `n9kwmdb60`, `n3njz16vz`, `nm8gz75pf`, `neb56w8ns`, `n9apz4ndn`, `n6ba6t6mm`, `nt7b9fd44`, `npeghwa7q`, and what each `left.md` names.
+2. **Port #46's first job, on the joined head:** `nc0e1h7t1`, weight 1: the file of a letter and of a counsel packet names a document by its first name or address, an unnamed person's too. Its judge stands (`Attribution.called`, intake/sources); cause and way in the notice and `br-1392/a/read-4.md`. It goes into this landing if it is read before Port B's branches are; else into the next.
+3. **Name the head to Port B #26.** It joins claude/sm-b25-withdraw and its others (sm-b26-*) to it, and runs the ONE list of suites, ours among them; none runs here.
+4. **Just before the pull request opens, we write to Arch:** it folds `v0sc9r`'s new title first, and only then do its 11 citations change (`e/left.md`). Port B #26, which lands it, opens it, with our `body.md` in its text; Port #46 drives 1392 with it (Arch).
+5. **After the merge and Arch's fold** we close the notices of our `ids.txt`, Port B its own. **Not closed,** since parts remain: `nx139b0s0`, `ngzzwgsts`, `n8dcah9sm`, `n5q042jw6`, `ncxmcpcwh`, `n4v5zecds`, `n9kwmdb60`, `n3njz16vz`, `nm8gz75pf`, `neb56w8ns`, `n9apz4ndn`, `n6ba6t6mm`, `nt7b9fd44`, `npeghwa7q`, and what each `left.md` names.
 
 ### 2. The rest of the case's walk: the landing after
 
