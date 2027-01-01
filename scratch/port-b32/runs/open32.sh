@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# open.sh <unit> : opens claude/sm-b31-<unit>'s pull request from its pr.md (first line "# title"); with a number as $2, brings that one's text up to date
-f=/tmp/claude-0/s/462171663200/scratchpad/p19/b31-$1/pr.md; r=repos/believeinoakland/civicsmith-next/pulls
-t=$(sed -n '1s/^# *//p' $f); b=$(sed 1d $f)
+# open32.sh <folder in p19> <branch> [<number>]: opens the branch's pull request from <folder>/landing.md (first line "# title"); with a number, brings that one's text up to date
+f=/tmp/claude-0/s/462171663200/scratchpad/p19/$1/landing.md; r=repos/believeinoakland/civicsmith-next/pulls
+t=$(sed -n '1s/^# *//p' "$f"); b=$(sed 1d "$f")
 grep -q claude.ai/code/session_ <<<"$b" || b="$b"$'\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01RAN5eoYkSUVUS6JebrWp4T'
-if [ -n "${2:-}" ]; then gh api -X PATCH $r/$2 -f title="$t" -f body="$b" --jq .number; else gh api $r -f head=claude/sm-b31-$1 -f base=main -f title="$t" -f body="$b" --jq .number; fi
+if [ -n "${3:-}" ]; then gh api -X PATCH $r/$3 -f title="$t" -f body="$b" --jq .number; else gh api $r -f head="$2" -f base=main -f title="$t" -f body="$b" --jq .number; fi
