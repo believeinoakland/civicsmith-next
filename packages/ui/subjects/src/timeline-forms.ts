@@ -2,7 +2,7 @@
 // one, which may give it its day. Each rests on a passage of a document with the date it states, or on their own word.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { EventKind, EventRelationKind, EventStatus, Role } from "@civicsmith/substrate-time";
+import type { DatedFactKind, EventKind, EventRelationKind, EventStatus, Role } from "@civicsmith/substrate-time";
 import {
   act,
   type Choice,
@@ -18,26 +18,16 @@ import {
   said,
   section,
   state,
+  strong,
   together,
   type View,
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { chooseSource, chooseWhom } from "./choosing.ts";
+import { chooseSource, chooseWhom, type Source } from "./choosing.ts";
 import { dayTold } from "./due-working.ts";
 import { OPS } from "./ops.ts";
-import {
-  atTimes,
-  DATE,
-  dateGiven,
-  dayDoubt,
-  ELSEWHERE,
-  findInDocument,
-  inLine,
-  note,
-  wentApart,
-  zoneIn,
-} from "./parts.ts";
+import { atTimes, DATE, dateGiven, dayDoubt, ELSEWHERE, inLine, note, wentApart, zoneIn } from "./parts.ts";
 import { eventSaid, type FormName, isEvent, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
 
 /** Every kind of event there is, for a field that offers them. */
@@ -116,25 +106,85 @@ export const sourceOn = ({ memory, remember, readings }: TimelineView, label: Ph
     found: atTimes(readings.source),
   });
 
-/** What an event, a part or a link rests on: a passage, with one of the dates its document states; or their own word. */
-function evidence(view: TimelineView): {
+/** Each date that a document may state, for the field that asks which one a day is. */
+const DATES = {
+  meeting: true,
+  adopted: true,
+  effective: true,
+  signed: true,
+  entered: true,
+  issued: true,
+  published: true,
+  received: true,
+  hearing: true,
+  period_covered: true,
+  edited: true,
+} as const satisfies Readonly<Record<DatedFactKind, true>>;
+
+/** Reading the day that the passage chosen gives, as a date of its document: it then stands among those to choose from,
+ *  marked where the words aren't found to give it. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+function readingDay({ memory, readings }: TimelineView, { passage }: Source): View {
+  const [on, which] = [`read-day-${memory.made}`, `read-day-kind-${memory.made}`];
+  return layout(
+    "stack",
+    strong(said("screen.timeline.read-day")),
+    field({ name: on, label: "screen.timeline.read-day-date", help: "screen.subject.date-help", takes: "line" }),
+    menu(
+      which,
+      "screen.timeline.read-day-what",
+      Object.keys(DATES).map((value) => ({ value, words: said(codeWord("time", value as DatedFactKind)) })),
+    ),
+    layout(
+      "acts",
+      act(OPS.askForDate, {
+        key: "read-day",
+        label: "screen.timeline.read-day-act",
+        args: ({ typed, chosen }) => {
+          const [written, kind] = [typed(on).trim(), chosen(which)];
+          // The whole of a document gives no day by itself: its words are what the day is held against.
+          if (passage.extent.kind === "document") return { missing: "screen.timeline.read-day-passage" };
+          if (written === "") return { missing: "screen.timeline.read-day-needed" };
+          if (!DATE.test(written)) return { missing: "screen.subject.date-form" };
+          if (kind === null || kind === "") return { missing: "screen.timeline.read-day-kind-needed" };
+          // A day is read in the zone of the document's place by the op itself; a month or a year has to come with it.
+          const at = written.length === 10 ? { zone: "" } : zoneIn(atTimes(readings.zone));
+          if ("missing" in at) return at;
+          return { passage, kind, value: dateGiven(written, at.zone), method: "read by a member" };
+        },
+      }),
+    ),
+  );
+}
+
+/** What an event, a part or a link rests on: a passage, with one of the dates its document states; or, but for a cause,
+ *  their own word. */
+// canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
+function evidence(
+  view: TimelineView,
+  { isCause = false }: { readonly isCause?: boolean } = {},
+): {
   readonly fields: ViewPart;
   readonly taken: (given: Given) => object | Missing;
 } {
   const { memory, remember, readings } = view;
-  const { says, made } = memory;
+  const { made } = memory;
+  // One's own word, chosen before the link became a cause, counts as not chosen.
+  const says = isCause && memory.says === "word" ? "" : memory.says;
   const [fact, basis, date] = [`fact-${made}`, `basis-${made}`, `date-${made}`];
   const { chosen } = memory.source;
   const dates = atTimes(readings.dates);
   return {
     fields: together(
+      isCause ? note("screen.timeline.cause-by-document") : null,
       field({
         name: `says-${made}`,
         label: "screen.person.says-so",
         takes: {
           one: [
             { value: "document", words: said("screen.person.by-document") },
-            { value: "word", words: said("screen.person.by-word") },
+            ...(isCause ? [] : [{ value: "word", words: said("screen.person.by-word") }]),
           ],
         },
         choices: "plain",
@@ -164,10 +214,7 @@ function evidence(view: TimelineView): {
                         "screen.timeline.date-of-help",
                       ),
                 ),
-            layout(
-              "links",
-              link(findInDocument(chosen.passage.document), withIcon("search", said("screen.timeline.record-date"))),
-            ),
+            readingDay(view, chosen),
           )
         : null,
       says === "word"
@@ -371,7 +418,7 @@ function whoTookPart(view: TimelineView): View {
 function aLink(view: TimelineView): View {
   const { memory, remember } = view;
   const { made, relation } = memory;
-  const rests = evidence(view);
+  const rests = evidence(view, { isCause: relation === "stated_cause" });
   return form(
     chooseEvent(view, "screen.timeline.this-event"),
     field({
@@ -436,6 +483,13 @@ function anotherSource(view: TimelineView): View {
   );
 }
 
+/** The acts that stand in a form, for a guide that looks for one. */
+const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }[]>>> = {
+  event: [OPS.holdEvent],
+  who: [OPS.addParticipant],
+  link: [OPS.relateEvents],
+  attest: [OPS.attest],
+};
 /** Opens a form, or closes the one that stands open. */
 export const opens = ({ memory, remember }: TimelineView, name: FormName, label: Phrase, primary = false): View =>
   press({
@@ -443,6 +497,7 @@ export const opens = ({ memory, remember }: TimelineView, name: FormName, label:
     label: memory.form === name ? "screen.timeline.close-form" : label,
     means: memory.form === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
     ...(primary && memory.form !== name && { tone: "primary" as const }),
+    ...(memory.form !== name && ACTS[name] !== undefined && { opens: ACTS[name] }),
     does: () => remember({ ...recorded(memory), form: memory.form === name ? "" : name }),
   });
 

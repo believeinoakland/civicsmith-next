@@ -124,7 +124,7 @@ import {
   type Taking,
   type WhomKey,
 } from "./standard-page.ts";
-import { kindsOf } from "./standard-parts.ts";
+import { askRelations, kindsOf, linkSaid } from "./standard-parts.ts";
 import { enteringProvision, overridesOn, provisionsWithdrawn, withdrawingSays } from "./standard-provisions.ts";
 import { askEventsOf } from "./timeline-page.ts";
 
@@ -134,7 +134,6 @@ const WHOM: readonly WhomKey[] = [
 ];
 const LAW_KEYS: readonly LawKey[] = ["adopt", "impose", "relate", "supersedes", "override"];
 const LISTED = 50;
-const RELATED = 100;
 /** The most passages of its text whose words are read out, and of what its provisions require. */
 const PASSAGES = 3;
 const REQUIRED = 12;
@@ -201,20 +200,6 @@ const askCited = (norm: string): Ask<Cited> =>
 /** Another rule with the provisions it lists, and the documents that these are in. */
 const askParts = (norm: string): Ask<Named<NormRead>> =>
   named(askNorm(norm), ({ portions }) => ({ documents: portions.map(({ passage }) => passage.document) }));
-const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm === norm ? to.norm : from.norm);
-const askRelations = (norm: string, set: "temporal" | "referential" | "court_link", turned: Turned): Ask<Relations> =>
-  bundled(
-    look(OPS.normRelationsOf, { norm, set, side: "both", withdrawn: false, after: after(turned), limit: RELATED }),
-    ({ items }) => ({
-      ...citations(items.map((one) => otherEnd(one, norm))),
-      ...askHeld(
-        items.flatMap(({ cites, effective }) => [
-          cites.document,
-          ...(effective !== null && "event" in effective ? [effective.event] : []),
-        ]),
-      ),
-    }),
-  );
 /** Whether it was in force on a day, with what the answer names: the versions, another rule, and the event of a bound. */
 const askInForce = (norm: string, path: string, date: string): Ask<NonNullable<Reads["inForce"]>> =>
   bundled(look(OPS.inForceAt, { norm, instrument: null, path: path === "" ? null : path, date }), ({ reason }) => ({
@@ -1039,19 +1024,6 @@ function relationsOn(view: StandardView, whole: Told): View {
   );
 }
 
-/** What a decision says of a rule, as it stands between the names of the two. */
-const DECIDES: Readonly<Record<string, WordKey>> = {
-  interprets: "screen.standard.link-interprets",
-  applies: "screen.standard.link-applies",
-  holds_invalid: "screen.standard.link-holds-invalid",
-  requires: "screen.standard.link-requires",
-};
-/** One rule linked to another by a kind of link, which carries its family before it: `law_amends`, `court_interprets`. */
-function linkSaid(kind: string, from: View, to: View): View {
-  const [family, name] = [kind.split("_")[0], kind.slice(kind.indexOf("_") + 1)];
-  const word = (family === "court" ? DECIDES[name] : wordFor("norms", name)) ?? "screen.standard.relates";
-  return together(from, gapless, said(word), called(": "), to);
-}
 const effectiveSaid = (effective: Relation["effective"], names: Names): ViewPart =>
   effective === null
     ? null

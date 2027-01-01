@@ -29,10 +29,10 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
+import { chooseSource, chooseWhom, lookAtSector, NOWHERE } from "./choosing.ts";
 import { failingTold, notRunTold } from "./followed.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, ELSEWHERE, inLine, note, proceedingAt, zoneIn } from "./parts.ts";
+import { atTimes, ELSEWHERE, inLine, note, proceedingAt, standardAt, zoneIn } from "./parts.ts";
 import { everyField, isEvery, settings } from "./person-follow.ts";
 import { chooseKind, kindKept } from "./proceeding-kinds.ts";
 import {
@@ -400,10 +400,12 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
       isCourt ? "screen.proceeding.obligor-help" : "screen.proceeding.obligor-help-report",
       ["actingFor", "enforcer"],
     ),
+    lookAtSector(whom.obligor.chosen),
     // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
     ...(mayBeOutside
       ? [
           whomIn(view, "actingFor", "screen.proceeding.acting-for", "screen.proceeding.acting-for-help"),
+          lookAtSector(whom.actingFor.chosen),
           whomIn(view, "enforcer", "screen.proceeding.enforcer", "screen.proceeding.enforcer-help"),
         ]
       : []),
@@ -506,7 +508,13 @@ function chooseLaw({ memory, remember, readings }: ProceedingView): View {
       layout("box", called(held.citation)),
       state(atTimes(readings.law) ?? { is: "waiting" }, ({ portions }) =>
         portions.length === 0
-          ? note("screen.proceeding.law-no-parts")
+          ? together(
+              note("screen.proceeding.law-no-parts"),
+              layout(
+                "links",
+                link(standardAt(held.id), withIcon("standard", said("screen.proceeding.link-part-there"))),
+              ),
+            )
           : menu(
               portionOf(held.id, made),
               "screen.proceeding.law-part",
