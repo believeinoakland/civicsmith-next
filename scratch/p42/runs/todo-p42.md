@@ -45,3 +45,5 @@
 - 01:00 1421 MERGED (item 1358), 13 notices closed. Avoidable: 2 single files, 1 suite (edge/words). NEXT: Port B 1418 (replies, tables A, guides), then money; then br-rest-joint.
 - 01:04 br-hold-2 READ (reading-1.md; four losses, three tellings mended) eefe98916c; 1+2 as ONE pull request, 65 suites. STARTED next reader: seven commits, a list of every op, sparing suites, landing 3 if cheaper now. "unfound" of Port B changes ui/matter clocks.ts + ui/action: agreed.
 - 01:08 PAPER br-undo DONE; STARTED its blind reader + builder on claude/br-undo from origin/claude/sm-b23-reads. Port B told.
+- 01:14 br-case READ TO THE END 3e3dfae452 (Port #42 read the last three). Lands after br-rest-joint: merge main, move-words.py, 89 files by once, 71-74 suites (units/br-case/left.md; trial trees in units/br-case/t stay: removal refused). STARTED paper landing 4.
+- 01:20 br-rest-joint DONE dc2ccbc200 (holds line-of-page, type1, find, vote-told); 39 suites. STARTED: reader of a0e9716b8a + dc2ccbc200, takes main + money in, row 9.

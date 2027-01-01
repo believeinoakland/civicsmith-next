@@ -1,4 +1,4 @@
-What the first internal walk found of ui/matter, ui/projects, ui/settings and ui/entry is mended, and a determination is marked where the issuer of its standard was corrected.
+What the first internal walk found of ui/matter, ui/projects, ui/settings and ui/entry is mended, a determination is marked where the issuer of its standard was corrected, one line of a PDF's page can be cited, a PDF with Type 1 fonts gets a covered copy, Find tells two themes apart, and whoever stops being an administrator is told so.
 
 Nothing is told any more as none, as an answer or as "no" where that isn't known. That stands as rule 8 in `docs/engineering/slices/contracts/RULES.md`.
 
@@ -44,6 +44,71 @@ Contracts: `kernel/credentials` gains the look `twoHoldRecoveryCodes`, `Device`,
 ## A standard whose issuer was corrected (`nv8avwk1t`)
 A team's office is recorded as outside all that another body issues. A standard was issued by an office that is then corrected to that body, so the standard is only a benchmark for the team's office. The determination now says beside the standard that it changed since somebody last looked, and a check that was held is void even where the correction was taken back. Whoever may not see the record of the office as outside is told nothing. A standard still holds for no part of whoever issued it, so an office that is only part of that body sees no mark. `slice/determinations`, no change of its contract.
 
+## One line of a PDF's page
+Notices `nmp7rp071` and `npb8npjm0` whole; the document's half of `n4shwp5br`. One line of a PDF's page, or several that follow each other, can be marked, cited and quoted.
+
+A line of a page is the rectangle it stands in on that page, a place that the grammar had already. Nothing of the grammar, of an address or of a chain changes, and every passage cited before stays as it is.
+
+- **The two readers say where each line stands** (`LinesPlaced` of found/formats-pdf, `lines` of fleet/pdf-worker's page): from a quarter of the letters' size under the baseline to three quarters above it, from the first letter to the last, never by a letter's outline. All the lines of a page, or none: none where a font states no widths, writes downward or is a Type 3 of another measure, or a page has more than 2,000.
+- **found/reading** takes them from the reader whose text won, holds them to that text, cuts them to the page, and gives them with each piece (`ReadingPiece.lines`, confidence "none"). Not of a page so long that its text is several units.
+- **A scanned page's lines too.** What an engine reads on a page's picture comes with the rectangle on that picture. found/formats-pdf says where the one picture of a page is painted and what of it is seen inside its clip and the page's crop box (`picturesPlaced`); found/reading brings each line there, however the page or its picture is turned or mirrored. All the lines of a page, or none: none where the picture leans, is clipped to another shape or cuts a line off, where text of the page's own stands beside it, where it may be hidden or covered (a layer, a mask, something painted over it, a stamp laid over the page), or where some of what was read on it isn't told. Such a page is marked whole, and the screen says that its lines' places aren't known. What is quoted of a scan stays told as read by a machine. Lines of a scan, too, read together only where they follow each other. Scans read before stay as they are until they are read again. fleet/ocr-worker doesn't change.
+- **intake/text** keeps them as rectangles alone. A rectangle of a page now reads as the lines that stand in it, with a quarter of their shorter side to spare, so that two readers' hair's breadth, or lines set close, change nothing. Where those lines don't follow each other in the page's text, it reads as the page, as before. `lines_of` gives them too.
+- **slice/content**: what became of a line in a newer copy is looked for among its lines, and "Move the citation to this copy" leads to the line and not to the page.
+- **ui/document**: selecting words on a page chooses the line or lines that hold them; "Choose only some lines of it", "The line before", "The line after", "One line more" and "One line less" do the same by keyboard and touch. Words that stand twice are asked about. Where nobody knows where a page's lines stand, or they can't be cited by themselves, that is said. "Part of page 3" is told from "Page 3".
+- **app/plane, intake/interpretation**: the lines of one cited part are one piece of text, each on its own line, for whoever looks for a clause, a day or a name in it.
+
+With it, on a document's page: "Amounts read in it" lists what was read from its words, each leading to its page; that no connection was found is told with that nobody looked for names in it, where nobody did; a theme is offered with its test.
+
+Two notices on the same screens are met with it. `nmp7rp071`: a passage of a CSV file is "Cells A1:C3", without the made-up sheet "csv" (its other points were met by the walk's unit before this one). `npb8npjm0`: under "What was done" on a contradiction it stands when the question it was taken up as was reopened, by whom and why, and where that can't be told in full, this is said.
+
+Where a day isn't found in some lines of a page and the page gives it, **app/plane** answers that it can't be told, and not that the lines lack it, since a line's end may cut the day in two.
+
+A scan read before this stays marked whole, and the page says so, until it is read again.
+
+PDFs read before have no lines until they are read again, at a member's word.
+
+**Must act:** nobody else. `linesOf` and `passageText` of intake/text changed by their comments alone, and every package that asks them was looked at.
+
+## A PDF with Type 1 fonts gets a covered copy
+Notice `n8tz6fynh`, on `found/redaction`.
+
+**What a member notices.** A PDF made by LaTeX, or with OpenType fonts by LibreOffice, was refused a covered copy where a letter left had no plain Latin name: "Th" as one glyph, a hyphen named by its number, Greek, a letter of Central Europe. Now it gets one. Where the copy was given before, its letters stood in a font of the reader's; now they look as they did. The copy still says that fonts were left out, as it does of every font written anew.
+
+**How.** Nothing of the old program is kept but the outlines and widths of the letters left and the unit that they are drawn in. They are written as a new compact program, as is done already for compact fonts. So neither the glyphs of covered letters, nor the lists, numbers and names that are reckoned from them, are in the copy. Two originals that differ in the covered word alone are to give the same bytes.
+
+**What stays refused.** A program that isn't understood for certain, or that has no end, is left out as before, and the copy is refused where a letter left has no plain name. So are, as before, compact programs that make a letter of two others, have their glyphs by codes in a simple font, or use one of the two expert lists.
+
+**The contract** is unchanged, and no package has to act.
+
+## Find, exploring, and a stopped sweep
+Notice `n19fj7v6z` is met whole; parts of `n4shwp5br`, `n5nfnn1eh` and `n8rh445th` with it.
+
+**What a member notices.**
+- Where Find is narrowed to a theme, its test stands beside its name, so that two of one name can be told apart.
+- A passage of a CSV file is called "Cells A1:C3", no longer "csv!A1:C3". Cells of a workbook keep their sheet's name.
+- Explore connections, opened on a payment, a rule, a duty or a question that isn't there or is hidden, says that there is none that the member can see. It said "From a payment ..." before.
+- A sweep that was stopped says again who had ratified it last, and when, beside when it was stopped and why.
+
+**How.** The start of an exploration is read at its keeper, whose refusal is the same for hidden and absent. The ratification is read from the sweep's history, which has always kept it, so nothing in `slice/sweeps` changes.
+
+**The contracts** are unchanged, and no package has to act. ui/find now names substrate/norm-binding and substrate/obligations, for the types of two reads.
+
+## Who stops being an administrator is told so
+Somebody who stops being an administrator is told so in their To-do, and so is each administrator who is left (item 1365, `wt1d2f`; the last point of notice `nycm8s0br`).
+
+- The line says what changed, by vote or by stepping down, and its day. An administrator who is now alone reads that they are the only one.
+- Whoever was voted out also reads the reason the vote began with, as it was written. Nobody else reads it there. Once it is expunged, the line says that it was removed for good.
+- Each line is addressed to its reader by name and cleared by that member's own "Seen", for them alone. One never marked is told for 30 days, like the items on access given.
+- An open vote, or one that never carries, tells nothing new. Once the member administers again nobody is told any more. Whoever has left the team reads nothing.
+- On Members, "no longer an administrator" goes from the page once that member administers again.
+
+Contracts: `kernel/members` gains the kind `administrator_ended` in `ADMINISTRATOR_ENDED_ITEMS`, raised through `registerAdministratorEndedItems`, and the type `AdministratorEndedCode`; `app/plane` registers it. What was there stands as it was. No migration.
+
+Decisions that sessions took, none of them Bob's word:
+- "Seen" is the feed's own mute of one item under another name, so that nothing new is kept. It stands among what the member quieted, and can be taken back there.
+- 30 days at most.
+- An administrator who was added after the change reads the line too.
+
 ## Decisions that sessions took
 None of these is Bob's word; each can be overturned.
 - A plan may be opened on a question that was only asked in the project, and says that the project doesn't draw on it yet.
@@ -58,6 +123,10 @@ None of these is Bob's word; each can be overturned.
 - Three new sentences of joining and claiming stand in a list of their own (`outside/entry-screens.ts` of `edge/words`). In the older list they would have made the tests of ten more packages due.
 
 New cases stand in small files of their own, in `slice/determinations`, `kernel/credentials`, `found/jurisdictions`, `ui/matter`, `ui/projects`, `ui/settings` and `ui/entry`.
+
+# For the canon
+**Canon, for Arch, as one fold:** `ka4v3v`: "... a table on a PDF page is a rectangle whose text is that of the lines in it, where their places are known and they follow each other, and else the page's, with no claim about its structure." New under Extent (`3sz03j`): "A line of a PDF's page is cited by the rectangle it stands in", since a line's number changes with its reader and the rectangle doesn't. `8k2bkb`, row "Structure": page, line of a page, paragraph, cell, shape.
+`wt1d2f`: "(Not built yet.)" can go.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 https://claude.ai/code/session_01RAN5ekF5xozhH8J6vGDZy6
