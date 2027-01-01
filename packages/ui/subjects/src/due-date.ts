@@ -441,9 +441,10 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
   const { given, names } = duty;
   const { due: basis, matter } = given.fields;
   const lies = liesSaid(one, one.labels);
-  const doubt = dayDoubt(dueInTextOf(given));
+  const dueInText = dueInTextOf(given);
+  const doubt = dayDoubt(dueInText);
   // The day of an event that it is counted from.
-  const counted = doubt === null ? doubtOnDue(one, undefined) : null;
+  const counted = dueInText === false ? null : doubtOnDue(one, undefined);
   const windows = [{ from: null, to: null }, windowOf(given.fields.trigger, view.now)];
   const dayLaw = besideOf(view, DAY_LAW_HELD);
   const dayLawWent = dayLaw?.is === "read" && "inForce" in dayLaw.value ? (dayLaw.value.inForce.removed ?? []) : [];
@@ -453,7 +454,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
       standing(one, given.withdrawn !== null),
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
-    counted === null ? null : layout("note", counted),
+    doubt !== null || counted === null ? null : layout("note", counted),
     doubtBeside(one),
     endedSaid(derivation.sourceEnded),
     one.state === "overdue" && given.withdrawn === null ? noticed() : null,
@@ -498,7 +499,10 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
           ...lawOfDaySaid(view, given.fields),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
-        workedOut(due, null, doubt ?? counted),
+        workedOut(due, {
+          doubt: doubt === null ? counted : inLine(doubt, counted),
+          isUnfound: dueInText === false || one.isDueUnfound === true,
+        }),
         trigger.kind === "event" && isEvent(trigger.ref)
           ? layout("links", link(timelineOf([trigger.ref]), withIcon("timeline", said("screen.due-date.to-event"))))
           : null,
@@ -937,15 +941,15 @@ function working(view: DueView, event: string | null): View {
         : state(worked, (told) =>
             together(
               strong("due" in told ? together(said("screen.due-date.due"), gapless, dueInLine(told)) : basisSaid(told)),
-              workedOut(
-                told,
-                memory.cited === null
-                  ? null
-                  : inLine(
-                      documentName(memory.cited.document),
-                      memory.cited.passage.extent.kind === "document" ? null : placeSaid(memory.cited.passage.extent),
-                    ),
-              ),
+              workedOut(told, {
+                cited:
+                  memory.cited === null
+                    ? null
+                    : inLine(
+                        documentName(memory.cited.document),
+                        memory.cited.passage.extent.kind === "document" ? null : placeSaid(memory.cited.passage.extent),
+                      ),
+              }),
               removedSaid(told.removed, view.liking.language),
               memory.cited === null ? null : note("screen.due-date.not-checked"),
               note("screen.due-date.nothing-kept"),
