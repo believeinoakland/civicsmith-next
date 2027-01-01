@@ -66,17 +66,14 @@ import type {
   Unchecked,
 } from "@civicsmith/substrate-entities";
 import * as acts from "./src/declare.ts";
-import { dateGiven as dateGivenImpl, offReadBy as offReadByImpl } from "./src/events.ts";
+import * as events from "./src/events.ts";
 import { timeExpungedUnderHold as timeExpungedUnderHoldImpl } from "./src/expunged.ts";
 import * as reads from "./src/handle.ts";
 import { eventMovesSeen as eventMovesSeenImpl } from "./src/moves-seen.ts";
 import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
-import {
-  eventRelationChangesSeen as eventRelationChangesSeenImpl,
-  eventRelationsChangedAfter as eventRelationsChangedAfterImpl,
-} from "./src/relation-feed.ts";
-import { eventsOutside as eventsOutsideImpl, eventsResting as eventsRestingImpl } from "./src/resting.ts";
+import * as feed from "./src/relation-feed.ts";
+import * as resting from "./src/resting.ts";
 import { startTime as startTimeImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -188,7 +185,7 @@ export type TimelineSource = {
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";
 
-/** Takes the handle, a source's name and the source, and adds it to what `timeline` reads; one per name. Filled with `substrate/money`'s money lane (the money facts concerning the set's events
+/** Takes a source's name and the source, and adds it to what `timeline` reads; one per name. Filled with `substrate/money`'s money lane (the money facts concerning the set's events
  *  and entities, with their parties, in "what they did") and with the slices' sources of the team's own acts and the
  *  record's own acts (in "what we did"). */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
@@ -202,7 +199,7 @@ export const registerTimelineSource: (
 /** Whether an id names a hypothesis: the inquiry's own judgment, which time holds no table of. */
 export type HypothesisTest = (id: Id<string>) => boolean;
 
-/** Takes the handle and the test, and registers it; there is one, `slice/understanding`'s, which judges an id by its form alone and reads no row. Every act that writes a world
+/** Takes the test, and registers it; there is one, `slice/understanding`'s, which judges an id by its form alone and reads no row. Every act that writes a world
  *  fact (an attestation, a participant, a relation; and in `substrate/calendar`, a placement or a recurrence, which
  *  asks by `noHypothesisCited`) refuses one citing a hypothesis; until the test is filled, such acts are refused
  *  `hypotheses_unreadable`. */
@@ -219,7 +216,7 @@ export type FollowReader = (
   to: string,
 ) => Outcome<boolean, ForeignCode>;
 
-/** Takes the handle and the follow reader, and registers it; there is one, `slice/following`'s, which keeps members'
+/** Takes the follow reader, and registers it; there is one, `slice/following`'s, which keeps members'
  *  following. `importSourceRows` asks it before writing; until it is filled, every import is refused
  *  `follows_unreadable`, since the machine writes events only for a body and period a member follows. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
@@ -1194,12 +1191,12 @@ export type TeamTime = {
   readonly document: (id: Id<string>) => TeamDocument | null;
 };
 
-/** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls. Made for one reading and never kept. A reader that sets
+/** Answers time as the whole team sees it, whoever calls. Made for one reading and never kept. A reader that sets
  *  `TeamEvent.putOffFrom` beside days counted in other zones than the team's names those (`zones`, none by default); they
  *  change nothing else. */
 export const teamTime: (time: Time, ctx: CallContext, zones?: readonly string[]) => TeamTime = reads.teamTime;
 
-/** Takes the handle, the call's context and an event as `eventOf` answered it to that call, and answers each day it was
+/** Takes an event as `eventOf` answered it to the call, and answers each day it was
  *  put off from as `TeamEvent.putOffFrom` does, but by every attestation the call may see; `zones` are those the reader
  *  counts days in, as `teamTime` takes them. For a package above that reads an event in a reader's own sight. */
 export const eventPutOffFrom: (
@@ -1211,7 +1208,7 @@ export const eventPutOffFrom: (
 
 // ---- reads for the packages above ----
 
-/** Takes the handle, the call's context and an event's id from outside, and answers the event, or refuses. */
+/** Takes an event's id from outside, and answers the event, or refuses. */
 export const eventOf: (
   time: Time,
   ctx: CallContext,
@@ -1221,9 +1218,9 @@ export const eventOf: (
 /** Takes an event as a read gave it, and answers the when it gives to what is dated by it. It gives none (`null`) while
  *  it is put off and its new day not known, and once canceled, since the day it holds is one it did not happen on; what
  *  it dated then has no date until a member says otherwise, and another event never stands in for it. */
-export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = dateGivenImpl;
+export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = events.dateGiven;
 
-/** Takes the handle, the call's context and an event's id, and answers the ids that the event goes by: its own first, then
+/** Takes an event's id, and answers the ids that the event goes by: its own first, then
  *  each joined into it, with when it came to be one with each other (`joined`, by that one's id). What was kept by an id
  *  before `since` is of an event that the call sees nothing of (`null`: all of it is the call's); `by` says it of each
  *  attestation by its documents, for whoever sees these alone. None for one it may not see. Internal: an id with a `since`
@@ -1244,7 +1241,7 @@ export const eventIdsSeen: (
 export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =
   reads.isDayUnfound;
 
-/** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
+/** Takes an event's id from outside, and answers the when the event gives to what is dated by it, as
  *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
  *  stated by nobody, or not held. One merged into another answers as that one. The when is derived afresh, so it is
  *  never refused as stale. An attestation that rests on a document no longer held, or was read in a file that gave way,
@@ -1253,7 +1250,7 @@ export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "wh
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = reads.eventDateHeld;
 
-/** Takes the handle and an event's id, and answers, of each attestation it holds, the documents it rests on, none for
+/** Takes an event's id, and answers, of each attestation it holds, the documents it rests on, none for
  *  one that rests on none; those deleted, expunged or purged since among them. For telling of a change after they are gone.
  *  Internal: it applies no sight, and names no document to anybody. */
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
@@ -1266,7 +1263,7 @@ export type EventsAsked =
   | { readonly concerning: Id<string>; readonly kind: EventKind | null }
   | { readonly to: Id<string>; readonly relation: EventRelationKind };
 
-/** Takes the handle, the call's context, the events asked of and what the note will stand on (`NotedField`), and answers
+/** Takes the events asked of and what the note will stand on (`NotedField`), and answers
  *  what the call is told went of what attests them, or links them so, as `removed` of `Event` has it, though the event be
  *  gone with it. */
 export const eventsRemoved: (
@@ -1276,7 +1273,7 @@ export const eventsRemoved: (
   about: NotedField["about"],
 ) => readonly RemovedNote[] = reads.eventsRemoved;
 
-/** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
+/** Takes a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
  *  its document. */
 export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = reads.datedFactOf;
@@ -1307,7 +1304,7 @@ export const statedOrder: (
 export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly DocumentId[]) => readonly (string | null)[] =
   reads.ownDaysOf;
 
-/** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
+/** Takes an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
  *  id order; an attestation by a source's row or a member's testimony cites none. Or refuses as `eventOf` does. Read
  *  by `substrate/norm-binding`, which checks that an event given as an adopting act holds the passage cited. */
@@ -1317,7 +1314,7 @@ export const eventDocuments: (
   id: unknown,
 ) => Outcome<readonly DocumentId[], ArgumentsMalformed | EventUnknown | WhenStale> = reads.eventDocuments;
 
-/** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
+/** Takes the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing events the call may see, in the order of their ids as text, each as `eventOf` answers
  *  it but with its when derived afresh rather than refused as stale, whatever the call's class: for the rendering of an
  *  export, which cites each by its id. One it may not see is passed over and not said to be, and one merged into
@@ -1330,7 +1327,7 @@ export const eventsListed: (
   limit: number,
 ) => Outcome<Page<Event>, ArgumentsMalformed | PositionMalformed> = reads.eventsListed;
 
-/** Takes the handle, the call's context and an event's id, and answers the event as `eventOf` does, but with its when
+/** Takes an event's id, and answers the event as `eventOf` does, but with its when
  *  derived afresh rather than refused as stale, as in a list; or `null` where no event has that id or the call may not
  *  see it, which are not told apart. */
 export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = reads.eventListed;
@@ -1384,7 +1381,7 @@ export type EventOffs = {
   readonly limited: { readonly [attestation: string]: LimitedTo };
 };
 
-/** Takes the handle, the call's context, an event's id and whether to read it whole, and answers what tells each reader
+/** Takes an event's id and whether to read it whole, and answers what tells each reader
  *  whether the event gives no date, among what the call may see and by the when it reads; `null` for an event the call
  *  may not see. For a package above that keeps, for each reader, how an event stood when it read it, as
  *  `substrate/calendar`'s overdue scan does. Read whole, it holds what lies under an attestation that every member could
@@ -1395,19 +1392,19 @@ export const eventOffs: (time: Time, ctx: CallContext, id: Id<string>, whole?: b
 /** Takes what `eventOffs` answered and which of its limited attestations a reader sees, and answers whether the event was
  *  off to them, as `eventOf` told them then; right only for a reader who saw the when it was read by. */
 export const offReadBy: (offs: EventOffs, sees: (by: AttestationId, to: LimitedTo) => boolean) => boolean =
-  offReadByImpl;
+  events.offReadBy;
 
-/** Takes the handle and an attestation's id or a document's, and answers who could see it now, to be kept. */
+/** Takes an attestation's id or a document's, and answers who could see it now, to be kept. */
 export const limitedTo: (time: Time, id: AttestationId | Id<string>) => LimitedTo = reads.limitedTo;
 
-/** Takes the handle, the call's context, an attestation's id or a document's, and who could see it when it was read, and
+/** Takes an attestation's id or a document's, and who could see it when it was read, and
  *  answers whether the call may see it, or, once a document it rests on is purged or deleted or the file it was read in gave
  *  way, whether the call's sight is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
  *  attestation nor the document to anybody by it. */
 export const seenOrGone: (time: Time, ctx: CallContext, id: AttestationId | Id<string>, to: LimitedTo) => boolean =
   reads.seenOrGone;
 
-/** Takes the handle, the call's context and an attestation's id, and answers whether the call may see it, whichever
+/** Takes an attestation's id, and answers whether the call may see it, whichever
  *  event holds it now; one not held is not seen. */
 export const attestationSeen: (time: Time, ctx: CallContext, id: AttestationId) => boolean = reads.attestationSeen;
 
@@ -1462,9 +1459,9 @@ export const eventRelationsChangedAfter: (
   after: EventRelationPosition | null,
   limit: number,
 ) => { readonly changes: readonly EventRelationChanged[]; readonly next: EventRelationPosition | null } =
-  eventRelationsChangedAfterImpl;
+  feed.eventRelationsChangedAfter;
 /** Who may be told of these (`ChangesSeen`): whoever sees both events and what the relation rests on. */
-export const eventRelationChangesSeen: ChangesSeen<Time, EventRelationPosition> = eventRelationChangesSeenImpl;
+export const eventRelationChangesSeen: ChangesSeen<Time, EventRelationPosition> = feed.eventRelationChangesSeen;
 
 /** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those deleted, expunged
  *  or purged by which the date stood, and those that stay whose file it was read in gave way. None where an act set it off, or where several at that instant weren't set
@@ -1479,7 +1476,7 @@ export const eventMovesGone: (
  *  shows no attestation that governs. */
 export const eventGrade: (event: Pick<Event, "attestations">) => Grade = reads.eventGrade;
 
-/** Takes the handle and the ids an act names, and answers `true` where none is a hypothesis by the registered test
+/** Takes the ids an act names, and answers `true` where none is a hypothesis by the registered test
  *  (`registerHypothesisTest`); or refuses. For the packages above whose acts write a world fact. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const noHypothesisCited: (
@@ -1498,7 +1495,7 @@ export type EventWindow = { readonly from: string | null; readonly to: string | 
 /** The largest limit `eventsConcerning` takes. */
 export const EVENTS_CONCERNING_MAX: number = reads.EVENTS_CONCERNING_MAX;
 
-/** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all), a limit (at
+/** Takes an entity's id from outside, the kinds wanted (or `null` for all), a limit (at
  *  most `EVENTS_CONCERNING_MAX`) and the window of days wanted (absent or `null` for any), and answers, synchronously,
  *  the events concerning the entity: those it takes part in through a participant the call may see, or that an
  *  attestation the call may see says concern it, each as the call may see it; an event the call may not see, or sees
@@ -1517,7 +1514,7 @@ export const eventsConcerning: (
 ) => Outcome<EventsConcerning, ArgumentsMalformed | DateMalformed | EntityUnknown | VocabularyUnknown> =
   reads.eventsConcerning;
 
-/** Takes the handle, the call's context, an entity's id from outside and a kind, and answers the id of every event of
+/** Takes an entity's id from outside and a kind, and answers the id of every event of
  *  the kind that `eventsConcerning` would answer over all time, in id order, none cut: ids alone, so that a package
  *  holding a digest of one finds it however many there are. */
 export const eventIdsConcerning: (
@@ -1534,13 +1531,14 @@ export const eventIdsConcerning: (
  *  with the documents. What a machine only proposed rests on nothing. The composition root gives it to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-export const eventsResting: (time: Time) => RestingReader = eventsRestingImpl;
+export const eventsResting: (time: Time) => RestingReader = resting.eventsResting;
 
-/** Takes the handle and what is asked, and returns how an event, by any id it answers to, or a participant stands with
+/** Takes what is asked, and returns how an event, by any id it answers to, or a participant stands with
  *  whoever sees none of the projects named once the documents are limited to them; one not held stands `apart`. For the
  *  packages above, whose own facts name events. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside = eventsOutsideImpl;
+export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside =
+  resting.eventsOutside;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
  *  (`event_<role>`), `event_concerns`, and one per event relation (`event_<kind>`), each with a hub bound of 1,000: a
@@ -1667,7 +1665,7 @@ export type TimeUnderHoldPosition = Branded<number, "TimeUnderHoldPosition">;
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type TimeExpungedDespiteHold = DespiteHold<TimeUnderHoldPosition>;
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and answers those removals
+/** Takes a position to read after (`null` for the start) and a limit (1 to 1,000), and answers those removals
  *  in order, one for each document's file, for the package that keeps the holds, which alone can tell the hold's placer
  *  and the administrators. What time read out of an expunged document goes by the hold on that document, and is told of
  *  with it. `next` is the position to read after, the one given where none is returned. A copy put back holds no answer of
