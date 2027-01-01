@@ -1148,8 +1148,8 @@ export const compareCopy: Op<
 /** What a document is called in words that leave the team, as a case would (`Attribution.called` of `intake/sources`): its
  *  file's name, and the address it came from where no person gave it, each `null` for none; both are, of one the caller
  *  may not see. Of a private link (`privateSite` of `slice/renditions`) `address` is the site alone, and `linkKept` says
- *  so. Of one that wasn't public, each in which a telephone number or street address stands (`contactsInName` of
- *  `found/jurisdictions`) is `null`; `leftOut` says that it would else be called by one. */
+ *  so. Each in which a telephone number or street address stands (`contactsInName` of `found/jurisdictions`), and
+ *  that wasn't itself public, is `null`; `leftOut` says that it would else be called by one. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type CalledOutside = {

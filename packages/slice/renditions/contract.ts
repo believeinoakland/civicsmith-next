@@ -93,6 +93,7 @@ import type {
 import {
   carriageLapsed as carriageLapsedImpl,
   carry as carryImpl,
+  isCalledOpenly as isCalledOpenlyImpl,
   wasPublic as wasPublicImpl,
 } from "./src/carrying.ts";
 import { readCopy as readCopyImpl } from "./src/copies.ts";
@@ -110,7 +111,11 @@ import {
   withdrawMark as withdrawMarkImpl,
 } from "./src/declare.ts";
 import { forgetRenditions as forgetRenditionsImpl } from "./src/forget.ts";
-import { isWebAddress as isWebAddressImpl, privateSite as privateSiteImpl } from "./src/kinds.ts";
+import {
+  addressKept as addressKeptImpl,
+  isWebAddress as isWebAddressImpl,
+  privateSite as privateSiteImpl,
+} from "./src/kinds.ts";
 import { photoSaid as photoSaidImpl } from "./src/marks.ts";
 import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
 import { RENDITIONS_READINGS as RENDITIONS_READINGSImpl } from "./src/readings.ts";
@@ -853,6 +858,15 @@ export const carry: (
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const wasPublic: (renditions: Renditions, document: Id<string>, by?: "record") => boolean = wasPublicImpl;
 
+/** Takes the handle, a document, and a name or an address by which an arrival has it, and returns whether that itself was
+ *  public: it came with an arrival by which the document was (`wasPublic`), or stood in an archive that was. What an
+ *  office, a member or anybody else called a document that is public too doesn't count, nor does a member's word. So it
+ *  tells whether a name may be told outside the team though a home address or a telephone number stands in it. It is
+ *  asked in the sight of the whole record, as `wasPublic` is. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const isCalledOpenly: (renditions: Renditions, document: Id<string>, called: string) => boolean =
+  isCalledOpenlyImpl;
+
 /** Whether words are the address of a page of the web, as a member gives it (`WhereToGet`), and tell no name or password
  *  by which it opens. */
 export const isWebAddress: (words: string) => boolean = isWebAddressImpl;
@@ -863,6 +877,12 @@ export const isWebAddress: (words: string) => boolean = isWebAddressImpl;
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export const privateSite: (address: string) => string | null = privateSiteImpl;
+
+/** Takes a web address in which a street address or a telephone number stands, and what tells whether one stands in a
+ *  text, and returns the words that a publication gives in its place: its site, unless that holds it too, and that the
+ *  rest isn't given, and why. Whether the address may be given whole is for the caller to ask (`isCalledOpenly`). */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const addressKept: (address: string, holds: (text: string) => boolean) => string = addressKeptImpl;
 
 /** One document as a prepared case states that it travels: the copy, `null` for one carried whole; and the archive that
  *  travels with it, `null` for none. */

@@ -1011,14 +1011,15 @@ export type ContactCutter = {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
 
-/** Takes the name of a file, or an address of the web, and what looks for telephone numbers and street addresses in a text,
+/** Takes a view, the name of a file, or an address of the web, and what looks for telephone numbers and street addresses in a text,
  *  as `contactFinder(view).in` does or a caller's own that passes over some; and returns what that look finds in the name
- *  as it is written or, where it finds nothing, in its words: "Letter_1221-Oak-St.pdf", "1221OakStreet.pdf" and
- *  "412%20Elm%20Street" are read as "1221 Oak St", "1221 Oak Street" and "412 Elm Street". What looks is given those
- *  words then, and a place it answers is one in them. It is the one judge of whether a document's name may be told
- *  outside the team; that a document was public, whose name may be told whatever it holds, is asked by the caller. */
+ *  as it is written or, where it finds nothing, in its words: "Letter_1221-Oak-St.pdf", "1221OakStreet.pdf",
+ *  "412%20Elm%20Street" and, by the view's street words, "412elmst.pdf" are read as "1221 Oak St", "1221 Oak Street",
+ *  "412 Elm Street" and "412 elm st". What looks is given those words then, and a place it answers is one in them. It
+ *  is the one judge of whether a document's name may be told outside the team; whether the name itself was public, and
+ *  may be told whatever it holds (`isCalledOpenly` of `slice/renditions`), is asked by the caller. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const contactsInName: <T>(name: string, look: (text: string) => readonly T[]) => readonly T[] =
+export const contactsInName: <T>(view: View, name: string, look: (text: string) => readonly T[]) => readonly T[] =
   contactsInNameImpl;
 
 /** Takes the heading of a table's column, and returns what is put right before a cell of that column so that

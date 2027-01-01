@@ -9,7 +9,7 @@ assert.ok(profile);
 const made = combine([profile]);
 assert.ok(made.ok);
 const { in: look } = contactFinder(made.view);
-const foundIn = (name: string) => contactsInName(name, look).map(({ is }) => is);
+const foundIn = (name: string) => contactsInName(made.view, name, look).map(({ is }) => is);
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a street address or a telephone number is found in a name however its words are parted", () => {
@@ -29,6 +29,35 @@ test("a street address or a telephone number is found in a name however its word
     assert.deepEqual(foundIn(name), ["phone"], name);
 });
 
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+test("one is found where no sign or capital parts its words, where another sign does, and where its street word ends the name", () => {
+  for (const name of [
+    "412elmstreet.pdf",
+    "SMITH412ELMST.pdf",
+    "412elm st.pdf",
+    "412elmstreetport.pdf",
+    "412aElmStreet.pdf",
+    "evictionNotice7OakLane.pdf",
+    "412O'FarrellStreet.pdf",
+    "1221-14thave.pdf",
+    "122114thAve.pdf",
+    "J.Doe.412.Elm.Street",
+    "412~Elm~Street.pdf",
+    "412%2520Elm%2520Street.pdf",
+    "https://files.example/permits?num=412&street=Elm+Street",
+    "https://files.example/2026/05/412-elm-street",
+  ])
+    assert.deepEqual(foundIn(name), ["street_address"], name);
+  for (const name of [
+    "14thStreet.pdf",
+    "4thAvenue.pdf",
+    "2026report.pdf",
+    "https://paper.example/2026/05/02/us/port-court.html",
+    "https://www.example.gov/2026/05/street-paving",
+  ])
+    assert.deepEqual(foundIn(name), [], name);
+});
+
 test("a number that is no house's and no telephone's leaves a name as it is", () => {
   for (const name of [
     "Resolution 88412.pdf",
@@ -43,9 +72,9 @@ test("a number that is no house's and no telephone's leaves a name as it is", ()
 
 test("what looks is given the name as it is written first, and its words where that holds nothing", () => {
   const given: string[] = [];
-  const words = contactsInName("1221-Oak-Street.pdf", (text) => {
+  const words = contactsInName(made.view, "1221-Oak-Street.pdf", (text) => {
     given.push(text);
     return text.includes("1221 Oak Street") ? [text] : [];
   });
-  assert.deepEqual([given, words], [["1221-Oak-Street.pdf", "1221 Oak Street"], ["1221 Oak Street"]]);
+  assert.deepEqual([given, words], [["1221-Oak-Street.pdf", "1221 Oak Street\npdf"], ["1221 Oak Street\npdf"]]);
 });

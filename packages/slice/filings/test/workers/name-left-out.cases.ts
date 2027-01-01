@@ -13,7 +13,7 @@ const PAGE = "https://harbour.example/412-Elm-Street";
 
 export const Cases = casesObject({
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-  "a document is called by no name or address that holds a home address or a telephone number, unless it was public":
+  "a document is called by no name or address that holds a home address or a telephone number, unless that itself was public":
     async (state, env) => {
       const w = world(state, env, { forgetters: DRAFTS_FORGETTERS });
       const given = async (
@@ -47,13 +47,13 @@ export const Cases = casesObject({
       const letter = await given("Dear J.", "Letter_to_J_Doe_1221-Oak-St-Apt-4.txt", `${SITE}/7`, "person");
       assert.deepEqual(await called(letter), [null, null, false, true]);
 
-      // What the team fetched from a page that anybody can open keeps its address, and the name that an office gave it.
+      // What the team fetched from a page that anybody can open keeps its address, and no name that an office gave it.
       const notice = "Notice of work.";
       const { document: page } = await capture(w, PAGE, notice);
       assert.deepEqual(await called(page), [null, PAGE, false, false]);
       await w.pass(SECOND);
       assert.equal(await given(notice, "Notice 412 Elm Street.txt", null), page);
-      assert.deepEqual(await called(page), ["Notice 412 Elm Street.txt", PAGE, false, false]);
+      assert.deepEqual(await called(page), [null, PAGE, false, true]);
 
       // Whoever may not see one learns nothing of its name.
       const { document: limited } = await bring(w, "A note.", { name: "412 Elm Street.txt", limitedTo: [TIPS] });
