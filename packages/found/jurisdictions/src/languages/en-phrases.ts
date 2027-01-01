@@ -78,10 +78,12 @@ const AND_VERDICT = R`,?\s+(?:and|or|but)\s+(?:${[
   R`(?:is|are|was|were|keeps?)${HOW}\s+lying\b${TELLS_FALSEHOODS}`,
   R`${HABITUALLY}\s+(?:lies?|lied)\b${TELLS_FALSEHOODS}`,
 ].join("|")})`;
+/** A verb by which one tells what another is said to be; of those that are nouns too, only where a subject follows. */
+const REPORTS = R`(?:says?|said|tells?|told|deny|denies|denied|alleges?|alleged|argues?|argued|insists?|insisted|(?:claims?|claimed|reports?|reported|states?|stated|finds?|found|writes?|wrote)(?=\s+(?:${DETERMINER}|he|she|it|they)\b))`;
 /** What a plain subject is said to be or do before that verdict: with no doubt, no question, no other subject's clause. */
 const SAID_FIRST = within(
   80,
-  R`(?!\b(?:whether|if|unless|until|because|so|that|which|who|whom|whose|what|when|where|how|why|may|might|could)\b)`,
+  R`(?!\b(?:whether|if|unless|until|because|so|that|which|who|whom|whose|what|when|where|how|why|may|might|could|${REPORTS})\b)`,
 );
 
 /** The words that call something from a source false wholesale, or its speaker a liar. */
@@ -100,7 +102,7 @@ const verdictPhrases: readonly Phrase[] = [
   phrase(
     R`${SUBJECT}(?<!\b(?:${THING_THAT_LIES}|${NOUN_LIE}))\s+(?:lies?|lied|(?:has|have)\s+lied|(?:is|are|was|were|keeps?)${HOW}\s+lying)\b${TELLS_FALSEHOODS}`,
   ),
-  phrase(R`${SUBJECT}(?<!\b${THING_THAT_LIES})\s+(?=\w)${SAID_FIRST}${AND_VERDICT}`),
+  phrase(R`${SUBJECT}(?<!\b(?:${THING_THAT_LIES}|${REPORTS}))\s+(?=\w)${SAID_FIRST}${AND_VERDICT}`),
 ];
 
 // ---- thresholds ----
