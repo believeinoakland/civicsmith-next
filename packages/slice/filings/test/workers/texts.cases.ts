@@ -147,7 +147,7 @@ export const Cases = casesObject({
 
   // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
   // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-  // canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+  // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
   "what refuses an approval is told before it by the judge that refuses it, with each sentence and blank it is about":
     async (state, env) => {
       const w = world(state, env);

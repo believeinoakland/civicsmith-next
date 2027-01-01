@@ -92,7 +92,7 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
   const contradicted = those((one) => checked.contradicted.has(one.words));
   if (contradicted.length > 0) give("sentence_contradicted_held", contradicted);
-  // canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+  // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
   const unresolved = those((one) => !one.covers);
   if (unresolved.length > 0) give("sentence_unresolved", unresolved);
   // canon:c02xkd — A member's own words never say whether an office or an official followed a rule

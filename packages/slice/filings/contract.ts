@@ -673,14 +673,15 @@ export type TextCite =
   | { readonly entry: EntryId }
   | { readonly withheld: number };
 /** How a member states a sentence: as fact; as their opinion or a question, never flagged for want of evidence; or as
- *  what the team itself is doing, which needs none. A sentence is held to whatever it cites, however it is stated. */
+ *  what the team is doing, which needs none. Only the need for evidence is lifted: a sentence is held to
+ *  whatever it cites, however stated. */
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
 /** How a member resolves a sentence pointed out, but by rewriting it: it stands, and why, in their own words, such as
- *  that the act only asks, that it is no policy position, or that a name is needed. Nothing judges those words, and none
- *  let an accusing sentence stand (rule: words that accuse). */
-// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+ *  that the act only asks, is no policy position, asks nothing for the team, or needs a name. Nothing judges those
+ *  words, and none let an accusing sentence stand (rule: words that accuse). */
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 // canon:kd939c — Tools are advisory, transparent and optional
 export type ResolutionAsked = { readonly stands: Reason };
 /** What a member says of one sentence, named by its words exactly as the text has them once its blanks are filled, or
@@ -1088,14 +1089,14 @@ export const beforeApproving: Op<
   "look"
 > = beforeApprovingImpl;
 /** Takes a text, how it read and how the caller is credited, and approves its latest version as the member who will
- *  send it: the check is made again on the words as they stand, and what is approved is stamped, with the project's bar
+ *  send it: the words as they stand are checked again, and what is approved is stamped, with the project's bar
  *  and stake as they are in that commit, which waits while the stake can't be read. It waits for no other member, and
- *  sends nothing; each member who sends the text approves it. A sentence the record neither supports nor contradicts is
- *  pointed out and stops nothing. Rung: reversible. */
+ *  sends nothing; each member who sends the text approves it. A sentence the record neither supports nor is said to
+ *  contradict is pointed out and stops nothing. Rung: reversible. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 // canon:ym3ysx — Nothing leaves by a system path, and the instance transmits nothing
 // canon:6yerxn — A member takes every act that commits the team
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
@@ -1184,8 +1185,8 @@ export type HoldOver = "hold_over";
  *  `null` for none yet, their language and how the caller is credited; and answers the hold, from which the words are
  *  put together, and, for words, the file to send, stamped for the project of what the hold is on, with the mark of the
  *  machine's draft they began as, `null` for none, which its text states too. Words that accuse are refused, each
- *  sentence told as a fact, and quote nothing. It keeps nothing: the member sends it by
- *  their own hand and says so (`recordHoldNotice` of `slice/litigation-holds`). */
+ *  sentence told as a fact, and quote nothing. It keeps nothing: the member sends it themself and says so
+ *  (`recordHoldNotice` of `slice/litigation-holds`). */
 // canon:9sq2hv — A notice of what to keep outside Civicsmith is sent by a member's own hand, and nothing records who read it
 // canon:c0p1qh — Hold notice
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
@@ -1299,7 +1300,7 @@ export const askForFilings: Op<
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 export const proposeForFilings: Op<
   Proposed<FilingsProposal>,
   ProposalHeld,
@@ -1351,14 +1352,13 @@ export const expungeFromFilings: Op<
 
 // ---- what members are told ----
 
-/** What an item about an approved text says: that nobody recorded sending it; or that what it rests on moved besides,
- *  or words were removed from its approved file. */
+/** That nobody recorded sending an approved text; or that what it rests on moved besides, or words went from its file. */
 export type UnsentCode = "approved_unsent" | "approved_basis_moved";
 /** The kind of item filings puts before members, for the composition root to bind to the catalog: a To-do for each
- *  approval standing of the latest version of a text that is not sent (rule: how a text stands), while its action goes
- *  on, to the member who approved it alone, for as long as they see the text. It names the text and its action. It
- *  leaves by `recordTextSent`, `takeBackApproval` or a new version, and comes back where the entry of a sending is
- *  taken back. Nobody is told in the place of a member who left: whoever sends approves for themself. */
+ *  approval standing of the latest version of a text not sent (rule: how a text stands), while its action goes on, to
+ *  the member who approved it alone, while they see the text. It names the text and its action, and leaves by
+ *  `recordTextSent`, `takeBackApproval` or a new version, back where a sending is taken back. Nobody is told in the
+ *  place of a member who left: whoever sends approves for themself. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 export const FILINGS_ITEMS: readonly [ItemKind<UnsentCode>] = FILINGS_ITEMS_IMPL;
