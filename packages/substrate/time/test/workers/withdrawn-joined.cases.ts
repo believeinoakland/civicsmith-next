@@ -6,12 +6,15 @@ import {
   askForDate,
   attest,
   eventPutRight,
+  eventRelationChangesSeen,
+  eventRelationsChangedAfter,
   eventWithdrawn,
   holdEvent,
   mergeEvents,
+  relateEvents,
   withdrawEvent,
 } from "../../contract.ts";
-import { act, document, event, onPage, value, type World, world, wrote } from "./support.ts";
+import { act, document, event, onPage, testimony, value, type World, world, wrote } from "./support.ts";
 
 /** What attests by a limited paper, which states the day. */
 async function hidden(w: World, day: string) {
@@ -40,4 +43,39 @@ export const Cases = casesObject({
     assert.deepEqual(await told(), before);
     assert.deepEqual(eventWithdrawn(w.time, ann, one.id), [], "she reads it still");
   },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "two that were withdrawn stay two to who withdrew them, though hidden papers let somebody join them, and no change of a link tells of it":
+    async (s) => {
+      const w = await world(s);
+      const { ann, bo } = w.ctx;
+      const [one, other, reversal] = [await event(w), await event(w, "meeting", "2026-12-08"), await event(w)];
+      const taking = { from: reversal.id, to: one.id, kind: "reverses", attestation: testimony("They took it back.") };
+      await wrote(w, relateEvents, taking);
+      for (const { id } of [one, other]) {
+        await wrote(w, attest, { event: id, attestation: await hidden(w, "2026-12-03") });
+        await wrote(w, withdrawEvent, { event: id, reason: "I took another year's agenda for it." }, bo);
+      }
+      const told = async (id: string) => {
+        const { withdrawn, joined } = value(await act(w, eventPutRight, { event: id }, bo));
+        return [eventWithdrawn(w.time, bo, id), withdrawn, joined];
+      };
+      const both = async () => [await told(one.id), await told(other.id)];
+      const before = await both();
+      w.clock.advance(1000);
+      await wrote(w, mergeEvents, { keep: one.id, absorb: other.id, reason: "They are one." });
+      assert.deepEqual(await both(), before);
+      const { changes } = eventRelationsChangedAfter(w.time, null, 500);
+      const seenBy = [bo, ann].map((ctx) =>
+        eventRelationChangesSeen(
+          w.time,
+          ctx,
+          changes.map(({ position }) => position),
+        ),
+      );
+      assert.deepEqual(seenBy, [
+        ["seen", "withheld"],
+        ["seen", "seen"],
+      ]);
+    },
 });

@@ -5,7 +5,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { idsRead } from "./cascade.ts";
-import { attestedOnce, documentsOnce } from "./events.ts";
+import { attestationsSeen, attestedOnce, documentsOnce, standing, withdrawnSeen } from "./events.ts";
 import { documentSeen } from "./moves-seen.ts";
 import { must } from "./outcome.ts";
 import { text } from "./shapes.ts";
@@ -43,21 +43,29 @@ export const eventRelationsChangedAfter: typeof C.eventRelationsChangedAfter = (
   return { changes, next: changes.at(-1)?.position ?? after };
 };
 
-/** Whoever sees, or could see once, what the relation rests on and one attestation of each of its ends. */
+/** Whoever sees, or could see once, what the relation rests on and one attestation of each of its ends. Of an end of which
+ *  the call sees only what was withdrawn, nothing that was done after that: whoever did it reads that end by a paper that
+ *  the call doesn't see. Once it is brought back, that is told. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventRelationChangesSeen: typeof C.eventRelationChangesSeen = (time, ctx, changes) => {
   const state = TimeState.of(time).serve();
   const isSeen = (document: string): boolean => documentSeen(state, ctx, document);
-  const isEventSeen = (event: unknown): boolean => attestedOnce(state, event).some((by) => by.every(isSeen));
+  const isEventSeen = (event: unknown, at: Instant): boolean => {
+    const stands = standing(state, event);
+    if (stands === null || !attestedOnce(state, stands).some((by) => by.every(isSeen))) return false;
+    if (attestationsSeen(state, ctx, stands).length > 0) return true;
+    const marked = withdrawnSeen(state, ctx, stands);
+    return marked.length === 0 || marked.some((row) => Date.parse(at) <= Date.parse(text(row.withdrawn_at)));
+  };
   return changes.map((position) => {
     const [told] = state.rows(
-      sql`SELECT r.attestation, r.from_event, r.to_event FROM ${RELATION_CHANGE} c JOIN ${RELATION} r ON r.id = c.relation WHERE c.position = ${position}`,
+      sql`SELECT r.attestation, r.from_event, r.to_event, c.at FROM ${RELATION_CHANGE} c JOIN ${RELATION} r ON r.id = c.relation WHERE c.position = ${position}`,
     );
     return told !== undefined &&
       documentsOnce(state, text(told.attestation)).every(isSeen) &&
-      isEventSeen(told.from_event) &&
-      isEventSeen(told.to_event)
+      isEventSeen(told.from_event, text(told.at) as Instant) &&
+      isEventSeen(told.to_event, text(told.at) as Instant)
       ? "seen"
       : "withheld";
   });
