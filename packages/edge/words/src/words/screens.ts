@@ -21,6 +21,7 @@ import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
 import { PEOPLE_SCREEN_WORDS } from "./people-screens.ts";
 import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { PROJECT_PAGE_SCREEN_WORDS } from "./project-page-screens.ts";
 import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
@@ -6233,7 +6234,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project.close-note": { en: "A note (optional)" },
   "screen.project.close-questions": { en: "Questions it concluded on: {concluded} of {count}" },
   "screen.project.close-says": {
-    en: "What is still open is kept beside your reason. Nothing is deleted, and an owner can open the project again.",
+    en: "What its measure of success still lacks, if it has one, is kept beside your reason. Nothing is deleted, and an owner can open the project again.",
   },
   "screen.project.close-stage": { en: "If you close it now, this is how far it has come:" },
   "screen.project.close-steps": { en: "Some of its steps aren't done." },
@@ -6342,7 +6343,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project.leaving-only-owner": { en: "Nobody else who is active owns this project." },
   "screen.project.leaving-stays": { en: "What they wrote stays, under their name." },
   "screen.project.leaving-would": { en: "If {member} leaves" },
-  "screen.project.left": { en: "What was still open when it was closed:" },
+  "screen.project.left": { en: "What its measure of success still lacked when it was closed:" },
   "screen.project.left-more": { en: "More was missing than is shown here." },
   "screen.project.left-unkept": { en: "What was still missing when it was closed wasn't kept." },
   "screen.project.lens": { en: "The declared bias it is read through" },
@@ -14395,6 +14396,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof PAPER_SCREEN_WORDS
     | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof PROJECT_PAGE_SCREEN_WORDS
     | keyof typeof QUESTION_SCREEN_WORDS
     | keyof typeof RECIPE_GROUP_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
@@ -14424,6 +14426,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof PAPER_SCREEN_WORDS &
   typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof PROJECT_PAGE_SCREEN_WORDS &
   typeof QUESTION_SCREEN_WORDS &
   typeof RECIPE_GROUP_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
@@ -14449,6 +14452,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...PAPER_SCREEN_WORDS,
   ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...PROJECT_PAGE_SCREEN_WORDS,
   ...QUESTION_SCREEN_WORDS,
   ...RECIPE_GROUP_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,

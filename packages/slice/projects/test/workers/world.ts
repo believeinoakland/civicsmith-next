@@ -380,6 +380,7 @@ export const projectsOf = starter("slice-projects", (w) => {
       calendar: calendarOf(w),
       money: moneyOf(w),
       ties: tiesOf(w),
+      time: timeOf(w),
       contribute: authority.contribute,
       owners: authority.owners,
       activeMember: authority.activeMember,

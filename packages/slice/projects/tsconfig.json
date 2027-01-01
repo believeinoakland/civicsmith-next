@@ -67,6 +67,9 @@
       "path": "../../substrate/ties"
     },
     {
+      "path": "../../substrate/time"
+    },
+    {
       "path": "../aspirations"
     },
     {
