@@ -27,7 +27,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
       forum: orNull(text("The forum's entity id; null for every forum.")),
       kind: orNull(
         text(
-          "The kind of proceeding, as registered; `kind_not_listed` for one that the team's places don't list; null for every kind.",
+          "The kind of proceeding, as registered; `kind_not_listed` for those of a kind that the team's places don't list; null for every kind.",
         ),
       ),
       after,
