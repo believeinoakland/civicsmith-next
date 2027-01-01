@@ -32,7 +32,7 @@ const table = (
  *  the basis; whose it is; the law of the action it cites; who proposed it; which date of a rule it takes up (`proposed.ts`);
  *  and the step its action was started for, which never changes, so that a step finds its dates. Who stated it, and
  *  when, is its act's. `day_missing` is 1 where the passage it cites was found, as the date or one like it on its action
- *  was stated, not to give its day, and `NULL` for every other. */
+ *  was stated, or the option its action was started from, not to give its day, and `NULL` for every other. */
 export const CLOCK = table(
   "clock",
   (t) => [
@@ -178,7 +178,8 @@ export const FEED = table(
   { mode: "mutable", derivedFrom: ["deed"] },
 );
 /** The last place given in the feed, which a purge must not hand out again; what positions are sealed under; what the
- *  profile said when it was last noted (`profile.ts`); and when the consumer last looked at the open dates. */
+ *  profile said when it was last noted (`profile.ts`); and when the consumer last looked at the dates, with how far a look
+ *  that isn't done has come. */
 export const KEPT = kept("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   bundleColumn: null,
 });

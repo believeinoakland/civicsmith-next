@@ -1,7 +1,8 @@
 // The consumer that notes once that a date passed, and what the place's profile says of a kind of action (`profile.ts`). It
 // decides nothing: how a date stands is worked out at each read. The first note is
 // a line of the action's history, and is itself the mark that it was made, so that it may be stopped at any instant and
-// run twice; it keeps no position, but when it last looked at the open dates, and what it then found of the days cited.
+// run twice; it keeps no position but that of a look not done yet, when it last looked, and what it then found of the days
+// cited.
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -11,13 +12,13 @@ import { goesOn } from "./dates.ts";
 import { type Days, overAt } from "./days.ts";
 import { endedOf } from "./ended.ts";
 import { Eyes } from "./eyes.ts";
-import { clocksOpen, type HeldClock } from "./held.ts";
+import { clocksCited, clocksOpen, type HeldClock } from "./held.ts";
 import { papersOf } from "./passed.ts";
 import { isToNote, noteProfile } from "./profile.ts";
 import { readingOf, seenOf } from "./shown.ts";
 import { daysDue, givenIn } from "./stands.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { DAY_READ, DEED } from "./tables.ts";
+import { DAY_READ, DEED, KEPT } from "./tables.ts";
 import { accept, must } from "./values.ts";
 import { did } from "./write.ts";
 
@@ -71,16 +72,18 @@ export function* passing(state: State): Generator<Passing> {
   }
 }
 /** Whether something beneath may move a date with nobody here told of it: the event it goes by; what a rule is counted
- *  by, which is the rule itself, a closure and the office's calendar; the end of the law it rests on, by which it goes
- *  and, corrected, comes back; or the text of the document it cites, which may be read later, or anew, and by which its day
- *  is found there or missing. */
-const isMovable = ({ document, event, basis, law }: HeldClock): boolean =>
-  document !== null || event !== null || law !== null || basis.basis === "rule";
+ *  by, which is the rule itself, a closure and the office's calendar; or the end of the law it rests on, by which it goes
+ *  and, corrected, comes back. */
+const isMovable = ({ event, basis, law }: HeldClock): boolean =>
+  event !== null || law !== null || basis.basis === "rule";
 const DAY = 24 * 60 * 60 * 1000;
 const LOOKED = "dates looked at";
+/** The last date that a look not done yet has gone through. */
+const LOOKING = "look reached";
 /** So while one is open the dates are looked at again: each day while it is still to be told, since it may be due earlier
  *  now; and one that was told, or of which nothing can be told, after as long again as that had stood at the last look,
- *  since it may be due anew, and is the less likely to be the longer nothing came of it. */
+ *  since it may be due anew, and is the less likely to be the longer nothing came of it. And they are each day while any
+ *  date, whatever became of it, cites a passage, whose text may be read later, or anew, and lost again. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:aqe6nw — What a consumer costs a team
 function lookAt(state: State, now: Instant, untold: readonly Passing[]): Instant | null {
@@ -93,32 +96,40 @@ function lookAt(state: State, now: Instant, untold: readonly Passing[]): Instant
     .map(({ clock, at }) =>
       running.has(clock) ? DAY : Math.max(DAY, looked - Date.parse(toldOf(state, clock)?.at ?? at)),
     );
+  if (clocksCited(state, "", 1).length > 0) waits.push(DAY);
   if (waits.length === 0) return null;
   const at = last === null ? now : instantAt(looked + Math.min(...waits), "millisecond");
   return at < now ? now : at;
 }
-/** A look: what the passage that an open date cites says now of its day is kept where it was found to give it or not to,
- *  and something else is kept, so that it holds once that can't be told. A read keeps nothing, whoever's it is. */
+/** A batch of a look: what the passage that a date cites says now of its day is kept where it was found to give it or not
+ *  to, and something else is kept, so that it holds once that can't be told. It goes through every date that cites one,
+ *  told, met, waived or of an ended action too, since each is still read, or stated again by what is kept. It answers
+ *  whether dates may be left. A read keeps nothing, whoever's it is. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function look(state: State, now: Instant): void {
-  const eyes = new Eyes(state, state.given.whole());
-  const anew = clocksOpen(state).filter(
-    (date) => goesOn(eyes, date.action) && givenIn(state, date.basis) === date.dayMissing,
-  );
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+function look(state: State, now: Instant): boolean {
+  const batch = clocksCited(state, state.kept(LOOKING) ?? "", BATCH);
+  const last = batch.length === BATCH ? batch.at(-1) : undefined;
+  const anew = batch.filter((date) => givenIn(state, date.basis) === date.dayMissing);
   state.transact(null, (tx) => {
     for (const { clock, action, dayMissing } of anew)
       runIn(
         tx,
         sql`INSERT INTO ${DAY_READ} (clock, action, missing) VALUES (${clock}, ${action}, ${dayMissing ? 0 : 1}) ON CONFLICT (clock) DO UPDATE SET missing = excluded.missing`,
       );
-    keep(tx, LOOKED, now);
+    if (last !== undefined) keep(tx, LOOKING, last.clock);
+    else {
+      runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${LOOKING}`);
+      keep(tx, LOOKED, now);
+    }
     return accept(true);
   });
+  return last !== undefined;
 }
-/** When there is something to do, asked afresh of what is held: now, where a date has passed, or the profile says
- *  something else than was noted; or at the next look. */
+/** When there is something to do, asked afresh of what is held: now, where a date has passed, a look isn't done, or the
+ *  profile says something else than was noted; or at the next look. */
 function due(state: State, now: Instant): Instant | null {
-  if (isToNote(state)) return now;
+  if (isToNote(state) || state.kept(LOOKING) !== null) return now;
   const untold = [...passing(state)];
   const [first, next] = [untold[0]?.over ?? null, lookAt(state, now, untold)];
   const at = first === null || (next !== null && next < first) ? next : first;
@@ -140,7 +151,7 @@ export const datesConsumer = (state: State): ConsumerSpec => ({
     if (isNoted) noteProfile(state);
     const now = state.instant();
     const untold = [...passing(state)];
-    if (lookAt(state, now, untold) === now) look(state, now);
+    const isLooking = (state.kept(LOOKING) !== null || lookAt(state, now, untold) === now) && look(state, now);
     const passed: Passing[] = [];
     for (const one of untold) {
       if (one.over > now || passed.length === BATCH) break;
@@ -153,6 +164,6 @@ export const datesConsumer = (state: State): ConsumerSpec => ({
         did(state, tx, null, date, { did: "date_passed", day: days.last, papers });
         return accept(true);
       });
-    return { endedRows: isNoted || passed.length > 0 };
+    return { endedRows: isNoted || isLooking || passed.length > 0 };
   },
 });

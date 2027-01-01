@@ -89,6 +89,15 @@ export const clocksForStep = (state: State, step: string): readonly HeldClock[] 
 /** The dates whose basis cites a document. */
 export const clocksCiting = (state: State, document: string): readonly HeldClock[] =>
   all(state, state.rows(sql`SELECT * FROM ${CLOCK} WHERE document = ${document} ORDER BY write_order`));
+/** The dates whose basis cites a passage, whatever became of them or of their action: the first so many after an id, by
+ *  id. */
+export const clocksCited = (state: State, after: string, limit: number): readonly HeldClock[] =>
+  all(
+    state,
+    state.rows(
+      sql`SELECT * FROM ${CLOCK} WHERE document IS NOT NULL AND clock > ${after} ORDER BY clock LIMIT ${limit}`,
+    ),
+  );
 /** The actions that have a date: of a project, or, for `null`, of any. */
 export const datedActions = (state: State, project: string | null): readonly string[] =>
   (project === null
