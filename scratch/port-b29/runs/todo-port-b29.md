@@ -204,3 +204,4 @@
 - 15:14 1398's ONE HEAD: claude/sm-b29-rest e6728407c6 (asked joined; types 230/0). No worker runs any more.
 - 15:15 1395 MERGED: PR 1466, 15:14:47 UTC, merge 36f66183b0. ARCH + PORT TOLD (ids, src, 15 needless). #30 RAISES once Arch has closed them: left-f1.md (a)-(c), b29-raised/kept-id.md.
 - 15:16 ITEM 1402 (from Bob by way of Arch #44): addresses, phone numbers, email addresses that an investigation needs are KEPT like other information, published only where already public AND material. Over 400, 756, 1207, 1218. Build nothing new on 'never kept'; Arch sends the order. 1395's folds are in the canon; its record follows.
+- 15:17 PAGE = PR 1468 (read, mended by its reader, its edits read by me); lander running. No worker runs. #29 STOPS once it has merged; BOB starts #30 with the short prompt.
