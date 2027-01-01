@@ -32,7 +32,8 @@ export type RuleTeller = {
   readonly titled: (sha256: Sha256Hex) => string;
   readonly document: (sha256: Sha256Hex) => string;
   readonly unnamed: (sha256: Sha256Hex) => boolean;
-  readonly place: (extent: Extent) => string;
+  /** A place as a sentence names it, and whole where that says more. */
+  readonly place: (extent: Extent) => { readonly at: string; readonly exact: string | null };
   readonly shown: (by: readonly ShownBy[]) => string;
 };
 /** Somebody else's words in one line, after what says whose they are: a line break in them would begin one that reads as
@@ -61,21 +62,26 @@ export function sayInOneLine(say: Say): Say {
 type Read = WordsRead<Sha256Hex>;
 type Document = DocumentLaid<Sha256Hex>;
 
-/** Words of a document, with where they stand. */
-const readAt = ({ say, document, place }: RuleTeller, { passage, words, text }: Read): string =>
-  say(text === "machine" ? "rule.read_by_machine" : "rule.read_at", {
-    document: document(passage.document),
-    place: place(passage.extent),
-    label: passage.extent.ref,
-    quoted: words,
-  });
+/** Words of a document, with where they stand; and beneath them the exact place, for whoever looks there. */
+const readAt = ({ say, document, place }: RuleTeller, { passage, words, text }: Read): Item => {
+  const { at, exact } = place(passage.extent);
+  return item(
+    say(text === "machine" ? "rule.read_by_machine" : "rule.read_at", {
+      document: document(passage.document),
+      place: at,
+      label: passage.extent.ref,
+      quoted: words,
+    }),
+    exact === null ? [] : [paragraph(say("rule.exact_place", { place: exact }))],
+  );
+};
 /** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-export const readAlone = (teller: RuleTeller, read: Read): Item =>
-  item(
-    readAt(teller, read),
-    teller.unnamed(read.passage.document) ? [paragraph(teller.say("rule.source_unnamed"))] : [],
-  );
+export const readAlone = (teller: RuleTeller, read: Read): Item => {
+  const { text, under } = readAt(teller, read);
+  const isUnnamed = teller.unnamed(read.passage.document);
+  return item(text, [...under, ...(isUnnamed ? [paragraph(teller.say("rule.source_unnamed"))] : [])]);
+};
 const readItem = (teller: RuleTeller, text: string, all: readonly Read[]): readonly Item[] =>
   all.length === 0 ? [] : [item(text, [list(all.map((one) => readAt(teller, one)))])];
 

@@ -752,9 +752,14 @@ function reading(document: CaseDocument) {
         if (contradiction === undefined) return null;
         const { sides, standing, acknowledged, publisherSays } = contradiction;
         const words = (isMembers: boolean) =>
-          sides.flatMap((side) => ("says" in side && (side.notInText === true) === isMembers ? [side.says] : []));
+          sides.flatMap((side) =>
+            "says" in side && (side.notInText === true || side.beneathNotInText === true) === isMembers
+              ? [side.says]
+              : [],
+          );
         return wordsOf(
-          // An amount that its passage was found not to have shows what somebody entered, and nothing that happened.
+          // An amount that its passage, or that of the figure it rests on, was found not to have shows what somebody
+          // entered, and nothing that happened.
           [publisherSays, ...words(true)],
           ...words(false),
           ...sides.flatMap((side) => ("says" in side ? notInText(say, side) : [say("contradiction.not_carried")])),

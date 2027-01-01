@@ -13,7 +13,7 @@ const words = (doc: CaseDocument): readonly unknown[] =>
   );
 
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
-test("the words of an outcome or a sentence that nothing cited has are told, and of any other fault none", () => {
+test("the words of an outcome or a sentence that nothing cited has are told, and of a fault by no such word none", () => {
   const says = "Leases now go to a vote, by a notice on the Harbour Office's page";
   assert.deepEqual(words(caseOf({ outcomes: [success({ says })] })), [[0, null, "Harbour Office"]]);
   const cites = [{ to: "finding", finding: "lease" }] as const;
