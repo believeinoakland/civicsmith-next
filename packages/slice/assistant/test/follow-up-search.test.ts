@@ -68,7 +68,7 @@ function record(total = 100) {
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 test("the page that answered the question before goes in first, found again by its words, and its contract's number is searched", async () => {
   const { looks, things } = record();
-  const got = await searchedFor(QUESTION, "here", looks, room, before(99, 150));
+  const got = await searchedFor(QUESTION, "here", looks, room, before(139, 200));
   assert.ok(got.ok);
   assert.deepEqual(things(), [...OWN, `"${PAYS}"`, '"Never said."', '"Ended early."', '"C-7731"']);
   assert.deepEqual(
@@ -94,7 +94,7 @@ test("the page that answered the question before goes in first, found again by i
 
   // Where everything in scope fits the message no quote is searched: one search tells how the text in scope stands.
   const all = record(3);
-  const whole = await searchedFor(QUESTION, "here", all.looks, room, before(99, 150));
+  const whole = await searchedFor(QUESTION, "here", all.looks, room, before(139, 200));
   assert.ok(whole.ok && whole.isWhole);
   assert.deepEqual([all.asked, whole.papers.length], [["end"], 3]);
 });
@@ -110,6 +110,10 @@ test("with little left to look at, its own things are searched first and no look
     got.papers.map(({ document }) => document),
     ["end", "oth"],
   );
+  // Two reads might bring all six pages that are left, and with none left nothing may be searched any more.
+  const last = record();
+  await searchedFor(QUESTION, "here", last.looks, room, before(90, 6));
+  assert.equal(last.counted.reads, 1);
   const none = record();
   const unread = await searchedFor(QUESTION, "here", none.looks, room, before(2, 0));
   assert.ok(unread.ok);

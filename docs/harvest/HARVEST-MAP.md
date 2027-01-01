@@ -2263,6 +2263,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1405** [A letter and a lawyer's packet don't count as published: they may give a person's home address, phone number or email address](rulings/1405.md). 1 January 2027, Bob
 - **1408** [Whoever lands a change names the packages that it asks something of, and only those get a notice](rulings/1408.md). 1 January 2027, Bob
 - **1410** [Until the weekly quota resets, what is begun is finished, nothing new is begun, and the rest goes into the code/AI interface](rulings/1410.md). 1 January 2027, Bob
+- **1411** [With people's addresses, phone numbers and email addresses Civicsmith does what most newsrooms do](rulings/1411.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 

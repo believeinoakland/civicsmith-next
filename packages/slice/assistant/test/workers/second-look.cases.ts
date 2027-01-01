@@ -68,7 +68,7 @@ export const Cases = casesObject({
     });
     assert.deepEqual(
       kept(run).instructions.map((one) => /\/(\w+)@/.exec(one)?.[1]),
-      ["answer_from_record", "other_words", "answer_from_record"],
+      ["other_words", "answer_from_record", "other_words", "answer_from_record"],
     );
 
     // Its member reads the same, and once their device has it nothing of it is kept.

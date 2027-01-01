@@ -164,14 +164,16 @@ Answer with one JSON object and nothing else, with exactly these fields:
 - "not_answered": with "some", the words of the question that no line answers, or for which the sum or count is missing, copied from the question, with " ... " between two places; otherwise ""
 ```
 
-Only where there is a question before this one (item 1415), this stands behind the question, in both places, with an empty line before and after it. The line on the lines shown is left out where none of them stands in this message:
+Only where there is a question before this one (item 1415), this stands behind the question, in both places, with an empty line before and after it. Where none of those lines stands in this message, the line on the lines shown is left out, and the last sentence ends after "Only the member's question is to be answered.":
 
 ```text
 Before this, the member asked:
 ‹FORMER QUESTION›
 The lines shown for it: ‹P1.4, P3.2›.
-Where the member's question leans on the question before it, as by "it", "they" or "the second one", read it so. Only the member's question is to be answered: name one of those lines again only if it answers that one too.
+Where the member's question leans on the question before it, as by "it", "they" or "the second one", read it so. Only the member's question is to be answered: name one of those lines again only if it answers that one too, or if a line that you name would be misread without it.
 ```
+
+And "not_answered" then says "copied from the member's question".
 
 The question for other words:
 
@@ -184,7 +186,19 @@ Answer with one JSON object and nothing else, with exactly this field:
 - "words": a list of the words or short phrases, each in quotation marks
 ```
 
-Only where there is a question before this one (item 1415), `Before this, the member asked: ‹FORMER QUESTION›` stands on a line behind the question, and the last sentence on the words is "Use no number, name or fact that these questions don't have."
+Only where there is a question before this one (item 1415), `Before this, the member asked: ‹FORMER QUESTION›` stands on a line behind the question, the next line begins "A search found nothing for this part of the member's question:", and the last sentence on the words is "Use no number, name or fact that these questions don't have."
+
+Where nothing was searched yet (item 1415), the line "A search found nothing for this part of it: ..." is, with a question before this one or without:
+
+```text
+A search will now be made for the member's question.
+```
+
+Where a search was made, a line behind that one tells by which words, an AI's own first, 25 at most:
+
+```text
+Searched already, so give others: ‹WORDS, with commas between them›.
+```
 
 **The eight cases by these words**
 
