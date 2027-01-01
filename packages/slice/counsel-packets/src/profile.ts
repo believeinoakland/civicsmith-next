@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ActionKind } from "@civicsmith/slice-action";
 import type { DeterminationShown } from "@civicsmith/slice-determinations";
 import { dueDate } from "@civicsmith/substrate-calendar";
+import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 
@@ -18,10 +19,11 @@ const isAmong = (value: JsonValue | undefined, one: string) => Array.isArray(val
 
 /** The deadlines a packet says bind it. A rule whose time runs from the act is counted from the act of each
  *  determination; one whose time runs from anything else, as from service, is said with no day, since nothing here
- *  knows that one. */
+ *  knows that one, and so is one whose act has a day that the passage cited for it was found not to give. */
 // canon:84v8v9 — A defense packet holds each challenged statement with its findings, the pressure received and the defense deadlines
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
 export function deadlinesOf(
   state: State,
   ctx: CallContext,
@@ -39,8 +41,10 @@ export function deadlinesOf(
       const said = { rule: textOf(one.rule), citation: textOf(one.citation) };
       if (one.starts !== "act" || determinations.length === 0) return [{ ...said, of: null, due: null }];
       return determinations.map(({ determination, act }) => {
+        const event = act.event === null ? null : eventOf(state.given.time, ctx, act.event);
+        const isUnfound = event?.ok === true && isDayUnfound(state.given.time, ctx, event.value);
         const due =
-          act.event === null
+          act.event === null || isUnfound
             ? null
             : dueDate(state.given.calendar, ctx, {
                 ...{ basis: "rule", rule: said.rule, anchor: { event: act.event }, office: act.office },

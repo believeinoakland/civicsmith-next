@@ -1,7 +1,7 @@
 // The slots the composition root fills at startup, and the names of the kinds people registered.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { BindingReader, ClaimKind, People, SlotClosed, SourceReader } from "../contract.ts";
+import type { BindingReader, ClaimKind, People, SlotClosed, SourceReader, StatedReader } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PeopleState } from "./state.ts";
 
@@ -23,6 +23,14 @@ export function registerSourceReader(people: People, reader: SourceReader): Outc
   const state = PeopleState.of(people);
   return fillOnce(state, state.slots.sources !== null, () => {
     state.slots.sources = reader;
+  });
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function registerStatedReader(people: People, reader: StatedReader): Outcome<true, SlotClosed> {
+  const state = PeopleState.of(people);
+  return fillOnce(state, state.slots.stated !== null, () => {
+    state.slots.stated = reader;
   });
 }
 

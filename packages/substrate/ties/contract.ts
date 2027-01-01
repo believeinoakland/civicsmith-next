@@ -95,6 +95,7 @@ import {
   THEME_PLACEMENT_WORK as THEME_PLACEMENT_WORKImpl,
   TIES_PACKAGE as TIES_PACKAGEImpl,
   themes as themesImpl,
+  themesOf as themesOfImpl,
   withdrawConnection as withdrawConnectionImpl,
   withdrawFromTheme as withdrawFromThemeImpl,
   withdrawStepSource as withdrawStepSourceImpl,
@@ -1028,6 +1029,18 @@ export const readTheme: Op<
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = readThemeImpl;
+
+/** Takes a document, and answers the themes that it, or a passage of it, is placed in or proposed for, each once, by the
+ *  first placement: only of placements that the call may be told of. After them come the themes from which something
+ *  placed of it went with a passage, as `readTheme` tells of each (`removed`). `connectionsOf` lists no theme. Admitted to a member's session. */
+// canon:a91wgz — Document
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const themesOf: Op<
+  { readonly document: string },
+  { readonly themes: readonly ThemeId[] },
+  ArgumentsMalformed | EndUnknown,
+  "look"
+> = themesOfImpl;
 
 // ---- reads ----
 

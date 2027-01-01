@@ -10,6 +10,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import type { Commitment, CommitmentsReader } from "@civicsmith/substrate-norm-binding";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { Binding, BindingReader } from "@civicsmith/substrate-organisations";
+import type { DayReader } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type {
   EvidenceAgain,
@@ -22,6 +23,7 @@ import type {
   ProceedingReader,
   SlotClosed,
   SourceNameTaken,
+  TextReader,
   TriggerSource,
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
@@ -100,6 +102,22 @@ export function registerProceedingReader(
   const state = ObligationsState.of(obligations);
   return fillOnce(state, state.slots.proceedings !== null, () => {
     state.slots.proceedings = reader;
+  });
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function registerTextReader(obligations: Obligations, reader: TextReader): Outcome<true, SlotClosed> {
+  const state = ObligationsState.of(obligations);
+  return fillOnce(state, state.slots.texts !== null, () => {
+    state.slots.texts = reader;
+  });
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function registerDayReader(obligations: Obligations, reader: DayReader): Outcome<true, SlotClosed> {
+  const state = ObligationsState.of(obligations);
+  return fillOnce(state, state.slots.days !== null, () => {
+    state.slots.days = reader;
   });
 }
 

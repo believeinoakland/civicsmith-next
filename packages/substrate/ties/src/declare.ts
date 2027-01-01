@@ -255,6 +255,7 @@ export type PlaceArgs = { readonly theme: string; readonly target: unknown; read
 export type WithdrawPlacementArgs = { readonly theme: string; readonly target: unknown; readonly reason: string };
 export type ThemesArgs = { readonly words: string | null; readonly after: string | null; readonly limit: number };
 export type ReadThemeArgs = { readonly theme: string; readonly limit: number };
+export type ThemesOfArgs = { readonly document: string };
 export type ConnectionsOfArgs = { readonly of: string; readonly after: string | null; readonly limit: number };
 export type AssertedArgs = { readonly document: string; readonly limit: number };
 export type OverlapsArgs = { readonly a: string; readonly b: string; readonly at: string };
@@ -285,6 +286,7 @@ export const parsePlace = parser<PlaceArgs>({ theme: "text", target: "any", note
 export const parseWithdrawPlacement = parser<WithdrawPlacementArgs>({ theme: "text", target: "any", reason: "text" });
 export const parseThemes = parser<ThemesArgs>({ words: "text?", after: "text?", limit: "number" });
 export const parseReadTheme = parser<ReadThemeArgs>({ theme: "text", limit: "number" });
+export const parseThemesOf = parser<ThemesOfArgs>({ document: "text" });
 export const parseConnectionsOf = parser<ConnectionsOfArgs>({ of: "text", after: "text?", limit: "number" });
 export const parseAsserted = parser<AssertedArgs>({ document: "text", limit: "number" });
 export const parseOverlaps = parser<OverlapsArgs>({ a: "text", b: "text", at: "text" });
@@ -489,6 +491,13 @@ export const readTheme: Op<
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = lookOp("read_theme", parseReadTheme);
+
+export const themesOf: Op<
+  ThemesOfArgs,
+  { readonly themes: readonly ThemeId[] },
+  ArgumentsMalformed | EndUnknown,
+  "look"
+> = lookOp("themes_of", parseThemesOf, ["interface"]);
 
 // The scheduler's class is admitted as well: a package that reads the same for everybody reads by its context.
 export const connectionsOf: Op<

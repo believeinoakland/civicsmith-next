@@ -17,6 +17,7 @@ import {
   type Ask,
   act,
   called,
+  each,
   empty,
   field,
   figure,
@@ -35,6 +36,7 @@ import {
   picture,
   press,
   quiet,
+  type Reading,
   refreshed,
   row,
   type Screen,
@@ -65,7 +67,8 @@ type Reads = {
   readonly view: SafeView;
   readonly copy: SafeCopy | null;
   readonly notes: SafetyPage<VerdictNote>;
-  readonly holds: SafetyPage<ScanHold>;
+  /** The holds, and each document that one of them is of. */
+  readonly holds: { readonly given: SafetyPage<ScanHold>; readonly each: readonly Reading<HeldDocument>[] };
 };
 type Memory = {
   /** Where in a spreadsheet the safe view begins, `null` for its start. */
@@ -660,13 +663,22 @@ const checks = ({ readings, memory, remember }: Opening): View =>
 
 // ---- the files held back ----
 
+/** What the file of a hold is called, so that one hold is told from another; and that it is a file held with the document
+ *  of that name, where it isn't the document's own. */
+function ofDocument({ document, file }: ScanHold, documents: Reads["holds"]["each"]): View | null {
+  const read = documents.find((one) => one.is === "read" && one.value.document === document);
+  if (read?.is !== "read") return null;
+  const name = namedAs(read.value);
+  const shown = name === "" ? said("screen.intake.no-name") : called(name);
+  return file === read.value.capture ? shown : together(said("screen.file.held-with"), called(" "), shown);
+}
 /** Every hold that stands on a file the member may see, the longest placed first. */
 const heldBack = ({ readings, memory, remember }: Opening): View =>
   together(
     heading("screen.file.held-purpose", "screen.file.held-title", said("screen.file.held-lede")),
     state(
       readings.holds,
-      ({ items, next }) =>
+      ({ given: { items, next }, each: documents }) =>
         together(
           layout(
             "sheet",
@@ -676,6 +688,7 @@ const heldBack = ({ readings, memory, remember }: Opening): View =>
                 mark: withIcon("refused"),
                 words: strong(said(hold.warning ? "screen.file.hold-warned" : "screen.file.hold-found")),
                 beneath: [
+                  ofDocument(hold, documents),
                   ...findingsOf(hold),
                   moment(hold.placed),
                   hold.word === null ? null : said({ key: "screen.file.first-word", values: { member: hold.word.by } }),
@@ -690,7 +703,7 @@ const heldBack = ({ readings, memory, remember }: Opening): View =>
           turning("holds", memory.turnedHolds, next, (turnedHolds) => remember({ turnedHolds })),
         ),
       {
-        none: ({ items }) => items.length === 0 && memory.turnedHolds.length === 0,
+        none: ({ given: { items } }) => items.length === 0 && memory.turnedHolds.length === 0,
         empty: empty("screen.file.held-none"),
       },
     ),
@@ -738,7 +751,13 @@ export const file: Screen<Reads, Memory> = {
     const asked = { document: subject ?? "", file: within };
     const reads: { [K in keyof Reads]?: Ask<Reads[K]> } =
       subject === null
-        ? { holds: refreshed(look(OPS.standingHolds, { after: pageAt(turnedHolds), limit: HOLDS })) }
+        ? {
+            holds: each(refreshed(look(OPS.standingHolds, { after: pageAt(turnedHolds), limit: HOLDS })), ({ items }) =>
+              [...new Set(items.map(({ document }) => document))].map((document) =>
+                look(OPS.heldDocument, { document }),
+              ),
+            ),
+          }
         : {
             document: look(OPS.heldDocument, { document: subject }),
             safety: refreshed(look(OPS.fileSafetyOf, asked)),

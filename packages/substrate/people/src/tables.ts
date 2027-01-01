@@ -27,7 +27,9 @@ const table = (
  *  note, derived validity (as JSON), the documents it cites and the lines it rests on (as JSON), who made it and when,
  *  its withdrawal, and, for one that rests on an identifier, what stated that of each record that held it (as JSON, by
  *  the record's id: each document it was read from, `null` for a member's word), and when that was last worked out anew
- *  (`stated_at`), `null` while it is as when the claim was made. */
+ *  (`stated_at`), `null` while it is as when the claim was made; for one that names two lines, whether they corroborated
+ *  the names as it was made; and whether each passage was found to have a name of its record (`null` where that can't be
+ *  told, as of every claim made before it was asked). */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
 export const IDENTITY_CLAIM = table(
@@ -44,24 +46,32 @@ export const IDENTITY_CLAIM = table(
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_in TEXT`],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_at TEXT`],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN corroborated INTEGER`,
+      sql`ALTER TABLE ${t} ADD COLUMN a_in_text INTEGER`,
+      sql`ALTER TABLE ${t} ADD COLUMN b_in_text INTEGER`,
+    ],
   ),
 );
 
 /** The shape of a table of person facts, in the order recorded (`seq`; its id is opaque): the person, kind and value as
  *  the document states it, its validity and citation (as JSON) with the cited document, who recorded it and when, and
- *  its withdrawal. */
+ *  its withdrawal; and whether its passage was found to have the value (`null` as for a claim). */
 const factTable = (name: string, exportClass: ExportClass) =>
   table(
     name,
     exportClass,
     "mutable",
     ["id"],
-    created((t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-      sql`CREATE INDEX ${t}_by_person ON ${t} (person, seq)`,
-      sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-    ]),
+    created(
+      (t) => [
+        sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+        sql`CREATE INDEX ${t}_by_person ON ${t} (person, seq)`,
+        sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
+        sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+      ],
+      (t) => [sql`ALTER TABLE ${t} ADD COLUMN in_text INTEGER`],
+    ),
   );
 
 /** Every person fact but a contact. */
@@ -137,6 +147,21 @@ export const SOURCE_LINK_REMOVED = table(
   "exempt",
 );
 
+/** Each time a member was shown whom a link joins and what shows it: an opaque id of its own, the pair's id here (`link`),
+ *  by which it goes with the links and which no part holds, the link that was read, who read it and when. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const SOURCE_LINK_READ = table(
+  "source_link_read",
+  "leaves_locked",
+  "mutable",
+  ["link"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (read TEXT PRIMARY KEY, link TEXT NOT NULL, version TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_link ON ${t} (link)`,
+  ]),
+);
+
 /** The shape of a table of what is kept of things removed for good, each beside its tombstone: an opaque id of its own,
  *  the id the tombstone's key holds, what kind of thing it was, the person it is told of, how many documents it was
  *  seen by, and the events (as JSON). Who removed it, when and on what ground is the tombstone's to say; whom else it
@@ -202,6 +227,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
   SOURCE_LINK_REMOVED,
+  SOURCE_LINK_READ,
   PERSON_REMOVED,
   PERSON_REMOVED_DOCUMENT,
   CONTACT_REMOVED,

@@ -227,9 +227,16 @@ export function judgeProposed(
 type Told = (removed: readonly RemovedNote[]) => void;
 
 /** Whether an entity is a public body or office for the call: an office; an organisation whose latest sector act the
- *  call sees is government; a body with no sector held, the registry's own kind for a public body. */
+ *  call sees is government; a body with no sector held, the registry's own kind for a public body. Of any other
+ *  organisation with none that isn't known (`null`), which is never told as being outside government. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
-async function isPublic(state: ObligationsState, ctx: CallContext, entity: string, told: Told): Promise<boolean> {
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function isPublic(
+  state: ObligationsState,
+  ctx: CallContext,
+  entity: string,
+  told: Told,
+): Promise<boolean | null> {
   const found = entityOf(state.entities, ctx, entity);
   if (!found.ok) return false;
   if (found.value.kind === "office") return true;
@@ -237,7 +244,7 @@ async function isPublic(state: ObligationsState, ctx: CallContext, entity: strin
   const sectors = await call(state.ops, ctx, sectorsOf, { entity });
   told(sectorRemovedFor(state.organisations, ctx, found.value.id));
   const latest = sectors.ok ? sectors.value[0] : undefined;
-  if (latest === undefined) return found.value.kind === "body";
+  if (latest === undefined) return found.value.kind === "body" ? true : null;
   return latest.sector === "government";
 }
 
@@ -335,13 +342,15 @@ async function judgeObligor(
     told(binding.removed);
     return binding.answer === "benchmark" ? no("person_not_bound") : yes();
   }
-  if (await isPublic(state, ctx, fields.obligor, told)) return yes();
+  const isGovernment = await isPublic(state, ctx, fields.obligor, told);
+  if (isGovernment === true) return yes();
   if (!ORGANISATION_KINDS.has(obligor.value.kind)) return no("not_office_or_body");
   if (norm !== null && typeof norm === "object" && POLICY_KINDS.has(norm.kind) && issuer === fields.obligor)
     return no("own_policy");
   const body = fields.actingFor;
-  if (body === null) return no("acting_for_unnamed");
-  if (!(await isPublic(state, ctx, body, told))) return no("acting_for_not_public");
+  if (body === null) return no(isGovernment === null ? "sector_not_recorded" : "acting_for_unnamed");
+  const isBodyPublic = await isPublic(state, ctx, body, told);
+  if (isBodyPublic !== true) return no(isBodyPublic === null ? "acting_for_not_recorded" : "acting_for_not_public");
   if (issuer !== body && !(await tiedTo(state, ctx, fields.obligor, body, told))) return no("no_tie_seen");
   if (fields.enforcer !== null) return yes();
   const facts = wentFrom(oneEach(gone));

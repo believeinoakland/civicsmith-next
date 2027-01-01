@@ -24,6 +24,7 @@ import {
   DRAWN_FOR,
   EARNED,
   EXPUNGED,
+  IN_TEXT,
   PARTICIPANT,
   PASSAGE_ON,
   PROPOSAL,
@@ -167,7 +168,7 @@ export const whenExpunged = (state: TimeState): ConsumerSpec =>
       settleGone(state, tx, ctx, of("document"), of("file"));
     },
     remove: (tx, _ctx, went) => takeWords(state, tx, went),
-    under: [DATED_FACT, EARNED, STALE, DRAWN_FOR, PASSAGE_ON],
+    under: [DATED_FACT, EARNED, STALE, IN_TEXT, DRAWN_FOR, PASSAGE_ON],
     stays: readSince,
   });
 

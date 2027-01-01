@@ -158,9 +158,11 @@ import {
 } from "@civicsmith/substrate-organisations";
 import {
   type DatedFactId,
+  type DayReader,
   type Event,
   holdEvent,
   recordDatedFacts,
+  registerDayReader as registerTimeDayReader,
   registerHypothesisTest as registerTimeHypothesisTest,
   startTime,
   TIME_PACKAGE,
@@ -417,6 +419,8 @@ export type Options = {
   readonly proceedingReader?: boolean;
   readonly triggerSource?: boolean;
   readonly evidence?: boolean;
+  /** Whether a passage gives the day of a dated fact; nothing tells it where none is given. */
+  readonly days?: DayReader;
   /** Runs once obligations has started, before any call, with what makes a fresh record hold and a fresh dimension
    *  hold for obligations, in which it has registered nothing. */
   readonly before?: (obligations: Obligations, start: ObligationsStart, fresh: Fresh) => void;
@@ -539,6 +543,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     }),
   );
+  if (options.days !== undefined) value(registerTimeDayReader(time, options.days));
   const calendar = value(
     startCalendar({
       store: value(bindPackage(store, CALENDAR_PACKAGE)),

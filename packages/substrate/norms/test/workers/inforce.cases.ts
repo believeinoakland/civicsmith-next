@@ -162,7 +162,10 @@ export const Cases = casesObject({
     });
     assert.deepEqual(at(w, n, "2026-06-30"), { answer: "in_force", reason: { knownThrough: known.id }, version: n.id });
     assert.deepEqual(alone(w, n, "2026-06-30").knownThrough, [known]);
-    assert.deepEqual(at(w, n, "2026-07-01").reason, { boundNotStated: "end" });
+    assert.deepEqual(at(w, n, "2026-07-01").reason, {
+      boundNotStated: "end",
+      lastKnown: { on: "2026-06-30", by: known.id },
+    });
     assert.equal(at(w, n, "2019-01-01").answer, "not_in_force");
     await wrote(w, withdrawFact, { fact: known.id, reason: "The check was of another code." });
     assert.deepEqual(at(w, n, "2026-06-30").reason, { boundNotStated: "end" });

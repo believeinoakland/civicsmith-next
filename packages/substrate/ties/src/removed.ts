@@ -20,7 +20,7 @@ import { mentionGone } from "./connections.ts";
 import { isGivenAll } from "./kept.ts";
 import { seesProject } from "./placed.ts";
 import { placedAt, type TiesState, text } from "./state.ts";
-import { CHOICE, CONNECTION, EXPUNGED, PLACEMENT } from "./tables.ts";
+import { CHOICE, CONNECTION, EXPUNGED, PLACEMENT, THEME } from "./tables.ts";
 
 /** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
 function gaveWayIn({ record }: TiesState, ctx: CallContext): string | null {
@@ -140,6 +140,16 @@ export function membersRemoved(state: TiesState, ctx: CallContext, theme: string
   );
   const rests = rows.map(placementRead);
   return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });
+}
+
+/** The themes that something placed of a document went from, as `membersRemoved` tells the call of each. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function themesLeft(state: TiesState, ctx: CallContext, document: string): readonly string[] {
+  if (!bundlesGaveWay(state.record, ctx).has(document as Id<string>)) return [];
+  return state
+    .rows(sql`SELECT id FROM ${THEME} ORDER BY id`)
+    .map(({ id }) => text(id))
+    .filter((theme) => membersRemoved(state, ctx, theme).some((one) => one.document === document));
 }
 
 /** Marks that a placement goes, given its row; a hunch that nobody took up or rejected was missed by nobody. */

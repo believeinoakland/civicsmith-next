@@ -203,6 +203,7 @@ export const ACTS = {
     "You are shown what the agreement rests on. It is recorded that you looked.",
   ],
   read_detail: ["Show this detail", "You are shown it. It is recorded that you looked."],
+  read_source_link: ["Show who it is", "You are shown who this source is said to be. It is recorded that you looked."],
   lock_my_part: [
     "Choose a passphrase for this copy",
     "It locks what you may see of your team's sources, and of who gave something, in the copy, and only it opens that again. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
@@ -1897,12 +1898,12 @@ export const WARNED_ACTS = {
   read_register_import_again: ["Read it again", "Its site is asked again, under your name in the record."],
   look_at_register: [
     "Look at this file",
-    "Its site is asked for the beginning of the file, under your name in the record.",
+    "At an address, its site is asked for the beginning of the file, under your name in the record. A document your team holds is read here, and no site is asked.",
   ],
   measure_register: ["Find out how large it is", "Its site is asked now, under your name in the record."],
   plan_register_import: [
     "Plan it",
-    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record.",
+    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record. Rows from a document your team holds are read here, and no site is asked.",
   ],
   remove_row: [
     "Remove this row for good",

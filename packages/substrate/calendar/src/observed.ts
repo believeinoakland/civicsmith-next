@@ -16,6 +16,7 @@ import {
   type EventOffs,
   eventListed,
   eventOffs,
+  isDayUnfound,
   type LimitedTo,
   limitedTo,
   offReadBy,
@@ -108,7 +109,8 @@ export function documentsOf(state: CalendarState, ctx: CallContext, by: Attested
   return [...new Set(cited.flatMap((passage) => passage?.document ?? []))];
 }
 
-/** An event a stage may be timed from, as the scan reads it, or `null` for a document, or an event with no when. */
+/** An event a stage may be timed from, as the scan reads it, or `null` for a document, or an event with no when, or with a
+ *  day that the passage cited for it was found not to give. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function anchorOf(
   state: CalendarState,
@@ -118,7 +120,7 @@ function anchorOf(
   item: Id<string>,
 ): Anchor | null {
   const event = eventIdOf(item) === null ? null : eventListed(state.time, ctx, item);
-  if (event === null || event.when === null) return null;
+  if (event === null || event.when === null || isDayUnfound(state.time, ctx, event)) return null;
   const counted = stageDue(state, timing, event.when);
   const due = counted === null ? null : plain(latestOf(counted));
   const passed =
@@ -420,10 +422,10 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
   return { stands: own.stands, raised: new Set([...own.raised, ...open.raised]) };
 }
 
-/** Whether an event, as the call now sees it, is on and holds that very when. */
+/** Whether an event, as the call now sees it, is on and holds that very when, its paper not found to lack it. */
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 export function holds(state: CalendarState, ctx: CallContext, item: Id<string>, when: When): boolean {
   const event = eventIdOf(item) === null ? null : eventListed(state.time, ctx, item);
-  const now = event === null ? null : dateGiven(event);
+  const now = event === null || isDayUnfound(state.time, ctx, event) ? null : dateGiven(event);
   return now !== null && sameWhen(now, when);
 }

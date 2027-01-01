@@ -40,6 +40,7 @@ import {
   besideTold,
   documentOf,
   itemNamed,
+  joined,
   laneNamed,
   line,
   placeOf,
@@ -173,6 +174,30 @@ function words({ read, words: as }: Match, term: string | null): View {
 /** The key by which a match is opened: a table's, by the place its cells are read at. */
 const openedBy = (match: Match, doing: Doing): string => (doing === "table" ? tableKey(match) : match.key);
 
+/** What is recorded from the passage a match stands in, by whom. The passage may be a whole page, so it isn't said of the
+ *  words that were matched. */
+// canon:r36beb — "Find in this", and browse
+function recordedThere({ recorded }: Match): View | null {
+  const each = new Map(recorded.map((one) => [`${one.lane} ${one.by}`, one]));
+  return recorded.length === 0
+    ? null
+    : together(
+        said("screen.find-in.recorded"),
+        space,
+        joined(
+          [...each.values()].map(({ lane, by }) =>
+            by === null
+              ? said(laneNamed(lane))
+              : together(
+                  said(laneNamed(lane)),
+                  space,
+                  said({ key: "screen.find-in.recorded-by", values: { member: by } }),
+                ),
+          ),
+        ),
+      );
+}
+
 /** One match: its words as they were written, labeled as found by search, with its passage and what is recorded there. */
 // canon:4305q6 — "Found by search" is neutral: nothing is recorded until a member records it
 function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<string, Named>): View {
@@ -192,20 +217,16 @@ function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<st
       placeOf(one.place),
       ...saidOver(one),
       ...(held === undefined ? [] : standsSo(held)),
-      ...one.recorded.map(({ lane, by }) =>
-        strong(
-          by === null
-            ? together(said("screen.find-in.recorded"), space, said(laneNamed(lane)))
-            : together(
-                said({ key: "screen.find-in.recorded-by", values: { member: by } }),
-                space,
-                said(laneNamed(lane)),
-              ),
-        ),
-      ),
+      recordedThere(one),
       one.recordedMore ? said("screen.find-in.recorded-more") : null,
-      ...done.flatMap(({ key, doing }) =>
-        key === one.key ? [strong(said(doing === "cite" ? "screen.find.cited" : "screen.find-in.recorded-now"))] : [],
+      ...done.flatMap(({ key, doing, inText }) =>
+        key === one.key
+          ? [
+              strong(said(doing === "cite" ? "screen.find.cited" : "screen.find-in.recorded-now")),
+              ...(inText === false ? [said("screen.subject.day-not-found")] : []),
+              ...(inText === null ? [undetermined(said("screen.subject.day-untold"))] : []),
+            ]
+          : [],
       ),
     ),
     end:
@@ -247,8 +268,12 @@ function matches(view: FindInView, given: Found, all: readonly Match[], names: R
     surface(all.slice(0, at + 1)),
     layout(
       "box",
-      recording[open.doing].form(view, one, held, () =>
-        remember({ open: null, settledBy: null, done: [...done, { key: one.key, doing: open.doing }] }),
+      recording[open.doing].form(view, one, held, (inText) =>
+        remember({
+          open: null,
+          settledBy: null,
+          done: [...done, { key: one.key, doing: open.doing, ...(inText !== undefined && { inText }) }],
+        }),
       ),
     ),
     surface(all.slice(at + 1)),
@@ -275,13 +300,27 @@ const cameOut = (kind: Kind, given: Found): View => {
     "note",
     said(
       came === "nothing"
-        ? "screen.find-in.nothing"
+        ? kind === "term"
+          ? "screen.find-in.nothing"
+          : kind === "people"
+            ? "screen.find-in.nobody"
+            : "screen.find-in.none-recognized"
         : came === "found"
           ? "screen.find-in.none-on-this-page"
           : "screen.find-in.none-so-far",
     ),
   );
 };
+
+/** What was looked for of a kind, where that is less than a member may take it for: people by the names the record has;
+ *  and of agendas and minutes, what stands under a file number, whether or not any was found. */
+// canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
+const reachOf = (kind: Kind, { notRead: lacking }: Found): View | null =>
+  kind === "people"
+    ? layout("small", said("screen.find-in.only-named"))
+    : kind === "events" && lacking.some(({ why }) => why === "numbered_only")
+      ? layout("note", said("screen.find-in.only-numbered"))
+      : null;
 
 /** What could not be read whole, and so may hold more: each document, for what and why. */
 function notRead(given: Found): View | null {
@@ -314,6 +353,7 @@ export function matched(view: FindInView, found: Reads["found"]): View {
   const { memory, remember } = view;
   const { asked, turned } = memory;
   if (asked === null) return together();
+  if (given.inScope === 0) return layout("note", said("screen.find-in.no-documents"));
   const names = namesIn(found);
   const whole = turned.length === 0 && given.next === null;
   return together(
@@ -337,6 +377,7 @@ export function matched(view: FindInView, found: Reads["found"]): View {
             ? layout("small", said({ key: "screen.find-in.count", values: { count: all.length } }))
             : null,
           all.length === 0 ? cameOut(kind, given) : matches(view, given, all, names),
+          reachOf(kind, given),
           kind === "term" && asked.term !== null
             ? layout(
                 "links",

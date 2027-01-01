@@ -8,6 +8,7 @@ import type {
   AttestationId,
   DatedFact,
   DatedFactId,
+  DayReader,
   Event,
   EventDetails,
   EventId,
@@ -88,6 +89,14 @@ export function registerHypothesisTest(time: Time, test: HypothesisTest): Outcom
   });
 }
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function registerDayReader(time: Time, reader: DayReader): Outcome<true, SlotClosed> {
+  const state = TimeState.of(time);
+  return fillOnce(state, state.slots.days !== null, () => {
+    state.slots.days = reader;
+  });
+}
+
 export function registerFollowReader(time: Time, reader: FollowReader): Outcome<true, SlotClosed> {
   const state = TimeState.of(time);
   return fillOnce(state, state.slots.follows !== null, () => {
@@ -131,6 +140,21 @@ export const eventMovesGone = (
 
 export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function isDayUnfound(
+  time: Time,
+  ctx: CallContext,
+  { when, attestations }: Pick<Event, "when" | "attestations">,
+): boolean {
+  if (when === null || attestations.find((one) => one.governs)?.inText !== false) return false;
+  return !attestations.some(({ by, inText }) => {
+    const fact = "datedFact" in by && inText !== false ? datedFactOf(time, ctx, by.datedFact) : null;
+    if (fact === null || fact.stale !== undefined) return false;
+    const { value, precision, zone } = fact.value;
+    return value === when.value && precision === when.precision && zone === when.zone;
+  });
 }
 
 export function statedOrder(time: Time, ctx: CallContext, documents: readonly DocumentId[]) {

@@ -1,6 +1,7 @@
 // Events and documents as the whole team sees them, whoever asks: what `teamTime` answers, each read as though time held
 // nothing but the attestations open to every member.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { DateTime } from "@civicsmith/found-civil-time";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -24,7 +25,7 @@ import {
 import { OpenToTeam } from "./open-to-team.ts";
 import { text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ATTESTATION, DATED_FACT, RELATION } from "./tables.ts";
+import { ATTESTATION, DATED_FACT, IN_TEXT, RELATION } from "./tables.ts";
 
 /** The ends of the standing `answers` relations of an event, each resting on an attestation the call may see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -45,12 +46,25 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: read
   if (event === null) return null;
   const seen = attestationsSeen(open, ctx, event);
   if (seen.length === 0) return null;
-  const { when } = deriveWhen(datedInOrder(open, null, event), new Set(seen.map((att) => text(att.id))));
+  const rows = new Map(seen.map((att) => [text(att.id), att]));
+  const dated = datedInOrder(open, null, event);
+  const { governing, when } = deriveWhen(dated, new Set(rows.keys()));
   const { status, putOff } = statusSeen(open, ctx, event, when);
   const held = when === null ? null : plain(when);
   // An event with no status that the team sees was put off by none.
   const putOffFrom =
     status === null ? [] : daysPutOffFrom(open, ctx, event, dateGiven({ putOff, status, when: held }), zones);
+  // As `isDayUnfound` of `src/handle.ts` judges an event that a call reads.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isGiven = (id: string): boolean => rows.has(id) && rows.get(id)?.in_text !== 0;
+  const asText = (one: DateTime): string => canonicalJson(plain(one) as unknown as JsonValue);
+  const isSame = (one: DateTime): boolean => when !== null && asText(one) === asText(when);
+  const isDayUnfound =
+    governing !== null &&
+    !isGiven(governing) &&
+    !dated.some(
+      (one) => one.form === "dated_fact" && isGiven(one.id) && rows.get(one.id)?.stale === null && isSame(one.when),
+    );
   let namesUnseen = false;
   const named = (ids: readonly string[]): readonly string[] => {
     const shown = ids.flatMap((one) => {
@@ -63,7 +77,8 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: read
   };
   const concerns = named(concernsSeen(open, ctx, event)) as readonly Id<string>[];
   const answers = named(answersSeen(open, ctx, event)) as readonly EventId[];
-  return { id: event, status, putOff, putOffFrom, when: held, concerns, answers, namesUnseen };
+  const day = { when: held, ...(isDayUnfound ? { isDayUnfound } : {}) };
+  return { id: event, status, putOff, putOffFrom, ...day, concerns, answers, namesUnseen };
 }
 
 /** A document open to the team: what it states of its publication, and the events it attests. */
@@ -74,7 +89,7 @@ function documentIn(open: OpenToTeam, ctx: CallContext, document: Id<string>): T
   const published = open
     .standing(
       open.rows(
-        sql`SELECT document, made_at, value, precision, zone FROM ${DATED_FACT} WHERE document = ${document} AND kind = 'published' ORDER BY id`,
+        sql`SELECT f.document, f.made_at, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document = ${document} AND f.kind = 'published' AND NOT EXISTS (SELECT 1 FROM ${IN_TEXT} i WHERE i.fact = f.id AND i.in_text = 0) ORDER BY f.id`,
       ),
     )
     .map((row) => ({ value: text(row.value), precision: text(row.precision), zone: text(row.zone) }));

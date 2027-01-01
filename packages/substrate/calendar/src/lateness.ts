@@ -102,9 +102,12 @@ function joined(dates: readonly Days[]): Days {
 const publishedOn = (state: CalendarState, { published }: TeamDocument): Days =>
   joined(published.map((date) => daysOf(state, date as DateTime)));
 
-/** The days an event may have fallen on, as the whole team sees it; no day where it was put off or canceled. */
+/** The days an event may have fallen on, as the whole team sees it; no day where it was put off or canceled, or where the
+ *  passage cited for its day was found not to give it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-const heldOn = (state: CalendarState, event: TeamEvent): Days => daysOf(state, dateGiven(event) as DateTime | null);
+// canon:8ghvb1 — Undetermined is a first-class answer
+const heldOn = (state: CalendarState, event: TeamEvent): Days =>
+  event.isDayUnfound === true ? NO_DAY : daysOf(state, dateGiven(event) as DateTime | null);
 
 /** Something placed in the late stage: the days it may have appeared on, what it is said to belong to, and whether that
  *  names any event, one the team does not see among them. */

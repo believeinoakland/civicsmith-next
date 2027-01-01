@@ -105,6 +105,9 @@ export const uncheckedOf = (row: { readonly unchecked?: unknown }): Unchecked =>
 /** A bound as it is written in a row: its canonical JSON, or `null`. */
 export const heldBound = (bound: UncheckedBound | null): string | null =>
   bound === null ? null : canonicalJson(bound);
+/** Whether a dated fact's passage gives its day, from a row that carries it, or `null`. */
+export const inTextOf = (row: { readonly in_text?: unknown }): boolean | null =>
+  row.in_text === null || row.in_text === undefined ? null : Number(row.in_text) === 1;
 /** The mark of what a later reading no longer gave, from a row that carries when it was marked, or `null`. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const staleOf = (row: { readonly stale?: unknown }): Stale =>

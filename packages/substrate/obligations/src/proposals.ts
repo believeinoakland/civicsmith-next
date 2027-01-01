@@ -32,7 +32,7 @@ import { type NormId, type NormKind, normOf, type ProposalId } from "@civicsmith
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
-import { type Behind, clauseBehind, documentsIn } from "./behind.ts";
+import { type Behind, clauseBehind, clauseInText, documentsIn } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf, OBLIGATIONS_FREE_WORDS } from "./declare.ts";
 import { addressGiven, type FieldCode, judgeProposed } from "./fields.ts";
@@ -367,6 +367,7 @@ export async function acceptRun(
   const adopted = { ...fields.value, passagesUndetermined };
   const proposed = json<ObligationsProposal>(row.proposal);
   const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: proposed.why || null };
+  const named = { clause, inText: await clauseInText(state, ctx, fields.value.fields, clause) };
   // The proposal, or what was taken up in its place, may have been read in a file that gave way since.
   if (gaveWay() || fields.value.gaveWay()) return acceptRun(state, ctx, given);
   const kept = uptakeKept<JsonValue>(
@@ -377,7 +378,7 @@ export async function acceptRun(
   const taking: Taking = { id, uptake: kept };
   return inTransaction(state, ctx, (tx) => {
     if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
-    const held = holdObligation(state, tx, ctx, adopted, clause, from);
+    const held = holdObligation(state, tx, ctx, adopted, named, from);
     if (!held.ok) return held;
     const obligation = held.value;
     // Refused where another acceptance took the proposal up while this one was judged, the obligation undone with it.

@@ -12,7 +12,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { actDay } from "./act-day.ts";
+import { actDayTold } from "./act-day.ts";
 import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
 import type { MarkHeld } from "./held.ts";
 import { accountOfDetermination } from "./points.ts";
@@ -142,7 +142,7 @@ class Reading {
       evidence(
         [
           ...account.points.map((one) => one.says),
-          whole === null || event === null ? null : dayOf(actDay(state, whole, event)?.when ?? null),
+          whole === null || event === null ? null : dayOf(actDayTold(state, whole, event)?.when ?? null),
           ...(office === null ? [] : [office.label, ...office.aliases]),
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
           cause?.says.words,

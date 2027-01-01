@@ -191,7 +191,7 @@ class Reading {
     return [...found.values()];
   }
 
-  /** The items its reader read of an agenda or minutes, or why there are none to tell. */
+  /** The items its reader read of an agenda or minutes, and why there may be more of them, or none are told. */
   // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
   #events(stands: Stands): { readonly events: readonly Placed[]; readonly why: NotReadFor | null } {
     const { call } = this.#finder;
@@ -212,7 +212,8 @@ class Reading {
       after = next;
       if (after === null && ofPart) return { events, why: "part" };
     } while (after !== null);
-    return { events, why: null };
+    // Its reader takes only what stands under a file number of its own, and passes by a vote or a motion under none.
+    return { events, why: "numbered_only" };
   }
 
   // ---- its units ----
@@ -665,8 +666,11 @@ function located(
   const page = through(finder, documents, from, limit);
   const recorded = recordedAt(call, page.matches);
   const isEnd = page.next === null;
-  const cameOut = (kind: FindKind): KindCameOut =>
-    page.found.has(kind) ? "found" : isEnd && !page.unread.has(kind) ? "nothing" : "none_so_far";
+  const cameOut = (kind: FindKind): KindCameOut => {
+    if (page.found.has(kind)) return "found";
+    if (documents.length === 0) return "no_documents";
+    return isEnd && !page.unread.has(kind) ? "nothing" : "none_so_far";
+  };
   const ranges = new Map(page.matches.flatMap(({ key, range }) => (range === null ? [] : [[key as string, range]])));
   return accept({
     ranges,
