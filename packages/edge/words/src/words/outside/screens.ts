@@ -493,7 +493,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This is your team's draft, and it is not public. The people outside your team it was shared with can read it, and nobody else outside is shown it. A court order the team can't defeat can still require it to be shown.",
     protected: true,
   },
-  "screen.shell.band-working": { en: "not public · seen by your team's members", protected: true },
+  "screen.shell.band-working": { en: "not public · seen only inside your team", protected: true },
   "screen.shell.cancel": { en: "Cancel" },
   "screen.shell.capture-a": { en: "An archive-grade copy, with a full record of how it was served." },
   "screen.shell.capture-b": { en: "We fetched it ourselves and fingerprinted it on receipt." },

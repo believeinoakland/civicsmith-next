@@ -240,7 +240,9 @@ export function receivedIn(
     return refuse("document_missing", atField("held"));
   const held = heldAs(state, ctx, states.held);
   if (!held.ok) return held;
-  if (stageRefused(state, action, states.stage)) return refuse("stage_refused", atField("stage"));
+  // What came back is a fact, though the law has no such stage: `stageInLaw` says so beside it.
+  if (states.stage !== null && kindNow(state.handle, action.kind)?.own !== "records_request")
+    return refuse("stage_refused", atField("stage"));
   const decided = decidedOf(state, action, states.decided);
   if (!decided.ok) return decided;
   const fee = feeOf(state, ctx, action, states.fee);

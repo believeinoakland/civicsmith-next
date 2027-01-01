@@ -17,9 +17,8 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { starting } from "./home-projects.ts";
+import { mayStart, starting } from "./home-projects.ts";
 import type { Happened, HomeView } from "./home-seen.ts";
-import { OPS } from "./ops.ts";
 import { AT, space } from "./parts.ts";
 
 const address = (parts: readonly string[]): string => `/${parts.join("/")}`;
@@ -115,42 +114,61 @@ const elsewhere = (): View =>
     },
   );
 
-/** "What happened?": the five things a member may come with, each of which opens the places it may lead to, and help for
- *  their own situation. Nothing is begun for them. One who may neither add to the record nor start a project has the last
- *  alone. */
+/** What the team says it looks into, in its own words and order; none where that isn't read, or nothing is said. */
+const fociOf = ({ readings: { description } }: HomeView): readonly string[] =>
+  description.is === "read" ? (description.value.description?.focus ?? []) : [];
+/** A focus as a name: the team's own words, filled into a sentence that holds nothing else. */
+const named = (focus: string): Phrase => ({ key: "screen.home.focus", values: { focus } });
+
+/** "What happened?": what the team says it looks into, where it says so, then the five things a member may come with, each
+ *  of which opens the places it may lead to, and help for their own situation. A focus leads where a problem does, since
+ *  nobody said whether it is an issue, a place or an office, and a project started from it begins with its words as the
+ *  name. Nothing is begun for them. One who may neither add to the record nor start a project has the last alone. */
 // canon:8mank3 — Your team's home
 // canon:p7434p — One door, "What happened?", leads a first message to one of six places, and the member decides
+// canon:3dnkaw — Where a team has said what kind it is, the welcome offers its focus first, and nothing is locked or hidden by it
 export function whatHappened(view: HomeView): ViewPart {
   const { me, memory, remember } = view;
-  const mayStart = view.offers(OPS.createProject);
-  if (!mayStart && me?.capabilities.includes("contribute") !== true) return layout("doors", elsewhere());
-  const open = STARTS.find(({ of }) => of === memory.happened);
+  if (!mayStart(view) && me?.capabilities.includes("contribute") !== true) return layout("doors", elsewhere());
+  const foci = fociOf(view);
+  // One that the team has taken away since is chosen no longer.
+  const chosen = foci.find((focus) => focus === memory.focused) ?? null;
+  const open = STARTS.find(({ of }) => of === (chosen === null ? memory.happened : "problem"));
   return section(
     "screen.home.happened",
     layout(
       "welcome",
       layout(
         "doors",
-        ...STARTS.map(({ of, name, says }) =>
+        ...foci.map((focus) =>
           door({
-            name,
-            says,
-            open: of === open?.of,
-            does: () => remember({ happened: of === open?.of ? null : of }),
+            name: named(focus),
+            says: "screen.home.focus-says",
+            open: focus === chosen,
+            does: () => remember({ happened: null, focused: focus === chosen ? null : focus }),
           }),
         ),
+        ...STARTS.map(({ of, name, says }) => {
+          const isOpen = chosen === null && of === open?.of;
+          return door({
+            name,
+            says,
+            open: isOpen,
+            does: () => remember({ happened: isOpen ? null : of, focused: null }),
+          });
+        }),
         elsewhere(),
       ),
       open === undefined
         ? null
         : subsection(
-            open.name,
+            chosen === null ? open.name : named(chosen),
             layout("small", said("screen.home.you-decide")),
             layout("sheet", ...open.ways.map(wayRow)),
             layout("small", said("screen.home.walks")),
             layout("links", ...open.walks.map(({ at, name }) => link(at, withIcon("wizard", said(name))))),
           ),
-      starting(view),
+      starting(view, chosen === null ? null : { words: chosen, at: foci.indexOf(chosen) }),
     ),
     { means: "screen.home.happened-means" },
   );

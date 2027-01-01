@@ -31,6 +31,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { asksForRecords } from "./action-recording.ts";
 import { labelsHere } from "./action-says.ts";
 import type { Action } from "./action-seen.ts";
 import { creditField, creditGiven } from "./credit.ts";
@@ -94,6 +95,22 @@ function otherwiseTold(view: TextView): View | null {
   return rulesOtherwise(rules, "screen.send.rule-otherwise", "screen.send.rule-otherwise-says");
 }
 
+/** What the member said a records request asks for, to be read against the letter: a template describes no records, and
+ *  whether the letter says it in words of its own nothing here can tell. */
+// canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+const askedHere = (view: TextView, action: Action, { purpose }: Text): View | null =>
+  purpose.for !== "action" ||
+  action.asks === null ||
+  action.asks.words === null ||
+  asksForRecords(view, action) !== true
+    ? null
+    : layout(
+        "stack",
+        small(said("screen.send.asked-here")),
+        layout("passage", wordsOf(action.asks)),
+        small(said("screen.send.asked-here-read")),
+      );
+
 /** Approving the latest version, by the member who will send it. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -125,6 +142,7 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
                 )
               : form(
                   small(said("screen.send.nothing-stops")),
+                  askedHere(view, action, text),
                   creditField(view, action.project !== null, "screen.send.credit", "screen.send.credit-help"),
                   before.note,
                   act(OPS.approveText, {

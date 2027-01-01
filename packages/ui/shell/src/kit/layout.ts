@@ -346,7 +346,8 @@ export const door = ({ name, says, open, does }: DoorShown): View =>
       "button",
       { type: "button", class: "mk-door", "aria-expanded": open ? "true" : "false" },
       [element("b", {}, [sayIt(name)]), element("span", {}, [sayIt(says)])],
-      { key: `door-${typeof name === "string" ? name : name.key}`, on: { click: does } },
+      // Several may stand side by side that differ only in what is filled into their name.
+      { key: `door-${typeof name === "string" ? name : JSON.stringify(name)}`, on: { click: does } },
     ),
   );
 

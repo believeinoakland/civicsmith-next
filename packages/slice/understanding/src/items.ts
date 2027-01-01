@@ -43,6 +43,8 @@ const FINDING = must(
       "interest_check",
       "pattern",
       "overdue_obligation",
+      "overdue_named",
+      "overdue_named_times",
       "registered",
       "by_derivation",
       "by_counted_derivation",
@@ -97,7 +99,6 @@ const KIND_OF: Readonly<Record<string, string>> = {
   THEME: "theme",
 };
 const refOf = (id: string): ItemRef => ({ kind: KIND_OF[id.split("-", 1)[0] as string] ?? "record", id });
-const untitled = (id: string) => ({ ...refOf(id), title: null });
 const doorOf = (on: ItemRef, first: AnyOp, ...rest: AnyOp[]): readonly [ItemAct<AnyOp>, ...ItemAct<AnyOp>[]] => [
   { op: first, on },
   ...rest.map((op) => ({ op, on })),
@@ -115,22 +116,33 @@ function derivedAs({ check, denominator, derivation, falseAlarms, label, source,
     ? ({ code: "by_derivation", values: { derivation } } as const)
     : ({ code: "by_counted_derivation", values: { derivation, denominator } } as const);
 }
+/** What is overdue, by what is owed, who owes it and when it was due, asked and never held against anybody. */
+// canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+function overdueSaid({ instances: { length: count }, owed }: Found) {
+  if (owed === undefined) return null;
+  return count === 1
+    ? ({ code: "overdue_named", values: owed } as const)
+    : ({ code: "overdue_named_times", values: { ...owed, count } } as const);
+}
 function noticedItem(found: Found): Item<C.NoticedCode> {
-  const { check, instances, key, label, project } = found;
+  const { check, instances, key, label, owed, project } = found;
   const about = { kind: "noticed", id: key };
   const newest = instances[0]?.at ?? null;
   const code = sourceCode(found.source);
   const said = { code, values: { check: label ?? check, count: instances.length } };
+  const summary = overdueSaid(found) ?? said;
+  // Only the newest is told by its act.
+  const titleOf = (at: number): string | null => (at === 0 ? (owed?.act ?? null) : null);
   const own = code === "interest_check" ? [check] : [];
   const rests = [...new Set([...own, ...instances.flatMap((one) => one.rests)])].map(refOf);
   return {
     kind: FINDING,
     key,
     subject: { ...about, title: label },
-    instances: toldApart(instances).map(untitled),
+    instances: toldApart(instances).map((id, at) => ({ ...refOf(id), title: titleOf(at) })),
     case: project === null ? null : { kind: "project", id: project },
-    summary: said,
-    detail: said,
+    summary,
+    detail: summary,
     basis: {
       rests: rests.length === 0 ? [about] : rests,
       derivation: {

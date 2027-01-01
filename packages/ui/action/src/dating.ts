@@ -70,10 +70,12 @@ export function proposedSaid(view: InLanguage, one: ClockProposed): View {
   );
 }
 
-const lawsToChoose = (name: string, laws: readonly LawShown[], help?: Phrase): View =>
+/** The laws of the action to choose among. A date of a rule belongs to one of them and is set by the rule, so there it is
+ *  asked in other words than where the law itself states the day. */
+const lawsToChoose = (name: string, laws: readonly LawShown[], label: Phrase, help?: Phrase): View =>
   field({
     name,
-    label: "screen.action.which-law",
+    label,
     ...(help !== undefined && { help }),
     takes: { one: laws.map(({ law, citation }) => ({ value: String(law), words: wordsOf(citation) })) },
     choices: "menu",
@@ -119,7 +121,7 @@ export function proposals(given: {
                         help: "screen.action.start-day-help",
                         takes: "day",
                       }),
-                  laws.length === 0 ? null : lawsToChoose(lawIn, laws),
+                  laws.length === 0 ? null : lawsToChoose(lawIn, laws, "screen.action.law-belongs"),
                   act(OPS.stateClock, {
                     key: one.proposed,
                     label: "screen.action.state-proposed",
@@ -127,7 +129,7 @@ export function proposals(given: {
                       const law = chosen(lawIn);
                       const at = typed(dayIn);
                       if (wanted !== null && at === "") return { missing: "screen.due-date.day-needed" };
-                      if (needsLaw && law === null) return { missing: "screen.action.law-needed" };
+                      if (needsLaw && law === null) return { missing: "screen.action.law-belongs-needed" };
                       const starts = wanted === null ? null : whenDay(zone, at);
                       if (starts !== null && "missing" in starts) return starts;
                       const basis = starts === null ? one.states.basis : { ...one.states.basis, anchor: starts };
@@ -340,7 +342,7 @@ export function statingDate(given: {
           ? null
           : laws.length === 0
             ? small(said("screen.action.law-first"))
-            : lawsToChoose("date-law", laws, "screen.action.which-law-help"),
+            : lawsToChoose("date-law", laws, "screen.action.which-law", "screen.action.which-law-help"),
         before.note,
         act(OPS.stateClock, {
           key: "own",
