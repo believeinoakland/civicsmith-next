@@ -23,14 +23,16 @@ const reply = (answers: string, sentences: readonly string[], left = "") => ({
   ...{ answers, sentences, differ: [], not_answered: left },
 });
 /** What stands behind the question. */
-const behind = (shown: string) => `A member asks of the team's papers:
+const behind = (shown: string, end: string) => `A member asks of the team's papers:
 And when does it end?
 
 Before this, the member asked:
 What does it cost?
-${shown}Where the member's question leans on the question before it, as by "it", "they" or "the second one", read it so. Only the member's question is to be answered: name one of those lines again only if it answers that one too.
+${shown}Where the member's question leans on the question before it, as by "it", "they" or "the second one", read it so. Only the member's question is to be answered${end}.
 
 Which lines of the papers here answer this?`;
+const AGAIN =
+  ": name one of those lines again only if it answers that one too, or if a line that you name would be misread without it";
 const timesIn = (said: string | undefined, words: string): number => (said ?? "").split(words).length - 1;
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
@@ -43,18 +45,19 @@ test("the question before stands behind the question, both times, with the numbe
   );
   const { sent, result } = drive(made(former), inTurn(reply("some", ["P1.2"], "What does it cost ... it end")));
   // The newsletter's "Bly signs." was shown to nobody.
-  assert.equal(timesIn(sent[0]?.said, behind("The lines shown for it: P1.1, P1.2, P1.3.\n")), 2);
+  assert.equal(timesIn(sent[0]?.said, behind("The lines shown for it: P1.1, P1.2, P1.3.\n", AGAIN)), 2);
+  assert.equal(timesIn(sent[0]?.said, "copied from the member's question, with"), 1);
   // Only the new question is answered, and has parts left open.
   assert.deepEqual(result.notAnswered, ["it end"]);
   assert.equal(
     pinOf(onlyJob(made(former)), new Map()),
-    "775ab2afad2f334a46c453e6cc13a9031f4d3d9e3b04f41b10e15d3ec33950da",
+    "d305f70c416bd4c79cd18609e5992ea4301664c7329700aee01087208fe2e3eb",
   );
 });
 
 test("a quote that is no line of the message is told to nobody, and without a question before nothing is said of any", () => {
   const { sent, result } = drive(made(before({ paper: "c", text: "It costs $1." })), inTurn(reply("all", ["P1.2"])));
-  assert.equal(timesIn(sent[0]?.said, behind("")), 2);
+  assert.equal(timesIn(sent[0]?.said, behind("", "")), 2);
   const alone = drive(made(null), inTurn(reply("all", ["P1.2"])));
   const without = answerFromRecord(HANDED, { question: QUESTION, papers: PAPERS, before: null });
   assert.equal(alone.sent[0]?.said, drive(without, inTurn(reply("all", ["P1.2"]))).sent[0]?.said);
@@ -75,7 +78,7 @@ test("other words are asked for behind both questions, and may have the figures 
     sent[0]?.said.startsWith(`A member asks of a team's papers:
 And who mended it?
 Before this, the member asked: Who made the roof in 2051?
-A search found nothing for this part of it: the whole question
+A search found nothing for this part of the member's question: the whole question
 The search finds words only as they are written. Which other words might an office's papers use for the same thing? Give at most eight. Use no number, name or fact that these questions don't have.
 Answer with one JSON object`),
   );
@@ -85,6 +88,6 @@ Answer with one JSON object`),
   );
   assert.equal(
     pinOf(onlyJob(otherWords(HANDED, input)), new Map()),
-    "bb0cbd04e24ae3c189fe5f4b0bf9ec75f417732366eab4b787ea50cef7eecbf2",
+    "fdad339f342aa63aa1a091fddb20d4f8ed55d226b00cde4230c69e619e38e10b",
   );
 });

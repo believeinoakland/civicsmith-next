@@ -19,7 +19,7 @@ const WORDS = "words";
 const FORM = "a list of the words or short phrases, each in quotation marks";
 const askedOf = (question: string, former: string | null, left: string): string => `A member asks of a team's papers:
 ${question}
-${former === null ? "" : `Before this, the member asked: ${former}\n`}A search found nothing for this part of it: ${left}
+${former === null ? "" : `Before this, the member asked: ${former}\n`}A search found nothing for this part of ${former === null ? "it" : "the member's question"}: ${left}
 The search finds words only as they are written. Which other words might an office's papers use for the same thing? Give at most eight. Use no number, name or fact that ${former === null ? "the question doesn't" : "these questions don't"} have.`;
 
 /** The list, each of its words once and on one line. None is an answer too: then there is nothing more to search by. */
