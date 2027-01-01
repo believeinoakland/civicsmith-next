@@ -1,5 +1,5 @@
 // Whether a passage stands in another document or reading, by its words alone: worked out at each asking, kept nowhere.
-import type { Extent } from "@civicsmith/found-passages";
+import type { Extent, PdfPageExtent, Rect } from "@civicsmith/found-passages";
 import { textStatesOf } from "@civicsmith/intake-acquisition";
 import type { DocumentNotInUse, DocumentUnknown } from "@civicsmith/intake-capture";
 import { newerDocuments } from "@civicsmith/intake-review";
@@ -43,6 +43,8 @@ interface Other {
    *  no other place gives those. */
   readonly texts: () => Iterable<Iterable<Part>>;
   readonly holds: (place: Extent) => boolean;
+  /** The box of one of its pages, `null` where it isn't known. */
+  readonly boxOf: (page: number) => Rect | null;
 }
 
 /** The rows of register files a comparison needs, which alone are waited for: the piece's own words, where more of them
@@ -87,9 +89,10 @@ function otherOf(viewer: Viewer, document: Id<string>, { there }: Waited): Outco
   if (holder.heldFrom !== null) return refuse("there_held");
   const current = viewer.current(document);
   const holds = (place: Extent): boolean => held(place, current?.facts ?? NO_FACTS).ok;
+  const boxOf = (page: number): Rect | null => current?.facts.pageBoxes?.get(page) ?? null;
   if (current?.rows === true) {
     if (there === null || there === "held") return refuse(there === null ? "there_unread" : "there_held");
-    return accept({ isWhole: true, holds, at: () => there.at, texts: () => [there.all] });
+    return accept({ isWhole: true, holds, boxOf, at: () => there.at, texts: () => [there.all] });
   }
   const [told] = textStatesOf(state.given.acquiring, ctx, [document]);
   switch (told?.state.text) {
@@ -107,6 +110,7 @@ function otherOf(viewer: Viewer, document: Id<string>, { there }: Waited): Outco
       return accept({
         isWhole: told.state.complete === "whole",
         holds,
+        boxOf,
         at,
         *texts() {
           for (const place of [WHOLE, ...pictured]) yield at(place) ?? [];
@@ -136,11 +140,11 @@ function bagOf(text: string): Bag {
 
 /** The share of words, counted as often as each occurs, that two texts have in common, to a thousandth. */
 function likenessOf(one: Bag, other: Bag): number {
-  if (one.size + other.size === 0) return 0;
   let common = 0;
   for (const [word, times] of one.words) common += Math.min(times, other.words.get(word) ?? 0);
-  return Math.floor((2000 * common) / (one.size + other.size)) / 1000;
+  return shareOf(common, one.size + other.size);
 }
+const shareOf = (common: number, size: number): number => (size === 0 ? 0 : Math.floor((2000 * common) / size) / 1000);
 
 // ---- looking for the words ----
 
@@ -154,14 +158,16 @@ function isApart(beside: string | undefined, edge: string | undefined, isCells: 
 
 const CELLS: readonly Extent["kind"][] = ["sheet-cell", "sheet-range", "doc-table"];
 
-/** Where identical words stand in a text, by the place of the piece they begin in, or `null`. No more of the text is
- *  held at once than the words may stand across. */
+/** Where identical words stand: the place of the piece of text they begin in, and from where to where in it. */
+type Stands = { readonly place: Extent; readonly from: number; readonly to: number };
+/** Where identical words stand in a text, or `null`. No more of the text is held at once than the words may stand
+ *  across. */
 // canon:e1dcb1 — That the extent exists in the newer capture signals a candidate, never that the passage is the same
-function identicalIn(parts: Iterable<Part>, words: string, isCells: boolean): Extent | null {
+function identicalIn(parts: Iterable<Part>, words: string, isCells: boolean): Stands | null {
   let text = "";
   let pieces: { readonly from: number; readonly place: Extent }[] = [];
   let looked = 0;
-  const look = (isEnd: boolean): Extent | null => {
+  const look = (isEnd: boolean): Stands | null => {
     for (let at = text.indexOf(words, looked); at >= 0; at = text.indexOf(words, at + 1)) {
       const end = at + words.length;
       // What follows is not known yet: it is looked at again once it is.
@@ -169,8 +175,9 @@ function identicalIn(parts: Iterable<Part>, words: string, isCells: boolean): Ex
         looked = at;
         return null;
       }
-      if (isApart(text[at - 1], words[0], isCells) && isApart(text[end], words.at(-1), isCells))
-        return pieces.findLast(({ from }) => from <= at)?.place ?? null;
+      if (!isApart(text[at - 1], words[0], isCells) || !isApart(text[end], words.at(-1), isCells)) continue;
+      const piece = pieces.findLast(({ from }) => from <= at);
+      return piece === undefined ? null : { place: piece.place, from: at - piece.from, to: end - piece.from };
     }
     looked = Math.max(looked, text.length - words.length);
     return null;
@@ -191,6 +198,85 @@ function identicalIn(parts: Iterable<Part>, words: string, isCells: boolean): Ex
   return look(true);
 }
 
+// ---- the lines of a page ----
+
+/** Whether a piece is some lines of a PDF's page. */
+const isLines = ({ place }: Piece): boolean => place.kind === "pdf-page" && place.rect !== undefined;
+/** A text without its blank lines, which a passage of some lines doesn't have. */
+const unblanked = (text: string): string =>
+  text
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .join("\n");
+function* withoutBlanks(parts: Iterable<Part>): Generator<Part> {
+  for (const part of parts) yield { ...part, text: unblanked(part.text) };
+}
+/** The box of some rectangles. */
+const around = (all: readonly Rect[]): Rect => [
+  Math.min(...all.map((one) => Math.min(one[0], one[2]))),
+  Math.min(...all.map((one) => Math.min(one[1], one[3]))),
+  Math.max(...all.map((one) => Math.max(one[0], one[2]))),
+  Math.max(...all.map((one) => Math.max(one[1], one[3]))),
+];
+const EVERYWHERE: Rect = [-1e9, -1e9, 1e9, 1e9];
+/** Some lines of a page of the other document, by their numbers among its lines given, which are those that aren't blank:
+ *  the rectangle they stand in, or the page, where that isn't known or holds other words with them. */
+// canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
+function linesOf(other: Other, page: PdfPageExtent, lines: readonly string[], first: number, last: number): Extent {
+  const box = other.boxOf(page.page) ?? EVERYWHERE;
+  const at = (rect: Rect): PdfPageExtent => ({ ...page, ref: `${page.ref}, region`, rect, space: "user" });
+  const all = [...(other.at(at(box)) ?? [])];
+  // A page that an engine read may begin with words of its own, which stand in none of the engine's lines.
+  const before = lines.length - all.length;
+  const meant = lines.slice(first, last + 1);
+  const rects = meant.flatMap((words, n) => {
+    const one = all[first + n - before];
+    return one?.text === words && one.place.kind === "pdf-page" && one.place.rect !== undefined ? [one.place.rect] : [];
+  });
+  if (rects.length !== meant.length) return page;
+  const place = at(around(rects));
+  const there = [...(other.at(place) ?? [])].map(({ text }) => text).join("\n");
+  return there === meant.join("\n") ? place : page;
+}
+/** The lines of a page that hold identical words, which were looked for without its blank ones. */
+function placeOf(other: Other, { place, from, to }: Stands): Extent {
+  if (place.kind !== "pdf-page" || place.run !== undefined) return place;
+  const [page] = other.at(place) ?? [];
+  const text = unblanked(page?.text ?? "");
+  // Words that go on over the page's end stand in no lines of one page.
+  if (to > text.length) return place;
+  const before = (at: number): number => text.slice(0, at).split("\n").length - 1;
+  return linesOf(other, place, text.split("\n"), before(from), before(to));
+}
+
+/** The stretch of so many lines of a page that is most like the words: where it begins, and how like. */
+function likestLines(
+  text: readonly string[],
+  wanted: Bag,
+  count: number,
+): { readonly first: number; readonly likeness: number } {
+  const lines = text.map(bagOf);
+  const held = new Map<string, number>();
+  let [size, common] = [0, 0];
+  const take = ({ words }: Bag, by: 1 | -1): void => {
+    for (const [word, times] of words) {
+      const [was, most] = [held.get(word) ?? 0, wanted.words.get(word) ?? 0];
+      held.set(word, was + by * times);
+      common += Math.min(was + by * times, most) - Math.min(was, most);
+      size += by * times;
+    }
+  };
+  let best = { first: 0, likeness: 0 };
+  for (const [at, line] of lines.entries()) {
+    take(line, 1);
+    const gone = lines[at - count];
+    if (gone !== undefined) take(gone, -1);
+    const likeness = shareOf(common, wanted.size + size);
+    if (likeness > best.likeness) best = { first: Math.max(0, at - count + 1), likeness };
+  }
+  return best;
+}
+
 /** The piece of a text most like the words, where one is like enough. */
 function likestIn(
   other: Other,
@@ -198,6 +284,7 @@ function likestIn(
   words: string,
 ): { readonly at: Extent; readonly likeness: number } | null {
   const wanted = bagOf(words);
+  const count = words.split("\n").length;
   const textOf = (parts: Iterable<Part>): string => {
     let text = "";
     for (const { before, part } of joined(parts)) text += before + part.text;
@@ -208,8 +295,17 @@ function likestIn(
   if (piece.place.kind !== "document")
     for (const text of other.texts())
       for (const part of text) {
-        const likeness = likenessOf(wanted, bagOf(part.text));
-        if (likeness > best.likeness) best = { at: part.place, likeness };
+        const { place } = part;
+        if (!isLines(piece) || place.kind !== "pdf-page") {
+          const likeness = likenessOf(wanted, bagOf(part.text));
+          if (likeness > best.likeness) best = { at: place, likeness };
+          continue;
+        }
+        const lines = unblanked(part.text).split("\n");
+        const { first, likeness } = likestLines(lines, wanted, count);
+        if (likeness <= best.likeness) continue;
+        const last = Math.min(lines.length, first + count) - 1;
+        best = { at: place.run === undefined ? linesOf(other, place, lines, first, last) : place, likeness };
       }
   return best.likeness >= SIMILAR_AT ? best : null;
 }
@@ -238,8 +334,13 @@ function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>, waited: 
   const words = wordsToFind(viewer, piece, waited);
   if (words === null) return untold("words_not_kept");
   for (const text of other.texts()) {
+    if (isLines(piece)) {
+      const same = identicalIn(withoutBlanks(text), unblanked(words), false);
+      if (same !== null) return { grade: "B", at: plain(placeOf(other, same)) };
+      continue;
+    }
     const same = identicalIn(text, words, CELLS.includes(piece.place.kind));
-    if (same !== null) return { grade: "B", at: plain(same) };
+    if (same !== null) return { grade: "B", at: plain(same.place) };
   }
   // Only some of its words are of its place, so that what differs may lie outside it.
   if (piece.wider) return untold("words_wider");

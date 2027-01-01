@@ -19,7 +19,9 @@ import * as watches from "@civicsmith/slice-watches";
 import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
 import * as money from "@civicsmith/substrate-money";
+import * as normBinding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
+import * as obligations from "@civicsmith/substrate-obligations";
 import * as people from "@civicsmith/substrate-people";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
@@ -85,7 +87,9 @@ test("each op is asked for by its own name", () => {
     ...standing,
     ...entities,
     ...money,
+    ...normBinding,
     ...norms,
+    ...obligations,
     ...people,
     ...ties,
     ...time,

@@ -156,8 +156,8 @@ export const Cases = casesObject({
     const [before, now] = [w.clock.now() - 5 * 60_000, w.clock.now()].map((at) => new Date(at).toISOString());
     const anns = seen.find(({ here }) => !here)?.session as SessionId;
     assert.deepEqual(seen, [
-      { session: shared.id, computer: "shared", since: now, used: now, here: true },
-      { session: anns, computer: "own", since: before, used: before, here: false },
+      { session: shared.id, computer: "shared", device: null, since: now, used: now, here: true },
+      { session: anns, computer: "own", device: null, since: before, used: before, here: false },
     ]);
     refusedWith(await w.act(fay, endSignIn, { session: anns }), "session_absent", "another member's");
     assert.deepEqual(await w.done(shared.session, endSignIn, { session: anns }), { session: anns });

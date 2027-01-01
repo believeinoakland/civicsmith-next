@@ -239,12 +239,13 @@ const read = (view: BiasView, policy: Policy, { sentences, total }: Answer<"read
               ({ text, why }) =>
                 [
                   "screen.bias.not-a-statement",
-                  together(written(text), space, said(codeWord("bias.policy-sentence.why", why))),
+                  together(said(codeWord("bias.policy-sentence.why", why)), called(": "), written(text)),
                 ] as const,
             ),
           ]),
           { means: "screen.bias.left-out-means" },
         ),
+    left.some(({ why }) => why === "neither") ? layout("note", said("screen.bias.left-out-yours")) : null,
     turning("policy", memory.policyTurned, next, (policyTurned) => remember({ policyTurned })),
   );
 };

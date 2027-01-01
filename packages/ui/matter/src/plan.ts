@@ -3,8 +3,10 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
+  called,
   heading,
   layout,
+  link,
   type Phrase,
   refusal,
   type Screen,
@@ -13,7 +15,19 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import { asked, byWhom, line, projectName, small, space, valueIn, wentFrom, wordsOf } from "./parts.ts";
+import {
+  asked,
+  asText,
+  byWhom,
+  line,
+  projectName,
+  small,
+  space,
+  toProjects,
+  valueIn,
+  wentFrom,
+  wordsOf,
+} from "./parts.ts";
 import {
   checksShown,
   historyShown,
@@ -75,6 +89,15 @@ function shown(view: PlanView, known: Known): View {
   );
 }
 
+/** The plans of each project that the reader takes part in, where the address leads to no plan. */
+function toLists({ readings }: PlanView): View {
+  const own = (valueIn(readings.own) ?? []).filter(({ position }) => position === "joined" || position === "owner");
+  const lists = own.map(({ project, name }) =>
+    link(`/app/action-plan/${encodeURIComponent(String(project))}`, called(asText(name))),
+  );
+  return together(lists.length === 0 ? null : small(said("screen.plan.lists-of-projects")), toProjects(...lists));
+}
+
 /** What stands where it can't be read: an id that names none, and one the member may not see, answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 const draw = (view: PlanView): View => {
@@ -88,6 +111,7 @@ const draw = (view: PlanView): View => {
     reading.is === "refused"
       ? refusal(reading)
       : small(reading.is === "waiting" ? said("screen.shell.loading") : undetermined(said("screen.money.unread"))),
+    reading.is === "refused" ? toLists(view) : null,
   );
 };
 

@@ -4,12 +4,13 @@
 // space, never on every positioning operator; a jump along the baseline is judged against the pen's tracked position
 // and inserts one space past a measured gap, and where the pen's advance cannot be established no gap is judged.
 
-import type { DocumentText, Marker, MarkerReason, PageText, PdfDictMap } from "../contract.ts";
+import type { DocumentText, Marker, MarkerReason, PageText, PdfDictMap, Rect } from "../contract.ts";
 import { getBound, SAVED_WEIGHT } from "./bounds.ts";
 import { bytesToHex } from "./bytes.ts";
 import { TOKENIZE_COST, type Token, tokenize, unreadIn } from "./content.ts";
 import type { PdfDoc } from "./document.ts";
 import { bytesToCodes, type Font, FontCache, loadFont, nameOfIn } from "./fonts.ts";
+import { LinePlaces } from "./line-places.ts";
 import { FORM_DEPTH_LIMIT, matrixOf, type PageContent, pageContent, pageResources, showsText } from "./pages.ts";
 import { readProducer } from "./producer.ts";
 import { Scope } from "./scope.ts";
@@ -173,6 +174,8 @@ export interface PageReading {
   readonly text: string;
   readonly undetermined: Marker[];
   readonly placed: Placed | null;
+  /** The place of each line of the text, `null` for a blank one; or `null`, where not all are known. */
+  readonly lines: readonly (Rect | null)[] | null;
 }
 
 const marker = (
@@ -215,6 +218,7 @@ export async function extractPageText(
         },
       ],
       placed: null,
+      lines: null,
     };
   }
   let pieceArray = wantPlaced ? new PieceArray() : null;
@@ -305,6 +309,7 @@ export async function extractPageText(
   let inkX = 0;
   let inkEm: number | null = null;
   let inkValid = false;
+  const places = new LinePlaces();
 
   const breakLine = (): void => {
     // A separator inserted here that then separated nothing is withdrawn.
@@ -315,6 +320,7 @@ export async function extractPageText(
     }
     pieces.push("\n");
     pushBox(null);
+    places.ended();
     lineY = baselineOf(tlm, ctm);
   };
   const deviceX = (m: Matrix): number => m[4]! * ctm[0]! + m[5]! * ctm[2]! + ctm[4]!;
@@ -451,9 +457,13 @@ export async function extractPageText(
   };
   const showCodes = (font: Font, fontName: string | null, codes: number[], lens: number[]): void => {
     grow(codes.length);
+    // Where its first letter begins, and its last, whose code says how far that reaches.
+    let first: Matrix | null = null;
+    let last: { readonly at: Matrix; readonly code: number } | null = null;
     for (let ci = 0; ci < codes.length; ci++) {
       const code = codes[ci]!;
-      const before = pieceArray !== null && penKnown ? tmat.slice() : null;
+      const at = penKnown ? tmat : null;
+      const before = pieceArray !== null ? at : null;
       advanceOne(code);
       const box = before && penKnown ? glyphBox(before, tmat) : null;
       if (!box) unpositioned++;
@@ -471,8 +481,20 @@ export async function extractPageText(
         if (u.length > 1) grow(CHAR_WEIGHT * (u.length - 1));
         pieces.push(u);
         pushBox(box);
+        places.shown(u);
+        if (!/\S/u.test(u)) continue;
+        if (at === null || !penKnown || !font.hasEm) {
+          places.unplaced();
+          continue;
+        }
+        first ??= at;
+        last = { at, code };
       }
     }
+    if (first === null || last === null) return;
+    const em = tfs;
+    places.placed(matMul(first, ctm), 0, em);
+    places.placed(matMul(last.at, ctm), (font.widths?.(last.code) ?? 0) * em * th, em);
   };
 
   const lastOfType = <T extends Token["t"]>(type: T): Extract<Token, { t: T }> | null => {
@@ -741,6 +763,7 @@ export async function extractPageText(
         { ...marker(pageIdx, "page-over-bound"), size: e.size, bound: e.bound, key: "limit.pdf.page_content" },
       ],
       placed: null,
+      lines: null,
     };
   }
   if (joinsUnjudged > 0) undetermined.push(marker(pageIdx, "word-gap-undetermined", null, "", joinsUnjudged));
@@ -765,6 +788,7 @@ export async function extractPageText(
       pieceArray && !(isShort && text === "")
         ? { pieces: pieceArray.items, boxes, undecodedCenters, unpositioned: unpositioned + (isShort ? 1 : 0) }
         : null,
+    lines: places.of(text),
   };
 }
 
@@ -779,7 +803,7 @@ const STREAM_UNREAD: ReadonlySet<Marker["reason"]> = new Set([
 /** A page reading that failed for a reason not foreseen. */
 export const failedPage = (doc: PdfDoc, page: number): PageReading => {
   doc.note("text-extraction-error", false);
-  return { text: "", undetermined: [marker(page, "text-extraction-error")], placed: null };
+  return { text: "", undetermined: [marker(page, "text-extraction-error")], placed: null, lines: null };
 };
 
 /** A page whose object does not resolve: unread, never blank. */
@@ -787,6 +811,7 @@ export const unreadablePage = (page: number): PageReading => ({
   text: "",
   undetermined: [marker(page, "page-unreadable")],
   placed: null,
+  lines: null,
 });
 
 /** The one document-level marker an encrypted document is read as: no page walked, no ciphertext read as text. */

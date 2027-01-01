@@ -156,7 +156,9 @@ export const Cases = casesObject({
         { name: "field", value: "para" },
         { name: "reason", code: "not_whole", owner: "@civicsmith/found-passages" },
       ]);
-      const [size, bound] = (await facts({ ...PARA(0), ref: "x".repeat(20_000) })) as readonly RefusalFact[];
+      // A name that the place's own fields don't bear out is never taken as sent, so that only a field can be too long.
+      const long = { kind: "sheet-cell", ref: "A1", sheet: "x".repeat(20_000), cell: "A1" };
+      const [size, bound] = (await facts(long)) as readonly RefusalFact[];
       assert.deepEqual([size?.name, bound?.name], ["size", "bound"]);
       assert.ok(Number(size?.value) > Number(bound?.value));
       const outside = await w.ask("ann", markCitable, { document, place: PARA(9), quote: null });
@@ -522,7 +524,8 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const page = await w.read(pdf([{ text: ["Top line of the page", "Bottom line"] }]));
-      const region = await mark(w, page, { ...PAGE(0), rect: [30, 730, 300, 760] });
+      // The first line goes on past the region's edge.
+      const region = await mark(w, page, { ...PAGE(0), rect: [30, 730, 100, 760] });
       const read = await w.done("ann", readContent, { document: page, address: region.address });
       assert.deepEqual([read.wordsWider, read.text.words], [true, "Top line of the page\nBottom line"]);
       const [named] = contentNamed(w.contents, await w.as("ann"), [{ document: id(page), address: region.address }]);

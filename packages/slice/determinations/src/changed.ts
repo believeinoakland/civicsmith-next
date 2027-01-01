@@ -264,7 +264,8 @@ function heard(
       const [norm = "", body = "", compared, fact] = thing.split(" ");
       return compared === undefined
         ? bodiesOf(state, ctx, norm).some((one) => one.body === body)
-        : (fact === undefined || hears(fact)) && holdersOf(state, ctx, norm).some((one) => one.body === body);
+        : (fact === undefined || hears(fact)) &&
+            holdersOf(state, ctx, norm).some((one) => one.body === body && (fact !== undefined || one.forParts));
     }),
   ];
 }

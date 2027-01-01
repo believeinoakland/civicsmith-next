@@ -1085,13 +1085,14 @@ test("a drawn group written again names its own font, though the page's has the 
   assert.match((await texts(r.bytes))[0]!, /XY/);
 });
 
-test("an older font whose glyphs are named by their letters is left out, and its text still reads", async () => {
+test("an older font's letters left stand in a compact program, without those that went, and its text still reads", async () => {
   // "Zyx Quincy-Vaughn came in" and "the rest stays here", in a Type 1 program LibreOffice carries.
   const r = copied(await redactFile(fixture("type1.pdf"), [area(0, 90, 75, 193, 83)]));
   assert.match((await texts(r.bytes))[0]!, /came in\s+the rest stays here/);
   assert.ok(r.leftOut.includes("fonts"));
   const file = Buffer.from(r.bytes).toString("latin1");
-  assert.doesNotMatch(file, /FontFile/);
+  assert.doesNotMatch(file, /\/FontFile /);
+  assert.match(file, /\/FontFile3 /);
   assert.match(file, /\/Differences \[/);
   assert.doesNotMatch(file, /\/Q[ \]]/);
 });

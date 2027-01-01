@@ -386,9 +386,8 @@ function wasLookedAt(state: State, body: Body, place: Extent): boolean {
 /** Whether a rectangle of a page is given by the lines inside it, and others cross its edge or may stand there. */
 function leavesLines(state: State, body: Body, place: Extent): boolean {
   if (place.kind !== "pdf-page") return false;
-  let [isGiven, isLeft] = [false, false];
-  for (const { isInside } of linesAt(state, body, place)) isInside ? (isGiven = true) : (isLeft = true);
-  return isGiven && isLeft;
+  const { lines, isCrossed } = linesAt(state, body, place);
+  return isCrossed && lines.length > 0;
 }
 function lacksAt(state: State, body: Body, place: Extent, hasText: boolean): boolean {
   const page = place.kind === "pdf-page" ? place.page : null;

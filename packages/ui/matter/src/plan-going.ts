@@ -367,6 +367,13 @@ function momentSaid(view: PlanView, known: Known, { is }: Moment): View {
   return line(named, wordsOf({ gone: "expunged", ...says }), from);
 }
 
+/** Whether an option that may still be started has dates of its own: they stand at the option, and no line of time holds
+ *  them until its action is started. */
+const hasDatesApart = ({ plan: { options } }: Known): boolean =>
+  options.some(
+    ({ action, dates, disposition }) =>
+      action === null && dates.length > 0 && disposition !== "declined" && disposition !== "done",
+  );
 /** One line of time: what is still ahead, soonest first; or everything, oldest first. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 export function lineOfTime(view: PlanView, known: Known): View {
@@ -405,6 +412,7 @@ export function lineOfTime(view: PlanView, known: Known): View {
                   }),
                 ),
               ),
+          hasDatesApart(known) ? small(said("screen.plan.line-not-started")) : null,
           unread ? small(said("screen.plan.line-unread")) : null,
           someWithheld(withheld),
           turning("line", memory.lineOn, next, (lineOn) => remember({ lineOn })),

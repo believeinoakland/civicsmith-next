@@ -83,6 +83,7 @@ test("each op is asked for by its own name", () => {
     ...{ proposals: norms.proposals, openObligationsProposals: obligations.openObligationsProposals },
     ...{ openOfficeActsProposals: officeActs.openOfficeActsProposals, openTimeProposals: time.openTimeProposals },
     ...{ openOrganisationsProposals: organisations.openOrganisationsProposals },
+    disclosedTies: organisations.disclosedTies,
     ...{ openHypothesisProposals: understanding.openHypothesisProposals },
     ...{ openSuggestedVersions: citing.openSuggestedVersions },
     ...{ adoptNewerCopy: citing.adoptNewerCopy, keepCited: citing.keepCited },

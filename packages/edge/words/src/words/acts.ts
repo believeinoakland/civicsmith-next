@@ -279,7 +279,7 @@ export const ACTS = {
   reactivate_project: ["Reopen the project", "The project goes on where it stopped."],
   record_hosting_holder: [
     "Record who controls the hosting account",
-    "Your answer is kept in your team's record. No page shows it yet.",
+    "Your answer is kept in your team's record, and administrators can read it in Settings.",
   ],
   remove_participant: [
     "Remove from this project",
@@ -317,7 +317,7 @@ export const ACTS = {
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them. Whoever can get into your team's hosting account still can: have its credential replaced too.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
@@ -1999,7 +1999,10 @@ export const WARNED_ACTS = {
     "Declare your team's stake",
     "Everybody who reads what your team publishes sees it, earlier cases too.",
   ],
-  show_account: ["Show this about your team", "Everybody can read it, those your team examines too."],
+  show_account: [
+    "Show this about your team",
+    "This is what your public page says of your team from now on. Everybody can read what stands there, those your team examines too.",
+  ],
   clear_standing: [
     "Clear this question",
     "You no longer find it, and nobody reads it any more. Its words, its search and what it found are destroyed: at once, or, where your team may have to keep them for a while, as soon as it no longer has to. You aren't told which. This can never be undone.",
