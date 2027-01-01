@@ -28,7 +28,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type CiteShown, citesLine } from "./case-citing.ts";
-import { type CaseView, type Draft, draftOf, MOST, mayWrite, projectOf } from "./case-seen.ts";
+import { type CaseView, checkToo, type Draft, draftOf, MOST, mayWrite, projectOf } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
@@ -102,6 +102,7 @@ function changing(view: CaseView, draft: Draft, part: OfPart, one: Open, all: re
               } as unknown as Taken<"takeUpDrafting">);
         },
         ...told(view, OPS.takeUpDrafting),
+        ...checkToo(view),
         then: () => view.remember({ editing: null }),
       }),
     ),
@@ -146,6 +147,7 @@ function deciding(view: CaseView, draft: Draft, one: Open, proposal: Worded): Vi
           taken: { uptake: "as_proposed" as const },
         }),
         ...told(view, OPS.takeUpDrafting),
+        ...checkToo(view),
       }),
       press({
         key: `edit-${one.id}`,

@@ -22,7 +22,7 @@ import {
   touch,
   WRITES,
 } from "./drafts.ts";
-import { evidenceOf } from "./evidence.ts";
+import { evidenceOf, evidenceWritten } from "./evidence.ts";
 import { closeFlags } from "./flags.ts";
 import { CASE_DRAFT_ID } from "./ids.ts";
 import { letsOut } from "./inside.ts";
@@ -215,7 +215,7 @@ export const writeRun: RunOf<typeof C.writeDraft> = async (state, ctx, args) => 
   return accept({
     draft: draft.id,
     stamps: judged.value.stamps,
-    drawn: await evidenceOf(shelf, ctx, draft.id, "draw"),
+    ...(await evidenceWritten(shelf, ctx, draft.id)),
   });
 };
 

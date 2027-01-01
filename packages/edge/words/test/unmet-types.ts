@@ -1258,7 +1258,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     shape: ["PhotoStands"],
   },
   "slice/case-checks": {
-    starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
+    starting: ["DeterminationsRegistered", "DraftCheckRegistered", "OutwardActsRegistered", "RegistrationRefused"],
     between_packages: ["CarriedInCase", "DeterminationsForCases", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {

@@ -1180,7 +1180,8 @@ export type WayWent =
  *    It holds to what that member may see, and shows only what a published case might: a source as the public may be
  *    shown them, and nothing limited to projects this one is not among; and of what it quotes every telephone number
  *    and home address is covered, as in the copies a case carries, but one that a member said is no person's. Where
- *    nobody has looked, each is covered that is found by its form.
+ *    nobody has looked, each is covered that is found by its form. `checked`, where it is given, is told the case
+ *    checked from this very composition, as `CopyKeeper.evidence` of `slice/case-drafts` asks it, if that can be told.
  *  - `stands` takes what a composed copy rested on, and answers whether all of it may still be shown so, to a reader
  *    outside the team too: nothing of it removed, destroyed or taken out of use since, limited to projects this one
  *    is not among, or of a source who withdrew; and no words it quotes covered since, read otherwise since, or found
@@ -1217,7 +1218,11 @@ export type WayWent =
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type DraftComposer = {
   readonly went: (rests: JsonValue) => WayWent | null;
-  readonly compose: (ctx: CallContext, draft: DraftWhole) => Promise<Outcome<Composed, ComposeRefused>>;
+  readonly compose: (
+    ctx: CallContext,
+    draft: DraftWhole,
+    checked?: (answer: JsonValue) => void,
+  ) => Promise<Outcome<Composed, ComposeRefused>>;
   readonly stands: (rests: JsonValue) => boolean;
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly gone: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];

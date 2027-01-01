@@ -946,7 +946,7 @@ export const loading: View = loadingImpl;
 export const empty: (word?: Phrase, next?: ViewPart) => View = emptyImpl;
 
 /** A refusal to show: as it came; the op that refused, or `null`; how to name an item, for whoever may see it; what else
- *  the screen says of it; and whether an act was refused, so that it says that nothing was changed. */
+ *  the screen says of it; and whether an act was refused, by which nothing was changed. */
 export type RefusalShown = {
   readonly refusal: RefusalCame;
   readonly op?: Pick<OpDescription, "name" | "owner"> | null;
@@ -962,7 +962,7 @@ export type RefusalShown = {
 // canon:wekg40 — A surface may render a refusal it received from the system, and never computes one
 export const refusal: (given: RefusalShown) => View = refusalImpl;
 /** Says in a refusal's look what came to nothing outside the acts of this page, such as an address that a site didn't
- *  give, or a file that was not filed: what it was and why, by the words of the package that says so. */
+ *  give, or a file that was not filed: what and why, by the words of the package that says so. */
 // canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
 export const turnedAway: (...says: readonly ViewPart[]) => View = turnedAwayImpl;
 
@@ -995,7 +995,7 @@ export type FieldKind =
  *  read as the member's.
  *
  *  `starts` is what stands in it to begin with, to be seen and changed; nothing to choose from is ever chosen beforehand.
- *  `held`, for any of several, is which of them the record holds as chosen already: they stand ticked to begin with.
+ *  `held`, for any of several, are those that the record holds as chosen: they stand ticked to begin with.
  *  `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then marked as a
  *  draft and counts as empty until the member keeps the words or changes them.
  *
@@ -1038,8 +1038,7 @@ export const field: (options: FieldOptions) => View = fieldImpl;
 export const form: (...given: readonly ViewPart[]) => View = formImpl;
 
 /** Takes a line to search by and what searches (an `act`, or a `press`, with the tone `primary`), and draws them beside
- *  each other. Enter in the line presses it. The line's label is read out, and not drawn: the button beside it says what
- *  the line is for. */
+ *  each other. Enter in the line presses it. Its label is read out and not drawn, since the button says what it is for. */
 export const searchBox: (options: Omit<FieldOptions, "takes" | "help">, go: View) => View = searchBoxImpl;
 
 /** A form by which the member's browser sends a secret, such as a key, straight to the program that keeps it, at an
@@ -1056,8 +1055,8 @@ export type HandedOver = {
   readonly help?: Phrase;
   readonly sends: Phrase;
 };
-/** Draws it. What is typed there is no field of the screen's: it is told to nobody here, neither the screen nor the main
- *  program, and stays in no memory of the shell's. Sending it leaves the page for that address. */
+/** Draws it. What is typed there is no field of the screen's: neither the screen nor the main program is told it, and it
+ *  stays in no memory of the shell's. Sending it leaves the page for that address. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export const handOver: (given: HandedOver) => View = handOverImpl;
 
@@ -1149,42 +1148,40 @@ export type SignsIn = "own_device" | "shared_device";
  *  - `first`, what takes time between the press and the sending, by `send`: their key signs, or a large file is sent in
  *    parts. It takes the arguments and returns them as they are to be sent, or what is missing, and the button says
  *    that it is working. Where a step was done and then the act was not, that is said beside the button, but for a step
- *    that changes only the member's own settings, and what the screen reads is read again. A dry run is given `args`
- *    alone.
+ *    that changes only the member's own settings, and all is read again. A dry run is given `args` alone.
  *  - `every`, for several things picked, where the op takes one: its arguments for each, by its item, from those that
  *    `args` gave. One press and one reason serve them all, and the button says that each is done by itself. They are
- *    sent in order: one refused stops no other and is named with why, by `names`; where the program doesn't answer, the
- *    rest aren't sent, and how many were done is said. Not with `first`, `bytes` or `next`, nor for an act a password
+ *    sent in order: one refused stops no other, and why is said, by `names`; where the program doesn't answer, the
+ *    rest aren't sent, and it says how many were done. Not with `first`, `bytes` or `next`, nor for an act a password
  *    confirms.
  *  - `once`, with `every` alone: what the same press also does, by `send`, once they were sent and at least one was done.
- *    What `next` says of such a step holds for it.
+ *    It goes as with `next`.
  *  - `bytes`, a file sent with them, and where among them it goes.
  *  - `reason`: a reasoned act asks for one, unless a field of the screen's own holds it (`own`) or the op takes none
- *    (`none`); any other asks where the screen says that its op takes one (`asked`). A reason asked and never taken by
- *    `args` is a defect, and throws.
- *  - `password`: the op takes the member's password among its arguments. Where it asks for it itself (`asksPassword` of
- *    `kernel/ops`) a screen says nothing: the shell asks, and sends it beside the arguments.
- *  - `forGood`, for an act that does something for good on this object as it now stands, or with what the member has
- *    given, though its op doesn't everywhere: the sentences that say what, or none. With one, the act weighs as one
- *    that can never be undone: by its mark, its dialog, which gives them, and on a phone. It is asked anew at each
- *    drawing and as the member gives something. Once answered the button is ready again, unless the op itself is done
- *    for good.
+ *    (`none`); any other asks where the screen says that its op takes one (`asked`). One asked and never taken by `args`
+ *    throws.
+ *  - `password`: the op takes the member's password among its arguments. Of one that asks for it itself (`asksPassword`
+ *    of `kernel/ops`) a screen says nothing: the shell asks.
+ *  - `forGood`, for an act that does something for good on this object as it stands, or with what the member has given,
+ *    though its op doesn't everywhere: the sentences that say what, or none. With one, the act weighs as one that can
+ *    never be undone: by its mark, its dialog, which gives them, and on a phone. It is asked anew at each drawing and as
+ *    the member gives something. Once answered the button is ready again, unless the op itself is for good.
  *  - `warns`, for an act that can be done again until something else, such as a publication, makes what stands then
- *    permanent: the sentences that say so. The full dialog gives them; the act keeps its own weight, on a phone too.
+ *    permanent: the sentences that say so, in the full dialog; the act keeps its own weight, on a phone too.
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
- *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
+ *  - `label` and `icon`, where the act's own name doesn't fit; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
- *  - `next`, what the same press also does once it is answered, by `send`, before the screen goes on. Where such a step
- *    fails the act stands and nothing is said, so only what the member can see and do again elsewhere belongs here.
- *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
+ *  - `next`, what the same press also does once it is answered, by `send`, before the screen goes on. Where that fails
+ *    the act stands and nothing is said, so only what the member can see and do again elsewhere belongs here.
+ *  - `then`, what the screen does once it is answered. All it reads is read again, but for what `answers` gives:
+ *    something it asks, with what the act's answer holds of it, or `null`. That isn't asked again this once, unless asked
+ *    or so given since the act was sent. Not with `every` or `next`.
  *  - `refused`, what the screen does once the act itself was refused, told the refusal, which stands beside the button
- *    in any case: for a screen that asks for something only then. It isn't told of what a step, a dry run or an item of
- *    `every` was refused.
+ *    in any case: for a screen that asks for something only then; of a step, a dry run or an item of `every` never.
  *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in, at the address `opens`
- *    gives, or where they were going, or their home. It says whose computer it is, or reads that from the arguments as
- *    they were sent.
- *  - `ends`, for an act that ends this very session: once answered the shell goes on as from its own menu's signing
- *    out, in every tab. */
+ *    gives, or where they were going, or their home. It says whose computer it is, or reads that from the arguments sent.
+ *  - `ends`, for an act that ends this very session: once answered the shell goes on as after signing out, in every
+ *    tab. */
 export type ActOptions<A, T extends JsonValue, _C extends string, N extends Nature> = {
   readonly on?: string;
   readonly key?: string;
@@ -1204,6 +1201,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly names?: (item: string) => ViewPart;
   readonly next?: (answer: Answer<T, N>, given: Given, send: SendStep) => Promise<void>;
   readonly then?: (answer: Answer<T, N>) => void;
+  readonly answers?: (answer: Answer<T, N>) => { readonly ask: Ask<unknown>; readonly answer: JsonValue } | null;
   readonly refused?: (refusal: RefusalCame) => void;
   readonly signs?: SignsIn | ((args: Arguments<A>) => SignsIn);
   readonly ends?: true;
@@ -1213,18 +1211,18 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
 /** An act, drawn as a button that says what the act does, then its weight.
  *
  *  **It is drawn only where the caller may take it.** Until the program has said who is asking and what they are
- *  offered, nothing is. An op the caller's class is not offered, or one that their part in the team or the project
+ *  offered, nothing is. An op not offered to the caller's class, or that their part in the team or the project
  *  doesn't allow, is not drawn at all. Where the object as it stands would refuse it, the refusal stands in its place.
- *  Where what the acts on an object need could not be read, that is said once for the object, and it is asked again.
+ *  Where what an object's acts need could not be read, that is said once for it, and asked again.
  *
  *  **Its four beats.** Pressing chooses it. An act a member can undo runs. A reasoned one opens a field for the reason,
  *  which nothing fills. One that ends something, is signed, can never be undone or has an effect outside the record
  *  opens a dialog that says what it does and what follows, whatever its rung; so does one a password confirms, or whose
  *  op asks for it by its arguments. Where the op has a dry run, what it would refuse is shown there first, and asked
  *  again as the member gives more; that it is still asked, or could not be, is said too. Then the button says that it
- *  is working, and a second press does nothing, also after the dialog is left, which stops nothing that was sent; and
- *  the receipt says what was done, by whom and when, or the refusal stands beside it. The receipt stays though the act
- *  can no longer be taken. A press on which something in the page breaks throws, and the member is told that it failed.
+ *  is working, and a second press does nothing, also after the dialog is left, which stops nothing sent; and the
+ *  receipt says what was done, by whom and when, or the refusal stands beside it. The receipt stays though the act can
+ *  no longer be taken. A press that breaks something in the page throws, and the member is told that it failed.
  *
  *  Of an act on a set, the button says how it applies, and every item refused is named with why. On a phone, an act that
  *  signs, publishes, sends or can never be undone says where to finish it. */
