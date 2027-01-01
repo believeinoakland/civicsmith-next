@@ -570,7 +570,8 @@ export type Derivation = {
  *  dependency and a recommendation hold no end; and a contract's period, past its end, takes nothing back: what a clause asks
  *  may be due after the term, and the period doesn't say whether the contract was renewed. Where a source's
  *  being in force on the day that sets it off isn't known the occurrence stands as
- *  its dates and matches, or its trigger's condition, say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
+ *  its dates and matches, or its trigger's condition, say, overdue too, but where an event behind the source was
+ *  withdrawn (`event_withdrawn`), and its derivation's `sourceInForce` says beside it that it isn't, with why:
  *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Of an obligation
  *  since withdrawn, nothing falls overdue after that: what was still to come stands as it did when it was withdrawn, by its
  *  due date and its source both, though a match may still say that it was met. Each call is
