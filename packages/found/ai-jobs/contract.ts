@@ -434,7 +434,7 @@ export type TableRecipe = {
   /** Rows counted in `came` whose number in `column` is the sum of the numbers of others, as that of a row "All" beside its parts
    *  is. `of`: those of them that are counted too, one or more. A fact of the table: it says nothing of whether the recipe is
    *  right. Seen is only a sum of the rows since the last that added up, of those right above that share a cell with it, or of
-   *  such sums, and in a sum one that is as much as all the others counted. */
+   *  such sums, and in a sum one that is as much as all the others counted, or as all the others of the table. */
   readonly twice: readonly { readonly row: string; readonly column: number; readonly of: readonly string[] }[];
   /** In the table's order. Also told where nothing came out since no cell of the rows kept is read. */
   readonly passed: readonly PassedOver[];

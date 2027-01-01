@@ -51,8 +51,6 @@ export type Worked = {
   readonly alike: readonly { readonly column: string; readonly cells: readonly string[] }[];
   readonly apart: readonly DoneApart[];
   readonly twice: readonly Total[];
-  /** Whether it is in the order of days. */
-  readonly isByDays: boolean;
 };
 
 /** What a calculation may read and make: many times what the largest table of a job needs. */
@@ -149,46 +147,53 @@ function alikeIn({ table, columns }: Ready, { always, any, group, take, of }: Re
 
 /** The rows counted whose number is the sum of the numbers of others, with those of them that are counted too, in one group. A sum
  *  made of sums that aren't counted themselves is told by the rows of those. */
-function countedTwice({ table, sums }: Ready, lines: readonly Line[], { take, of }: Recipe): readonly Total[] {
+function countedTwice(
+  { table, sums, rows: every }: Ready,
+  lines: readonly Line[],
+  { take, of }: Recipe,
+): readonly Total[] {
   const keyOf = (row: string, letter: string): string => `${row} ${letter}`;
   const byCell = new Map(sums.totals.map((one) => [keyOf(one.row, one.letter), one] as const));
   const letters = take === "sum" ? [of] : table.columns.map(({ letter }) => letter);
-  const added = (rows: readonly string[], letter: string): Decimal | null => {
-    const [first, ...more] = rows.flatMap((id) => table.cellOf(id, letter).amount ?? []);
-    return first === undefined ? null : more.reduce(addDecimals, first);
+  /** Rows that have a number in the column added up, with their sum. */
+  const addedUp = (ids: readonly string[]) => {
+    const [first, ...more] = ids.flatMap((id) => table.cellOf(id, of).amount ?? []);
+    return { ids, sum: first === undefined ? null : more.reduce(addDecimals, first) };
   };
-  const isSum = (row: string, letter: string, rows: readonly string[]): boolean => {
-    const [own, sum] = [table.cellOf(row, letter).amount, added(rows, letter)];
-    // Two sums may hold one row, which then stands in both.
-    return own !== null && own.n !== 0n && rows.length > 1 && sum !== null && compareDecimals(own, sum) === 0;
-  };
+  const cells = every.map(({ id }) => ({ id, ...table.cellOf(id, of) }));
+  // Nobody can tell the sum of the table where a cell may be a number that isn't read.
+  const isOpen = cells.some(({ amount, isNo }) => amount === null && !isNo.number);
+  const whole = isOpen ? [] : [addedUp(cells.flatMap(({ id, amount }) => (amount === null ? [] : [id])))];
   return lines.flatMap(({ rows }) => {
     const among = new Set(rows);
-    /** The rows that a sum adds up, counted or not. */
-    const partsOf = (total: Total): ReadonlySet<string> => {
+    /** The rows that a sum adds up and that are counted. */
+    const partsOf = (total: Total): readonly string[] => {
       const [found, by] = [new Set<string>(), new Set([total])];
       // What is put in while it is gone through is gone through too, and once.
       for (const one of by)
         for (const row of one.of) {
           const inner = byCell.get(keyOf(row, total.letter));
-          if (among.has(row) || inner === undefined) found.add(row);
-          else by.add(inner);
+          if (among.has(row)) found.add(row);
+          else if (inner !== undefined) by.add(inner);
         }
-      return found;
+      return rows.filter((id) => found.has(id));
     };
-    const all = take === "sum" ? added(rows, of) : null;
+    const runs = take === "sum" ? [addedUp(rows), ...whole] : [];
     return rows.flatMap((row) => {
       for (const letter of letters) {
         const total = byCell.get(keyOf(row, letter));
-        const parts = total === undefined ? new Set<string>() : partsOf(total);
-        const counted = rows.filter((id) => parts.has(id));
-        if (counted.length > 0 && isSum(row, letter, [...parts])) return [{ row, letter, of: counted }];
+        const counted = total === undefined ? [] : partsOf(total);
+        if (counted.length > 0) return [{ row, letter, of: counted }];
       }
-      // One that is as much as all the others together, wherever it stands.
+      // One that is as much as all the others together, of those counted or of the table, wherever it stands.
       const own = table.cellOf(row, of).amount;
-      if (all === null || own === null || compareDecimals(addDecimals(own, own), all) !== 0) return [];
-      const others = rows.filter((id) => id !== row);
-      return isSum(row, of, others) ? [{ row, letter: of, of: others }] : [];
+      if (own === null || own.n === 0n) return [];
+      for (const { ids, sum } of runs) {
+        if (ids.length < 3 || sum === null || compareDecimals(addDecimals(own, own), sum) !== 0) continue;
+        const counted = ids.filter((id) => id !== row && among.has(id));
+        if (counted.length > 0) return [{ row, letter: of, of: counted }];
+      }
+      return [];
     });
   });
 }
@@ -217,7 +222,7 @@ export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Wor
     isWhole = false;
   };
   const worked = (over: Partial<Worked>): Worked => ({
-    ...{ keeps, came: null, notCarried: null, cut: null, alike, apart: [], twice: [], isByDays: false },
+    ...{ keeps, came: null, notCarried: null, cut: null, alike, apart: [], twice: [] },
     passed: rows.flatMap(({ id }) => {
       const one = passed.get(id);
       return one === undefined ? [] : [{ row: id, ...one }];
@@ -288,13 +293,11 @@ export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Wor
     ...(take === "names" ? (["names_once"] as const) : []),
   ];
   let cut: TableRecipe["cut"] = null;
-  let isByDays = false;
   if (sort !== "none") {
     const cells = new Map(lines.map(({ row }) => [row, cellOf(row, sort)] as const));
     const by = sort === "result" ? "amount" : orderedBy([...cells.values()]);
     if (by === null) return nothing("order_unread");
     if (by === "amount" && areMixed([...cells.values()])) return nothing("units_mixed");
-    isByDays = by === "day";
     if (by === "letters" && lines.length > 0) apart.push("order_by_letters");
     const keyOf = ({ row, figure }: Line): Key => {
       const cell = cells.get(row);
@@ -321,7 +324,7 @@ export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Wor
   }
   const is = isMeasured ? (group === "none" ? "figure" : "groups") : take === "names" ? "names" : "rows";
   const twice = isMeasured ? countedTwice(ready, lines, recipe) : [];
-  return worked({ came: { is, isWhole, lines }, cut, apart, twice, isByDays });
+  return worked({ came: { is, isWhole, lines }, cut, apart, twice });
 }
 
 /** The earliest and the latest cell of a column of days, as they are written, or `null` for any other column. One is a column of
@@ -333,15 +336,20 @@ export function spanOf({ filled, different }: ColumnFacts, isSure = false): read
   return first === undefined || last === undefined ? null : [first.text, last.text];
 }
 const A_DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** The columns of days that a recipe goes by, each with its span. One of which days were taken, compared or put in order is among
- *  them also where most of its cells are something else. */
-export function daysOf({ columns }: Ready, { always, any, group, take, of, sort }: Recipe, isByDays: boolean) {
+/** The columns of days that a recipe goes by, each with its span. One of which days were taken or compared, or make the groups,
+ *  the names or the order of what came out, is among them also where most of its cells are something else. */
+export function daysOf(
+  { table, columns }: Ready,
+  { always, any, group, take, of, sort }: Recipe,
+  lines: readonly Line[],
+) {
+  const isOfDays = (letter: string): boolean => orderedBy(lines.map(({ row }) => table.cellOf(row, letter))) === "day";
   const conditions = [...always, ...any.flat()];
   const used = new Set([...conditions.map(({ column }) => column), group, of, sort]);
   const isSure = new Set([
     ...conditions.flatMap(({ column, value }) => (listed(value).some((one) => A_DAY.test(one)) ? [column] : [])),
     ...(take === "first" || take === "last" ? [of] : []),
-    ...(isByDays ? [sort] : []),
+    ...[group, take === "names" ? of : "none", sort].filter(isOfDays),
   ]);
   return columns.flatMap((one) => {
     const span = used.has(one.letter) ? spanOf(one, isSure.has(one.letter)) : null;
