@@ -204,6 +204,25 @@ const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
   ...rule.by.dated.map(({ read }) => read),
 ];
 
+type DayOf = { readonly document: Sha256Hex; readonly day: string };
+/** The day that each document gives itself by words read in it, as the case states it: of an act undone, and of a document
+ *  laid before a question. The words may write it in a form that no sentence's date is read from ("this 14th day of
+ *  December, 2026"); that they give this day is held to them by the reader of a rule's days (`checkStated` of
+ *  `slice/case-judging`). One that a machine alone read isn't among them. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:8ghvb1 — Undetermined is a first-class answer
+const dayUndone = (one: CaseOutcome): readonly DayOf[] =>
+  one.is === "undone" && isRead(one.dated) ? [{ document: one.dated.passage.document, day: one.on }] : [];
+function daysLaid({ answers, by }: OutcomeTold): readonly DayOf[] {
+  const given = new Set(by.dated.flatMap(({ document, read }) => (isRead(read) ? [document] : [])));
+  return answers
+    .flatMap(({ laid, keeper, looks }) => [
+      ...[...laid, ...keeper].map(({ of }) => of),
+      ...looks.flatMap(({ listed, held }) => [...listed, ...held].map(({ of }) => of)),
+    ])
+    .flatMap(({ document, dated }) => (dated !== null && given.has(document) ? [{ document, day: dated }] : []));
+}
+
 /** All that is stated of a rule set beside an act. A document left out is named with a member's words, which show
  *  nothing. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
@@ -385,15 +404,22 @@ function reading(document: CaseDocument) {
           if (held === undefined) quoted.set(passage.capture, [passage.quoted]);
           else held.push(passage.quoted);
         }
+  const told = document.determinations
+    .flatMap(({ rules = [] }) => rules)
+    .flatMap((rule) => ("none" in rule ? [] : [rule]));
   const reads = [
-    ...document.determinations
-      .flatMap(({ rules = [] }) => rules)
-      .flatMap((rule) => ("none" in rule ? [] : readIn(rule))),
-    ...document.outcomes.flatMap(readOf),
+    ...[...told.flatMap(readIn), ...document.outcomes.flatMap(readOf)].map(({ passage, words }) => ({
+      document: passage.document,
+      words,
+    })),
+    ...[...told.flatMap(daysLaid), ...document.outcomes.flatMap(dayUndone)].map(({ document: its, day }) => ({
+      document: its,
+      words: day,
+    })),
   ];
-  for (const { passage, words } of reads) {
-    const held = quoted.get(passage.document);
-    if (held === undefined) quoted.set(passage.document, [words]);
+  for (const { document: its, words } of reads) {
+    const held = quoted.get(its);
+    if (held === undefined) quoted.set(its, [words]);
     else held.push(words);
   }
 
