@@ -101,12 +101,13 @@ async function conflictsOf(state: State, ctx: CallContext, ref: EditionRef, find
 async function othersOf(state: State, ctx: CallContext, ref: EditionRef) {
   const told = (await state.lateDisclosures?.(ctx, ref)) ?? null;
   const others = (told ?? []).flatMap((one) => {
-    if (one === null) return [];
+    if (one === null || one === "acceptance_ended") return [];
     const answered = answeredOn(state, ref.case, { late: one.key });
     return answered === "answered" ? [] : [{ late: { ...one, since: later(answered.until, one.since) }, answered }];
   });
-  const isUnread = told === null && state.lateDisclosures !== null;
-  return { others, isWhole: told !== null && !told.includes(null), isUnread };
+  const hasEnded = told?.includes("acceptance_ended") === true;
+  const isUnread = (told === null || hasEnded) && state.lateDisclosures !== null;
+  return { others, isWhole: told !== null && !told.includes(null) && !hasEnded, isUnread };
 }
 
 type OwedOf<Owes extends C.Owed["owes"]> = Extract<C.Owed, { readonly owes: Owes }>;
@@ -250,7 +251,7 @@ export function editionsUnquoted(
 }
 
 /** What a case's docket owes, as an owner of its project is told of it, but for its filings. `isUnread` says that none of
- *  its other late disclosures could be told, though some may be known. */
+ *  its other late disclosures could be told, though some may be known, or that one couldn't since an acceptance ended. */
 export async function owedBeside(state: State, ctx: CallContext, of: Id<"CASE">) {
   const owed: C.Owed[] = [];
   const stand = numbersOf(state.given.publicDocket, of);

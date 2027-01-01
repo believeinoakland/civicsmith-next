@@ -342,12 +342,13 @@ export type LateDisclosure = {
 
 /** Answers, for an owner's call and a case's newest standing edition (rule: newest standing edition), what a signing
  *  today would have to disclose of it that it does not, contradictions left out, which the docket asks for itself;
- *  `null` among them for each thing of it that cannot be told, and `null` alone where nothing can. */
+ *  `null` among them for each thing of it that cannot be told, `acceptance_ended` for what isn't known of another team's
+ *  finding since nobody accepts it any more, which an owner can end, and `null` alone where nothing can be told. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type LateDisclosures = (
   ctx: CallContext,
   edition: EditionRef,
-) => Promise<readonly (LateDisclosure | null)[] | null>;
+) => Promise<readonly (LateDisclosure | "acceptance_ended" | null)[] | null>;
 
 /** A reader of late disclosures is already registered. */
 export type LateDisclosuresRegistered = "late_disclosures_registered";
@@ -1259,7 +1260,7 @@ export type CaseWithdrawnCode = "edition_withdrawn" | "editions_withdrawn" | "wi
  *
  *  Of the same kind, one To-do for each case, to the owners, while the record couldn't be looked through for what
  *  contradicts its newest standing edition, or nothing could be told of what else it would have to disclose
- *  (`LateDisclosures` answered `null` alone); raised as of when that edition was published. That one thing among the rest
+ *  (`LateDisclosures` answered `null` alone), or an acceptance that it rests on ended; raised as of when that edition was published. That one thing among the rest
  *  can't be told, `docketOwes` alone says, in `untold`, and the case's page with it: that is what this owner may not see,
  *  and a To-do on it would stand as long as the edition does, whatever they or another owner did. It leads to
  *  `placeEntry`, for a disclosure an owner knows of all the same, and leaves by itself alone, once all is looked for.
