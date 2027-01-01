@@ -67,8 +67,11 @@ const isBorneOut = (stated: RuleSettled, { reads, part }: Reads): boolean =>
 /** Why an outcome that reads otherwise now says of the part stated that it isn't so; `null` where it speaks of another. */
 function saidOtherwise(stated: RuleSettled, now: Reads): OutcomeOver["why"] | null {
   if (!isSettled(now.reads) || now.reads === stated.reads) return null;
-  // That a part of a rule was broken says of the whole that it wasn't followed.
-  const isOfIt = coversPart(now.part, stated.part) || (now.reads === "not_followed" && stated.part === null);
+  // That a part of a rule was broken says of the whole that it wasn't followed; that the whole wasn't, of no one part.
+  const isOfIt =
+    now.reads === "not_followed"
+      ? stated.part === null || samePart(now.part, stated.part)
+      : coversPart(now.part, stated.part);
   if (!isOfIt) return null;
   if (stated.reads === "not_followed") return "no_breach";
   return now.reads === "not_followed" ? "breach_shown" : "reads_otherwise";

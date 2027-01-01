@@ -222,8 +222,12 @@ function fellByPaper(state: State, working: Working, { had, documents }: ReturnT
 type Had = ReturnType<typeof eachHad>[number];
 const lastOf = (all: readonly Had[]): Had | null =>
   all.reduce<Had | null>((last, one) => (last === null || one.had.until > last.had.until ? one : last), null);
+/** Whether the norm reads one way or the other, of whichever part. */
+const isSettled = ({ outcome }: Read): boolean =>
+  outcome === BROKEN || outcome === "followed" || outcome === "asked_nothing";
 /** What was shown otherwise since is what stood last, and how that went is asked then: else a paper unread afterwards would
- *  be told as what the earlier change did. */
+ *  be told as what the earlier change did. That a rule was broken says so of the whole and of that part alone; and where
+ *  the norm reads one way or the other now, of another part, no paper that is away keeps it from being known. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) => {
@@ -233,7 +237,7 @@ export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) =>
   const isStated = (one: Read): boolean => one.outcome === stated.outcome && samePart(one.part, stated.part);
   const isShown = ({ outcome, part }: Read): boolean =>
     outcome === BROKEN
-      ? stated.part === null || coversPart(part, stated.part)
+      ? stated.part === null || samePart(part, stated.part)
       : (outcome === "followed" || outcome === "asked_nothing") && coversPart(part, stated.part);
   const working = workingOf(state, within, pair);
   const now: Read = { outcome: outcomeOf(working), part: partOf(working) };
@@ -250,7 +254,7 @@ export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) =>
     sql`SELECT 1 AS one FROM ${CHANGED} WHERE pair = ${fell.pairs[0]} AND at = ${since} AND did = 'restated' AND had = ${fell.had.outcome} AND by_actor IS NOT NULL LIMIT 1`,
   );
   if (byMember !== null) return { since, by: "moved" };
-  if (fellByPaper(state, working, fell)) return { since, by: "paper" };
+  if (!isSettled(now) && fellByPaper(state, working, fell)) return { since, by: "paper" };
   return { since, by: fell.had.moved === "list" ? "list" : "moved" };
 };
 
