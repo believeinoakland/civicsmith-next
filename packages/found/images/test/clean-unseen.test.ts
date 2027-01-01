@@ -175,7 +175,12 @@ test("a field that draws a property goes on showing it, and a linked file is nam
     '<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0">' +
     `<text:p>About <text:title>Bylaw 12</text:title>.</text:p><table:table-cell table:formula="of:=[${quoted("a")}.A1]+[${quoted("b")}.A1]"/><table:table table:name="${quoted("b")}"/></office:document-styles>`;
   const file = makeZip(
-    partsOf(odf("ods")).map(({ name, data }) => ({ name, data: name === "styles.xml" ? styles : data })),
+    partsOf(odf("ods")).map(({ name, data }) => ({
+      name,
+      data: name === "styles.xml" ? styles : data,
+      // The kind of the file has to lie there unpacked.
+      method: name === "mimetype" ? 0 : 8,
+    })),
   );
   const sheet = latin(partsOf(await copy(file)).find(({ name }) => name === "styles.xml")!.data);
   assert.match(sheet, /<text:p>About Bylaw 12\.<\/text:p>/);
