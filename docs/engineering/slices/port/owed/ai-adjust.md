@@ -2,37 +2,41 @@
 
 1 January 2027, for Arch #40, by item [1375](../../../../harvest/rulings/1375.md). **A proposal: nothing is built, no AI was asked.** An asterisk marks an inference. Everything in the drawings is invented. Before it: [the steps](ai-exchange-design.md) (§30), [answering](ai-answering.md).
 
-**In short.** Under each result stands "What this goes by": up to five lines in everyday words, each with "Change". One press shows the other picks, each with what would come out; one pick changes it. The program does nearly all of it at once and for nothing. Nobody is asked why.
+**In short.** A member who sees something wrong presses that very thing, and a small menu opens there with what can be done. Nothing of it is in view before (item [1380](../../../../harvest/rulings/1380.md), Bob's). One pick, and the program works the result out anew, nearly always at once and for nothing. Nobody is asked why.
 
 ## 1. What was decided, and how it is changed
 
-Each line says "Picked by AI", "Counted by Civicsmith" or "Picked by you" (`0xnnfv`).
+The menu says at its head who picked it: "Picked by AI", "Counted by Civicsmith" or "Picked by you" (`0xnnfv`).
 
-| Job | The line, as a member reads it | The picks | Needs an AI? |
+| Job | What is pressed | What the menu offers there | Needs an AI? |
 |---|---|---|---|
-| **Table** | "Goes by: **Day paid**" | the other dates in the table | no |
-| | "Counted as schools: **14 of 96 names**" | a list to tick; each tick counts at once | no |
-| | "Rows kept: **2051 only**" | another year; all rows; see what was left out | no |
-| | "Put together by: **who was paid**" | the other headings that have repeats; not at all | no |
-| | "Shows: **the 5 largest**, largest first" | 10, all; smallest first | no |
-| **Two editions** | "This sentence took the place of **that one**" | the three nearest by words; "none, it's new" | only for a new line on what it means |
-| | "Says something else" | "Says the same" | no |
-| **Answer** | "Uses these **3 sentences**" | leave one out; add one from a page | no |
-| | "Amount meant: **$412,300**" | the other one found with that number | no |
-| | "Days counted from **30 June**" | the other days in the sentences shown | no |
-| | "Looked in **24 pages**" | "Look in the other 31 too" | **yes** |
-| **Evidence** | "This paper: **for**" | against; both; neither | no |
-| | "Because of **these 2 sentences**" | leave one out; add one | no; the label follows* |
-| | "“Late” taken to mean **after the due day**" | the other meaning | no, if the paper's first label was kept* |
-| **Rule beside the record** | "Counted from **the day it came in**" | the other days; business days | no |
-| | "This exception **fits here**" | "It doesn't fit" | **yes**, for that point |
-| | "**Differs**" | agrees; the record doesn't tell | no |
-| **Another account** | "This could also explain it" | "No, leave it out" | no |
-| | "The claim rests on **these papers**" | add one or take one away | **yes** |
+| **Table** | the heading or a cell of the date it went by | "Go by another date": each with an example and what would come first | no |
+| | a name counted as a school | "Not a school" | no |
+| | "14 schools" in the sentence above | the names, kept and left, to tick | no |
+| | a row | "Leave this row out"; "See it in the paper" | no |
+| | "2051" in the sentence above | another year; all years | no |
+| | "the 5 largest" | 10; all; smallest first | no |
+| **Two editions** | a pair of sentences | "These don't belong together": the three nearest by words, or "it's new" | only for a new line on what it means |
+| | the line on what is different | "It says the same" | no |
+| **Answer** | a sentence | "Leave it out"; "See it in the paper" | no |
+| | an amount or a day in it | "I meant another": those found with the same number or name | no |
+| | a sentence of an opened page | "Add it to the answer" | no |
+| | "24 pages read" | the pages not read, and "Look there too" | **yes** |
+| **Evidence** | a paper's label | for; against; both; neither | no |
+| | a sentence | "Leave it out"; "Add it", on an opened page | no; the label follows* |
+| | the word of the claim that can mean two things | the other meaning | no, if the paper's first label was kept* |
+| **Rule beside the record** | the count of days | the other days; business days | no |
+| | an exception | "It doesn't fit here", or "It fits" | **yes**, for that point |
+| | "differs" | agrees; the record doesn't tell | no |
+| **Another account** | the account | "Leave it out" | no |
+| | a paper that the claim rests on | "Take it away"; "Add a paper" | **yes** |
 
-- **Order of the lines:** first those where another pick gives another result, which the program finds out by trying them. At most five stand in sight; the rest under "More you can change".
+- **The same by a press, a right click, a long touch or the keyboard.** Under the pointer, or when reached by the keyboard, the thing is lightly underlined, and no more. A screen reader says "can be changed".
+- **A result shows what it rests on,** so that there is something to press: the cells of the date that it went by stand in the list, and one sentence above says what was worked out ("The 5 schools paid the most in 2051, by day paid").
+- **A quiet mark only where the program has a sign of doubt,** at that one spot, such as the heading "Day paid" where another date gives another result (items [1370](../../../../harvest/rulings/1370.md), [1378](../../../../harvest/rulings/1378.md)).
+- **What was left out** has no spot of its own. It is reached by the number of what was counted.
+- **At most five things in a menu,** the ones for this spot alone. What no menu covers is a new question.
 - **A rule's "agrees" or "differs"** compares and concludes nothing (`b7szx9`). Once a day or exception is changed, the old label comes off until the member picks one or asks the AI, since code can't prove which holds. Whether a rule was *broken* isn't changed here: a member agrees to that or turns it down (`eg4sh8`).
-- **What no pick covers** is a new question.
 
 ## 2. What happens after a pick
 
@@ -71,49 +75,47 @@ Each line says "Picked by AI", "Counted by Civicsmith" or "Picked by you" (`0xnn
 
 ## 5. Two screens
 
-**A table, before, then after one press on "Change" and one pick**
+**A table as it is seen, then with the heading "Day paid" pressed, then after the pick**
 
 ```text
-Which schools were paid the most in 2051?
- 1  North Hill School     $84,200        What this goes by
- 2  Bay Street School     $71,500        Day paid             Picked by AI  [Change]
- 3  Lowell School         $66,900        14 names as schools  Picked by AI  [Change]
- 4  ...                                  2051 only            Picked by AI  [Change]
-                                         The 5 largest        Picked by AI  [Change]
-[Keep this]                              [More you can change]
-
-   Change: which day should it go by?
-   ( ) Day paid      such as 5 March 2051.    First: North Hill School, $84,200
-   (•) Day billed    such as 9 January 2051.  First: Bay Street School, $79,300
+The 5 schools paid the most in 2051, by day paid
+ 1  North Hill School     $84,200     Day paid ·
+ 2  Bay Street School     $71,500     5 March 2051, 9 June 2051, ...
+ 3  Lowell School         $66,900     ...
 ```
 ```text
- 1  Bay Street School     $79,300        Day billed           Picked by you  [Change]
-      was 2nd, $71,500                     [Put it back]
- 2  Lowell School         $66,900        14 names as schools  Picked by AI   [Change]
-      was 3rd                            ...
+ 1  North Hill School     $84,200     Day paid ·
+                                     +-------------------------------------------------+
+                                     | Picked by AI                                     |
+                                     | Go by another date:                              |
+                                     |   Day billed, such as 9 January 2051             |
+                                     |     First would be Bay Street School, $79,300    |
+                                     +-------------------------------------------------+
+```
+```text
+The 5 schools paid the most in 2051, by day billed                       [Put it back]
+ 1  Bay Street School     $79,300     Day billed
+ 2  Lowell School         $66,900     ...
  3  North Hill School     $61,000
-      was 1st, $84,200                   [See how it was]
 ```
 
-**An answer from the record, before and after**
+The dot is the quiet mark: another date would change this list. Without such a sign nothing stands there.
+
+**An answer from the record, with the amount pressed**
 
 ```text
 How much was the bridge painting agreement with Marrow & Finch?
 "The Board voted on 14 March 2051 to approve the bridge painting agreement,
- number C-7731, with Marrow & Finch, for $412,300."   Minutes, page 3   [Leave out]
-
-What this goes by
-  Amount meant: $412,300                  Picked by AI  [Change]
-     Also found with C-7731: $421,300, letter of 2 March 2051
-  Looked in 24 pages; 31 more have some of these words  [Look there too]
-```
-```text
-"Our price for C-7731 is $421,300."   Letter of 2 March 2051, page 1   [Leave out]
-  Amount meant: $421,300                  Picked by you  [Change]  [Put it back]
-     Also found with C-7731: $412,300, minutes of 14 March 2051
+ number C-7731, with Marrow & Finch, for $412,300."   Minutes, page 3
+                                         +------------------------------------------+
+                                         | I meant another amount:                  |
+                                         |   $421,300, letter of 2 March 2051       |
+                                         | Leave this sentence out                  |
+                                         +------------------------------------------+
+24 pages read
 ```
 
-Somebody who doesn't know the program reads these before they are built (§30).
+Somebody who doesn't know the program tries these before they are built (§30).
 
 ## 6. Counting changes
 
@@ -131,7 +133,7 @@ Lines are guesses, without tests.*
 |---|---|---|---|
 | **1** | **"Goes by: this day", with the other days and what each gives,** for first, last and a year's rows | `found/ai-jobs` (`carriedOut` does the sums) | 150 to 200 |
 | 2 | A table's other picks | the same | 200 to 300 |
-| 3 | The block "What this goes by", once for all jobs, and its words | `ui/shell`, `edge/words` | 200 to 300 |
+| 3 | The menu that opens at the thing pressed, once for all jobs, and its words | `ui/shell`, `edge/words` | 200 to 350 |
 | 4 | On the table's screen, above today's "take up with your changes" | `ui/subjects` (`calculation-proposed.ts`) | 100 to 200 |
 | 5 | Editions, then answers (1377), on the panel, with the picks on the device | `found/ai-jobs`, `ui/ai` | 300 to 450 |
 | 6 | Carrying a day to the next question | `slice/assistant`, `ui/ai` | 100 to 150 |
@@ -144,10 +146,10 @@ Piece 1 calls no AI and stores nothing. It carries out item [1370](../../../../h
 
 ## 8. Weakest points
 
-1. **A slip that nobody notices stays.** "Picked by AI" under everything soon goes unread. Putting first what would change the result is untried.
+1. **A slip that nobody notices stays,** and what is out of view isn't found by everybody. The quiet mark, and the cells that a result rests on, are what there is against it.
 2. **Picking until the figure pleases.** Showing what each pick gives makes that easy. Beside a kept result stands what was picked and by whom, but not what was tried.
 3. **A recipe can't yet hold "the last row"** (`first_or_last` in `DoneApart`), so that result can be changed but not kept as a calculation.
 4. **A label that follows from fewer sentences** may be wrong for the whole paper; and 96 names to tick are work, not one pick.
 5. **A carried day can be wrong for the new question,** and the line that tells of it overlooked.
 
-**Turned down:** asking before the result (needless for 55 of 354 right answers, item 1370); a box to tell the AI what to fix (costs each time, and can spoil what was right); asking the strong model after each change; changing teammates' results along with one's own.
+**Turned down:** a block that lists all that can be changed (item [1380](../../../../harvest/rulings/1380.md)); asking before the result (needless for 55 of 354 right answers, item 1370); a box to tell the AI what to fix (costs each time, and can spoil what was right); asking the strong model after each change; changing teammates' results along with one's own.
