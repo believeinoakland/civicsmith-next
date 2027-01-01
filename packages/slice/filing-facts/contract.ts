@@ -84,7 +84,7 @@
 //
 // Not found: a number said by no number, as by "both", or got by taking one from another, as from "12 of 14"; one that a
 // sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; what an exhibit
-// shows; and a column whose heading doesn't say what stands under it, as "R" over B and W.
+// shows; and a column whose heading doesn't say that it is about people, as "R" over B and W: it isn't seen.
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 //
 // Rule: how a blank is filled. From the record, the profile or the team. The venue is that of whom the action speaks to (`kindForOffice` of

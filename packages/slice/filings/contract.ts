@@ -112,7 +112,8 @@
 // stands however it moved, and whoever gave it looks at the text again, and approves it once more, before sending it:
 // `moved` of an approval compares with what stood as that one was given, where `basisMoved` goes by when the version was
 // written, and an event withdrawn by then, as its giver was told, moves it no more; to anybody else it goes by when the
-// event was withdrawn. What had moved that its giver may not see moves it on, for whoever sees it.
+// event was withdrawn. What had moved that its giver may not see, since the version was written or last approved, moves it
+// on, for whoever sees it.
 //
 // Rule: how a text stands.
 //
@@ -954,8 +955,9 @@ export type BlankOpen = "blank_open";
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 export type AnswerDayMissing = "answer_day_missing";
 /** A sentence cites something withheld from the caller, or something that the file must disclose or show as an exhibit
- *  is, so that it can't be checked for them, nor say all it must: somebody who may see it approves it. What else of
- *  the action is withheld refuses nothing. */
+ *  is, so that it can't be checked for them, nor say all it must: somebody who may see it approves it. So is one with a
+ *  number under ten where what stood beneath its cite is withheld, or held no more: it is written without, or cites
+ *  something else. What else of the action is withheld refuses nothing. */
 export type TextWithheld = "text_withheld";
 /** Why a text is not approved. */
 export type ApproveRefused =

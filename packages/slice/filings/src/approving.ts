@@ -208,7 +208,7 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       const stamp = stampFor(state.facts, ctx, text.project, utf8(file), args.credit);
       if (!stamp.ok) return stamp;
       const last = approvalsHeld(state, text.text).findLast((one) => one.version === version.version);
-      const basis = basisApproved(eyes, upon(eyes, latest), last?.basis ?? null);
+      const basis = basisApproved(eyes, upon(eyes, latest), last?.basis ?? version.basis);
       const kept = { text: text.text, version: version.version, file, stamp: stamp.value, fingerprint, basis };
       const approval = keepApproval(state, tx, ctx, { ...kept, stays: stays.value });
       return accept({ text: kept.text, version: kept.version, approval });

@@ -40,8 +40,8 @@ export type BasisNow = (state: State, of: RestsUpon) => string;
 /** The same of what the call may see alone, for how a text read to it (`TextSeen`). */
 export type BasisSeen = (eyes: Eyes, of: RestsUpon) => string;
 /** What an approval keeps: all that `basisNow` tells; of which withdrawn events its giver was told by then; and what moved
- *  since `before`, the basis of the last approval of the same version, that its giver may not see, as it stood in that, so
- *  that whoever does see it is told of it still. At once. */
+ *  since `before`, the basis of the last approval of the same version, or of the version itself, that its giver may not
+ *  see, as it stood in that, so that whoever does see it is told of it still. At once. */
 export type BasisApproved = (eyes: Eyes, of: RestsUpon, before: string | null) => string;
 /** Whether what the call may see of a text's basis stands otherwise than it did when `basis` was kept, or the event of an
  *  act beneath it was withdrawn for the call and, where an approval is `given`, wasn't yet as that was. Of what moved and

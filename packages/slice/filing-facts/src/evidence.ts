@@ -187,8 +187,10 @@ class Reading {
     const named = idsIn([norms, cause, harms]);
     const before = [...everNamed(this.state.given.determinations, id)];
     for (let at = whole.supersedes?.determination; at !== undefined; ) {
+      const earlier = determinationWhole(this.state, at);
+      if (earlier === null) break;
       before.push(...idsIn((await harmsOf(this.eyes, at)).whole));
-      at = determinationWhole(this.state, at)?.supersedes?.determination;
+      at = earlier.supersedes?.determination;
     }
     const held = rests.filter((one) => one.from === "held");
     for (const one of held) await this.beneathFinding(one);
@@ -266,6 +268,11 @@ class Reading {
     const whole = determinationWhole(state, id);
     const beneath = (whole?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : []));
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
+    // A harm is left out untold where it is withheld how a rule reads. Of an act whose event the call doesn't see it is said
+    // nowhere, or that would tell who sees it still.
+    const mine = account?.held;
+    if (!stands && mine !== undefined && mine.act.event !== null && !isActWithdrawn(eyes, id))
+      this.kept ||= mine.norms.some((one) => one.withheld) || mine.norms.length < (whole?.norms.length ?? 0);
     // What else is kept of one that stands no more keeps nothing from the check, since it bears out nothing.
     if (!stands) eyes.withheld = false;
     await this.beneathDetermination(id, account?.harms ?? []);

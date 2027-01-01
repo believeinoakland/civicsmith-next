@@ -2413,7 +2413,7 @@ export const REFUSALS = {
   ],
   text_withheld: [
     "The letter rests on something you can't see, so it can't be checked for you, nor say all that it must.",
-    "Ask a member who can see it to approve and send it.",
+    "Ask a member who can see it to approve and send it. Where a sentence named here says a number under ten, it may pass without that number, or citing something else.",
   ],
   words_removed: ["The words of this version were removed for good.", "Write a new version."],
   title_taken: ["Another template of this kind has that title.", "Choose another title."],
