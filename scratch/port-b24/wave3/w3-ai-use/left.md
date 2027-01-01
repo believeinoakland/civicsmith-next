@@ -1,0 +1,6 @@
+# w3-ai-use: what is left
+Pull request 547 is open, pushed, without auto-merge; its description is whole ($S = this folder: body.md + pr.py make pr.md). Unsubscribed. Account: account.md.
+- It waits only for pull request 546 (claude/w4-capture-starts), which changes packages/app/plane too. It was opened after main (95cf5df26, with 544) had been merged in here and before 547.
+- Done after that merge: `pnpm check` of edge/words, app/plane and slice/restore (passed); package-keys --check (right); merged --dry-run (one notice, slice/assistant, stated); notices --below: 111, one met (n686j81az), 110 named in the description.
+- Next, once 546 is merged: look at the open pull requests again; merge origin/main in once; `pnpm install`; `pnpm check packages/app/plane packages/edge/words` (and slice/restore if main changed it); `canon package-keys --check --since origin/main`; `canon notices --below slice/ai-use,slice/ai-accounts,app/plane,edge/words,slice/restore` > below2.txt, compare its ids with the description, `python3 -I pr.py`, and PATCH the body of 547 if they differ; push. Neither merge nor turn on auto-merge.
+546 merged; all of the above was done again and 547 is ready for the workflow to merge.

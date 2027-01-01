@@ -1,0 +1,50 @@
+packages/found/readers-civic/contract.ts:239 ((file))  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/contract.ts:257 (LegistarRow)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/contract.ts:300 ((file))  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/contract.ts:462 (UnreadLine)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/contract.ts:502 ((file))  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/contract.ts:613 ((file))  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/contract.ts:658 ((file))  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/src/legistar.ts:48 ((file))  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/src/legistar.ts:76 (localitiesBy)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/src/legistar.ts:410 (scrub)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/src/roster/lines.ts:364 (withoutContacts)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/src/roster/lines.ts:417 ((file))  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/src/roster/lines.ts:423 (withoutLooseStreets)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/src/roster/tables.ts:95 (readRosterTable)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/legistar.test.ts:189 (of each address of a person, its town, postal code, neighborhood and district are kept, and nothing of the street)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/legistar.test.ts:234 (no row carries a contact field: every named field and any field naming an e-mail, phone, fax, street or web address)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/legistar.test.ts:893 (a fact nested as deep as JSON allows is read and compared, its contact fields dropped at every depth, never a stack overflow)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:247 (every line of a mixed roster is told in its place: divided, whole, or unread, and so are a chart's and a directory's)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:360 (a line kept whole or unread tells no street or telephone number, and where it may be a street its place alone)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:482 (neither reader reads or emits a phone number, street address or e-mail address; a row carrying one is read without it)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:571 (a header's columns are named from the jurisdiction's header words, contact columns as contact, and no row is read)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:624 (a held roster table is read through its columns' roles in place: a contact or unnamed column is never read)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:653 (of a roster's address its town, postal code, neighborhood and district are kept, and nothing of the street)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:686 (a roster's cells keep no telephone number or street address in any of the writings the view's finder knows)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+packages/found/readers-civic/test/roster.test.ts:734 (a phone number in any numbering plan is left unread, in a roster line, a table cell and a directory line)  canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+      now: No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

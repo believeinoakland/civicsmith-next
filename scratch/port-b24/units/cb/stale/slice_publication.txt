@@ -1,0 +1,11 @@
+packages/slice/publication/contract.ts:1017 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/publication/src/reads.ts:324 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/publication/src/rule-files.ts:95 (statedFaults)  canon:c02xkd — A member's own words never say that an office or an official broke a rule
+      now: A member's own words never say whether an office or an official followed a rule
+packages/slice/publication/test/workers/reads.cases.ts:331 (Cases.a case rests on a document its text names by id or by bytes, or whose bytes its docket carries, until the copy is deleted)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/publication/test/workers/rules.cases.ts:174 (Cases.an outcome that isn't what the list gives, a list read by another place, and a member's words that accuse refuse it)  canon:c02xkd — A member's own words never say that an office or an official broke a rule
+      now: A member's own words never say whether an office or an official followed a rule
+exit 0

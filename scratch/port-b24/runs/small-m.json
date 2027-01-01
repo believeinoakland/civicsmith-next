@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-m",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-m",
+    "wt": "/home/user/sm-b2-m",
+    "branch": "claude/sm-b2-m",
+    "dir": "packages/substrate/time",
+    "npm": "@civicsmith/substrate-time",
+    "owed": "substrate/time`",
+    "workers": true,
+    "base": "claude/sm-b2-y1",
+    "name": "what judging a move of a day costs is bounded",
+    "mode": "a flaw mended in a finished package",
+    "title": "Judging whether an event's day moved, and for whom, costs no more than its papers are many, however they are limited",
+    "read": "the notice `nea9st6mn` whole (`canon notices substrate/time`); src/moved.ts whole, src/day-moves.ts, src/moves-seen.ts and what of src/events.ts they use; docs/engineering/slices/port/owed/flb2-y1.md; the cases on moved days in test/",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `nea9st6mn` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** claude/sm-b2-y1, which is pull request 908, on its way in.",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder: the way chosen, why its answers are the same as today's for every reader, and its cost as a formula in the attestations, the statuses and the different limits.\nMend `nea9st6mn`: `compared` and `readBy` in src/moved.ts try each limit both ways, so the work doubles with each different one. The answers must stay exactly as they are: for anybody, for the caller, and for whom it is told later. The day a reader reads is given by the first attestation in the governing order that they see, and by the statuses they see; so ask of each pair of what governs before and what governs after whether some reader comes to it (sees these, and none that would govern sooner), rather than of each set of limits; or join readers whom nothing further tells apart. If that question itself can't be answered in bounded work for some shape (an attestation on several documents of different limits), say which and what bounds it.\nShow that the answers are the same by a script in your scratch folder alone, not a test: today's code beside the new, over some tens of thousands of small made-up events (up to six limits, several papers to one attestation, statuses, purged ones), every answer equal. And show the time for an event with 40 differently limited papers.\nOnly substrate/time changes, and no contract item, but a comment that is no longer true. No new test but one line in an existing case, if one fits: an event with many limits that ends. Look for the like: any other walk in this package, or in `movesSeen` of slice/question-reading, that tries each limit both ways: mend it here if it is in substrate/time, else raise a notice. \"Must act\" by package on docs/engineering/slices/port/owed/flb2-m.md (none, if none).",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `nea9st6mn` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number. Pull request 908 (claude/sm-b2-y1) is beneath this branch: if it is not on main yet, end with \"WAITS TO LAND\" and 908.",
+    "probes": "the old code beside the new over made-up events of your own making, unlike the builder's: several papers to one attestation, the same limit on two, a limit contained in another, nobody sees one, one purged, one open to all in the middle of the order, statuses by hidden papers, a rescheduled day, two moves in one act; the opposite pair: before hidden and after seen; 40 different limits, 200 papers with ten limits, one paper; whether anything is asked of the database once for each pair; whether the comment says the true cost"
+   }
+  ]
+ ]
+}

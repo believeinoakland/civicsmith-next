@@ -1,0 +1,5 @@
+n7jzz2hrq   closes: what substrate/norms asked of substrate/norm-binding by inForceTurns
+n98e54kzd   closes only once this AND Port's half (slice/norm-answers, claude/br-every-day) are on main
+raised: ntzp06hcb   flaw, substrate/norm-binding Imposition: the portion of the law that imposes isn't asked for its own force
+branch: claude/sm-b17-binding, on claude/sm-b17-why-rest (item 1261), which merges first
+raised by the reader: npv72r13j  flaw  Adoption  (open)

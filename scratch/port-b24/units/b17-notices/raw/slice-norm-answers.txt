@@ -1,0 +1,25 @@
+n98e54kzd  flaw  stoodFor  (open)
+  from: report by port-b-15 2026-12-30T00:17:37.216Z
+      Found by Port #34 in reading claude/sm-b14-binds (unit 8b), 29 December 2026; by reading, no run was made. Raised by a worker of Port B #15. Older than that unit.
+      
+      What goes wrong: of an act known only to several days, as to a month or a year, whether a rule was in force, what overrode it and whether another law of its list was in force are asked on the first and the last day alone (`stoodThen`, `standsThen` and `lawTold` in `src/list.ts`; `normThen` in `src/then.ts`; `stoodFor` in `src/for-above.ts`), and the answer is firm where the two agree.
+      - A state law overrode the rule from April to June 2024, or another version stood in its place in those months. Of an act "in 2024" the rule reads in force and not overridden, and the outcome may be `not_followed`. In May it asked nothing.
+      - The other way: the rule was suspended, or overridden, on both days and stood between, and the outcome says as firmly that nothing was asked.
+      
+      What it breaks: `ajxk3v` and `k1g17w`; the answer is to be not known.
+      
+      What to do: as unit 8b does it for whether a rule binds (`BindingTurnsOn.days` and `daysToAsk` of `substrate/norm-binding`). `substrate/norms` alone knows the days on which its answer may turn: the bounds of each version of the instrument, the start and the end of each override of the portion and of what displaces that one in turn, the day through which a codifier's copy is current, each at the earliest and the latest that it may be, and the day after each. So it gives them for a norm and a portion, beside `inForce`, and `daysToAsk` takes them. The three places here ask on all of these, and `onBoth` goes over all. The laws that impose a rule (`BindingTurnsOn.laws`) need theirs among the days on which binding is asked. The same reading at two ends stands in `slice/case-checks`, where it asks on the days of the acts.
+
+nhqchj493  flaw  readNormAnswers  (open)
+  from: report by vm:11121 2026-12-30T04:05:38.852Z; report by vm:4147 2026-12-30T04:30:55.683Z
+      Two ways by which `stoodFor` judges a rule wrongly. Found by reading the code, not by a run.
+      
+      (1) Where the answer names a version of the rule that doesn't count in the project, `forceOn` falls back on `versionInForce`, which is of the whole norm: a repeal of the portion alone is lost, and the rule reads as in force. To mend: the relations on the portion are read there too.
+      
+      (2) An override by a policy that doesn't bind the office displaces the rule for that office all the same: a police order that overrides a city policy also displaces it for the library. No outcome is told, and a published case says that the rule was overridden, which is false for that office. To mend: whether the overriding norm binds the office is asked (`binds`); where it doesn't, or that isn't known, the rule doesn't read as overridden for it.
+      
+      A rule judged by a whole norm reads in force though a portion of it was repealed, amended or overridden by the day of the act. Found by reading the code on main and on claude/ui-action, not by a run.
+      
+      `forceOn` (src/list.ts) asks `inForce` of `substrate/norms` with `path: null`, which leaves the portions out, rightly, since it says whether the law is in force; and `displacing` returns nothing where the pair has no portion. The rule asked may lie in that very portion, so an act can be told as "not followed" falsely.
+      
+      To mend: of a pair with no portion, where a temporal relation or an override stands on any portion of the norm by the act's days, it isn't known whether the rule stood so.

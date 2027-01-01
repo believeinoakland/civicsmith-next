@@ -1,0 +1,273 @@
+n0yspaf7k  requirement  m9zjmh  Contradiction: finding, presenting and resolving  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+n2np8e0hf  requirement  rwczhb  Pairing assertions to compare  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction-acts/CLAUDE.md (package)
+
+n3nrvtyhv  requirement  wt9dw8  `slice/contradiction-acts`: what members do with a conflict  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Finding pairs that may conflict, having them judged, the measured test of the machine's judgment, and every act by which a member decides a candidate or explores it as a question. What a candidate is and how it stands is `slice/contradiction`'s. Until `slice/contradiction` is split, this package only passes on items of that one, and implements the same entries.
+    body now:
+      Finding pairs that may conflict, having them judged, the measured test of the machine's judgment, and every act by which a member decides a candidate, takes it up as a question, explores a respect and concludes it. What a candidate is and how it stands is `slice/contradiction`'s, and this package keeps no copy of one.
+  cited at: packages/slice/contradiction-acts/CLAUDE.md (package)
+
+nacsfa7gs  requirement  nyt6ht  Genuine conflicts, and conflicts across projects  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction-acts/CLAUDE.md (package)
+
+nf1vh3zbq  requirement  mb1nzj  Meeting a contradiction  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction-acts/CLAUDE.md (package)
+
+npc5fezxp  requirement  tz29hf  Resolving a candidate  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction-acts/CLAUDE.md (package)
+
+nszz8nbwj  requirement  bwy2bc  Candidates, leads and duties  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction-acts/CLAUDE.md (package)
+
+nwh14p7bs  requirement  27qs2m  The judgment and its test  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction-acts/CLAUDE.md (package)
+
+n0e5zrm71  requirement  gkan9r  A resolution records its kind, in three families: dissolved, corrected, genuine  (done)
+  change cw7nbx6kd: Harvest map §6 item 714 (Bob, 25 December 2026, typed in the discussion session, on qcqdgpz5d): what the shared rule for figures makes untrue. Amounts of different periods can be added over a period a member asks for; an earlier state of a figure is not the wrong side of a contradiction; and the sources' own dates say which table is the later.
+    body before:
+      A resolution records its kind, in three families.
+      
+      - **Dissolved:** a coordinate differed (subject, time or occasion, scope, meaning, observer or method, precision), or two attributed opinions. Both sides stay. Each gains a qualifier, marked evidenced or hypothesis.
+      - **Corrected:** a misquote; a transcription or reading error; a superseded version. The wrong side is marked stale with its reason, never deleted.
+      - **Genuine:** double-speak or reversal; obligation against act; a conflict of norms; irreconcilable. Each has its own rule.
+    body now:
+      A resolution records its kind, in three families.
+      
+      - **Dissolved:** a coordinate differed (subject, time or occasion, scope, meaning, observer or method, precision, standing), or two attributed opinions. Both sides stay. Each gains a qualifier, marked evidenced or hypothesis.
+      - **Corrected:** a misquote; a transcription or reading error. An earlier state of a figure or a text, such as a preliminary count, isn't wrong for being earlier: it differs in standing or in time. The wrong side is marked stale with its reason, never deleted.
+      - **Genuine:** double-speak or reversal; obligation against act; a conflict of norms; irreconcilable. Each has its own rule.
+  cited at: packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/contract.ts (TurnedOut), packages/slice/contradiction-acts/contract.ts (KindUnfit), packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/src/deciding.ts (differRun), packages/slice/contradiction-acts/src/questions.ts (isFit), packages/slice/contradiction-acts/test/workers/deciding.cases.ts (Cases.a difference nothing shows softens the mark and leaves the duty, and one that something shows ends it), packages/slice/contradiction-acts/test/workers/questions.cases.ts (Cases.each kind a conflict turns out to be marks its sides as it says, and goes with the conclusion), packages/slice/contradiction-acts/test/workers/questions.cases.ts (Cases.that one figure is preliminary and the other final is shown by the very passages, and neither side is wrong), packages/slice/contradiction-acts/test/workers/questions.cases.ts (Cases.a kind the two sides cannot be is refused, and what is not concluded writes nothing)
+
+n7vyqv7ex  requirement  mb1ahy  Coordinate  (done)
+  change cw7nbx6kd: Harvest map §6 item 714 (Bob, 25 December 2026, typed in the discussion session, on qcqdgpz5d): what the shared rule for figures makes untrue. Amounts of different periods can be added over a period a member asks for; an earlier state of a figure is not the wrong side of a contradiction; and the sources' own dates say which table is the later.
+    body before:
+      One respect in which two assertions may differ: subject, time or occasion, scope, meaning of terms, observer or method, accurate capture, and for rules, applicability.
+    body now:
+      One respect in which two assertions may differ: subject, time or occasion, scope, meaning of terms, observer or method, standing (partial, preliminary, final or amended), accurate capture, and for rules, applicability.
+  cited at: packages/slice/contradiction-acts/src/respects.ts ((file))
+
+n02z0za9p  requirement  66gtrm  The three cases of contradiction: in the world, in the record, and neither  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      **In the world:** the rule requires X and the department did not-X; the department said X in March and Y in October. It is a finding: kept, published, drawn attention to, never "fixed".
+      
+      **In the record:** one part of the team's own holding asserts a fact and another asserts its opposite. It is a defect in the holding, with a duty to identify, present and resolve.
+      
+      **Neither:** "spending was reduced a little" against "spending dropped a lot" are two descriptions of one fact at different precision. They oblige nothing.
+    body now:
+      **In the world:** the rule requires X and the department did not-X; the department said X in March and Y in October. It is a finding: kept, published, drawn attention to, never "fixed".
+      
+      **In the record:** one part of the team's own holding asserts a fact and another asserts its opposite. It is a defect in the holding, with a duty to identify, present and resolve.
+      
+      **Neither:** "spending was reduced a little" against "spending dropped a lot" are two descriptions of one fact at different precision. So are an earlier and a later state of one figure. They oblige nothing.
+  cited at: packages/slice/contradiction-acts/contract.ts (LabelMisplaced), packages/slice/contradiction-acts/src/judging.ts ((file)), packages/slice/contradiction-acts/src/sides.ts ((file)), packages/slice/contradiction-acts/test/workers/judging.cases.ts (Cases.a judgment is refused where its label or its quotation cannot be, and turned with the pair it names)
+
+n0kwm26by  requirement  6yqdpr  "No candidates" is never printed bare  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      "No candidates" is never printed bare. The answer says which it was: nothing to join, pairs formed and none in conflict, pairs not formed for want of a date or kind, the key not run, or no recognized viewer.
+    body now:
+      "No candidates" is never printed bare. The answer says which it was: nothing to join, pairs formed and none in conflict, only figures that differ and that something tells apart, pairs not formed for want of a date or kind, the key not run, or no recognized viewer.
+  cited at: packages/slice/contradiction-acts/contract.ts (KeyReport), packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/src/pairing.ts (runKey), packages/slice/contradiction-acts/test/workers/pairing.cases.ts (Cases.the claims of two questions about one office are a pair, and each reader gets the same), packages/slice/contradiction-acts/test/workers/pairing.cases.ts (Cases.a judgment that nothing conflicts, given on text read in part, says so and leaves the pair to be judged)
+
+n0zamxbxv  requirement  m3g05t  A world candidate is a lead; an undetermined candidate is a lead, never a duty  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      A world candidate is a lead: taken up, or dismissed in one act with one of three reasons: the same fact at two precisions, not about the same matter, or a real conflict not pursued now. The third is not offered between two things the team itself holds, since a real conflict there is a duty. An undetermined candidate is a lead, never a duty.
+    body now:
+      A world candidate is a lead: taken up, or dismissed in one act with one of three reasons: the same fact at two precisions or in two states, such as a preliminary count and the final one; not about the same matter; or a real conflict not pursued now. The third is not offered between two things the team itself holds, since a real conflict there is a duty. An undetermined candidate is a lead, never a duty.
+  cited at: packages/slice/contradiction-acts/contract.ts (OnlyALead), packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/src/deciding.ts ((file)), packages/slice/contradiction-acts/src/items.ts (itemOf), packages/slice/contradiction-acts/src/judging.ts (sayTheyConflict), packages/slice/contradiction-acts/test/workers/deciding.cases.ts (Cases.anything with a source on one side is a lead: dismissed for the team with one of three reasons, and brought back), packages/slice/contradiction-acts/test/workers/telling.cases.ts (Cases.a lead is noticed and a duty is a to-do, each with the acts that would not be refused)
+
+nzsb0tesp  requirement  8qveea  Six rules bring two assertions together to be compared  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      Two assertions are compared where one of six rules joins them:
+      
+      - two passages or rules that one question rests on, one supporting its claim and one cutting against it;
+      - the claims of two questions tied to one person, body, office, place or other entry;
+      - the claims of two questions that each rest on one passage;
+      - two cited passages of two documents that both concern one entity, where the documents state that they are of different kinds or of different dates;
+      - two projects' conclusions on one question, whose claims differ in their words;
+      - two amounts with the same payer and payee, of the same kind, phase and stage, in periods that overlap, which reconciling does not find consistent.
+      
+      The pairs of the last two are formed and counted, and are shown to nobody until the test of the machine's judgment holds such cases. A member may set such a pair side by side themselves.
+    body now:
+      Two assertions are compared where one of six rules joins them:
+      
+      - two passages or rules that one question rests on, one supporting its claim and one cutting against it;
+      - the claims of two questions tied to one person, body, office, place or other entry;
+      - the claims of two questions that each rest on one passage;
+      - two cited passages of two documents that both concern one entity, where the documents state that they are of different kinds or of different dates;
+      - two projects' conclusions on one question, whose claims differ in their words;
+      - two amounts with the same payer and payee, of the same kind, phase and stage, in periods that overlap, which reconciling does not find consistent and nothing in the record tells apart.
+      
+      Two such amounts are told apart where their sources give them different standings, such as preliminary and final, or where a member said that they are two payments, or one whose sources' dates say which is its later state. They are counted and not paired. That only the documents' dates differ tells nothing apart. A member may still set the two side by side.
+      
+      The pairs of the last two are formed and counted, and are shown to nobody until the test of the machine's judgment holds such cases. A member may set such a pair side by side themselves.
+  cited at: packages/slice/contradiction-acts/src/consumer.ts (alikeOf), packages/slice/contradiction-acts/src/keys.ts ((file)), packages/slice/contradiction-acts/src/pairing.ts (rowsOf), packages/slice/contradiction-acts/test/workers/pairing.cases.ts (Cases.the claims of two questions about one office are a pair, and each reader gets the same), packages/slice/contradiction-acts/test/workers/pairing.cases.ts (Cases.two sources that one question rests on in opposite roles are a pair, a rule among them, and a hunch is none), packages/slice/contradiction-acts/test/workers/pairing.cases.ts (Cases.two claims that rest on one passage are a pair), packages/slice/contradiction-acts/test/workers/pairing.cases.ts (Cases.two documents about one body that state different kinds are paired without a date, and two of one kind are not), packages/slice/contradiction-acts/test/workers/pairing.cases.ts (Cases.two amounts for one payment are a pair but where their standings or a member's word tell them apart, and those are counted)
+
+np2vbphps  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (done)
+  change cq5v1vj7c: Harvest map §6 item 753 (Bob, 25 December 2026, "As recommended." on qs50tj6m6): words that may name who gave the team something are locked with the source part of a complete copy.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/contract.ts ((file)), packages/slice/contradiction-acts/src/readings.ts ((file)), packages/slice/contradiction-acts/test/declared.test.ts (what explored a respect travels, what pairs are formed from as its rule, and how far a feed was read never), packages/slice/contradiction-acts/test/workers/crossing.cases.ts (Cases.what pairs are formed from travels as its rule and is worked out again from the feeds)
+
+nbtqrtpws  requirement  nh6ewp  The published form of an obligation-against-act finding  (done)
+  change cfhh4ye3z: Harvest map §6 item 904 (Bob, 26 December 2026, "As recommended." on qwwyn573a): Civicsmith asks whether a conclusion is a finding against an office when the conclusion is written, wherever it rests on a rule, a duty or something an office did.
+    body before:
+      In the published form of an obligation-against-act finding, criteria and condition are filled as facts from the two sides. Cause is written by a member and published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/slice/contradiction-acts/contract.ts ((file))
+
+ntht3sm8e  contract  substrate/entities.referencesIn  (done)
+  from: report by ci 2026-12-26T21:19:15.095Z
+      In the contract of ngy87k:
+      Its author says who must act, and how (merge 52934c9f1f26): `substrate/entities` `referencesIn` -> `slice/find`, `slice/contradiction`, `slice/contradiction-acts`: ask `keptFrom` where the assistant is answered by whether a document names an entity.
+      
+      referencesIn, changed.
+      Before:
+      /** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for * it, as `resolutionsFor` does; none where the call may not see the document. */ export const referencesIn: ( entities: Entities, ctx: CallContext, document: DocumentId, ) => readonly (Resolution | Unresolved)[];
+      After:
+      /** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for * it, as `resolutionsFor` answers a member; none where the call may not see the document. What is kept inside the team * is among them whatever the call: whoever answers the call with any of the words, or with whether or how many there * are, asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */ export const referencesIn: ( entities: Entities, ctx: CallContext, document: DocumentId, ) => readonly (Resolution | Unresolved)[];
+
+nr07e8bh1  requirement  nh6ewp  The published form of an obligation-against-act finding  (done)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/slice/contradiction-acts/contract.ts ((file))
+
+nf2njmtee  flaw  Pair  (done)
+  from: report by vm:9304 2026-12-27T01:37:59.678Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/contradiction-acts takes `statesOf` and `factOf`. It doesn't hand that note on.
+      
+      What a member would wrongly read: Two amounts offered as a conflict, which a letter had told apart by their standing.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: the note on the pair. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+n61qk3w8z  requirement  ghfdbc  A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked  (done)
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+    title before:
+      Whether a conclusion is a finding against an office is asked as it is written
+    title now:
+      A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+    body before:
+      When a member writes a conclusion that rests on a rule, a duty or something an office did, Civicsmith asks whether it is a finding against that office. It names the offices it found, and puts the rule and the act side by side, with what bears on whether the rule applied, such as an amount and its limit. Nothing is chosen beforehand. A member who says yes names the office, and writes the cause, the effect and the action recommended.
+    body now:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no on what the evidence shows. Whether a case says it is its owners' choice, and a case may claim no broken rule. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+  cited at: packages/slice/contradiction-acts/contract.ts ((file))
+
+n1sjds86p  contract  substrate/money-sums.Reconciled, reconcile  (done)
+  from: report by ci 2026-12-27T04:02:39.495Z
+      In the contract of h4cjzp:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/money-sums` `Reconciled`, `reconcile` -> `slice/contradiction`, `slice/contradiction-acts`: put `removed` beside the pair as it is shown, in the reader's own sight; a candidate that is kept holds none of it.
+      
+      Reconciled, changed.
+      Before:
+      /** Two readings set side by side, and how they stand as states of a figure (`related`). They are consistent (equal, or * equal within the coarser one's precision), or each dimension that differs with the value on each side: figures * stated at the same precision that differ are named `amount`, and `rounding` only where the two are stated at * different precisions and differ beyond the coarser one's. `standing` is named only beside another dimension, as why * they differ: two equal readings are consistent, whatever their standings. Or, where no other dimension differs but * either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that reading or both. Never a * contradiction, and no event is made to join them. * * Where a side, the payer or the payee, is held only in words kept from the call (`membersOnly` of money's * `MoneyFact`), whether it differs can't be told, and `membersOnly` says so. The other side is compared all the same: * where it differs, `parties` names it, with `undetermined` in place of the side left open. Where nothing differs, the * answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate. */ export type Reconciled = { readonly related: ReadingsRelated; readonly membersOnly?: true } & ( | { readonly consistent: true } | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] } | { readonly consistent: false; readonly differs: readonly { readonly dimension: ReconcileDimension; readonly a: string; readonly b: string; }[]; } );
+      After:
+      /** Two readings set side by side, and how they stand as states of a figure (`related`). They are consistent (equal, or * equal within the coarser one's precision), or each dimension that differs with the value on each side: figures * stated at the same precision that differ are named `amount`, and `rounding` only where the two are stated at * different precisions and differ beyond the coarser one's. `standing` is named only beside another dimension, as why * they differ: two equal readings are consistent, whatever their standings. Or, where no other dimension differs but * either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that reading or both. Never a * contradiction, and no event is made to join them. * * Where a side, the payer or the payee, is held only in words kept from the call (`membersOnly` of money's * `MoneyFact`), whether it differs can't be told, and `membersOnly` says so. The other side is compared all the same: * where it differs, `parties` names it, with `undetermined` in place of the side left open. Where nothing differs, the * answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate. * `removed` is told of the two as `Summable` tells it of what is summed. */ export type Reconciled = { readonly related: ReadingsRelated; readonly membersOnly?: true; readonly removed: readonly RemovedNote[]; } & ( | { readonly consistent: true } | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] } | { readonly consistent: false; readonly differs: readonly { readonly dimension: ReconcileDimension; readonly a: string; readonly b: string; }[]; } );
+
+nh73tbmyy  contract  substrate/money.MoneyFact, FigureState  (done)
+  from: report by ci 2026-12-27T04:02:51.729Z
+      In the contract of bb0wwv:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/money` `MoneyFact`, `FigureState` -> `slice/determinations`, `slice/contradiction`, `slice/contradiction-acts`, `slice/projects`: an answer that takes a figure's standing as its premise hands `standingRemoved` on to its reader, and never keeps it: it is one call's.
+      
+      FigureState, changed.
+      Before:
+      /** One state of a figure: the fact, its figure and its standing; and its order by the sources' own dates, as * `substrate/time`'s `statedOrder` tells it of each two documents, never by when they were brought in. `laterThan` * names every other state whose source is told to be earlier, whatever a third says; of two that don't name each other * it can't be told. `place` sets them in one row, for `found/calc`'s `statesCounted`: every state of a higher place is * later than every one of a lower, in as many places as that allows, so two of one place may still be told apart. One * that is told neither earlier nor later than any other, as where its source states no date or its document isn't * known, stands out of order, with `null`. `membersOnly` says that its figure is without the text it was read from, as * the fact is (`MoneyFact`). */ export type FigureState = { readonly fact: MoneyFactId; readonly figure: AsJson<Figure>; readonly standing: FactStanding; readonly place: number | null; readonly laterThan: readonly MoneyFactId[]; readonly membersOnly?: true; };
+      After:
+      /** One state of a figure: the fact, its figure and its standing; and its order by the sources' own dates, as * `substrate/time`'s `statedOrder` tells it of each two documents, never by when they were brought in. `laterThan` * names every other state whose source is told to be earlier, whatever a third says; of two that don't name each other * it can't be told. `place` sets them in one row, for `found/calc`'s `statesCounted`: every state of a higher place is * later than every one of a lower, in as many places as that allows, so two of one place may still be told apart. One * that is told neither earlier nor later than any other, as where its source states no date or its document isn't * known, stands out of order, with `null`. `membersOnly` says that its figure is without the text it was read from, as * the fact is (`MoneyFact`). */ export type FigureState = { readonly fact: MoneyFactId; readonly figure: AsJson<Figure>; readonly standing: FactStanding; readonly standingRemoved: readonly RemovedNote[]; readonly place: number | null; readonly laterThan: readonly MoneyFactId[]; readonly membersOnly?: true; };
+      
+      MoneyFact, changed.
+      Before:
+      /** A money fact: its id; its figure, exact, signed, at its precision, with its currency and as the source printed it; * its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period; * how settled its source says the figure is; its debt part; its payer and payee; a balance's class; what it buys; what * it concerns (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was * recorded while asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its * withdrawal, or `null`. It is never a total, and no field marks it as the team's own. `membersOnly` says that the words * it was read from are left out, being kept from the call (rule: what is kept inside the team). */ export type MoneyFact = { readonly id: MoneyFactId; readonly figure: AsJson<Figure>; readonly kind: MoneyKind; readonly phase: Phase; readonly stage: Stage | null; readonly adjusts: MoneyFactId | null; readonly basis: Basis; readonly period: AccountingPeriod; readonly standing: FactStanding; readonly debtPart: DebtPart | null; readonly payer: Party; readonly payee: Party; readonly balanceClass: BalanceClass | null; readonly buys: { readonly what: string; readonly quantity: AsJson<Figure> | null } | null; readonly concerns: readonly Id<string>[]; readonly source: FactSource; readonly method: ReadingMethod; readonly grade: MoneyGrade; readonly attestations: readonly FigureAttestation[]; readonly inquiry: Id<string> | null; readonly by: Actor; readonly at: Instant; readonly withdrawn: Withdrawal | null; readonly membersOnly?: true; };
+      After:
+      /** A money fact: its id; its figure, exact, signed, at its precision, with its currency and as the source printed it; * its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period; * how settled its source says the figure is, and what went of that (`standingRemoved`, as `Removed` has it) until * somebody says something later; its debt part; its payer and payee; a balance's class; what it buys; what it concerns * (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was recorded while * asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its withdrawal, or `null`. It is * never a total, nor marked as the team's own. `membersOnly` says that the words it was read from are left out, being * kept from the call (rule: what is kept inside the team). */ export type MoneyFact = { readonly id: MoneyFactId; readonly figure: AsJson<Figure>; readonly kind: MoneyKind; readonly phase: Phase; readonly stage: Stage | null; readonly adjusts: MoneyFactId | null; readonly basis: Basis; readonly period: AccountingPeriod; readonly standing: FactStanding; readonly standingRemoved: readonly RemovedNote[]; readonly debtPart: DebtPart | null; readonly payer: Party; readonly payee: Party; readonly balanceClass: BalanceClass | null; readonly buys: { readonly what: string; readonly quantity: AsJson<Figure> | null } | null; readonly concerns: readonly Id<string>[]; readonly source: FactSource; readonly method: ReadingMethod; readonly grade: MoneyGrade; readonly attestations: readonly FigureAttestation[]; readonly inquiry: Id<string> | null; readonly by: Actor; readonly at: Instant; readonly withdrawn: Withdrawal | null; readonly membersOnly?: true; };
+
+n8h51semx  contract  substrate/money.StatesHeld  (done)
+  from: report by ci 2026-12-27T04:02:52.166Z
+      In the contract of bb0wwv:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/money` `StatesHeld` -> `slice/contradiction-acts`, `slice/determinations`: an answer that takes a figure's states as its premise hands `removed` on to its reader, and never keeps it.
+      
+      StatesHeld, changed.
+      Before:
+      /** The figure that a fact states, as the call sees it (rule: when two facts are one figure): its standing states, the * fact among them unless it is withdrawn, the later first and those out of order last; the facts that a member said * state another figure, with the other states of theirs (`others`); and what members said of any of these, oldest * first. It never says which state counts. */ export type StatesHeld = { readonly states: readonly FigureState[]; readonly others: readonly MoneyFactId[]; readonly said: readonly SameSaid[]; };
+      After:
+      /** The figure that a fact states, as the call sees it (rule: when two facts are one figure): its standing states, the * fact among them unless it is withdrawn, the later first and those out of order last; the facts that a member said * state another figure, with the other states of theirs (`others`); and what members said of any of these, oldest * first. It never says which state counts. `removed` is of what a member's act named together with a state here. */ export type StatesHeld = { readonly states: readonly FigureState[]; readonly others: readonly MoneyFactId[]; readonly said: readonly SameSaid[]; } & Removed;
+
+nxcca5tdc  requirement  ghfdbc  A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    title before:
+      Whether a conclusion is a finding against an office is asked as it is written
+    title now:
+      A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+    body before:
+      When a member writes a conclusion that rests on a rule, a duty or something an office did, Civicsmith asks whether it is a finding against that office. It names the offices it found, and puts the rule and the act side by side, with what bears on whether the rule applied, such as an amount and its limit. Nothing is chosen beforehand. A member who says yes names the office and what it is measured against, and writes the cause, the effect and the action recommended. One who can name nothing to measure it by concludes what happened, as a fact against nobody.
+    body now:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no on what the evidence shows. Whether a case says it is its owners' choice, and a case may claim no broken rule. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+  cited at: packages/slice/contradiction-acts/contract.ts ((file))
+
+nn9hv1vr2  requirement  ghfdbc  A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked  (done)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+    body before:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+    body now:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no on what the evidence shows. Whether a case says it is its owners' choice, and a case may claim no broken rule. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+  cited at: packages/slice/contradiction-acts/contract.ts ((file))
