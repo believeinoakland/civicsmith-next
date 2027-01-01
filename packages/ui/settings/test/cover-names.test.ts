@@ -5,6 +5,7 @@ import { actsIn, keysIn, type ScreenView, type View } from "@civicsmith/ui-shell
 import { account } from "../src/account.ts";
 import { oneMember } from "../src/one-member.ts";
 import { OPS } from "../src/ops.ts";
+import { ties } from "../src/ties.ts";
 import { yourPart } from "../src/your-part.ts";
 
 const AT = "2026-10-04T16:12:00.000Z";
@@ -75,4 +76,13 @@ test("Your account says who else can read the cover name, and that one who has n
     assert.equal(says(at(cover), "screen.account.cover-none"), cover === null ? 1 : 0);
     assert.equal(says(at(cover), "screen.account.cover-teammates"), cover === null ? 0 : 1);
   }
+});
+
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+test("whoever declares a tie to be told under their cover name reads there that it may be worked out whose it is", () => {
+  for (const cover of [null, "the surveyor"])
+    assert.equal(
+      says(ties.draw(viewFor(ana({ cover }), ties.memory)), "screen.letter.cover-compared"),
+      cover === null ? 0 : 1,
+    );
 });
