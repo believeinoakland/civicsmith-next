@@ -354,7 +354,10 @@ export type CaseChecksStart = {
  *  `DraftComposer`), waiting for nothing: what it can't tell may not be shown.
  *
  *  What a published case would have to disclose is told by a key that is the same each time, the code with the ids of
- *  the finding, the leg and the thing; and as `null`, never as nothing, where any part of it can't be told. */
+ *  the finding, the leg and the thing; and as `null`, never as nothing, where any part of it can't be told. Each outcome
+ *  and each act that the record bears out is told too (`outcome_borne_out`), whatever the docket says: by its `of`, which
+ *  the other ways of the same thing share, the docket takes it up only where its last word on that says otherwise. An
+ *  act's has the edition in it, since a later edition states the same act anew. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export const startCaseChecks: (
@@ -1259,8 +1262,11 @@ export const registerDeterminations: (
 
 /** What a case already published would have to disclose were it signed today and does not: a calculation it relies on
  *  comes to something else now, an issue was flagged on another team's work it rests on, a later check found something
- *  missing from that work, or an outcome it states is over, or the event of an act it states was withdrawn (`OutcomeOver`, whose fields come as the values of both). Conflicts in the record are the docket's own to ask of. */
+ *  missing from that work, or an outcome it states is over, or the event of an act it states was withdrawn (`OutcomeOver`,
+ *  whose fields come as the values of both). `outcome_borne_out` is the other way about: an outcome or an act that it
+ *  states, and that the team's record bears out now, with the fields of `OutcomeStands` for values. Conflicts in the record
+ *  are the docket's own to ask of. */
 // canon:s6dgdk — Checks other parts assign to publication run with these
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 export type LateDisclosureCode =
-  "calculation_differs" | "issue_flagged" | "gap_found" | "outcome_over" | "act_withdrawn";
+  "calculation_differs" | "issue_flagged" | "gap_found" | "outcome_over" | "act_withdrawn" | "outcome_borne_out";

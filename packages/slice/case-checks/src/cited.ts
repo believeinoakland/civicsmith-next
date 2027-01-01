@@ -240,7 +240,8 @@ export function bindingStated(
   const because = [...new Set(told.by.flatMap((basis) => basisWords(making, basis)))].join("; ");
   return { answer: told.answer, body: body.label, because: `${when}${because}` };
 }
-const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
+/** The kinds of what may hold an office's duties. */
+export const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
 /** A ground in words; none for what is no ground. */
 function basisWords(making: Making, basis: BindingBasis): readonly string[] {
   if ("incorporatedBy" in basis) {

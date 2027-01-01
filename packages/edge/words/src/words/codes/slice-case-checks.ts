@@ -34,6 +34,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     gap_found: "Something was found missing from another team's work that the edition rests on.",
     outcome_over: "The edition states an outcome that your team's record doesn't bear out any more.",
     act_withdrawn: "The edition states an act of an office, and the record of that act was withdrawn since.",
+    outcome_borne_out:
+      "Your team's record bears out again something that the edition states, and an entry on the docket says otherwise.",
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
@@ -342,6 +344,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out: "The case leaves out an outcome that was carried to it.",
+  office_alike:
+    "Your team's record has another office of this name, and the case gives no published number of this one, so its name alone doesn't tell readers which one it is. If a document that may be published gives a number of this office, record the number from there.",
   undoing_not_vouched:
     "The case says by this document that the office undid the act, and no member has vouched for your team's copy of it. The case goes out all the same, and says how the copy came in. You can open the document and vouch for it.",
   rule_not_stated:

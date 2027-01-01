@@ -24,7 +24,7 @@ import type { BasisHeld } from "@civicsmith/slice-question-reading";
 import type { Composed, CopyEvidence, WayWent } from "@civicsmith/slice-review-copies";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
-import { eventDocuments, eventListed, knownBy, limitedTo } from "@civicsmith/substrate-time";
+import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
@@ -35,7 +35,16 @@ import { goneSince } from "./moved.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { pinsOf } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
-import { basesOf, givenBySlots, isLimited, isObservation, ownSightOfRules, seesMaterial, slotSees } from "./seen.ts";
+import {
+  basesOf,
+  eventKept,
+  givenBySlots,
+  isLimited,
+  isObservation,
+  ownSightOfRules,
+  seesMaterial,
+  slotSees,
+} from "./seen.ts";
 import type { State } from "./state.ts";
 import { namesAny } from "./stated.ts";
 import { stillOf } from "./still.ts";
@@ -242,8 +251,9 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       ...one,
       sides: one.sides.map((side) => {
         if (!("says" in side) || !shows(side.at as Cite)) return side;
-        // Beside no amount nothing is said of whether its passage has it, nor whether the record gives any words of it.
-        const { notInText: _, noWords: _none, ...its } = side;
+        // Beside no amount nothing is said of whether its passage has it, or the figure beneath it, nor whether the record gives
+        // any words of it.
+        const { notInText: _, beneathNotInText: _beneath, noWords: _none, ...its } = side;
         return isOfIt(side.at as Cite) ? { ...its, says: NOTHING_GIVEN } : { ...side, says: cut(String(side.says)) };
       }),
     })) ?? null;
@@ -408,10 +418,9 @@ function sightOf(
       case "calculation":
         return toldBy(calculationIn(state, { of: ctx }, cite.calculation), "calculation_unknown");
       case "timeline":
-        // Of an event joined to another, whoever knew it by this id before that is told.
+        // Of an event joined to another, whoever knew it by this id before that is told, while they see a paper of its own.
         return (
-          eventListed(given.time, ctx, cite.occurrence) !== null &&
-          knownBy(given.time, ctx, cite.occurrence as Id<string>, null).length > 0
+          eventListed(given.time, ctx, cite.occurrence) !== null && eventKept(state, ctx, cite.occurrence) === "seen"
         );
       case "look":
         return toldBy(readLook(given.looks, ctx, cite.look as LookId), "look_unknown");
@@ -576,10 +585,14 @@ export function mayShowCited(
       case "calculation":
         return isCalculationOpen(cite.calculation);
       case "timeline": {
-        // As for a leg: a paper on the event that not all the project may see is none that the case tells it by.
-        const own = eventDocuments(given.time, ownSightOfRules(state, project), cite.occurrence);
-        const read = own.ok && own.value.length > 0 ? own : eventDocuments(given.time, whole, cite.occurrence);
-        return read.ok && read.value.length > 0 && areOpen(read.value);
+        // As for a leg: a paper on the event that not all the project may see is none that the case tells it by. Nor are
+        // those of another that it was joined to, where none of its own is left.
+        const [documents] = [ownSightOfRules(state, project), whole].flatMap((sight) => {
+          const read = eventDocuments(given.time, sight, cite.occurrence);
+          const isIts = read.ok && read.value.length > 0 && eventKept(state, sight, cite.occurrence) !== "lost";
+          return isIts ? [read.value] : [];
+        });
+        return documents !== undefined && areOpen(documents);
       }
       case "look": {
         const read = readLook(given.looks, whole, cite.look as LookId);

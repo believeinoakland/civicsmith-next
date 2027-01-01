@@ -21,6 +21,10 @@ export type EventsTold = Extract<CaseNotice, { readonly notice: "timeline_events
 export const eventsOut = ({ draft }: Pick<C.CaseAsked, "draft">): readonly Id<string>[] =>
   (draft.parts.timeline_out.words ?? []).flatMap(({ event }) => (typeof event === "string" ? [event] : []));
 
+/** Those of them that are of an event still (`isEventLost`). */
+export const eventsOutHere = (making: Making): readonly Id<string>[] =>
+  eventsOut(making.asked).filter((event) => !making.isEventLost(event));
+
 /** Whether a leg cites a document whole by which an event is held, or a place there that touches one by which it is. */
 function touches(leg: CaseLeg, from: EventHere["from"]): boolean {
   if (!("passages" in leg)) return false;
@@ -54,7 +58,7 @@ export function eventsLeftOut(
   // One left out goes by the id under which the draft holds it, by which it is put back, though it was merged since, and
   // by each where two were merged that are both left out; any other, and one held by an id that whoever composes the case
   // never knew, by the id that they know it by.
-  const held = eventsOut(making.asked).filter((out) => knownAs(out) === out);
+  const held = eventsOutHere(making).filter((out) => knownAs(out) === out);
   const told = making.events.map((one): EventsTold[number] => {
     const { id, item, plain, isOut } = one;
     const [event = knownAs(id), ...also] = held.filter((out) => making.eventNow(out) === id);

@@ -997,6 +997,11 @@ export type CaseNotice =
   /** What the case may say of an act of which it states no outcome would fit another act too. It stops nothing. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
   | ({ readonly notice: "act_fits_another" } & ActFits)
+  /** The office of this act, as the case tells it, has another of its name in the team's registry, and the case gives no
+   *  published number of this one, so that a reader can't tell by the name which one it is: once for each such office, by
+   *  the first of its acts that the case states. The case says nothing of the other, and it stops nothing. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  | { readonly notice: "office_alike"; readonly determination: Id<string> }
   /** An outcome that a member carried to this case is left out, by the act that carried it, and why (`OutcomeOut`); and
    *  `determination`, the act on whose page that is seen to: the breach's, or, where the later act that cured it is at
    *  fault, that one; `null` for a success, and where the call may not see it. It stays carried until whoever carried it

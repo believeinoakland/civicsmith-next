@@ -299,6 +299,7 @@ import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
 import * as above from "./src/for-above.ts";
 import { keptHere as keptHereImpl } from "./src/kept.ts";
 import { mayBeLaid as mayBeLaidImpl } from "./src/laying.ts";
+import { eventBehind as eventBehindImpl } from "./src/list.ts";
 import * as ops from "./src/ops.ts";
 import * as rebuilt from "./src/rebuild.ts";
 import { normAnswersResting as restingImpl } from "./src/resting.ts";
@@ -1216,6 +1217,20 @@ export const keptHere: (
   readonly is: (norm: NormId) => boolean;
   readonly among: (norms: readonly NormId[]) => ReadonlySet<string>;
 } = keptHereImpl;
+
+/** Takes the handle, the norms and the lines that an event stands behind, whether documents count as the caller judges,
+ *  and, where one asks, the call within which it is found again; and returns whether such an event counts by the head's
+ *  rule: by all the papers by which it was known as one of these named it and that attest it still, where they give it the
+ *  day that the whole record does; or by all of its papers. One that isn't held counts for nothing. The first are asked
+ *  of first, so that a caller who keeps what it asked of keeps no more than it needs. For whoever says whether a rule binds
+ *  by what counts elsewhere, as a leg of a case does. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventBehind: (
+  answers: NormAnswers,
+  of: { readonly norms: readonly NormId[]; readonly lines: readonly LineId[] },
+  are: (documents: readonly Id<string>[]) => boolean,
+  within?: CallContext,
+) => (event: string) => boolean = eventBehindImpl;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and

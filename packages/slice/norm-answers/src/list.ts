@@ -54,7 +54,7 @@ import {
   withdrawnHeld,
 } from "./recorded.ts";
 import { type Pair } from "./spelling.ts";
-import type { State } from "./state.ts";
+import { idOf, State } from "./state.ts";
 import { documentsIn, idsIn, isOutside, zoneOf } from "./then.ts";
 
 export type ListHeld = {
@@ -273,14 +273,25 @@ function eventPapers(
   at: () => readonly Instant[],
 ): readonly string[] {
   const all = eventDocuments(state, event);
+  const are = (documents: readonly string[]): boolean => areOf(state, within, project, documents);
   // Where all of them count, and nothing is asked of which may go, those are enough.
-  if (state.mayGo === null && areOf(state, within, project, all)) return all;
-  const instants = at();
+  if (state.mayGo === null && are(all)) return all;
+  return papersThen(state, event, all, at(), are) ?? all;
+}
+/** Of the papers that attest an event still (`all`), those by which it was known at the first of these instants by which
+ *  they are as asked and give the day that the whole record does; `null` by none. */
+function papersThen(
+  state: State,
+  event: string,
+  all: readonly string[],
+  instants: readonly Instant[],
+  are: (documents: readonly string[]) => boolean,
+): readonly string[] | null {
   for (const one of instants.length === 0 ? [null] : instants) {
     const known = knownAtHeld(state, event, one)?.filter((document) => all.includes(document)) ?? null;
-    if (known !== null && areOf(state, within, project, known) && isDayBy(state, event, new Set(known))) return known;
+    if (known !== null && are(known) && isDayBy(state, event, new Set(known))) return known;
   }
-  return all;
+  return null;
 }
 /** When an event was named by what is held of some norms: by a declaration, a relation, an adoption or an override, the last
  *  first; none where it was by nothing whose instant is known here. */
@@ -299,6 +310,19 @@ function namedAt(state: State, norms: Iterable<string>, event: string, also: rea
   });
   return [...new Set([...also, ...each])].sort((one, other) => Date.parse(other) - Date.parse(one));
 }
+export const eventBehind: typeof C.eventBehind = (handle, { norms, lines }, are, within) => {
+  const state = State.of(handle).during(within ?? null);
+  const isSo = (documents: readonly string[]): boolean => are(documents.map(idOf));
+  return (event) => {
+    const atLines = lines.flatMap((line) => {
+      const seenBy = lineSeenHeld(state, line);
+      return seenBy?.at != null && seenBy.events.some((one) => one === event) ? [seenBy.at] : [];
+    });
+    const all = eventDocuments(state, event);
+    if (papersThen(state, event, all, namedAt(state, norms, event, atLines), isSo) !== null) return true;
+    return citedHeld(state, event).ok && isSo(all);
+  };
+};
 type Rule = Pick<Pair, "project" | "norm" | "portion" | "office">;
 /** The same; and, with no portion, whether the act is judged by the whole of it (`asRule`), so that what was done to a part
  *  counts, or it is asked only whether that version stood. */

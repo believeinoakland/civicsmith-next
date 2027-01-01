@@ -6306,6 +6306,11 @@ const INSIDE_SCREEN_WORDS = {
     en: "A question another project works on, or one that stands by itself, that this project should rest on too. It stays where it is.",
   },
   "screen.project.draw-words": { en: "Words in the question" },
+  "screen.project.entry-untrue": { en: "Entries on a docket that your team's record doesn't bear out any more" },
+  "screen.project.entry-untrue-means": {
+    en: "Each of these says otherwise of something that the published case states, and your team's record bears out again what the case says. Take the entry back with a reason, or add an entry that says so.",
+  },
+  "screen.project.entry-untrue-number": { en: "Entry {number}" },
   "screen.project.find-from-here": { en: "Find something, beginning with what the project chose" },
   "screen.project.find-in": { en: "Find in this project" },
   "screen.project.from-what-you-see": { en: "What it says here is worked out from what you can see." },

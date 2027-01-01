@@ -14,6 +14,9 @@ import { weeksToOpen } from "@civicsmith/slice-network";
 import { type LookAgain, stanceOf } from "@civicsmith/slice-project-stances";
 import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-publication";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
+import { entitiesNamed } from "@civicsmith/substrate-entities";
+import { officeReadAs } from "@civicsmith/substrate-organisations";
+import { BODIES } from "./cited.ts";
 import type { Composition } from "./compose.ts";
 import { asideTold } from "./left-out.ts";
 import type { Stated } from "./making.ts";
@@ -178,6 +181,25 @@ function foundWrong({ now: { making, pins }, stances }: Noticing): readonly Of<"
     });
   }
   return [...found.values()];
+}
+/** The offices whose acts the case judges that have another of their name in the registry, and of which it gives no number.
+ *  Two that a correction made one are one. The registry is everybody's, so this tells of no paper. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+function officesAlike({ document, now: { making, chain } }: Noticing): readonly Omit<Of<"office_alike">, "notice">[] {
+  const { entities, organisations } = making.state.given;
+  const first = new Map<string, Omit<Of<"office_alike">, "notice">>();
+  for (const { determination, act } of document.determinations) {
+    const { name, numbers } = act.named.office;
+    if (name === null || numbers.length > 0) continue;
+    const own = chain.acts?.find((one) => one.determination === determination)?.office;
+    const named = entitiesNamed(entities, making.ctx, [name]).filter(({ kind }) => BODIES.has(kind));
+    const all = new Set([...named.map(({ id }) => id), ...(own === undefined ? [] : [own])]);
+    if (new Set([...all].map((one) => officeReadAs(organisations, one))).size < 2) continue;
+    const key = own === undefined ? `named ${name}` : String(officeReadAs(organisations, own));
+    if (!first.has(key)) first.set(key, { determination });
+  }
+  return [...first.values()];
 }
 const movedAgain = ({ causes, unread, withheld }: LookAgain): boolean =>
   causes.length > 0 || unread.length > 0 || withheld;
@@ -377,6 +399,8 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       fits === null || stated.has(determination) ? [] : [fits],
     );
   },
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  office_alike: officesAlike,
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
   outcome_left_out: ({ now: { pins, ofRules } }) => {
     const told = new Map((ofRules?.whyOut ?? []).map((one) => [one.carried, one]));
@@ -515,6 +539,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   determination_left_out: "determinations",
   act_fits_another: "determinations",
   waits_for_publication: "determinations",
+  office_alike: "determinations",
   outcome_left_out: "outcomes",
   undoing_not_vouched: "outcomes",
   rule_not_stated: "determinations",
