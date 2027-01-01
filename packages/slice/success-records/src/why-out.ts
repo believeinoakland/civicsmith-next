@@ -69,8 +69,9 @@ export function whyOver(
     if (!cure.ok) return outFor("over");
     const { ended, because, by } = cure.value;
     if (ended !== null) return outFor("cure_ended");
-    // Nothing that the project sees attests the act any more: what the cure reads may go by a paper that not all of it see.
-    if (lost !== null) return outFor(lost === "breach" ? "breach_no_more" : "later_act_otherwise");
+    // Nothing that all of the project see attests the act any more. Who reads the cure still sees another paper of it, by which
+    // the evidence shows what it did: no case can state it, and that it shows otherwise now would be untrue.
+    if (lost !== null) return outFor("breach_not_stated");
     const why = STANDS_NOT[because ?? ""] ?? "over";
     const isOfPaper = "undone" in by && (why === "not_the_office" || why === "passage_gone");
     return outFor(why, isOfPaper ? by.undone.document : null);
@@ -80,7 +81,8 @@ export function whyOver(
   const [latest] = part.value.addressed;
   if (part.value.replacedBy !== null) return outFor("harm_replaced");
   if (latest?.why.act !== of.statement) return outFor("statement_replaced");
-  return outFor(lost === null && part.value.breachReads === "not_followed" ? "over" : "breach_no_more");
+  if (lost !== null) return outFor("breach_not_stated");
+  return outFor(part.value.breachReads === "not_followed" ? "over" : "breach_no_more");
 }
 
 /** Why no case could state an outcome that holds: an event that it goes by was withdrawn, though a paper that not all of the

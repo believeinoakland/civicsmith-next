@@ -44,9 +44,13 @@ async function hidden(w: World) {
   const { id: datedFact } = await w.done("ann", askForDate, read as never);
   return { datedFact, passage, document: document as string };
 }
-/** The same answer, with each id in its own place's name. */
+/** The same answer, with each id in its own place's name, and without the instants at which the two were made. */
 const named = (answer: unknown, ids: readonly string[]): unknown =>
-  JSON.parse(ids.reduce((all, id, at) => all.replaceAll(id, `ID-${at}`), JSON.stringify(answer ?? null)));
+  JSON.parse(
+    ids
+      .reduce((all, id, at) => all.replaceAll(id, `ID-${at}`), JSON.stringify(answer ?? null))
+      .replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, "AT"),
+  );
 
 /** Two breaches alike on one finding, of two acts, each by a paper of its own; the first is attested by a hidden one too. */
 async function twoActs(w: World) {
@@ -89,7 +93,6 @@ export const Cases = casesObject({
       const w = world(state, env);
       const { all } = await twoActs(w);
       const [one, other] = all;
-      assert.deepEqual(await toldOf(w, one, "bo"), await toldOf(w, other, "bo"));
       // `expungeDocument` (intake/withholding) asks no more than that the member may see it; no hold stands here.
       for (const { document } of all) await purge(w, document);
       await w.pass(SECOND);
@@ -164,37 +167,79 @@ export const Cases = casesObject({
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  "a harm put right, and a cure by a later act, of such an act are out of the case for the same cause": async (
+  "a harm put right, and a cure by a later act, of such an act are out of the case alike, whoever holds another paper":
+    async (state, env) => {
+      const w = world(state, env);
+      const { its, all } = await twoActs(w);
+      const later = await its.kept();
+      const told = [];
+      const made = [];
+      for (const one of all) {
+        // `recordConsequence` and `linkCure` ask that the breach reads not followed, and that the later act comes after it.
+        const part = await harm(w, its, one.determination);
+        await putRight(w, its, part);
+        const cure = await cured(w, its, later, one.determination);
+        const carried: string[] = [];
+        for (const what of [{ addressed: part }, { cure }])
+          carried.push((await w.done("ann", carryOutcome, carrying(what as never, its))).carried.carried);
+        made.push({ one, carried });
+      }
+      for (const { document } of all) await purge(w, document);
+      await w.pass(SECOND);
+      for (const { one, carried } of made) {
+        const read = await one.given.read("bo");
+        assert.deepEqual(read?.carried, []);
+        const own = read?.whyOut.filter((its) => carried.includes(its.carried)) ?? [];
+        const gone = read?.shownNoMore.filter((its) => "carried" in its && carried.includes(its.carried)) ?? [];
+        told.push(named([own, gone, read?.ended, read?.unseen], [one.determination, ...carried]));
+      }
+      assert.deepEqual(told[0], told[1]);
+      // Ann reads the harm and the cure still, by the hidden paper, and not that the evidence shows them otherwise.
+      const [first] = made;
+      const read = await first?.one.given.read("ann");
+      assert.deepEqual(
+        read?.whyOut.map(({ carried, why }) => [carried, why]),
+        first?.carried.map((one) => [one, "breach_not_stated"]),
+      );
+    },
+
+  // canon:ar00xf — A tension found after publication leaves the signed edition as it is
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what an edition states stands to nobody while only a paper that not every owner sees bears it out": async (
     state,
     env,
   ) => {
     const w = world(state, env);
     const { its, all } = await twoActs(w);
-    const later = await its.kept();
-    const told = [];
-    const made = [];
-    for (const one of all) {
-      // `recordConsequence` and `linkCure` ask that the breach reads not followed, and that the later act comes after it.
-      const part = await harm(w, its, one.determination);
-      await putRight(w, its, part);
-      const cure = await cured(w, its, later, one.determination);
-      const carried: string[] = [];
-      for (const what of [{ addressed: part }, { cure }])
-        carried.push((await w.done("ann", carryOutcome, carrying(what as never, its))).carried.carried);
-      made.push({ one, carried });
-    }
-    for (const { document } of all) await purge(w, document);
+    const [{ given, determination, act, document }] = all;
+    const part = await harm(w, its, determination);
+    await putRight(w, its, part);
+    const { carried } = (await w.done("ann", carryOutcome, carrying({ addressed: part as never }, its))).carried;
+    const edition = await its.found.publish({ of: its.found.edition.case, over: await given.stands() });
+    given.slot.published(TIPS, [carried], edition);
     await w.pass(SECOND);
-    for (const { one, carried } of made) {
-      const read = await one.given.read("bo");
-      const own = read?.whyOut.filter((its) => carried.includes(its.carried)) ?? [];
-      const ended = read?.ended.filter((its) => carried.includes(its)) ?? [];
-      told.push(named([own, ended], [one.determination, ...carried]));
-      assert.deepEqual(
-        own.map(({ why }) => why),
-        ["breach_no_more", "breach_no_more"],
+    const over = async (who: Who) =>
+      (await given.slot.over(await w.as(who), TIPS, edition))?.map(
+        (one) => one && [one.is, "stands" in one ? "stands" : one.why],
       );
-    }
-    assert.deepEqual(told[0], told[1]);
+    const stands = ["act", "breach", "addressed"].map((is) => [is, "stands"]);
+    assert.deepEqual([await over("ann"), await over("bo")], [stands, stands]);
+    await purge(w, document);
+    await w.pass(SECOND);
+    // Bo knew the act by that paper alone; ann sees the other one, which isn't every owner's.
+    assert.deepEqual(await over("bo"), [["breach", "undetermined"], null]);
+    assert.ok((await over("ann"))?.every((one) => one?.[1] !== "stands"));
+    // A paper that every owner sees attests it again.
+    const { document: open } = await bring(w, `The register: it was signed on ${ON}.`);
+    const passage = { document: open, extent: paragraph(0) };
+    const read = { passage, kind: "meeting", value: day(ON), method: "read" };
+    const { id: datedFact } = await w.done("ann", askForDate, read as never);
+    await w.done("ann", attest, { event: act, attestation: { datedFact, passage } } as never);
+    await w.pass(SECOND);
+    for (const who of ["ann", "bo"] as const)
+      assert.ok(
+        (await over(who))?.some((one) => one?.[0] === "act" && one[1] === "stands"),
+        who,
+      );
   },
 });

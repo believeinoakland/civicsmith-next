@@ -635,7 +635,7 @@ export type SentenceAsked = {
  *  one on what it cites, `null` for none (rule: a small number of people); `whole`, whether the call may see all that it
  *  cites, and of a sentence with such a number all that stands beneath that too,
  *  and else the check can't be made for this call. A determination bears out the documents' own words that were laid for it
- *  and stand, and never what a question asks or what its norm limits. */
+ *  and stand, and the words of its norms that its rows quote; never what a question asks. */
 export type SentenceChecked = {
   readonly faults: readonly FaultShown[];
   readonly lacks: string | null;

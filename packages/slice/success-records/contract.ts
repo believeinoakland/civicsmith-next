@@ -181,8 +181,9 @@
 // before it was removed, nobody is told. Telling all of them then would tell each that something out of their sight moved,
 // and, as owners come and go, which of them knew the act.
 //
-// What the record bears out again is answered as that (`OutcomeStands`), only where it is known and nothing of it is
-// withheld from the owner, so that what was told of it can be told to be over.
+// What the record bears out again is answered as that (`OutcomeStands`), only where it is known, nothing of it is withheld
+// from the owner, and it stands by what all of the project see too, so that what was told of it can be told to be over.
+// Where an owner sees more than that, nothing is answered of it: no owner is asked to take back what another says rightly.
 //
 // So is a cure told whose later act reads undetermined, or was known to the owner by papers that are gone so; and an act
 // undone, a harm put right or a success once every paper that showed it was removed for good. An owner from whom something
