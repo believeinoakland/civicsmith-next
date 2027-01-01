@@ -1,6 +1,6 @@
 # Civicsmith re-architecture: handoff
 
-> **First, until the weekly usage resets.** Bob, 1 January 2027, about 15:39 UTC, typed in chat to Arch #45 (as Arch told it): "The weekly quote usage is at 74%, with 20 hours before a reset. So I think it best that we complete the open items but not start any more until after the reset. The rest of the tokens will be spent on completing the work we're doing on the code/AI interface." It is item [1410](rulings/1410.md). Items 1396 and 1397 are landed (pull request 1478). **Item 1399 rests:** Arch #45 wrote on 1 January, 17:39 and 18:32 UTC, that no worker or reader starts on it until it says so, since the account's weekly usage shows a warning. **Item 1409, landing X and anything else not begun wait for the reset,** about 11:40 UTC on 2 January. Port #50 is started only when Arch writes that 1399 is taken up again (18:40 UTC), so that no session stands idle on the quota. Arch is #45 now (`session_01RAN5ekJy8VARBaTx8oDfBT`).
+> **Work is open again.** Bob, 1 January 2027, about 21:45 UTC, typed to Arch #46 (as Arch told it): "I think that we're going to have enough tokens to last until the reset tomorrow. So return to the Porting sessions opening new items and working through the set of notices." It goes before item [1410](rulings/1410.md), by which nothing new was begun until the reset. **First item 1399 to its landing, then the open notices from the lowest layer up,** in the order of work that Arch sends. Items 1396 and 1397 are landed (pull request 1478), and so are 1398, 1406 and 1407 (1482).
 
 > **No test is run unnecessarily.** Bob, 29 December 2026, typed to Arch #30: "WHY are tests STILL being run unnecessarily??? You've been told in every possible way to not run tests unnecessarily." and "What I care about is that it stop - to the point that when I ask in the future whether tests are being run unnecessarily that truthful answer must always be: NO."
 >
@@ -19,7 +19,7 @@
 > (6) All changes first, then the run: two files of 1399 passed and were due again by a later change.
 > (7) A made-up value is one that the contract allows: "exact" is no value of `recomputed` (1396 `calculation-unfound`).
 
-As of 1 January 2027, about 18:53 UTC, by Port #49 (`session_01RAN5ep3udKTw28hwoMqqHM`, depth 43), for **Port #50, depth 44**, which Port #49 starts: Bob typed in chat to Arch #45, 1 January 2027, about 16:40 UTC, as Arch told it: "Port #49 starts #50". **Arch** is Arch #45 (`session_01RAN5ekJy8VARBaTx8oDfBT`), **Port B** is Port B #31 (`session_01RAN5ejsA6k53E7uCmnZkFE`), or whoever follows them: `list_sessions` shows it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
+As of 1 January 2027, about 18:53 UTC, by Port #49 (`session_01RAN5ep3udKTw28hwoMqqHM`, depth 43), for **Port #50, depth 44**, which Port #49 starts: Bob typed in chat to Arch #45, 1 January 2027, about 16:40 UTC, as Arch told it: "Port #49 starts #50". **Arch** is Arch #46 (`session_01RAN5ekqh5XyNHgGZfuovAf`), **Port B** is Port B #32 (`session_01RAN5eoYkSUVUS6JebrWp4T`), or whoever follows them: `list_sessions` shows it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
 
 **Bob is back since about 14:40 UTC.** His words of 1 January, as Arch told them; the pages of 1403 to 1408 come to `main` with claude/arch44:
 - **Item [1401](rulings/1401.md),** about 15:02 UTC, in chat to Arch #44: "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build." **So no walk is started.** The work on AI is Port B's, by Arch's order; the notices are ours too. The limit of item 1313 is ended.
@@ -37,17 +37,17 @@ As of 1 January 2027, about 18:53 UTC, by Port #49 (`session_01RAN5ep3udKTw28hwo
 
 ## What is open, in the order in which it is done
 
-1394, 1395, and 1396 with 1397 (pull request 1478) are on `main`. The landings go **Port B's 1398 with 1406 and 1407 (one pull request, `claude/sm-b30-ai`), then 1399, 1409, X.**
+1394, 1395, and 1396 with 1397 (pull request 1478) are on `main`. Port B's 1398, 1406 and 1407 are too (1482, merge 51dc5395b0). The landings go **1399, 1409, X.**
 
 ### 1. Item 1399: what the third walk found, claude/br-joint-1399 98c39d4d69
 
-**It rests until Arch writes.** All of it is built and joined: published outcomes that the team no longer stands by, the letter, the screens of both, and small counts of people in a letter and a case. It stands on 1398's 34a7afe551. In `units/br-1399/` `left.md` has what is left, `arch-at-landing.md` Arch's answers, which govern, `body.md` the description, `ids.txt` the notices, `old-cases.md` the suites due and three older cases that may fail, `folds.md` the folds.
+**Arch #46 has taken it up again.** All of it is built and joined: published outcomes that the team no longer stands by, the letter, the screens of both, and small counts of people in a letter and a case. It stands on 1398's 34a7afe551. In `units/br-1399/` `left.md` has what is left, `arch-at-landing.md` Arch's answers, which govern, `body.md` the description, `ids.txt` the notices, `old-cases.md` the suites due and three older cases that may fail, `folds.md` the folds.
 
 **Left, in this order:**
 1. A short reader of 98c39d4d69, three mends of weight 2 in `slice/filings` and `slice/filing-facts` that only their writer has read.
 2. Two sentences that it makes untrue: `slices/SUMMARY.md`, "While the outcome is only undetermined, nobody is told", and table T3 of `contracts/filings-build.md`.
 3. **A flaw of `tools/build-cache`,** mended while no list runs, and before this one if it makes nothing due: `hashesIn` (`src/carry.ts:112`) leaves `tools/world/.turbo/beneath` out of its merged copy, so once `main` is ahead by anything `pnpm check` falsely says that it changed what 34 suites rest on. Until then `runs/list.sh` gives `--behind-main`, and only while a diff shows that `main` changed nothing but documents and `tools/canon` (Arch's word).
-4. Once Port B's landing is on `main`: `main` taken in once, types, the list of suites anew, the one list, Arch before the pull request.
+4. `main` taken in once, with Port B's landing: the joint stands on an older head of 1398. Changed there: the shell, `ui/action`, `ui/matter`, `ui/case`, `ui/published`, the assistant's panel; every page's frame has one child more, `mk-reread`, between the work and the tabs, which a case that lists them needs. Then types, the list of suites anew, the one list, and the settled head with "For the folds" to Arch before the pull request.
 
 **Faults like these, on `main` today, each with a notice** (who learns of a hidden paper): `nak7qjn3r` (slice/success-records, preparing a case), `isActWithdrawn` of slice/filing-facts, and `nd1payden` (substrate/time), which is mended **before the screen that joins events.** And before a real team's papers are in: a list of people sent as a letter's exhibit (slice/filings `exhibitsFor`) with a packet's own words (slice/counsel-packets `assemblePacket`), one unit. `nm1svmrq5` before a first case is published. Arch has been told of all.
 
@@ -74,7 +74,7 @@ As of 1 January 2027, about 18:53 UTC, by Port #49 (`session_01RAN5ep3udKTw28hwo
 
 The gap in `kernel/store` (`n8ntse084`, `n1yfy6w9a`) waits with court orders (items 727, 731). Two that destroy without asking a hold stay so, by Arch: unfinished uploads (`intake/gathering`) and a run's words over no project (`slice/assistant`, `7z23py`).
 
-**Port B's now** ([`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md)): items 1398, 1406 and 1407, one landing, which was told of ours; the exchange with an AI; and item 1400, the ids of joined events with **the screen that joins them.** That screen never lands before two notices of ours are met, on `RuleUnshown` of slice/case-check-forms and `DraftEvent` of slice/case-drafts: we mend them, at a time agreed with Port B. Ask it before you open a package that stands on its page.
+**Port B's now** ([`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md)): item 1415 (claude/sm-b31-after), in `ui/ai`'s answers and some screens; the exchange with an AI; and item 1400, the ids of joined events with **the screen that joins them.** That screen never lands before two notices of ours are met, on `RuleUnshown` of slice/case-check-forms and `DraftEvent` of slice/case-drafts: we mend them, at a time agreed with Port B. Ask it before you open a package that stands on its page.
 
 ## The installer, and a real install
 
