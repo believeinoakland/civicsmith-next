@@ -63,6 +63,7 @@ function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World)
     ways: [],
     why: new Set(),
     gave: new Map(),
+    lacks: new Map(),
     sentences: new Map(),
     outranked: new Set(),
     missing: [],
@@ -147,7 +148,11 @@ function told(q: RuleQuestion, t: Tally, answer: AnswerGiven): QuestionRead {
     why,
     missing: why.length > 0 ? t.missing : [],
     gave: [...t.gave]
-      .map(([by, code]) => ({ by, why: code, sentences: [...new Set(t.sentences.get(by))].sort(byText) }))
+      .map(([by, code]) => {
+        const lacks = t.lacks.get(by);
+        const sentences = [...new Set(t.sentences.get(by))].sort(byText);
+        return { by, why: code, sentences, ...(lacks !== undefined && { lacks }) };
+      })
       .sort((a, b) => byText(a.by, b.by)),
     outranked: [...t.outranked].filter((x) => !t.gave.has(x)).sort(byText),
     brought: why.length > 0 ? broughtFor(q, answer, t) : [],

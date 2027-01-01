@@ -59,7 +59,7 @@ import {
   type TimelineItem,
   thingsUnnamed,
 } from "@civicsmith/slice-case-facts";
-import { gradingMethodText, type Say } from "@civicsmith/slice-case-words";
+import { type FixedWordKey, gradingMethodText, type Say } from "@civicsmith/slice-case-words";
 import type {
   CarriedSide,
   CaseDetermination,
@@ -90,6 +90,7 @@ import { isDayAlone, statesDay } from "./moments.ts";
 import {
   againstBlocks,
   calledBy,
+  cameOfWords,
   leftOutItem,
   partLine,
   type RuleTeller,
@@ -679,6 +680,39 @@ function placeWords(say: Say, extent: Extent): string {
   return parts().join(", ");
 }
 
+type StepKey = Extract<FixedWordKey, `step.${string}`>;
+/** The words of each kind of step; a kind added without its words here doesn't compile. */
+const STEPS: Readonly<Record<StepKey, true>> = {
+  "step.layer": true,
+  "step.pixels": true,
+  "step.ocr": true,
+  "step.ai": true,
+  "step.ai_transcription": true,
+  "step.convert": true,
+  "step.typed": true,
+  "step.attested": true,
+  "step.unnamed": true,
+};
+const isStepKey = (key: string): key is StepKey => Object.hasOwn(STEPS, key);
+/** How a passage's words were read, a phrase for each step of its chain and each phrase once. The chain itself stands in
+ *  the case's data, where a checker reads it: from outside it may be any text, and then it is a step without a name. */
+// canon:e9kdw0 — A chain, never a token
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+function stepsWords(say: Say, chain: string): string {
+  let steps: unknown;
+  try {
+    steps = JSON.parse(chain);
+  } catch {
+    steps = null;
+  }
+  const kinds = (Array.isArray(steps) && steps.length > 0 ? steps : [null]).map((one: unknown): StepKey => {
+    const kind = typeof one === "object" && one !== null && "step" in one ? one.step : null;
+    const key = `step.${typeof kind === "string" ? kind : "unnamed"}`;
+    return isStepKey(key) ? key : "step.unnamed";
+  });
+  return [...new Set(kinds)].map((key) => say(key)).join("; ");
+}
+
 /** What a leg rests on, in one phrase and what is stated beneath it. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
 function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; readonly under: readonly Block[] } {
@@ -699,7 +733,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
       const where =
         passage.chain === null
           ? say("label.passage_no_chain", place)
-          : say("label.passage", { ...place, chain: passage.chain });
+          : say("label.passage", { ...place, how: stepsWords(say, passage.chain) });
       // An image cited as itself has no words to quote.
       const limit = rowQuoted(teller.material(passage.capture), passage)?.useLimit ?? null;
       return [
@@ -983,7 +1017,9 @@ function finding(
       ...(found.concludedUnder === "in_force" ? [] : [say(`concluded.${found.concludedUnder}`)]),
     ]),
     ...officeForm(teller, found),
-    ...againstOfficeStated(teller.doc, key).flatMap((one) => againstBlocks(ruleTeller(teller), one)),
+    ...againstOfficeStated(teller.doc, key).flatMap((one) =>
+      againstBlocks(ruleTeller(teller), one, cameOfWords(teller.inOneLine, teller.doc, one.at)),
+    ),
     // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
     ...listed(
       found.grounds.map((ground) =>
@@ -1160,12 +1196,13 @@ function normLines(teller: Teller, norm: NormJudged): Item {
   ]);
 }
 
-/** Why an act fell short and what came of it, each stated only where it did. */
+/** Why an act fell short and what came of it, each stated only where it did; and each outcome of the case that is of it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
-function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (string | Item)[] {
+function causeAndEffect(teller: Teller, one: CaseDetermination, place: number): readonly (string | Item)[] {
   const { inOneLine: say } = teller;
   const { norms, rules, cause, effect } = one;
   const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
+  const came = cameOfWords(say, teller.doc, { determination: place, norm: null });
   const said = (key: "determination.cause" | "determination.effect", { says, shownBy }: SaidAndShown): Item =>
     item(say(key, { says }), [paragraph(teller.shown(shownBy))]);
   return [
@@ -1175,7 +1212,8 @@ function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (strin
         ? [say("determination.cause_not_established")]
         : []),
     ...(effect ? [said("determination.effect", effect)] : []),
-    ...(effect === null && short ? [say("determination.effect_not_stated")] : []),
+    ...came,
+    ...(effect === null && short && came.length === 0 ? [say("determination.effect_not_stated")] : []),
   ];
 }
 
@@ -1206,7 +1244,7 @@ function determinations(teller: Teller): readonly Block[] {
           ...rests.map((on) => determinedOn(teller, on)),
           ...norms.map((norm) => normLines(teller, norm)),
           ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
-          ...causeAndEffect(teller, one),
+          ...causeAndEffect(teller, one, place),
           ...(doc.leftOut?.rules ?? []).filter((left) => left.at === place).map((left) => leftOutItem(say, left)),
           say(rules === undefined ? "determination.made_by" : "determination.set_by", who),
         ]),

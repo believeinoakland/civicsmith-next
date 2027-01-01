@@ -9,12 +9,20 @@ import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, editionsNaming } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { type Held, heldBy, isOpen, lastingOf, unended } from "./held.ts";
+import { type Held, heldBy, isOpen, lastingOf, lastOf, unended } from "./held.ts";
+import { standsBy } from "./held-now.ts";
 import { positionIn, State } from "./state.ts";
 import { AGREEMENT, ENDED, EXPUNGED, PREPARED } from "./tables.ts";
 import { fromJson, limitOf, text } from "./values.ts";
 import { toldOf } from "./voiding.ts";
 
+/** A finding of a prepared case, as whatever rests on it pins it; `null` where the case hasn't got it. */
+function findingIn(held: Held, question: string): C.HeldFinding | null {
+  const its = held.findings.find(({ finding }) => finding === question);
+  if (its === undefined) return null;
+  const { finding, version, role } = its;
+  return { preparation: held.preparation, as: held.as, finding, version, role, checkedAt: held.at };
+}
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -25,13 +33,10 @@ export const heldFindings: typeof C.heldFindings = (preparing, ctx, project, que
   const held: C.HeldFinding[] = [];
   let untold = false;
   for (const one of unended(state, String(project), String(question))) {
-    const pinned = one.findings.find(({ finding }) => finding === question);
-    if (pinned === undefined || !seenOfCase(state.given.checking, ctx, one.pins).findings.includes(pinned.finding))
-      continue;
+    const pinned = findingIn(one, String(question));
+    if (pinned === null || !seenOfCase(state.given.checking, ctx, one.pins).findings.includes(pinned.finding)) continue;
     const { is } = toldOf(state, one).stands;
-    const { finding, version, role } = pinned;
-    if (is === "held")
-      held.push({ preparation: one.preparation, as: one.as, finding, version, role, checkedAt: one.at });
+    if (is === "held") held.push(pinned);
     else if (is === "undetermined") untold = true;
   }
   return { held, untold };
@@ -41,6 +46,24 @@ export const heldStateOf: typeof C.heldStateOf = (preparing, project, preparatio
   const state = State.of(preparing);
   const held = heldBy(state, project, preparation);
   return held === null ? null : lastingOf(state, held);
+};
+
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+export const heldNow: typeof C.heldNow = (preparing, project, pinned) => {
+  const state = State.of(preparing);
+  const held = heldBy(state, project, pinned.preparation);
+  const finding = held === null ? null : findingIn(held, pinned.finding);
+  if (held === null || finding === null) return null;
+  const own = { finding, stands: lastingOf(state, held) };
+  if (own.stands.is !== "void") return own;
+  const last = lastOf(state, project, held.as);
+  if (last === null || last.preparation === held.preparation) return own;
+  const its = findingIn(last, pinned.finding);
+  const stands = lastingOf(state, last);
+  return its !== null && standsBy(own.stands.is, { stands: stands.is, holds: true }) === "later"
+    ? { finding: its, stands }
+    : own;
 };
 
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away

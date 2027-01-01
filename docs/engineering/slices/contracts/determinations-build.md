@@ -68,7 +68,7 @@ Everything else asks the function named. Two contexts are used and never mixed: 
 | Pin | Now | Counts as |
 |---|---|---|
 | held | held | stands |
-| held | void | `check_void`, for good: a new check is another prepared case, named in `reevaluate` |
+| held | void | `check_void`, unless the last case prepared for the same edition has the finding and isn't void: then it goes on by that one (item 1392) |
 | held | undetermined, or no such prepared case | `check_unread`, while it is so |
 | held | published | moves to that edition by itself, `checkedAt` kept; from then on as published |
 | published | newest, or a newer one exists | stands; `newer_edition` stirs |

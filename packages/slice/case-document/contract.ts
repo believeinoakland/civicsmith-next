@@ -409,7 +409,8 @@ export type CaseAct = {
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
  *  act (`CaseAct`), those who decided, signed or carried it out beside the office and never in its place; the findings it
  *  rests on; each rule set beside the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
- *  came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule
+ *  came of it, `null` where no member's words state it (the page then says which outcomes of the case are of the act, and that
+ *  nothing is stated only where there are none), both a member's words with what shows them and stated only where a rule
  *  was not followed; and `by`, who set the act beside the rules, credited as they chose, and when, which is never whose
  *  outcome it is. It has no strength of its own, and no finding's strength rests on it; a finding it rests on carries
  *  what is stated here. One that reads undetermined because a finding fell, or whose place another took, is not stated.

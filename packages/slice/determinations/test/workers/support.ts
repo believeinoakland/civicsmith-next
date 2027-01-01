@@ -191,7 +191,7 @@ export async function finding(w: World, words = "Was the lease put to a vote?") 
   const paper = await bring(w, `The minutes, on this: ${words}`);
   const its = await concluded(w, words, "It was not", paper.document);
   const about = { project: TIPS, question: its.question as string, papers: [paper], claim: its.claim } as const;
-  const publish = (of?: Parameters<typeof published>[2]) => published(w, about, of);
+  const publish = (of?: Parameters<typeof published>[2], claim = about.claim) => published(w, { ...about, claim }, of);
   return { question: its.question as string, document: paper.document as string, publish };
 }
 export { entity };

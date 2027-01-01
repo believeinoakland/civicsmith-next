@@ -4,7 +4,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
 import type { EditionStanding, EntryRef } from "@civicsmith/slice-public-docket";
-import type { CasePage, LaterMissing, MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
+import type { CasePage, EditionListed, LaterMissing, MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import {
   called,
   changed,
@@ -92,10 +92,40 @@ export const laterNote = (later: LaterMissing | null): View | null =>
         ),
       );
 
-/** That a case's docket has no entry, or, where something later may be missing here, that none is held. */
+/** That a case's docket has no entry, or none beside the newer editions told of there; or, where something later may be
+ *  missing here, that none is held. */
 // canon:krb8v7 — A published case is revised only as a new edition
-export const noEntry = (later: LaterMissing | null) =>
-  later === null ? "screen.published.corrections-none" : "screen.published.corrections-none-here";
+export const noEntry = (later: LaterMissing | null, hasNewer: boolean) =>
+  later !== null
+    ? "screen.published.corrections-none-here"
+    : hasNewer
+      ? "screen.published.corrections-none-else"
+      : "screen.published.corrections-none";
+
+/** The newer editions that a docket doesn't tell of, each with its day and the way to it, or nothing where there is none:
+ *  one stands in public from the day it was published, and its entry only once an owner has signed it. */
+// canon:krb8v7 — A published case is revised only as a new edition
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+export const newerShown = (id: string, newer: readonly EditionListed[]): View | null =>
+  newer.length === 0
+    ? null
+    : paragraph(
+        changed(newer.length === 1 ? "screen.published.superseded" : "screen.published.superseded-several"),
+        called(" "),
+        joined(
+          newer.map(({ edition, publishedAt, standing }) =>
+            line(
+              link(
+                editionAddress({ case: id, edition }),
+                said({ key: "screen.published.edition", values: { edition } }),
+              ),
+              moment(publishedAt),
+              stoodAs(standing),
+            ),
+          ),
+          "; ",
+        ),
+      );
 
 /** Whether a document was destroyed alone in an edition that stays. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why

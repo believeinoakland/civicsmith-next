@@ -46,6 +46,8 @@ export type Ruled = {
   readonly unnamed: readonly D[];
   /** Every document asked about. */
   readonly asked: ReadonlySet<D>;
+  /** Those of them that hold the rule's own words. */
+  readonly wordsIn: readonly D[];
   /** What lacks for an outcome, by all that counts in the project. */
   readonly lacks: Lacks;
   /** Whether the reason that the case gives for no outcome could point to a source, and its owners are warned of it. */
@@ -284,7 +286,18 @@ export function ruled(
       ...{ words: given?.words ?? null, heldIn: given?.heldIn ?? [], inForce, binding },
     };
   };
-  const plain = { of, norm, asked, lacks, isWarned: false, waits: false, statement: null, reads: null } as const;
+  const wordsIn = wordsOf(state, norm.norm, norm.portion);
+  const plain = {
+    of,
+    norm,
+    asked,
+    wordsIn,
+    lacks,
+    isWarned: false,
+    waits: false,
+    statement: null,
+    reads: null,
+  } as const;
   const nothing = { ...plain, brings: [], holdBack: [], unnamed: [] };
   const unstated = (more: Partial<Ruled> = {}): Ruled => {
     const none = whyUntold(norm, lacks, more.waits === true);
