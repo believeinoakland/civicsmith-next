@@ -1,5 +1,5 @@
 # br-judging: for whoever lands it
-Branch claude/br-judging. **The base for the next landing, br-signed and br-case-links joined: 13156572a3.** Head 5de4f26e26ab711c2f1adb1f73432ddd8ae67a9f. origin/main has nothing that the branch lacks. Nobody but the writer has read 5de4f26e26ab711c2f1adb1f73432ddd8ae67a9f.
+Branch claude/br-judging. **The base for the next landing, br-signed and br-case-links joined: 13156572a3.** Head 6918570349b2d5e016107bf47fe178233728edfc. origin/main has nothing that the branch lacks. 5de4f26e26 was read by the first reader (read-1.md), who also read docket.ts in 13156572a3; nobody but that reader has read 6918570349b2d5e016107bf47fe178233728edfc.
 
 **Contracts changed:** found/recognisers, slice/case-judging (93,373 bytes), slice/case-check-forms (types alone), slice/review-copies, tool/case-checker. **Code alone:** found/jurisdictions, slice/case-signing, slice/case-checks (one comment), edge/words, ui/case. slice/case-facts wasn't touched. New dependencies: slice/case-judging on found/recognisers, ui/case on found/rule-questions; lockfile by hand, a frozen install passes.
 
@@ -16,8 +16,12 @@ Branch claude/br-judging. **The base for the next landing, br-signed and br-case
 
 ## Not done
 - Part 4 is Port B's.
-- No case asks that a reader outside isn't told the word (slice/review-copies copy.ts, `missingFor`, three lines): read them as you land.
 - Only the first such word of a text is told, as `SentenceFault` always did; the next shows once that is mended.
 - "Page 14 December 2026" or "Order 14 December 2026", where somebody meant a date, now gives no day. That is undetermined and never wrong.
 - A name that ends one line with a bare number, a month and a year beginning the next reads as a day: a heading over its date looks the same.
 - `package-keys` says that packages/slice/filings isn't up to date; it stood so before.
+
+## After the first reading (6918570349)
+Changed beyond the writer's files: found/recognisers contract.ts (comment) and matchers.ts, numbered.ts; found/jurisdictions en-numbered.ts; slice/case-judging stated.ts; tool/case-checker specification.ts; ui/case case-needs.ts; edge/words one sentence.
+**Ran by `once`, each file once, all green:** found/jurisdictions document-words; found/recognisers numbered-papers (new), numbered, matchers; slice/case-judging numbered-papers (new), which-words, sentences, hour; ui/case which-piece (new), which-words; slice/review-copies word-told (new). Suites due are those listed above.
+Known and left: "Bus 3 May 2026", a name that no list has, still gives a day.

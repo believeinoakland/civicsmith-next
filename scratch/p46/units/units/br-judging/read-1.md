@@ -29,3 +29,4 @@ Searched all packages for a number before a month, for `rule_words_differ` and f
 
 ## Left as they are
 "Date of order 3 May 2026", "Department of Buildings 3 May 2026", "Invoice 3 May 2026": no day, since it may be a number. A number after a name that no list has ("Bus 3 May 2026") is still a day.
+Commit: 6918570349b2d5e016107bf47fe178233728edfc
