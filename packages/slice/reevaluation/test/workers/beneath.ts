@@ -127,6 +127,7 @@ import {
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import {
+  eventsOutside,
   registerHypothesisTest as registerTimeHypothesisTest,
   startTime,
   TIME_PACKAGE,
@@ -999,7 +1000,10 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     clock,
     randomness,
     whole: wholeNow,
-    rows: { MNY: (asked) => factsOutside(money, wholeNow, asked) },
+    rows: {
+      EVT: (asked) => eventsOutside(time, asked),
+      MNY: (asked) => factsOutside(money, wholeNow, asked),
+    },
   });
   for (const name of QUESTION_FAMILY_RESTING) value(registerRestingReader(withholding, name, family.resting));
   value(registerQuestionCheck(credentials.root, family.questionCheck));

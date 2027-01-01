@@ -47,7 +47,7 @@ export const Cases = casesObject({
       assert.deepEqual(await told("ann"), []);
       const says = async (on: string, limitedTo: Id<string> | null) => {
         await t.pass(1000);
-        const paper = await t.read(`It was on ${on}.\n`, `https://port.example.org/${on}`);
+        const paper = await t.paper(`It was on ${on}.\n`, `https://port.example.org/${on}`);
         if (limitedTo !== null) await t.limit(paper, [limitedTo]);
         const passage = { document: paper, extent: para(0) };
         const read = { passage, kind: "meeting", value: day(on), method: "typed" };

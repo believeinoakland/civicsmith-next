@@ -82,14 +82,15 @@ export const Cases = casesObject({
     const closed = async (who: CallerName) =>
       (await told(w, question, who)).closed.filter(({ cause }) => cause.why === "date_moved").length > 0;
 
-    await says("2026-12-27", true);
+    // Each day before the one on which the connection was derived, as of which the event had met the duty either way.
+    await says("2026-12-18", true);
     assert.deepEqual([await moved("ann"), await moved("cy"), await moved("bo")], [true, true, false]);
     assert.deepEqual((await told(w, question, "bo")).codes, []);
     await looksAgain(w, question, "It was met all the same.");
     assert.deepEqual([await moved("ann"), await moved("bo")], [false, false]);
     assert.deepEqual([await closed("ann"), await closed("cy"), await closed("bo")], [true, true, false]);
 
-    await says("2026-12-29", false);
+    await says("2026-12-19", false);
     assert.equal(await moved("bo"), true);
   },
 });
