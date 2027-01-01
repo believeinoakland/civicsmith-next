@@ -1,20 +1,18 @@
 # Left of item 1415
-(a) to (e) and (g) are built and pushed: claude/sm-b31-after at a7e9e65d3e. Left to build: **(f)**, by paper-read.md f1 to f8 and arch-answers.md 4 and 5.
+Everything, (a) to (g), is built and pushed: claude/sm-b31-after at 53cda23bb0. Nothing is left to build. To come: a reader, the suites once, and Arch's word on four clashes of words (pr-f.md, "For Arch").
 
-## For whoever builds (f)
-- **`VERSION` of `found/ai-jobs` src/from-record.ts is still "1", on purpose.** (d) changed what an AI is told: a title line may now read "(meeting of 14 March 2051; page 1)". The pin in test/from-record.test.ts has those words already. Change `VERSION` once, with the words of (f), and set the pin again. Until then the branch isn't fit to land: the pin is new and the version isn't. `other-words.ts` has a `VERSION` and a pin of its own, which (d) left alone.
-- `jobFor` (slice/assistant src/jobs.ts) asks `isRequest` (src/requests.ts) of the question. f1 point 3 asks the same of the former question.
-- `Exchange` has `days` now. A paper that comes from a former quote gets its day by `daysWith` in `prepares`, as every paper of the first search does.
-- `questionOf` goes into `daysTold` and `alsoBeside`: by f6 both stay with the new question alone.
+## For the reader
+- If Arch changes a word of (f) before the landing, `VERSION` of `found/ai-jobs` src/from-record.ts stays "2" (no "2" has gone out). Set the pins in test/follow-up.test.ts again, and §3 of docs/engineering/slices/port/owed/ai-answering-faults.md.
+- To weigh: src/searching.ts `nearestOf` and `mostOf`, src/record-looks.ts `left`, src/expunging.ts `removesTurns`, src/jobs.ts `goesOn` (all slice/assistant).
 
-## To run, once, when (f) is in and read
-pnpm check packages/substrate/time packages/found/ai-jobs packages/slice/answer-check packages/slice/assistant packages/edge/words packages/ui/ai
-(f) may add slice/run-kinds, and a package that it changes.
-Types have passed on a7e9e65d3e in these six, and in app/plane, slice/restore, slice/run-kinds, slice/run-web, ui/case, ui/projects, ui/question, ui/shell, ui/interface and all that these rest on.
-New files passed already by `pnpm once`: found/ai-jobs asks-how-long, paper-day, also-beside; slice/answer-check notes-left; slice/assistant held-back, paper-days, also-beside, requests; ui/ai next-line, page-and-day, also-beside, ask-to-write; substrate/time own-day. (notes-left and the two cases of slice/assistant below got a field since, so notes-left runs again with its suite.)
+## To run, once, when it has been read
+pnpm check packages/substrate/time packages/found/ai-jobs packages/slice/answer-check packages/slice/run-kinds packages/slice/assistant packages/edge/words packages/ui/ai
+app/plane changed in src/compose.ts alone (d): its types have passed, and ci runs its suite.
+Types have passed on 53cda23bb0 in all of these, and in app/plane, slice/restore, slice/run-web, ui/case, ui/projects, ui/question, ui/shell and what these rest on. `biome ci` against origin/main: no errors.
+New files passed already by `pnpm once`, and a file runs again only if its package's code changed since: found/ai-jobs asks-how-long, paper-day, also-beside, follow-up; slice/answer-check notes-left; slice/assistant held-back, paper-days, also-beside, requests, follow-up, follow-up-search; ui/ai next-line, page-and-day, also-beside, ask-to-write, quotes-along; substrate/time own-day.
 
 ## Not ours
 `canon package-keys --check --since origin/main` names packages/slice/filings, which item 1415 doesn't touch. Look again once origin/main is taken in.
 
 ## For Arch, and for Bob
-pr-a.md, pr-b.md, and paper-a.md "For Bob, not built".
+pr-a.md, pr-b.md, pr-f.md, and paper-a.md "For Bob, not built".
