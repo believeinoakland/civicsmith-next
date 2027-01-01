@@ -621,6 +621,7 @@ function acting(
     whole === null
       ? null
       : act(OPS.removeAccount, {
+          key: account,
           reason: "none",
           args: () => ({ account }),
           ...(removed === undefined ? {} : { then: ({ written: answer }) => removed(answer, name) }),

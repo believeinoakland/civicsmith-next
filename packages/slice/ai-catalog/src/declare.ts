@@ -88,17 +88,24 @@ const parser =
     return args === undefined ? refuse("arguments_malformed") : accept(args);
   };
 
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+/** An act that another takes back, or the same one again; or that adds to the record and ends nothing. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = Object.freeze({ rung: "reversible", neverUndone: false, effectOutside: false });
+/** An act that no act takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const TERMINAL: Weight = Object.freeze({ rung: "terminal", neverUndone: false, effectOutside: false });
+/** An act that asks why. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const REASONED: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: false });
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-const SENT_OUTSIDE: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: true });
+const SENT_OUTSIDE: Weight = Object.freeze({ rung: "terminal", neverUndone: false, effectOutside: true });
 
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 type CodesOf<O> = O extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
 
 /** Declares an act of a member's in their own session. */
-function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight = REASONED) {
+function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight) {
   const parse = parser(read);
   const op = must(
     declareOp<ArgsOf<O>, "one", AnswerOf<O>, CodesOf<O>, AuthoredNature>({
@@ -145,29 +152,40 @@ const ofProject = record<{ readonly project: ProjectId | null }>({ project: orNu
 const password = text;
 
 export const OPS = {
-  allowAis: act<typeof C.allowAis>("allow_ais", record({ for: teamOrProject, ais: orNull(list(aiId, ITEMS_MAX)) })),
+  allowAis: act<typeof C.allowAis>(
+    "allow_ais",
+    record({ for: teamOrProject, ais: orNull(list(aiId, ITEMS_MAX)) }),
+    REVERSIBLE,
+  ),
   requireCheck: act<typeof C.requireCheck>(
     "require_ai_check",
     record({ for: owner, check: checkId, required: flag, acceptsExceptions: flag }),
+    REVERSIBLE,
   ),
-  writeCheck: act<typeof C.writeCheck>("write_ai_check", record({ words: text })),
-  removeCheck: act<typeof C.removeCheck>("remove_ai_check", record({ check: teamCheckId })),
+  writeCheck: act<typeof C.writeCheck>("write_ai_check", record({ words: text }), REVERSIBLE),
+  removeCheck: act<typeof C.removeCheck>("remove_ai_check", record({ check: teamCheckId }), TERMINAL),
   answerCheck: act<typeof C.answerCheck>(
     "answer_ai_check",
     record({ check: teamCheckId, ai: aiId, answer: checkAnswer, basis: text }),
+    REVERSIBLE,
   ),
-  keepFromAi: act<typeof C.keepFromAi>("keep_from_ai", record({ what: teamOrProject, on: flag, reason: orNull(text) })),
-  saveOwnAi: act<typeof C.saveOwnAi>("save_own_ai", record({ ai: orNull(aiId), own })),
-  removeOwnAi: act<typeof C.removeOwnAi>("remove_own_ai", record({ ai: aiId })),
+  keepFromAi: act<typeof C.keepFromAi>(
+    "keep_from_ai",
+    record({ what: teamOrProject, on: flag, reason: orNull(text) }),
+    REASONED,
+  ),
+  saveOwnAi: act<typeof C.saveOwnAi>("save_own_ai", record({ ai: orNull(aiId), own }), REVERSIBLE),
+  removeOwnAi: act<typeof C.removeOwnAi>("remove_own_ai", record({ ai: aiId }), TERMINAL),
   startTest: act<typeof C.startTest>(
     "start_ai_test",
     record({ ai: aiId, parts, withKey: flag, ceiling: money, named: orNull(text), limitsTold, password }),
+    REVERSIBLE,
   ),
-  stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: testId })),
+  stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: testId }), TERMINAL),
   sendTestResults: act<typeof C.sendTestResults>("send_ai_test_results", record({ test: testId }), SENT_OUTSIDE),
   // Nothing leaves by it, so it is an op of its own: a weight is an op's, whatever its arguments.
-  keepTestResults: act<typeof C.keepTestResults>("keep_ai_test_results", record({ test: testId })),
-  switchRetests: act<typeof C.switchRetests>("switch_ai_retests", onOff),
+  keepTestResults: act<typeof C.keepTestResults>("keep_ai_test_results", record({ test: testId }), REVERSIBLE),
+  switchRetests: act<typeof C.switchRetests>("switch_ai_retests", onOff, REVERSIBLE),
   keptFromAi: look<typeof C.keptFromAi>("kept_from_ai", ofProject),
   aiCatalog: look<typeof C.aiCatalog>("ai_catalog", ofProject),
   aiResults: look<typeof C.aiResults>("ai_results", nothing),

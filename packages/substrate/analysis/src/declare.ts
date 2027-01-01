@@ -177,7 +177,8 @@ export function parser<A>(
 /** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
-/** An act that another act of this package, or the same one again, takes back. */
+/** An act that another act of this package, or the same one again, takes back; or that adds to the record and ends
+ *  nothing. */
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 /** An act that records what was observed, and that no act takes back. */
@@ -264,7 +265,7 @@ export const parseCreate = parser<Args<typeof C.createCalculation>>({
   evidenceOf: "list",
   focus: "text?",
 });
-export const createCalculation: typeof C.createCalculation = authoredOp("create_calculation", parseCreate);
+export const createCalculation: typeof C.createCalculation = authoredOp("create_calculation", parseCreate, REVERSIBLE);
 export const trialEvaluation: typeof C.trialEvaluation = lookOp("trial_evaluation", parseTrial);
 
 export const parseSuggest = parser<Args<typeof C.suggestResolution>>({ inputs: "list" });
