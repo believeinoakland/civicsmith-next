@@ -1181,6 +1181,17 @@ export const knownBy: (
 
 /** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
  *  joining, or is told of that; else the nearest to it by which it did; else the one that
+/** As `knownBy`, for the same attestations in the same order, each with the instant at which it was withdrawn (`null`
+ *  where it wasn't, or was brought back), told also once its paper is gone: not by whom, nor why. Internal: by it a package
+ *  judges until when the call knew the event, and shows it to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const knownByEach: (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+) => readonly { readonly documents: readonly Id<string>[]; readonly withdrawn: Instant | null }[] = reads.knownByEach;
+
  *  it reads the event under. By it a package writes what a member keeps of an event, so that once two are parted again
  *  each member has their own still; and by it a kept id is answered, so that none is named to who never knew it. One never
  *  seen is answered as given. */

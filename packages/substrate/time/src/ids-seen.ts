@@ -6,11 +6,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { Event, EventId } from "../contract.ts";
 import { joiningsOf, ofAsked, sidesOf } from "./apart.ts";
-import { attestedOnce, documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
+import { documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
 import { joiningOf } from "./pieces.ts";
-import { text } from "./shapes.ts";
+import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, EVENT } from "./tables.ts";
+
+/** By which documents a call knew an event through one attestation, and when that was withdrawn, `null` where it wasn't. */
+export type KnownThrough = { readonly documents: readonly Id<string>[]; readonly withdrawn: Instant | null };
 
 /** An id that an event goes by: when it came to be one with each other of them; and since when what is kept by it is of
  *  something that the call sees, `null` for always, and since when by each attestation alone, with its documents. */
@@ -18,7 +21,7 @@ type IdSeen = {
   readonly id: EventId;
   readonly joined: Readonly<Record<string, Instant>>;
   readonly since: Instant | null;
-  readonly by: readonly { readonly since: Instant | null; readonly documents: readonly Id<string>[] }[];
+  readonly by: readonly (KnownThrough & { readonly since: Instant | null })[];
 };
 
 /** The later of some instants, by the time they name and never as text, since one may be written to the second. */
@@ -36,6 +39,11 @@ const secondOf = (at: unknown): number => Math.floor(Date.parse(text(at)) / 1000
 const ownMoment = (attested: unknown, held: unknown): Instant | null =>
   secondOf(attested) <= secondOf(held) ? null : (new Date(secondOf(attested) * 1000 - 1).toISOString() as Instant);
 
+const knownOnce = (state: TimeState, id: unknown, withdrawn: unknown): KnownThrough => ({
+  documents: documentsOnce(state, text(id)) as readonly Id<string>[],
+  withdrawn: textOrNull(withdrawn) as Instant | null,
+});
+
 /** The ids that an event goes by, the one that stands first; none where the call never saw it. An attestation that the
  *  call sees, or saw before it was withdrawn or its document went, is of one of these: the one that had it before any
  *  joining; or, where it was split from one and came back by another joining, the one that it came by.
@@ -51,7 +59,9 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
   if (asked === null || stands === null) return [];
   const sides = sidesOf(state, ctx, stands);
   const side = sides?.sideOf(asked) ?? stands;
-  const all = state.rows(sql`SELECT id, seq, made_at FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`);
+  const all = state.rows(
+    sql`SELECT id, seq, made_at, withdrawn_at FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`,
+  );
   const ownerOf = (id: string): EventId => sides?.ownerOf(id) ?? stands;
   // What was withdrawn of the event gives the call what was kept still, and so does one that is gone: nobody is late for
   // that. Of a purged paper it is so for whom it was limited to, and for nobody else. What is of another event to the
@@ -62,9 +72,9 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
         ? seenOrGoneOf(state, ctx, text(id), null)
         : sides.seen.has(text(id)) && !sides.keptBefore.has(text(id)) && sides.sideOf(ownerOf(text(id))) === side,
     )
-    .map(({ id, seq, made_at }) => ({
+    .map(({ id, seq, made_at, withdrawn_at }) => ({
       ...{ id: text(id), seq: Number(seq), at: made_at },
-      documents: documentsOnce(state, text(id)) as readonly Id<string>[],
+      known: knownOnce(state, id, withdrawn_at),
     }));
   if (held.length === 0) return [];
   const wayOf = (id: string): readonly string[] => sides?.wayOf(id) ?? [id];
@@ -84,20 +94,20 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
     const before = [...from.filter((id) => !to.includes(id)), ...to.filter((id) => !from.includes(id))];
     return latest(before.flatMap((id) => joinings.get(id)?.at ?? []));
   };
-  const by = held.map(({ id, seq, at, documents }) => {
+  const by = held.map(({ id, seq, at, known }) => {
     const owner = ownerOf(id);
     const before = [...joinings].filter(([one, { last }]) => one !== owner && wayOf(one).includes(owner) && last < seq);
     const own = ownMoment(at, came.get(owner));
     return {
       owner,
       base: latest([...before.map(([, joined]) => joined.at), ...(own === null ? [] : [own])]),
-      documents,
+      known,
     };
   });
   return ids.map((id) => {
-    const each = by.map(({ owner, base, documents }) => ({
+    const each = by.map(({ owner, base, known }) => ({
       since: latest([base, oneSince(owner, id)].filter((one): one is Instant => one !== null)),
-      documents,
+      ...known,
     }));
     const joined = ids.flatMap((other) => {
       const at = oneSince(id, other);
@@ -118,7 +128,8 @@ const isBeforeAny = ({ joined }: IdSeen, since: Instant | null): boolean =>
   since === null || Object.values(joined).every((at) => Date.parse(at) > Date.parse(since));
 
 /** By which documents the call knew an event by this id of it, before any joining or by an instant, for each attestation
- *  by which it did: whoever it is none for is told nothing that was kept by that id then. */
+ *  by which it did, and when that one was withdrawn: whoever it is none for is told nothing that was kept by that id then.
+ *  A removal keeps that instant. Of one withdrawn by somebody, whoever sees it was told so by `eventWithdrawn` too. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function knownThrough(
@@ -126,14 +137,17 @@ export function knownThrough(
   ctx: CallContext,
   id: string,
   at: Instant | null,
-): readonly (readonly Id<string>[])[] {
+): readonly KnownThrough[] {
   const one = idsSeenBy(state, ctx, id).find((known) => known.id === id);
   if (one === undefined) return [];
   // Of an event of one attestation nothing is said by each, since whoever sees the event sees that one.
-  if (one.by.length === 0) return attestedOnce(state, id) as readonly (readonly Id<string>[])[];
+  if (one.by.length === 0)
+    return state
+      .rows(sql`SELECT id, withdrawn_at FROM ${ATTESTATION} WHERE event = ${standing(state, id)} ORDER BY seq`)
+      .map((row) => knownOnce(state, row.id, row.withdrawn_at));
   const isBy = (since: Instant | null): boolean =>
     isBeforeAny(one, since) || (at !== null && since !== null && Date.parse(at) > Date.parse(since));
-  return one.by.flatMap(({ since, documents }) => (isBy(since) ? [documents] : []));
+  return one.by.flatMap(({ since, documents, withdrawn }) => (isBy(since) ? [{ documents, withdrawn }] : []));
 }
 
 /** The ids that the call knew an event by, and which of them any id of it is told as. */
