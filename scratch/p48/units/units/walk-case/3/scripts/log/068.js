@@ -1,0 +1,2 @@
+const q=await who("ann"); await inq2(q,["sent","response"]); const b=await who("ben"); await inq2(b,["sent","response"]); await b.go("/app/project/"+P); await cut(b,"Its docket","|",10); const t=flat(await b.words()); let i=t.indexOf("Its docket"); say(t.slice(i-300,i+200)); 
+const a=await some("out"); await a.go("/"); await a.press("Hand material to the team"); await see(a,"26-handover",{most:3500,pmost:1200});

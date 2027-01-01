@@ -1,0 +1,22 @@
+(node:25063) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/counsel.test.ts
+
+✔ a packet can be put together with nothing determined, and at the third tier a lawyer has to be named (4.210812ms)
+✔ every part of a packet and of its file carries its marks, and a deadline whose day isn't known is said (4.171501ms)
+✔ what went is told to whoever reads the packet and stays out of its file, which names no member and no reason why nothing stands (15.939298ms)
+✔ a reader who may not see all of a packet takes no file of it, and writes no next version of one whose parts are kept from them (1.488956ms)
+✔ a packet whose ground moved says so, and a next version begun before another was made is begun again (2.864296ms)
+✔ nothing typed for one version of a packet stands in the next, which begins with what the last holds (0.400985ms)
+✔ the file says which name could not be read, how to reach the lawyer, the act a deadline is counted from, and a template's version (0.421431ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 473.031905
+ran and passed: packages/ui/action/test/counsel.test.ts

@@ -1,0 +1,28 @@
+(node:18901) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-next
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/jurisdictions packages/kernel/store packages/found/readers-civic packages/found/recognisers packages/found/register-files packages/kernel/members packages/kernel/record packages/kernel/work
+
+ran and passed: packages/kernel/store/test/names.test.ts
+ran and passed: packages/kernel/store/test/files.test.ts
+ran and passed: packages/kernel/store/test/place.test.ts
+ran and passed: packages/kernel/store/test/readings.test.ts
+ran and passed: packages/kernel/store/test/tables.test.ts
+ran and passed: packages/kernel/work/test/draft.test.ts
+ran and passed: packages/kernel/work/test/envelopes.test.ts
+ran and passed: packages/kernel/work/test/grade.test.ts
+ran and passed: packages/kernel/store/test/store.test.ts
+ran and passed: packages/kernel/work/test/kernel.test.ts
+ran and passed: packages/kernel/work/test/kinds.test.ts
+ran and passed: packages/kernel/work/test/taken.test.ts
+ran and passed: packages/kernel/work/test/told.test.ts
+ran and passed: packages/kernel/work/test/uptake.test.ts
+Passed: 32 tasks in 1.5 minutes
+  26 had passed before (0 from the shared cache, 26 from this machine's)
+  6 ran, 0 failed
+  slowest: @civicsmith/kernel-record#test 47 s, @civicsmith/found-readers-civic#test 35 s, @civicsmith/found-recognisers#test 25 s, @civicsmith/found-jurisdictions#test 25 s, @civicsmith/kernel-members#test 14 s, @civicsmith/found-register-files#test 11 s
+  84 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/kernel-store#test: 2 of 8 test files had passed before by themselves, 6 ran
+  @civicsmith/kernel-work#test: 1 of 9 test files had passed before by themselves, 8 ran
+  the whole output: .turbo/check-1798801986487.log

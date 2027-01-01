@@ -1,0 +1,1 @@
+const q=await who("ann"); await dsign(q,"wrong passphrase here"); await dsign(q,KA,"wrong password 123"); const o=await some("out"); await o.go(PD); await cut(o,"An entry changes","Ellery Watch",300); await dsign(q); await see(q,"10-listed",{from:"Harbour Master |",most:3500,noP:1}); await o.go(PD); await see(o,"11-pub",{from:"Everything",most:2500,pmost:1500});

@@ -1,0 +1,29 @@
+05:01:36 slice/case-document begins
+05:01:55 slice/case-document once rules passed
+05:02:06 slice/case-document once evidence FAILED 1
+05:04:31 slice/case-document begins
+05:04:33 slice/case-document once rules passed
+05:04:41 slice/case-document once evidence passed
+05:08:40 slice/case-document check passed
+05:08:40 slice/case-judging begins
+05:08:55 slice/case-judging once told-by-title passed
+05:09:23 slice/case-judging once rules FAILED 1
+05:09:37 slice/case-judging begins
+05:09:40 slice/case-judging once told-by-title passed
+05:10:11 slice/case-judging once rules passed
+05:10:53 slice/case-judging once checks FAILED 1
+05:12:48 slice/case-judging once checks passed
+05:13:06 slice/case-judging once sentences passed
+05:13:17 slice/case-judging once told-by-title passed
+05:13:48 slice/case-judging once rules passed
+05:13:52 slice/case-document begins
+05:14:04 slice/case-document once evidence passed
+05:26:59 slice/case-document check passed
+05:26:59 slice/case-judging begins
+05:27:02 slice/case-judging once told-by-title passed
+05:27:05 slice/case-judging once rules passed
+05:27:07 slice/case-judging once checks passed
+05:27:10 slice/case-judging once sentences passed
+05:33:02 slice/case-judging check passed
+05:33:02 slice/publication begins
+05:39:13 stopped by the coordinator's word

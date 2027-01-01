@@ -1,0 +1,1 @@
+const h=await who("cleo"); for(let i=0;i<3;i++){await gbtn(h,"Next"); await guide(h); if(await h.page.locator(".cs-wizard").getByRole("button",{name:"Show me where"}).count()){await gbtn(h,"Show me where"); await guide(h);}}

@@ -1,0 +1,31 @@
+(node:30643) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/obligations
+
+Suites run one group at a time on this machine. This one waits for /home/user/br-provision-out/, which runs `check packages/slice/inquiry` (pid 30666).
+ran and passed: packages/substrate/obligations/test/displaced.test.ts
+ran and passed: packages/substrate/obligations/test/ahead.test.ts
+ran and passed: packages/substrate/obligations/test/doubted-lines.test.ts
+ran and passed: packages/substrate/obligations/test/doubted.test.ts
+ran and passed: packages/substrate/obligations/test/force-days.test.ts
+ran and passed: packages/substrate/obligations/test/imposed.test.ts
+ran and passed: packages/substrate/obligations/test/lines.test.ts
+ran and passed: packages/substrate/obligations/test/matched.test.ts
+ran and passed: packages/substrate/obligations/test/readings.test.ts
+ran and passed: packages/substrate/obligations/test/passed-over.test.ts
+ran and passed: packages/substrate/obligations/test/rule-stands.test.ts
+ran and passed: packages/substrate/obligations/test/shapes.test.ts
+ran and passed: packages/substrate/obligations/test/seen.test.ts
+ran and passed: packages/substrate/obligations/test/source-said.test.ts
+ran and passed: packages/substrate/obligations/test/taken-back.test.ts
+ran and passed: packages/substrate/obligations/test/words.test.ts
+ran and passed: packages/substrate/obligations/test/workers.test.ts
+Passed: 37 tasks in 0.0 minutes
+  37 had passed before (0 from the shared cache, 37 from this machine's)
+  0 ran, 0 failed
+  19 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/substrate-obligations#test: 2 of 19 test files had passed before by themselves, 17 ran
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798745840599.log

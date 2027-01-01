@@ -1,0 +1,1 @@
+await pubAll("w1"); 

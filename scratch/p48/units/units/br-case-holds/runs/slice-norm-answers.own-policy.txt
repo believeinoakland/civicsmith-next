@@ -1,0 +1,20 @@
+(node:27031) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/own-policy.test.ts
+
+▶ own-policy.cases.ts
+  ✔ a policy that another project keeps to itself replaces no rule here, nor ends or overrides one, before the act or after it, though its paper is open (6205.888959ms)
+  ✔ nor does it make a rule bind here, by adopting it, and it is no rule here itself (3081.691068ms)
+  ✔ nor is it a sign here, by adopting a later edition, that the adoption of an earlier one had ended (3225.209457ms)
+✔ own-policy.cases.ts (14635.890833ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15013.635005
+ran and passed: packages/slice/norm-answers/test/own-policy.test.ts

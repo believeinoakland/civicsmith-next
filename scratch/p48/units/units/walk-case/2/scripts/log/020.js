@@ -1,0 +1,1 @@
+const ann=await who("ann"); await typ(ann,"Look for the office's document","14 September 2026"); await btn(ann,"Look for it"); await slow(ann,1500); await cut(ann,"Choose the words of the office","WHAT YOUR TEAM DOES",2200); await fields(ann,"Look for it",1500);

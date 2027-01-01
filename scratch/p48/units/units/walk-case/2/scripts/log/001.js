@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.fill("Address","https://www.port-ellery.example/harbour/contract-2026-14"); await btn(ann,"Capture"); await yes(ann); await slow(ann,5000); await see(ann,"1-captured",{most:3000,pmost:300}); say((await ann.pressable()).split("\n").filter(x=>/document\//.test(x)).join("\n"));

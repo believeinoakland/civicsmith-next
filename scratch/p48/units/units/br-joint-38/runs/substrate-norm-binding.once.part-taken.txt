@@ -1,0 +1,30 @@
+(node:18499) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/part-taken.test.ts
+
+✔ what was taken in reaches the part named and what lies within it, says nothing of what is apart, and leaves the rest open (3.789399ms)
+✔ a row that says nothing of how much was taken in is never read as the whole (0.640674ms)
+✔ how much was taken in is read from outside as the whole, a part, or a part that isn't named, and nothing else (0.276315ms)
+▶ part-taken.cases.ts
+  ✔ so much of a standard binds as a law took in or imposed, or a body adopted for itself and its parts; and what isn't told is open (1602.108114ms)
+  ✔ several records each say their own part, the whole by one of them is firm, and what says nothing of the portion isn't named (406.937232ms)
+  ✔ a body that adopted one chapter of another's code is bound by what that chapter takes in, and not by what another does (436.034845ms)
+  ✔ a law that had ended imposes nothing, also of what it can't be told to have imposed (311.946991ms)
+  ✔ by an adoption that changes some clauses it can't be told of any whether it binds as it stands, and by another it can (343.081637ms)
+  ✔ while nothing says how much a relation takes in, none is known to take in the whole (319.800781ms)
+  ✔ how much is adopted or imposed is asked, a part must be one that the norm holds, and who takes up a proposal says it (314.541425ms)
+  ✔ that an adoption of one part went is told until that part, or the whole, is adopted again (473.081507ms)
+  ✔ that a reliance on a policy went isn't answered by an adoption of one part of it, and is by one of the whole (386.979586ms)
+  ✔ which part an expunged document says was imposed goes with it (311.085807ms)
+✔ part-taken.cases.ts (5586.965855ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6481.773307
+ran and passed: packages/substrate/norm-binding/test/part-taken.test.ts

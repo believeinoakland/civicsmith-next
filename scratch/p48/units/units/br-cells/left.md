@@ -1,0 +1,14 @@
+# Left (br-cells, 1226)
+- State after the third reading: findings-3.md. Its one commit has been read by nobody else, and mends real ways out: a fourth reader reads that commit alone (found/redaction src/formulas.ts FOLLOWED and isDrawnFrom; src/cells.ts CARRIED, strayParts, the charts).
+- What is given up by it: a formula with a function outside FOLLOWED loses its result, whatever it reads; a workbook with ActiveX, a macro sheet, a linked picture of a covered cell, or a linked data type in a covered or reached cell refuses the copy.
+- FOR THE JOINER: found/redaction's code changed since its pass on 7221ca3ee, so it has not passed as a whole on this branch. test/may-stand.test.ts and test/office.test.ts passed by `once`; `pnpm check packages/found/redaction` is still to be run on the joint branch, and slice/renditions (never run for this unit), slice/case-checks, slice/case-document, edge/words.
+- Merging with main met two conflicts in slice/renditions (comments over `covered`; a case of covering.cases.ts beside a retitled canon line): resolved, both sides kept.
+- Lands with or after claude/br-after-x (1224), to be merged in again if it moves; 1266 is on main and in; no pull request opened. body.md is its text.
+- Suites not run, by the task: slice/renditions (covering.cases.ts: two cases changed by the writer, one new, "a home whose number and street stand in two cells"; src/covering.ts now passes `together`), slice/case-checks, slice/case-document (one word, one shape), edge/words (one word). All typecheck.
+- slice/case-facts' LeftOutOfCopy has a new value, `whole_cells`; if br-public touches the same lists the merge is one line in each of four files.
+- Covered copies of workbooks made before this lands are thrown away and made anew: a step of its own in slice/renditions src/tables.ts, after br-after-x's for PDFs (xlsx and ods; a case that stated such a copy lapses, as there).
+- Structured references (Table1[Payee]) are never followed, so in a workbook whose formulas are written so, all of those lose their results once anything in it is covered. Following them would need the tables' ranges and headings.
+- In a table of separated values, an address that stands again over two cells of another row, unmarked, refuses the copy without saying which row (`still_hidden`); before, it named the cells. printedDetails lists all of an address's places together, so only one who picks some of them meets it.
+- `canon notices --below` before the merge, for notice nam833n7m: the lander's.
+- A workbook with a pivot table: XLSX refuses the copy whatever is covered (as before); ODS only where the table is made of cells that are covered or lost a result.
+- Not taken out, only looked for whole and by four words together: a formula's result that somebody pasted as a value, another workbook's kept cells. A short piece of an address in one of these stays, as in any other cell of plain words.

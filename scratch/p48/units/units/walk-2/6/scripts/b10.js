@@ -1,0 +1,1 @@
+const h=await who("fay"); await act(h,/^Don't send the results/,"It is our own AI.",{peek:1,n:900}); await main(h,"WHAT WOULD BE SENT",500); await h.go("/app/ai-providers"); await open(h,/^8/); await main(h,"Changes | Every",1500); await main(h,"IN USE, IN ORDER",500);

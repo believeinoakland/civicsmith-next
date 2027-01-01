@@ -1,0 +1,20 @@
+(node:23818) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/handed.test.ts
+
+▶ handed.cases.ts
+  ✔ a certificate that was handed over counts once a second member agrees, and no more once either takes that back (7960.303101ms)
+  ✔ outside the team a paper is told as handed over only once two agree and its source may be named, and nobody is asked of one that was fetched (4882.872864ms)
+  ✔ the words stand when a member leaves, go when they or the paper are expunged, and are told to nobody who isn't told of the paper (6708.054618ms)
+✔ handed.cases.ts (22161.058748ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22530.855037
+ran and passed: packages/slice/norm-answers/test/handed.test.ts

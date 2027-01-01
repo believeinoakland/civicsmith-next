@@ -1,0 +1,1 @@
+const ann=await who("ann"); await conf(ann); await slow(ann,6000); await ann.go(C2); await slow(ann,4000); await cut(ann,"WHAT IT STILL NEEDS","One of the statements",1300); say((await ann.pressable()).split("\n").filter(x=>/rely|relies|missing|why/i.test(x)).slice(0,12).join("\n"));

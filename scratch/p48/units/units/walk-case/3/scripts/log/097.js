@@ -1,0 +1,1 @@
+const q=await who("ann"); await cut(q,"PUBLISH IT","WHAT WAS DONE",500); await cut(q,"WHAT KEEPS","WHAT WAS DONE",400); const b=await who("ben"); await cut(b,"Why you file it so","SUGGESTED",300); await vals(b); await b.shot("32-wilf2");

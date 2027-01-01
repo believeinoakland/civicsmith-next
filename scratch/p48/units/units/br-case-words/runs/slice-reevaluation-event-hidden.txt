@@ -1,0 +1,38 @@
+(node:16434) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/event-hidden.test.ts
+
+▶ event-hidden.cases.ts
+  ✖ a day that a paper moved is a cause, and closed, to whoever may see that paper, and to nobody else (4143.045348ms)
+✖ event-hidden.cases.ts (6420.343992ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6824.485338
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a day that a paper moved is a cause, and closed, to whoever may see that paper, and to nobody else (4143.045348ms)
+  Error [AssertionError]: cite_leg refused with {"ok":false,"code":"target_limited","items":["DUT-2026-3e4eqp15ng64nr93","EVT-2026-k4ux0c58t0bxvzek"]}
+      at test/workers/using.ts:76:46
+      at test/workers/support.ts:32:3
+      at test/workers/event-hidden.cases.ts:53:3
+      at test/workers/event-hidden.cases.ts:67:33
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/reevaluation/test/event-hidden.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

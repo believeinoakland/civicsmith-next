@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.page.locator("main").getByRole("button",{name:"Choose this"}).first().click(); await ann.quiet(); await main(ann,"What counts for this question",2200); await fields(ann,"Look for another",1200); say(await ann.shot("03-pdf"));

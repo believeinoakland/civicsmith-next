@@ -1,0 +1,19 @@
+(node:11464) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/open-words.test.ts
+
+✔ what is said of a rule's open words leaves the outcome beside it as it was, and passes where all of it is shown (287.895572ms)
+✔ words that aren't the rule's, and statements nothing shows or that say more than what shows them, are faults (697.484302ms)
+✔ no statement on open words says that a rule was broken, and one that gives a motive in its own words is shown (81.425711ms)
+✔ a statement on open words may rest on a paper that is in the case for the rule alone (68.032733ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2527.87535
+ran and passed: packages/slice/case-judging/test/open-words.test.ts
