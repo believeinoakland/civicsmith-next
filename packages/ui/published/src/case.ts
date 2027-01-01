@@ -59,6 +59,7 @@ import {
   laterNote,
   layer,
   line,
+  newerShown,
   noEntry,
   PAGE,
   pageAt,
@@ -240,15 +241,17 @@ const howToRead = ({ identity, edition, matterStake }: CasePage, printing: boole
     stakesOf(identity, matterStake),
   );
 
-/** Corrections and withdrawals are the docket's. */
-const docketOf = ({ edition, docketEntries, laterMissing }: CasePage): View =>
-  article({
+/** Corrections and withdrawals are the docket's; while it has no entry, each newer edition is told of here. */
+const docketOf = ({ edition, editions, docketEntries, laterMissing }: CasePage): View => {
+  const newer = docketEntries > 0 ? [] : editions.filter((one) => one.edition > edition.edition);
+  return article({
     key: "docket",
     over: "screen.published.corrections",
     body: together(
+      newerShown(edition.case, newer),
       paragraph(
         docketEntries === 0
-          ? said(noEntry(laterMissing))
+          ? said(noEntry(laterMissing, newer.length > 0))
           : together(
               said(
                 laterMissing === null ? "screen.published.corrections-some" : "screen.published.corrections-some-here",
@@ -260,6 +263,7 @@ const docketOf = ({ edition, docketEntries, laterMissing }: CasePage): View =>
       paragraph(link(docketAddress(edition.case), said("screen.published.to-docket"))),
     ),
   });
+};
 
 /** The findings that reach what the reader asks for, or all of them. */
 const findingsOf = (

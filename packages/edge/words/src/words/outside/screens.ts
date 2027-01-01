@@ -924,6 +924,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.corrections": { en: "Corrections and withdrawals" },
   "screen.published.corrections-none": { en: "Nothing has been added since it was published." },
+  "screen.published.corrections-none-else": { en: "Nothing else has been added since it was published." },
   "screen.published.corrections-none-here": { en: "No entry of its docket is held here." },
   "screen.published.corrections-some": { en: "Entries on its docket:" },
   "screen.published.corrections-some-here": { en: "Entries of its docket held here:" },
@@ -1267,6 +1268,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.stake-team": { en: "What this team has at stake" },
   "screen.published.stamp-entry": { en: "See the entry on its docket" },
   "screen.published.statement": { en: "What the signature is over" },
+  "screen.published.superseded-several": { en: "There are newer editions:" },
   "screen.published.superseded": { en: "There is a newer edition:" },
   "screen.published.supported-apart": {
     en: "Something that doesn't come from this source supports a finding that rests on this.",
