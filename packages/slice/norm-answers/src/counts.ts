@@ -29,6 +29,13 @@ function isInUse({ given: { record, text, whole } }: State, document: string): b
  *  is asked. What another project's limit is, or that there is one, is told to nobody. */
 export const countsHere = (state: State, within: CallContext | null, project: string, document: string): boolean =>
   allCount(state, within, project, [document]);
+/** Whether all of some documents are of a project, whatever may go: for what chooses by which of them a thing counts. */
+export const areOf = (
+  state: State,
+  within: CallContext | null,
+  project: string,
+  documents: readonly string[],
+): boolean => documents.every((document) => isOf(state, within, project, document));
 /** Whether a document is gone for good, by an expunging or a purge, and not only held out of use or limited since. */
 export const isGone = (state: State, document: string): boolean =>
   !heldAndVisible(state.given.record, state.given.whole(), idOf(document)).ok;
@@ -43,8 +50,7 @@ export const allCount = (
   project: string,
   documents: readonly string[],
 ): boolean =>
-  documents.every((document) => isOf(state, within, project, document)) &&
-  documents.every((document) => state.mayGo?.(idOf(document)) !== false);
+  areOf(state, within, project, documents) && documents.every((document) => state.mayGo?.(idOf(document)) !== false);
 /** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project. It stays the
  *  scheduler's call, since of a text kept inside the team only that call and a member's own are told of the portions, the
  *  overrides and what says that it was known to be in force. */
