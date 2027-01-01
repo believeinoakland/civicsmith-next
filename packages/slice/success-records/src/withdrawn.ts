@@ -33,7 +33,7 @@ export const eventIs = (state: State, project: Id<string>, event: string): Event
   });
 /** How what a cure goes by was withdrawn, as the project may be told it: of a cure judged in another, which not all of this
  *  one may see, nothing. */
-const cureIs = (state: State, project: Id<string>, one: CureLinked): EventIs => {
+export const cureIs = (state: State, project: Id<string>, one: CureLinked): EventIs => {
   const is = eventIs(state, project, one.event);
   return is === "withdrawn" && one.project !== project ? "unseen" : is;
 };
@@ -42,7 +42,7 @@ export const mayTellWithdrawn = ({ given: { time } }: State, ctx: CallContext, e
   eventWithdrawn(time, ctx, event, true).length > 0;
 
 /** A determination as its line has it now, by which nothing is asked of how it stands. */
-const inLine = (state: State, determination: string) =>
+export const inLine = (state: State, determination: string) =>
   onceInCall(state.given.ops, state.within, `in line ${determination}`, () =>
     determinationLine(state.given.determinations, determination as Id<string>, state.within ?? undefined).find(
       (one) => one.determination === determination,
@@ -61,13 +61,13 @@ export const actIs = (state: State, project: Id<string>, determination: string):
  *  by a document that isn't the whole project's goes by the rules for what not everybody sees. A later act's that not all
  *  could see is one too: the case leaves that act out, so it would state the breach and nothing of what cured it. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-function isCureGone(state: State, project: Id<string>, { event, document }: CureLinked): boolean {
+export function isCureGone(state: State, project: Id<string>, { event, document }: CureLinked): boolean {
   const is = eventIs(state, project, event);
   if (document === null) return is !== "counts";
   return is === "withdrawn" && countsIn(state, project, document.id) && !document.isOwnStill;
 }
 type Norm = { readonly norm: string | null; readonly portion: string | null };
-const linkedTo = (
+export const linkedTo = (
   state: State,
   project: Id<string>,
   determination: string,
