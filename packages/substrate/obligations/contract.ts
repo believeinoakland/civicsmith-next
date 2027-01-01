@@ -65,6 +65,7 @@ import type {
   DueInText,
   DueRead,
   EventOutside,
+  HeldUse,
   InForceRead,
   Match,
   MatchTakenBack,
@@ -87,7 +88,7 @@ import type {
   VocabularyUnknown,
 } from "@civicsmith/substrate-obligation-forms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { DayReader, EventId, EventKind, LimitedTo, Time } from "@civicsmith/substrate-time";
+import type { DayReader, EventId, LimitedTo, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,
@@ -163,6 +164,7 @@ export type {
   DueInText,
   DueRead,
   EventOutside,
+  HeldUse,
   InForceRead,
   Match,
   MatchTakenBack,
@@ -1466,16 +1468,6 @@ export const linkUse: Op<
   | HypothesesUnreadable,
   "authored"
 > = linkUseImpl;
-
-/** One held use of a power, as `substrate/datasets` freezes it into a table: the power, its office, the event, and
- *  the event's kind. */
-// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
-export type HeldUse = {
-  readonly power: ObligationId;
-  readonly office: EntityId;
-  readonly event: EventId;
-  readonly kind: EventKind;
-};
 
 /** Takes the handle, the call's context, an office (or `null` for every one), the powers asked for (left out for every
  *  one; one that is no power the call may see has no uses, and isn't told of), the inclusive local days (each `null` for

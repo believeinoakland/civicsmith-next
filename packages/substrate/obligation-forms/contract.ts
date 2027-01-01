@@ -672,6 +672,23 @@ export type Occurrences = {
   }[];
 };
 
+// ---- a use of a power ----
+
+/** One held use of a power, as `substrate/datasets` freezes it into a table: the power, its office, the event, and
+ *  the event's kind. `known`, absent where no other event was joined into that one: by which documents the call knew the
+ *  event by the id that a link keeps, as it was linked, for each of the links that stand and each attestation by which it
+ *  did; whoever can't see all the documents of any one of these isn't told by the power's own page that the event is a
+ *  use of it. None are named of an attestation that rests on no document. */
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type HeldUse = {
+  readonly power: ObligationId;
+  readonly office: EntityId;
+  readonly event: EventId;
+  readonly kind: EventKind;
+  readonly known?: readonly (readonly Id<string>[])[];
+};
+
 // ---- what is said of both by their text alone ----
 
 /** The most characters a member's text in an obligation holds, as the text's `length` counts them, without the spaces

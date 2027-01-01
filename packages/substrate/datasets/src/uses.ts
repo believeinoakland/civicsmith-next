@@ -118,8 +118,9 @@ export function composeUses(
       continue;
     }
     stated.beside(event.value);
-    // That it is a use of a power asked for is told by the number too: whoever sees one such power may be told of it.
-    stated.byAny(uses.map(({ power }) => [power]));
+    // That it is a use of a power asked for is told by the number too: whoever sees one such power may be told of it,
+    // where its own page tells them of the use.
+    stated.byAny(uses.flatMap(({ power, known = [[]] }) => known.map((documents) => [power, ...documents])));
     if (event.value.status === "canceled") canceled += 1;
     else undated += 1;
   }
@@ -141,6 +142,9 @@ export function composeUses(
     const used = [...new Set(uses.map(({ power }) => power))].sort();
     // Each power says that the act is a use of it, and by which office.
     for (const power of used) stated.by(power);
+    // Of an event that others were joined into, that is told to whoever knew it by a link's id, and not by the others' alone.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    for (const { known = [] } of uses) stated.byAny(known);
     const { deciders, subjects, cells } = eventCells(event, offices, stated);
     const { earliest, latest } = daysOf(event);
     const days = { earliest, latest };

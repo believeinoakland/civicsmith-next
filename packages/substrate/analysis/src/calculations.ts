@@ -943,22 +943,20 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       const isCurrent = isDoubted || stale.length === 0;
       // Nor does the pass have to come first where the portion that it was measured against was withdrawn, or an event that
       // it rests on.
+      const restsOn = meets === true ? restsOnWithdrawn(state, ctx, text(row.id)) : [];
+      const isBehind =
+        meets === true && (restsOn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
       const withdrawn =
-        meets === true && isCurrent
-          ? [
-              ...new Set([...restsOnWithdrawn(state, ctx, text(row.id)), ...stale.flatMap(({ events }) => events)]),
-            ].sort()
-          : [];
-      const isWithdrawn =
-        meets === true && (withdrawn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
+        meets === true && isCurrent ? [...new Set([...restsOn, ...stale.flatMap(({ events }) => events)])].sort() : [];
       evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
         grade: gradeSeen(state, ctx, row).grade,
         current: isCurrent,
-        meets: isDoubted || isWithdrawn ? null : meets,
+        // Also of one that is stale: whom that isn't told goes by this, as duties' changes are recorded (`stalings`).
+        meets: isDoubted || isBehind ? null : meets,
         ...(withdrawn.length === 0 ? {} : { withdrawn }),
-        ...stalingsTold(state, ctx, text(row.id), meets),
+        ...stalingsTold(state, ctx, text(row.id), isBehind ? null : meets),
       });
     }
     return accept({ evidence, removed: calculationsRemoved(state, ctx, rows) });
