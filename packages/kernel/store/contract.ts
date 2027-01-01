@@ -1213,7 +1213,7 @@ export const exportIdFloors: (exporter: Exporter) => readonly IdFloor[] = export
 
 // ---- putting a copy back ----
 //
-// Whether the export was checked, and whether the call may put one back, is judged before it reaches here.
+// Whether the export was checked, and whether the call may put one back, is judged before.
 
 /** The one writer of every declared table. It writes only while a restoration it opened is open. */
 export type Restorer = Branded<object, "Restorer">;
