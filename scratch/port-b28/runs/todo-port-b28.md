@@ -76,3 +76,8 @@
 - 11:20 ARCH on timeline: arch-answers.md there.
 - 11:22 WENT paper ready (no split; ~410 lines), BLIND READER going; Arch asked (law's page told through time, not norms: I follow yes). Shared functions with JOINED: evidenceFor/countedOf (obligations), occurrenceEvidence (analysis), thenOf + time's bytes: ONE builder for both, or went first.
 - 11:24 TREES event, timeline, went on the joint (tree-joint.sh). Brief b28-build.md. EVENT paper read: READY TO BUILD; builder next, as soon as a place is free (4 at most).
+- 11:26 EVENT: section 8 (joined ids in money) is BUILT in the unit (arch-answers.md); the AI's sentence in read_money_fact waits for ARCH's word (asked).
+- 11:28 ARCH: WENT via time agreed (+ Matter if it asks time; norms-alone notice AFTER nt4h5t8z2 closes); EVENT: sentence yes, changed, in pr.md. Both in arch-answers.md.
+- 11:30 EVENT BUILDER going (claude/sm-b28-event, contracts first). FIGURES paper unfinished (section 7 says what's left): a NEW DRAWER finishes it when a place is free; division E / F1 / F2.
+- 11:33 FIGURES: questions settled by me (arch-answers.md). NEXT free place: one fresh worker reads paper.md blind AND finishes its section 7 (A's 220 bytes, old cases), then F1 + F2. F2 adds slice-determinations to ui/projects package.json: LOCK FILE link, after 1394.
+- 11:36 JOINED paper ready, BLIND READER going (also reads six look-alike packages). DECIDED: time's contract is SPLIT (new substrate/event-forms, types alone, re-exported); went's shortened passages fall away. ORDER: split -> knownBy (time) -> builder 1 (time+calendar), builder 2 (obligations+analysis+norms+norm-binding, WITH went's code). Arch told.
