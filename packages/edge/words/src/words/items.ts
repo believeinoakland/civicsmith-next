@@ -56,6 +56,8 @@ export const ITEMS = {
       nothing_new: "It ended, since looking further would have added nothing. Open it to read what it came to.",
       stopped: "It was stopped. What it had come to by then is there to read.",
       unreadable: "It ended, because its AI's answers couldn't be read. Try again, or choose another AI.",
+      declined:
+        "It ended, because its AI declined to answer, by rules of its own. Choose another AI, or do it yourself.",
       too_long:
         "It ended, because there was more to send than its AI takes. Ask about less at once, or choose another AI.",
       form_refused: "It ended, because its provider didn't take what was sent. Try again with another account.",
@@ -1298,6 +1300,8 @@ export const ITEMS = {
       run_bound: "The assistant came to a limit before it was done. Proposals of its that you can see: {proposed}.",
       run_refused:
         "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}.",
+      run_declined:
+        "The assistant's AI declined to go on, by rules of its own. Proposals of its that you can see: {proposed}.",
       run_broke_off:
         "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}.",
     },

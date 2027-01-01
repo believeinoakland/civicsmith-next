@@ -72,6 +72,7 @@ export const assistantRunEndWhy = vocabulary<Codes<At<Assistant.RunEnd, "why">>>
   nothing_new: "Looking further would have added nothing",
   stopped: "Its member stopped it",
   unreadable: "Its AI's answers couldn't be read",
+  declined: "Its AI declined to answer",
   too_long: "There was more to send than its AI takes",
   form_refused: "Its provider didn't take what was sent in the form it was sent in",
   no_sign_of_life: "It gave no sign of life any more",

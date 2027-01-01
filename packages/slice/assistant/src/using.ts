@@ -293,7 +293,11 @@ async function kept(
           looked:
             look === null || look.state === "looked_indeterminate"
               ? null
-              : { level: look.level, found: look.state !== "looked_absent" },
+              : {
+                  level: look.level,
+                  found: look.state !== "looked_absent",
+                  of: look.subject.kind === "entity" ? look.subject.entity : null,
+                },
         },
         call.id,
       );

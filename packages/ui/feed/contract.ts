@@ -265,6 +265,7 @@ export type AskedRunSays =
   | "run_stopped"
   | "run_bound"
   | "run_refused"
+  | "run_declined"
   | "run_broke_off";
 /** Answers how the run stands that a request of the caller's has, read of the run itself each time and kept nowhere. */
 export type AskedRunReader = (

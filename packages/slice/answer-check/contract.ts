@@ -209,7 +209,8 @@ export type RunResult = {
 
 /** One thing that a run read, as the check goes by it: every document that some of its words are of; a document's own
  *  words, each stretch with the address of its place, where it gave them, else `null`; the answer whole; and, where it
- *  was a look, the level and whether anything was found, else `null`. What it read of the open web is none: nothing an
+ *  was a look, the level, whether anything was found, and the entity it looked for, `null` where it was for none; else
+ *  `null`. What it read of the open web is none: nothing an
  *  answer says rests on that. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 export type ReadInRun = {
@@ -219,7 +220,7 @@ export type ReadInRun = {
     readonly parts: readonly { readonly address: string; readonly words: string }[];
   } | null;
   readonly answered: JsonValue;
-  readonly looked: { readonly level: SearchLevel; readonly found: boolean } | null;
+  readonly looked: { readonly level: SearchLevel; readonly found: boolean; readonly of: Id<string> | null } | null;
 };
 /** Takes a text, and returns each stretch outside a quotation that says that somebody broke or followed a rule,
  *  or calls them a liar or the like, `null`

@@ -34,7 +34,7 @@ export const look = (level: NonNullable<ReadInRun["looked"]>["level"], found: bo
   documents: [],
   own: null,
   answered: [],
-  looked: { level, found },
+  looked: { level, found, of: null },
 });
 
 export const words = (name: string, quote: string, page = 1): SentenceRests => ({
