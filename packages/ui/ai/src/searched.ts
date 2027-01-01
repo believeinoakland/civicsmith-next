@@ -164,6 +164,16 @@ const alsoShown = (
     ),
   );
 
+/** How far the sentences answer. Where no page was read nobody was asked, and what is said is what the search came to: that nothing
+ *  was found only where something was searched for and no page is told of beneath as found. */
+function howFar({ answers, read, words: sought, notRead: { pages, isMore } }: AnswerSearched) {
+  if (answers !== null) return codeWord("answer-check.answer-searched.answers", answers);
+  if (read.pages > 0) return "screen.assistant.how-far-unsettled";
+  return sought.length > 0 && pages === 0 && !isMore
+    ? "screen.assistant.found-nothing"
+    : "screen.assistant.no-page-read";
+}
+
 /** The lines under the sentences; `drawn` shows sentences of papers as the answer's own are. That all there is was read is said only where nothing at all stands against it; and what the
  *  assistant never looks in is said always, in the same words, whether or not there is any. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
@@ -179,12 +189,9 @@ export function searchedShown(
     "stack",
     paragraph(
       sentences(
-        said(
-          answers === null
-            ? "screen.assistant.how-far-unsettled"
-            : codeWord("answer-check.answer-searched.answers", answers),
-        ),
-        mayBeMore ? said("screen.assistant.may-be-more") : null,
+        said(howFar(searched)),
+        // Beside none there is no more.
+        mayBeMore && read.pages > 0 ? said("screen.assistant.may-be-more") : null,
       ),
     ),
     // A request that wasn't seen to be one was searched for as a question, and nothing was written.

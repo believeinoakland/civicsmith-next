@@ -140,7 +140,8 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
     (memory.quote?.came.is === "read" && memory.quote.came.value.uses.includes("web")) ||
     turnsOf(held, []).some(({ came }) => (came?.searches.length ?? 0) > 0);
   return {
-    ai: each(look(OPS.myAi, { project }), ({ paying }) => {
+    // What is left of an account moves as work ends, so it is asked again, both times alike.
+    ai: each(refreshed(look(OPS.myAi, { project })), ({ paying }) => {
       const owners = [...paying.map(({ owner }) => owner), ...stoppers].flatMap((owner) =>
         owner.kind === "project" ? [String(owner.project)] : [],
       );
@@ -149,7 +150,7 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
     }),
     catalog: look(OPS.aiCatalog, { project }),
     runs: each(refreshed(look(OPS.runs, { over, open: false, after: null, limit: PAGE })), ({ items }) =>
-      askNames([...inTurns(memory), ...items.flatMap((one) => namesIn(ofListed(one, true)))]),
+      askNames([...inTurns(memory), ...items.flatMap((one) => namesIn(ofListed(one, "read")))]),
     ),
     court: look(OPS.courtNotice, {}),
     able: look(OPS.quoteRun, { over, asked: { is: "pursue", words: null }, bounds: null, remakes: null, agreed: [] }),
@@ -169,7 +170,7 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
       }),
     ...(determinationsIn(here).length > 0 && { stated: each(look(OPS.courtNotice, {}), () => statedOf(here)) }),
     ...(log !== null && { log: refreshed(look(OPS.runLog, { run: log, after: null, limit: LOOKS })) }),
-    setters: each(look(OPS.myAi, { project }), ({ paying, serving }) => {
+    setters: each(refreshed(look(OPS.myAi, { project })), ({ paying, serving }) => {
       if (serving.ask.served && !isStopped(memory)) return [];
       const all = [...paying.map(({ owner }) => owner), ...stoppers];
       return [...new Map(all.map((owner) => [ownerKey(owner), owner])).values()].flatMap((owner) =>

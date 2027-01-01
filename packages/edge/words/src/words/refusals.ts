@@ -2581,7 +2581,7 @@ export const REFUSALS = {
     "Try again tomorrow, connect an account, or ask an administrator whether the team will pay for more.",
   ],
   limit_reached: [
-    "The account has reached its limit, and no other serves this.",
+    "A limit leaves the account no room for this, and no other serves it.",
     "Wait until the limit begins again, or, where it is one that the account's owner set, ask them to raise it.",
   ],
   login_not_callers: [
