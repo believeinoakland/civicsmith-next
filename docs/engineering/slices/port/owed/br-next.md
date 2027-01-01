@@ -14,6 +14,7 @@ The landing after item 1392. Units with a page of their own (`br-judging`, `br-h
 - `slice/breach-effects` * -> none: `shownIn` of `undoingOf` is a field more, which `slice/success-records` alone uses here.
 - `slice/case-check-forms` * -> none: `OutcomeOut` and the codes of an outcome left out have their words in `edge/words`, and `ui/case` and `slice/success-records` give and show them here.
 - `slice/case-checks` * -> none: `over` of `DeterminationsForCases` is given by `slice/success-records` and by the tests' worlds here; `outcome_over` has its words in `edge/words` and its place on `ui/case`.
+- `slice/case-facts` `FigureTold` -> none: a money fact's two marks may be `null` now, where it can't be told whether the words cited have its amount, or its year or day; `slice/case-checks` states that, and `slice/case-document` and `tool/case-checker` say it, here.
 - `slice/determinations` * -> none: the kind of item for a paper that waits for a second member is bound by its package's list, and has its words in `edge/words`.
 - `slice/docket` * -> none: a better copy of the same original may take the place of one on a filing; the act's form is as it was.
 - `slice/docket-signing` * -> none: `null` may stand among the late disclosures that a giver tells, which `slice/case-checks` alone gives here; the kind of item for a withdrawn case has its words in `edge/words`.
