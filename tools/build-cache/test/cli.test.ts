@@ -244,7 +244,16 @@ test("the canon tool's tests are looked at only where something they rest on cha
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a test doesn't run while main has changed what it rests on, and one that main leaves as it is does", async (t) => {
-  const root = repository(t, {});
+  // mid counts a shared tool's folder whole, and so the list written there, which Git ignores.
+  const root = repository(
+    t,
+    {},
+    {
+      "tools/world/package.json": '{"name":"@civicsmith/world"}',
+      "packages/x/mid/turbo.json":
+        '{"extends":["//"],"tasks":{"test":{"inputs":["$TURBO_EXTENDS$","$TURBO_ROOT$/tools/world/**"]}}}',
+    },
+  );
   const main = `${root}-main`;
   t.after(() => rmSync(main, { recursive: true, force: true }));
   const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" });
