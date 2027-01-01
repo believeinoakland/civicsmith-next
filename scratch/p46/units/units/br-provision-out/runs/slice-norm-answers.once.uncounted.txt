@@ -1,0 +1,20 @@
+(node:21542) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/uncounted.test.ts
+
+▶ uncounted.cases.ts
+  ✔ a law imposes a rule still where papers that don't count alone tell of its repeal, of what replaced it and of another that displaces it, and isn't known to where one of them counts (7160.990707ms)
+  ✔ a later version that counts, and whose first day alone doesn't, leaves it open whether the law before it imposes the rule still, though it says nothing of the rule itself (3209.370802ms)
+  ✔ nor is it passed over where the vote that took back the law's end enacted it (3378.454933ms)
+✔ uncounted.cases.ts (15709.324028ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16084.802727
+ran and passed: packages/slice/norm-answers/test/uncounted.test.ts

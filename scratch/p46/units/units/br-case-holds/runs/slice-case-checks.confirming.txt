@@ -1,0 +1,17 @@
+(node:30730) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/confirming.test.ts
+
+✔ the archive's timestamp stands for the file while the archive goes along, and leaves with it (1.236489ms)
+✔ an archive goes along only with a document that travels whole and names it (0.220143ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132.942257
+ran and passed: packages/slice/case-checks/test/confirming.test.ts

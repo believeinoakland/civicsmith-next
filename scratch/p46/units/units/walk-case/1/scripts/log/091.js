@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Look at it again/); await slow(ann,2500); await cut(ann,"WHAT MOVED SINCE","P.E.B.L. § 21 | Contracts",900); await conf(ann); await slow(ann,2500); await ann.go(M); await cut(ann,"Set beside","What the rule turns",1500); await cut(ann,"WHAT IT RESTS ON","WHAT CHANGED",300);

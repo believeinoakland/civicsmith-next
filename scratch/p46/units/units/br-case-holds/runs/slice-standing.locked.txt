@@ -1,0 +1,19 @@
+(node:19141) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/locked.test.ts
+
+▶ locked.cases.ts
+  ✔ where it can't be told whether a question bears on a dispute, its member's own waits for them, and on its day it is kept unsaid, as a project's is (1251.850965ms)
+  ✔ on its day a member's own question goes for good, and leaves a locked copy where they were told of a dispute (737.102037ms)
+✔ locked.cases.ts (4072.496662ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4509.335259
+ran and passed: packages/slice/standing/test/locked.test.ts

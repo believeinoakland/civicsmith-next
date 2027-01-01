@@ -1,0 +1,18 @@
+(node:21212) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/on-hidden.test.ts
+
+▶ on-hidden.cases.ts
+  ✔ words on a hidden document, or on none, are asked of by the published case, and never as one document's alone (2457.966662ms)
+✔ on-hidden.cases.ts (4339.643795ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4665.750741
+ran and passed: packages/slice/docket/test/on-hidden.test.ts

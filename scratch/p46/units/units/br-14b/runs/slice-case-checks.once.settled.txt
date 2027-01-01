@@ -1,0 +1,24 @@
+(node:24069) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/settled.test.ts
+
+▶ settled.cases.ts
+  ✔ papers that only show how a rule stood are judged, carried by no case and wanted of nobody (8582.815338ms)
+  ✔ a cover that hides the words of one rule holds the minutes back from that rule alone, and where none is left from the case (4708.754981ms)
+  ✔ an archive that a rule brings is waited for while it is only being scanned, and never goes as its fingerprint (3155.012346ms)
+  ✔ a rule's own words out of a paper that the case doesn't carry are given where they are free and show no number, until it is removed (4150.748888ms)
+  ✔ a rule's words are waited for while somebody is asked for the copy they stand in, and not for a supporting finding alone (3265.24679ms)
+  ✔ a leg says that a standard binds only by papers that may go, and else what it says where nothing is known (6134.378485ms)
+  ✔ what is opened of the thinking leaves out a reason that says whether a rule was followed, and says so (3113.26491ms)
+✔ settled.cases.ts (35664.775574ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36049.63683
+ran and passed: packages/slice/case-checks/test/settled.test.ts

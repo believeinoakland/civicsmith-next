@@ -1,0 +1,4 @@
+const f=await who("fay"); await snap(f,"fay-9",["/app/queue","/app/home"]); say(flat(await f.words()).match(/Queue \| \d+/)?.[0]);
+const a=await who("ann"); await rm(a,"qtm40x6xksg6ya9m",/unlawful to hold/i,"It gives where a private man lives."); await main(a,null,700); await slow(a,6000);
+for (const n of ["ann","fay","sol"]){const h=await who(n); await h.go("/app/queue"); await slow(h,1000); const t=flat(await h.words()); say("==",n,t.match(/Queue \| \d+/)?.[0]); for(const m of t.matchAll(/unlawful|itigation hold/g)) say("  ",t.slice(Math.max(0,m.index-200),m.index+260));}
+const b=await who("ben"); await b.go("/app/add/"+P); await b.page.locator("main").getByRole("tab",{name:"A file or photo"}).click(); await b.quiet(); await b.give("/home/user/walk-case-data/papers/response-harbour-master.docx"); await fields(b,null,2600);

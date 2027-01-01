@@ -1,0 +1,34 @@
+(node:24351) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/projects.test.ts
+
+✔ each op is asked for by its own name (6.928598ms)
+✔ a project the member takes part in shows its owner, its questions and its stage, and what the next stage needs (3.51702ms)
+✔ a project none of whose owners is active says so (9.868774ms)
+✔ an administrator sees the owner, the questions and the stage of a listed project too (0.80526ms)
+✔ a closed project's stage says why it was closed, and leaves out the stage it never reached (0.673889ms)
+✔ a stage that can't be told from what the member sees reads as not told, and never as not reached (1.479415ms)
+✔ a member in no project is told what one is, and may start one (0.400146ms)
+✔ whoever starts a project is told that hiding it doesn't make it secret (0.28256ms)
+✔ a member who may not start projects is told whom to ask, and is offered no act for it (0.443439ms)
+✔ a project the member is invited to stands apart, with joining it (0.517733ms)
+✔ a listed project can be asked to be joined, and a request that waits can only be taken back (0.721233ms)
+✔ an owner answers who asks to join their project, and one that was answered is not shown (0.609552ms)
+✔ what a court can reach is said before a member's first project alone, and only where the team chose so (0.262993ms)
+✔ each theme is listed with its test and who declared it, and is said never to be evidence (0.522962ms)
+✔ that the team has no themes is told from none with the words looked for (0.203311ms)
+✔ a hunch stands apart from what is placed, as machine work, to be placed or rejected by any member (0.850908ms)
+✔ what is placed is taken out by whoever placed it alone (0.30099ms)
+✔ a hunch rejected in a theme is set aside, to be placed all the same; what its placer took out is taken out, and nothing is offered on it (0.810446ms)
+✔ a theme says what went from it, on its own page and where themes are listed (7.199092ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4440.13304
+ran and passed: packages/ui/projects/test/projects.test.ts

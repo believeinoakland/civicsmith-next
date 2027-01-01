@@ -1,0 +1,24 @@
+(node:17622) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/changing.test.ts
+
+▶ changing.cases.ts
+  ✔ a change is made for the kind of action it fits, over what the member read (2423.58659ms)
+  ✔ a records request seeks a stage of a flow that has it (1977.744001ms)
+  ✔ a member who restates a list keeps in it what they may not see (2309.325489ms)
+  ✔ a law keeps its key, and none leaves while nobody can tell what cites it (1931.743613ms)
+  ✔ a member ends an action in one of its ways, and moves it back where the end did not hold (2236.034482ms)
+  ✔ the kinds for an office come first and then by risk, and an office is suggested by the record's lines (2682.822946ms)
+  ✔ a reason takes no mark of a machine's draft, and what came of an action does (1805.016028ms)
+✔ changing.cases.ts (18582.376894ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18985.425122
+ran and passed: packages/slice/action/test/changing.test.ts

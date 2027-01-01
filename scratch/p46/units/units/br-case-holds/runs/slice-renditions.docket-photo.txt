@@ -1,0 +1,19 @@
+(node:13297) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket-photo.test.ts
+
+▶ docket-photo.cases.ts
+  ✔ a photo that a member called public goes on a docket with a home address covered and nothing else, and in a case as it is (1163.908724ms)
+  ✔ a docket's copy of a photo lapses with the marks it was made from, and goes with the photo (1225.466019ms)
+✔ docket-photo.cases.ts (3898.806876ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4307.905896
+ran and passed: packages/slice/renditions/test/docket-photo.test.ts

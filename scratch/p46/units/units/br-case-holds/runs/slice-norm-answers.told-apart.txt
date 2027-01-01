@@ -1,0 +1,21 @@
+(node:29058) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/told-apart.test.ts
+
+▶ told-apart.cases.ts
+  ✔ a paper of another project tells an act otherwise that gives it another day or calls it off, and none that says less, or a day among those that the project's own papers give (3899.438368ms)
+  ✔ a scan of another project that a machine alone read tells an act otherwise where it gives another day, and nothing where it gives the same (2707.160934ms)
+  ✔ a hidden repeal tells a rule otherwise on the days after it alone, and nothing where the project's own papers leave open how it stood (3657.62481ms)
+  ✔ a hidden repeal of another law that the rule's list names tells an outcome by that list otherwise, and neither the rule itself nor what a letter says of it (3081.848358ms)
+✔ told-apart.cases.ts (15632.055667ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15975.844796
+ran and passed: packages/slice/norm-answers/test/told-apart.test.ts

@@ -1,0 +1,3 @@
+const s=people.rev, ann=await who("ann"); say((await s.pressable()).split("\n").filter(x=>!/^a /.test(x)).join("\n").slice(0,900));
+const ben=await who("ben"); await unlock(ben); await ben.go(M); await cut(ben,"Outcome |","It speaks",100); await open(ben,"approve the contract, by a vote"); await near(ben,"Take this back","certificate-2026-09-02.docx"); await slow(ben,3000); await cut(ben,"Outcome |","It speaks",150); await ann.go(PUB2); await unlock(ann); await slow(ann,5000); await cut(ann,"THE PREPARED CASE","AS A STRANGER",700); await cut(ann,"SIGN AND PUBLISH",null,250);
+await ben.go(M); await near(ben,"I have looked at the paper, and I agree","certificate-2026-09-02.docx"); await slow(ben,3000); await cut(ben,"Outcome |","It speaks",150);

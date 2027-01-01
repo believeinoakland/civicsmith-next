@@ -1,0 +1,24 @@
+(node:24875) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/misled.test.ts
+
+▶ misled.cases.ts
+  ✔ a paper that ends the hold of a removal ends it only while it stands, and only for whoever may be shown it (6510.334485ms)
+  ✔ a removal that changed nothing for one event holds the other's question still once the two are one (4549.020603ms)
+  ✔ a contract laid as what it isn't is passed over neither while it stands so nor once it is left out for that (3243.947462ms)
+  ✔ an item of the minutes left out on a member's word is told though another item of them is laid (3518.721541ms)
+  ✔ a look given other words hides nothing that the first one found, and left out it says whose word that is (4519.634615ms)
+  ✔ a day that a paper gave and gives no more isn't excused by another day that the same paper gave before it (2662.170685ms)
+  ✔ a better paper of which a page wasn't read ends no hold; and a term that a record was searched by is missed once it can't be read (5586.02963ms)
+✔ misled.cases.ts (32852.060455ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33235.337099
+ran and passed: packages/slice/norm-answers/test/misled.test.ts

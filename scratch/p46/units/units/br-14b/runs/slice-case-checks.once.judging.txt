@@ -1,0 +1,37 @@
+(node:23889) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/judging.test.ts
+
+▶ judging.cases.ts
+  ✔ a case is ready once an owner says why it relies on what nothing confirms and how it is marked, and judged again tells only what moved (5475.213877ms)
+  ✔ a conflict an owner acknowledged is stated with who and when, and a new one is wanted of a case already prepared (4196.162115ms)
+  ✔ that what resolved a conflict went with a letter's old file is told beside the finding, and is no part of what is acknowledged (4342.223105ms)
+  ✔ a member's word on their own matter stands for the case as it read, and nobody is named there as a private party (3035.240994ms)
+  ✔ whom the owners tell of by title stands so in the case, and their name in its own words holds it back (4023.939609ms)
+  ✔ an address in the case's own words holds it back, though a public document prints it, unless it is an office's (3113.843935ms)
+  ✔ an address in what a member observed, which the case carries whole, holds it back too (2956.821685ms)
+  ✔ who is named in a case that gives a fact about people waits for an owner's word, which holds for its words as they stood (4242.441056ms)
+  ✔ a member's word on their own matter is taken too of a draft that was named for its edition, and whose statement was read (3540.301858ms)
+  ✔ a person the case names without a basis is told to its owners by name, and so is where it tells what a copy covers (5021.711437ms)
+  ✔ a document deleted as unlawful to hold is told to owners by the entry that deleted it, before the case has a text (3602.685174ms)
+  ✔ of an unnamed source's document its owner is told what only a reader can judge, and that it came in today (3131.817945ms)
+  ✔ an owner is told of each open flag on the account, and of what no program can tell; neither refuses the case (3797.240516ms)
+  ✔ a person is found by each name the record holds of them, however it stands in the case's own words (5929.238917ms)
+  ✔ a member's own words that accuse are told with the words, to whoever reads the draft, and by the last look too (3521.31261ms)
+  ✔ a prepared case whose words the published record refuses since is void, and not told as held (3351.92488ms)
+  ✔ a name that several people have is borne out by the basis of one of them, and one within a longer name is a part of that (3739.485991ms)
+  ✔ a tie its publisher disclosed to the project stands once, at the level they chose there, and one like another member's stands beside it (3129.575455ms)
+  ✔ a case discloses a tie its publisher declared to whom it concerns and never disclosed there, and one declared since voids it (3612.843562ms)
+  ✔ what can't be stated, asked or read is a fault or a want of the case at both looks, and nothing is judged of a part left empty (3839.179573ms)
+✔ judging.cases.ts (80121.492259ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80508.084731
+ran and passed: packages/slice/case-checks/test/judging.test.ts

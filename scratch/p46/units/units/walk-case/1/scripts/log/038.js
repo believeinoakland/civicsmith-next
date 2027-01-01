@@ -1,0 +1,1 @@
+for (const t of ["15 December 2026","I certify:","No vote was taken before 1 September 2026.","No vote was taken on or before 1 September 2026.","No vote on contract 2026-14","The Selectboard took no vote on contract"]){await mark(ann2,t); await btn(ann2,"Mark to cite");} await main(ann2,"Passages marked",200);

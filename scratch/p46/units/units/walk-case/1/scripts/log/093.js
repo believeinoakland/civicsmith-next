@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Look at it again/); await pick(ann,/^Others, which I choose/); await slow(ann,1500); await cut(ann,"Which findings does it rest on now","P.E.B.L. § 21 | Contracts",1500); await fields(ann,"Others, which",600);

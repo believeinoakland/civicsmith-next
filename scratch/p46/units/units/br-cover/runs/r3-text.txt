@@ -1,0 +1,37 @@
+(node:16883) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/text.test.ts
+
+✔ a plain text loses the characters named and keeps every other, its line ends included (44.340299ms)
+✔ neither the blanks after a name in a column nor what a page says of it beside its words tell which it was (41.235363ms)
+✔ a passage written with other spacing, dashes, case or accents is still found (10.374102ms)
+✔ a passage that runs over two paragraphs, and is in neither alone, refuses the copy (2.77442ms)
+✔ a text in another encoding is written in UTF-8 and says so (2.832246ms)
+✔ JSON and XML are texts; one that writes a removed letter by its number refuses the copy (22.660284ms)
+✔ a web page loses a name in its text, its title, its attributes, its comments and its scripts (10.11882ms)
+✔ a name in a page's menu, which has no place to be marked by, refuses the copy (8.478428ms)
+✔ a name a web page writes with any of its named letters, with or without their semicolon, is found (18.022904ms)
+✔ a passage allowed to stand where it is shown is still not allowed where it has no place (14.331726ms)
+✔ a name broken by an escape, an address's codes or a tag refuses the copy (17.132304ms)
+✔ a passage of several words is found run on to another; one of one word, and a figure, are not (2.488097ms)
+✔ a web page of many scripts is read in one pass (1592.531718ms)
+✔ a web page's copy holds only what the page shows, whatever way the rest is written (69.188754ms)
+✔ an XML's copy names its own encoding, and is given whatever the file's was (2.309204ms)
+✔ a page's text that names it in digits or codes of any kind refuses the copy (5.886882ms)
+✔ a delimited file's cells go with their quotes, and every other cell keeps its place (4.233125ms)
+✔ some characters of a delimited file's cell go, one mark for those that touch, and the rest of it stays in its quotes (4.213933ms)
+✔ a cell's words in another cell are named by that cell (1.159373ms)
+✔ a cell that writes a removed one with escapes or references refuses the copy (1.418324ms)
+✔ a copy that does not read back as the file did is not given (0.559846ms)
+✔ a place a text does not have is refused (1.683501ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2641.455386
+ran and passed: packages/found/redaction/test/text.test.ts

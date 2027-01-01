@@ -1,0 +1,1 @@
+const q=await who("ann"); await btn(q,"Change what is said of it"); await cut(q,"Change what is said of it",null,0); await fields(q,"Change what",2500); await cut(q,"WHAT YOU CAN DO WITH IT","WHAT WAS DONE",2500)

@@ -1,0 +1,1 @@
+const h=await who("cleo"); await gbtn(h,"Next").catch(()=>0); await guide(h); await h.go("/app/projects"); await h.press("Potholes on Tar Lane"); say((await h.pressable()).split("\n").filter(x=>/ssistant|Ask/.test(x)).join("\n")); await h.shot("d1-before");
