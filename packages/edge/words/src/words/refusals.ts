@@ -3646,7 +3646,7 @@ export const REFUSALS = {
   ],
   events_joined: [
     "These are all the sources of one of two events that were joined.",
-    "Leave it as one event, or choose other sources.",
+    "Part the two events, on the page of the event.",
   ],
   split_empty: [
     "One of the two events would be left with nothing that shows it.",

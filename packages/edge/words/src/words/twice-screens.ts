@@ -1,7 +1,7 @@
 // The sentences of Timeline, Proceeding and Money trail (`ui/subjects`) by which a member puts right who is said to have
-// taken part in an event, an event recorded by mistake, or a case entered twice, and finds the next steps of a figure they
-// aren't sure of; and the one by which How this date was worked out leads to the case of a duty. They are no package's
-// code; `screens.ts` takes them in.
+// taken part in an event, an event recorded by mistake or twice, or a case entered twice, and finds the next steps of a
+// figure they aren't sure of; and the one by which How this date was worked out leads to the case of a duty. They are no
+// package's code; `screens.ts` takes them in.
 //
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
@@ -44,7 +44,19 @@ export const TWICE_SCREEN_WORDS = {
   "screen.standard.withdrawn-event": {
     en: "This rule goes by something that happened. What you could see of that was withdrawn, as recorded by mistake:",
   },
+  "screen.timeline.apart": { en: "They are two events after all" },
+  "screen.timeline.apart-says": {
+    en: "Each has again what was its own when they were joined, any link between them too. What cited this event meanwhile goes on citing this one. What rests on either is marked to be looked at. Whoever can see something of both can read your reason.",
+    protected: true,
+  },
+  "screen.timeline.apart-since": {
+    en: "Added since they were joined. Tick what belongs to the other one. The rest stays here.",
+  },
+  "screen.timeline.apart-unread": { en: "something added since that can't be read just now" },
   "screen.timeline.by-mistake": { en: "It was recorded by mistake" },
+  "screen.timeline.joined-by": { en: "Joined by {member} on" },
+  "screen.timeline.joined-title": { en: "Joined into this one" },
+  "screen.timeline.parted-by": { en: "Parted from another by {member} on" },
   "screen.timeline.right": { en: "What was put right" },
   "screen.timeline.right-by": { en: "Put right by {member} on" },
   "screen.timeline.right-by-source": { en: "By this source:" },
@@ -52,6 +64,16 @@ export const TWICE_SCREEN_WORDS = {
   "screen.timeline.right-none": { en: "They were said to have had no such part." },
   "screen.timeline.right-row": { en: "A later row of its source changed it." },
   "screen.timeline.right-unread": { en: "What was put right could not be read just now." },
+  "screen.timeline.same": { en: "This is the same event as another" },
+  "screen.timeline.same-help": { en: "Only events that you can see are listed.", protected: true },
+  "screen.timeline.same-needed": { en: "Choose the other event first." },
+  "screen.timeline.same-none": { en: "No other event of theirs that you can see stands on this page of the list." },
+  "screen.timeline.same-says": {
+    en: "The two become one, on this page. Where they differ now, the kind, the day, the place and what became of it go by this page first. What is recorded of either later, by a public register too, counts for the one. Whatever cites the other one, or is counted from it, goes by this one from then on. Any link between them is taken away. What each rested on is kept, and the two can be parted again here. Whoever can see something of both, or once could, can read who joined them and why.",
+    protected: true,
+  },
+  "screen.timeline.same-which": { en: "The other event" },
+  "screen.timeline.same-whose": { en: "Whom or what the other one concerned, or who took part in it" },
   "screen.timeline.who-no-part": { en: "They took no part" },
   "screen.timeline.who-none-says": {
     en: 'By this source, they no longer count as having had this part. Their name and your reason stay under "What was put right", for whoever can see this source. What rests on it is marked to be looked at.',

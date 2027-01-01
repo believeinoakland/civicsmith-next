@@ -1,6 +1,6 @@
 // What the page of one event has that no other timeline has: who took part in it, each with putting that right; what it is
 // linked to, each link with what it rests on and its withdrawal; saying what became of it, or that it was recorded by mistake
-// (`timeline-withdrawn.ts`); and what was put right.
+// (`timeline-withdrawn.ts`), or is the same event as another (`timeline-joined.ts`); and what was put right.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CascadeReach, Event, Participant, RelationRead } from "@civicsmith/substrate-time";
@@ -29,6 +29,7 @@ import { chooseWhom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, entityNamed, gapless, gradeByDay, gradeOf, inLine, marked, type Names, note } from "./parts.ts";
 import { chooseStatus, evidence, opens } from "./timeline-forms.ts";
+import { joinedOn, joining, partedFrom } from "./timeline-joined.ts";
 import { linksAt, linksRead, linkTold, orderTold } from "./timeline-links.ts";
 import { apartOfCorrected, correctedIn, moreNamed, toldOfPart, type WithTold } from "./timeline-named.ts";
 import { isTurnedRound, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
@@ -189,6 +190,7 @@ export function ownOn(view: TimelineView): ViewPart {
             }),
           ),
         ),
+    joinedOn(view),
     became(view),
     rightOn(view),
   );
@@ -197,7 +199,7 @@ export function ownOn(view: TimelineView): ViewPart {
 // ---- what was put right ----
 
 /** Who was named before and isn't now: as it stood and by which source, who it is instead, and who changed it, when and
- *  why. Nothing stands here where nothing was put right, as far as the member sees. */
+ *  why; and the events that this one was parted from. Nothing stands here where nothing was put right, as far as the member sees. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 function rightOn(view: TimelineView): ViewPart {
@@ -207,10 +209,10 @@ function rightOn(view: TimelineView): ViewPart {
   if (right.is !== "read")
     return note(right.is === "waiting" ? "screen.shell.loading" : "screen.timeline.right-unread");
   const {
-    given: { participants, withdrawn },
+    given: { participants, parted, withdrawn },
     names,
   } = right.value;
-  if (participants.length === 0 && withdrawn === null) return null;
+  if (participants.length + parted.length === 0 && withdrawn === null) return null;
   const own = atTimes(readings.own);
   const stands = own?.is === "read" ? own.value : null;
   return fold(
@@ -249,6 +251,7 @@ function rightOn(view: TimelineView): ViewPart {
             ],
           });
         }),
+        ...parted.map((one) => partedFrom(one, names)),
       ),
     ),
   );
@@ -266,8 +269,10 @@ function became(view: TimelineView): View {
       "acts",
       opens(view, "became", "screen.timeline.became"),
       opens(view, "withdraw", "screen.timeline.by-mistake"),
+      opens(view, "same", "screen.timeline.same"),
     ),
     withdrawing(view),
+    joining(view),
     memory.form !== "became"
       ? null
       : subsection(

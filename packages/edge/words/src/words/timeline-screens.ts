@@ -20,7 +20,7 @@ export const TIMELINE_SCREEN_WORDS = {
   "screen.timeline.near": { en: "Already recorded from this document, as far as you can see:" },
   "screen.timeline.near-more": { en: "There may be more." },
   "screen.timeline.near-says": {
-    en: "If yours is one of them, it needn't be recorded again.",
+    en: "If yours is one of them, it needn't be recorded again. To have that one stand on this timeline too, record it here, and then say on its page that the two are the same event.",
   },
   "screen.timeline.near-unread": {
     en: "Whether an event is recorded from this document already could not be read in full just now.",
