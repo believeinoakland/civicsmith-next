@@ -1,10 +1,37 @@
 // Whether a calculation counts a figure whose own passage was found not to have its amount, or its year or day, so that
-// it says nothing of whether a duty was met (`occurrenceEvidence`).
+// it says nothing of whether a duty was met (`occurrenceEvidence`), and its result is told as no fact that the record
+// shows.
+import type { Recipe } from "@civicsmith/found-calc";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
-import { inputsHeld } from "./inputs.ts";
+import { sql } from "@civicsmith/kernel-store";
+import { type FigureInText, factOf, type MoneyFactId } from "@civicsmith/substrate-money";
+import type { Calculation } from "../contract.ts";
+import { heldAs, heldOrNone } from "./held.ts";
+import { inputsHeld, THRESHOLD_NAME } from "./inputs.ts";
 import { factsCounted } from "./kept.ts";
+import type { EvaluationRead } from "./settings.ts";
+import { text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { WORKBOOK_BINDING } from "./tables.ts";
+import { typedHeld } from "./typed.ts";
+
+const isLacking = (inText: Partial<FigureInText> | null | undefined): boolean =>
+  inText?.amount === false || inText?.period === false;
+
+const readsThreshold = (state: AnalysisState, calculation: string): boolean =>
+  heldOrNone<Recipe>(state, heldAs.recipe(calculation))?.inputs.some(({ name }) => name === THRESHOLD_NAME) ?? false;
+
+/** What no result counts of what is kept of a calculation: its inputs left out whole, another state of the same being
+ *  counted, and a workbook's ties withdrawn; and, of one that another takes its figure from, a threshold that its recipe
+ *  doesn't read, which its figure was only set beside. */
+const outOf = (state: AnalysisState, calculation: string, isBeneath: boolean): ReadonlySet<string> =>
+  new Set([
+    ...(isBeneath && !readsThreshold(state, calculation) ? [THRESHOLD_NAME] : []),
+    ...(heldOrNone<EvaluationRead>(state, heldAs.read(calculation))?.judged?.out ?? []),
+    ...state
+      .rows(sql`SELECT id FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} AND withdrawn IS NOT NULL`)
+      .map(({ id }) => text(id)),
+  ]);
 
 /** Whether a money fact, or the fact that it was read from, has an amount or a period that its passage was found not to
  *  have. */
@@ -12,9 +39,7 @@ function isUnfound(state: AnalysisState, ctx: CallContext, id: MoneyFactId): boo
   const fact = factOf(state.money, ctx, id, "all");
   if (!fact.ok) return false;
   const { inText, source } = fact.value;
-  return (
-    inText?.amount === false || inText?.period === false || ("fact" in source && isUnfound(state, ctx, source.fact))
-  );
+  return isLacking(inText) || ("fact" in source && isUnfound(state, ctx, source.fact));
 }
 
 /** Whether a calculation that the call sees whole counts such a figure, itself or through a calculation it takes as an
@@ -24,11 +49,19 @@ function isUnfound(state: AnalysisState, ctx: CallContext, id: MoneyFactId): boo
 export function countsUnfound(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
   const under = new Set([calculation]);
   // A set goes on over what is added to it as it is gone through.
-  for (const id of under)
+  for (const id of under) {
+    const out = outOf(state, id, id !== calculation);
+    if (Object.entries(typedHeld(state, id)).some(([name, one]) => !out.has(name) && isLacking(one))) return true;
     for (const input of inputsHeld(state, id)) {
+      if (out.has(input.name)) continue;
       if ("calculation" in input.ref) under.add(input.ref.calculation);
       else if ("moneyFacts" in input.ref && factsCounted(state, id, input).some((fact) => isUnfound(state, ctx, fact)))
         return true;
     }
+  }
   return false;
 }
+
+/** A calculation that the call sees whole, with the mark of one that counts such a figure. */
+export const withUnfound = <T extends Calculation>(state: AnalysisState, ctx: CallContext, held: T): T =>
+  countsUnfound(state, ctx, held.id) ? { ...held, countsUnfound: true } : held;

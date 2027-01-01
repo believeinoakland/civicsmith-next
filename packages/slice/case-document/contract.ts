@@ -1033,7 +1033,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    many were left out, how many rows were set aside, how many each step left out of the periods asked for and why,
  *    and how many withdrawn money facts were left out, where any were, and that it was given transfers between funds
  *    where it was; a workbook's results being the values of the cells it names; and its question and
- *    what a member wrote that it counts, as members' words;
+ *    what a member wrote that it counts, as members' words, as all of it is where it counts a figure that wasn't found as
+ *    entered in the words cited for it (`countsUnfound`);
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it, what a search
  *    looked for, why the team stopped pursuing something, an exclusion, a bias statement, the publisher's words on a
