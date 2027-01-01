@@ -34,7 +34,7 @@
 //
 // `settleClock` takes an open one to met or waived, and either back to open. It is told as passed once, when it first
 // reads `overdue`; again only where what it is counted from moved it later and that day passed too. While its action
-// has ended none is told; reopened, one that passed meanwhile is told, once.
+// has ended none is told; reopened, one that passed meanwhile is told, once. Each call is told by the day it reads itself.
 //
 // Rule: a day that isn't in the words cited for it. Whether the passage that a date cites gives its day, or any paper the
 // day of the event it goes by, is asked at each read; and that a cited passage didn't give it as the date was stated is
@@ -816,7 +816,8 @@ export const actionsAtAGlance: Op<
  *  words or `null`; with the entry or date it concerns, or `null`. What `slice/action` keeps of its own acts, and
  *  what was done to the dates, in one row of time. That a machine's proposal was expunged is told to whoever sees the
  *  project its run was over and may see all that the run had read, and to whoever did it; to whoever had said why they
- *  set it aside, without the reason; and to nobody else. Its litigation holds tell their own (`litigationHolds`). */
+ *  set it aside, without the reason; and to nobody else. That a date passed is told to who may see, or saw as it went,
+ *  what gave its day then. Its litigation holds tell their own (`litigationHolds`). */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionAct = {
   readonly act: string;
@@ -1174,7 +1175,7 @@ export type SourceEndedCode =
  *  A Noticed item for each dated entry whose date passed, once, as a question with how the date was worked out, to
  *  whoever is told of the action (`toldOfAction` of `slice/action`). None is raised where an adopted obligation's
  *  own item tells it to that member (rule: who tells of a date), for a date of an action that has ended, or where
- *  the date can't be told. It offers `recordReceived` and `settleClock`, and `recordNoResponse` and `askFromAction`
+ *  the date can't be told to them. It offers `recordReceived` and `settleClock`, and `recordNoResponse` and `askFromAction`
  *  of `slice/action`; where a reply is recorded (`replied` of `ClockShown`), `settleClock` first and no silence. It stands for a step's own day too, which is then told once.
  *
  *  A To-do for each reminder whose day has come, to the member who asked for it alone, though its action has ended.

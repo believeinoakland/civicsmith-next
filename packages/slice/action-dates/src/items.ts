@@ -24,17 +24,19 @@ import {
 } from "@civicsmith/slice-action";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { toldOf } from "./consumer.ts";
 import { goesOn, inOrder } from "./dates.ts";
+import { overAt } from "./days.ts";
 import { PACKAGE_NAME, recordReceived, remindMe, settleClock, stateClock } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
-import { clockById, type HeldClock, SLOTS } from "./held.ts";
+import { clockById, clocksOpen, type HeldClock, SLOTS } from "./held.ts";
 import { everyAction } from "./page.ts";
+import { raisedBy } from "./passed.ts";
 import { reminderOf } from "./reminders.ts";
 import { repliedTo } from "./replied.ts";
-import { readingOf } from "./shown.ts";
+import { readingOf, seenOf } from "./shown.ts";
+import { daysDue } from "./stands.ts";
 import { isSession, placeAfter, positionAt, type State } from "./state.ts";
-import { DEED, REMINDER } from "./tables.ts";
+import { REMINDER } from "./tables.ts";
 import { teller } from "./teller.ts";
 import { accept, must, refuse } from "./values.ts";
 import { howWorkedOut } from "./worked-out.ts";
@@ -148,32 +150,33 @@ function passedAs(owedBy: C.OwedBy, day: string, replied: C.ClockShown["replied"
     ? ({ code: "reply_recorded_undated", values: { day } } as const)
     : ({ code: "reply_recorded", values: { day, came: replied.on } } as const);
 }
-/** One for each date whose passing the consumer told and that still reads so, to every caller to whom no adopted duty
- *  tells it (`teller`). */
+/** One for each open date that the call reads as passed, where no adopted duty tells it to them (`teller`). It waits for no
+ *  line of the consumer's, which goes by the day that the whole record reads, so that its coming tells nobody of that. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:xenz0n — One date gives one reminder
 const passedDates = (state: State): ItemProducerSpec => ({
   name: "action_dates",
   raises: [PASSED],
   async read(ctx, after, limit) {
     const eyes = new Eyes(state, ctx);
-    const told = state
-      .rows(sql`SELECT DISTINCT clock FROM ${DEED} WHERE did = 'date_passed'`)
-      .map((row) => ({ by: String(row.clock) }));
-    return paged(state, "passed", { after, limit }, told, async ({ by }) => {
-      const date = clockById(state, by);
-      const action = date === null || eyes.sight(date.action) !== "sees" ? null : eyes.action(date.action);
-      if (date === null || action === null || !goesOn(eyes, date.action)) return null;
-      const { due, days, stands } = readingOf(eyes, date);
-      const last = toldOf(state, date.clock);
-      // One moved later has passed again only once that is told too. One moved earlier has been told already.
-      if (stands !== "overdue" || days === null || last === null || last.day < days.last) return null;
-      if (teller(eyes, date) !== null) return null;
+    const open = clocksOpen(state).map((date) => ({ by: String(date.clock), date }));
+    return paged(state, "passed", { after, limit }, open, async ({ date }) => {
+      const action = eyes.sight(date.action) !== "sees" ? null : eyes.action(date.action);
+      if (action === null || !goesOn(eyes, date.action)) return null;
+      // How it stands is dear to ask, so the days go first.
+      const seen = seenOf(eyes, date);
+      const days = daysDue(seen.due);
+      if (days === null || overAt(days) > state.instant()) return null;
+      const { due, stands } = readingOf(eyes, date, true, seen);
+      if (stands !== "overdue" || teller(eyes, date) !== null) return null;
+      // One moved later has passed again, and is another; one moved earlier has been told already.
+      const raised = raisedBy(eyes, date, days);
       const on: ItemRef = { kind: "action", id: date.action };
       const replied = repliedTo(eyes, date, stands);
       const says = passedAs(date.owedBy, days.last, replied);
       return {
         kind: PASSED,
-        key: `${date.clock} ${last.day}`,
+        key: `${date.clock} ${raised.day}`,
         subject: { ...on, title: action.name.words },
         instances: [named(eyes, date)],
         case: inCase(action.project),
@@ -197,7 +200,7 @@ const passedDates = (state: State): ItemProducerSpec => ({
                 ...[to(recordNoResponse, on), to(askFromAction, on)],
               ]
             : [to(settleClock, clockRef(date.clock)), to(recordReceived, on), to(askFromAction, on)],
-        raised: { at: last.at },
+        raised: { at: raised.at },
         deadline: null,
         addressed: addressedOn(state, action),
       };

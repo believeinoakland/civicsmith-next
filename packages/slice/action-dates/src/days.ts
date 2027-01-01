@@ -1,6 +1,6 @@
 // Days: whether a value is a date-time, which local days a due date may fall on, and today.
 import { bounds, type Due, isCalendarDate, type Jurisdiction, localDay, type When } from "@civicsmith/found-civil-time";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { isObject } from "./values.ts";
 
 const DATE_TIME = ["value", "precision", "zone"];
@@ -48,6 +48,12 @@ export function daysOf(due: Due): Days | null {
   }
   days.sort();
   return { first: String(days[0]), last: String(days.at(-1)), zone: one.zone };
+}
+/** The first instant after the last day a date may fall on, in its own zone. */
+export function overAt({ last, zone }: Days): Instant {
+  const day = bounds({ value: last, precision: "day", zone });
+  if ("refused" in day || day.latest === null) throw new TypeError("action-dates: a day of a calendar has no end");
+  return instantAt(Date.parse(day.latest), "millisecond");
 }
 /** Every day from the first to the last goes by the day before it, so the day after one is counted without a zone. */
 export const dayAfter = (day: string): string =>

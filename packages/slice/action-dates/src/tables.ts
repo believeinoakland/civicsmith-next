@@ -53,7 +53,9 @@ export const CLOCK = table(
  *  words the history shows for it. `project` is the one that alone is told of the act, where it removed what a run over
  *  that project proposed; `NULL` for every other act. `proposal` is the one of a machine's whose words it removed, by
  *  which it is judged who is told of the act (`removalTo`), and `aside_by` who had written why it was set aside, which they
- *  read no more; `NULL` for every other act, and for one from before this was kept. */
+ *  read no more; `NULL` for every other act, and for one from before this was kept. `day_by` is, as JSON, the papers that
+ *  gave the event's day as a date was told as passed, by which it is judged who is told of that line (`isPassingTold`);
+ *  `NULL` where it goes by no event, and for one from before this was kept. */
 export const DEED = table(
   "deed",
   (t) => [
@@ -72,6 +74,7 @@ export const DEED = table(
           sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`,
         ],
       },
+      { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN day_by TEXT`] },
     ],
   },
 );
