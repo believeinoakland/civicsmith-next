@@ -43,7 +43,8 @@ test("words that aren't the rule's, and statements nothing shows or that say mor
     [{ says: [did("The Board met", { shownBy: [] })] }, unsupported],
     [{ says: [did("The Board met", { shownBy: [{ to: "finding", finding: "other" }] })] }, unsupported],
     [{ unsettledOn: "2026-09-03" }, unsupported],
-    [{ says: [did("The Board approved the lease on March 4, 2024")] }, "sentence_fact_not_cited"],
+    // Not the fourth, the day on which the minutes came out, which the document says of itself.
+    [{ says: [did("The Board approved the lease on March 5, 2024")] }, "sentence_fact_not_cited"],
     [{ says: [did("The Board approved the lease for $5,200", { is: "gained" })] }, "sentence_fact_not_cited"],
   ] as const)
     assert.ok(faults(saying(over)).includes(wanted), JSON.stringify(over));

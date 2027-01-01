@@ -94,9 +94,9 @@ const FORMS: readonly (readonly [RegExp, (found: Found) => Days & Pick<Form, "is
       return { is: (now ?? asOf) === undefined ? "bound" : "as_of", from: "", to: isWhole ? last : prior(last) };
     },
   ],
-  // A day set apart at the end of a line, as a letter's own is.
+  // A day set apart at the end of a line, as a letter's own is; not one that a line's end alone parts from "on".
   [
-    new RegExp(String.raw`(?<=(?:^|[\r\n,.;:()–—-])[^\S\r\n]*)${DAY}(?=[).,;]*[^\S\r\n]*(?:$|[\r\n]))`, "giu"),
+    new RegExp(String.raw`(?<=(?:^|[,.;:()–—-])\s*)${DAY}(?=[).;]*[^\S\r\n]*(?:$|[\r\n]))`, "giu"),
     ({ days: [one], dated }) =>
       one?.value ? { is: one.value === dated ? "own" : "one", from: one.value, to: one.value } : UNTOLD,
   ],
@@ -107,8 +107,14 @@ const FORMS: readonly (readonly [RegExp, (found: Found) => Days & Pick<Form, "is
   ],
 ];
 
-/** Every form in a sentence, in its order; `dated` is the day that the writing bears. */
-export function formsIn(text: string, days: readonly DayThere[], dated: Day | ""): readonly Form[] {
+/** Every form in a sentence, in its order; `dated` is the day that the writing bears. Nobody says what wasn't done by a day
+ *  to come, so a day in figures alone that is read as later ("3/11/2026") may be meant the other way round. */
+export function formsIn(text: string, found: readonly DayThere[], dated: Day | ""): readonly Form[] {
+  const days = found.map((d) =>
+    dated !== "" && d.value !== null && d.value > dated && /^\d{1,2}\D\d{1,2}\D/u.test(text.slice(d.start, d.end))
+      ? { ...d, value: null }
+      : d,
+  );
   const put = (t: string, { start, end }: Stretch, by: string) =>
     t.slice(0, start) + by.repeat(end - start) + t.slice(end);
   let left = days.reduce((t, d) => put(t, d, MARK), text);

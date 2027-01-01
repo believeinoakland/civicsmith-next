@@ -31,7 +31,7 @@ const UNDONE: Undone = {
   on: "2026-08-04",
   says: "The Port canceled the lease",
   shownBy: [{ to: "material", material: MINUTES }],
-  carriedBy: { level: "name", name: "A. Member" },
+  carriedBy: { level: "name", name: "ana" },
   carriedAt: "2026-08-30T10:00:00Z" as Undone["carriedAt"],
   breach: { determination: 0, norm: 0 },
   shows: SHOWS,

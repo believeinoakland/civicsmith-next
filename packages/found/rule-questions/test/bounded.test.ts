@@ -234,3 +234,18 @@ test("a word of time that no settled form uses up keeps a keeper's writing from 
   ];
   for (const [words, reads] of cases) assert.equal(read(words, MARCH), reads, words);
 });
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a day that only a line's end parts from its sentence isn't the letter's own, and a vote told of beside is not passed over", () => {
+  // The letter bears 2 April 2026.
+  const cases: readonly (readonly [words: string, reads: string])[] = [
+    ["The council took no vote on it on\n2 April 2026.", "other_day"],
+    ["2 April 2026,\nthe council took no vote on it.", "other_day"],
+    ["The council took no vote on it.\nApril 2, 2026", "no"],
+    ["The council took no vote on it. The council had a vote on the contract.", "words_unknown"],
+    ["The council took no vote on the contract and had the vote on the agreement.", "words_unknown"],
+    // The month written first, where the day goes first: 11 March, and not 3 November, a day to come.
+    ["The council took no vote on it by 3/11/2026.", "day_unsettled"],
+  ];
+  for (const [words, reads] of cases) assert.equal(read(words, MARCH), reads, words);
+});
