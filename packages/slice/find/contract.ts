@@ -426,7 +426,8 @@ export type Query = string;
  *  name, `null` for all; inclusive local days in which a dimension's record must hold or have happened, `null` for any;
  *  with any given only the dimensions are searched, since nothing else holds on a day; and how parts side by side are
  *  joined: `null` for all of them, with the wider reading run where that finds nothing (`SearchAnswer`); `any` for the
- *  wider one outright; `all` for all of them alone, as to look on where that look was cut.
+ *  wider one outright; `all` for all of them alone, as to look on where that look was cut. With `tally` `false` no text
+ *  in scope is counted (`TextTally`), and `content` is never `whole`.
  *
  *  A lane that cannot ask in one read for any of several parts, as where one is a dimension's condition or one of
  *  `content:`, asks for each part by itself, in the order typed, and gives and counts a thing once, at the first part
@@ -440,6 +441,7 @@ export type SearchAsk = {
   readonly lanes: readonly string[] | null;
   readonly on: { readonly from: string; readonly to: string } | null;
   readonly join: "all" | "any" | null;
+  readonly tally?: false;
 };
 
 /** A position in what one read here answered, to read the next page after. It is opaque, and tells nothing: neither
@@ -805,9 +807,9 @@ export type AskRead = {
  *
  *  From the start, `lanes` holds every lane asked, in the vocabulary's order, and `levels` the four levels. With a
  *  position each holds the one lane looked in, and its level as this page found it, and no others. `tally` is how the
- *  text in scope stands, `null` where the passages lane was not searched; `documents`, every document a hit names that
- *  the call may see, once; `observations`, every observation a piece found is of, once; and `limit`, the limit applied
- *  to each lane. */
+ *  text in scope stands, `null` where passages were not searched or none was asked for; `documents`, every document a
+ *  hit names that the call may see, once; `observations`, every observation a piece found is of, once; and `limit`, the
+ *  limit applied to each lane. */
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
 // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
 // canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
@@ -1248,7 +1250,7 @@ export type Held = { readonly id: Id<string> } | { readonly document: HoldsConte
 /** An ask that says by which reading: `all` of its parts, or `any`. A search that was widened is held as `any`, as its
  *  answer said (`AskRead`'s `joined`), and never read otherwise later. */
 // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
-export type ReadAsk = Omit<SearchAsk, "join"> & { readonly join: "all" | "any" };
+export type ReadAsk = Omit<SearchAsk, "join" | "tally"> & { readonly join: "all" | "any" };
 
 /** What a selection is made of: things named one by one; or everything that matches in one lane of a search, by the
  *  reading the member was shown, and not a page of it; what is undetermined in what was asked isn't held, and is

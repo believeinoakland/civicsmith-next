@@ -5092,6 +5092,9 @@ importers:
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
+      '@civicsmith/found-ai-jobs':
+        specifier: workspace:*
+        version: link:../../found/ai-jobs
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc
@@ -5315,6 +5318,9 @@ importers:
       '@civicsmith/slice-filings':
         specifier: workspace:*
         version: link:../filings
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../find
       '@civicsmith/slice-follow-readings':
         specifier: workspace:*
         version: link:../follow-readings

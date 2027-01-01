@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/fleet-agent": "workspace:*",
     "@civicsmith/found-ai-gate": "workspace:*",
+    "@civicsmith/found-ai-jobs": "workspace:*",
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
@@ -88,6 +89,7 @@
     "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
     "@civicsmith/slice-filings": "workspace:*",
+    "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-follow-readings": "workspace:*",
     "@civicsmith/slice-following": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
