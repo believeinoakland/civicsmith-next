@@ -41,6 +41,7 @@ import {
   gapless,
   gradeByDay,
   inLine,
+  marked,
   moneyAt,
   note,
   placeSaid,
@@ -159,24 +160,29 @@ const documentIn = (more: Readonly<Record<string, Reading<LineAsked | FactAsked>
   );
 };
 
-/** Who took part, each in their part, and how well the event is established. */
-const partsIn = ({ event, names }: Known, day: string): readonly ViewPart[] => {
+/** Who took part, each in their part, and what became of it, where that is told. */
+const partsIn = ({ event, names }: Known, day: string): readonly ViewPart[] => [
+  ...(names === null
+    ? [event.participants.length === 0 ? null : said("screen.timeline.who-on-its-own")]
+    : event.participants.map(({ role, entity, vote }) =>
+        together(
+          said(codeWord("time.role", role)),
+          called(": "),
+          entityNamed(names, entity),
+          vote === null ? null : called(` (${vote})`),
+        ),
+      )),
+  event.status === null ? null : becameOf(event, day),
+];
+/** A line on an event with how well it is established, and that what became of it can't be told. */
+const eventMarked = (line: View, { event }: Known, day: string): View => {
   const governing = event.attestations.find(({ governs }) => governs) ?? event.attestations[0];
-  return [
-    ...(names === null
-      ? [event.participants.length === 0 ? null : said("screen.timeline.who-on-its-own")]
-      : event.participants.map(({ role, entity, vote }) =>
-          together(
-            said(codeWord("time.role", role)),
-            called(": "),
-            entityNamed(names, entity),
-            vote === null ? null : called(` (${vote})`),
-          ),
-        )),
-    becameOf(event, day),
+  return marked(
+    line,
+    governing,
     governing === undefined ? null : gradeByDay(governing),
-    ...(governing === undefined ? [] : doubtsByDay(governing)),
-  ];
+    event.status === null ? becameOf(event, day) : null,
+  );
 };
 /** What is said of an event that wasn't read whole: it stands on its day, and may have been put off. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -209,12 +215,16 @@ function saysOf(
   const whole = known.all.get(item.id);
   // Of an event on its own page the links stand there by themselves, each with what it rests on.
   const isAlone = aloneIn(shownBy(address.subject, address.within)) === item.id;
+  const day = today(now).value;
+  const documents = documentsOf(item).map((document) => documentIn(line.more, document));
   return together(
-    inLine(
-      cameFrom(item),
-      ...(item.source !== "time" ? [] : whole === undefined ? [untoldSaid(known)] : partsIn(whole, today(now).value)),
-      ...documentsOf(item).map((document) => documentIn(line.more, document)),
-    ),
+    item.source !== "time"
+      ? inLine(cameFrom(item), ...documents)
+      : whole !== undefined
+        ? eventMarked(inLine(...partsIn(whole, day), ...documents), whole, day)
+        : known.untold === "waiting"
+          ? inLine(untoldSaid(known), ...documents)
+          : marked(inLine(...documents), undefined, untoldSaid(known)),
     whole === undefined
       ? null
       : removedSaid([...whole.event.removed, ...whole.event.participantsRemoved], liking.language),

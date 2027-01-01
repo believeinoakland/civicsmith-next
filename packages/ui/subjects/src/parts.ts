@@ -679,6 +679,26 @@ export function gradeByDay(of: OfDay): View {
 export const doubtsByDay = (of: OfDay & Stale & Unchecked): readonly ViewPart[] =>
   doubtsOf(isUngraded(of) ? { ...of, inText: true } : of);
 
+/** A line with what is said beside it of what it rests on: a sentence after a dot, and what is undetermined, which is drawn
+ *  as a box, after a space alone, like the marks given. */
+export function marked(
+  line: ViewPart,
+  of: (OfDay & Stale & Unchecked) | undefined,
+  ...marks: readonly ViewPart[]
+): View {
+  const told = (given: (one: OfDay & Stale & Unchecked) => Omit<OfDay & Stale & Unchecked, "grade">) =>
+    of === undefined ? [] : doubtsByDay({ grade: of.grade, ...given(of) });
+  const sentences = told(({ stale, inText }) => ({ ...(stale !== undefined && { stale }), inText: inText ?? true }));
+  const boxes = told(({ unchecked, inText }) => ({
+    ...(unchecked !== undefined && { unchecked }),
+    inText: inText === null ? null : true,
+  }));
+  return together(
+    inLine(line, ...sentences),
+    ...[...marks, ...boxes].flatMap((one) => (one === null ? [] : [gapless, one])),
+  );
+}
+
 /** The spaces identifiers are of, each in words. */
 const SPACES: Readonly<Record<SchemeIdentifier["space"], WordKey>> = {
   enactment: "screen.subject.space-enactment",
