@@ -102,11 +102,14 @@ export type Chosen = {
 export const askChosen: (id: string, now: () => number) => Ask<Chosen> = askChosenImpl;
 
 /** Takes what came of that, and says what the chosen one is and what tells them apart, to stand beside their name, each
- *  name in it leading to its page; or that it couldn't be read (rule: what is told). `null` where nobody else has the
+ *  name in it leading to its page unless another `naming` is given, as in a form, which a link would leave; or that it couldn't be read (rule: what is told). `null` where nobody else has the
  *  name, while that is on its way, and where it wasn't asked. */
 // canon:b2hfhj — There is one entity per person across every role and every source
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export const chosenApart: (chosen: Reading<Chosen> | undefined) => View | null = chosenApartImpl;
+export const chosenApart: (
+  chosen: Reading<Chosen> | undefined,
+  naming?: (names: WhoNames, id: string) => View,
+) => View | null = chosenApartImpl;
 
 /** What is asked of a person who is named by themselves, to tell them from another who may be the same: the record of
  *  them, and who they are today. */

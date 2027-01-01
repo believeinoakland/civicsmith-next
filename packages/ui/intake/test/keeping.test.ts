@@ -32,7 +32,7 @@ const SOURCE = {
   withdrawalWaiting: false,
   history: [NAME],
 };
-const LINK = { link: "PRK-1", sight: ["ana", "cy"], by: "bo", at: AT, reads: [{ by: "cy", at: AT }] };
+const LINK = { link: "PRK-1", sight: ["ana", "cy"], notActive: [], by: "bo", at: AT, reads: [{ by: "cy", at: AT }] };
 const about = (links: readonly object[], over: object = {}) =>
   drawn(source, { subject: "SRC-1", readings: { source: yes(SOURCE), links: yes(links) }, ...over });
 

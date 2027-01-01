@@ -630,6 +630,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       organisations,
       jurisdiction: () => current,
       clock,
+      activeMember: () => true,
       linkKey: "a key links' fingerprints are made under, of these cases",
     }),
   );

@@ -3,13 +3,12 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { BiasSet, Statement, StatementKind, StatementRef } from "@civicsmith/slice-bias";
+import { type Chosen, chosenApart, type Found, labelSaid } from "@civicsmith/ui-apart";
 import {
-  type Ask,
   type AskedMemory,
   type AskedRead,
   called,
   layout,
-  look,
   type Phrase,
   type Reading,
   type ScreenView,
@@ -20,7 +19,8 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { type Answer, OPS } from "./ops.ts";
+import { type AboutRead, apartAmong, labelAmong } from "./about.ts";
+import { type Answer } from "./ops.ts";
 import { asked, type Turned } from "./parts.ts";
 
 /** How many of a list are asked for at once. */
@@ -29,9 +29,8 @@ export const PAGE = 50;
 export const MOST = 500;
 export const VIEWS = ["lens", "sets", "policy", "earlier"] as const;
 
-type Labels = Answer<"labelsOf">;
-/** An answer with the names of what it is about. */
-export type Named<T> = { readonly given: T; readonly each: readonly Reading<Labels>[] };
+/** An answer with the names of what it is about, and what tells each from another of its name. */
+export type Named<T> = { readonly given: T; readonly each: readonly Reading<AboutRead>[] };
 /** A page of debts with the projects they name, in the order of `projectsNamed`. */
 export type Debts = {
   readonly given: Answer<"biasDebts">;
@@ -49,7 +48,9 @@ export type BiasReads = {
   readonly history?: Answer<"biasSetHistory">;
   readonly teamLens?: Answer<"readLens">;
   readonly ownAccount?: Answer<"biasOpeningText">;
-  readonly found?: Answer<"subjectsNamed">;
+  readonly found?: Found;
+  /** What tells each that a set being written is about from another of its name, in the order of `writtenAbout`. */
+  readonly apart?: { readonly given: Answer<"labelsOf">; readonly each: readonly Reading<Chosen>[] };
   readonly passages?: Answer<"search">;
   readonly sentences?: Answer<"readPolicy">;
   readonly proposals?: Answer<"openStatementProposals">;
@@ -181,9 +182,16 @@ export const KIND_WORDS = {
   pattern: "screen.bias.kind-pattern",
 } as const satisfies Record<StatementKind, Phrase>;
 
-/** What the names of a set's subjects are asked of. */
-export const aboutOf = ({ content: { statements } }: BiasSet): readonly Ask<Labels>[] =>
-  statements.length === 0 ? [] : [look(OPS.labelsOf, { ids: [...new Set(statements.map(({ subject }) => subject))] })];
+const idsIn = (statements: readonly { readonly subject: string }[]): readonly string[] =>
+  statements.map(({ subject }) => subject);
+/** Whom or what the statements in force are about, and those of a set. */
+export const lensAbout = ({ lens }: Answer<"readLens">): readonly string[] =>
+  lens.inForce === true ? idsIn(lens.statements) : [];
+export const setAbout = ({ content: { statements } }: BiasSet): readonly string[] => idsIn(statements);
+/** Whom or what a set being written is about, each once: of its statements, and of the one that is open. */
+export const writtenAbout = ({ statements, edit }: Writing): readonly string[] => [
+  ...new Set([...statements.map(({ subject }) => subject), edit?.subject?.id ?? null].filter((id) => id !== null)),
+];
 
 /** Whom or what a statement is about, by the name the record has for it; what it holds none for is said to have none. */
 export const subjectNamed = ({ readings }: Pick<BiasView, "readings">, id: string): View => {
@@ -192,7 +200,23 @@ export const subjectNamed = ({ readings }: Pick<BiasView, "readings">, id: strin
   return thing({ kind: "entity", id, name, card: [name] });
 };
 export const labelOf = ({ lens, set, offered }: BiasView["readings"], id: string): string | null =>
-  [lens, asked(set), asked(offered)]
-    .flatMap((one) => (one.is === "read" ? one.value.each : []))
-    .flatMap((one) => (one.is === "read" ? one.value : []))
-    .find((one) => one.id === id)?.label ?? null;
+  labelAmong(
+    [lens, asked(set), asked(offered)].flatMap((one) => (one.is === "read" ? one.value.each : [])),
+    id,
+  )?.label ?? null;
+/** What tells it from another of its name, as far as whoever reads it may see that. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+export function subjectApart({ readings }: Pick<BiasView, "readings">, id: string): View | null {
+  const [lens, set, offered] = [readings.lens, asked(readings.set), asked(readings.offered)];
+  return (
+    (lens.is === "read" ? apartAmong(lensAbout(lens.value.given), lens.value.each, id) : null) ??
+    (set.is === "read" ? apartAmong(setAbout(set.value.given), set.value.each, id) : null) ??
+    (offered.is === "read" ? apartAmong(setAbout(offered.value.given), offered.value.each, id) : null)
+  );
+}
+/** The same of one that a set being written is about, its names in plain words, since a link would leave what was
+ *  written. */
+export function writtenApart({ readings }: Pick<BiasView, "readings">, writing: Writing, id: string): View | null {
+  const apart = asked(readings.apart);
+  return apart.is === "read" ? chosenApart(apart.value.each[writtenAbout(writing).indexOf(id)], labelSaid) : null;
+}

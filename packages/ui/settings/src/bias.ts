@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { LensInForce, LensStatement, StatementRef } from "@civicsmith/slice-bias";
+import { askChosen, lookForWhom } from "@civicsmith/ui-apart";
 import {
   type Ask,
   askAsked,
@@ -38,23 +39,27 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { askAbout } from "./about.ts";
 import { earlier } from "./bias-debts.ts";
 import { policy } from "./bias-policy.ts";
 import {
-  aboutOf,
   type BiasMemory,
   type BiasReads,
   type BiasView,
   isInside,
   isProject,
   kindSaid,
+  lensAbout,
   MOST,
   mayWrite,
   PAGE,
   placeOf,
+  setAbout,
+  subjectApart,
   subjectNamed,
   VIEWS,
   worded,
+  writtenAbout,
 } from "./bias-seen.ts";
 import { sets } from "./bias-sets.ts";
 import { beginning } from "./bias-writing.ts";
@@ -68,6 +73,7 @@ const statementRow = (view: BiasView, one: LensStatement): View =>
     key: `${one.set}-${one.id}`,
     mark: withIcon("flagged"),
     words: [strong(kindSaid(one)), called(" · "), said("screen.bias.about"), space, subjectNamed(view, one.subject)],
+    beneath: subjectApart(view, one.subject),
     says: worded(
       one.text,
       line(
@@ -349,15 +355,14 @@ export const bias: Screen<BiasReads, BiasMemory> = {
   title: "screen.bias.title",
   place: "settings",
   memory: BEGIN,
-  asks: ({ subject: project }, memory): { readonly [K in keyof BiasReads]: Ask<BiasReads[K]> } => {
+  asks: ({ subject: project }, memory, _me, _beside, now): { readonly [K in keyof BiasReads]: Ask<BiasReads[K]> } => {
     const { view, writing, set } = memory;
     const page = (after: string | null, limit = PAGE) => ({ after, limit });
     const seesSets = view === "sets" && writing === null;
     return {
-      lens: each(look(OPS.readLens, { project, ...page(pageAt(memory.lensTurned), MOST) }), ({ lens }) =>
-        lens.inForce === true && lens.statements.length > 0
-          ? [look(OPS.labelsOf, { ids: [...new Set(lens.statements.map(({ subject }) => subject))] })]
-          : [],
+      lens: each(look(OPS.readLens, { project, ...page(pageAt(memory.lensTurned), MOST) }), (all) =>
+        // Elsewhere than on the lens itself only its names are read.
+        askAbout(lensAbout(all), now).slice(0, view === "lens" ? undefined : 1),
       ),
       ...(project !== null &&
         isProject(project) && {
@@ -376,19 +381,26 @@ export const bias: Screen<BiasReads, BiasMemory> = {
         }),
       ...(seesSets &&
         set !== null && {
-          set: each(look(OPS.readBiasSet, { set, revision: null }), aboutOf),
+          set: each(look(OPS.readBiasSet, { set, revision: null }), (one) => askAbout(setAbout(one), now)),
           history: look(OPS.biasSetHistory, { set, ...page(pageAt(memory.historyTurned)) }),
         }),
       ...(seesSets &&
         set !== null &&
         memory.offered !== false && {
-          offered: each(look(OPS.readBiasSet, { set, revision: memory.offered }), aboutOf),
+          offered: each(look(OPS.readBiasSet, { set, revision: memory.offered }), (one) =>
+            askAbout(setAbout(one), now),
+          ),
         }),
       ...(view === "sets" &&
         writing !== null && {
           ...(writing.set === null && { ownAccount: look(OPS.biasOpeningText, {}) }),
+          ...(writtenAbout(writing).length > 0 && {
+            apart: each(look(OPS.labelsOf, { ids: writtenAbout(writing).slice(0, MOST) }), () =>
+              writtenAbout(writing).map((id) => askChosen(id, now)),
+            ),
+          }),
           ...(writing.edit?.looked != null && {
-            found: look(OPS.subjectsNamed, { words: writing.edit.looked, kinds: null, after: null, limit: PAGE }),
+            found: lookForWhom(writing.edit.looked, null, now, PAGE),
           }),
           ...(writing.edit?.passagesFor != null && {
             passages: look(OPS.search, {

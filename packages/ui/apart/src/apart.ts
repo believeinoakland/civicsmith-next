@@ -121,7 +121,10 @@ const mayShare = (entity: Entity, found: readonly Entity[], next: string | null)
   next !== null || alikeIn([entity, ...found.filter(({ id }) => id !== entity.id)]).some(({ id }) => id === entity.id);
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export function chosenApart(chosen: Reading<Chosen> | undefined): View | null {
+export function chosenApart(
+  chosen: Reading<Chosen> | undefined,
+  naming: (names: WhoNames, id: string) => View = entityNamed,
+): View | null {
   if (chosen === undefined || chosen.is === "waiting") return null;
   if (chosen.is !== "read") return said("screen.apart.others-unread");
   const {
@@ -133,9 +136,9 @@ export function chosenApart(chosen: Reading<Chosen> | undefined): View | null {
     return inLine(
       said("screen.apart.others-unread"),
       kindWord(kind),
-      apartSaid({ identifiers, registered, who: null }, entityNamed),
+      apartSaid({ identifiers, registered, who: null }, naming),
     );
   return others.value.shared
-    ? inLine(kindWord(kind), apartSaid({ identifiers, registered, who: others.value.who }, entityNamed))
+    ? inLine(kindWord(kind), apartSaid({ identifiers, registered, who: others.value.who }, naming))
     : null;
 }
