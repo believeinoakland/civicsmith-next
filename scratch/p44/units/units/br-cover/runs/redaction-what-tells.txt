@@ -1,0 +1,19 @@
+(node:28604) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/what-tells.test.ts
+
+✔ an address, a number and a name of a covered line stop the copy where they stand by themselves, and its other words don't (113.112976ms)
+✔ a house number and its street in two cells are one address, where they are covered and where they still stand (8.504207ms)
+✔ a PDF's copy keeps nothing that the file says of itself, and names the page where an address still stands (178.62933ms)
+✔ a Word file's copy keeps no property and no writer's name, and a web page's no title (989.377374ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2144.138185
+ran and passed: packages/found/redaction/test/what-tells.test.ts

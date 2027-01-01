@@ -38,3 +38,24 @@ slice/reevaluation test/workers/beneath.ts (the world gives `dimensions`: counts
 - slice/case-checks `questionMoveTold`: of an entry `flagged` the event itself isn't in the feed, so it goes by what came under the flag since the case was composed. If nothing is found there the case is judged again.
 - slice/reevaluation `isEventTold`: whoever closed a cause is always told of it; an act on a question beneath is now asked by `movesSeen` there too, once closed.
 - slice/case-document: the mark is refused with any value but `true`.
+
+## Finished (head fc77b681d5b7053280a0b82a8d549e810f729a4c)
+a2894e5a4c is merged; all nine files pass (runs/runs-told.md). Two flaws raised, not mended: `underived` told to everybody (question-reading `LegConditionCode`), a covered side told as still owed (docket-signing `Owed`). Whole suites due, lowest first: slice/case-words, slice/case-document, slice/question-reading, slice/contradiction, slice/reevaluation, slice/case-checks, edge/words (once main is in), tool/case-checker, ui/published, ui/case.
+
+## The two flaws mended (head 7fcb6a313a, pushed; replaces the two lines on them above)
+Nothing was merged. Type check of docket-signing, question-reading, reevaluation, case-evidence, success-records and case-checks passes with test and test/workers; no other package was type checked on this head.
+- Specification of the case checker (fc77b681d5): true by `side` of slice/case-document src/document-shape.ts.
+- NEW test files: slice/docket-signing test/covered; slice/question-reading test/underived-hidden; slice/reevaluation test/underived-hidden; slice/case-evidence test/connection-hidden. CHANGED: slice/docket-signing test/meant (its made-up materials say how they travel); slice/question-reading test/workers/conditions.cases.ts (`nowOf` takes to whom the finding is limited). All six ran once and passed.
+- Changed in no test of its own, by reading alone: slice/success-records src/own-acts.ts (a connection undone to some alone still shows what it did).
+- Contracts: slice/question-reading has `underivedMoves` more, and `dutyGone` is said of a connection too; slice/case-evidence changed a comment (`ConnectionUnderived`). Both are packages of this landing or beneath it; no shape changed.
+- Notices: nfhm10740 can be closed. njz8zvetm must NOT be closed whole: the canon put a second report into it (WORDLESS, weight 3). To mend that, the sentences of slice/case-checks src/said.ts must stand in a contract that both read.
+
+To be read with care, since they change who is told:
+- question-reading src/show.ts `conditionsTold` and `underivedMoves`; src/now.ts `derivedForAll`, `readers` (moved from duties.ts, for connections too), `isUndoneTo`, `undoneTold`; src/judge.ts `refusalNow`; src/chain.ts `dutyGone`.
+- reevaluation src/closed.ts, `case "underived"`.
+- case-evidence src/connections.ts `ofDuty`.
+- success-records src/own-acts.ts `isToSome`.
+- docket-signing src/meant.ts `statedOtherwise`, `fits`, `whole` (owners are no longer told something).
+
+## Whole suites due, lowest first (the whole list, replaces the one above)
+slice/case-words, slice/case-document, slice/question-reading, slice/contradiction, slice/docket-signing, slice/reevaluation, slice/case-evidence, slice/case-checks, slice/success-records, edge/words (once main is in), tool/case-checker, ui/published, ui/case.

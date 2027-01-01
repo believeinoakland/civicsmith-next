@@ -1,0 +1,20 @@
+(node:32517) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/file.test.ts
+
+✔ kinds of file no copy is made of are refused, whatever they are called (6.594525ms)
+✔ no place, and a place of no known shape, are refused before the file is read (0.297468ms)
+✔ a file read by ranges gives the copy its bytes would; one over the limit is refused unread (31.922833ms)
+✔ a call that breaks the making of the copy is answered as a refusal, never thrown (0.387381ms)
+✔ the same file and places give the same copy, and a pause that fails changes nothing (100.522989ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 791.320514
+ran and passed: packages/found/redaction/test/file.test.ts

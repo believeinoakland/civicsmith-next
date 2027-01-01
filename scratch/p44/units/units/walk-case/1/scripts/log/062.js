@@ -1,0 +1,1 @@
+const ann=await who("ann"); const d=ann.page.locator("main details").filter({hasText:"What the case comes to, in a few sentences"}).first(); say(flat(await d.innerText()).slice(-400), "VAL", await d.locator("textarea").first().inputValue()); say(flat(await ann.words()).includes("broke the law")); say((flat(await ann.words()).match(/.{200}Refused.{300}/)||["no refusal"])[0]);

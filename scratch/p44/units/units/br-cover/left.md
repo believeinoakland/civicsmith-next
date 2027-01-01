@@ -10,6 +10,12 @@ Branch claude/br-cover. Nothing was run but the type check (five packages, clean
 - No case of its own covers `MADE_AS`, `mayStand` of a whole page in `slice/renditions`, or a font's program that names somebody (the font's name is covered).
 - The page under docs/engineering/slices/port/owed/ isn't written. Nobody must act: `RedactOptions.neverStand` is optional.
 
+- **Brought up by the second reader, 1 January.** `slice/renditions` passes no `stillShown` on (notice 2): unchanged. A case's refusal names no words (`CoverUnmade` has no `stands`), since nothing there can be answered by them.
+- First and last name in two cells of a CSV: refused as "out of sight", with no place (weight 3, as before).
+- The made copy's list tells places, not which words the member let stay there.
+- Nobody has seen the new list on a screen: read and drawn in a test only.
+- Fields that draw a file's properties (Word `TITLE`, `DOCPROPERTY` and the like; OpenDocument's) keep their text now, as in br-clean. Not opened in LibreOffice.
+
 ## Files by package, lowest first
 - found/redaction: contract.ts, CLAUDE.md; src: parts-told.ts (new), office-writers.ts (new), words, redact, text, page, details, office, office-parts, office-pictures, pdf/{kept,redact,names,scrub}
 - intake/withholding: contract.ts (comments alone)

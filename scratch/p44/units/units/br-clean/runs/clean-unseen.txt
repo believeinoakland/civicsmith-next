@@ -1,0 +1,41 @@
+(node:2456) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-clean
+> node --no-warnings tools/build-cache/src/cli.ts once test/clean-unseen.test.ts
+
+✔ a PDF's copy says nothing that no page shows, and keeps what its pages show and where its links lead (16.972409ms)
+✔ a package whose properties stand elsewhere loses them too, and a web page its title and what it says it is about (29.684912ms)
+✔ a PDF's copy has no page that was taken out, nothing of a field that no page shows, and no address on a computer (5.007782ms)
+✔ an office file's copy has no picture of its first page, no signature, no address on a computer and no number of a sitting (36.355535ms)
+✔ a web page's copy holds nothing of its scripts and hidden fields, and no address on a computer (0.776426ms)
+✖ a field that draws a property goes on showing it, and a linked file is named by a number wherever it is named (29.844711ms)
+✔ a PDF that another program draws from a form of its own is refused, since the copy would show none of it (0.922771ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 408.351059
+
+✖ failing tests:
+
+test at test/clean-unseen.test.ts:148:1
+✖ a field that draws a property goes on showing it, and a linked file is named by a number wherever it is named (29.844711ms)
+  AssertionError [ERR_ASSERTION]: {"ok":false,"code":"not-a-cleanable-format","detail":"odf-mimetype-not-stored"}
+      at copy (file:///home/user/br-clean/packages/found/images/test/clean-unseen.test.ts:12:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/br-clean/packages/found/images/test/clean-unseen.test.ts:180:31)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+FAILED: packages/found/images/test/clean-unseen.test.ts
+ ELIFECYCLE  Command failed with exit code 1.
