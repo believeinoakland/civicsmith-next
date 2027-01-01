@@ -13,7 +13,7 @@ import { type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-p
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { CONSEQUENCE_ID } from "./declare.ts";
 import { type ConsequenceKept, type CureKept, consequenceKept, cureKept } from "./kept.ts";
-import { type InLine, isWithdrawn, lineOf } from "./line.ts";
+import { type InLine, lineOf } from "./line.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -51,18 +51,9 @@ export class Eyes {
   tellsFollowed = (norm: Named): boolean => this.#mayTell(norm, "followed");
   #mayTell({ norm, portion }: Named, that: "followed" | "not_followed"): boolean {
     const key = JSON.stringify([norm, portion, that]);
-    const tells =
-      this.#told.get(key) ?? (this.#sight.mayTell({ norm, portion }, that) || (this.isUndated() && this.sees(norm)));
+    const tells = this.#told.get(key) ?? this.#sight.mayTell({ norm, portion }, that);
     this.#told.set(key, tells);
     return tells;
-  }
-  /** Whether the event of the act was withdrawn for the call, which then reads no norm of it. What was recorded beneath
-   *  stays there for it, and reads as not known: so it is where nothing else holds the event, and it is no otherwise where
-   *  a paper that the call may not see does. */
-  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  isUndated(): boolean {
-    const of = lineOf(this.state, this.of).find(({ determination }) => determination === this.of);
-    return of !== undefined && isWithdrawn(this.state, this.ctx, of.event);
   }
   /** Whether what an act wrote, or a thing, would tell of a source to a caller let in by a published case alone. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

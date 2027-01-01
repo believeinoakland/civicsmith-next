@@ -50,7 +50,7 @@ async function toldBo(w: World, id: string) {
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-  "a cure isn't known to stand for who withdrew the act's event or the later act's, whatever a hidden paper holds":
+  "a harm and a cure of an act, or by one, whose event was withdrawn are as none to who withdrew it, whatever a hidden paper holds":
     async (state, env) => {
       const w = world(state, env);
       const { of, its, office } = await begun(w);
@@ -64,9 +64,9 @@ export const Cases = casesObject({
         assert.deepEqual(await toldBo(w, breach), { cures: [[true, null, false, "approval"]], restored: ["cure"] });
         if (isHeld) await heldBy(w, act, "2026-06-03");
         await withdrawn(w, act, isHeld);
-        assert.deepEqual(await toldBo(w, breach), { cures: [[false, "order_untold", false, null]], restored: [null] });
-        const { parts, totals } = await w.done("bo", consequencesOf, { determination: breach });
-        assert.deepEqual([parts.map((one) => [one.breachReads, one.part]), totals], [[["undetermined", null]], []]);
+        assert.deepEqual(await toldBo(w, breach), { cures: [], restored: [null] });
+        const { parts, addressed } = await w.done("bo", consequencesOf, { determination: breach });
+        assert.deepEqual([parts, addressed], [[], "undetermined"]);
 
         const again = await judged(w, { ...of, event: await event(w, day("2026-06-03")) }, "noncompliant");
         const later = await event(w, day("2026-09-10"));
@@ -74,10 +74,7 @@ export const Cases = casesObject({
         await w.done("ann", linkCure, { ...norm, breach: again, cure: { by } });
         if (isHeld) await heldBy(w, later, "2026-09-10");
         await withdrawn(w, later, isHeld);
-        assert.deepEqual(await toldBo(w, again), {
-          cures: [[false, "order_untold", false, "approval"]],
-          restored: [null],
-        });
+        assert.deepEqual(await toldBo(w, again), { cures: [], restored: [null] });
       }
     },
 

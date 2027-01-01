@@ -15,7 +15,6 @@ import {
   eventNow,
   type InLine,
   isBreach,
-  isWithdrawn,
   lineOf,
   normIn,
   readUnderIn,
@@ -58,32 +57,21 @@ function followedNot(state: State, cure: CureKept, followed: string, act: InLine
   const isSame = eventNow(state, newest.event) === eventNow(state, act.event);
   return isSame || isBefore(state, newest.event, act.event) ? "order_untold" : null;
 }
-/** Whether the event of the breach's act, or of the later act, was withdrawn for a call, so that it isn't known to it
- *  which came first, nor how a norm reads for either. */
-function isOrderWithdrawn(state: State, ctx: CallContext, { breach, by }: CureKept): boolean {
-  const newest = "followed" in by ? lineOf(state, by.followed).at(-1) : undefined;
-  return [keptAt(state, breach), newest].some((act) => act !== undefined && isWithdrawn(state, ctx, act.event));
-}
 /** Why a cure that nobody ended doesn't stand, to a call, or `null` where it does. What cures a breach is told in the
  *  contract's rule of that name, and judged here and as one is linked alone. It stands only while the breach does. It goes
- *  by all that is held, whoever asks, but for an event that was withdrawn for the call, which is asked first. */
+ *  by all that is held, whoever asks, but that an event withdrawn for the call tells it no more whose a document is. */
 // canon:c3fsvd — Cure
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function standsNot(state: State, ctx: CallContext, cure: CureKept): Because {
   const { breach, by } = cure;
-  if (isOrderWithdrawn(state, ctx, cure)) return "order_untold";
   if (!isBreach(breachReads(state, breach, cure))) return "breach_reads_otherwise";
   const act = keptAt(state, breach);
   return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, ctx, by, act);
 }
 /** Whether the days that the call sees say of a cure's order otherwise than all that are held: that it doesn't come after
- *  the breach where it does, or that it does where they no longer tell. Of an event that was withdrawn nothing is said to be
- *  withheld, whether or not a hidden paper holds it still. */
+ *  the breach where it does, or that it does where they no longer tell. */
 // canon:m3nb22 — A count is a disclosure
-function isDateWithheld({ state, ctx }: Eyes, cure: CureKept): boolean {
-  if (isOrderWithdrawn(state, ctx, cure)) return false;
-  const { breach, by } = cure;
+function isDateWithheld({ state, ctx }: Eyes, { breach, by }: CureKept): boolean {
   const act = keptAt(state, breach);
   if ("undone" in by) {
     const { document } = by.undone;
@@ -148,7 +136,6 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
   const norm = showing.thing(cure.norm);
   const { breach, by } = readUnder(state, cure);
   const because = cure.ended === null ? standsNot(state, ctx, cure) : null;
-  const isUntold = norm === null || eyes.isUndated();
   const turnsOnOrder = cure.ended === null && (because === null || because === "order_untold");
   if (turnsOnOrder && isDateWithheld(eyes, cure)) showing.leaveOut();
   return {
@@ -156,7 +143,7 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
     breach,
     norm,
     portion: norm === null ? null : cure.portion,
-    part: isUntold ? null : breachPart(state, cure.breach, cure),
+    part: norm === null ? null : breachPart(state, cure.breach, cure),
     by:
       "undone" in cure.by
         ? { undone: cure.by.undone, on: dayOf(state, cure.by) }

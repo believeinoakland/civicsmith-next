@@ -42,9 +42,9 @@ export function eventNow(state: State, event: string): EventId {
   const read = eventOf(state.given.time, state.given.whole(), event);
   return read.ok ? read.value.id : (event as EventId);
 }
-/** Whether what a call could see of an event was withdrawn as recorded by mistake, and it sees nothing else of it. What rests
- *  on the event isn't known to that call then, whatever the whole record says: a paper that it may not see may still hold
- *  the event, and nothing may tell of that. */
+/** Whether what a call could see of an event was withdrawn as recorded by mistake, and it sees nothing else of it. The event
+ *  tells that call nothing then, whatever the whole record says: a paper that it may not see may still hold the event, and
+ *  nothing may tell of that. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isWithdrawn = (state: State, ctx: CallContext, event: string): boolean =>
   eventWithdrawn(state.given.time, ctx, event).length > 0;
@@ -128,8 +128,7 @@ function normActedOn(
     return refuse("determination_superseded", { items: [last.determination] });
   if (standingOf(state, kept.determination) === "undetermined")
     return refuse("determination_unsettled", { items: [kept.determination] });
-  if (one === undefined) return refuse("not_a_breach", { items: [idOf(norm)] });
-  return accept(eyes.isUndated() ? { ...one, reads: "undetermined" } : one);
+  return one === undefined ? refuse("not_a_breach", { items: [idOf(norm)] }) : accept(one);
 }
 /** The breach that an act on a determination is about, or why it can't be acted on there: as `normActedOn`, or the norm
  *  doesn't read that it wasn't followed. */

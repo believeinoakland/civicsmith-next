@@ -170,8 +170,6 @@ export function partRead(
   const hasNoBreach = norm !== undefined && isCleared({ ...norm, reads: breachReads });
   return { determination: under.determination, breachReads, hasNoBreach };
 }
-/** The same for a call for which the event of the act was withdrawn: how the norm reads isn't known to it. */
-const UNDATED = Object.freeze({ breachReads: "undetermined", hasNoBreach: false } as const);
 export const partReadUnder = (state: State, part: ConsequenceKept): D.DeterminationId =>
   partRead(state, part).determination;
 /** What moved or was flagged under a part since it was recorded, or since the determination it is read under was looked
@@ -200,9 +198,7 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   const made = actKept(state, part.act);
   if (made === null) throw new TypeError("breach-effects: a part no act made");
   const norm = showing.thing(part.norm);
-  const isUndated = eyes.isUndated();
-  const { determination, ...held } = partRead(state, part);
-  const { breachReads, hasNoBreach } = isUndated ? UNDATED : held;
+  const { determination, breachReads, hasNoBreach } = partRead(state, part);
   const extent: C.Extent = isUnsettled(made, hasNoBreach)
     ? { state: "undetermined", why: writtenThere(eyes, part.act, "reason") }
     : extentShown(showing, part);
@@ -223,7 +219,7 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
     norm,
     portion: norm === null ? null : part.portion,
     breachReads,
-    part: norm === null || isUndated ? null : breachPart(state, part.determination, part),
+    part: norm === null ? null : breachPart(state, part.determination, part),
     measure: measureShown(eyes, part),
     extent,
     period: part.period,
