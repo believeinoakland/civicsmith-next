@@ -141,3 +141,10 @@
 - 04:10 UNIT 6 SOUND (read by me whole): sm-b24-copy d3f43738c2 READY to join. Running: figures b1, joint worker, joined reader, time builder. Queue: paper-exchange blind reader, figures builder 2, twice-join builder
 - 04:13 figures A BUILT a650361da1, 1 needless (TOTAL #24: 6); READER going; f0137a6108 (what an AI is told) waits for ARCH's yes (asked). builder 2 (words, screens, part B) after the reader: on sm-b24-figures
 - 04:10 ARCH: YES, f0137a6108 lands with the rest. nb4fhdsha: own drawing after this landing. #25's prompt must hold: the one landing, branch heads, what has run; tell Arch its id
+- 04:16 joined READ 1: sound as mended acde9788db (853149e5fb, acde9788db); READER 2 (those two alone) going -> read-2.md. JOINING/PARTING SCREENS (twice-join) NOT IN THIS LANDING: notice-met-by-joined (raised) is mended first. So njtpakgw0 stays open
+- 04:22 figures A SOUND 0dc5259b98 (read by me). BUILDER 2 going on sm-b24-figures (A-4 + B + F21)
+- RAISED: case-facts FigureTold (W2, Port), slice/projects InstanceRead (W3). AFTER THE LANDING raise b24-figures/n4.md on substrate/money recordFact (else it joins nygr4g9e9)
+- 04:28 joined READ 2: sound 2b5ae0baa1 (its two commits being read by me). rows: paper-exchange blind reader + builder going
+- 04:30 joined SOUND, read by me: sm-b24-joined 2b5ae0baa1 READY. AFTER THE LANDING raise b24-joined/notice-split.md (substrate/time eventIdsSeen). sm-b24-time must take 2b5ae0baa1 in (eventIdsSeen's  changed)
+- 04:33 joint at a0b45f462f (told2, nwkxsg0zd, nyxndtn0y, nsdpk4h9x whole; 27 ids, 82 rulings). WORKER: reads its last 3 commits, joins copy + joined. STILL TO JOIN after: figures (builder 2 going), time (builder going), rows (builder going; Arch's count first); then ui/published + ui/case csv once Port's joint is on main; then left.md's suites ONCE, PR, landing
+- 04:38 time BUILT c7f8a8db93 (on joined 2b5ae0baa1), 0 needless; READER going

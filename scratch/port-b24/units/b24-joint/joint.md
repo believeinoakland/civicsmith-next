@@ -16,3 +16,18 @@
 - leads' `isDueUnfound` is asked through `isByUnfound`, which anew gave the kept `dayMissing`: so a plan's date is marked where that alone tells it. The cases of leads, gone and anew in slice/plans were walked against each other: none is made untrue.
 - ui/subjects draws `Arising` by `doubtOnDue` and `doubtOnForce`, by late's very fields.
 - No name imported twice, no word, act, refusal or op added twice, no contract over 100,000.
+
+# The second round: told2, the meeting point and small mends
+- Merged: claude/sm-b24-told2 (no conflict); origin/claude/br-case-holds, one commit more (slice/litigation-holds).
+## Where three units meet (rulings 17 to 32 against slice/action-dates and slice/plans), by reading
+| The cited paper | The action | The plan's option | Head (`next`) | Reminder, and the item that a day passed | The file |
+|---|---|---|---|---|---|
+| held, gives the day | the day; overdue once passed | the day, no mark | as the action | reminder comes; passed is told | "Due by ..." |
+| held, lacks it | the day, marked; Undetermined once passed | the day, marked; "before" can't be told | as the action, marked | reminder comes, in a plan with no due day; no item | marked, nobody's day |
+| held, can't be told, found missing as stated | as the row above | as the row above, by its own `dayMissing` | the same | the same | the same |
+| held, can't be told, nothing kept | goes by the day, overdue once passed (ruling 29) | the day, no mark | the same | passed is told | "Due by ..." |
+| gone, to who could see it | the day, marked; Undetermined | the day, marked, basis withheld (ruling 22) | the same | no item; what was told stays in the history | marked |
+| hidden, gives the day, or can't be told with nothing kept | the day, without its passage | the same | the same | as for everybody | "Due by ...", no passage |
+| hidden, lacks it or is gone; or purged | no day, Undetermined, withheld | no day, withheld | was "No date is on it"; now that date, withheld (ruling 79) | no day, no item | not in it; counted in `undated` |
+Late by a day not in its paper is said only through the gap of ruling 27 and where nothing was kept (ruling 29), and by an adopted duty once its paper is gone (ruling 18). Nothing else was found.
+Mended there: the head of the last row; a project's list showed a day that isn't in its paper without the mark.

@@ -5,7 +5,7 @@ Nothing of A-1 to A-3 is left to build. A-4 and B are builder 2's.
 ## To run (whole suites, by the last reader, after the mends)
 app/plane, substrate/money, substrate/obligation-forms, substrate/obligations, slice/contradiction-acts, slice/determinations, slice/export, slice/breach-effects (an old case of it changed).
 Money's contract changed, so whatever uses its items is due too, by `pnpm check`.
-Ran and passed: the four new test files. Types passed: the tests of the 127 projects of packages that name money, determinations, export or obligations.
+Ran and passed: the four new test files (in-figures.test.ts again after the first reader's mends). Types passed: the tests of the 127 projects of packages that name money, determinations, export or obligations.
 Not covered by a case: the new columns and the item of slice/export (its old case holds that each row has only fields that the schema names); `inText` of `FigureRead` where it is `false`.
 
 ## For builder 2

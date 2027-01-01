@@ -1,6 +1,6 @@
 What can't be told is said so, what waits leads on, and nothing is said to leave the team that stays (units 1 to 7 of the open notices)
 
-Six pieces of work that were built and read apart, joined. They rest on "a case that is told of what moved" (claude/br-case-holds).
+Seven pieces of work that were built and read apart, joined, and three smaller mends. They rest on "a case that is told of what moved" (claude/br-case-holds).
 
 ## What a member sees
 - **A day that isn't in its paper** is told so beside a duty, in a proceeding's orders, in the lists of times of a plan and a question, at a plan's dates and in how an action's date was worked out, and is then nobody's: no law's, body's or contract's. An AI is told the same of a deadline.
@@ -13,6 +13,11 @@ Six pieces of work that were built and read apart, joined. They rest on "a case 
 - **What stays inside the team** says so: taking an account off the public page, and looking at, planning, bringing in and reading again a register's rows from a document. What asks a site keeps its warning.
 - **Pictures** show which way each line goes, keep several lines between two in view, and draw the most direct chain to the end chosen. A fact added from a passage that wasn't found to state it says so. A link that opens beside the page does so, and the form keeps what was chosen.
 - **The assistant's panel** says of what it proposed where no page takes it up yet; an item that a claim was withdrawn leads to the person; whoever began to hold an office is named with since when and never as holding it; cells of a file of one table are told without "csv".
+- **More that stays inside says so:** filing a page that the browser holds already ("The site saw your own internet address. If you were signed in there, the site saw who you are. The record will say that you captured this."), "Stop sharing counts" and "Don't send the results". The last two run at one press.
+- **"Look for it" or "Find" pressed with nothing typed** says "Type what to look for first.", where one thing is looked for to be chosen.
+- **A date that can't be reckoned** is listed as one, "Undetermined", with why, on a project and among its actions, where the list said "No date is on it." A project's list says beside a day that it isn't in its paper, as the action's page does.
+- **A member's file of dates** names a rule as what such a day is counted by ("Counted by Gov. Code § 7922.535.") and no longer "Due by law".
+- **The page of a due date** leads to the law or order that it comes from, and to "The case it arises in".
 
 ## Decided, as rulings, each with its tradeoff (sessions, under Bob's delegation of technical questions; none of it his words)
 
@@ -103,6 +108,26 @@ Six pieces of work that were built and read apart, joined. They rest on "a case 
 70. **Whoever began to hold an office is never named as holding it**: one function draws the name and the "Undetermined" that follows, so neither can stand alone. The letter goes to the office, and nobody is chosen.
 71. **Cells told without "csv":** the function stands in each screen package, since `ui/shell` has no room in its contract. *Tradeoff:* a workbook's sheet that is itself named "csv" is told without its name.
 
+### More that stays inside, and a search with nothing typed
+72. **What stays inside is an op of its own, declared with nothing outside:** `begin_held_copy`, `stop_sharing_ai_counts`, `keep_ai_test_results`. The sentence stands on the button, and a weight is an op's, whatever its arguments. *Tradeoff:* three ops more.
+73. **`shareCounts` takes nothing and only begins; `sendTestResults` takes the test alone and always sends.** A page opened before the update that still gives a yes or no is refused by either (`arguments_malformed`), and nothing is sent or changed. *Tradeoff:* such a page has to be loaded again.
+74. **`beginOwnBrowserFetch` stays as it was, with its warning,** for the way in which the interface opens the address afterwards. No screen takes that way now. `beginHeldCopy` takes the same arguments and gives the same ticket, and is refused unless every cost was shown.
+75. **The three costs are told on that page as what has happened,** in words of the page's own. The browser tool, which tells them before the copy is taken, and the older act keep theirs.
+76. **The sending of counts reads whether they are shared once nothing more is waited for.** Before, a stop that came while the list of AIs was being read let that one sending go out after it. What was handed to the service before the press has gone, as the sentence says. *Tradeoff:* the list is read also on a day with nothing to send.
+77. **Stopping and keeping have the weight of this package's other switches** (reasoned, with no reason asked), since no rung was assigned to them. So each runs at one press: nothing leaves and nothing is lost by it. Sharing can be begun again. Results once kept are no longer offered for sending, which costs the team nothing; another test of the AI can be run.
+78. **An empty press is told by the page that looks, and not by `searchBox`,** in ui/find's way and its sentence ("Type what to look for first."): a page remembers the empty look, asks nothing for it, and says it beneath the line. Where the same line is also opened by a press of its own (ui/matter, ui/question, ui/subjects), only an empty press says it. `ui/shell`'s contract stays as it is. *Tradeoff:* the sentence is drawn in eight places and not in one, and, as in ui/find, it isn't read out by itself as it comes.
+
+### A date that no day can be told of, and the ways from a due date
+79. **Of an action the date that comes next is the first still running; one with no day stands after every other, and is answered where none has a day** (`next` of `ActionListed` and `ActionShown`). So too of a date whose day is withheld from the reader, which their own list of the action's dates shows already. *Tradeoff:* beside a date with a day, that another can't be reckoned is told on the action's page alone.
+80. **The list of a project says why, in the words of the count, and says of a day that wasn't found in its paper what the action's page says.** *Tradeoff:* one more copy of the few lines that word such a reason; a screen package can't take them from another. Three sentences stand beneath such a date in a list.
+81. **In the file, a rule that counts from an event whose day wasn't found is named by "Counted by"; a day that the cited passage itself was to give is nobody's, as before, a law's own too; a dependency keeps its sentence,** which says that no law sets it. *Tradeoff:* of a day that a law was said to state itself, the file names no law; the action's page does.
+82. **A due date's page leads to the law or order by its citation, and to the proceeding that its duty arises in, by name.** A duty that arises in no proceeding, or in a document, has no such line. *Tradeoff:* a duty held without its case leads to the order alone, whose page leads on.
+
+## Why nothing leaves, later either
+- **A copy held already:** src/hand-over.ts, `beginOwnBrowser`, writes one ticket and what the member's browser presents, and asks nobody. `takeHandOver` only reads and spends the ticket. No web archive is asked for such a copy, which came neither fetched by Civicsmith nor imported (`savable`, intake/attestations src/saves.ts). What files it is a second press, as before; its stamp is ruling 52.
+- **Counts:** `sendCounts` (slice/ai-use src/counts.ts) is the one place that sends them, and returns where they aren't shared. Days that ended and weren't sent go neither then nor after sharing begins again, since only calls after the new beginning are counted (`chosen.at`).
+- **Results:** `reach.send` stands in `sendTestResults` alone (slice/ai-catalog src/own-ai.ts). `keepTestResults` is given only what records the answer, and reads none of the sealed results, which stay here. No upkeep sends them. Once they are kept no page offers to send them; only a page loaded before still can, by the act that says so.
+
 ## Where the code asked for other than the papers
 - A name that itself ends like a run (`Report, part 5`) and was cut by its reader is found too: one look more, `<name>, part 1`.
 - A link's target and the paragraph before it (`to`, `after`) count as places told beside a text, as `from` does. A document whose first reading hasn't ended judges no name, a PDF's among them. The place of a piece that is one unit keeps its reader's own name (`word/header1.xml`), as before.
@@ -114,9 +139,11 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 ## Contracts, and what is stored
 - New: `slice/public-read` `takeAccountOff` (`showAccount` takes no `null` any more); `slice/register-list` `lookAtHeldRegister`; `slice/register-imports` `planHeldImport`, `importHeldRegister`, `readHeldImportAgain`, `SiteNeeded`; `intake/text` `nameOutside`; `intake/withholding` `HIDDEN_FIELDS`, `PlaceJudge`, `registerPlaceJudge`; `slice/content` `placeBounds`.
 - More in an answer: `substrate/obligations` `Arising`; `slice/plans` `OptionDate` and `WhereItStands.waits` (`isDueUnfound`). One argument more that may be left out: `isDateUnfound` (`was`), `GraphShown` (`chain`).
+- More that stays inside: `intake/member-sign-ins` `beginHeldCopy`; `slice/ai-use` `stopSharingCounts` (`shareCounts` takes nothing); `slice/ai-catalog` `keepTestResults` (`sendTestResults` takes the test alone). A comment alone in `tool/browser-capture`.
+- `slice/action-dates` `ActionListed`: `next` may be a date with no day; `deadlinesFile`: its words.
 - One migration: a column that may be empty, `day_missing`, on `clock` of `slice/action-dates`.
 - Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,964, `substrate/obligations` 99,909, `slice/plans` 99,814. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
-- Nobody must act: docs/engineering/slices/port/owed/ b24-late, b24-leads, b24-picture, b24-told, sm-b24-anew, sm-b24-gone and sm-b24-places.
+- Nobody must act: docs/engineering/slices/port/owed/ b24-late, b24-leads, b24-picture, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
 
 ## Asked of Arch: the folds in the canon
 1. `s9p9w3`, first paragraph: in place of "Of a date of an action or of a plan's option it isn't kept, but asked anew each time the date is read.": "**Of a date of an action or of a plan's option it is asked anew each time the date is read; that the passage didn't give the day as the date was stated is kept with it, and holds while the paper is held and it can't be told.**"
@@ -140,8 +167,10 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - nbpaxtmm3; nf0p5q7fz for two of its three kinds.
 - nfcx4qwyt (its first point stood in the code already) and n6xsf3nf9 (its second stood already; its third is by design: a register said to be open to anyone needs its file's address); nq3es252q (the first part's cause was the growth of the picture, not its frame), n6tk31fhf, nq4ypb7z0.
 - nc9n1wz34, nefa6r4ma, n8dcah9sm, nhxerzkbg, ndv3ngsqk.
+- nsspz0hq3, nkgp6smfv, nx7a8ac1q, nem8qtj4x.
+- nwkxsg0zd, nyxndtn0y; nsdpk4h9x, both its parts.
 
-**Met in part, and staying open:** nsdpk4h9x (its first part; the way from a due date to its order and case is open), nsexq9g6s (what was left of its part 2; three parts came with the second walk), ngzzwgsts (whoever began to hold an office, and F20; F21 is open), njtpakgw0 (waits for joining and parting events, which wait for the mend of the flaw on `substrate/obligations` by which a duty that was met reads overdue once its event is joined into another; until then the fold of ruling 11 doesn't tell of events joined or parted).
+**Met in part, and staying open:** nsexq9g6s (what was left of its part 2; three parts came with the second walk), ngzzwgsts (whoever began to hold an office, and F20; F21 is open), njtpakgw0 (waits for joining and parting events, which wait for the mend of the flaw on `substrate/obligations` by which a duty that was met reads overdue once its event is joined into another; until then the fold of ruling 11 doesn't tell of events joined or parted).
 
 ## Old cases changed
 - `ui/subjects` subjects.test.ts: made-up times have `reason`, those of `arisingIn` `sourceInForce`, as the contract answers them; one title on a proceeding entered by its name alone.
@@ -153,6 +182,9 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - `slice/public-read` face: taking off is `take_account_off`; `show_account` with `null` is malformed.
 - `ui/find` find.test.ts: the names of `slice/register-list`'s ops are checked against that package.
 - `ui/question` evidence.test.ts: a made-up time had no `reason`, which the contract always gives.
+- `slice/ai-use` test/workers/calls.cases.ts: `shareCounts` takes nothing. `slice/ai-catalog` test/workers/own-ai.cases.ts: sending takes the test alone, and not sending is `keepTestResults`.
+- test/declared.test.ts of `intake/member-sign-ins`, `slice/ai-use` and `slice/ai-catalog`: one op more each.
+- `ui/ai` test/ai.test.ts: both acts stand once what the results hold is shown, and neither once it is settled. `ui/entry` test/entry.test.ts: a copy is begun again by `begin_held_copy`.
 
 ## Joined
 One conflict, the comment of `OptionDate`. Every new case is in a small file of its own, or stands in the small `places` files. Needless runs, over all units: 5.
