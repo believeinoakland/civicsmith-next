@@ -8,21 +8,24 @@
 
 import { compare } from "@civicsmith/found-civil-time";
 import { daysIn } from "@civicsmith/found-rule-questions";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cite, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
+  type Attestation,
   type DatedFact,
   type DatedFactId,
   type DatedFactKind,
   datedFactOf,
   dateGiven,
+  EVENT_ID,
   EVENTS_CONCERNING_MAX,
   type Event,
   type EventId,
   eventListed,
   eventsConcerning,
   isDayUnfound,
+  knownBy,
   type Role,
   statedOrder,
 } from "@civicsmith/substrate-time";
@@ -50,14 +53,46 @@ export function canBeRead(state: State, piece: PieceNamed): boolean {
 
 /** The roles by which a document that states them of an office is that office's own. */
 const OWN: ReadonlySet<Role> = new Set(["author", "sender", "signatory"] satisfies readonly Role[]);
-/** Whether an event is one by which a document states of itself that it is the office's own. */
+/** Whether an attestation of an event, as the whole record reads it, tells a call nothing (`asker`), since it came by an event
+ *  that was withdrawn for the call: this one, or one joined to it since. Of one joined it is told by the documents that each
+ *  attestation of the two rested on before. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isUntold(state: State, asker: CallContext, event: Event, { by }: Attestation): boolean {
+  const { time, whole } = state.given;
+  const ids = [event.id, ...event.aliases.filter((one) => parseId(EVENT_ID, one).ok)];
+  const withdrawn = new Set(ids.filter((id) => isWithdrawn(state, asker, id)));
+  if (withdrawn.size === 0) return false;
+  if (withdrawn.size === ids.length) return true;
+  const spelled = (documents: readonly string[]): string => canonicalJson([...new Set(documents)].sort());
+  const restedOn = (areWithdrawn: boolean): ReadonlySet<string> =>
+    new Set(
+      ids
+        .filter((id) => withdrawn.has(id) === areWithdrawn)
+        .flatMap((id) => knownBy(time, whole(), id as Id<string>, null).map(spelled)),
+    );
+  const [lost, others] = [restedOn(true), restedOn(false)];
+  const fact = "datedFact" in by ? datedFactOf(time, whole(), by.datedFact) : null;
+  const cited = "passage" in by && by.passage !== null ? [by.passage.document] : [];
+  const its = spelled([...(fact === null ? [] : [fact.passage.document]), ...cited]);
+  return lost.has(its) && !others.has(its);
+}
+/** Whether an event is one by which a document states of itself that it is the office's own, to a call (`asker`) where
+ *  the whole record is read for it. */
 // canon:vehp3e — Each participant cites the attestation that states it
-function tellsOwn(state: State, ctx: CallContext, event: Event, document: string, office: string): boolean {
+function tellsOwn(
+  state: State,
+  ctx: CallContext,
+  event: Event,
+  document: string,
+  office: string,
+  asker: CallContext,
+): boolean {
   const isOf = (id: string): boolean => {
     const attestation = event.attestations.find((one) => one.id === id);
     if (attestation === undefined || attestation.directness !== "direct" || attestation.stale) return false;
     const { by } = attestation;
-    return "datedFact" in by && datedFactOf(state.given.time, ctx, by.datedFact)?.passage.document === document;
+    const isHere = "datedFact" in by && datedFactOf(state.given.time, ctx, by.datedFact)?.passage.document === document;
+    return isHere && !isUntold(state, asker, event, attestation);
   };
   return event.participants.some(
     ({ role, entity, attestation }) => OWN.has(role) && officeNow(state, entity) === office && isOf(attestation),
@@ -81,9 +116,7 @@ export function ownBy(
     for (let from = firstDay(dateHeld(state, act.event)); ; ) {
       const read = eventsConcerning(time, ctx, named, null, EVENTS_CONCERNING_MAX, { from, to: null });
       if (!read.ok) break;
-      const found = read.value.events.find(
-        (event) => tellsOwn(state, ctx, event, document, office) && !isWithdrawn(state, asker, event.id),
-      );
+      const found = read.value.events.find((event) => tellsOwn(state, ctx, event, document, office, asker));
       if (found !== undefined) return found.id;
       const next = firstDay(read.value.events.at(-1)?.when ?? null);
       if (!read.value.truncated || next === null || next === from) break;
@@ -142,7 +175,7 @@ function orderTo(state: State, ctx: CallContext, document: string, act: string, 
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export function dateSeen(state: State, ctx: CallContext, event: string): When {
   const { time } = state.given;
-  const seen = eventListed(time, ctx, eventNow(state, event));
+  const seen = eventListed(time, ctx, event as Id<string>);
   return seen === null || isDayUnfound(time, ctx, seen) ? null : dateGiven(seen);
 }
 /** The same by all that is held. */
@@ -168,7 +201,7 @@ export function undoneNot(
   const known = eventListed(state.given.time, whole, eventNow(state, shownIn));
   const isOwn =
     known !== null &&
-    tellsOwn(state, whole, known, document, officeNow(state, act.office)) &&
+    tellsOwn(state, whole, known, document, officeNow(state, act.office), ctx) &&
     !isWithdrawn(state, ctx, shownIn);
   if (!isOwn && ownBy(state, whole, document, act, ctx) === null) return "not_the_office";
   return isDatedAfter(state, document, act) ? null : "order_untold";
