@@ -20,6 +20,7 @@ import {
   eventDocuments,
   forceOn,
   forceTold,
+  isWordless,
   listOf,
   overDays,
   partOfDocuments,
@@ -205,13 +206,33 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));
 };
 
-/** Whether an outcome came to be another only by a paper that can't be read, was limited or is gone: what made it another
+/** Whether the norm reads undetermined now by a paper that was removed for good: something that the outcome waits for is
+ *  held by one. What else it waits for, an unread paper or a member's word, doesn't bring the outcome back while that is so.
+ *  Of a norm that has no list now no such thing is worked out, and the papers that it rested on are asked; but where its
+ *  words are held still and only can't be read, that alone keeps it from being known, and may come back. */
+// canon:tnxf4b — The removal of cited material is never silent
+function fellByGone(state: State, working: Working, { documents }: ReturnType<typeof eachHad>[number]): boolean {
+  const isAway = (one: string): boolean => isGone(state, one);
+  if ("none" in working)
+    return (working.none !== "words_unread" || isWordless(state, working.pair)) && documents.some(isAway);
+  const states = working.worked?.states;
+  const missing = states?.is === "undetermined" ? states.missing : [];
+  return missing
+    .flatMap(({ needs }) => (typeof needs === "object" && "question" in needs ? [needs.question] : [ACT_DAYS, RULE]))
+    .some((key) => {
+      const part = working.parts.get(key);
+      return part?.held === true && part.lost.some((one) => isOpen(one) && isAway(one.document));
+    });
+}
+/** Whether an outcome came to be another only by a paper that can't be read, or doesn't count for now: what made it another
  *  still waits for one that is unread, or is held by one that went. Of a norm that has no list now no such thing is worked
  *  out, and the papers that it rested on are asked. */
 function fellByPaper(state: State, working: Working, { had, documents }: ReturnType<typeof eachHad>[number]): boolean {
   if ("none" in working) {
     const { project } = working.pair;
-    return working.none === "words_unread" || documents.some((one) => !countsHere(state, null, project, one));
+    // Words that the record holds no more, as of a provision that was withdrawn, don't come back by being read.
+    const isUnread = working.none === "words_unread" && !isWordless(state, working.pair);
+    return isUnread || documents.some((one) => !countsHere(state, null, project, one));
   }
   if (working.act.unread === true) return true;
   return [...had.by.map(({ question }) => question), ACT_DAYS, RULE].some((key) => {
@@ -250,6 +271,8 @@ export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) =>
   const later = own.filter(({ had }) => had.from >= stood.had.until && isShown(had));
   const fell = (isShown(now) ? null : lastOf(later)) ?? stood;
   const since = fell.had.until;
+  // Asked first, since what was removed for good leaves it so whatever else is read, laid or agreed to since.
+  if (!isSettled(now) && fellByGone(state, working, fell)) return { since, by: "gone" };
   const byMember = state.row(
     sql`SELECT 1 AS one FROM ${CHANGED} WHERE pair = ${fell.pairs[0]} AND at = ${since} AND did = 'restated' AND had = ${fell.had.outcome} AND by_actor IS NOT NULL LIMIT 1`,
   );
