@@ -1,0 +1,9 @@
+- 15:20 #30 began; scratch taken over, Arch #44 and Port #48 told. Check READY. My depth 0 of limit 8 (Bob's rule: refresh until 6).
+- 15:30 Workers: 1398 cases (sm-b29-rest); 1398 C's reader (sm-b30-read-c, branch claude/sm-b30-read-c, its mends to be joined into sm-b29-rest); unit 9 A (2),(3) builder (sm-b29-told); 9a blind reader (b29-drive/paper-read.md).
+- Canon only by runs/canon.sh (one at a time), wide types by runs/types.sh.
+- 15:50 RAISED after 1395: FigureRead (slice/determinations), SideShown (slice/contradiction), RenderingPart (slice/export), Norm (substrate/norms, kept id). Still to raise AFTER 1398: b29-raised/part-shell.md on ui/shell.
+- TO DRAW after the AI order's first pieces (ours, flaws of the third walk, joined to closed-in-part notices): n3x6ybnyc A-1, A-2 (ui/subjects calculation; Workbook.results of substrate/analysis); n4v5zecds (ui/projects), its third-walk report.
+- 15:22 (real clock; 15:30 and 15:50 above were guesses) ARCH #44: unit 9 = ITEM 1406, 9a's first landing = ITEM 1407. 1404: the three guide steps of 1398 agreed. 1402/1405: addresses kept; a letter and a lawyer's packet aren't "published"; order comes from Arch. 1403: corrupt, liar stay stopped.
+- OWED TO ARCH: 1398's SETTLED HEAD BEFORE ITS LIST BEGINS; the description's "For the folds" says also what the code does NOT do. Port's list of 1396+1397 runs since 15:16.
+- WITH 1400 (opens ui/subjects): nzbg61cdf (money-tying.ts:56), n5m9qaj73 (money-checks.ts:127), naw5txw8v (analysis above.ts:65), and A-1, A-2 of n3x6ybnyc. With the next change of substrate/money-sums: nwwkcj1y7 + nrkkjfmbe, one mend. Stale comments: substrate/like-cases contract.ts:93, :301. None into 1398.
+- A-6, A-7 of n4v5zecds (ui/projects, ui/question, ui/find): on a branch of its own as soon as a worker is free; into 1398 only if read before main is taken in, else with 1400.
