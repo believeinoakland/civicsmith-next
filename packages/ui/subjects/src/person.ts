@@ -37,6 +37,7 @@ import {
   moneyAt,
   type Named,
   named,
+  namedWith,
   proceedingAt,
   sortOf,
   timelineOf,
@@ -66,6 +67,7 @@ import { askPowers, powersOn } from "./person-powers.ts";
 import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
 import { sectorOn } from "./person-sector.ts";
+import { askStatedNamed } from "./person-stated.ts";
 import { addStatement, kindsFor } from "./person-stating.ts";
 import { askNorm, BODIES } from "./standard-page.ts";
 
@@ -158,10 +160,14 @@ function askMore(
       after: after(memory.turned.lines),
       limit: LINES,
     }),
-    relations: named(look(OPS.relationsOf, { entity: id }), (all) => ({
-      entities: all.flatMap(({ from, to }) => [from, to]),
-      documents: all.flatMap(({ cites }) => (cites === null ? [] : [cites.document])),
-    })),
+    relations: namedWith(
+      look(OPS.relationsOf, { entity: id }),
+      (all) => ({
+        entities: all.flatMap(({ from, to }) => [from, to]),
+        documents: all.flatMap(({ cites }) => (cites === null ? [] : [cites.document])),
+      }),
+      (all) => askStatedNamed(all.map((one) => one.id)),
+    ),
     documents: named(
       look(OPS.concerns, { entity: id, after: after(memory.turned.documents), limit: DOCUMENTS }),
       ({ items }) => ({ documents: items.map(({ document }) => document) }),
@@ -360,7 +366,7 @@ export const person: Screen<Reads, Memory> = {
       WHOM.flatMap((key) =>
         memory.whom[key].words === "" || memory.whom[key].chosen !== null
           ? []
-          : [[`whom-${key}`, lookForWhom(memory.whom[key].words, kindsFor(memory, key))]],
+          : [[`whom-${key}`, lookForWhom(memory.whom[key].words, kindsFor(memory, key), now)]],
       ),
     ),
   }),

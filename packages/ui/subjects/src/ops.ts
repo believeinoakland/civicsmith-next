@@ -84,20 +84,24 @@ type Owned = Pick<
     | "withdrawIdentityClaim"
     | "withdrawPersonFact"
   > &
-  Pick<typeof ties, "deriveThrough"> &
+  Pick<typeof ties, "deriveThrough" | "stepSources"> &
   Pick<
     typeof time,
     | "addParticipant"
     | "askForDate"
     | "attest"
+    | "correctParticipant"
     | "datedFactsFor"
     | "datesRemoved"
     | "eventsFor"
     | "holdEvent"
     | "readEvent"
     | "relateEvents"
+    | "relationsOfEvents"
     | "sequence"
+    | "setStatus"
     | "timeline"
+    | "withdrawEventRelation"
   > &
   Pick<
     typeof calendar,
@@ -108,6 +112,7 @@ type Owned = Pick<
     | "factsDue"
     | "instancesFor"
     | "placeInStage"
+    | "progressions"
     | "proposeDeadline"
     | "readInstance"
     | "readProgression"
@@ -271,6 +276,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   composeMeasure: opRef("compose_measure"),
   concerns: opRef("documents_concerning"),
   contractChecks: opRef("contract_checks"),
+  correctParticipant: opRef("correct_participant"),
   correctProceeding: opRef("correct_proceeding"),
   createCalculation: opRef("create_calculation"),
   createEntity: opRef("create_entity"),
@@ -349,6 +355,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   proceedingKinds: opRef("proceeding_kinds"),
   proceedings: opRef("proceedings_held"),
   proposals: opRef("norm_proposals"),
+  progressions: opRef("progressions"),
   proposeDeadline: opRef("propose_deadline"),
   readCalculation: opRef("read_calculation"),
   readDraw: opRef("read_draw"),
@@ -388,6 +395,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   relateEvents: opRef("relate_events"),
   relateLaw: opRef("relate_law"),
   relationsOf: opRef("relations_of"),
+  relationsOfEvents: opRef("relations_of_events"),
   removedOfPerson: opRef("removed_of_person"),
   reportWrongResolution: opRef("report_wrong_resolution"),
   resolutionsFor: opRef("resolutions_for"),
@@ -405,12 +413,14 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
   setAsideNormsProposal: opRef("set_aside_norms_proposal"),
   setSector: opRef("set_sector"),
+  setStatus: opRef("set_event_status"),
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),
   stateNoneOfAct: opRef("state_none_of_office_act"),
   stateOfAct: opRef("state_of_office_act"),
   stateStanding: opRef("state_money_standing"),
+  stepSources: opRef("step_sources"),
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
@@ -426,6 +436,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   whatCalculationTells: opRef("what_calculation_tells"),
   withdrawAlias: opRef("withdraw_alias"),
   withdrawBinding: opRef("withdraw_norm_binding"),
+  withdrawEventRelation: opRef("withdraw_event_relation"),
   withdrawIdentityClaim: opRef("withdraw_identity_claim"),
   withdrawLine: opRef("withdraw_line"),
   withdrawMoneyFact: opRef("withdraw_money_fact"),

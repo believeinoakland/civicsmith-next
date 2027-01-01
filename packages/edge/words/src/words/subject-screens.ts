@@ -38,6 +38,26 @@ export const SUBJECT_SCREEN_WORDS = {
     en: "It was entered as a public body. Nobody has recorded more, where you can see it.",
   },
   "screen.person.sector-record": { en: "Record what kind it is" },
+  "screen.person.tie-yours": { en: "A tie of your own to them goes on Your ties" },
+  "screen.subject.added-on": { en: "added" },
+  "screen.subject.who-waiting": { en: "who they are today is still being read" },
+  "screen.proceeding.near": {
+    en: "These cases have a name like it. Open one to see whether it is the same, so that no case is entered twice.",
+  },
+  "screen.proceeding.near-none": {
+    en: "No case that you can see has a name with “{words}” in it. One entered under another name isn't found by this.",
+  },
+  "screen.proceeding.near-unread": {
+    en: "Whether a case has a name like it already could not be read just now. Look at the list above before you enter it.",
+  },
+  "screen.proceeding.same-number": {
+    en: "Your record holds this number at this court already. Open it to see whether it is the same case, or go on if yours is another.",
+  },
+  "screen.proceeding.same-cut": { en: "Not all cases of this court were looked through." },
+  "screen.proceeding.same-unread": {
+    en: "Whether your record holds a case of this court with this number could not be read just now.",
+  },
+  "screen.proceeding.parties-wrong": { en: "A party entered wrongly is withdrawn on that party's own page." },
   "screen.timeline.cause-by-document": {
     en: "A cause is recorded only where a document states it, never on a member's own word.",
   },
@@ -48,6 +68,30 @@ export const SUBJECT_SCREEN_WORDS = {
   "screen.timeline.read-day-needed": { en: "Write the day as the passage gives it." },
   "screen.timeline.read-day-passage": { en: "Choose the passage that gives the day first." },
   "screen.timeline.read-day-what": { en: "Which date it is" },
+  "screen.timeline.links": { en: "What it is linked to" },
+  "screen.timeline.links-none": { en: "No link to another event is recorded that you can see." },
+  "screen.timeline.links-unread": { en: "How these events are linked to others could not be read just now." },
+  "screen.timeline.link-this": { en: "this" },
+  "screen.timeline.link-ends": { en: "How well the less certain of the two events is established:" },
+  "screen.timeline.link-withdraw": { en: "Withdraw this link" },
+  "screen.timeline.who-none": { en: "Nobody is recorded as having taken part that you can see." },
+  "screen.timeline.who-correct": { en: "Say who it was instead" },
+  "screen.timeline.who-correct-says": {
+    en: "It is changed from now on, with your reason. What rests on it is marked to be looked at.",
+  },
+  "screen.timeline.unmarked": {
+    en: "What was changed is recorded, but not all that may rest on it could be marked to be looked at. Look at what your team took from this event.",
+  },
+  "screen.timeline.became": { en: "Say what became of it" },
+  "screen.timeline.days-turned": { en: "The first day is after the last. Turn them round." },
+  "screen.timeline.follow-through": { en: "Follow it through one of these:" },
+  "screen.timeline.follow-some": {
+    en: "Not all that is followed already is on this page, so one of these may be followed already.",
+  },
+  "screen.timeline.follow-something": { en: "Follow something through it" },
+  "screen.timeline.follow-what": { en: "What to follow" },
+  "screen.timeline.progressions-unread": { en: "The progressions declared could not be read just now." },
+  "screen.timeline.progressions-cut": { en: "More progressions are declared than are looked through here." },
   "screen.timeline.to-come": { en: "still to come" },
   "screen.proceeding.link-part-there": { en: "Enter the part on the rule's own page" },
   "screen.proceeding.links-more": { en: "More of its links stand on its own page" },

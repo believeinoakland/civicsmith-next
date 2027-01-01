@@ -20,7 +20,6 @@ import {
   state,
   strong,
   subsection,
-  tag,
   together,
   type View,
   type ViewPart,
@@ -34,6 +33,7 @@ import {
   documentNamed,
   dot,
   doubtsOf,
+  ELSEWHERE,
   entityNamed,
   entityThing,
   gapless,
@@ -49,6 +49,7 @@ import {
   wentIn,
 } from "./parts.ts";
 import { type Memory, onceMore, type Part, type PersonView, turning, unasked } from "./person-page.ts";
+import { statedOn } from "./person-stated.ts";
 import { enteredFrom, sourceIn, whomIn } from "./person-stating.ts";
 
 // ---- other names ----
@@ -120,7 +121,7 @@ function ties({ entity, more, view }: Part): View {
     "screen.person.ties",
     state(
       more.relations,
-      ({ given, names: known }) =>
+      ({ given, names: known, beside }) =>
         layout(
           "sheet",
           ...given.map((one) =>
@@ -138,7 +139,7 @@ function ties({ entity, more, view }: Part): View {
                       said("screen.person.this"),
                     ],
               beneath: [
-                tag("screen.explore.declared", { means: "screen.explore.declared-means" }),
+                statedOn(one.id, beside),
                 together(
                   said({ key: "screen.person.declared-by", values: { member: one.by } }),
                   gapless,
@@ -162,6 +163,8 @@ function ties({ entity, more, view }: Part): View {
       "tie",
       "screen.person.tie-add",
       form(
+        // Said to everybody alike, so that it tells nobody that a tie was declared.
+        layout("links", link(ELSEWHERE.ties, withIcon("connection", said("screen.person.tie-yours")))),
         field({
           name: `${key}-kind`,
           label: "screen.person.tie-kind",

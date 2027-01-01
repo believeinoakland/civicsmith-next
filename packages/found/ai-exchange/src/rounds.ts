@@ -12,7 +12,7 @@
 
 import type { Element, Ended, Finding, Job, JsonValue, Message, State, Values, Version, Way } from "../contract.ts";
 import { EXCHANGE_VERSION, isBetter, isFlaw, weightOf } from "./codes.ts";
-import { count, countAll, isFields, readReply, type Tally } from "./reading.ts";
+import { count, countAll, isFields, type ReadItem, readReply, type Tally } from "./reading.ts";
 import { inLine, standsIn } from "./text.ts";
 import { AGAIN, formOf, HOLD, OTHERS_STAND, STANDS, TOLD, toldOf } from "./words.ts";
 
@@ -40,8 +40,13 @@ export const openOf = (state: State, id: string): string | null =>
   state.versions[id]?.findLast(({ open }) => open !== null)?.open ?? null;
 
 /** What tells one fault from another. Of two answers that clash, it is the same seen from either. */
-const faultOf = (id: string, { code, words, other, parts = [] }: Finding): string =>
-  JSON.stringify([code, other === undefined ? [id, words, parts] : [id, other].sort()]);
+const faultOf = (id: string, { code, words, other, parts = [], isOnce, says = "" }: Finding): string =>
+  JSON.stringify([
+    code,
+    other === undefined ? [id, words, parts] : [id, other].sort(),
+    // What is told once is told by its words: in others it wasn't told yet.
+    ...(isOnce === true ? [says] : []),
+  ]);
 /** How the AI holds to a fault, among these answers, if it does. Of two answers that clash, a sentence for either is enough. */
 function heldOf(state: State, values: Values, id: string, finding: Finding): State["held"][number] | undefined {
   const all = state.held.filter(
@@ -105,6 +110,8 @@ const standing = (value: JsonValue, faults: readonly Finding[]): Fields =>
 // canon:24z7dk — Only what the program can prove wrong and can't put right goes back to an AI
 function backOf(job: Job, { id, words }: Element, best: Values, faults: readonly Finding[]): string {
   const value = best.get(id);
+  /** Of what can't stand, and is told once, the same answer isn't asked for. */
+  const isOver = faults.some(({ isOnce, isFirm }) => isOnce === true && isFirm === true);
   const stands = value === undefined ? {} : standing(value, faults);
   const lines = faults.map((one) => {
     const otherValue = one.other === undefined ? undefined : best.get(one.other);
@@ -124,7 +131,7 @@ function backOf(job: Job, { id, words }: Element, best: Values, faults: readonly
     ...(Object.keys(stands).length === 0 ? [] : [`${STANDS} ${JSON.stringify(stands)}`]),
     ...new Set(lines),
     ...new Set(faults.map(({ code }) => TOLD[code]?.change ?? "")),
-    ...(value === undefined ? [] : [HOLD]),
+    ...(value === undefined || isOver ? [] : [HOLD]),
     AGAIN,
   ].join("\n");
 }
@@ -135,7 +142,10 @@ function wordsOf(job: Job, state: State): Words | null {
   const { waits } = state;
   if (waits === null) return null;
   if (waits.purpose === "first")
-    return { told: job.told, said: [job.asks(null), formOf(job.elements, "first")].join("\n\n") };
+    return {
+      told: job.told,
+      said: [job.asks(null), ...(job.hasForm === true ? [] : [formOf(job.elements, "first")])].join("\n\n"),
+    };
   const best = valuesOf(job, state);
   if (waits.way === null) {
     const asked = job.later?.asks(best) ?? null;
@@ -275,6 +285,35 @@ function withRound(
   return { ...now, rounds: [...state.rounds, round] };
 }
 
+/** Fills in what the reply left out and what can only be one thing by the answers beside it. Of a reply without any usable
+ *  answer nothing is filled in: it would be better than none, and nobody gave it. */
+function fillLeftOut(
+  job: Job,
+  state: State,
+  items: ReadonlyMap<string, ReadItem>,
+  best: Values,
+  versions: { [id: string]: readonly Version[] },
+): void {
+  const given = new Map(best);
+  for (const id of items.keys()) {
+    const value = versions[id]?.at(-1)?.value ?? null;
+    if (value !== null) given.set(id, value);
+  }
+  if (job.leftOut === undefined || ![...items.values()].some(({ value }) => value !== null)) return;
+  for (const [id, { isSaid, kept, open }] of items) {
+    const all = versions[id] ?? [];
+    const last = all.at(-1);
+    if (last === undefined || last.value !== null || isSaid || kept.length > 0 || open !== null) continue;
+    const value = job.leftOut(id, given);
+    if (value === null) continue;
+    const repairs: Tally = { ...last.repairs };
+    count(repairs, "empty_read");
+    const filled: Version = { ...last, value, repairs, read: last.read.filter(({ code }) => code !== "left_out") };
+    versions[id] = [...all.slice(0, -1), filled];
+    given.set(id, value);
+  }
+}
+
 function takeAnswers(
   job: Job,
   state: State,
@@ -311,13 +350,16 @@ function takeAnswers(
       for (const one of mended.repairs) count(all, one);
     }
     versions[id] = [...(versions[id] ?? []), { try: state.try, value, repairs: all, read: found, open, keeps }];
-    if (kept.length > 0 && former !== undefined && JSON.stringify(value) === JSON.stringify(former))
+    if (former !== undefined && JSON.stringify(value) === JSON.stringify(former))
       for (const one of faults)
-        held.push({
-          ...{ id, value: JSON.stringify(value), fault: faultOf(id, one) },
-          ...{ at: kept.filter((at) => job.cite(at) !== null), isRefuted: isRefuted(job, one, kept) },
-        });
+        if (kept.length > 0 || one.isOnce === true)
+          held.push({
+            ...{ id, value: JSON.stringify(value), fault: faultOf(id, one) },
+            at: kept.filter((at) => job.cite(at) !== null),
+            isRefuted: one.isOnce === true ? one.isFirm === true : isRefuted(job, one, kept),
+          });
   }
+  fillLeftOut(job, state, read.items, best, versions);
   const now: State = { ...state, versions, held };
   const { chosen, better } = choose(job, now, asked);
   return askAgain(job, withRound(job, now, chosen, better, { ...read.repairs }));

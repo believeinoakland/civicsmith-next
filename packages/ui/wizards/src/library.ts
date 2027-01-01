@@ -185,7 +185,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
       step("question", "reword_question", "screen.wizards.check-claim-4-what", "screen.wizards.check-claim-4-why"),
       // canon:61qdga — Get the government's own records behind the claim: online, or by request
       step("find", null, "screen.wizards.check-claim-5-what", "screen.wizards.check-claim-5-why", "get-record"),
-      // canon:f41m5x — Work it out with the built-in calculation, or bind your own spreadsheet to the captured records
+      // canon:f41m5x — Say which table of a document holds the figures, then work it out with the built-in calculation. Or bind your own spreadsheet to the captured records
       step(
         "calculation",
         "create_calculation",
@@ -240,7 +240,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
       step("proceeding", "record_line", "screen.wizards.proceeding-3-what", "screen.wizards.proceeding-3-why"),
       // canon:59psmp — Follow its register: on a schedule, or by your own capture where the register needs a login
       step("proceeding", "follow_subject", "screen.wizards.proceeding-4-what", "screen.wizards.proceeding-4-why"),
-      // canon:3cerzt — Hold each order's requirements as obligations, with their reply dates
+      // canon:3cerzt — Enter each order among the rules, then hold what it requires as obligations, with their reply dates
       step("proceeding", "declare_obligation", "screen.wizards.proceeding-5-what", "screen.wizards.proceeding-5-why"),
     ],
   },
@@ -340,7 +340,7 @@ export const LIBRARY: readonly LibraryWizard[] = [
       step("identity", null, "screen.wizards.team-identity-2-what", "screen.wizards.team-identity-2-why"),
       // canon:zde93c — Why does the team exist?
       step("identity", null, "screen.wizards.team-identity-3-what", "screen.wizards.team-identity-3-why"),
-      // canon:d7qnty — Who should see this: members only, or also your public page and the network directory?
+      // canon:d7qnty — Who should see this: members only, or also your public page?
       step(
         "identity",
         "set_team_description",

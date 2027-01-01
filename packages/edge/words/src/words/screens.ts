@@ -12,6 +12,7 @@ import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
@@ -7156,8 +7157,8 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.person.testify-needed": { en: "Write how you know first." },
   "screen.person.this": { en: "this" },
-  "screen.person.tie-act": { en: "Declare the tie" },
-  "screen.person.tie-add": { en: "Declare a tie" },
+  "screen.person.tie-act": { en: "State a connection" },
+  "screen.person.tie-add": { en: "State a connection" },
   "screen.person.tie-kind": { en: "The tie" },
   "screen.person.tie-kind-help": {
     en: "A member of a body or group; standing in for somebody, acting in their name; or a record that may be partly the same. Never more than the tie itself.",
@@ -7170,9 +7171,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.tie-why": { en: "Why you say so" },
   "screen.person.tie-why-needed": { en: "Write why you say so first." },
   "screen.person.tie-with": { en: "With" },
-  "screen.person.ties": { en: "Ties a member declared" },
+  "screen.person.ties": { en: "Connections that a member states" },
   "screen.person.ties-none": {
-    en: "None yet. A tie that no document states goes here, with why, and where it is said.",
+    en: "None yet. A connection that no document states goes here, with why, and where it is said. Everybody on your team reads it.",
   },
   "screen.person.title": { en: "Person or organization" },
   "screen.person.what": { en: "What kind of fact" },
@@ -14259,6 +14260,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
@@ -14272,6 +14274,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof RECIPE_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
@@ -14281,6 +14284,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...INSTALL_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...RECIPE_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,

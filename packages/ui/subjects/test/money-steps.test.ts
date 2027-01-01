@@ -11,7 +11,7 @@ const HOP = {
   ...{ owner: "@civicsmith/substrate-money", kind: "money_flow", id: "MNY-1", leaves: "ENT-1", reaches: "ENT-2" },
   ...{ forward: true, cites: [], undetermined: true, presented: { presented: "graded", grade: { letter: "C" } } },
 };
-/** The words that the picture says, with what the step's figure is called. */
+/** The words that the picture says, with what the step's figure is called, as it is asked beside the picture. */
 const keysOf = (labels: Reading<unknown>): readonly string[] => {
   const given = { paths: [{ hops: [HOP] }], atDepth: [], hubs: [], truncated: null, removed: [] };
   const names = { entity: () => ({ label: "Somebody", kind: "body" }), document: () => null, event: () => null };
@@ -26,16 +26,18 @@ const keysOf = (labels: Reading<unknown>): readonly string[] => {
 };
 const label = (phase: FactLabel["phase"], stage: FactLabel["stage"]): Reading<unknown> => ({
   is: "read",
-  value: [
-    {
-      id: "MNY-1",
-      label: {
-        ...{ figure: "72,000", currency: "GBP", kind: "transfer", phase, stage, standing: "undetermined" },
-        ...{ payer: { stated: false }, payee: { stated: false }, withdrawn: false },
-        period: { period: { value: "2026-09-01", precision: "day", zone: "Europe/London" }, fiscal: null },
-      } as unknown as FactLabel,
-    },
-  ],
+  value: {
+    labels: [
+      {
+        id: "MNY-1",
+        label: {
+          ...{ figure: "72,000", currency: "GBP", kind: "transfer", phase, stage, standing: "undetermined" },
+          ...{ payer: { stated: false }, payee: { stated: false }, withdrawn: false },
+          period: { period: { value: "2026-09-01", precision: "day", zone: "Europe/London" }, fiscal: null },
+        } as unknown as FactLabel,
+      },
+    ],
+  },
 });
 
 // canon:dpybr6 — Read just the figures you need, each with its stage and period
