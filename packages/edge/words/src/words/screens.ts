@@ -1815,7 +1815,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.account-by": { en: "what {member} saw" },
   "screen.question.account-of": { en: "What a member saw, told by" },
   "screen.question.accuses": {
-    en: "Nobody can conclude on this reading as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
+    en: "Nobody can conclude on this reading as it is worded, since these words can be read as saying whether somebody followed a rule, or as calling somebody a liar, guilty or the like: {words}.",
   },
   "screen.question.acts-stay": { en: "each act stays on the record" },
   "screen.question.add-document": { en: "Add a document" },
@@ -3822,7 +3822,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.contradiction.a-rule": { en: "A rule in the record" },
   "screen.contradiction.accept": { en: "Take what is recommended" },
   "screen.contradiction.accuses": {
-    en: "Nobody can conclude on this version as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
+    en: "Nobody can conclude on this version as it is worded, since these words can be read as saying whether somebody followed a rule, or as calling somebody a liar, guilty or the like: {words}.",
   },
   "screen.contradiction.an-amount": { en: "An amount in the record" },
   "screen.contradiction.around": { en: "Ask it around" },
@@ -11823,7 +11823,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.marking-way": { en: "Read how each part is marked, and confirm it" },
   "screen.case.marking-hint": { en: "This seems to be marked as what it isn't." },
   "screen.case.comment-accuses": {
-    en: "This comment says whether a rule was broken or followed, so the case can't carry it. Its writer can add it to the case's docket once the case is published.",
+    en: "This comment says whether a rule was broken or followed, or calls somebody a liar, guilty or the like, so the case can't carry it. Its writer can add it to the case's docket once the case is published.",
   },
   "screen.case.mend-acceptance": {
     en: "It is said where your team accepted the other team's finding, on the page of that case.",

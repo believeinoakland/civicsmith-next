@@ -643,7 +643,7 @@ export type ListFaultCode =
   /** A sentence holds a blank not in the list of blanks, or one its kind of question never fills. */
   | "blank_unknown"
   /** A sentence of the list says that somebody broke, violated, breached or failed to do something, or that they
-   *  followed a rule (`accusingWords`). */
+   *  followed a rule, or calls somebody a liar or the like (`accusingWords`). */
   // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   | "word_accuses"
   /** A sample reads as something else; or a term's doesn't hold what it says the term is. */
@@ -1238,30 +1238,37 @@ export const fitsToo: (told: ActNamed, held: ActNamed) => boolean = fitsTooImpl;
 
 /** Takes a text that a member wrote, and the place by whose language it is read, and returns each stretch, by
  *  offset, in which it says outside a quotation that somebody violated, broke or failed to follow a rule, or that
- *  they followed one, in any form of such words: the evidence alone decides either. It goes by two lists of them for
- *  each language (`accusing_words` and `followed_words` of `languageWords` of `found/jurisdictions`),
- *  whoever they are said of, since such a sentence needn't name the office; what stands behind "whether" says nothing
- *  of what happened, and isn't among them. So it misses some, and now and then
+ *  they followed one, in any form of such words: the evidence alone decides either; or calls a person or an office
+ *  corrupt, a crook, a liar, a fraud or guilty, or says that they lied, committed fraud, bribed or were bribed, or
+ *  covered something up. It goes by three lists of them for each language (`accusing_words`, `followed_words` and
+ *  `blaming_words` of `languageWords` of `found/jurisdictions`). Those on a rule are found whoever they are said of, a
+ *  denial or a question among them, since such a sentence needn't name the office; those of the third only of a person
+ *  or an office named right before them, and a plain denial or question isn't found. What stands behind "whether" says
+ *  nothing of what happened, and is among none of them. So it misses some, and now and then
  *  stops a harmless one: nobody may say of a text that it accuses nobody because nothing was found. `null` where no
  *  accusing words are held for the language. Whoever approves, signs or concludes refuses by this, or by
  *  `accusingUnlessGiven` where what is quoted is looked up, and nobody keeps another list. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 export const accusingWords: (text: string, place: Jurisdiction) => readonly Accusing[] | null = accusingWordsImpl;
 
-/** Words of a text that say whether a rule was followed: where they stand in it, by offset, and themselves. */
+/** Words of a text that say whether a rule was followed, or that accuse somebody: where they stand in it, by offset, and
+ *  themselves. */
 export type Accusing = { readonly start: number; readonly end: number; readonly words: string };
 /** Takes what `accusingWords` takes, and what gives the texts of others that the member may be quoting; and returns what
  *  `accusingWords` does and, in the order of the text, each such stretch inside a quotation whose words are in none of
  *  those texts. So what a document says is quoted as that document's words, and nobody makes an accusation pass by
  *  setting it in quotation marks. A quotation is given where its words stand whole and together in one of the texts, both
  *  compared as `termStands` compares. Such words that a mark cuts (the mayor "broke" the law), which `accusingWords`
- *  passes over, are returned too, unless each quotation in them is given. A stop or a comma right before the mark that
+ *  passes over, are returned too, unless each quotation in them is given; and so are those that stand whole in a quotation
+ *  while of whom they are said stands before it (the mayor "lied"), unless it is given. A stop or a comma right before the mark that
  *  closes a quotation is the member's, and is left out. `given` is asked once at most, and only where a quotation holds
  *  such words or a part of them. A text that can't be read is not
  *  among what it gives, so a quotation is spared only where its words are shown to stand, and never in doubt. Which texts
  *  are others' is the caller's to say: a member's own account is none. That the words are said there of the same office
  *  or act isn't told. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 export const accusingUnlessGiven: (
   text: string,
   place: Jurisdiction,

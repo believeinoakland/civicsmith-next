@@ -1,12 +1,12 @@
-// Where a member's own words say whether somebody followed a rule: by the language's lists of such words, outside
-// quotations, or in one whose words nobody else is shown to have written.
+// Where a member's own words say whether somebody followed a rule, or call somebody corrupt, a liar or the like: by the
+// language's lists of such words, outside quotations, or in one whose words nobody else is shown to have written.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { type LanguageWord, type LanguageWordKind, languageWords } from "@civicsmith/found-jurisdictions";
 import type { Accusing } from "../contract.ts";
 import { standAmong } from "./phrases.ts";
 
 /** The kinds of word looked for. The first is the one without which a language has no list. */
-const KINDS = ["accusing_words", "followed_words"] as const satisfies readonly LanguageWordKind[];
+const KINDS = ["accusing_words", "followed_words", "blaming_words"] as const satisfies readonly LanguageWordKind[];
 
 type Stretch = { readonly start: number; readonly end: number };
 /** The marks a quotation begins with, and those it ends with. One that isn't closed in its line is no quotation, and a
@@ -61,6 +61,9 @@ const SPACING = /\s{2,}/g;
 /** Spacing, and every mark that a quotation begins or ends with. */
 const SPACING_AND_MARKS = /[\s"“”„«»‘]+|’(?![\p{L}\p{N}])/gu;
 
+/** What stands in single marks within a quotation. */
+const WITHIN = /(?<![\p{L}\p{N}])‘([^‘’\n]+)’(?![\p{L}\p{N}])/gu;
+
 /** Those of the stretches that lie partly in another, none of them lying over the next. */
 function crossed(all: readonly Stretch[], { start, end }: Stretch): readonly Stretch[] {
   let [low, high] = [0, all.length];
@@ -102,17 +105,20 @@ function closedUp(text: string, apart: RegExp): { readonly text: string; readonl
   };
 }
 
+/** A word as it is looked for: with its own flags, but for how the search itself goes, and without regard to letter case
+ *  where it gives none. */
+const sought = ({ re, flags = "i" }: LanguageWord["pattern"]): RegExp =>
+  new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${re})(?![\p{L}\p{N}])`, `gu${flags.replace(/[guy]/g, "")}`);
+
 /** Every stretch of a text in which one of the words stands. */
 function standing(text: string, words: readonly LanguageWord[], apart = SPACING): readonly Accusing[] {
   const closed = closedUp(text, apart);
   return words.flatMap(({ pattern }) =>
-    [...closed.text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern.re})(?![\p{L}\p{N}])`, "giu"))].map(
-      (m) => {
-        const start = closed.at(m.index);
-        const end = closed.at(m.index + m[0].length - 1) + 1;
-        return { start, end, words: text.slice(start, end) };
-      },
-    ),
+    [...closed.text.matchAll(sought(pattern))].map((m) => {
+      const start = closed.at(m.index);
+      const end = closed.at(m.index + m[0].length - 1) + 1;
+      return { start, end, words: text.slice(start, end) };
+    }),
   );
 }
 /** The same in the order of the text, without those that lie in a longer. */
@@ -142,12 +148,14 @@ function wordsOf(place: Jurisdiction): readonly LanguageWord[] | null {
 }
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 export function accusingWords(text: string, place: Jurisdiction): readonly Accusing[] | null {
   const words = wordsOf(place);
   return words && outsideQuotes(text, words);
 }
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 export function accusingUnlessGiven(
   text: string,
   place: Jurisdiction,
@@ -157,10 +165,17 @@ export function accusingUnlessGiven(
   if (words === null) return null;
   const all = standing(text, words);
   const outer = quotations(text, PAIRS);
-  const [own, within] = [all.filter((one) => holder(outer, one) === null), all.filter((one) => holder(outer, one))];
-  // What a mark cuts, as in: the mayor "broke" the law. It is the writer's too, unless what is quoted of it is given.
+  // The marks left out, what one cuts is found too, as in: the mayor "broke" the law. It is the writer's, unless what is
+  // quoted of it is given. And so is what stands whole in a quotation that leaves out of whom it is said, as in: the
+  // mayor "lied".
+  const unmarked = outer.length === 0 ? [] : standing(text, words, SPACING_AND_MARKS);
+  const seen = new Set(all.map(({ start, end }) => `${start} ${end}`));
+  const own = all.filter((one) => holder(outer, one) === null);
+  const within = [...all, ...unmarked.filter(({ start, end }) => !seen.has(`${start} ${end}`))].filter(
+    (one) => holder(outer, one) !== null,
+  );
   const cut = new Map(
-    (outer.length === 0 ? [] : standing(text, words, SPACING_AND_MARKS)).flatMap((one) => {
+    unmarked.flatMap((one) => {
       const of = holder(outer, one) === null ? crossed(outer, one) : [];
       return of.length > 0 ? [[one, of] as const] : [];
     }),
@@ -173,10 +188,14 @@ export function accusingUnlessGiven(
   );
   // A sentence puts its own stop inside the mark that closes.
   const said = (of: Stretch): string => text.slice(of.start + 1, of.end - 1).replace(/[.,]$/, "");
-  const stand = standAmong([...new Set([...holding.values(), ...cut.values()].flat())].map(said), given());
+  // What is quoted in double marks has its own double ones as single, as in: the audit says “the mayor broke the ‘law’”.
+  const asGiven = (words: string): string => words.replace(WITHIN, '"$1"');
+  const phrases = [...new Set([...holding.values(), ...cut.values()].flat())].map(said);
+  const among = standAmong([...phrases, ...phrases.map(asGiven)], given());
+  const stands = (of: Stretch): boolean => among.has(said(of)) || among.has(asGiven(said(of)));
   return longest([
     ...own,
-    ...within.filter((one) => !holding.get(one)?.some((of) => stand.has(said(of)))),
-    ...[...cut].filter(([, of]) => !of.every((quotation) => stand.has(said(quotation)))).map(([one]) => one),
+    ...within.filter((one) => !holding.get(one)?.some(stands)),
+    ...[...cut].filter(([, of]) => !of.every(stands)).map(([one]) => one),
   ]);
 }

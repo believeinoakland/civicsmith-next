@@ -4,6 +4,7 @@
 // again in the turn that places it; and last the owner is told what it does (`tell`).
 
 import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import { docketStatement } from "@civicsmith/found-signatures";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
@@ -504,6 +505,26 @@ export function entryRefused(
   return refuseWith(code, told.length === 0 ? namedIn(entry) : told, document === null ? [] : [document]);
 }
 
+/** What of an entry's words no member says of anybody: that they broke or followed a rule, are corrupt, lied or the like,
+ *  in quotation marks too, since no document's text is at hand here. The first of its texts that says so is told of. A
+ *  deletion's reason isn't judged: nothing holds up taking away what is unlawful to hold, and it may say so. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+function wordsAccuse(state: State, body: EntryBody): Told<C.WordsAccuse> | null {
+  if (body.kind === "document_deletion" || body.kind === "copy_deletion") return null;
+  for (const [where, words] of wordsIn(body)) {
+    if (where !== "says" && where !== "reason" && where !== "summary") continue;
+    const found = accusingUnlessGiven(words, state.given.jurisdiction(), () => []) ?? [];
+    if (found.length > 0)
+      return refuseWith("words_accuse", [
+        fieldFact(where),
+        ...[...new Set(found.map((one) => one.words))].map((one) => fact("forbidden_word", one)),
+      ]);
+  }
+  return null;
+}
+
 /** An entry signed already: the day it bears, and its placing, `null` until that is kept. */
 export type AsSigned = { readonly day: EntryDay; readonly own: C.PlacingId | null };
 
@@ -544,6 +565,8 @@ export function compose(
       : ofTheOwners(asked, of, state, ctx, brings);
   if (!made.ok) return made;
   const { said, shown } = made.value;
+  const accusing = wordsAccuse(state, said.body);
+  if (accusing !== null) return accusing;
   const { entry: number, previous } = next.value;
   const today = state.given.today();
   const last = lastDay(state, of, number);

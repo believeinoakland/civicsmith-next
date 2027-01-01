@@ -13,6 +13,7 @@
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-captured-files": "workspace:*",

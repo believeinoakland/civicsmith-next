@@ -450,8 +450,16 @@ export type SetFindingCode =
   | "citation_unreadable"
   /** A passage cited is in a document whose sight is limited to projects, and the set is seen beyond them. */
   | "citation_limited"
-  /** The text assigns a truth value wholesale to a source or speaker. Strong language without a verdict passes. */
+  /** The text assigns a truth value wholesale to a source or speaker, by the phrases of the team's language. Strong
+   *  language without a verdict passes. */
   | "verdict_stated"
+  /** The set stands past `draft`, and the text or the justification says in the member's own words that somebody broke or
+   *  followed a rule, or calls a person or an office corrupt, a liar or the like (`accusingUnlessGiven` of
+   *  `found/rule-questions`), in quotation marks too. Said of a text only where it isn't `verdict_stated` already. How
+   *  the team reads what comes from somebody can still be declared. */
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  // canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
+  | "words_accuse"
   /** The text sets a threshold (a count of sources, a grade floor, a required strength): the project's bar. */
   | "threshold_stated"
   /** The statement carries a required-strength or bar field. */
@@ -498,11 +506,16 @@ export type SetRefused = "set_refused";
  *  beside the team's lens as it stands, or `null` while that lens cannot be computed; and whether the wording was
  *  judged. A text's wording is judged for verdicts and thresholds by the phrases of the team's language; where none
  *  are held for it, no text is refused for its wording and `wordingJudged` is `false`. The same judgment is used on
- *  what a policy reading proposes. */
+ *  what a policy reading proposes. Of a set past `draft`, a text and its justification are judged too for words that
+ *  say whether a rule was followed or that accuse somebody (`words_accuse`), which are another list: where none is held,
+ *  that refuses nothing and isn't told. A set in force when such words came to be looked for stays so; its next revision
+ *  is judged, and it can always be retired. */
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:6pjqx3 — Strong scrutiny language without a verdict passes
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
 // canon:mj223e — A statement carrying a required-strength or bar field is refused
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 // canon:g5c4mg — A pattern statement cites evidence in the record or stays in draft
 // canon:8fbmdz — A statement's subject is a registry entry, never free text
 export const checkBiasSet: Op<
