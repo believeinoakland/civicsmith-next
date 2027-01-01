@@ -9,6 +9,7 @@
   "0c0fxw": [],
   "vfprv3": [],
   "xr88q9": [],
+  "1kgn89": [],
   "t5sg25": []
  },
  "ops": [
@@ -111,7 +112,7 @@
   {
    "op": "edit",
    "key": "xr88q9",
-   "body": "Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. So goes what a member typed between quotation marks where, letter for letter, it stood in a document that its sentence cites, as its writer could read that then; wherever else the letter has the same quotation, and in its earlier versions. One found in several documents goes with any of them. A quotation without marks, or changed by a word, is the member's own and stays, and so does one copied into a template. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.\n\nA version that wasn't sent counts as approved by nobody once a passage or a quotation went from it. Its page shows the place and the day, and no To-do tells its writer. Whoever removes a document reads first which letters that they can see hold words of it, and always that there may be one that they can't see. A search doesn't find what stands between quotation marks in a letter, whatever it was taken from.",
+   "body": "Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. So goes what a member typed between quotation marks where, letter for letter, it stood in a document that its sentence cites, as its writer could read that then; wherever else the letter has the same quotation, and in its earlier versions. One found in several documents goes with any of them. A quotation without marks, or changed by a word, is the member's own and stays, and so does one copied into a template. A quotation of under 16 letters stays in a letter already sent. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.\n\nA version that wasn't sent counts as approved by nobody once a passage or a quotation went from it. Its page shows the place and the day, and no To-do tells its writer. Whoever removes a document reads first which letters that they can see hold words of it, and always that there may be one that they can't see. A search doesn't find what stands between quotation marks in a letter, whatever it was taken from.",
    "note": "An approved letter went on quoting a document that was removed for good, and its file stayed on offer. (item 1399)"
   },
   {
@@ -128,8 +129,20 @@
   },
   {
    "op": "edit",
+   "key": "1kgn89",
+   "body": "When a document is expunged, a passage of 16 letters or more that Civicsmith filled in from it goes from the team's copy of a sent letter wherever it is found there. A shorter one, such as a name, goes only from the place where it was filled in. The copy then says at its head that a few of the words may still stand in it, and the member who removed the passage is pointed to that letter. They can expunge the whole letter.\n\nWhat a member typed wasn't filled in by Civicsmith: a quotation of under 16 letters that they typed from the document stays in a letter already sent, in its approved file and in the team's copy, and so does the value of a blank that quotes nothing longer and holds no other passage. The letter's page then names that copy as one that may still hold some of the words. From any version that wasn't sent the quotation goes, and from the sent one too once its sending is taken back.",
+   "note": "A typed quotation goes with its document now. In a letter already sent a short one stays, as this entry has it of all that Civicsmith didn't fill in. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "1kgn89",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "edit",
    "key": "t5sg25",
-   "body": "A citation names an edition. When a newer edition exists, that fact is shown; the citation is not silently redirected.\n\nA finding that a member cites in a letter, or as what a packet for a lawyer answers, at another edition than the newest that stands is cited at that one, where it makes the same claim there. The page names both editions, and so does the packet's file. Where the newest makes another claim, or has the finding no more, it can't be cited, and the page leads to the act.",
+   "body": "A citation names an edition. When a newer edition exists, that fact is shown; the citation is not silently redirected.\n\nA finding that a member cites in a letter, or as what a packet for a lawyer answers, at another edition than the newest that stands is cited at that one, where it makes the same claim there. That can be an older one, where the edition given was withdrawn. The page names both editions and says that they make the same claim, and so does the packet's file. Where the newest makes another claim, or has the finding no more, it can't be cited, and the page leads to the act.",
    "note": "A letter on a finding whose case had a newer edition couldn't be begun. The cite moves only where the claim is the same, and never silently. (item 1399)"
   },
   {

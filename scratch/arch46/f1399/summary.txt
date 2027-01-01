@@ -1,8 +1,8 @@
-docs/engineering/slices/SUMMARY.md, line numbers as on b804f79e6a (origin/main's page is the one before the branch's own change of line 41). Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md between those of 1398 and 1401.
+docs/engineering/slices/SUMMARY.md, line numbers as on 194d238cac. The branch brings line 41 ("A published outcome that your team stands by no longer.") itself: nothing is left to do there. The three places below are still to add after the merge, with the record. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md between those of 1398 and 1401.
 
 1. Line 136, "**Comparing people by race, ethnicity, sex, age or the like.**"
    After:  "The case doesn't mention that they were kept back, unless such numbers are public already; the team sees it *(sessions' readings)*."
-   add:    " A letter isn't approved while a sentence with a number under ten cites something that rests on such a count, made from a list that Civicsmith doesn't know to have been public. The member writes \"fewer than ten\", gives a wider group, or uses a public list. A small number that follows from two larger ones isn't found, nor is one in a list sent along as an exhibit. Where a count beneath is hidden from whoever approves, they may not be told. A case gives no figure at all by such a fact that it calls material, unless every document it was counted in was public *(sessions' decisions)*."
+   add:    " A letter isn't approved while a sentence with a number under ten cites something that rests on such a count, made from a list that Civicsmith doesn't know to have been public. The member writes \"fewer than ten\", gives a wider group, or uses a public list. A small number that follows from two larger ones isn't found, nor is one in a list sent along as an exhibit. Where a count beneath is hidden from whoever approves, they may not be told; the project's owners who can see it then are, and the letter can go before they look. A case gives no figure at all by such a fact that it calls material, unless all that the figure was made of is known to have been public *(sessions' decisions)*."
 
 2. Line 72, "**Action.**"
    After:  "Civicsmith's sentence gives the office's published number beside its name, where the paper that has it may go there *(sessions' decisions)*."
@@ -10,11 +10,5 @@ docs/engineering/slices/SUMMARY.md, line numbers as on b804f79e6a (origin/main's
 
 3. Same line.
    After:  "If that document is later removed for good, the passage goes from the letter too, and from the team's own copy of one already sent."
-   add:    " So does what a member typed between quotation marks, where it stands so in a document that the sentence cites *(a session's decision)*."
+   add:    " So does what a member typed between quotation marks, where it stands so in a document that the sentence cites *(a session's decision)*. In a letter already sent such a quotation of under 16 letters stays, and the letter's page names the copy that may hold it *(your ruling, as a session reads it)*."
 
-4. Line 41, "**A published outcome that your team stands by no longer.**" The branch has changed it already. One sentence of it is untrue:
-   Replace: "An owner who couldn't see what was withdrawn or removed reads only that something couldn't be told."
-   by:      "An owner who couldn't see what was withdrawn or removed reads only that something couldn't be told, or that the outcome is undetermined."
-   And after: "nothing changes in public by itself."
-   add:     " Whoever takes back a word on a paper, an event or a fact of a rule reads first what an edition says by it."
-   Best put right on the branch before its ci, with documents alone; else with the record.
