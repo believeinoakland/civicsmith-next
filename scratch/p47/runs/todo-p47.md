@@ -29,3 +29,4 @@
 - 11:28 br-case-public FINAL 0f8de93ee7 (nothing of weight 1, 2; last commits read by Port #47); named to br-rest-after.
 - 11:38 AGREED with Port B #28: the screen that joins events (sm-b27-twice) lands in 1396; WE mend six packages for it (units/br-rest-after/joined-rest.md: one call each, knownBy / eventKnownAs of 1395) once 1395 is on main. Its branch comes from Port B, read.
 - 11:46 br-letter-cure WRITTEN dc2e2ce7cc (1 avoidable; n0np4jq45; filings cure-beside.test.ts NOT RUN: the gate wants main in; runs once in the join after 1394). STARTED its reader. ASKED ARCH: the owners' To-do for a letter approved by a blind writer (150 lines, filings split): proposed after 1396.
+- 11:47 ARCH agreed: owners' To-do after 1396, first thing in the split of slice/filings; its notice by the letter reader. STARTED the split's drawing on paper (units/br-split-filings). README route 1: Bob sees a split before it is built: a question in the viewer once drawn.

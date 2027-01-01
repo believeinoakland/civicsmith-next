@@ -11,3 +11,5 @@
 11:31:15 group 6 begins: 12 packages
 11:38:52 group 6 passed
 11:38:52 group 7 begins: 13 packages
+11:50:52 group 7 passed
+11:50:52 group 8 begins: 10 packages

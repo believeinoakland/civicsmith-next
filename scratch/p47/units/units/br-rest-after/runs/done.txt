@@ -1,0 +1,3 @@
+office-numbers exit 0
+office-apart exit 0
+moved-by-itself exit 1
