@@ -73,3 +73,4 @@
 - 11:16 br-save-once READ 1, c77c874056 (an older check could land last: mended).
 - 11:25 1394's HEAD d3f02b3039 (the last commits read by a new reader, acbe6f8796 by Port #46): ALL READ. Only 1392 on main is awaited, then the one list. Raised g9kezm/Owed (weight 2). HANDOVER's pull request opens now.
 - 11:32 1456 (the handover) on main. Port #46 deletes its hourly task and starts Port #47.
+- 11:35 PORT #47 = session_01RAN5emGL9hx77ukTfR1aCj STARTED. Port #46 ends.
