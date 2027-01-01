@@ -6,7 +6,7 @@ import { type Attribution, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, bytesOf, SECOND, value } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
-import { composed, drafted, finding, wants } from "./support.ts";
+import { composed, drafted, finding, rowFrom, wants } from "./support.ts";
 import { world } from "./world.ts";
 
 const WHY = "a street address or a telephone number stands in it";
@@ -82,5 +82,29 @@ export const Cases = casesObject({
 
     const { document: page } = await capture(w, `${own}/2`, "Notice of a hearing.");
     assert.deepEqual(await stated(page, "Notice of a hearing.", -2), [`${own}/2`, copy, [copy]]);
+  },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  "the address of a register's file is told in its row's extract as it is of the document": async (state, env) => {
+    const w = world(state, env);
+    const own = "https://files.example/412-Elm-Street";
+    const arrival = {
+      came: "given",
+      from: "The Town Clerk's office",
+      where: { address: own },
+      gave: "office",
+    } as const;
+    const file = new TextEncoder().encode("7|Harbor Tugs|10.00\n");
+    const { document } = await bring(w, file, { name: "licenses.txt", arrival });
+    const { document: kept, address } = await rowFrom(w, document);
+    const target = { kind: "content", document: kept, address };
+    const made = await composed(w, await drafted(w, [await finding(w, [{ target } as never])], []));
+    const [one] = made.evidence.facts.materials ?? assert.fail(wants(made).join(", "));
+    const row = (one?.travels.as === "register_extract" ? one.travels.rows[0] : null) ?? assert.fail("no row");
+    const { origin } = row.file;
+    const cut = `https://files.example (the rest of this address isn't given here, since ${WHY})`;
+    assert.deepEqual([origin.came, "published" in origin && origin.published], ["given", cut]);
+    assert.ok(!JSON.stringify(one).includes("412-Elm"), JSON.stringify(one));
   },
 });

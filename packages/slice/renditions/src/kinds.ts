@@ -153,12 +153,21 @@ export function isPublic(state: RenditionsState, document: Id<string>, seen: rea
   );
 }
 /** Whether a name or an address by which a document is called stood where anybody could get it: with the very arrival by
- *  which it was public, or in an archive that was. */
+ *  which it was public, or in an archive that was. Rows kept of a register's file are called as that file is, or by the
+ *  address at which its publisher served it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export function isCalledOpenly(state: RenditionsState, document: Id<string>, called: string): boolean {
+export function isCalledOpenly(
+  state: RenditionsState,
+  document: Id<string>,
+  called: string,
+  seen: readonly string[] = [],
+): boolean {
+  if (seen.includes(document)) return false;
   return arrivalsOf(state.given.capturing, document).some((one) => {
+    if (one.came === "register_part" && one.from !== null)
+      return isCalledOpenly(state, one.from, called, [...seen, document]);
     if (one.name !== called && one.address !== called) return false;
-    if (one.came === "fetched") return isOpenAddress(one);
+    if (one.came === "fetched" || one.came === "register_part") return isOpenAddress(one);
     const isWithin = one.came === "unpacked" || (one.came === "with_page" && isOpenAddress(one));
     return isWithin && one.from !== null && isPublic(state, one.from);
   });

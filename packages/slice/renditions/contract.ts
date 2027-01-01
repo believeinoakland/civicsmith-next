@@ -859,7 +859,8 @@ export const carry: (
 export const wasPublic: (renditions: Renditions, document: Id<string>, by?: "record") => boolean = wasPublicImpl;
 
 /** Takes the handle, a document, and a name or an address by which an arrival has it, and returns whether that itself was
- *  public: it came with an arrival by which the document was (`wasPublic`), or stood in an archive that was. What an
+ *  public: it came with an arrival by which the document was (`wasPublic`), or stood in an archive that was; of rows
+ *  kept of a register's file, whether the file's was. What an
  *  office, a member or anybody else called a document that is public too doesn't count, nor does a member's word. So it
  *  tells whether a name may be told outside the team though a home address or a telephone number stands in it. It is
  *  asked in the sight of the whole record, as `wasPublic` is. */

@@ -81,7 +81,7 @@ export function nameTold(making: Making, one: Stated): string | null {
   const { name } = one.source.called;
   return name === null || isOpenly(making, one, name) ? name : freeIn(making, name);
 }
-/** The name of a file within an archive that somebody gave, or what stands in its place. */
+/** The name of a file within an archive that wasn't public, or what stands in its place. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const insideTold = (making: Making, name: string): string =>
   freeIn(making, name) ??
@@ -91,10 +91,10 @@ export const insideTold = (making: Making, name: string): string =>
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function addressFree(making: Making, address: string): string {
   const given = withoutLink(address);
-  return given !== address || freeIn(making, address) !== null
-    ? given
-    : addressKept(address, (text) => freeIn(making, text) === null);
+  return given !== address ? given : contactCut(making, address);
 }
+const contactCut = (making: Making, address: string): string =>
+  freeIn(making, address) !== null ? address : addressKept(address, (text) => freeIn(making, text) === null);
 /** Whether a document was public at an address, or a member says that anybody can get it there. */
 function isOpenAt(making: Making, one: Stated, address: string): boolean {
   const { publicBy } = one.covers;
@@ -106,7 +106,8 @@ function isOpenAt(making: Making, one: Stated, address: string): boolean {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function originTold(making: Making, one: Stated, address: string): string {
   const given = addressGiven(one, address);
-  return given !== address || isOpenAt(making, one, address) ? given : addressFree(making, address);
+  // `addressGiven` has judged a private link, which stays where the case shows the document whole.
+  return given !== address || isOpenAt(making, one, address) ? given : contactCut(making, address);
 }
 /** The same of its copy in a public archive, whose address holds the one it was taken of: whole where the document's own
  *  may be; of one cut from an archive file, which has none, where the record shows that it was public. */
@@ -115,7 +116,7 @@ export function archiveTold(making: Making, one: Stated, copy: string): string {
   const { publicBy } = one.covers;
   const { address } = one.source.called;
   const isOpen = address === null ? publicBy !== null && !("where" in publicBy) : isOpenAt(making, one, address);
-  return isOpen || freeIn(making, copy) !== null ? copy : addressKept(copy, (text) => freeIn(making, text) === null);
+  return isOpen ? copy : contactCut(making, copy);
 }
 /** Those that stand in what members observed, which the case carries whole and in their words: no look covers anything in it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

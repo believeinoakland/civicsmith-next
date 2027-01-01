@@ -19,6 +19,7 @@ import {
 } from "@civicsmith/slice-case-facts";
 import { readObservation } from "@civicsmith/slice-content";
 import { extractOf, type FileTraveling } from "@civicsmith/slice-registers";
+import { wasPublic } from "@civicsmith/slice-renditions";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { confirmedAs, isWithArchive } from "./confirming.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
@@ -197,8 +198,9 @@ const waitsFor = (
 
 /** The rows of a register's kept file that legs cite or rules read, each once. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-async function extractsStated(making: Making, { material, source: from }: Stated): Promise<Travels | null> {
+async function extractsStated(making: Making, one: Stated): Promise<Travels | null> {
   const { moment } = making;
+  const { material } = one;
   const rows: RegisterExtract[] = [];
   for (const { address, place } of making.cited.get(material)?.values() ?? []) {
     const read = await extractOf(making.state.given.registers, making.ctx, material, place);
@@ -211,7 +213,7 @@ async function extractsStated(making: Making, { material, source: from }: Stated
       cells: cells.map(({ heading, written }) => ({ heading, written })),
       leftOut: [...leftOut],
       file: {
-        ...fileCame(making, from, source),
+        ...fileCame(making, one, source),
         bytes,
         sha256,
         of,
@@ -229,29 +231,36 @@ async function extractsStated(making: Making, { material, source: from }: Stated
   return { as: "register_extract", rows };
 }
 
-/** How a register's file came, as the case tells it. Where somebody who isn't named gave it, or gave it as well, neither
+/** How a register's file came, as the case tells it, its address and the one it is said to be published at as `origin` of
+ *  the same document is told. Where somebody who isn't named gave it, or gave it as well, neither
  *  the address nor the archive that one arrival alone names is told, nor an hour that isn't that of the arrival told. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function fileCame(
   making: Making,
-  { withheld, timestamps, handed, called }: Stated["source"],
+  one: Stated,
   { origin, inside, sha256 }: FileTraveling,
 ): Pick<RegisterExtract["file"], "origin" | "inside"> {
   const { moment } = making;
+  const { withheld, timestamps, handed, called } = one.source;
+  const told = (address: string | null) => (address === null ? null : originTold(making, one, address));
   const isAll = !withheld && timestamps === "any";
   // Of a file expunged since, which has no fingerprint any more, no address is told either (`RegisterFile`).
-  const address = sha256 === null ? null : called.address;
+  const address = sha256 === null ? null : told(called.address);
+  // A file that anybody could get is public with every name in it; one that somebody gave, or took by a browser of their
+  // own, may not be.
+  const isPublic = origin.came === "served" && wasPublic(making.state.given.renditions, one.material, "record");
+  const within = inside === null || isPublic ? inside : insideTold(making, inside);
   if (origin.came === "served") {
-    const from = isAll ? origin.address : address;
-    return { origin: { came: "served", address: from, at: moment(origin.at), changed: origin.changed }, inside };
-  }
-  // The file that its publisher served is public with every name in it; one that somebody gave may not be.
-  if (isAll)
+    const from = isAll ? told(origin.address) : address;
     return {
-      origin: { came: "given", at: moment(origin.at), published: origin.published },
-      inside: inside === null ? null : insideTold(making, inside),
+      origin: { came: "served", address: from, at: moment(origin.at), changed: origin.changed },
+      inside: within,
     };
+  }
+  if (isAll)
+    return { origin: { came: "given", at: moment(origin.at), published: told(origin.published) }, inside: within };
   const since = typeof timestamps === "object" ? timestamps.since : origin.at;
   return address !== null && handed === null
     ? { origin: { came: "served", address, at: moment(since), changed: null }, inside: null }
