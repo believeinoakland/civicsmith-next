@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { eventIdsSeen, limitedTo } from "@civicsmith/substrate-time";
+import { type EventId, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
 import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
@@ -62,9 +62,15 @@ export function wasSeen(state: ObligationsState, ctx: CallContext, event: string
   return one !== undefined && (one.since === null || isSince(made, one.since));
 }
 
-/** A match as answered: with the id that its event stands under, and no other's. */
-export const asStands = (state: ObligationsState, ctx: CallContext, match: Match): Match =>
-  match.event === null ? match : { ...match, event: eventIdsSeen(state.time, ctx, match.event)[0]?.id ?? match.event };
+/** A match as answered: with the id that its event stands under, and no other's; or, of one of which the call sees only what
+ *  was withdrawn, with the id that it had then, since only who still sees it can have joined it to another. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function asStands(state: ObligationsState, ctx: CallContext, match: Match): Match {
+  if (match.event === null) return match;
+  const [withdrawn] = eventWithdrawn(state.time, ctx, match.event);
+  const [stands] = withdrawn === undefined ? eventIdsSeen(state.time, ctx, match.event) : [];
+  return { ...match, event: withdrawn?.event ?? stands?.id ?? match.event };
+}
 
 /** Of these rows, those that the call may hear of, and which of them an act on a later one corrected. What was matched
  *  before the event that sets it off had a paper that the call sees, or saw, or before that one was joined into it, is
@@ -147,4 +153,11 @@ export const ownIds = (state: ObligationsState, ctx: CallContext, event: string)
 export function keyWritten(state: ObligationsState, ctx: CallContext, of: Occurring): OccurrenceKey {
   const [own] = joinedInto(of).length === 0 ? [] : ownIds(state, ctx, of.trigger.ref);
   return keyOf(of, own);
+}
+
+/** The id that a match of the call's names its event by: the one given, or, where the call saw nothing of that before
+ *  another was joined into it, that other's, so that it has its match still once the two are parted again. */
+export function eventWritten(state: ObligationsState, ctx: CallContext, event: string): EventId {
+  const own = ownIds(state, ctx, event);
+  return (own.includes(event) ? event : (own[0] ?? event)) as EventId;
 }

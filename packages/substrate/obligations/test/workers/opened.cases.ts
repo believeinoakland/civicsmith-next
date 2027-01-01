@@ -10,6 +10,7 @@ import {
   datedFactOf,
   holdEvent,
   mergeEvents,
+  partEvents,
   withdrawEvent,
 } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -29,13 +30,15 @@ async function matchedByLetter(s: DurableObjectState) {
   const paperOf = (fact: DatedFactId): string => datedFactOf(w.time, ada, fact)?.passage.document ?? "";
   const first = await heldFact(w, DAY, PROJECT_A);
   const given = { kind: "communication", status: "scheduled", where: null, concerns: [], within: null };
-  const letter = (await wrote(w, holdEvent, { ...given, attestation: { datedFact: first, passage: null } }, ada)).id;
+  const byPaper = async (datedFact: DatedFactId) =>
+    (await wrote(w, holdEvent, { ...given, attestation: { datedFact, passage: null } }, ada)).id;
+  const letter = await byPaper(first);
   await all.met(ann, kept, letter, "As I read it.");
   const occurrence = async (ctx: CallContext) => {
     const asked = { obligation: duty, occurrence: occurrenceKeyOf(duty, "event", kept), asOf: now() };
     return value(await occurrenceAt(w.obligations, ctx, asked)).occurrence;
   };
-  return { ...all, letter, paper: paperOf(first), paperOf, occurrence };
+  return { ...all, letter, byPaper, paper: paperOf(first), paperOf, occurrence };
 }
 
 export const Cases = casesObject({
@@ -100,6 +103,42 @@ export const Cases = casesObject({
       await wrote(w, withdrawEvent, { event: letter, reason: "I took another for it." }, bo);
       at("03:00");
       assert.deepEqual([await does.read(ann), await does.read(bo)], [MET, NOTHING]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a match names a letter that was withdrawn by the id it had then, and tells nobody that it was joined with another since":
+    async (s) => {
+      const { w, ann, bo, ada, at, kept, letter, byPaper, occurrence, ...does } = await matchedByLetter(s);
+      at("01:00");
+      const attestation = { testimony: { basis: "I have it too.", date: DAY } };
+      await wrote(w, attest, { event: letter, attestation }, ada);
+      at("02:00");
+      await does.met(bo, kept, letter, "As I have it.");
+      at("03:00");
+      await wrote(w, withdrawEvent, { event: letter, reason: "I took another for it." }, bo);
+      at("04:00");
+      const other = await byPaper(await heldFact(w, DAY, PROJECT_A));
+      await wrote(w, mergeEvents, { keep: other, absorb: letter, reason: "They are one letter." }, ada);
+      at("05:00");
+      assert.deepEqual(await does.read(bo), ["kept", "undetermined", "As I have it."]);
+      assert.deepEqual([(await occurrence(bo)).match?.event, (await occurrence(ann)).match?.event], [letter, other]);
+    },
+
+  // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+  "whoever sees only the letter that was joined into another has what they matched since still, once the two are parted":
+    async (s) => {
+      const { w, ann, eve, ada, at, kept, letter, byPaper, ...does } = await matchedByLetter(s);
+      const other = await byPaper(await heldFact(w, DAY, PROJECT_B));
+      at("01:00");
+      await wrote(w, mergeEvents, { keep: other, absorb: letter, reason: "They are one letter." }, ada);
+      at("02:00");
+      await does.met(ann, kept, other, "It came in time.");
+      at("03:00");
+      const all = ["kept", "met", "It came in time."];
+      assert.deepEqual([await does.read(ann), await does.read(eve)], [all, all]);
+      await wrote(w, partEvents, { event: letter, theirs: [], reason: "They are two." }, ada);
+      at("04:00");
+      assert.deepEqual([await does.read(ann), await does.read(eve)], [all, NOTHING]);
     },
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
