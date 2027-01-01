@@ -4,6 +4,8 @@
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
+import { PICTURE_WORDS } from "./picture-screens.ts";
+
 /** A sentence of a screen; `protected` where it warns before an act that is outward, signed or can't be undone, is the
  *  court notice, or says who can see something. */
 export type ScreenWord = { readonly en: string; readonly protected?: true };
@@ -711,7 +713,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph": { en: "Connections from {name}: {count} joined to it, by {steps} steps" },
   "screen.shell.graph-center": {
-    en: "The center: everything drawn is joined to it, directly or one step further out.",
+    en: "The center: everything drawn is joined to it, directly or through something else.",
   },
   "screen.shell.graph-click": { en: "Press to make it the center and follow its connections." },
   "screen.shell.graph-document": { en: "a document or decision" },
@@ -1555,4 +1557,5 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.review-outside.until": { en: "Your link works through" },
   "screen.review-outside.until-ended": { en: "Your link works until the team ends it or publishes this edition." },
   "screen.review-outside.untitled": { en: "A case with no title yet" },
+  ...PICTURE_WORDS,
 } as const satisfies Record<string, ScreenWord>;
