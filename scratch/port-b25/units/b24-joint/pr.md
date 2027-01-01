@@ -300,7 +300,7 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - n8qqnrppr (step B), nkn9rnv03.
 - nbpaxtmm3; nf0p5q7fz for two of its three kinds.
 - nfcx4qwyt (its first point stood in the code already) and n6xsf3nf9 (its second stood already; its third is by design: a register said to be open to anyone needs its file's address); nq3es252q (the first part's cause was the growth of the picture, not its frame), n6tk31fhf, nq4ypb7z0.
-- nc9n1wz34, nefa6r4ma, n8dcah9sm, nhxerzkbg, ndv3ngsqk.
+- nc9n1wz34, nefa6r4ma, n8dcah9sm, nhxerzkbg, ndv3ngsqk (that one in part: it stays open for the rest that walk 2 joined to it).
 - nsspz0hq3, nkgp6smfv, nx7a8ac1q, nem8qtj4x.
 - nwkxsg0zd, nyxndtn0y; nsdpk4h9x, both its parts.
 - nnqypf8h2, nxd5j2cr8, npe5b36bf, nw1wq7mcb (a copy of the team); np05e9esh (a match of a joined event).
