@@ -56,8 +56,12 @@ test("what was set apart stands last beneath its own line, and the places told a
   assert.ok(now.includes(NOW) && now.includes(numbered("screen.assistant.papers-differ", 3)));
   assert.ok(other.includes(OTHER) && other.includes(numbered("screen.assistant.papers-differ", 2)));
   assert.ok(last.includes(numbered(codeWord("answer-check.answer-searched.notes.why", "next_shown"), 2)));
-  // To an AI the line that may change it stands right behind it, once more.
-  assert.deepEqual(saidWithNext(all, searched.notes), [MOST, NOW, OTHER, TWOFOLD, NOW]);
+  // To an AI too it is said that the last was set apart; and the line that may change that one, which wasn't, stands behind it as that.
+  const [line, next] = [
+    "Set apart by the AI, as replaced or repeated by another sentence here:",
+    "What comes next in the paper may change what this says:",
+  ];
+  assert.deepEqual(saidWithNext(all, searched), [MOST, NOW, OTHER, line, TWOFOLD, next, NOW]);
 });
 
 test("a sentence that gives a thing in two ways says so where it differs, and not where it is only set apart", () => {

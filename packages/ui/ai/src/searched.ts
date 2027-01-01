@@ -1,7 +1,7 @@
 // What stands with an answer that is made of the papers' own sentences: which of them differ and what one is, how far they answer,
 // and what was looked through. Civicsmith counted all of it; of an AI are only the words marked so.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, say } from "@civicsmith/edge-words";
 import type { AnswerSearched, AnswerSentence, RunResult } from "@civicsmith/slice-answer-check";
 import { called, day, layout, paragraph, said, together, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
@@ -40,24 +40,34 @@ export const namedAlone = (all: readonly AnswerSentence[], notes: Notes["notes"]
     return end === null ? one : { ...one, words: one.words.slice(0, end) };
   });
 
-/** What the sentences say one after another, for whoever reads them without these notes: one that the next line in its paper may
- *  change has that line behind it, wherever else it stands. */
-export const saidWithNext = (all: readonly AnswerSentence[], notes: Notes["notes"]): readonly string[] =>
-  all.flatMap(({ words: own }, at) => [
+/** What the sentences say one after another, in the order shown, for whoever reads them without these notes, as an AI does. One that
+ *  the next line in its paper may change has that line behind it, wherever else it stands. Those set apart come last, behind the line
+ *  that stands above them for a member too, or the last one would pass for what holds; and there what comes next is told as that,
+ *  since it isn't set apart itself. */
+export const saidWithNext = (
+  all: readonly AnswerSentence[],
+  { notes, apart = [] }: Pick<Notes, "notes" | "apart">,
+): readonly string[] => {
+  const first = all.length - apart.length;
+  const behind = say(codeWord("answer-check.answer-searched.notes.why", "with_next"));
+  return all.flatMap(({ words: own }, at) => [
+    ...(apart.length > 0 && at === first ? [say("screen.assistant.set-apart")] : []),
     own,
-    ...notes.flatMap((note) =>
-      note.why === "next_shown" && note.at === at && note.next !== at + 1 ? [all[note.next]?.words ?? ""] : [],
-    ),
+    ...notes.flatMap((note) => {
+      if (note.why !== "next_shown" || note.at !== at || note.next === at + 1) return [];
+      return [...(at < first ? [] : [behind]), all[note.next]?.words ?? ""];
+    }),
   ]);
+};
 
 /** From how many sentences on the word that what stands around them may change what they say is said once, above them all, and each
  *  has only its mark. With two it would save next to nothing, and the mark would have to be looked up. */
 const SAID_ONCE = 3;
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
- *  a heading stands before its row; but those set apart stand last (`asRead`), behind a line that says who set them apart. `all` are the same with all their words: what comes next in a paper and may change what the
- *  sentence says stands right beneath it, always, and for what it is, or is told by its place where it is one of them. A sentence
- *  that another one speaks of has its place above it. */
+ *  a heading stands before its row; but those set apart stand last (`asRead`), behind a line that says who set them apart. `all` are
+ *  the same with all their words: what comes next in a paper and may change what the sentence says stands right beneath it, always,
+ *  and for what it is, or is told by its place where it is one of them. A sentence that another one speaks of has its place above it. */
 export function papersShown(
   shown: readonly View[],
   all: readonly AnswerSentence[],

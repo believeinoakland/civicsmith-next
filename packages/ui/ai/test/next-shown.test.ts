@@ -34,7 +34,7 @@ test("a sentence that the next may change says which one that is, wherever it st
 
 test("to an AI what was said has such a line right behind the one that it may change", () => {
   const [sold, leased, back] = WORDS;
-  assert.deepEqual(saidWithNext(SENTENCES, noteTo(0, 2)), [sold, back, leased, back]);
+  assert.deepEqual(saidWithNext(SENTENCES, { notes: noteTo(0, 2) }), [sold, back, leased, back]);
   // It stands there already.
-  assert.deepEqual(saidWithNext(SENTENCES, noteTo(1, 2)), [sold, leased, back]);
+  assert.deepEqual(saidWithNext(SENTENCES, { notes: noteTo(1, 2) }), [sold, leased, back]);
 });

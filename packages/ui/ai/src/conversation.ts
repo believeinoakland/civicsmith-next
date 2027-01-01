@@ -212,7 +212,7 @@ function wordsOf(result: Result | null): string {
   switch (result?.is) {
     case "answer": {
       const { sentences: all, searched, asksBack } = asRead(result);
-      return [...saidWithNext(all, searched?.notes ?? []), asksBack ?? ""].filter(Boolean).join(" ");
+      return [...saidWithNext(all, searched ?? { notes: [] }), asksBack ?? ""].filter(Boolean).join(" ");
     }
     case "note":
       return result.sentences.map(({ words }) => words).join(" ");
