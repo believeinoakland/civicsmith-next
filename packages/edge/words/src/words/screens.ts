@@ -6908,7 +6908,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.events-none": { en: "No event in the record is tied to this yet." },
   "screen.person.events-other": { en: "What happened with it" },
   "screen.person.fact-locality": {
-    en: "A town, a postal code or a neighborhood, as the document writes it. No street address belongs here. One that begins with a house number, or that Civicsmith knows by a word such as Street, is refused.",
+    en: "A town, a postal code or a neighborhood, as the document writes it. No street address belongs here. One that begins with a house number, or that has a word such as Street in it, is refused.",
   },
   "screen.person.fact-value": { en: "The fact, as the document states it" },
   "screen.person.fact-value-help": {
