@@ -1,5 +1,6 @@
 // An option as it is read: what it states as far as the call may see it, what it rests on, what became of it, the marks
 // on it and what it needs prepared.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
@@ -166,9 +167,9 @@ function statedShown({ rows, eyes }: Door, states: StatesHeld, withheld: Withhel
     takesUp: states.takesUp,
   };
 }
-/** What an act stated of an option, at whatever time, as a door may see it now. A matter taken off since is told by its
+/** What an act stated of an option, at whatever time (`stated`), as a door may see it now. A matter taken off since is told by its
  *  id to who sees what it was about. */
-export function optionPut(door: Door, states: StatesHeld, withheld: Withheld): OptionPut {
+export function optionPut(door: Door, states: StatesHeld, stated: Instant, withheld: Withheld): OptionPut {
   const { rows, eyes } = door;
   const seen = withheld.among(states.serves, (id) => eyes.sees({ kind: "matter", id }, rows));
   return {
@@ -178,7 +179,7 @@ export function optionPut(door: Door, states: StatesHeld, withheld: Withheld): O
     dates: states.dates.map((date) => ({
       date: date.date,
       says: writtenAt(rows, eyes, date.says),
-      basis: basisShown(door, date, withheld).basis,
+      basis: basisShown(door, date, stated, withheld).basis,
     })),
   };
 }

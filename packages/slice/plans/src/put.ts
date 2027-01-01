@@ -34,9 +34,9 @@ function layoutPut({ rows, eyes, withheld, isHidden }: Putting, { name, phases }
     })),
   };
 }
-const optionBy = (door: Putting, { act }: ActHeld): Put | null => {
+const optionBy = (door: Putting, { act, at }: ActHeld): Put | null => {
   const states = door.rows.stated.get(act);
-  return states === undefined ? null : { option: optionPut(door, states, door.withheld) };
+  return states === undefined ? null : { option: optionPut(door, states, at, door.withheld) };
 };
 
 /** What each act that puts something in the place of another says of it; every other only adds. */

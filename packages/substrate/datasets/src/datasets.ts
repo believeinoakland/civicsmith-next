@@ -94,7 +94,7 @@ import {
 } from "./shapes.ts";
 import { holdStandIn, secretOf, throughStandIns } from "./stand-in.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
-import { type PowerRests, type Rests, restSeen, restsSeen } from "./stated.ts";
+import { type PowerRests, type Rests, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
