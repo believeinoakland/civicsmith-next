@@ -1,6 +1,6 @@
 # Item 1261, step 4: the packages of Port B #18
 
-S=/tmp/claude-0/s/533151957361/scratchpad. First read $S/p18/runs/worker.md: it binds you (tests above all). Then docs/harvest/rulings/1261.md; the rule at the head of packages/kernel/work/contract.ts (the five things, whole); $S/p19/b17-why-rest/words-table.md (the form of a table of fields); and what readers of this same work kept finding, in /tmp/claude-0/s/533151957361/scratchpad/p19/b18-1261/findings-*.md, all five. The finished examples, to follow in form: slice/docket-inbox and slice/contradiction on origin/claude/br-joint-39 (read there by `git show`; it isn't on main yet), and slice/action-dates on main.
+S=/tmp/claude-0/s/462171663200/scratchpad. First read $S/p18/runs/worker.md: it binds you (tests above all). Then docs/harvest/rulings/1261.md; the rule at the head of packages/kernel/work/contract.ts (the five things, whole); $S/p19/b17-why-rest/words-table.md (the form of a table of fields); and what readers of this same work kept finding, in /tmp/claude-0/s/462171663200/scratchpad/p19/b18-1261/findings-*.md, all five. The finished examples, to follow in form: slice/docket-inbox and slice/contradiction on origin/claude/br-joint-39 (read there by `git show`; it isn't on main yet), and slice/action-dates on main.
 
 Your package does the five things, no more. Every notice of your package that your prompt names is read whole (`node tools/canon/cli/canon.mjs notices <package>`; if it fails, `npm ci` in tools/canon first), its "from" lines too. Decide by the code, not by the notice's title.
 

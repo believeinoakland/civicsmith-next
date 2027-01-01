@@ -84,3 +84,5 @@
 - #31 HAS STOPPED. No worker runs. #32 begins by Bob's word, by way of Arch: prompt runs/PROMPT-PORT-B32.md.
 - 21:27 ARCH IS #46 now (session_01RAN5ekqh5XyNHgGZfuovAf). The 23 notices of 1482 are closed (1485 merged): #32 raises the two that waited at once. Bob asked me in chat for #32's prompt and has it.
 - 21:30 #32 (session_01RAN5eoYkSUVUS6JebrWp4T) began: check READY, scratch taken over, tree /home/user/sm-b31-after stands.
+- 21:31 TWO NOTICES RAISED (ui/shell AskedRead; intake/interpretation interpretCited). ARCH #46: its workers answer the cases blind, NOT mine (mine stopped, nothing written); words unsettled until it writes; reset is 5 January 18:00 UTC by the sessions' record, nothing else begun before. At the settled head: its commit to Arch, "For the folds" with who still owes.
+- 21:32 BUILDER (e)-(g) going in /home/user/sm-b31-after by p19/b32-sorted/build.md; words, VERSION 3, pins LAST, after Arch's line. THEN: one reader of (a)-(g) and the whole message; head to Arch; main in; suites once; landing.

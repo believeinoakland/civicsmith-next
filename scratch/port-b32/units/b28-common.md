@@ -1,6 +1,6 @@
 # Port B #28: how a paper is drawn and read (units 1, 3 and 5 of Arch #43's order)
 
-S=/tmp/claude-0/s/533151957361/scratchpad. Read $S/p18/runs/worker.md first: it binds you, tests above all. Then your notices in $S/p19/b28-notices/<package>.txt (as they stood 11:20 UTC; `node tools/canon/cli/canon.mjs notices <package>` has their newest part), and your row in $S/p19/b28-order.md. The code is /home/user/sm-b28-joint (claude/sm-b28-joint: main, with unit 1 and the screen that joins and parts events, sm-b27-twice, merged in). **It is read-only for drawers and readers:** no edit, no commit, no run there.
+S=/tmp/claude-0/s/462171663200/scratchpad. Read $S/p18/runs/worker.md first: it binds you, tests above all. Then your notices in $S/p19/b28-notices/<package>.txt (as they stood 11:20 UTC; `node tools/canon/cli/canon.mjs notices <package>` has their newest part), and your row in $S/p19/b28-order.md. The code is /home/user/sm-b28-joint (claude/sm-b28-joint: main, with unit 1 and the screen that joins and parts events, sm-b27-twice, merged in). **It is read-only for drawers and readers:** no edit, no commit, no run there.
 
 **A drawer** decides by the code, not by the notice's title, and writes paper.md in the unit's folder, at most 150 lines:
 1. For each notice: what is so, with file and line; whether it is met already; what will be so, for a caller who sees everything and for one who doesn't; the smallest change that is as true; the lines it takes.
