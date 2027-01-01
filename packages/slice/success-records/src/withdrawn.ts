@@ -126,7 +126,20 @@ export function actFor(state: State, ctx: CallContext, project: Id<string>, dete
     event !== null &&
     actIs(state, project, determination) !== "counts" &&
     mayTellActWithdrawn(state, ctx, determination);
-  return isOver ? { withdrawn: withdrawnSince(state, ctx, project, event) } : "as_read";
+  return isOver ? { withdrawn: actWithdrawnAt(state, ctx, project, determination, event) } : "as_read";
+}
+/** When the event of a determination's act was withdrawn: by the event that it was made of, where the project knew that, and not
+ *  by what was withdrawn of another that this one was joined to since. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function actWithdrawnAt(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  determination: string,
+  event: string,
+): Instant | null {
+  const act = determinationSight(state.given.determinations, ownSight(state, project), determination)?.act;
+  return typeof act === "object" ? act.withdrawn : withdrawnSince(state, ctx, project, event);
 }
 /** When an event was last withdrawn, as the whole project could see it, or else the call. */
 export function withdrawnSince(state: State, ctx: CallContext, project: Id<string>, event: string): Instant | null {
@@ -151,8 +164,9 @@ export function isLaterGone(state: State, ctx: CallContext, project: Id<string>,
 export function cureWithdrawnAt(state: State, project: Id<string>, one: CureLinked): Instant | null {
   if (cureEventIs(state, project, one) !== "withdrawn") return null;
   const own = ownSight(state, project);
-  const act = one.later === null ? null : determinationSight(state.given.determinations, own, one.later)?.act;
-  return act != null && typeof act === "object" ? act.withdrawn : withdrawnSince(state, own, project, one.event);
+  return one.later === null
+    ? withdrawnSince(state, own, project, one.event)
+    : actWithdrawnAt(state, own, project, one.later, one.event);
 }
 /** How the event of a determination's act counts for a case of a project. */
 export const actIs = (state: State, project: Id<string>, determination: string): EventIs => {
