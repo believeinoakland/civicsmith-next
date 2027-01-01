@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/found-ai-exchange";
 import type { AnswerFromRecord, AnswerSentence, Came, Handed, Made, RecordPaper } from "../contract.ts";
 import { hasTwo } from "./amounts.ts";
+import { asksHowLong } from "./asks-how-long.ts";
 import { daysIn, hasUnreadDay } from "./days.ts";
 import { Findings, listIn, textIn } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
@@ -124,8 +125,6 @@ function wrongIn(
   };
 }
 
-const ABOUT_TIME =
-  /\b(?:when|how long|(?:in|on|what) time|late|later|early|earlier|delay(?:s|ed)?|overdue|due|deadlines?|dates?|days?|weeks?|months?|years?|before|after|until|since)\b/i;
 /** Words by which a question asks for more than the pages that were read can settle. */
 const MAY_BE_MORE = /\b(?:which|every(?:one|body|thing)?|all|ever|latest|last|most recent)\b/i;
 /** A number in the one form in which two are compared. */
@@ -268,10 +267,7 @@ export function answerFromRecord(
     // By the words told, this count alone makes no "some"; an AI may take it for what is missing all the same. Nothing surely tells it
     // from another thing, so that what is left open stands.
     const isCounted =
-      (answers === "all" || answers === "some") &&
-      flaws.length === 0 &&
-      differ.length === 0 &&
-      ABOUT_TIME.test(question);
+      (answers === "all" || answers === "some") && flaws.length === 0 && differ.length === 0 && asksHowLong(question);
     return {
       ...{ answers, sentences, differ },
       notAnswered: answers === "some" ? leftOf(question, said.left) : [],
