@@ -52,10 +52,10 @@ const itemsNext = (state: SourcesState, limit: number) =>
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-async function followItems(state: SourcesState): Promise<void> {
+async function followItems(state: SourcesState): Promise<boolean> {
   const changed = itemsNext(state, BATCH);
   const last = changed.at(-1);
-  if (last === undefined) return;
+  if (last === undefined) return true;
   const follow = (mayLetGo: boolean) =>
     state.write(null, (tx) => {
       const documents = new Set(changed.flatMap(({ document }) => (document === null ? [] : [document as string])));
@@ -74,17 +74,18 @@ async function followItems(state: SourcesState): Promise<void> {
       for (const source of answered) for (const document of documentsOf(state, source)) documents.add(document);
       tell(tx, [...documents], false);
       // Where the holds can't be read nobody is let go, since no copy would stay: all of it is followed again then.
-      if (!mayLetGo) return;
+      if (!mayLetGo) return false;
       for (const source of gone) letGo(state, tx, source);
       setPlace(tx, "items", last.position);
+      return true;
     });
   // A sender goes after their last item, which a locked copy may keep: then it keeps who sent it too.
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   if (changed.some(({ source, item }) => source !== null && itemOf(state, item) === null))
-    await askHoldOf(state.given.store, { over: { form: "whole" } }, (hold, isJudged) =>
+    return askHoldOf(state.given.store, { over: { form: "whole" } }, (hold, isJudged) =>
       follow(!isJudged || hold.stands !== null),
     );
-  else follow(true);
+  return follow(true);
 }
 
 /** Lets go a sender who can't be known again and of whom no item is left, once nothing is held of them here. One of whom
@@ -121,9 +122,10 @@ export function consumersOf(state: SourcesState): readonly ConsumerSpec[] {
         const endedRows = isDue(state);
         if (endedRows) state.begin();
         await followGone(state);
-        await followItems(state);
+        const isFollowed = await followItems(state);
         runTelling(state, ctx);
-        return { endedRows };
+        // What waits for the holds to be read isn't tried again at once.
+        return { endedRows: endedRows && isFollowed };
       },
       holdsItself: false,
     },
