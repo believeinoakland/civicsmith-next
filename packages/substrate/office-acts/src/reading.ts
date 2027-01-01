@@ -8,7 +8,14 @@ import { type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
-import { type EventId, eventDocuments, eventKnownAs, eventListed, knownBy } from "@civicsmith/substrate-time";
+import {
+  type EventId,
+  eventDocuments,
+  eventKnownAs,
+  eventListed,
+  knownBy,
+  type Time,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseRead } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -28,13 +35,18 @@ const HELD_MAX = 5000;
 const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away === true || (is === "interface" && session !== null);
 
+/** Whether an event was never joined to another, so that whoever sees it knew it by the id it has. */
+const isAlone = (time: Time, ctx: CallContext, event: Id<string>): boolean =>
+  eventListed(time, ctx, event)?.aliases.some((one) => one.startsWith("EVT-")) === false;
+
 /** What a call sees of the documents that things were read in, each asked of once. */
 export type Sight = {
   /** Whether the call sees the document, and what was read of it at that instant still stands. */
   readonly shows: (document: string, at: Instant) => boolean;
   /** Whether the call knew an event by the id that something kept of it at that instant names it by, before any joining or
-   *  by then; of an event that none was joined into, whoever sees it did. Nothing is asked where no event is named. */
-  readonly knew: (event: unknown, at: Instant) => boolean;
+   *  by then; of an event that none was joined into, whoever sees it did; told `as` of the event of an act, only what is of that
+   *  one to the call. Nothing is asked where no event is named. */
+  readonly knew: (event: unknown, at: Instant, as?: EventId | null) => boolean;
   /** The id that the call knows an event by. */
   readonly called: (event: EventId) => EventId;
   /** Whether a passage lies in a text kept inside the team. */
@@ -68,12 +80,12 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
     shows: (document, at) =>
       once(seen, document, () => state.document(ctx, document) !== null) &&
       once(standing, `${document} ${at}`, () => state.stands(document, at)),
-    knew: (named, at) => {
+    knew: (named, at, as) => {
       if (named === null) return true;
       const event = text(named) as Id<string>;
-      const isAlone = () => eventListed(time, ctx, event)?.aliases.some((one) => one.startsWith("EVT-")) === false;
       return (
-        once(alone, event, isAlone) || once(known, `${event} ${at}`, () => knownBy(time, ctx, event, at).length > 0)
+        once(alone, event, () => isAlone(time, ctx, event)) ||
+        once(known, `${event} ${at} ${as}`, () => knownBy(time, ctx, event, at, as ?? event).length > 0)
       );
     },
     called: (event) => eventKnownAs(time, ctx, event),
@@ -116,11 +128,13 @@ export function rowsOf(state: ActsState, acts: readonly Act[]): (act: Act) => re
 
 const inOrder = (rows: readonly Row[]): readonly Row[] => [...rows].sort((a, b) => Number(a.seq) - Number(b.seq));
 
-/** Whether a row counts for the call: it still says something, the call knew the event by the id it was said of, and sees
+const eventIn = (held: C.ActHeld): EventId | null => ("office" in held ? held.event : held.startedBy);
+
+/** Whether a row of an act counts for the call: it still says something, the call knew the event by the id it was said of, and sees
  *  what it was read in. */
-export const isShown = (sight: Sight, row: Row): boolean =>
+export const isShown = (sight: Sight, row: Row, held: C.ActHeld): boolean =>
   row.says !== null &&
-  sight.knew(row.event, text(row.at) as Instant) &&
+  sight.knew(row.event, text(row.at) as Instant, eventIn(held)) &&
   sight.shows(text(row.document), text(row.at) as Instant);
 
 /** A row as the call reads it. */
@@ -190,7 +204,7 @@ function ofTheAct(state: ActsState, ctx: CallContext, held: C.ActHeld, rows: rea
 /** What was said of an act, as the call may see it. */
 function actRead(state: ActsState, ctx: CallContext, sight: Sight, act: Act, rows: readonly Row[]): C.ActRead {
   const { held, kind } = act;
-  const shown = rows.filter((row) => isShown(sight, row));
+  const shown = rows.filter((row) => isShown(sight, row, held));
   const stands = shown.filter((row) => row.withdrawn_at === null);
   const standing = ofTheAct(state, ctx, held, stands).map((row) => saidFrom(ctx, sight, held, row));
   const withdrawn = shown
@@ -218,7 +232,7 @@ function actRead(state: ActsState, ctx: CallContext, sight: Sight, act: Act, row
       state,
       ctx,
       held,
-      rows.filter((row) => sight.knew(row.event, text(row.at) as Instant)),
+      rows.filter((row) => sight.knew(row.event, text(row.at) as Instant, eventIn(held))),
     ),
   };
 }
@@ -300,4 +314,27 @@ export function saidOfActs(acts: C.OfficeActs, ctx: CallContext, of: readonly C.
   );
   const none = { events: new Set<string>(), kind: null };
   return found.map(({ held, act }) => (act === null ? read({ held, ...none }) : read(act)));
+}
+
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function statementKnownBy(
+  acts: C.OfficeActs,
+  ctx: CallContext,
+  ids: readonly C.StatementId[],
+): ReadonlyMap<C.StatementId, readonly (readonly Id<string>[])[]> {
+  const state = ActsState.of(acts).serve();
+  const { time } = state.given;
+  const alone = new Map<string, boolean>();
+  const rows = state.rows(
+    sql`SELECT id, event, at FROM ${SAID} WHERE event IS NOT NULL AND id IN (SELECT value FROM json_each(${canonicalJson([...new Set(ids)])}))`,
+  );
+  return new Map(
+    rows.flatMap((row) => {
+      const event = text(row.event) as Id<string>;
+      const is = alone.get(event) ?? isAlone(time, ctx, event);
+      alone.set(event, is);
+      return is ? [] : [[row.id as C.StatementId, knownBy(time, ctx, event, text(row.at) as Instant)] as const];
+    }),
+  );
 }

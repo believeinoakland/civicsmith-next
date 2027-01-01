@@ -140,6 +140,9 @@
       "path": "packages/substrate/event-forms"
     },
     {
+      "path": "packages/substrate/norm-forms"
+    },
+    {
       "path": "packages/substrate/time/test"
     },
     {

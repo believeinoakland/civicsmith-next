@@ -179,6 +179,7 @@ import type {
   ForceUnknown,
   HeldMalformed,
   HeldPortion,
+  InForceUndone,
   InquiryUnseen,
   Issuer,
   KindUnregistered,
@@ -814,11 +815,16 @@ export const binds: (
   },
 ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsImpl;
 
+/** What `bindsAt` answers: as `binds`; and, absent where there is none, `undone`, each later event that counts no more for
+ *  the call (`InForceUndone` of `substrate/norms`) and had reversed or amended what an adoption rests on, or what a norm or
+ *  a law does, by which that was answered. `binds` doesn't tell it. */
+export type BindsAtTold = BindingRead & { readonly undone?: InForceUndone };
+
 /** Takes a norm, a body and a date, and answers whether the norm, asked whole, binds the body then, as `binds` does. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 export const bindsAt: Op<
   { readonly norm: string; readonly body: string; readonly date: string },
-  BindingRead,
+  BindsAtTold,
   ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed,
   "look"
 > = bindsAtImpl;

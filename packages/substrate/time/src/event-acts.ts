@@ -1,7 +1,6 @@
 // The acts on events: holding one, attesting it, choosing what governs its when, its status and where, its
 // participants, merging and splitting, relating two events, and aliasing an old act's identifier. Each is a member's
 // act in their own session, writes in one transaction, and rebuilds every when it touches there.
-import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
@@ -47,6 +46,7 @@ import {
   attestationIdSeen,
   attestationOfEventSeen,
   datedInOrder,
+  dayToOrder,
   entityHeld,
   eventView,
   type GivenAttestation,
@@ -966,7 +966,7 @@ export function relateEventsNow(
   if (kind === "stated_cause" && isOpen(attestation.form)) return refuse("arguments_malformed");
   const fence = hypothesisFence(state, [args.value.from, args.value.to, attestation.passage?.document ?? null]);
   if (fence !== null) return fence;
-  if (kind === "precedes" && order(seenWhen(state, ctx, from), seenWhen(state, ctx, to)) !== "undetermined")
+  if (kind === "precedes" && order(dayToOrder(state, ctx, from), dayToOrder(state, ctx, to)) !== "undetermined")
     return refuse("order_settled");
   if (kind === "within" && withinLoops(state, ctx, null, from, to)) return refuse("arguments_malformed");
   return inTransaction(state, ctx, (tx) => {
@@ -991,12 +991,6 @@ export function relateEventsNow(
 
 export const relateEventsRun = (state: TimeState, ctx: CallContext, given: unknown) =>
   attested(state, ctx, given, (unchecked) => relateEventsNow(state, ctx, given, unchecked));
-
-/** An event's when as the call may see it, or `null`. */
-function seenWhen(state: TimeState, ctx: CallContext, event: EventId): DateTime | null {
-  const view = eventView(state, ctx, event, true);
-  return typeof view === "string" ? null : (view.when as DateTime | null);
-}
 
 /** Withdraws a standing relation, the withdrawal kept with who, when and why. One whose attestation or either event the
  *  call doesn't see is answered as one never held. */

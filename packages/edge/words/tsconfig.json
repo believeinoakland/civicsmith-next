@@ -445,6 +445,9 @@
       "path": "../../substrate/norm-binding"
     },
     {
+      "path": "../../substrate/norm-forms"
+    },
+    {
       "path": "../../substrate/norms"
     },
     {

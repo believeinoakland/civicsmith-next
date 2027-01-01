@@ -59,7 +59,7 @@ const chosen = orNull(
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   money_summable: {
     purpose:
-      "Find whether some money facts may be added together: which of them count, which are left out, what has to be settled first, and if not, why. It answers no total. `removed` names a document from which something was removed that said how settled a figure is, or which facts state one figure, and the day: say so, and that the answer is what is left.",
+      "Find whether some money facts may be added together: which of them count, which are left out, what has to be settled first, and if not, why. It answers no total. `removed` names a document from which something was removed that said how settled a figure is, or which facts state one figure, and the day: say so, and that the answer is what is left. Of a state to choose, `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
     args: record("The facts.", { facts: list("Their ids.", fact, { most: 500 }), chosen }),
   },
   money_reconcile: {
@@ -74,12 +74,12 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   contract_checks: {
     purpose:
-      "Check the amounts held for a contract against one another, such as payments over the sum committed. `shareRemoved` names a document from which the share a check is measured by was removed, and the day; `removed` one from which a fact, an event that facts were found by, or something that said how settled a figure is, or which facts state one figure, was: say so.",
+      "Check the amounts held for a contract against one another, such as payments over the sum committed. `shareRemoved` names a document from which the share a check is measured by was removed, and the day; `removed` one from which a fact, an event that facts were found by, or something that said how settled a figure is, or which facts state one figure, was: say so. Of a state to choose, `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
     args: record("The contract.", { contract: text("The contract's entity id."), chosen }),
   },
   flow_checks: {
     purpose:
-      "Check the amounts held for one instance of a declared flow against one another. `shareRemoved` names a document from which the share a check is measured by was removed, and the day; `removed` one from which a fact, an event that facts were found by, or something that said how settled a figure is, or which facts state one figure, was: say so.",
+      "Check the amounts held for one instance of a declared flow against one another. `shareRemoved` names a document from which the share a check is measured by was removed, and the day; `removed` one from which a fact, an event that facts were found by, or something that said how settled a figure is, or which facts state one figure, was: say so. Of a state to choose, `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
     args: record("The instance.", {
       progression: text("The declared flow's key."),
       entity: text("The entity id of the instance."),

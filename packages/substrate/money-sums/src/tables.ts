@@ -78,9 +78,9 @@ export const DETECTOR_GATE = table(
 /** What the detectors noticed, held apart: one row per detector version and subject, keyed by both and the inputs read,
  *  so a run over unchanged inputs writes nothing; the result as answered (as JSON) but for its version and when it was
  *  found, which are the columns `version` and `made_at`; why it is undetermined, `null` where it is noticed; and the facts
- *  whose sight it asks of a reader (`rests`, as JSON): those it read, and what they adjust. `grouped` is the group of facts
- *  it was evaluated over, by which a run goes on in order. A result that its group no longer raises is removed by the next
- *  run. */
+ *  whose sight it asks of a reader (`rests`, as JSON, a `HeldRests`): those it read, what they adjust, and what these
+ *  concerned. `grouped` is the group of facts it was evaluated over, by which a run goes on in order. A result that its
+ *  group no longer raises is removed by the next run. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 export const DETECTOR_RESULT = table(
   "detector_result",

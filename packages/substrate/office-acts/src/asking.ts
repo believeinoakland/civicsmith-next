@@ -5,6 +5,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { askForWork, type RouteAbsent, type WorkRequestId } from "@civicsmith/kernel-work";
 import type { DocumentId, DocumentNotInUse } from "@civicsmith/substrate-entities";
+import { eventKnownAs, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { notInUse } from "./citing.ts";
 import { OFFICE_ACTS_WORK_KIND, parseAskFor } from "./declare.ts";
@@ -35,6 +36,18 @@ const asRun = (ctx: CallContext, project: string | null): CallContext => {
   const sight = { projects, skeleton: [], administers: false, ...(keptAway !== undefined && { keptAway }) };
   return { ...ctx, sight } as unknown as CallContext;
 };
+
+/** The acts as the run is answered them, each event by the id that it knows it by: its AI is handed what was asked beside
+ *  what its tools answer, and proposes of an act by that. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function asAnswered(state: ActsState, run: CallContext, acts: readonly C.ActAsked[]): readonly C.ActAsked[] {
+  const { time } = state.given;
+  const named = acts.map((act): C.ActAsked => {
+    const event = "event" in act ? eventOf(time, run, act.event) : null;
+    return event?.ok && "event" in act ? { ...act, event: eventKnownAs(time, run, event.value.id) } : act;
+  });
+  return [...new Map(named.map((act) => [canonical(act), act])).values()];
+}
 
 /** Why an act isn't there for the call, or `null` where every one is. */
 async function actsMissing(state: ActsState, ctx: CallContext, acts: readonly C.ActAsked[]) {
@@ -100,7 +113,8 @@ export async function askForRun(
   const work: C.OfficeActsWork = { document: document as DocumentId, acts };
   const judged = await named(state, ctx, project, work);
   if (!judged.ok) return judged;
-  const asked = await askForWork(state.given.work, ctx, OFFICE_ACTS_WORK_KIND, work, project as Id<string> | null);
+  const kept = { ...work, acts: asAnswered(state, asRun(ctx, project), acts) };
+  const asked = await askForWork(state.given.work, ctx, OFFICE_ACTS_WORK_KIND, kept, project as Id<string> | null);
   if (asked.ok) return accept({ request: asked.value.request });
   if (asked.code === "kind_not_asked") throw new TypeError("office-acts: its own kind of work isn't bound");
   return refuse(asked.code);

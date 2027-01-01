@@ -11,7 +11,8 @@ const day = (description: string) => text(`A day, as YYYY-MM-DD. ${description}.
 /** What each op tells a model, by the op's name. */
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   read_standard: {
-    purpose: "Read one edition of a standard, with its detail.",
+    purpose:
+      "Read one edition of a standard, with its detail. Where `targetInText` is false, the figure of its target wasn't found in the passage cited for it: say that it is its declarer's word.",
     args: record("The standard.", { standard: text("The id of the standard's edition.") }),
   },
   standards_by_designation: {

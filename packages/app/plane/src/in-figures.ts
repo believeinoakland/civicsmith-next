@@ -14,8 +14,9 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type LanguageWord, languageWords, type View } from "@civicsmith/found-jurisdictions";
 import { type Matchers, matchersOf } from "@civicsmith/found-recognisers";
 import type { TextKeeping } from "@civicsmith/intake-text";
-import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import type { AccountingPeriod, FigureInText, FigureReader } from "@civicsmith/substrate-money";
+import type { LimitReader } from "@civicsmith/substrate-norms";
 import {
   daysOf,
   type Extent,
@@ -259,6 +260,35 @@ const isBelowHundred = (value: string): boolean => {
   return read === null || HUNDRED === null || compareDecimals(read, HUNDRED) < 0;
 };
 
+/** How many of a unit of time the next one or a greater one has: seconds, minutes, hours, days, weeks, months, years. */
+const TIMES = [5, 7, 12, 24, 30, 52, 60, 365, 3600];
+/** A number that a word follows, as the unit it counts; or what a clock has after it. */
+const COUNTS = /^(?:[^\S\n]|-)?\p{L}|^:\d/u;
+/** Whether the numbers of a text may say a figure in another unit, since which unit any has isn't read: a length of time in
+ *  a smaller or a greater one ("1 hour" of 60 minutes), or in two ("6:30", "1 hour 30 minutes"); and a share as a part of
+ *  a whole ("9 of 10" of 90%). */
+function mayBeConverted(
+  text: string,
+  numbers: readonly Numbered[],
+  isOneSaid: boolean,
+  isShare: boolean,
+  [low, high]: readonly [string, string],
+): boolean {
+  const near = isShare ? 1 : 1e-6;
+  const isIt = (one: number): boolean => one > Number(low) - near && one < Number(high) + near;
+  const all = numbers.map(({ value, end }) => ({ is: Number(value), counts: COUNTS.test(text.slice(end, end + 2)) }));
+  if (isShare) return all.some(({ is }, at) => isIt((100 * is) / (all[at + 1]?.is ?? 0)));
+  return TIMES.some(
+    (by) =>
+      (isOneSaid && isIt(by)) ||
+      all.some(({ is, counts }, at) => {
+        const next = all[at + 1]?.is;
+        if (!counts) return false;
+        return isIt(is * by) || isIt(is / by) || (next !== undefined && (isIt(is * by + next) || isIt(is + next / by)));
+      }),
+  );
+}
+
 /** Whether a text has the amount of a figure, in any form in which a source may print one. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: View): boolean | null {
@@ -312,6 +342,15 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
   };
   const digits = text.replace(/\D/gu, "");
   const together = mayBeWhole(text);
+  // A figure typed in alone has no unit, and is held against the numbers as they stand.
+  const hasUnit = figure.currency === undefined && figure.unit !== undefined;
+  const isCountedTime = standing(hasUnit ? matchers.periods(text) : []);
+  /** Whether a unit of time stands there without a number, as "an hour". */
+  const isOneSaid =
+    hasUnit &&
+    [...text.matchAll(ofWords(words.time_units))].some(
+      ({ index, 0: word }) => !isCountedTime({ start: index, end: index + word.length }),
+    );
 
   const found = endsOf(figure).map((end): boolean | null => {
     const { value, sign, currency } = end;
@@ -330,7 +369,8 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
         ({ value }) => mayState(value, around) || (isShare && mayState(shifted(value, 2), around)),
       ) ||
       together.some((one) => mayState(one, around)) ||
-      (isCounted && isBelowHundred(value));
+      (hasUnit && mayBeConverted(text, numbers, isOneSaid, isShare, around)) ||
+      (isCounted && (isBelowHundred(value) || (hasUnit && !isShare)));
     return !mayStandThere && isSure() ? false : null;
   });
   return found.includes(false) ? false : found.includes(null) ? null : true;
@@ -414,30 +454,44 @@ export function givesPeriod(read: Read, stated: AccountingPeriod, view: View): b
   return read.isWhole && !mayNameIt && pairs.some(isSure) ? false : null;
 }
 
-/** What is found of a figure in the words cited for it. Of some lines of a page an amount or a day that they lack is looked
- *  for in the whole page too, since it may begin in them and go on in the next: then it can't be told. */
+/** Whether the words cited for a figure have it. Of some lines of a page a figure that they lack is looked for in the whole
+ *  page too, since it may begin in them and go on in the next: then it can't be told. */
+export function amountFound(
+  readAt: (one: CitedPassage) => Read,
+  passage: CitedPassage,
+  figure: AsJson<Figure>,
+  view: View,
+  read: Read = readAt(passage),
+): boolean | null {
+  const ofAmount = (one: Read) => givesAmount(one, figure as Figure, view);
+  const found = ofAmount(read);
+  const page = found === false ? pageOf(passage) : null;
+  if (page === null) return found;
+  const onPage = ofAmount(readAt(page));
+  return (figure.unit === "percent" ? onPage !== false : onPage === true) ? null : false;
+}
+
+/** The whole page, where a passage is some lines of it; else `null`. */
+function pageOf(passage: CitedPassage): CitedPassage | null {
+  const extent = passage.extent as unknown as Extent;
+  if (extent.kind !== "pdf-page" || extent.rect === undefined) return null;
+  return { ...passage, extent: { kind: extent.kind, ref: extent.ref, page: extent.page } as never };
+}
+
+/** What is found of a figure of money in the words cited for it: its amount, as `amountFound` has it, and its year or day,
+ *  a day looked for in the whole page as the amount is. */
 export function foundOf(
   readAt: (one: CitedPassage) => Read,
   passage: CitedPassage,
   { figure, period }: Parameters<FigureReader>[2],
   view: View,
 ): FigureInText {
-  const ofAmount = (read: Read) => givesAmount(read, figure as Figure, view);
-  const ofPeriod = (read: Read) => givesPeriod(read, period, view);
+  const ofPeriod = (one: Read) => givesPeriod(one, period, view);
   const read = readAt(passage);
-  const found = { amount: ofAmount(read), period: ofPeriod(read) };
-  const extent = passage.extent as unknown as Extent;
-  if (extent.kind !== "pdf-page" || extent.rect === undefined) return found;
+  const found = { amount: amountFound(readAt, passage, figure, view, read), period: ofPeriod(read) };
   const isOneDay = period.period !== null && daysOf(period.period as DateTime)?.length === 1;
-  const isDayLacking = found.period === false && isOneDay;
-  if (found.amount !== false && !isDayLacking) return found;
-  const page = readAt({ ...passage, extent: { kind: extent.kind, ref: extent.ref, page: extent.page } as never });
-  const onPage = ofAmount(page);
-  const mayBeThere = figure.unit === "percent" ? onPage !== false : onPage === true;
-  return {
-    amount: found.amount === false && mayBeThere ? null : found.amount,
-    period: isDayLacking && ofPeriod(page) === true ? null : found.period,
-  };
+  const page = found.period === false && isOneDay ? pageOf(passage) : null;
+  return page === null || ofPeriod(readAt(page)) !== true ? found : { ...found, period: null };
 }
 
 /** What `substrate/money` and `substrate/analysis` ask once, as a figure is entered, and keep with it. */
@@ -446,3 +500,10 @@ export const figureReader =
   (text: TextKeeping, view: () => View): FigureReader =>
   async (ctx, passage, stated) =>
     foundOf((one) => textAt(text, ctx, [one]), passage, stated, view());
+
+/** What `substrate/norms` asks once, as a norm with a target is declared: whether its limit stands in the words cited. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const limitReader =
+  (text: TextKeeping, view: () => View): LimitReader =>
+  async (ctx, passage, figure) =>
+    amountFound((one) => textAt(text, ctx, [one]), passage, figure, view());

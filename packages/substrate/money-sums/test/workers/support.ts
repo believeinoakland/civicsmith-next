@@ -91,12 +91,14 @@ import {
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
+  type FigureReader,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   type Money,
   type MoneyFactId,
   type PositionReader,
   recordFact,
+  registerFigureReader,
   registerHypothesisTest,
   registerKeptReader,
   sayWhetherSame,
@@ -282,6 +284,8 @@ export type Options = {
   /** Registers money's test of hypotheses, and this package's reader of positions (each `true` unless said otherwise). */
   readonly hypothesisTest?: boolean;
   readonly positionReader?: boolean;
+  /** Tells whether the words that a fact cites have its amount and its year or day; none is registered unless given. */
+  readonly figureReader?: FigureReader;
   /** The town's profile as changed for the case (the town's own unless given). */
   readonly profile?: (town: typeof HARBOR) => object;
 };
@@ -443,6 +447,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   const keptTexts = new Set<string>();
   value(registerKeptReader(money, () => (given) => (keptTexts.has(given) ? () => true : null)));
+  if (options.figureReader !== undefined) value(registerFigureReader(money, options.figureReader));
   const hypotheses = new Set<string>();
   if (options.hypothesisTest !== false) value(registerHypothesisTest(money, (id) => hypotheses.has(id)));
   const positions: World["positions"] = new Map([
@@ -656,12 +661,13 @@ export async function issued(w: World, day: string): Promise<string> {
 }
 
 /** Holds a day that a document states as its own, drawn for an inquiry that cites it; answers the dated fact's id. */
-export async function dated(w: World, doc: string, day: string): Promise<DatedFactId> {
-  const [fact] = await wrote(w, recordDatedFacts, {
+export async function dated(w: World, doc: string, day: string, ctx: CallContext = w.ctx.ann): Promise<DatedFactId> {
+  const given = {
     document: doc,
     requestedBy: bundle(w.inquiries, w, "inquiry", true, [doc]),
     facts: [{ passage: onPage(doc), kind: "issued", value: day, method: "a member's reading", grade: "B" }],
-  });
+  };
+  const [fact] = await wrote(w, recordDatedFacts, given, ctx);
   return fact?.id ?? assert.fail("a day is held");
 }
 

@@ -27,7 +27,7 @@ import { type ActsState, isMember, runIn } from "./state.ts";
 import { partBarred, stated } from "./stating.ts";
 import { PROPOSAL } from "./tables.ts";
 import { actsThere } from "./there.ts";
-import { tellingTo } from "./told.ts";
+import { actKept, tellingTo } from "./told.ts";
 import { isOpen, isUntaken } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -58,12 +58,13 @@ export async function proposeRun(
     if (barred !== null) return refuse(barred);
     if (!judged.value.isOfNow()) continue;
     const id = newProposalId(state.given.work);
+    const held = { ...proposal, act: actKept(state, ctx, proposal.act) };
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
     const project = !isMembers && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
     return state.transact(ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${PROPOSAL} (id, request, proposal, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${project}, ${ctx.caller}, ${isMembers ? 0 : 1}, ${state.nowOf(proposal.cites.document)})`,
+        sql`INSERT INTO ${PROPOSAL} (id, request, proposal, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(held)}, ${project}, ${ctx.caller}, ${isMembers ? 0 : 1}, ${state.nowOf(proposal.cites.document)})`,
       );
       return accept({ proposal: id });
     });
@@ -175,7 +176,8 @@ export async function acceptRun(
   const read =
     uptake.value.uptake === "as_proposed" ? accept(told) : proposalFrom(uptake.value.content, whyTaken(told.why));
   if (!read.ok) return read;
-  const content = read.value;
+  // What they were told names the event by the id they know it by, and what they send may name it by the one that stands.
+  const content = { ...read.value, act: actKept(state, ctx, read.value.act) };
   if (canonical(content.act) !== canonical(told.act) || content.says.part !== told.says.part)
     return refuse("arguments_malformed");
   const { why: _, ...given } = content;

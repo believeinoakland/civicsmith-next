@@ -110,6 +110,7 @@ import {
   openNorms,
   registerLayer,
   releaseNorm,
+  takenBackBy,
 } from "@civicsmith/substrate-norms";
 import {
   type Event,
@@ -409,6 +410,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     entities,
     time,
     jurisdiction: () => current,
+    takenBackBy: takenBackBy(time, reader),
     clock,
   });
   options.before?.(norms, ops);

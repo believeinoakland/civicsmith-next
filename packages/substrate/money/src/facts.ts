@@ -46,9 +46,6 @@ import { ATTESTATION, CONCERN, EVENT_TIE, FACT, WITHDRAWAL } from "./tables.ts";
 /** Whether an id is an event's. */
 export const isEvent = (id: string): boolean => id.startsWith("EVT-");
 
-/** How deep a chain of facts resting on facts is followed to the fact a reading rests on. */
-const SOURCE_DEPTH_MAX = 32;
-
 /** A fact's row, or `null` where none is held under the id. */
 export function factRow(state: MoneyState, id: unknown, tx: Transaction | null = null): Row | null {
   const fact = idText(id);
@@ -111,21 +108,28 @@ export const factSeen = (state: MoneyState, ctx: CallContext, row: Row, stands?:
 export const tablePassage = (state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null =>
   boundOf(state, ctx, row)?.passage ?? null;
 
+/** The row of the fact that a reading rests on in the end, however many facts lie between: the one that cites a passage or
+ *  a table's row, this fact's own where it does; `null` where the chain ends at none. `UNION` keeps no id twice, so it
+ *  ends whatever a store put back holds. */
+function rootRow(state: MoneyState, row: Row): Row | null {
+  if (row.source_fact === null) return row;
+  const [root] = state.rows(
+    sql`WITH RECURSIVE beneath (id) AS (SELECT ${text(row.source_fact)} UNION SELECT f.source_fact FROM ${FACT} f JOIN beneath ON f.id = beneath.id WHERE f.source_fact IS NOT NULL) SELECT * FROM ${FACT} WHERE source_fact IS NULL AND id IN (SELECT id FROM beneath)`,
+  );
+  return root ?? null;
+}
+
 /** What a fact rests on in the end, its own source or the one at the root of the facts it cites: a passage, with the row
- *  of the fact that cites it, or the row of the fact read from a table; `null` where it isn't reached. */
+ *  of the fact that cites it, or the row of the fact read from a table; `null` where there is none. */
 function rootOf(
   state: MoneyState,
   row: Row,
 ): { readonly passage: CitedPassage; readonly row: Row } | { readonly ofTable: Row } | null {
-  let at: Row | null = row;
-  for (let depth = 0; at !== null && depth < SOURCE_DEPTH_MAX; depth++) {
-    const source = json<FactSource>(at.source);
-    if ("passage" in source)
-      return { passage: { document: source.passage.document, extent: source.passage.extent }, row: at };
-    if (!("fact" in source)) return { ofTable: at };
-    at = factRow(state, source.fact);
-  }
-  return null;
+  const root = rootRow(state, row);
+  if (root === null) return null;
+  const source = json<FactSource>(root.source);
+  if (!("passage" in source)) return { ofTable: root };
+  return { passage: { document: source.passage.document, extent: source.passage.extent }, row: root };
 }
 
 /** The passage a fact rests on in the end: its own, or the one at the root of the facts it cites, or its table's;
@@ -175,15 +179,10 @@ function attestationsOf(state: MoneyState, fact: string): readonly FigureAttesta
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
 // canon:m37s4m — A figure read from a scan or by a machine is marked so, and that never raises a grade
 export function readingGrade(state: MoneyState, row: Row): Grade {
-  let at: Row | null = row;
-  for (let depth = 0; at !== null && depth < SOURCE_DEPTH_MAX; depth++) {
-    if (at.source_fact === null) {
-      const attested = at.method === "typed" && attestationsOf(state, text(at.id)).length > 0;
-      return { scale: "capture", letter: attested ? "B" : "C" };
-    }
-    at = factRow(state, at.source_fact);
-  }
-  return { scale: "capture", letter: null };
+  const root = rootRow(state, row);
+  if (root === null) return { scale: "capture", letter: null };
+  const isAttested = root.method === "typed" && attestationsOf(state, text(root.id)).length > 0;
+  return { scale: "capture", letter: isAttested ? "B" : "C" };
 }
 
 /** A grade read on the connection scale: a resolution's capture letter is how the connection was established. */
@@ -329,7 +328,8 @@ export function factsNamed(state: MoneyState, targets: readonly string[]): reado
 }
 
 /** The facts that concern any of these, as `factsNamed`, for a call: an event by every id of those joined into it, of which
- *  the call finds no fact by one that it didn't know when the fact was kept by it. One that was withdrawn since, or
+ *  the call finds no fact by one that it didn't know when the fact was kept by it, nor what was kept of one that was
+ *  another event to it as the two were joined. One that was withdrawn since, or
  *  whose paper went, is looked for by all its ids still, as one never joined is by its own: else a payment that counted
  *  would count no more. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -345,11 +345,12 @@ export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: reado
       targets.filter((target) => !isJoined(target)),
     ),
   );
-  for (const { ids } of joined)
+  for (const { target, ids } of joined)
     for (const fact of factsNamed(state, ids))
       if (
         concernsKept(state, fact).some(
-          ({ id, at }) => ids.includes(id) && knownBy(state.time, ctx, id as Id<string>, at).length > 0,
+          ({ id, at }) =>
+            ids.includes(id) && knownBy(state.time, ctx, id as Id<string>, at, target as Id<string>).length > 0,
         )
       )
         found.add(fact);

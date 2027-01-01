@@ -215,7 +215,6 @@ import {
   registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
-  serve,
 } from "@civicsmith/kernel-ops";
 import {
   type OutsideReader,
@@ -794,6 +793,7 @@ import {
   normsFollowExpunged,
   normsResting,
   openNorms,
+  registerLimitReader,
   startNorms,
   takenBackBy,
 } from "@civicsmith/substrate-norms";
@@ -913,10 +913,11 @@ import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
+import { doorOf } from "./event-names.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
-import { figureReader } from "./in-figures.ts";
+import { figureReader, limitReader } from "./in-figures.ts";
 import { clauseReader, dayGiven, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
@@ -1700,6 +1701,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       takenBackBy: takenBackBy(time, dimensions),
     }),
   );
+  kept(registerLimitReader(norms, limitReader(text, common.view)));
   kept(normsFollowExpunged(norms, normsHolds.scheduler));
   /** The lines by which a body, or any that is one with it, is part of others, each with the own day of the document it was
    *  read in. */
@@ -2887,6 +2889,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // ---- the assistant, and the open web in a run of its ----
 
+  const answers = doorOf(ops, time);
   const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
   const read = {
     ...{ record: own, whole: common.whole, position, capturing, datasets, withholding, plans, filings, clock },
@@ -2898,7 +2901,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       record: recordOf(ASSISTANT_PACKAGE),
       items: itemsOf(ASSISTANT_PACKAGE, ASSISTANT_ITEMS),
-      door: async (request) => (await serve(ops, { ...request, dryRun: false, target: undefined })) as Answered,
+      door: async (request) => (await answers({ ...request, dryRun: false, target: undefined })) as Answered,
       agent: fleet.agent,
       accounts: accountsForWork(aiUse),
       bearers: runBearers(credentials.root),
@@ -3339,6 +3342,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
     ops,
+    answers,
     scheduler: bound.schedulerNow(),
     /** What the assistant's worker is answered. */
     desk: assistantDesk(assistant),
