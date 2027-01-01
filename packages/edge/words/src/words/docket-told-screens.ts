@@ -40,6 +40,14 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
   "screen.docket.contacts-needed": {
     en: "Say of at least one why it is no person's. Where it is a person's, cover it in a redacted copy instead, or say that the document tells of somebody's home.",
   },
+  "screen.docket.message": { en: "A message" },
+  "screen.docket.messages-name": {
+    en: "Messages in your inbox give the number of this response. Whoever wrote one may be taking it back, so read each before this is listed. If one does, say on the response's document page who gave it, and then, on that source's page, record that they took it back:",
+    protected: true,
+  },
+  "screen.docket.messages-unread": {
+    en: "Whether a message in your inbox gives the number of this response couldn't be read.",
+  },
   "screen.docket.told-copy-look": {
     en: "It carries a copy of a document. Look through that document for a person's home address or phone number: Civicsmith can miss one, and can't read the words of every document.",
     protected: true,

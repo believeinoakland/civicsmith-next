@@ -17,12 +17,13 @@ const filing = (some: object) => ({
   ...some,
 });
 const find = (why: string | null) => ({ key: "k", what: "phone_number", words: "555 0142", why });
-const page = (bars: readonly string[], contacts: object, more: object = {}) =>
+const page = (bars: readonly string[], contacts: object | null, more: object = {}, named?: object) =>
   drawn(docket, {
     subject: "DFIL-1",
     readings: {
       filing: yes({ given: filing({ bars, contacts, ...more }), each: [] }),
       filingStanding: yes({ given: null, each: [yes({ name: "The lease", position: "joined" })] }),
+      ...(named !== undefined && { filingNamed: yes({ given: null, each: [named] }) }),
     },
   });
 
@@ -44,4 +45,15 @@ test("what is said of a find can be taken back, and what couldn't be looked for 
   assert.ok(numbers.says("screen.docket.contacts-none-numbers") && !numbers.says("screen.docket.contacts-none"));
   const later = page(["contacts_not_looked"], { found: [], unread: "not_now", readsStreets: false });
   assert.ok(!later.says("screen.docket.contacts-none") && !later.says("screen.docket.contacts-none-numbers"));
+});
+
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a message that gives a response's number is told beside it, and so is that none could be looked for", () => {
+  const item = { item: "INBX-1" };
+  const told = page([], null, item, yes({ messages: ["INBX-2"] }));
+  assert.ok(told.says("screen.docket.messages-name"));
+  const none = page([], null, item, yes({ messages: [] }));
+  assert.ok(!none.says("screen.docket.messages-name") && !none.says("screen.docket.messages-unread"));
+  assert.ok(page([], null, item, { is: "unreached" }).says("screen.docket.messages-unread"));
 });

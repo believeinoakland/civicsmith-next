@@ -20,6 +20,7 @@ import {
   said,
   section,
   strong,
+  thing,
   together,
   type View,
   type ViewPart,
@@ -62,6 +63,7 @@ import {
   small,
   space,
   told,
+  valueIn,
   way,
 } from "./parts.ts";
 import { groundOf, removing } from "./removing.ts";
@@ -83,6 +85,26 @@ const NO_RECEIPT: readonly PlacingBar[] = [
 const isOpen = ({ stands }: Filing): boolean => stands.is === "to_place" || stands.is === "record_only";
 
 const yes = (is: boolean): View => said(is ? "screen.docket.yes" : "screen.docket.no");
+
+/** The messages in the inbox that name the number its sender has of a response: any of them may take it back. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function messagesSaid(view: DocketView, { kind, item }: Filing): View | null {
+  if (item === null || kind !== "response") return null;
+  const named = valueIn(asked(view.readings.filingNamed))?.each[0];
+  if (named === undefined || named.is === "waiting") return null;
+  const messages = valueIn(named)?.messages ?? [];
+  if (messages.length === 0) return named.is === "read" ? null : note("screen.docket.messages-unread");
+  return layout(
+    "note",
+    said("screen.docket.messages-name"),
+    list(
+      messages.map((id) =>
+        thing({ kind: "inbox_item", id, name: said("screen.docket.message"), card: [said("screen.inbox.card")] }),
+      ),
+    ),
+  );
+}
 
 /** What a filing states, field by field. */
 function says(states: FilingStated): View {
@@ -197,6 +219,7 @@ export function filingShown(view: DocketView, one: Filing): View {
       one.withdrawn === null ? null : small(said("screen.docket.sender-withdrew"), space, day(one.withdrawn)),
       one.senderUntold ? note("screen.docket.sender-untold") : null,
       one.withdrawnOnce ? note("screen.docket.withdrawn-once") : null,
+      messagesSaid(view, one),
     ),
     section(
       "screen.docket.document",

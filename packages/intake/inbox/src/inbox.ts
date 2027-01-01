@@ -250,6 +250,20 @@ export function inboxItem(state: InboxState, ctx: CallContext, item: string): Ou
   return row === null || !view.item(row) ? refuse("item_unknown") : accept(itemTold(view, row));
 }
 
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:m3nb22 — A count is a disclosure
+export function messagesNaming(
+  state: InboxState,
+  ctx: CallContext,
+  item: string,
+): { readonly messages: readonly InboxId[] } {
+  const view = new View(state, ctx);
+  const rows = state.rows(
+    sql`SELECT i.* FROM ${CONTENT} c JOIN ${ITEM} i ON i.item = c.item WHERE c.names IS NOT NULL AND instr(' ' || c.names || ' ', ' ' || ${item} || ' ') > 0 AND i.item <> ${item} AND i.expunged IS NULL ORDER BY i.received_ms DESC, i.seq DESC LIMIT 200`,
+  );
+  return { messages: rows.filter((row) => view.item(row)).map((row) => String(row.item) as InboxId) };
+}
+
 /** Whether an item's file is still held for it outside the record. */
 const waits = (content: Row | null): content is Row => content !== null && isSet(content.waits);
 

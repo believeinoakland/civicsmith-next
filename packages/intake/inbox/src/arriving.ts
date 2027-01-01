@@ -3,7 +3,7 @@
 // so it is named here before it is put, and the bound is judged both before and in the commit that writes the item.
 import type { WordsMalformed } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
-import { type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, type Outcome, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -157,6 +157,16 @@ type Knock = {
   readonly contact: string | null;
   readonly secret: KnockerSecret;
 };
+/** The ids of other items that a sender's words name, each once, in the form they have; `null` for none. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+function namesIn(words: string): string | null {
+  const all = words.match(/\bINBX-\d{4}-[a-z0-9]+/giu) ?? [];
+  const ids = all.flatMap((one) => {
+    const id = parseId(INBOX_ID, `INBX${one.slice(4).toLowerCase()}`);
+    return id.ok ? [id.value] : [];
+  });
+  return ids.length === 0 ? null : [...new Set(ids)].join(" ");
+}
 type KnockCode = KnockEmpty | KnockTooLarge | WordsMalformed | SecretWeak | BoundReached;
 
 /** Why a knock is turned away for what it holds, or `null`. */
@@ -222,6 +232,7 @@ export async function knock(
   const made = given.secret === "make_one" ? makeSecret(state) : null;
   const secret = made ?? (given.secret !== null && given.secret !== "make_one" ? given.secret.own : null);
   const received = state.instant();
+  const names = namesIn(["text" in material ? material.text : "", note ?? ""].join("\n"));
   const answer = state.write(null, (tx) => {
     const late = countIn(state, tx, counting);
     if (late !== null) return late;
@@ -236,6 +247,7 @@ export async function knock(
       sql`UPDATE ${ITEM} SET fingerprint = ${fingerprint}, links_only = ${bit(linksOnly)} WHERE item = ${receipt}`,
     );
     keepContent(tx, receipt, taken, note, contact);
+    runIn(tx, sql`UPDATE ${CONTENT} SET names = ${names} WHERE item = ${receipt}`);
     runIn(tx, sql`DELETE FROM ${PUTTING} WHERE putting = ${put.value}`);
     return { receipt, sha256: taken.capture, bytes: bytes.length, received, fingerprint, pseudonym, secret: made };
   });

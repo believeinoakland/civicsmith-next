@@ -1,0 +1,31 @@
+// Which messages give the number of what somebody sent before.
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { discardItems, messagesNaming } from "../../contract.ts";
+import { TIPS, world } from "./support.ts";
+
+export const Cases = casesObject({
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  // canon:m3nb22 — A count is a disclosure
+  "a message that gives a receipt's number is found by it, in its words or its note, as far as the call may see it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { receipt } = await w.knocked("The fee was waived.");
+      const other = await w.knocked("Another thing entirely.");
+      const naming = async (who: "ann" | "cy", item: string = receipt) =>
+        (await w.done(who, messagesNaming, { item })).messages;
+      assert.deepEqual(await naming("ann"), []);
+
+      w.clock.advance(1000);
+      const first = await w.knocked(`We take back ${receipt.toUpperCase()}, please.`);
+      w.clock.advance(1000);
+      const second = await w.knocked("See my note.", { note: `It is about ${receipt} and ${other.receipt}.` });
+      assert.deepEqual(await naming("ann"), [second.receipt, first.receipt]);
+      assert.deepEqual(await naming("ann", other.receipt), [second.receipt]);
+      assert.deepEqual(await naming("ann", "INBX"), []);
+
+      await w.done("ann", discardItems, { items: [first.receipt], reason: "We have read it." });
+      await w.pulled("bo", second.receipt, [TIPS]);
+      assert.deepEqual([await naming("ann"), await naming("cy")], [[second.receipt, first.receipt], [first.receipt]]);
+    },
+});
