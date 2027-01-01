@@ -454,8 +454,9 @@ export type OnceExpunged = {
  *  than the document can't join the transaction that removes it. So at every firing the consumer reads on in the
  *  record's feed of cascades in the corpus (`cascadesSetOff`), marks each document deleted since of which the package
  *  holds anything, one purged after that too, and removes what is held of it by an expunging of the package's own, on the
- *  same ground and by the same member, the mark last: so each document it held anything of leaves a tombstone. What a
- *  litigation hold stops, and all of it while the record doesn't tell the ground yet, stays marked and is tried again a
+ *  same ground and by the same member, the mark last: so each document it held anything of leaves a tombstone. It goes
+ *  the way that the document went, and waits for no hold once locks are registered; what a hold stops before, and all of
+ *  it while the record doesn't tell the ground yet, stays marked and is tried again a
  *  day later. The ground and the member are those of `wholeExpunging`, so a purge of the document since takes neither. A
  *  document expunged before the consumer was registered is taken at its first run.
  *

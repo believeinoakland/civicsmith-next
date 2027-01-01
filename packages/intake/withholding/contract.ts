@@ -1069,8 +1069,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  (`Arrived.from` of `intake/capture`), its letter by that and, of a file cut from it, whether it was a redacted copy
  *  the team made (`Arrived.fromCopy`).
  *
- *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
- *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it
+ *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. The confidential ground is
+ *  refused under one that covers it and that all who see it may see, and while the hold cannot be asked; under any other
+ *  it goes, and a locked copy stays. The other three proceed, recording the hold, or that it
  *  could not be asked, a lawful demand only where its kind is one an active profile lists; on the ground that the
  *  material is unlawful to hold, whoever placed the hold and the administrators are told. Admitted to a session of a
  *  member who holds contribute and may see the document. Its rung is terminal, and it can never be undone. */
