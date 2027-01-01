@@ -1,4 +1,31 @@
-# Left by br-case-public (branch claude/br-case-public, head 361764b0ee)
+# Left by br-case-public after reading 1 and the join (head 48f50e7f8c)
+
+## For Port B: slice/action-dates (the last part of n5m1n1cf0)
+contract.ts, `OutwardActSource.movedAfter`, its answer, and src/outward.ts `movedSince`:
+```ts
+  ) => { readonly moved: boolean; readonly expunged: boolean; readonly gone?: readonly QuotedGone[]; readonly next: string } | null;
+// in movedSince, beside `let expunged = false;`
+  const gone: QuotedGone[] = [];
+  let isNamed = true;
+// in the loop over state.sources, beside `expunged ||= theirs.expunged;`
+    gone.push(...(theirs.gone ?? []));
+    isNamed &&= !theirs.expunged || (theirs.gone ?? []).length > 0;
+// returned
+  return { moved, expunged, ...(expunged && isNamed && { gone }), next: ... };
+```
+with `import type { QuotedGone } from "@civicsmith/intake-withholding";`. The source (slice/escalation) gives in `gone` the act's id, when, and its act on the grounds `confidential` and `unlawful_to_hold`, `null` for an order or a demand; or leaves it out. Until then such a text is locked while a hold stands.
+
+## Needs another reader (only I have read them)
+9a056c3727, 98cf5fd4b1 with 1970a3e4b4, the merges 1dc109439f and 75c32068e2 (success-records src/moved.ts alone), 33764c193c, b7eeae31f2, 4bcebb9f3f, 8d9927641f.
+
+## Runs of the reading, each by `once`
+Passed: case-judging count-unfound; docket-signing covered, acceptance-ended, docket-says; case-checks way-by-act, rules-moved; success-records words-gone, rules-moved (second run).
+Avoidable: one, success-records rules-moved: my new case took `shownBy` for a paper laid before the rule's question, which the helper's text says it isn't.
+words-gone passed before 1970a3e4b4, which changed src/moved.ts beside what it reaches; docket-says, covered and the two of case-checks before comments alone in slice/determinations' contract or that same commit. None was run again. test/workers/way-went.cases.ts of slice/case-checks reaches src/went.ts as it is now and has not run: ci does.
+Types green: these packages and app/plane, case-preparation, breach-effects, filings, escalation, case-signing, action-dates, registers, ui/case, ui/published, tool/case-checker.
+The remote branch held 75c32068e2 before my first push; I had pushed nothing, and didn't look for what did.
+
+# As its writer left it
 
 ## For br-docket-says, or whoever joins
 1. **njz8zvetm, second report.** slice/docket-signing src/meant.ts, `meaningOf`: a side with `noWords === true` is held against its place alone. In `fits`: `(side.noWords === true || (one.words ?? side.says) === side.says || isOtherwise(one, side.says)) && (cited === null || ...)`. Two more places compare words: `own` (the finding's own side: `held.filter((one) => (one.words ?? says) === says)`) and `citedAt` (`(one.words ?? says) === says`), so each needs the same for a side with `noWords`. `whole` stays as it is: such a side is never stated with its words. The `wordless` set of `statedOtherwise` is then needed no more; the covered mark is. test/covered.test.ts makes its sides by hand without `noWords`: bring them up to date.

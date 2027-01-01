@@ -6,14 +6,21 @@
 
 **An owner is told which of its causes voided a case (n8hqp1eqq).** An owner who may see all that the case rests on reads which it was: what a rule was worked out from, what was said of the cause, another determination of the same act, an outcome carried, an act that what is said now fits otherwise, or a corrected list; with a link to the act. Everybody else, the queue and every other package are told what they were before.
 
+**The docket knows such a side again (njz8zvetm).** A side that had no words when the edition was signed is known by where it stands, whatever words the record has of it since. So what was disclosed isn't told as owed.
+
+**A case's text goes the way that the words it quotes went (n8ykmx9zm, n5m1n1cf0).** Of an imported edition, a register's row, an outcome's words, and the only cause ever said of a determination, the act is told: unlawful to hold, the text is destroyed; confidential, it is locked while a hold stands. By an order or a demand nothing new is destroyed (items 727, 731).
+
+**One late disclosure that can't be told keeps no other from an owner (npfks11af).** A calculation that is known to differ is told though another can't be read. Where nobody accepts another team's finding any more, the To-do stays until somebody does.
+
 ## For the folds
 - `s9p9w3`, at its third paragraph: "No sentence of fact can rest on that amount there." Add: nor can a claim, the title or the publisher's words on a contradiction state a number, however small, that only a calculation over a figure not found has. Code: packages/slice/case-judging/src/untold.ts (`cannotTell`), packages/slice/case-document/src/evidence.ts (`unfoundBeneath`).
 - `1a89rd` or `kz6rn4`: that a side of which the case gives no words is marked so. Code: packages/slice/case-document/contract.ts (`CarriedSide`).
 - `4v8k5m`: that an owner who may see all the case rests on is told which rule's act or outcome moved, and anybody else only that one of these did. Code: packages/slice/case-preparation/src/shown.ts (`caseShown`), packages/slice/case-check-forms/contract.ts (`RuleMoved`).
 
 ## What the code does NOT do
-- A count written in words ("forty-five permits") is not read as a figure at all, as before, in no text.
+- A count written out in words is held only to whether it is a figure of a calculation over one not found, in a claim, the title, words on a contradiction and a sentence; any other isn't asked for. "One" and a number that a hyphen joins to what follows are never read so.
 - Only the figures beneath up to 200 findings are looked through for one text; what a deeper one alone has is told and not refused.
 - It names the act by a link, not the rule by its title: the void case's text is gone.
 - Where only judging the case again found a difference, or a document that the case doesn't carry was removed or limited, an owner still reads the sentence of all causes: nobody knows there whether they may see why.
-- No docket reads `noWords` until br-docket-says's half does.
+- Where what moved under a rule may be what only another project holds, an owner reads the sentence of all causes.
+- slice/action-dates names nothing that went, so a text that quotes an outward act's words is locked while a hold stands.

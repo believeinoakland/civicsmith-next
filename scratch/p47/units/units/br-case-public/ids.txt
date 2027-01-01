@@ -1,4 +1,5 @@
-close whole: n409stcen
+close whole: n409stcen, npfks11af
 close whole: n8hqp1eqq (the act is named, by a link, and not the rule by its title; see body.md)
-stays open, for the docket's half: njz8zvetm, second report (slice/docket-signing must read `noWords`; left.md). Its third and fourth reports aren't this unit's.
-not touched: nscvdhk33 (slice/docket-inbox), nq799nk7d (slice/import): neither stands in a package of this half.
+njz8zvetm: its second report is met here, its fourth by br-docket-says; close once its first and third are held against the notice
+stays open, for slice/action-dates (Port B) and for slice/determinations, whose feed doesn't say which cause went: n5m1n1cf0
+stays open, for a register's file whose document went, of which the feed doesn't say which file it is: n8ykmx9zm

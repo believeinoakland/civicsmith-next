@@ -6,3 +6,9 @@ Suites due: slice/determinations, breach-effects, success-records (its whole cas
 Lines outside my packages: slice/breach-effects contract.ts and src/above.ts (`curesLinked`); slice/case-check-forms contract.ts (`RuleNotGiven`, `rule_not_given`); slice/case-checks contract.ts (type of `notGiven`); edge/words codes/slice-case-checks.ts (`cure_withdrawn`), codes/slice-determinations.ts, action-screens.ts (`on-help`), screens.ts (`carry-undone-says`, the new list). br-case-public has the case-* ones open.
 success-records whole.cases.ts:242 and the line of n5m1n1cf0 are untouched.
 Contracts: determinations 99,930, filings 99,977 bytes.
+
+## After reading 1
+Runs of the reader: 7, two avoidable (read-1.md). Changed test files, each run alone by `once`: slice/determinations since-withdrawn, slice/breach-effects line-told (new), slice/success-records withdrawn, slice/counsel-packets event-withdrawn, ui/matter said-so.
+slice/filings src/blanks.ts (`actDay`) changed and run by no file yet: its suite is due anyway.
+Small lines in what br-case-public has open: slice/success-records src/moved.ts (`breachIs`, `event.is`, an older position read). slice/case-checks and case-check-forms weren't touched by the reader.
+Contract: determinations 99,949 bytes.

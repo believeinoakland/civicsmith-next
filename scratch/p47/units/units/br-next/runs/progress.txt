@@ -1,0 +1,7 @@
+11:12:57 group 1 begins: 8 packages
+11:15:42 group 1 passed
+11:15:42 group 2 begins: 10 packages
+11:17:48 group 2 passed
+11:17:48 group 3 begins: 8 packages
+11:20:38 group 3 passed
+11:20:38 group 4 begins: 10 packages

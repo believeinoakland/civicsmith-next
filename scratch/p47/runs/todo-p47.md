@@ -15,3 +15,9 @@
 - 11:33 br-goes-out READ 1, bc41b4eb33 (several of weight 2 mended). STARTED reader 2 (e5ab5fe59f + the three untold kinds).
 - 11:40 br-docket-says READ 1, 02a7239bd3 (3 of weight 2 mended; 1 avoidable); the case's joiner takes it in. AFTER it: one reader for wentOf, slotsMoved (case-checks) with movedSince, and the joiner's own commits. New flaw on LateDisclosureCode given to it. A SLOT IS FREE: for 1394's list.
 - 11:10 1392 ON MAIN (1457, b1b7cee636). main taken into br-next. (Times above since 10:50 are some 30 minutes fast.)
+- 11:11 1394's LIST BEGAN (types first, then units/br-next/groups.txt). Port B is #28: session_01RAN5eo5CjfpWZeyZy99WDQ, told. body.md is ready for the pull request. Look later that units/br-1392/ids.txt are closed.
+- 11:16 br-outcome-says READ 1, 9ddb7039d2 (2 of weight 2 mended; 2 avoidable). STARTED reader 2 (two commits). AFTER THE JOIN of the four, a small unit: notice on docket-signing Owed (w2: a published edition's owners aren't told that the accused act's event was withdrawn; ar00xf), escalation EscalationListed (w3), ui/case theCase (office by name alone, published text too, w3).
+- 11:16 ARCH: 1392's notices closed (but what stays open). Four more notices and five contract sentences for us: units/br-rest-after/task.md, which begins once the four are joined.
+- 11:17 NUMBERS: units 2, 4, 6 = item 1396; Port B's 1, 3, 5 = 1395, first.
+- 11:20 br-goes-out READ 2, 9ebd154d10 (weight 2 again mended). STARTED reader 3 (+ ONE standing sentence for what the list doesn't read, so that the class is closed; scenario's user name taken out).
+- 11:22 br-case-public READ and JOINED with docket-says: 48f50e7f8c (1 avoidable). STARTED its reader 2 (wentOf, determinationsOnFindings, meaningOf, five commits, moved.ts). n5m1n1cf0's action-dates lines sent to Port B #28.
