@@ -9,7 +9,7 @@ import {
   type Given,
   gap,
   layout,
-  link,
+  linkBeside,
   type Missing,
   type Phrase,
   type Reading,
@@ -65,7 +65,7 @@ export type HoldingView = {
 };
 /** Whether it is held by a document or an account, and which; `of` is the form it is for. `onlyDocument`
  *  says why, where a document alone will do, as for what was found elsewhere: it has to be in the record first, so the way
- *  to add it stands there, for the action's `project` where it has one. */
+ *  to add it stands there, for the action's `project` where it has one, in another tab, since the form keeps nothing. */
 // canon:j7jxx2 — A response is recorded wherever it is found
 export function holdingFields(
   view: HoldingView,
@@ -85,7 +85,7 @@ export function holdingFields(
             ? null
             : layout(
                 "links",
-                link(screenAddress(AT.add, { subject: project }), withIcon("add", said("screen.send.sent-add"))),
+                linkBeside(screenAddress(AT.add, { subject: project }), withIcon("add", said("screen.send.sent-add"))),
               ),
         )
       : field({

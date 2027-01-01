@@ -104,6 +104,7 @@ function fillingBlanks(view: TextView, text: Text | null, blanks: readonly Blank
   return subsection(
     "screen.send.blanks",
     note(said("screen.send.blanks-says")),
+    text === null ? note(said("screen.send.change-kept")) : null,
     ...blanks
       .filter(isOpen)
       .map((one) => layout("stack", fieldOf(one), one.value === null ? small(blankFilled(view, one)) : null)),
@@ -279,6 +280,7 @@ export function changingText(view: TextView, action: Action, text: Text): View |
   const shown = blanksIn(words ?? "", [...text.blanks, ...missingFrom(text.blanks, before)]);
   return subsection(
     "screen.send.change",
+    note(said("screen.send.change-kept")),
     field({
       name: `words-${fieldKey(text)}`,
       label: "screen.send.words",
