@@ -119,6 +119,7 @@ import {
   passOverCandidates as passOverCandidatesImpl,
   redactDocument as redactDocumentImpl,
   redactionsOf as redactionsOfImpl,
+  removalTold as removalToldImpl,
   shareWithProjects as shareWithProjectsImpl,
   WITHHOLDING_PACKAGE as WITHHOLDING_PACKAGEImpl,
 } from "./src/declare.ts";
@@ -786,8 +787,9 @@ export type RedactorCode =
   /** What was to be removed could still be found in the copy, by reading the copy again, and none was kept. */
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
   | "removal_unproven"
-  /** A passage to be removed also stands elsewhere where a reader sees it, and was not let stand there. The places are
-   *  told by `redactionsOf`. */
+  /** A passage to be removed, or an address, a number or a name in it that counts by itself (`found/redaction`), also
+   *  stands elsewhere where a reader sees it, and was neither covered there too nor said to stay. What stands, and
+   *  where, is told by `redactionsOf`. */
   // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
   | "still_shown";
 
@@ -809,8 +811,9 @@ export type CopyTold = Pick<Redacted, "leftOut" | "unsought" | "followed"> & {
  *  parts and its earlier saved states, and not merely covered, with what is to be told of it; or refuses, saying what
  *  the refusal rests on, which removal it concerns, and what of a removed passage still shows, and where: no copy is made until the member covered
  *  each such place too or said of those words that they stay, which an address, a telephone number or a mail address
- *  covered as `home_address` or `contact` can't in a document that wasn't public, unless a page is taken out whole. It
- *  reads its own copy back before it answers. Given by the composition root, from `found/redaction`. */
+ *  covered as `home_address` or `contact` can't in a document that wasn't public, nor such a passage as a whole, unless
+ *  the address or number is within a page taken out whole or a passage of more than forty words. It reads its own copy
+ *  back before it answers. Given by the composition root, from `found/redaction`. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export type Redactor = (
@@ -1095,6 +1098,33 @@ export const expungeDocument: Op<
   | HoldUnknown,
   "authored"
 > = expungeDocumentImpl;
+
+/** That a document was removed for good, for a call that could see it as it went: the document; when; and the act, by
+ *  whom and on what kind of ground, or `null` where the record has the removal and not its act, so that neither is
+ *  guessed. It names no order and no demand, and says nothing of a hold, of the reason, or of what the document was
+ *  called or limited to. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type RemovalTold = {
+  readonly document: Id<string>;
+  readonly at: Instant;
+  readonly act: { readonly by: Actor; readonly ground: ExpungeGround["ground"] } | null;
+};
+
+/** Takes a document's id, and answers that it was removed for good, when, and by which act, to a call that could see it
+ *  as it went, by the projects it was limited to then and the call's sight now (`expungedSeen` of `kernel/record`). So
+ *  a member who came later is told of one that was open, or limited to a project they are in now. To any other call, and
+ *  for an id that is held, was purged, is of anything but a document or never was, it refuses alike. In a team's copy
+ *  put back it answers the same of a document removed before the copy; one that the copy still holds was not removed
+ *  there. Admitted to a member's session. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const removalTold: Op<
+  { readonly document: string },
+  RemovalTold,
+  ArgumentsMalformed | NotASession | DocumentUnknown,
+  "look"
+> = removalToldImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made while
  *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, and

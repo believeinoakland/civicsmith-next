@@ -71,6 +71,7 @@
 // Which one place answers each fact:
 //   what was removed, on what ground, by whom and when, and its place in the feeds   `REMOVED`, by `gone.ts`
 //   why it was removed                                                              the record's own word of the deletion
+//   whether a call could see a removed document, and what such a call is told          `expungedSeen`, `wholeExpunging` of `kernel/record`
 //   which documents hold a removed one's bytes yet                                   `holdersYet` (`remains.ts`)
 //   which of them are homes of the bytes                                             `removalHolders` of `kernel/provenance`
 //   which documents name a file now                                                  `namingOf` of `intake/captured-files`

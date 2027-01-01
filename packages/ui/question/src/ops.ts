@@ -2,6 +2,7 @@
 
 import type * as review from "@civicsmith/intake-review";
 import type * as text from "@civicsmith/intake-text";
+import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as assistant from "@civicsmith/slice-assistant";
@@ -29,6 +30,7 @@ type Owned = Pick<
   typeof review,
   "answerSuggestion" | "dismissedSuggestions" | "heldDocument" | "heldSuggestions" | "restoreDocuments"
 > &
+  Pick<typeof withholding, "removalTold"> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
@@ -210,6 +212,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   referStep: opRef("refer_step"),
   remindMeOfWait: opRef("remind_me_of_wait"),
   reopenQuestion: opRef("reopen_question"),
+  removalTold: opRef("removal_told"),
   restingOn: opRef("resting_on"),
   restoreDocuments: opRef("restore_documents"),
   restoreLeg: opRef("restore_leg"),

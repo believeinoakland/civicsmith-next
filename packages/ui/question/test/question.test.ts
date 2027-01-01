@@ -4,6 +4,7 @@ import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
+import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as assistant from "@civicsmith/slice-assistant";
@@ -50,6 +51,7 @@ test("each op is asked for by its own name", () => {
   const ops = {
     ...review,
     ...text,
+    ...withholding,
     ...authority,
     ...instance,
     ...finding,

@@ -127,6 +127,8 @@ export type Reads = {
   /** The systems that the team's places name, among which a member says where it came from. */
   readonly origins: Answer<"originsDeclared">;
   readonly redactions: Answer<"redactionsOf">;
+  /** That it was removed for good, refused of one that is held and of one the member could never see. */
+  readonly wentForGood: Answer<"removalTold">;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: WithProjects<Answer<"watches">>;
   /** The team's setting on asking a public archive to save what a watch brings in. */
