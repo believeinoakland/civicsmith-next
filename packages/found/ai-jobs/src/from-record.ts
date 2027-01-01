@@ -265,7 +265,12 @@ export function answerFromRecord(
     const [only = 0] = places;
     const isOne = places.size === 1 && !hasTwo(inLine(sentences[only]?.text ?? ""));
     const differ = [...new Set([...(input.before?.differ ?? []), ...(isOne ? [] : places)])].sort((a, b) => a - b);
-    const isCounted = answers === "all" && flaws.length === 0 && differ.length === 0 && ABOUT_TIME.test(question);
+    // With "some" the count may be just what is missing, or something else may be: nothing surely tells, so that what is left open stands.
+    const isCounted =
+      (answers === "all" || answers === "some") &&
+      flaws.length === 0 &&
+      differ.length === 0 &&
+      ABOUT_TIME.test(question);
     return {
       ...{ answers, sentences, differ },
       notAnswered: answers === "some" ? leftOf(question, said.left) : [],
