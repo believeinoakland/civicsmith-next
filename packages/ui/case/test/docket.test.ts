@@ -32,7 +32,16 @@ const states = {
 const filing = (some: object = {}) => ({
   ...{ filing: "DFIL-1", kind: "response", case: CASE, edition: 2, states, removed: null, kept: null, lookWith: [] },
   ...{ document: "DOC-1", item: null, grade: "B" },
-  ...{ archived: null, found: "member", by: "dev", at: AT, stands: { is: "to_place" }, bars: [], withdrawn: null },
+  ...{
+    archived: null,
+    found: "member",
+    by: "dev",
+    at: AT,
+    stands: { is: "to_place" },
+    bars: [],
+    contacts: null,
+    withdrawn: null,
+  },
   ...{
     senderUntold: false,
     withdrawnOnce: false,

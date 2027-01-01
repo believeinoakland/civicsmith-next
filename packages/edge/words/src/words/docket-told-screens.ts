@@ -8,6 +8,32 @@ import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const DOCKET_TOLD_SCREEN_WORDS = {
+  "screen.docket.contacts": { en: "Addresses and phone numbers in this document" },
+  "screen.docket.contacts-means": {
+    en: "Civicsmith looks through the document's text for what reads as a street address or a phone number. An office's may stand, and no person's home address or own number may.",
+    protected: true,
+  },
+  "screen.docket.contacts-none": {
+    en: "Nothing in its text reads as a street address or a phone number. The look can miss some, so look through the document yourself too.",
+    protected: true,
+  },
+  "screen.docket.contacts-unsaid": {
+    en: "Nobody has said whose this is, so this can't be listed yet.",
+    protected: true,
+  },
+  "screen.docket.contacts-unread-all": {
+    en: "This document couldn't be looked through for addresses and phone numbers. Look through it yourself.",
+    protected: true,
+  },
+  "screen.docket.contacts-unread-part": {
+    en: "Part of this document couldn't be looked through for addresses and phone numbers, such as a picture. Look there yourself.",
+    protected: true,
+  },
+  "screen.docket.contacts-why": { en: "Why is this no person's home address or own phone number?" },
+  "screen.docket.contacts-say": { en: "Say that these may stand" },
+  "screen.docket.contacts-needed": {
+    en: "Say of at least one why it is no person's. Where it is a person's, cover it in a redacted copy instead, or say that the document tells of somebody's home.",
+  },
   "screen.docket.delete-rules": {
     en: "What Civicsmith states of these rules there rests on it. That stays as it was signed, though what it was worked out from goes:",
     protected: true,

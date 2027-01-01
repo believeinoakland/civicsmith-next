@@ -27,6 +27,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { movedSince } from "./case-writing.ts";
+import { contactsShown, withLooked } from "./docket-contacts.ts";
 import { filingStands } from "./docket-filed.ts";
 import {
   caseIdOf,
@@ -223,6 +224,7 @@ export function filingShown(view: DocketView, one: Filing): View {
       : section("screen.docket.bars", list(one.bars.map((bar) => said(codeWord("docket", bar)))), {
           means: "screen.docket.bars-means",
         }),
+    contactsShown(view, one, isOpen(one) && mayFile(view)),
     looksWanted(view, one),
     one.pressure === null
       ? null
@@ -398,7 +400,7 @@ function restating(view: DocketView, one: Filing, { form: at, begins, edition, s
           const its = takesCopy ? orNull(given.typed(copy)) : null;
           if (its === null && wantsCopy(one)) return missing("screen.docket.copy-needed");
           return {
-            ...{ filing: one.filing, seen, states: next, why: given.typed(why).trim() },
+            ...{ filing: one.filing, seen, states: withLooked(next, statedIn(one)), why: given.typed(why).trim() },
             copy: its,
           } as unknown as Taken<"restateFiling">;
         },

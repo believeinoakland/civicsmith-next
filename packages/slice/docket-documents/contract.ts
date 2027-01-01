@@ -45,9 +45,10 @@ import type { RecordHold } from "@civicsmith/kernel-record";
 import type { Actor, Clock, MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type { EntryCapture, EntryRef, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { Renditions, WhereToGet } from "@civicsmith/slice-renditions";
+import type { PrintedDetail, Renditions, WhereToGet } from "@civicsmith/slice-renditions";
 import { documentBars as documentBarsImpl } from "./src/bars.ts";
 import { captureTold as captureToldImpl } from "./src/capture.ts";
+import { contactsIn as contactsInImpl } from "./src/contacts.ts";
 import { copiesFor as copiesForImpl } from "./src/copies.ts";
 import { DOCKET_DOCUMENTS_PACKAGE as DOCKET_DOCUMENTS_PACKAGEImpl } from "./src/declare.ts";
 import { knownNow as knownNowImpl, mayGo as mayGoImpl, weighDocument as weighDocumentImpl } from "./src/going.ts";
@@ -125,8 +126,8 @@ export const nameCompared: (name: string) => string = nameComparedImpl;
  *  the areas marked as home details and no other, and one of the first three is asked for here all the same. Of a
  *  document that was public by the record (`wasPublic`, there too) none of this holds it, and nobody need say it.
  *
- *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. Nothing
- *  here looks for these: a member does. */
+ *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. It is a
+ *  member's word, and doesn't settle what a machine finds in the document's text (`ContactsLooked`). */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type HomeDetailsPrinted =
@@ -136,7 +137,44 @@ export type HomeDetailsPrinted =
 /** What is said of a document beside it: where it came from, as the public docket is to say it, `null` for the address
  *  it was captured at; and, of what the team adds, what it prints of anyone's home, `null` where nobody has looked. Of
  *  anything else `printed` isn't read. */
-export type DocumentSaid = { readonly origin: string | null; readonly printed: HomeDetailsPrinted | null };
+export type DocumentSaid = {
+  readonly origin: string | null;
+  readonly printed: HomeDetailsPrinted | null;
+  readonly looked?: readonly ContactSaid[];
+};
+
+// ---- what a machine finds of a person's home ----
+
+/** What a member says of one thing that a machine found in a document: why it is no person's home address and no
+ *  person's own telephone number, as an office's isn't. `key` is the find's (`ContactsLooked`). */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type ContactSaid = { readonly key: string; readonly why: string };
+/** What a machine found in the text of a document that would be carried in public, as it now stands, a redacted copy as
+ *  that copy: each thing that reads as a street address or a telephone number, by the same look as a case's
+ *  (`printedDetails` of `slice/renditions`), whosever it is, with its words and why a member says that it is no
+ *  person's, `null` where nobody has: then it holds the document (`contact_unsaid`) until it is covered in a copy or
+ *  somebody says why. `unread`: what no machine could look through, `all` of it or a `part`, a picture or figures under
+ *  a heading that wasn't read: a member looks there. `readsStreets`, as `PrintedDetails` there has it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export type ContactsLooked = {
+  readonly found: readonly {
+    readonly key: string;
+    readonly what: PrintedDetail["what"];
+    readonly words: string;
+    readonly why: string | null;
+  }[];
+  readonly unread: "all" | "part" | null;
+  readonly readsStreets: boolean;
+};
+/** Takes a document as it is asked of, what is said beside it, and what is known, and returns what a machine found in it;
+ *  `null` where none is looked for: of a reaction, whose text is never carried, of a photo that the team adds, whose
+ *  marks say it, and of a document that was public by the record. It waits for nothing. */
+export const contactsIn: (
+  asked: DocumentAsked,
+  said: DocumentSaid | null,
+  known: DocumentsKnown,
+) => ContactsLooked | null = contactsInImpl;
 
 // ---- what keeps one back ----
 
@@ -147,6 +185,8 @@ export type DocumentSaid = { readonly origin: string | null; readonly printed: H
  *  - `source_protected`: for anything but a response, it came from a person whom nothing allows showing, or nobody has
  *    said who gave it, or a withdrawal of theirs waits in the inbox until a member records it. So does what can't be
  *    asked of these. Of a response the docket judges it;
+ *  - `contact_unsaid`: a machine found in its text what reads as a street address or a telephone number, and nobody has
+ *    said why it is no person's (`ContactsLooked`);
  *  - `home_not_looked_for`, `home_to_cover`: it is a document the team adds in which nobody has looked for a home
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `private_list`: it is one that wasn't public and lists private persons by race, sex, age or the like (the same);
@@ -181,6 +221,7 @@ export type DocumentBar =
   | "source_protected"
   | "home_not_looked_for"
   | "home_to_cover"
+  | "contact_unsaid"
   | "private_list"
   | "photo_unchecked"
   | "copy_being_made"

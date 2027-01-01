@@ -7,6 +7,7 @@ import { bundleHeld, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Carried, photoSaid, soldTextAskable } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { archivedAt } from "./capture.ts";
+import { contactsIn } from "./contacts.ts";
 import { textBar } from "./sold.ts";
 import { type Copies, goesAsCarried, Known, State } from "./state.ts";
 
@@ -98,6 +99,7 @@ export const documentBars: typeof C.documentBars = (documents, ctx, asked, said,
   if (said === null) return [...bars];
   const printed = isTeams(as) ? printedBar(state, document, said.printed, known.copies) : null;
   if (printed !== null) bars.add(printed);
+  if (contactsIn(asked, said, given)?.found.some(({ why }) => why === null) === true) bars.add("contact_unsaid");
   // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
   const address = documentFacts(state.given.capturing, [document])[0]?.address ?? null;
   if (said.origin === null && address === null) bars.add("origin_missing");

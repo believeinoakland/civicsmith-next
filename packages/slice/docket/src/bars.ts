@@ -23,7 +23,13 @@ export function askedOf(state: State, ctx: CallContext, held: Held): DocumentAsk
 }
 /** What a filing says beside its document, `null` where the call isn't told what it states. */
 export function saidOf(says: C.FilingStated | null): DocumentSaid | null {
-  return says === null ? null : { origin: says.origin, printed: "printed" in says ? says.printed : null };
+  if (says === null) return null;
+  const looked = says.kind === "reaction" ? undefined : says.looked;
+  return {
+    origin: says.origin,
+    printed: "printed" in says ? says.printed : null,
+    ...(looked !== undefined && { looked }),
+  };
 }
 
 /** Selects filings, and asks which copy of each one's document would go, as `copiesFor` of `slice/docket-documents`
