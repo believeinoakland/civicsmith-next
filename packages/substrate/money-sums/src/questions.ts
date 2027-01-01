@@ -155,7 +155,7 @@ function spanOf({ period }: AccountingPeriod): string {
 }
 
 /** How two facts stand as states of a figure, as money tells it of them. A withdrawn one is no state, and stands in no
- *  order. */
+ *  order. That they are two is a member's word alone: what is recorded of them never tells it. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:8ghvb1 — Undetermined is a first-class answer
 function relatedOf(a: MoneyFact, b: MoneyFact, { held, unsaid }: StatesAnswered): ReadingsRelated {
@@ -170,10 +170,13 @@ function relatedOf(a: MoneyFact, b: MoneyFact, { held, unsaid }: StatesAnswered)
   }
   if (one?.others.includes(b.id) || other?.others.includes(a.id)) return { figure: "two" };
   if (a.withdrawn === null && b.withdrawn === null)
-    return { figure: unsaid.some((group) => group.includes(a.id) && group.includes(b.id)) ? "undetermined" : "two" };
+    return {
+      figure: "undetermined",
+      why: unsaid.some((group) => group.includes(a.id) && group.includes(b.id)) ? "one_or_two_unsaid" : "told_apart",
+    };
   // Neither is told among the other's once both are withdrawn, and what a member said last of the two still tells.
   const said = (one?.said ?? []).filter(({ facts }) => facts.includes(a.id) && facts.includes(b.id)).at(-1);
-  if (said === undefined) return { figure: "undetermined" };
+  if (said === undefined) return { figure: "undetermined", why: "one_or_two_unsaid" };
   return said.same ? { figure: "one", earlier: "undetermined" } : { figure: "two" };
 }
 

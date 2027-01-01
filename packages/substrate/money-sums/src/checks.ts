@@ -18,6 +18,7 @@ import {
   type CitationRefused,
   type FactsGiven,
   hypothesisNamed,
+  type MoneyFact,
   type MoneyFactId,
   standingFactsOn,
 } from "@civicsmith/substrate-money";
@@ -29,6 +30,7 @@ import type {
   CheckParameter,
   Noticed,
   SumChosen,
+  SumsCompared,
 } from "../contract.ts";
 import { contractOf, inTransaction, isMember } from "./acts.ts";
 import { readChosen } from "./chosen.ts";
@@ -185,9 +187,11 @@ type Asked = {
   readonly check: AmountCheckName;
   readonly subject: EntityId;
   readonly sides: readonly [Side, Side];
-  readonly notice: (relation: "lower" | "equal" | "higher") => boolean;
+  readonly notice: (relation: SumsCompared["relation"]) => boolean;
   /** The contract whose stated share of the second side the first is set against; absent where a check reads none. */
   readonly shareOf?: { readonly contract: string | null };
+  /** The facts that are named beside the answer, though no side reads them. */
+  readonly untied?: () => readonly MoneyFact[];
   readonly cut: boolean;
 };
 
@@ -208,7 +212,7 @@ function judged(
   share: Figure | null | undefined,
   sums: readonly [Outcome<Figure, AmountCheckUndetermined>, Outcome<Figure, AmountCheckUndetermined>],
   read: readonly MoneyFactId[],
-): Outcome<Noticed | null, AmountCheckUndetermined> {
+): Outcome<{ readonly noticed: Noticed; readonly compared: SumsCompared } | null, AmountCheckUndetermined> {
   if (share === null) return refuse("no_threshold_stated");
   const [one, other] = sums;
   // A share is taken of the second side, so that is told first where neither has a sum.
@@ -223,17 +227,20 @@ function judged(
     // Of its own, a comparison is undetermined for one of two reasons.
     return refuse(relation.why === "approximate_unsettled" ? "approximate_unsettled" : "readings_overlap");
   }
-  if (!notice(relation)) return accept(null);
+  if (relation === "equal" || !notice(relation)) return accept(null);
   const against = share === undefined ? second.name : `share_of_${second.name}`;
   return accept({
-    check,
-    version: null,
-    subject,
-    derivation: `${first.name}=${shown(one.value)};${against}=${shown(limit)};relation=${relation}`,
-    denominator: against,
-    facts: read,
-    level: "meaning",
-    found: null,
+    noticed: {
+      check,
+      version: null,
+      subject,
+      derivation: `${first.name}=${shown(one.value)};${against}=${shown(limit)};relation=${relation}`,
+      denominator: against,
+      facts: read,
+      level: "meaning",
+      found: null,
+    },
+    compared: { first: one.value as AsJson<Figure>, against: limit as AsJson<Figure>, relation },
   });
 }
 
@@ -254,7 +261,7 @@ const readFor = (state: SumsState, ctx: CallContext, asked: readonly Asked[]): r
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, chosen: SumChosen): AmountCheck {
-  const { check, sides, cut, shareOf } = asked;
+  const { check, sides, cut, shareOf, untied } = asked;
   const stated = shareOf === undefined ? undefined : parameterOf(state, ctx, check, "share", shareOf.contract);
   const share = stated == null ? stated : (stated.value as Figure | null);
   const isGone = stated?.cites != null && "sourceGone" in stated.cites;
@@ -269,6 +276,9 @@ function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, 
   const none = { ...measured, counted: [], leftOut: [] };
   if (cut) return { ...none, undetermined: "concerning_events_cut", waitsOn: [], suggested: null };
   const [first, second] = [idsIn(sides[0].facts), idsIn(sides[1].facts)];
+  // One that states the figure of a fact that a side reads goes with that fact.
+  const read = new Set(reading.figuresOf([...first, ...second]).flatMap(({ ids }) => ids));
+  const beside = (untied?.() ?? []).map(({ id }) => id).filter((id) => !read.has(id));
   // What is measured as a share of the other side is no part of it, by another state of its figure either.
   const inSecond = new Set(share === undefined ? [] : reading.figuresOf(second));
   const own = first.filter((id) => !reading.figuresOf([id]).some((figure) => inSecond.has(figure)));
@@ -282,11 +292,11 @@ function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, 
     ...measured,
     counted: [...new Set(taken.flatMap(({ counted }, at) => (sums[at]?.ok ? counted.map(({ fact }) => fact.id) : [])))],
     leftOut: once(taken.flatMap(({ leftOut }) => leftOut)),
+    ...(beside.length === 0 ? {} : { untied: beside }),
   };
   // The denominator's facts first, as they are asked.
-  const read = [...new Set([...taken[1].read, ...taken[0].read])];
-  const answer = judged(asked, share, sums, read);
-  if (answer.ok) return { ...told, noticed: answer.value };
+  const answer = judged(asked, share, sums, [...new Set([...taken[1].read, ...taken[0].read])]);
+  if (answer.ok) return { ...told, ...(answer.value ?? { noticed: null }) };
   return {
     ...told,
     undetermined: answer.code,
@@ -329,7 +339,7 @@ export async function contractChecksRun(
   if (!chosen.ok) return chosen;
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === "not_a_contract") return refuse("not_a_contract");
-  const { award, orders, paid, adopted, cut } = contractFacts(state, ctx, contract);
+  const { award, orders, paid, adopted, untied, cut } = contractFacts(state, ctx, contract);
   const asked: readonly Omit<Asked, "subject" | "cut">[] = [
     {
       check: "committed_against_paid",
@@ -338,6 +348,7 @@ export async function contractChecksRun(
         { name: "committed", facts: together(award, orders), empty: "no_committed_held" },
       ],
       notice: (relation) => relation === "higher",
+      untied,
     },
     {
       check: "signed_against_award",
@@ -345,7 +356,7 @@ export async function contractChecksRun(
         { name: "signed", facts: award, empty: "no_signed_held" },
         { name: "award", facts: adopted(), empty: "no_award_held" },
       ],
-      notice: (relation) => relation !== "equal",
+      notice: () => true,
     },
     {
       check: "change_orders_against_award",
@@ -410,7 +421,7 @@ export async function flowChecksRun(
         check: "flow_signed_against_award",
         subject: entity,
         sides: [{ name: "signed", facts: on(ofKind("signing")), empty: "no_signed_held" }, award],
-        notice: (relation) => relation !== "equal",
+        notice: () => true,
         cut: false,
       },
       {

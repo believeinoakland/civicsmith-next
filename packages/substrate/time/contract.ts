@@ -88,6 +88,7 @@ import {
   readEvent as readEventImpl,
   recordDatedFacts as recordDatedFactsImpl,
   relateEvents as relateEventsImpl,
+  relationsOfEvents as relationsOfEventsImpl,
   sequence as sequenceImpl,
   setAsideTimeProposal as setAsideTimeProposalImpl,
   setStatus as setStatusImpl,
@@ -1098,6 +1099,29 @@ export const importSourceRows: Op<
 /** Takes an event, and answers it. */
 export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed | EventUnknown | WhenStale, "look"> =
   readEventImpl;
+
+/** A relation that stands, as `EventRelation` has it but with the whole of the attestation it rests on, and who recorded
+ *  it and when. That attestation gives no event its day, so its `governs` is `false`. */
+// canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
+export type RelationRead = Omit<EventRelation, "attestation"> & {
+  readonly attestation: Attestation;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** Takes from one to 500 events, and answers every standing relation at either end of any of them, each once, in the
+ *  order recorded. One is told only where the call may see both its events and what it rests on. An event that is unknown,
+ *  or that the call may not see, is passed over and told of in no way, and an id absorbed by another event is read as
+ *  that event. What went of a relation with a letter is told by `Event.removed`. Members alone: the assistant isn't
+ *  admitted. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const relationsOfEvents: Op<
+  { readonly events: readonly string[] },
+  readonly RelationRead[],
+  ArgumentsMalformed,
+  "look"
+> = relationsOfEventsImpl;
 
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
  *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and

@@ -1283,7 +1283,7 @@ export const ACTS = {
   unbind_workbook_input: ["Take back where these cells come from", "It stays readable, marked as taken back."],
   write_money_from_table_rows: [
     "Enter figures from this table",
-    "A figure is entered for each row that says who paid and who was paid.",
+    "A figure is entered for each row that says from whom the money comes and to whom it goes.",
   ],
   hold_contract_clause: ["Enter a clause", "It can be cited from now on."],
   hold_contract_terms: ["Enter the contract's text", "It becomes the newest version of its terms."],
@@ -1328,8 +1328,8 @@ export const ACTS = {
   ],
   set_fund_type: ["Say what kind of fund this is", "It holds from now on. Earlier entries are kept."],
   say_whether_money_is_same: [
-    "Say whether these figures state one payment",
-    "If they do, it is counted once from now on; if not, each is. Each stays as its source gives it.",
+    "Say whether these figures are one amount",
+    "If they are, it is counted once from now on; if not, each is. Each stays as its source gives it.",
   ],
   state_check_parameter: ["Set this check", "It holds from now on."],
   state_money_standing: [
@@ -1340,7 +1340,7 @@ export const ACTS = {
   withdraw_money_fact: ["Withdraw this figure", "It stays readable, marked as withdrawn, and is never counted."],
   write_money_from_table: [
     "Enter figures from this table",
-    "A figure is entered for each row that says who paid and who was paid.",
+    "A figure is entered for each row that says from whom the money comes and to whom it goes.",
   ],
   accept_norms_proposal: ["Accept", "What was proposed is entered as your own act."],
   declare_norm_benchmark: [
@@ -1467,7 +1467,7 @@ export const ACTS = {
   ],
   withdraw_connection: ["Take back this connection", "It stays readable, marked as taken back."],
   withdraw_from_theme: ["Take off this theme", "Who did so is kept."],
-  withdraw_step_source: ["Take back this source", "The connection stands as it was declared."],
+  withdraw_step_source: ["Take back this source", "The connection no longer rests on it."],
   accept_time_proposal: ["Accept", "What was proposed is entered as your own act."],
   act_on_local_fact: ["Confirm, correct or dispute", "Your word is recorded with what it rests on."],
   add_participant: ["Add who took part", "They are shown with the event."],

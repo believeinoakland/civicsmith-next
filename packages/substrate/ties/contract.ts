@@ -62,6 +62,7 @@ import type {
   PositionMalformed,
   Reference,
   RelationId,
+  RelationKind,
   Removed,
   Stale,
   Unchecked,
@@ -88,7 +89,10 @@ import {
   proposeForTheme as proposeForThemeImpl,
   readTheme as readThemeImpl,
   recordFileMemberships as recordFileMembershipsImpl,
+  STEP_SOURCES_TOLD as STEP_SOURCES_TOLDImpl,
+  STEPS_ASKED_MAX as STEPS_ASKED_MAXImpl,
   setAsideThemeProposal as setAsideThemeProposalImpl,
+  stepSources as stepSourcesImpl,
   systemRules as systemRulesImpl,
   THEME_FREE_WORDS as THEME_FREE_WORDSImpl,
   THEME_ID as THEME_IDImpl,
@@ -718,8 +722,9 @@ export type PassageUnknown = "passage_unknown";
 /** Takes one of entities' declared relations, one of its two entities (through which the relation is read) and a
  *  passage of a held document that states it, and records the member's attached source: an evidenced connection
  *  between the relation's two entities, graded in its own right at C (a member's reading that a captured passage
- *  states the relation is correspondence, not an identifier matched at both ends), which a walk takes in the declared
- *  hop's place. The same passage attached again answers the source held. Rung: reversible, by `withdrawStepSource`. */
+ *  states the relation is correspondence, not an identifier matched at both ends), which a walk gives as a hop of its
+ *  own beside the declared one; `stepSources` tells which relation it states. The same passage attached again answers
+ *  the source held. Rung: reversible, by `withdrawStepSource`. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 export const attachStepSource: Op<
@@ -730,7 +735,7 @@ export const attachStepSource: Op<
 > = attachStepSourceImpl;
 
 /** Takes an attached source and a reason, and withdraws it (the member who attached it alone); the
- *  declared hop is walked as declared again. */
+ *  relation then stands as declared alone, unless another source of it stands. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
 export const withdrawStepSource: Op<
@@ -743,6 +748,37 @@ export const withdrawStepSource: Op<
 /** Takes the handle and a declared relation's id, and answers its standing attached sources the call may see. */
 export const stepSourcesOf: (ties: Ties, ctx: CallContext, relation: RelationId) => readonly Connection[] =
   stepSourcesOfImpl;
+
+/** The most ids one call of `stepSources` takes, and the most sources of one relation that it tells beside those asked
+ *  for by their own ids. */
+export const STEPS_ASKED_MAX: 500 = STEPS_ASKED_MAXImpl;
+export const STEP_SOURCES_TOLD: 10 = STEP_SOURCES_TOLDImpl;
+
+/** A declared relation as the sources attached to it state it: its id; its kind, `null` where the relation no longer
+ *  stands; its standing sources that the call may see, never none, in the order attached: the first
+ *  `STEP_SOURCES_TOLD`, and after them any other that was asked for by its own id; and whether there are more of them
+ *  that the call may see. */
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+export type StepStated = {
+  readonly relation: RelationId;
+  readonly kind: RelationKind | null;
+  readonly sources: readonly Connection[];
+  readonly more: boolean;
+};
+
+/** Takes ids, each of a declared relation or of an attached source, and answers each relation that is named, or that a
+ *  source named states, once, with its sources. One with no source that the call may see, and an id that is unknown,
+ *  withdrawn or not the call's to see, is left out, and nothing says so. Refused `arguments_malformed` over
+ *  `STEPS_ASKED_MAX` ids, and `end_unknown` where the relations of a source's entity can't be read. Admitted to a
+ *  member's session. */
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const stepSources: Op<
+  { readonly of: readonly string[] },
+  { readonly steps: readonly StepStated[] },
+  ArgumentsMalformed | EndUnknown,
+  "look"
+> = stepSourcesImpl;
 
 // ---- an agenda item's membership in a file ----
 

@@ -276,7 +276,8 @@ export const MONEY_WORK_KINDS: readonly [WorkKind<JsonValue, MoneyProposal>, Wor
 
 /** Takes what money is given; registers its facts as a row kind with `kernel/record` (so a fact's id resolves as a
  *  citation's target), the flow kind (`money_flow`, payer to payee, graded, hub bound 1,000, each flow holding over its
- *  fact's accounting period, and never one from a withdrawn fact or one the call's sight may not see) and its read with
+ *  fact's accounting period; at a moment after it the flow is answered with its start alone, undetermined, and at one
+ *  before it not at all; and never one from a withdrawn fact or one the call's sight may not see) and its read with
  *  `kernel/dimension`, with what money answers to a search; provides every op below; and returns the handle, or
  *  refuses. Called once, at startup. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
@@ -496,6 +497,12 @@ export type FiscalYearUnread = {
  *  source names a fiscal year, its label and the body whose fiscal year it is, or `null` where the label names no
  *  body. A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one
  *  naming no body by the team's own statement, else by the fiscal year the team's profiles give where they agree.
+ *  The label is kept as the source prints it, and names the year that the body calls so; or, by two years written one
+ *  after the other (`2026/27`), the one that begins in the first and ends in the second; or, by one year, the one that
+ *  the body names by that year alone. Around the years stands nothing, or what stands there in the body's own name for
+ *  the year, or the whole is a form in which the place's papers write one. No other label names a year, and it is refused
+ *  with the names that the years near it go by. In a table's cell, digits that may as well be a month (`2011/12`) name
+ *  one only where the body calls it so.
  *  Where no year can be read, the fact is held, not refused, with `undetermined`
  *  saying why and citing each profile's year, and its `period` is `null`: its period is undetermined, never placed
  *  by a guess, until the member names the body, or the profile or the team states the year. Such a period is read
@@ -1614,8 +1621,10 @@ export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, Argum
   authorityChainImpl;
 
 /** Takes the entity a flow is followed from, the entity it must reach (or `null` for every flow within the depth), a
- *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers traverse's
- *  `walk` over the flow kind alone, as of then: the one exploration, preset, each hop a money fact cited and graded. The
+ *  moment, and a depth (or `null` for traverse's default), and answers traverse's
+ *  `walk` over the flow kind alone, as of then: the one exploration, preset, each hop a money fact cited and graded. A fact
+ *  whose period lies before that moment is a hop of it, undetermined then; one whose period begins later is none; and a
+ *  hop is of any stage or phase, so that following one never says that money was paid. The
  *  flow kind's only read is money's own, which refuses nothing, so a walk refused with a foreign code or as
  *  nonconforming is a defect and throws. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
