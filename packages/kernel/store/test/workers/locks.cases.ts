@@ -181,12 +181,14 @@ export const Cases = casesObject({
     },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "a ground told only after rows went by a plain statement leaves no copy where it destroys; none told leaves one":
+  "a ground told only after rows went by a plain statement leaves no copy where it destroys, and one where it doesn't":
     async (state) => {
       const { own, notes, note } = setUp(state);
       note("n1", "B1");
       note("n2", "B1");
       note("n3", "B2");
+      note("n4", "B3");
+      note("n5", "B3");
       await removing(own, { over: over("B1") }, (tx, hold) => {
         value(run(tx, sql`DELETE FROM ${notes} WHERE id = 'n1'`));
         expunged(tx, notes, { id: "n2" }, UNLAWFUL, hold);
@@ -196,11 +198,23 @@ export const Cases = casesObject({
       await removing(own, { over: WHOLE }, (tx) => {
         value(run(tx, sql`DELETE FROM ${notes} WHERE id = 'n3'`));
       });
-      assert.deepEqual(copies(state), [["notes", { id: "n3", body: "secret", bundle: "B2" }]]);
+      // Of two grounds in one commit each has its own way.
+      await removing(own, { over: WHOLE }, (tx, hold) => {
+        expunged(tx, notes, { id: "n5" }, CONFIDENTIAL, hold);
+        expunged(tx, notes, { id: "n4" }, UNLAWFUL, hold);
+      });
+      assert.deepEqual(copies(state), [
+        ["notes", { id: "n3", body: "secret", bundle: "B2" }],
+        ["notes", { id: "n5", body: "secret", bundle: "B3" }],
+      ]);
       // The one that was unlawful to hold is told; what was only cleared is not.
       assert.deepEqual(
         removedWhileHeld(own, 0, 10).removed.map(({ about, ground, by, isLocked: was }) => [about, ground, by, was]),
-        [[["B1"], "unlawful_to_hold", ana, false]],
+        [
+          [["B1"], "unlawful_to_hold", ana, false],
+          [[], "unlawful_to_hold", ana, false],
+          [[], "confidential", ana, true],
+        ],
       );
     },
 

@@ -130,7 +130,8 @@ type FileGone = { readonly digest: string; readonly whose: string; readonly isWh
 /** What goes in one commit of an asking's work. */
 export class Going {
   readonly asked: Asked;
-  ground: Ground | null;
+  /** The grounds told so far: the asking's, and each expunging's. */
+  readonly grounds: Set<Ground>;
   by: Actor | null = null;
   /** The commit's own number among those that locked something, once it has one. */
   removal: number | null = null;
@@ -138,16 +139,17 @@ export class Going {
   readonly guarded = new Set<string>();
   readonly looked = new Set<string>();
   readonly files: FileGone[] = [];
-  /** The keys expunged, by which earlier copies are found where the ground destroys. */
+  /** The keys expunged on a ground that destroys, by which every copy of those rows is found. */
   readonly keys: { readonly physical: string; readonly key: Row }[] = [];
 
   constructor(asked: Asked) {
     this.asked = asked;
-    this.ground = asked.ground;
+    this.grounds = new Set(asked.ground === null ? [] : [asked.ground]);
   }
 
+  /** Whether all that goes in it goes on grounds that destroy. */
   get destroys(): boolean {
-    return this.ground !== null && this.ground !== "confidential";
+    return this.grounds.size > 0 && !this.grounds.has("confidential");
   }
   get copies(): boolean {
     return this.asked.isLocking && !this.destroys;
@@ -212,14 +214,14 @@ export function runGuarded<T>(root: RootTransaction, text: string, work: () => T
   }
 }
 
-/** Has the rows an expunging is about to remove copied where the commit locks, and notes its ground. */
+/** Has the rows an expunging is about to remove copied where the commit locks, and notes its ground. One that destroys,
+ *  beside another that doesn't, is copied too where the table is guarded, and its copies go as the commit ends. */
 export function guardExpunging(root: RootTransaction, physical: string, key: Row, { ground, by }: Tombstone): void {
   const { store: state, going } = root;
   if (going === null) return;
-  going.ground ??= ground.ground;
-  if (going.ground !== ground.ground) throw new TypeError("one removal rests on one ground");
+  going.grounds.add(ground.ground);
   going.by ??= by;
-  going.keys.push({ physical, key });
+  if (ground.ground !== "confidential") going.keys.push({ physical, key });
   if (!going.copies) return;
   const kept = keptTables(state).find((one) => one.physical === physical);
   if (kept !== undefined) guard(root, kept);
@@ -239,25 +241,28 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
   if (going === null) return;
   for (const physical of going.guarded)
     for (const event of EVENTS) state.exec(`DROP TRIGGER ${guardOf(physical, event)}`);
-  const { asked, files, by } = going;
+  const { asked, grounds, by } = going;
+  const isDestroying = [...grounds].some((one) => one !== "confidential");
+  // A file that one of two grounds destroys is destroyed.
+  const files = isDestroying ? [] : going.files;
   const at = instantAt(state.clock.now(), "millisecond");
-  const tell = (isLocked: boolean): void => {
+  const tell = (ground: Ground | null, isLocked: boolean): void => {
     makeTables(state);
     state.exec(
       `INSERT INTO ${TOLD} (project, over, ground, by_actor, at, locked) VALUES (?, ?, ?, ?, ?, ?)`,
       handle.project,
       JSON.stringify(asked.about),
-      going.ground,
+      ground,
       by ?? attribution.actor,
       at,
       Number(isLocked),
     );
   };
-  if (going.destroys) {
+  if (isDestroying) {
     destroyEarlier(state, going);
-    if (asked.isHeld && going.ground === "unlawful_to_hold" && by !== null) tell(false);
-    return;
+    if (asked.isHeld && grounds.has("unlawful_to_hold") && by !== null) tell("unlawful_to_hold", false);
   }
+  if (going.destroys) return;
   if (asked.isFree) {
     if (!wrote || asked.ids.length === 0) return;
     makeTables(state);
@@ -284,7 +289,7 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
   for (const { digest, whose } of files)
     state.exec(`INSERT INTO ${FILES} (removal, digest, whose) VALUES (?, ?, ?)`, removal, digest, whose);
   // What is only cleared is told to nobody.
-  if (by !== null) tell(true);
+  if (by !== null) tell("confidential", true);
 }
 const noteWent = (state: StoreState, id: string): void =>
   void state.exec(`INSERT INTO ${WENT} (id) VALUES (?) ON CONFLICT DO NOTHING`, id);
@@ -292,11 +297,11 @@ const noteWent = (state: StoreState, id: string): void =>
 // ---- what ends a copy ----
 
 // A file that goes whole takes each copy that names it, whether as a file of its own or as a part; what two files have in
-// common takes neither. Beside it goes what was copied before of the rows now expunged, and what this commit copied before
-// its ground was told.
-function destroyEarlier(state: StoreState, { files, keys, asked, removal }: Going): void {
+// common takes neither. Beside it goes every copy of the rows now expunged, and, where nothing else is removed, all that
+// this commit copied before its ground was told.
+function destroyEarlier(state: StoreState, { files, keys, asked, removal, destroys }: Going): void {
   if (!areMade(state)) return;
-  if (removal !== null) dropRows(state, `SELECT n FROM ${ROWS} WHERE removal = ?`, removal);
+  if (destroys && removal !== null) dropRows(state, `SELECT n FROM ${ROWS} WHERE removal = ?`, removal);
   const whole = files.filter(({ isWhole }) => isWhole);
   const things = new Set(whole.map(({ whose }) => whose));
   for (const { digest } of whole)
