@@ -935,6 +935,7 @@ export const noteToShare: (
 //   from     what happens                                     to
 //   open     `decideNoticed`, `askOfNoticed`                  that decision; its item ends
 //   decided  another decision                                 that one; the earlier is kept
+//   decided  `decideNoticed` with "open"                      open, as if nobody had decided; its item is back
 //   decided  an instance it didn't have for who decided       open too, with the decision; its item is back
 //   any      its check finds nothing, is off or was replaced  `no_longer`: no item; the decisions stay
 //   any      its source doesn't answer                        `unread`: nothing is concluded
@@ -971,8 +972,8 @@ export type NoticedInstance = {
   readonly removed: readonly RemovedNote[];
 };
 /** What was decided of a noticed finding, by one project or outside any: adopted into the project's objective; made a
- *  question; deferred; or set aside; by whom, when and why; the question it became, or `null`; and whether more was
- *  found since, which puts it before members again with this beside it: whether the check has now, for this call, an
+ *  question; deferred; set aside; or `reopened`, that the decision before it was undone, after which that side has none;
+ *  by whom, when and why; the question it became, or `null`; and whether more was found since, which puts it before members again with this beside it: whether the check has now, for this call, an
  *  instance that it didn't have for the member who decided, or one that its source tells was found anew since, as where
  *  it came back, or answers otherwise over the same things. For that every one it had is kept by its key, however many.
  */
@@ -980,7 +981,7 @@ export type NoticedInstance = {
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 export type NoticedDecision = {
-  readonly did: "adopted" | "asked" | "deferred" | "set_aside";
+  readonly did: "adopted" | "asked" | "deferred" | "set_aside" | "reopened";
   readonly by: Actor;
   readonly at: Instant;
   readonly why: Written | null;
@@ -993,7 +994,7 @@ export type NoticedDecision = {
  *  the newest first, and whether there is more; how it was derived, and out of what it counts; the share of false
  *  alarms its check was measured at, `null` for one that is a plain derivation; its grade, `null` for a signal,
  *  which carries none, and for something overdue, whose source states none; the level it looked at; and the last
- *  decision of the project asked for, or `null`. The derivation is in its source's words, but for an interest check,
+ *  decision of the project asked for, or `null`, also where that was undone. The derivation is in its source's words, but for an interest check,
  *  whose name stands there and whose condition is data that `interestChecks` of `substrate/interest-checks` answers;
  *  and for something overdue, of which it is the code of what sets the due day (`DueBasis` of
  *  `substrate/obligations`). */
@@ -1021,8 +1022,9 @@ export type NoticedFinding = {
 /** Nothing noticed has the key now, or the call may not see it; the two answer alike. What was decided of it while it
  *  was noticed is still read (`noticedDecisions`). */
 export type NoticedUnknown = "noticed_unknown";
-/** Which are asked for: those no member decided on, or on which more was found since; or those last decided so. */
-export type NoticedState = "open" | NoticedDecision["did"];
+/** Which are asked for: those no member decided on, or whose decision was undone, or on which more was found since; or
+ *  those last decided so. */
+export type NoticedState = "open" | Exclude<NoticedDecision["did"], "reopened">;
 /** Takes a project the caller has joined, or `null` for what belongs to none, the states asked for or `null` for any, a
  *  position (or `null`) and a limit, and answers what was noticed, by its newest instance, the newest first: with a
  *  project, what was noticed for it, and of what belongs to none what that project has decided on; and which sources
@@ -1112,10 +1114,13 @@ export type ForAnotherProject = "for_another_project";
 /** The finding is deferred or set aside, and no reason is given. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 export type ReasonMissing = "reason_missing";
+/** The finding is to be brought back, and that side has decided nothing on it that can be undone here: nothing at all,
+ *  what it decided was undone already, or it made a question of it, which stands. */
+export type NoticedUndecided = "noticed_undecided";
 /** Takes a noticed finding, the project deciding, or `null` outside any, what is decided and why, or `null`; and
  *  records it as the member's, for that project alone: what another decided stands, and none is told of it. Adopting
- *  it into the project's objective needs no reason; deferring it and setting it aside do. A later decision may be
- *  another, the earlier staying in the record (`noticedDecisions`), as does what the finding said when it was
+ *  it into the project's objective needs no reason; deferring it and setting it aside do. `open` undoes that side's last
+ *  decision, for all whom it ended the item for, and needs no reason: its item is back. A later decision may be another, the earlier staying in the record (`noticedDecisions`), as does what the finding said when it was
  *  decided. Nothing noticed becomes evidence by any of them. Rung: reversible. */
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
@@ -1124,7 +1129,7 @@ export const decideNoticed: Op<
   {
     readonly finding: string;
     readonly project: string | null;
-    readonly decide: "adopted" | "deferred" | "set_aside";
+    readonly decide: "adopted" | "deferred" | "set_aside" | "open";
     readonly reason: Reason | null;
   },
   { readonly decision: NoticedDecision },
@@ -1135,6 +1140,7 @@ export const decideNoticed: Op<
   | ProjectMissing
   | ForAnotherProject
   | ReasonMissing
+  | NoticedUndecided
   | TextMalformed,
   "authored"
 > = decideNoticedImpl;
@@ -1234,12 +1240,17 @@ export const registerNoticedSource: (
 /** What an item about something noticed says: from what kind of source it comes, with what the `check` is called and the
  *  `count` of its instances; and how it was derived: the `derivation` alone; with the `denominator`; with that and the
  *  `false_alarms` measured; or, for an interest check, that its condition says it, with what the `check` is called, its
- *  `version`, the `denominator` and the `false_alarms`. What is overdue says its source alone. */
+ *  `version`, the `denominator` and the `false_alarms`. What is overdue says its source alone as how it was derived;
+ *  and in its summary the `act` owed, in the member's words, `who` owes it and the `day` (`YYYY-MM-DD`) that its newest
+ *  overdue occurrence was due, by the version it was worked out by: `overdue_named`, or `overdue_named_times` with the
+ *  `count` of several. Where the call can't read one of the three, or no one day is known, and of a prohibition, whose act nobody owes, it says its source alone. */
 export type NoticedCode =
   | "money_detector"
   | "interest_check"
   | "pattern"
   | "overdue_obligation"
+  | "overdue_named"
+  | "overdue_named_times"
   | "registered"
   | "by_derivation"
   | "by_counted_derivation"
@@ -1406,7 +1417,7 @@ export const adoptedInto: (
 export type DecisionOf = {
   readonly finding: NoticedKey;
   readonly project: Id<string>;
-  readonly did: Exclude<NoticedDecision["did"], "asked">;
+  readonly did: Exclude<NoticedDecision["did"], "asked" | "reopened">;
   readonly by: Actor;
   readonly at: Instant;
 };
@@ -1418,8 +1429,8 @@ export type DecisionOf = {
  *
  *  It applies the call's own sight. A project whose thinking the call may not read, hidden or not, is passed over, and
  *  nothing says that it was. It never gives a reason or what a finding said, which `noticedDecisions` gives to those
- *  who joined the project, and it leaves out what a project made a question, which the record of a pursuit doesn't
- *  hold. It is for `slice/aspirations` (`pursuit`). */
+ *  who joined the project, and it leaves out what a project made a question, and that it undid a decision, which the
+ *  record of a pursuit doesn't hold. It is for `slice/aspirations` (`pursuit`). */
 // canon:z0917b — Pursuit record
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not

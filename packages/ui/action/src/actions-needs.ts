@@ -22,7 +22,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { DashboardView } from "./actions-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, courtBefore, courtBeforeAny, line, small, space, turning } from "./parts.ts";
+import { AT, courtBefore, courtBeforeAny, daysWritten, line, small, space, turning } from "./parts.ts";
 
 type Item = Answer<"readFeed">["items"][number];
 
@@ -55,14 +55,14 @@ const MOVE = {
   nobody_yet: "screen.project-dashboard.move-nobodys",
 } as const;
 
-function wordsOf(item: Item): View {
+function wordsOf({ liking }: Pick<DashboardView, "liking">, item: Item): View {
   const words = itemKindWords({ name: item.kind, says: [] });
   const says = words?.says(item.summary.code) ?? null;
   const { subject, instances, whose, machineWork } = item;
   return together(
     says === null
       ? said(words?.name ?? "screen.project-dashboard.something")
-      : said({ key: says, values: item.summary.values }),
+      : said({ key: says, values: daysWritten(item.summary.values, liking.language) }),
     small(
       line(
         subject.title === null ? null : written(subject.title),
@@ -184,7 +184,7 @@ export function needsYou(view: DashboardView): View {
                   return row({
                     key: String(item.id),
                     mark: itemClass(item.class),
-                    words: wordsOf(item),
+                    words: wordsOf(view, item),
                     end:
                       deadline === null
                         ? null

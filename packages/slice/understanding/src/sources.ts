@@ -1,13 +1,15 @@
 // Where what the system noticed comes from: three packages whose checks have a measured rate, what is overdue, and what
 // packages above register. Each is read here and brought to one shape; whether something may be shown is judged here
 // alone, by its owner's own word of its rate. A source that doesn't answer is said to be unread, never empty.
+import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import { compareInstants, type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { entityOf } from "@civicsmith/substrate-entities";
 import { type CheckId, checkNoticedBy, interestChecks } from "@civicsmith/substrate-interest-checks";
 import { type DetectorId, detectorNoticedBy, detectors } from "@civicsmith/substrate-money-sums";
-import { type ObligationId, type OverdueOccurrence, overdueNow } from "@civicsmith/substrate-obligations";
+import { type ObligationId, type OverdueOccurrence, obligationOf, overdueNow } from "@civicsmith/substrate-obligations";
 import { type PatternId, patternNoticedBy, patterns } from "@civicsmith/substrate-patterns";
 import type * as C from "../contract.ts";
 import { FALSE_ALARMS_MAX } from "./declare.ts";
@@ -24,7 +26,12 @@ export type Found = Omit<C.NoticedFinding, "finding" | "instances" | "more" | "d
   /** What the check is called, `null` where its source gives it no name. */
   readonly label: string | null;
   readonly instances: readonly Instance[];
+  /** Of something overdue, what the newest occurrence is of, where the call can read all three. It is for the item alone,
+   *  made at each read, and is no part of what a finding answers or a decision keeps. */
+  readonly owed?: Owed;
 };
+/** What is owed, in the member's words; who owes it; and the day it was due. */
+type Owed = { readonly act: string; readonly who: string; readonly day: string };
 /** One check at one version: what is asked of a source for one finding alone. */
 export type Only = { readonly check: string; readonly version: number | null };
 export type SourceRead = {
@@ -222,6 +229,34 @@ function overdueLeft({ occurrence }: OverdueOccurrence): readonly RemovedNote[] 
   const source = derivation.sourceInForce;
   return [...triggerRemoved, ...matchRemoved, ...("answer" in source ? (source.answer.removed ?? []) : [])];
 }
+/** The one local day that an occurrence was due, or `null` where that isn't told or it may be one of several. */
+function dayDue({ due }: OverdueOccurrence["occurrence"]): string | null {
+  if (!("due" in due)) return null;
+  const days = new Set<string | null>();
+  for (const at of "candidates" in due.due ? due.due.candidates : [due.due]) {
+    const covers = bounds(at as DateTime);
+    if ("refused" in covers || covers.earliest === null || covers.latest === null) return null;
+    // It covers up to the first instant after it.
+    const last = new Date(Date.parse(covers.latest) - 1000).toISOString().replace(".000", "");
+    for (const instant of [covers.earliest, last]) {
+      const day = localDay(instant, at.zone);
+      days.add(typeof day === "string" ? day : null);
+    }
+  }
+  const [day = null] = days;
+  return days.size === 1 ? day : null;
+}
+/** What an overdue occurrence is of, by the version it was worked out by. Of a prohibition it is `null`: its act is what
+ *  may not be done, which nobody owes, and whether it was done is another question. */
+function owedOf({ given }: State, ctx: CallContext, one: OverdueOccurrence): Owed | null {
+  const day = dayDue(one.occurrence);
+  const today = new Date(given.clock.now()).toISOString().slice(0, 10);
+  const held = obligationOf(given.obligations, ctx, one.obligation, today);
+  const fields = held.ok ? held.value.versions.find(({ version }) => version === one.version)?.fields : undefined;
+  if (day === null || fields?.modality !== "duty") return null;
+  const who = entityOf(given.entities, ctx, fields.obligor);
+  return who.ok ? { act: fields.performance.act, who: who.value.label, day } : null;
+}
 async function readOverdue(state: State, ctx: CallContext, only: Only | null): Promise<SourceRead> {
   const by = new Map<ObligationId, OverdueOccurrence[]>();
   let isUnread = false;
@@ -238,17 +273,20 @@ async function readOverdue(state: State, ctx: CallContext, only: Only | null): P
   const found = [...by].map(([obligation, all]): Found => {
     const { derivation } = (all[0] as OverdueOccurrence).occurrence;
     const source = "overdue_obligation";
-    const instances = all.map((one) => {
+    const each = all.map((one) => {
       const { key, trigger } = one.occurrence;
       const rests = trigger.kind === "event" ? [obligation, trigger.ref as Id<string>] : [obligation];
-      return instanceOf(key as string as Id<string>, rests, one.since, overdueLeft(one), timesEnded(one));
+      return { one, as: instanceOf(key as string as Id<string>, rests, one.since, overdueLeft(one), timesEnded(one)) };
     });
+    each.sort((a, b) => newestFirst(a.as, b.as));
+    const owed = owedOf(state, ctx, (each[0] as (typeof each)[number]).one);
     return {
       key: keyOf(source, { check: obligation, version: null }, null),
       ...{ source, check: obligation, version: null, project: null, label: null },
       // What its due day is counted by, a code of obligations'; the day itself is read on the obligation.
       ...{ derivation: derivation.basis, denominator: null, falseAlarms: null, grade: null, level: derivation.level },
-      instances: instances.sort(newestFirst),
+      instances: each.map(({ as }) => as),
+      ...(owed === null ? {} : { owed }),
     };
   });
   return { found, closed: new Set(), unread: isUnread };
