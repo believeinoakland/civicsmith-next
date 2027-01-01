@@ -14,7 +14,7 @@ import { alikeKey, filesFor } from "./asking.ts";
 import { begunIn, changedIn } from "./bundles.ts";
 import { IMPORT_BUNDLE } from "./declare.ts";
 import { CAN_BEGIN_ANEW } from "./moves.ts";
-import { askedFor, filesOf, type PlanHeld, planHeld } from "./plans.ts";
+import { askedFor, filesOf, hereAlone, mayAsk, type PlanHeld, planHeld, type Stays } from "./plans.ts";
 import { lookAtLeaving, reasonHere, toTell } from "./reading.ts";
 import {
   beginRun,
@@ -189,7 +189,7 @@ type ImportArgs = {
 };
 /** Why a plan can't be begun as it was confirmed; or what is begun. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
-function toBegin(state: State, ctx: CallContext, asked: ImportArgs) {
+function toBegin<K extends string>(state: State, ctx: CallContext, asked: ImportArgs, stays: Stays<K>) {
   if (!inSession(ctx)) return refuse("not_a_session");
   const plan = planHeld(state, ctx, asked.plan);
   if (plan === null) return refuse("plan_unknown");
@@ -197,7 +197,7 @@ function toBegin(state: State, ctx: CallContext, asked: ImportArgs) {
   if (!may.ok) return may;
   if (plan.count !== null && isUnderWay(plan.count)) return refuse("plan_counting");
   const stated = plan.files.flatMap((file) => (file.stated === null ? [] : [file.stated]));
-  const wanted = askedFor(state, ctx, { ...plan, stated });
+  const wanted = askedFor(state, ctx, { ...plan, stated }, stays);
   if (!wanted.ok) return wanted;
   const { read } = wanted.value;
   if (read.stamp !== plan.stamp) return refuse("plan_stale");
@@ -221,12 +221,8 @@ function toBegin(state: State, ctx: CallContext, asked: ImportArgs) {
   return reason ?? accept({ plan, read, confirmed, stated });
 }
 
-export async function importRun(
-  state: State,
-  ctx: CallContext,
-  asked: ImportArgs,
-): Answered<
-  { readonly import: C.RegisterImport; readonly stood: boolean },
+type Imported = { readonly import: C.RegisterImport; readonly stood: boolean };
+type BeginRefused =
   | "arguments_malformed"
   | "not_a_session"
   | "capability_missing"
@@ -234,9 +230,21 @@ export async function importRun(
   | "plan_counting"
   | "plan_stale"
   | "period_unconfirmed"
-  | C.ImportRefused
-> {
-  const first = toBegin(state, ctx, asked);
+  | C.ImportRefused;
+export const importRun = (state: State, ctx: CallContext, asked: ImportArgs): Answered<Imported, BeginRefused> =>
+  importedBy(state, ctx, asked, mayAsk);
+export const importHeldRun = (
+  state: State,
+  ctx: CallContext,
+  asked: ImportArgs,
+): Answered<Imported, BeginRefused | C.SiteNeeded> => importedBy(state, ctx, asked, hereAlone);
+async function importedBy<K extends string>(
+  state: State,
+  ctx: CallContext,
+  asked: ImportArgs,
+  stays: Stays<K>,
+): Answered<Imported, BeginRefused | K> {
+  const first = toBegin(state, ctx, asked, stays);
   if (!first.ok) return first;
   const { register, files } = first.value.plan;
   const reasons = await reasonsFor(
@@ -250,7 +258,7 @@ export async function importRun(
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
   keepBrowser(state.given.fetching, ctx);
   const begun = state.transact(ctx, (tx) => {
-    const judged = toBegin(state, ctx, asked);
+    const judged = toBegin(state, ctx, asked, stays);
     if (!judged.ok) return judged;
     const { plan, read, confirmed, stated } = judged.value;
     const alike = alikeKey(plan);
@@ -385,7 +393,7 @@ type AgainArgs = {
 };
 type AgainRefused = Exclude<C.ImportRefused, "register_unknown" | "project_unknown" | "filter_malformed">;
 /** Why an import can't be read again as asked; or by what description it is. */
-function toReadAgain(state: State, ctx: CallContext, asked: AgainArgs) {
+function toReadAgain<K extends string>(state: State, ctx: CallContext, asked: AgainArgs, stays: Stays<K>) {
   if (!inSession(ctx)) return refuse("not_a_session");
   const held = importSeen(state, ctx, asked.import);
   if (held === null) return refuse("import_unknown");
@@ -393,33 +401,51 @@ function toReadAgain(state: State, ctx: CallContext, asked: AgainArgs) {
   if (!may.ok) return may.code === "project_unknown" ? refuse("import_unknown") : refuse(may.code);
   const last = lastRunOf(state, "reading", held.import);
   if (last !== null && isUnderWay(last)) return refuse("reading_under_way");
-  const wanted = askedFor(state, ctx, {
-    register: held.register,
-    parts: held.parts,
-    filter: held.filter,
-    from: asked.from,
-    project: held.project,
-    stated: asked.stated,
-  });
+  const wanted = askedFor(
+    state,
+    ctx,
+    {
+      register: held.register,
+      parts: held.parts,
+      filter: held.filter,
+      from: asked.from,
+      project: held.project,
+      stated: asked.stated,
+    },
+    stays,
+  );
   if (!wanted.ok) {
     // What was a register once is one no longer; and a filter that was taken once can only ask what is kept no more.
     if (wanted.code === "register_unknown") return refuse("no_longer_listed");
     if (wanted.code === "filter_malformed") return { ...wanted, code: "filter_unanswerable" as const };
-    return wanted as { readonly ok: false; readonly code: AgainRefused };
+    return wanted as { readonly ok: false; readonly code: AgainRefused | K };
   }
   const reason = asked.reason === null ? null : reasonRefused(asked.reason);
   return reason ?? accept({ held, read: wanted.value.read });
 }
-export async function againRun(
+type NotReadAgain =
+  | "arguments_malformed"
+  | "not_a_session"
+  | "capability_missing"
+  | "import_unknown"
+  | "reading_under_way"
+  | AgainRefused;
+export const againRun = (state: State, ctx: CallContext, args: AgainArgs): Answered<C.RegisterImport, NotReadAgain> =>
+  readAgainBy(state, ctx, args, mayAsk);
+export const againHeldRun = (
+  state: State,
+  ctx: CallContext,
+  { document, ...args }: Omit<AgainArgs, "from"> & { readonly document: string },
+): Answered<C.RegisterImport, NotReadAgain | C.SiteNeeded> =>
+  readAgainBy(state, ctx, { ...args, from: { at: "document", document } }, hereAlone);
+async function readAgainBy<K extends string>(
   state: State,
   ctx: CallContext,
   { stated: given, ...rest }: AgainArgs,
-): Answered<
-  C.RegisterImport,
-  "arguments_malformed" | "not_a_session" | "capability_missing" | "import_unknown" | "reading_under_way" | AgainRefused
-> {
+  stays: Stays<K>,
+): Answered<C.RegisterImport, NotReadAgain | K> {
   const asked = { ...rest, stated: placed(given) };
-  const first = toReadAgain(state, ctx, asked);
+  const first = toReadAgain(state, ctx, asked, stays);
   if (!first.ok) return first;
   const misplaced = await placeRefused(state, ctx, asked.stated);
   if (misplaced !== null) return misplaced;
@@ -428,7 +454,7 @@ export async function againRun(
   const reasons = await reasonsFor(state, ctx, register, parts, asked.reason);
   keepBrowser(state.given.fetching, ctx);
   const begun = state.transact(ctx, (tx) => {
-    const judged = toReadAgain(state, ctx, asked);
+    const judged = toReadAgain(state, ctx, asked, stays);
     if (!judged.ok) return judged;
     const { held, read } = judged.value;
     const at = state.instant();

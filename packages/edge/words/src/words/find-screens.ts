@@ -724,7 +724,7 @@ export const FIND_SCREEN_WORDS = {
   "screen.explore.grade-untold": { en: "Undetermined, because the record can't tell how this was established." },
   "screen.explore.graph": { en: "As a picture" },
   "screen.explore.graph-means": {
-    en: "What the record joins to the one in the middle, and what is joined to those. Each line says what kind of step it is and how easily someone else could check it. Press anything to go on from it.",
+    en: "What the record joins to the one in the middle, and what is joined to those. With another end chosen, the most direct chain to it too. Each line says what kind of step it is and how easily someone else could check it. Press anything to go on from it.",
   },
   "screen.explore.hub": { en: "Too common to walk" },
   "screen.explore.hub-says": { en: "It is shown, and not followed further." },

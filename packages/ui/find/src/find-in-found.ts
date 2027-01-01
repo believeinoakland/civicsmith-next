@@ -198,6 +198,16 @@ function recordedThere({ recorded }: Match): View | null {
       );
 }
 
+/** What is said where the passage wasn't found to state what was recorded from it, or that can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function inTextSaid(doing: Doing, inText: boolean | null | undefined): readonly View[] {
+  const [notFound, untold] =
+    doing === "person"
+      ? (["screen.find-in.fact-not-found", "screen.find-in.fact-in-text-untold"] as const)
+      : (["screen.subject.day-not-found", "screen.subject.day-untold"] as const);
+  return inText === false ? [said(notFound)] : inText === null ? [undetermined(said(untold))] : [];
+}
+
 /** One match: its words as they were written, labeled as found by search, with its passage and what is recorded there. */
 // canon:4305q6 — "Found by search" is neutral: nothing is recorded until a member records it
 function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<string, Named>): View {
@@ -223,8 +233,7 @@ function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<st
         key === one.key
           ? [
               strong(said(doing === "cite" ? "screen.find.cited" : "screen.find-in.recorded-now")),
-              ...(inText === false ? [said("screen.subject.day-not-found")] : []),
-              ...(inText === null ? [undetermined(said("screen.subject.day-untold"))] : []),
+              ...inTextSaid(doing, inText),
             ]
           : [],
       ),

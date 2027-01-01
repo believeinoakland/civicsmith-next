@@ -509,15 +509,20 @@
   stroke: var(--c-ink);
   stroke-width: 1.25;
 }
+.e.e-tip {
+  stroke-width: 2;
+  stroke-dasharray: none;
+  stroke-linecap: butt;
+}
 .mk-graph .edge {
   outline: none;
 }
-.mk-graph .edge:hover .e:not(.e-money):not(.e-money-in),
-.mk-graph .edge:focus-visible .e:not(.e-money):not(.e-money-in) {
+.mk-graph .edge:hover .e:not(.e-money):not(.e-money-in):not(.e-tip),
+.mk-graph .edge:focus-visible .e:not(.e-money):not(.e-money-in):not(.e-tip) {
   stroke-width: 3.5;
 }
-.mk-graph .edge:hover .e-money,
-.mk-graph .edge:focus-visible .e-money {
+.mk-graph .edge:hover .e-money:not(.e-tip),
+.mk-graph .edge:focus-visible .e-money:not(.e-tip) {
   stroke-width: 8;
 }
 .mk-graph .edge:focus-visible .e {

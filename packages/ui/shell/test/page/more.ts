@@ -19,6 +19,8 @@ import {
   handOver,
   heading,
   lanes,
+  link,
+  linkBeside,
   lit,
   look,
   type OpRef,
@@ -558,6 +560,18 @@ const pausing = defineScreen<Nothing, Pausing>({
     ),
 });
 
+/** A link to an address of the interface's own, and one that opens the same beside the page. */
+const beside = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "beside",
+  at: ["app", "beside"],
+  draw: () =>
+    together(
+      link("/app/leading", said("screen.shell.pick")),
+      linkBeside("/app/leading", said("screen.shell.sorts"), { as: "button" }),
+    ),
+});
+
 /** A button that opens an act, and says which while it is closed. */
 const leading = defineScreen<Nothing, { readonly open: boolean }>({
   ...usual,
@@ -578,6 +592,7 @@ const leading = defineScreen<Nothing, { readonly open: boolean }>({
 });
 
 export const MORE: readonly AnyScreen[] = [
+  beside,
   leading,
   pausing,
   moving,

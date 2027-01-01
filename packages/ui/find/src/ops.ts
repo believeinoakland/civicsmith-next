@@ -63,10 +63,13 @@ type Owned = Pick<
     | "disconnectAlerts"
     | "expungeRegisterWords"
     | "identifierSubject"
+    | "importHeldRegister"
     | "importRegister"
     | "imports"
+    | "planHeldImport"
     | "planImport"
     | "prefillFilter"
+    | "readHeldImportAgain"
     | "readImportAgain"
     | "readPlan"
     | "setWatched"
@@ -75,7 +78,10 @@ type Owned = Pick<
     | "stopReading"
     | "takeOverStanding"
   > &
-  Pick<typeof registerList, "correctRegister" | "lookAtRegister" | "measureRegister" | "nameRegister" | "registers"> &
+  Pick<
+    typeof registerList,
+    "correctRegister" | "lookAtHeldRegister" | "lookAtRegister" | "measureRegister" | "nameRegister" | "registers"
+  > &
   Pick<
     typeof registering,
     | "citeDifference"
@@ -94,7 +100,7 @@ type Owned = Pick<
   Pick<typeof normBinding, "readNorm"> &
   Pick<typeof norms, "declareNorm"> &
   Pick<typeof obligations, "readObligation"> &
-  Pick<typeof people, "recordPersonFact"> &
+  Pick<typeof people, "personFactsOf" | "recordPersonFact"> &
   Pick<typeof ties, "attachStepSource" | "readTheme" | "stepSources" | "themes" | "withdrawStepSource"> &
   Pick<typeof time, "readEvent" | "recordDatedFacts"> &
   Pick<typeof traverse, "explore" | "verifyChain">;
@@ -131,10 +137,12 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   heldDocument: opRef("held_document"),
   holdSelection: opRef("hold_selection"),
   identifierSubject: opRef("register_number_subject"),
+  importHeldRegister: opRef("import_held_register"),
   importRegister: opRef("import_register"),
   imports: opRef("register_imports"),
   interpretPart: opRef("interpret_part"),
   labelsOf: opRef("labels_of"),
+  lookAtHeldRegister: opRef("look_at_held_register"),
   lookAtRegister: opRef("look_at_register"),
   markWatched: opRef("mark_watched"),
   matchRow: opRef("match_row"),
@@ -142,6 +150,8 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   mySelections: opRef("my_selections"),
   nameRegister: opRef("name_register"),
   openQuestion: opRef("open_question"),
+  personFactsOf: opRef("person_facts_of"),
+  planHeldImport: opRef("plan_held_register_import"),
   planImport: opRef("plan_register_import"),
   prefillFilter: opRef("prefill_register_filter"),
   projectStanding: opRef("project_standing"),
@@ -149,6 +159,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readEvent: opRef("read_event"),
   readFact: opRef("read_money_fact"),
   readFrontier: opRef("read_frontier"),
+  readHeldImportAgain: opRef("read_held_register_again"),
   readImportAgain: opRef("read_register_import_again"),
   readNorm: opRef("read_norm"),
   readObligation: opRef("read_obligation"),

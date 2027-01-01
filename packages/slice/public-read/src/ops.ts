@@ -114,11 +114,24 @@ export const showAccount: typeof Contract.showAccount = set(
   "show_account",
   true,
   reading(({ account, warned }) => {
-    if (typeof warned !== "boolean") return null;
-    if (account === null) return { account, warned };
     const read = accountOf(account);
-    return read === null ? null : { account: read, warned };
+    return read === null || typeof warned !== "boolean" ? null : { account: read, warned };
   }),
+);
+// Nothing leaves by it, so it is an op of its own: a weight is an op's, whatever its arguments.
+export const takeAccountOff: typeof Contract.takeAccountOff = must(
+  declareOp<Nothing, "one", { readonly account: null }, Contract.NotAnAdministrator, "authored">({
+    owner: PACKAGE_NAME,
+    name: "take_account_off",
+    classes: SESSION,
+    nature: "authored",
+    weight: { rung: "reversible", neverUndone: false, effectOutside: false },
+    applies: "one",
+    target: null,
+    dryRun: false,
+    parse: takesNothing,
+  }),
+  "take_account_off",
 );
 
 export const checkDomain: typeof Contract.checkDomain = must(

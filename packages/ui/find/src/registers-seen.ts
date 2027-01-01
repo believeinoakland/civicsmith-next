@@ -15,6 +15,7 @@ import {
   moment,
   type Phrase,
   type Reading,
+  type RefusalCame,
   refreshed,
   type ScreenView,
   said,
@@ -84,6 +85,9 @@ export type Memory = {
   readonly begun: { readonly stood: boolean } | null;
   readonly document: Chosen | null;
   readonly looking: Looking;
+  /** The register whose site has to be asked even for rows from a document, as an act that asks none was refused: for
+   *  that one the acts that say they go out are offered in its place. `null` for none met. */
+  readonly siteNeeded: string | null;
   readonly turned: Turned;
   /** The import that is read again from a newer document, and that document. */
   readonly again: string | null;
@@ -142,6 +146,7 @@ export const BEGINS: Memory = {
   begun: null,
   document: null,
   looking: null,
+  siteNeeded: null,
   turned: [],
   again: null,
   newer: null,
@@ -179,6 +184,17 @@ export const projectOf = ({ subject, within }: Address): string | null =>
   within ?? (subject !== null && isProject(subject) ? subject : null);
 export const registerOf = ({ subject }: Address, { register }: Memory): string | null =>
   register ?? (subject !== null && !isProject(subject) ? subject : null);
+
+/** Whether what is asked of a register is done here, from a document that the record holds: its own act asks no site.
+ *  One whose site turned out to be needed is asked for by the act that says so. */
+export const isReadHere = ({ siteNeeded }: Memory, register: string, document: string | null): document is string =>
+  document !== null && siteNeeded !== register;
+/** Of an act that asks no site, refused since one would have to be asked: from then on that is offered, and said. */
+export const metBy =
+  ({ remember }: RegistersView, register: string) =>
+  ({ code }: RefusalCame): void => {
+    if (code === "site_needed") remember({ siteNeeded: register });
+  };
 
 /** The name by which the passage is looked for that says how final a file is, by the file's fields' name. */
 export const passageFor = (name: string): string => `standing-${name}`;
