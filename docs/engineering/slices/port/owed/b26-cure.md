@@ -8,3 +8,5 @@ Of an act whose event was withdrawn as recorded by mistake, how its norms read i
 - `slice/norm-answers` `wasTold` -> none: it is new, and `slice/determinations` alone asks it.
 - `slice/determinations` `CureShown`, `ActShown` -> none: `event_withdrawn` and `withdrawn` are told where nothing was before; `ui/matter` shows both here.
 - `slice/breach-effects` `ConsequenceShown` -> none: `event_withdrawn` is told where the part was left out before; `ui/matter` shows it here.
+- `kernel/record-declared` `ParticipantCorrected` -> none: the comment alone, which tells whole what sets it off; the code is as it was.
+- `substrate/obligations` `standsOn` -> none: the comment alone names more of what a match was made by; what it answers keeps its shape, and `substrate/datasets` keeps what it is given.
