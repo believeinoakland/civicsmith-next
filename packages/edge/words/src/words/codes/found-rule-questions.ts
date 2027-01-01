@@ -47,7 +47,8 @@ export const ruleQuestions = vocabulary<Met>()({
   evidence_removed: "because a document that this rested on was removed",
   day_missing: "because no day is given",
   day_unsettled: "because the day can't be told from the words",
-  other_day: "because it shows this for another day than the one asked for, and it may have been done on that day too",
+  other_day:
+    "because it shows this for another day than the one asked for, or not for every day asked for, and it may have been done on a day it doesn't speak of",
   only_by_then: "because it shows only that it was there by that day, and not since when",
   same_day: "because both were on one day, and which came first isn't known",
   against_unknown: "because the day it must be compared with isn't known",
