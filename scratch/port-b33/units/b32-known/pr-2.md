@@ -12,9 +12,12 @@ Commits 31ea0670bf (flaw 1, nd1payden), cd9187c839 (`eventsUndone`), d085b1e56e 
 15. `eventsUndone` tells a package which events that had reversed or amended another count no more, to just whom `eventPutRight` would tell. `eventsMoved` is a text that is another after a joining, a parting, a split, a withdrawal or a bringing back; it tells no event.
 16. Flaws ntp0jstd3 and the second half of ngmcxzp3d stay out, though the contract is open, since no package uses the act.
 
+16a. What was kept by an id of an event before a joining is told of the joined event to nobody to whom the two are two still: `knownBy` and `knownByEach` take, optionally, the event that it is told as. *Tradeoff:* some 450 bytes more in the contract.
+16b. A parting is told (`eventMovesSeen`, `eventPutRight`) to whoever read something of both as they were joined, and to nobody else.
+
 **Notices met:** nd1payden.
 **Old cases turned:** none. Two that the first version broke hold again by the second reader's mend (43782efd69), by reading: time named-then (the last) and determinations event-withdrawn-joined (the second).
 
 ## For the folds
-- `substrate/time` `eventWithdrawn`, `NotJoined`: by their comments in the contract. Port owes, before a screen joins events: determinations `seesEvent` asks the id kept too (b32-raised/gone-act.md); success-records and determinations compare by `eventKnownAs` (list-by-event.md). Found by the second reader and not raised yet: success-records `eventIs` and norm-answers `knewPair`, and, ours, office-acts and money (code-read-2.md, "Not mended").
+- `substrate/time` `eventWithdrawn`, `NotJoined`: by their comments in the contract. Port owes, before a screen joins events: determinations `seesEvent` asks the id kept too (b32-raised/gone-act.md); success-records and determinations compare by `eventKnownAs` (list-by-event.md). Found by the second reader and not raised yet: success-records `eventIs` and norm-answers `knewPair`, (code-read-2.md, "Not mended"); both can ask `knownBy` with `as` now. office-acts and money do so since 7c941d501c.
 - `substrate/time` `eventsUndone`, `eventsMoved` (new): none; `substrate/norms` and `substrate/money` ask them in the same landing.

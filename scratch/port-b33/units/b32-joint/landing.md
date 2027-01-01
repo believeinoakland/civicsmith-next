@@ -10,11 +10,11 @@ Two pieces land together, since the second rests on the first: the first half of
 
 **Norms and laws**
 - "Response time 12 minutes: the limit of 8 was missed" was told of an office though its paper said 18. The limit typed for a target is now looked for in the passage cited for it, once, and the assistant is told to call one that wasn't found its declarer's word. A calculation held against such a limit says so with B2.
-- Where a later vote had reversed or amended a law and was then withdrawn as recorded by mistake, "in force" says so, naming the event and when it was withdrawn. The day before, the same read had said "undetermined", and nothing told why.
+- Where a later vote had reversed or amended a law and was then withdrawn as recorded by mistake, "in force" says so to whoever could see it, naming the event and when it was withdrawn: the assistant tells it now, the pages with B2. Before the withdrawal the same read said "undetermined", and nothing told why it no longer does.
 
 **Money**
 - A figure read from another tells what was found of the one at the end of its chain, however many lie between. Beyond 32 it told no doubt.
-- Each amount that a contract's side or a debt's schedule waits between says whether the words cited have it: "£90,000" and "£9,000" stood side by side with no word that the first isn't in its paper.
+- Each amount that a contract's side or a debt's schedule waits between says whether the words cited have it: "£90,000" and "£9,000" stood side by side with no word that the first isn't in its paper. The assistant tells it; no page shows such a choice yet.
 - What a detector noticed is shown only to who sees what told its payments apart. Two payments to one payee, tied to two events of a project that Bo isn't in, were "noticed" for him.
 - A detector runs anew once events were joined, parted, split, withdrawn or brought back: one payment read twice went on being counted twice until some figure moved.
 

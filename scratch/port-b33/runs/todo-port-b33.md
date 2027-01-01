@@ -9,3 +9,8 @@
 - 23:15 Arch: n0rhy0qt4 closed; 'no page found' goes to claude/sm-b33-rows too if ~30 lines (builder told); Word rows raised on RecordPaper. none-found.md still to raise on ui/ai.
 - 23:17 B3's REST drawn (b33-b3/paper.md). Blind reader going (blind.md), days-read.md first: daysStated's optional parameter into 1418 with time open. DRAWER of np7aqkctv waits for the next free slot. Close n8ee3bdwk: tell Arch.
 - CORRECTION: the np7aqkctv drawer RUNS (b33-whose); the blind reader of B3's rest (b33-b3/blind.md) is the one that waits for the next free slot. Four going: time reader, hold, rows builder, whose drawer. Asked Arch: daysStated into 1418; published case on a project kept from AI.
+- 23:17 ARCH: daysStated's parameter into 1418 once read; published case readable by an AI as an outsider reads it (b33-b3/arch-answers.md).
+- 23:17 HOLDER back: joint cd1b5ce08 (mends dedb0c676, cd1b5ce08 read by me); landing.md has part 3 (rulings 36-39), ids.txt 14, suites g1..g8 (71). NOT held yet: held.md (rulings 16, 23 chains, 31, 33; folds 5qbxm3, p80hn5...): goes with the last look once time is in. BLIND READER of B3's rest going.
+- 23:18 TIME READ (7c941d501c, weight 5+4+3 mended; knownBy's 'as' built), joined. LAST NARROW READER going (read-4.md) in the joint tree. Then BUILDER of time: daysStated's parameter + np7aqkctv (after days-read.md, b33-whose). Then wide types, main with 1399, head to Arch.
+- 23:20 days-read.md READY. Builder of time (b33-whose/build.md, tree /home/user/sm-b33-time at c3cede3f2) starts once a slot is free; slots full (4).
+- 23:20 np7aqkctv needs NOTHING of time: Port's (b33-whose/paper.md, pushed to scratch). BUILDER of daysStated going on claude/sm-b33-time.
