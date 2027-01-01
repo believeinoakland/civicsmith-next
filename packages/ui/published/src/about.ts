@@ -33,7 +33,7 @@ import {
 import { account, type Cited, citeCalled, documentCalled, findingCalled, numberOf, shown } from "./cites.ts";
 import type { Facts } from "./facts.ts";
 import { notInIt } from "./left-out.ts";
-import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
+import { caseWhen, credited, dayWithin, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 import { isCuredAfter, isEarlier, officeOf, partSaid, readAlone, ruleCalled, type Shown } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
@@ -279,6 +279,7 @@ function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): V
       ? sentences(
           together(written(one.says), called(" ("), citeCalled(facts, one.at), called(")")),
           one.notInText === true ? said("screen.published.side-amount-entered") : null,
+          one.beneathNotInText === true ? said("screen.published.side-amount-entered-beneath") : null,
         )
       : said("screen.published.side-not-carried");
   const [first, second] = held.sides;
@@ -521,7 +522,10 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
   };
   const broke = rule("screen.published.outcome-breach", one.breach);
   if (one.is === "undone") return [broke, ...undoingShown(facts, one)];
-  const recorded = layout("small", said({ key: "screen.published.outcome-recorded", values: { on: one.on } }));
+  const recorded = layout(
+    "small",
+    said({ key: "screen.published.outcome-recorded", values: { on: dayWithin(one.on) } }),
+  );
   if (one.is === "harm_addressed")
     return one.how === null
       ? [broke, recorded]
@@ -546,7 +550,11 @@ export function undoingShown(
   };
   const isOnePlace = JSON.stringify(shows) === JSON.stringify(dated);
   return [
-    layout("small", said({ key: "screen.published.outcome-undone_by", values: { on } }), readAlone(stated, shows)),
+    layout(
+      "small",
+      said({ key: "screen.published.outcome-undone_by", values: { on: dayWithin(on) } }),
+      readAlone(stated, shows),
+    ),
     ...(isOnePlace ? [] : [layout("small", said("screen.published.outcome-undone_dated"), readAlone(stated, dated))]),
     layout("small", said("screen.published.outcome-undone_is_not")),
   ];

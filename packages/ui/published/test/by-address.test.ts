@@ -21,7 +21,7 @@ const inWords = (one: Held): string => {
 // canon:bas156 — Published case
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 test("a document with no title is called by the address that the case gives and the day it was taken in, and no other is", () => {
-  const byDay = `${ORIGIN}, as the team took it in on 2026-12-14 (UTC)`;
+  const byDay = `${ORIGIN}, as the team took it in on December 14, 2026 (UTC)`;
   assert.equal(inWords(held()), byDay);
   assert.equal(inWords(held({ custody: [{ ...took, at: "2026-12-14" }] })), byDay);
   assert.equal(inWords(held({ custody: [{ ...took, at: null }] })), ORIGIN);

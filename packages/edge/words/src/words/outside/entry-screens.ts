@@ -30,7 +30,24 @@ export const ENTRY_SCREEN_WORDS = {
   "screen.docket-public.signed-entry": { en: "The entry, as it was signed:" },
   "screen.docket-public.signed-signature": { en: "The signature on it:" },
   "screen.published.archive-file": { en: "That archive file, by which its timestamp can be checked" },
-  // A document without a title, as a page fetched from a site is: its address, and the day its custody ends with.
+  // A day, or a month, within another sentence, in the order in which the language writes one.
+  "screen.published.day-of": { en: "{month} {day}, {year}" },
+  "screen.published.month-of": { en: "{month} {year}" },
+  "screen.published.month-01": { en: "January" },
+  "screen.published.month-02": { en: "February" },
+  "screen.published.month-03": { en: "March" },
+  "screen.published.month-04": { en: "April" },
+  "screen.published.month-05": { en: "May" },
+  "screen.published.month-06": { en: "June" },
+  "screen.published.month-07": { en: "July" },
+  "screen.published.month-08": { en: "August" },
+  "screen.published.month-09": { en: "September" },
+  "screen.published.month-10": { en: "October" },
+  "screen.published.month-11": { en: "November" },
+  "screen.published.month-12": { en: "December" },
+  // A document without a title, as a page fetched from a site is: its address, and when its custody ends, within another
+  // sentence by its day alone, and by itself before the moment.
+  "screen.published.by-address-when": { en: "{address}, as the team took it in:" },
   "screen.published.by-address": { en: "{address}, as the team took it in on {day} (UTC)" },
   "screen.published.archive-goes": {
     en: "The archive file that this was taken from goes with the case too, with every file in it.",

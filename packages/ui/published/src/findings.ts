@@ -30,6 +30,7 @@ import { gradeOfCopy } from "./evidence.ts";
 import type { Facts } from "./facts.ts";
 import {
   credited,
+  dayWithin,
   joined,
   layer,
   line,
@@ -55,7 +56,7 @@ const endedSaid = (
 ): readonly ViewPart[] => [
   said({
     key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
-    values: { day: lastDay },
+    values: { day: dayWithin(lastDay) },
   }),
   shownIn.length === 0
     ? null

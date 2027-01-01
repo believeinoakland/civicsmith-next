@@ -32,6 +32,7 @@ import type { ListCorrected } from "@civicsmith/slice-public-read";
 import {
   article,
   called,
+  day,
   identifier,
   layout,
   link,
@@ -51,10 +52,19 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { fileAt } from "./addresses.ts";
-import { type Cited, fileOf, findingCalled, materialOf, materialTitle, shown, theirWork } from "./cites.ts";
+import {
+  type Cited,
+  documentCalled,
+  fileOf,
+  findingCalled,
+  materialOf,
+  materialTitle,
+  shown,
+  theirWork,
+} from "./cites.ts";
 import type { Facts } from "./facts.ts";
 import { thingCalled as paperCalled } from "./left-out.ts";
-import { credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
+import { credited, dayWithin, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 
 /** What a reader can be brought to: a rule, or an outcome by its place among those the case states. */
 export type Target = JudgedRef | { readonly outcome: number };
@@ -91,6 +101,9 @@ const ending = (key: Exclude<Phrase, object>, values: Filling, name: string, wor
 const quoting = (key: Exclude<Phrase, object>, values: Filling, name: string, words: string): View =>
   ending(key, values, name, written(words));
 
+/** Days one after another, each written out. */
+const daysShown = (all: readonly string[]): View => joined(all.map(day), "; ");
+
 /** What a document is called within a sentence. */
 function titled({ facts }: Reading, sha256: string): Fill {
   const held = materialOf(facts, sha256);
@@ -111,15 +124,20 @@ const unnamed = ({ facts }: Reading, sha256: string): ViewPart => {
 
 /** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
 const NO_SHEET = "csv";
-/** A place in a document, from the fields its address is made of, each counted as the signed text counts it. */
-export function placeIn(extent: Extent): Fill {
-  const page = (index: number): Fill => ({ key: "screen.published.place-page", values: { number: index + 1 } });
+/** A place in a document, from the fields its address is made of, each counted as the signed text counts it. `isShort`: as
+ *  a sentence names it, by its page alone, without the numbers that only a program finds it by. */
+// canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+export function placeIn(extent: Extent, isShort = false): Fill {
+  const page = (index: number): Fill => ({
+    key: isShort ? "screen.published.place-page_alone" : "screen.published.place-page",
+    values: { number: index + 1 },
+  });
   const area = (rect: readonly [number, number, number, number] | undefined): readonly Fill[] =>
-    rect === undefined
+    rect === undefined || isShort
       ? []
       : [{ key: "screen.published.place-area", values: { x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] } }];
   const run = (number: number | undefined): readonly Fill[] =>
-    number === undefined ? [] : [{ key: "screen.published.place-run", values: { number } }];
+    number === undefined || isShort ? [] : [{ key: "screen.published.place-run", values: { number } }];
   const parts = (): readonly Fill[] => {
     switch (extent.kind) {
       case "document":
@@ -172,7 +190,7 @@ export function placeIn(extent: Extent): Fill {
             ? []
             : [{ key: "screen.published.place-named", values: { name: extent.name } } as const]),
           { key: "screen.published.place-ordinal", values: { number: extent.n + 1, part: extent.part } },
-          ...(extent.at === null ? [] : [placeIn(extent.at)]),
+          ...(extent.at === null ? [] : [placeIn(extent.at, isShort)]),
         ];
     }
   };
@@ -186,20 +204,31 @@ const labelOf = (extent: Extent): string =>
       : extent.cell
     : extent.ref;
 
-/** Words of a document, with where they stand and the way to it; and that a machine read them, where nobody checked. */
-const readAt = (stated: Reading, { passage: { document, extent }, words, text }: Read): View =>
-  sentences(
+/** Words of a document, with where they stand and the way to it; and that a machine read them, where nobody checked; then
+ *  what is `more` to be said of them; and beneath, the exact place, for whoever looks there, where that says more. */
+function readAt(
+  stated: Reading,
+  { passage: { document, extent }, words, text }: Read,
+  ...more: readonly ViewPart[]
+): View {
+  const [place, exact] = [placeIn(extent, true), placeIn(extent)];
+  const says = sentences(
     quoting(
       text === "machine" ? "screen.published.rule-read_by_machine" : "screen.published.rule-read_at",
-      { document: titled(stated, document), place: placeIn(extent), label: labelOf(extent) },
+      { document: titled(stated, document), place, label: labelOf(extent) },
       "quoted",
       words,
     ),
     toFile(stated, document),
+    ...more,
   );
+  return JSON.stringify(place) === JSON.stringify(exact)
+    ? says
+    : together(says, layout("small", said({ key: "screen.published.rule-exact_place", values: { place: exact } })));
+}
 /** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
 export const readAlone = (stated: Reading, read: Read): View =>
-  sentences(readAt(stated, read), unnamed(stated, read.passage.document));
+  readAt(stated, read, unnamed(stated, read.passage.document));
 const readUnder = (stated: Stated, title: Phrase, all: readonly Read[]): readonly View[] =>
   all.length === 0 ? [] : [together(said(title), list(all.map((one) => readAt(stated, one))))];
 
@@ -220,14 +249,14 @@ function aboutDocument(stated: Stated, { dated }: Asked, of: Document): readonly
     of.dated === null
       ? [said("screen.published.rule-undated")]
       : own.length === 0
-        ? [said({ key: "screen.published.rule-copy_taken", values: { day: of.dated } })]
-        : readUnder(stated, { key: "screen.published.rule-dated", values: { day: of.dated } }, own);
+        ? [said({ key: "screen.published.rule-copy_taken", values: { day: dayWithin(of.dated) } })]
+        : readUnder(stated, { key: "screen.published.rule-dated", values: { day: dayWithin(of.dated) } }, own);
   return [
     unnamed(stated, of.document),
     of.had === "from_body" ? said("screen.published.rule-had_from_body") : null,
     typeof of.had === "string"
       ? null
-      : quoting("screen.published.rule-had_handed", { day: of.had.handed.on }, "from", of.had.handed.from),
+      : quoting("screen.published.rule-had_handed", { day: dayWithin(of.had.handed.on) }, "from", of.had.handed.from),
     ...readUnder(stated, "screen.published.rule-laid_marks", of.marks),
     ...day,
   ].filter((one) => one !== null);
@@ -277,7 +306,7 @@ function lookShown(
       together(
         said({
           key: "screen.published.rule-looked_listed",
-          values: { ...calledIn(stated, asked, one.of), from: one.begins, to: one.reaches },
+          values: { ...calledIn(stated, asked, one.of), from: dayWithin(one.begins), to: dayWithin(one.reaches) },
         }),
         list([
           ...readUnder(stated, "screen.published.rule-looked_year", one.year === null ? [] : [one.year]),
@@ -289,7 +318,10 @@ function lookShown(
     ),
     ...held.map(({ day, of, through, named: names }) =>
       together(
-        said({ key: "screen.published.rule-looked_day", values: { day, ...calledIn(stated, asked, of) } }),
+        said({
+          key: "screen.published.rule-looked_day",
+          values: { day: dayWithin(day), ...calledIn(stated, asked, of) },
+        }),
         list(
           [
             toFile(stated, of.document),
@@ -302,7 +334,7 @@ function lookShown(
     ),
     ...(missing.length === 0
       ? []
-      : [said({ key: "screen.published.rule-looked_not_held", values: { days: missing.sort().join("; ") } })]),
+      : [ending("screen.published.rule-looked_not_held", {}, "days", daysShown(missing.sort()))]),
   ]);
 }
 
@@ -362,8 +394,9 @@ function sumsAndLeftOut(stated: Stated, told: OutcomeTold, key: string): ViewPar
               said("screen.published.rule-laid_sums"),
               list(
                 its.each.map(({ read, said: says }) =>
-                  sentences(
-                    readAt(stated, read),
+                  readAt(
+                    stated,
+                    read,
                     says === null ? null : quoting("screen.published.rule-sum_said", {}, "says", says),
                   ),
                 ),
@@ -401,8 +434,8 @@ function workedOutBy(stated: Stated, { list: by, by: given }: OutcomeTold, key: 
     act === null
       ? "screen.published.rule-act_undated"
       : act.first === act.last
-        ? { key: "screen.published.rule-act_day", values: { first: act.first } }
-        : { key: "screen.published.rule-act_days", values: { first: act.first, last: act.last } };
+        ? { key: "screen.published.rule-act_day", values: { first: dayWithin(act.first) } }
+        : { key: "screen.published.rule-act_days", values: { first: dayWithin(act.first), last: dayWithin(act.last) } };
   const brief = (digest: string): string => `${digest.slice(0, 4)}…${digest.slice(-4)}`;
   const file = (digest: string, words: Phrase): View =>
     line(stated.published ? link(fileAt(digest), said(words)) : null, identifier(digest));
@@ -414,7 +447,7 @@ function workedOutBy(stated: Stated, { list: by, by: given }: OutcomeTold, key: 
     actShownBy.length === 0 ? null : list(actShownBy.map((one) => readAlone(stated, one))),
     corrected.length === 0
       ? null
-      : paragraph(said({ key: "screen.published.rule-corrected_days", values: { days: corrected.join("; ") } })),
+      : paragraph(ending("screen.published.rule-corrected_days", {}, "days", daysShown(corrected))),
     paragraph(
       said({
         key: "screen.published.rule-by_list",
@@ -476,7 +509,7 @@ export function openShown(facts: Cited, { words, says, unsettledOn }: OpenWords)
       ...(says.some(({ is }) => is === "office_reads") ? [] : [said("screen.published.rule-open-no_reading")]),
       ...(unsettledOn === null
         ? []
-        : [said({ key: "screen.published.rule-open-unsettled", values: { day: unsettledOn } })]),
+        : [said({ key: "screen.published.rule-open-unsettled", values: { day: dayWithin(unsettledOn) } })]),
     ]),
   );
 }
@@ -531,13 +564,7 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
             {},
             "documents",
             joined(
-              held.map((one) => {
-                const name = titled(stated, one);
-                return sentences(
-                  typeof name === "string" ? called(name) : said(name as Exclude<Phrase, string>),
-                  toFile(stated, one),
-                );
-              }),
+              held.map((one) => sentences(documentCalled(facts, one), toFile(stated, one))),
               "; ",
             ),
           ),
@@ -634,7 +661,7 @@ export function cameShown(
   return cameOf(facts.outcomes, at, facts.determinations ?? []).map(({ place, outcome, isAlike }) => {
     const { determination, norm } = outcome.breach;
     const values = {
-      on: outcome.on,
+      on: dayWithin(outcome.on),
       cited_as: ruleAt(facts, outcome.breach)?.by.citedAs ?? said(codeWord("case-facts", "not_stated")),
       outcome: { key: "screen.published.outcome", values: { item: place + 1 } } as const,
     };
