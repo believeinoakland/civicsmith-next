@@ -1,4 +1,4 @@
-// The days between two days beside an answer in part: an AI says "some" where a count is still missing.
+// The days between two days beside an answer in part: an AI may say "some" for another part, or for this count.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
