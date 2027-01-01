@@ -20,19 +20,21 @@ const asRead = (doc: string) => ({
   ...{ passage: onPage(doc, 1), kind: "meeting", value: "2026-12-01", method: "I read it." },
 });
 
+/** An event that one paper tells of, as an administrator holds it. */
+async function byPaper(w: World, doc: string) {
+  const given = {
+    ...{ kind: "vote", status: "scheduled", passage: onPage(doc, 2), date: asRead(doc), directness: "direct" },
+    ...{ where: null, concerns: [], within: null },
+  };
+  return (await wrote(w, holdEventFound, given, w.ctx.admin)).id as Id<string>;
+}
+
 /** Three events, each attested by a paper of its own project, and who sees which; that of one project is Ann's. */
 async function three(w: World, hers: number) {
-  const { admin, bo } = w.ctx;
+  const { bo } = w.ctx;
   const projectOf = (n: number) => (n === hers ? PROJECT_A : otherProject(n));
   const papers = [1, 2, 3, 4].map((n) => document(w, [projectOf(n)]));
-  const held = async (n: number) => {
-    const doc = papers[n - 1] ?? assert.fail("there is a paper");
-    const given = {
-      ...{ kind: "vote", status: "scheduled", passage: onPage(doc, 2), date: asRead(doc), directness: "direct" },
-      ...{ where: null, concerns: [], within: null },
-    };
-    return (await wrote(w, holdEventFound, given, admin)).id as Id<string>;
-  };
+  const held = (n: number) => byPaper(w, papers[n - 1] ?? assert.fail("there is a paper"));
   const inProject = (n: number): CallContext => ({ ...bo, sight: { ...bo.sight, projects: [projectOf(n)] } });
   return { papers, one: await held(1), two: await held(2), third: await held(3), inProject };
 }
@@ -66,6 +68,26 @@ export const Cases = casesObject({
     assert.deepEqual(each(3, minute(3)), [[], []], "who never saw it");
     await wrote(w, withdrawEvent, { event: one, reason: "My mistake." });
     assert.deepEqual(each(2, null), [[], [[second]]], "what was withdrawn was known all the same");
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "once the paper of an event joined in is purged, who knew the event by it still did, and nobody else": async (s) => {
+    const w = await world(s);
+    const { papers, one, two, inProject } = await three(w, 2);
+    const [, second] = papers;
+    const paper = document(w);
+    const open = await byPaper(w, paper);
+    w.clock.advance(60_000);
+    await wrote(w, mergeEvents, { keep: one, absorb: two, reason: "One vote." }, w.ctx.admin);
+    const known = () => [1, 2, 3].map((n) => knownBy(w.time, inProject(n), two, null));
+    const expected = [[], [[second]], []];
+    assert.deepEqual(known(), expected);
+    await w.purgeBundle(second ?? "");
+    assert.deepEqual(known(), expected);
+    assert.equal(eventKnownAs(w.time, inProject(1), two), one);
+    await w.purgeBundle(paper);
+    assert.deepEqual(knownBy(w.time, inProject(1), open, null), [[paper]], "one that everybody could see");
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
