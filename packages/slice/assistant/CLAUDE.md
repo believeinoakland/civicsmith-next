@@ -131,7 +131,7 @@ Beside the rules of the contract's head, four a change must keep:
 
 ## A question asked as a job
 
-Only where `AssistantStart.jobs` has `answer_from_record` (Civicsmith's own tests). `src/jobs.ts` says which runs and by what way; `src/searching.ts` and `src/question-words.ts` search; `src/record-looks.ts` is the one way by which the program itself looks, each look counted and kept with what it is of; `src/exchange.ts` keeps the papers and the state of the exchange, as the words `exchange`, gives out the message, takes each reply and sets the answer. The desk, the gate and `comesOf` ask there by `work.job`, and with `null` nothing of it is reached.
+Only where `AssistantStart.jobs` has `answer_from_record` (Civicsmith's own tests). `src/jobs.ts` says which runs and by what way; `src/searching.ts` and `src/question-words.ts` search, and `src/searching-further.ts` once more by an AI's other words, for new pages alone; `src/record-looks.ts` is the one way by which the program itself looks, each look counted and kept with what it is of; `src/exchange.ts` keeps the papers and the state of the exchange, as the words `exchange`, gives out the message, takes each reply and sets the answer, and its `stage` says whether the first look or the second goes on. The desk, the gate and `comesOf` ask there by `work.job`, and with `null` nothing of it is reached.
 
 ## Dependencies
 

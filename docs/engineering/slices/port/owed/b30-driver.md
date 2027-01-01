@@ -12,5 +12,4 @@ The second landing of item 1407: the driver in `slice/assistant`, for the trial'
 
 ## Still owed
 
-- `slice/assistant`: the second look, by an AI's other words, and one more message on new pages.
 - `edge/words`, `ui/ai`: the lines under such an answer (`AnswerSearched`); until then the panel shows its sentences alone, and no team gets one.

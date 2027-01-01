@@ -12,10 +12,22 @@ import {
   take,
   takenUp,
 } from "@civicsmith/found-ai-exchange";
-import { type AnswerFromRecord, answerFromRecord, type RecordPaper, withNext } from "@civicsmith/found-ai-jobs";
+import {
+  type AnswerFromRecord,
+  answerFromRecord,
+  otherWords,
+  type RecordPaper,
+  withNext,
+} from "@civicsmith/found-ai-jobs";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type AnswerSearched, type AnswerSentence, checkAnswer, type RunResult } from "@civicsmith/slice-answer-check";
+import {
+  type AnswerSearched,
+  type AnswerSentence,
+  checkAnswer,
+  checkJoiningWords,
+  type RunResult,
+} from "@civicsmith/slice-answer-check";
 import type { Within } from "@civicsmith/slice-find";
 import { refusedEnd } from "./choosing.ts";
 import type { AtWork, Came } from "./composed.ts";
@@ -23,7 +35,9 @@ import { comes, stillAt } from "./entering.ts";
 import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { Moved, recordLooks } from "./record-looks.ts";
 import { answersOf } from "./runs.ts";
-import { type PaperRead, type Room, type Searched, searchedFor } from "./searching.ts";
+import { type Hit, keyOf, type PaperRead, type Room, type Searched, searchedFor } from "./searching.ts";
+import { type Further, type Left, searchedFurther } from "./searching-further.ts";
+import { leftOf } from "./spent.ts";
 import { once, type State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 import { askedOf, putWords, wordsOf } from "./words.ts";
@@ -31,11 +45,24 @@ import { askedOf, putWords, wordsOf } from "./words.ts";
 /** What was looked through, as the answer tells it: counts and the words searched, and no name of a paper. */
 type LookedThrough = Pick<AnswerSearched, "words" | "read" | "notRead">;
 /** What a run keeps of its exchange: the papers handed over, and how it stands, `null` before the first reply. The message and the
- *  rules are made from them anew each time. All of it goes together once anything that the run read may be had no more. */
+ *  rules are made from them anew each time. All of it goes together once anything that the run read may be had no more.
+ *
+ *  `stage` says what comes next, and each leads to the one after it:
+ *  - `first`: the question is asked of the pages found, if there are any. It ends there, unless a part was left open and more can be looked for.
+ *  - `words`: an AI is asked once for other `words` for that part.
+ *  - `search`: the program looks for them, and among what was `left`. Without a new page it ends with the first answer.
+ *  - `more`: the question is asked of the new pages, with the sentences of the `first` answer before them.
+ *
+ *  `left` is `null` where there is nothing to look for: everything went in, or it was looked for. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export type Exchange = {
+  readonly stage: "first" | "words" | "search" | "more";
   readonly papers: readonly RecordPaper[];
   readonly state: Stands | null;
   readonly looked: LookedThrough;
+  readonly left: Left | null;
+  readonly words: readonly string[];
+  readonly first: { readonly came: AnswerFromRecord; readonly papers: readonly RecordPaper[] } | null;
 };
 
 // ---- the message ----
@@ -66,22 +93,28 @@ const questionOf = (state: State, run: AtWork): string => {
   const asked = askedOf(state, run, run.work.answer)?.asked ?? null;
   return asked?.is === "ask" ? asked.words : "";
 };
-/** The job of a run, made anew from what it keeps, which is the same each time. */
-function jobOf(state: State, run: AtWork, { papers }: Pick<Exchange, "papers">) {
-  const made = answerFromRecord(
-    { rules: { work: exchangeTold() }, digest: sha256 },
-    { question: questionOf(state, run), papers, before: null },
-  );
+const handed = () => ({ rules: { work: exchangeTold() }, digest: sha256 });
+/** The question to the papers of a run, made anew from what it keeps, which is the same each time. */
+function answerOf(state: State, run: AtWork, { papers, first }: Pick<Exchange, "papers" | "first">) {
+  const made = answerFromRecord(handed(), { question: questionOf(state, run), papers, before: first?.came ?? null });
   if (!made.ok) throw new TypeError("assistant: a message that was filled to its size is too large");
+  return made;
+}
+/** The question for other words, for what the first answer left open. */
+function wordsAsked(state: State, run: AtWork, { first }: Pick<Exchange, "first">) {
+  const made = otherWords(handed(), {
+    question: questionOf(state, run),
+    notAnswered: first?.came.notAnswered ?? [],
+  });
+  if (!made.ok) throw new TypeError("assistant: a question that was asked already is too large");
   return made;
 }
 /** An exchange as it stands. One that another release began is begun anew from the same papers. */
 function standsNow(state: State, run: AtWork, kept: Exchange) {
-  const made = jobOf(state, run, kept);
-  const [job] = made.jobs;
-  if (job === undefined) return null;
+  const [job] = (kept.stage === "words" ? wordsAsked(state, run, kept) : answerOf(state, run, kept)).jobs;
+  if (job === undefined || kept.stage === "search") return null;
   const stands = (kept.state === null ? null : takenUp(job, kept.state as unknown as JsonValue)) ?? begin(job);
-  return { made, job, stands };
+  return { job, stands };
 }
 /** The message that waits for its reply, and by which versions it is made. */
 export function messageOf(state: State, run: AtWork): { readonly message: Message; readonly made: string } {
@@ -96,24 +129,23 @@ export function messageOf(state: State, run: AtWork): { readonly message: Messag
 
 const withinOf = ({ project }: AtWork): Within =>
   project === null ? { in: "whole", from: null } : { in: "focus", project: String(project) };
+const pagesOf = (hits: readonly Hit[]): number =>
+  new Set(hits.map(({ document, place }) => JSON.stringify([document, place.page ?? place]))).size;
+/** How many pages these are and of how many papers, each once, though it was handed over twice. */
+function readIn(papers: readonly RecordPaper[]): LookedThrough["read"] {
+  const all = papers.flatMap(({ id, pages }) => pages.map(({ address }) => [id, address] as const));
+  return { pages: new Set(all.map((one) => JSON.stringify(one))).size, papers: new Set(all.map(([id]) => id)).size };
+}
 function lookedThrough(
   searched: Extract<Searched, { readonly ok: true }>,
   papers: readonly RecordPaper[],
 ): LookedThrough {
   const { tally } = searched;
-  const notRead = new Set(
-    searched.found
-      .filter(({ isRead }) => !isRead)
-      .map(({ document, place }) => JSON.stringify([document, place.page ?? place])),
-  );
   return {
     words: searched.tried.map(({ says }) => ({ says, byAi: false })),
-    read: {
-      pages: papers.reduce((sum, { pages }) => sum + new Set(pages.map(({ address }) => address)).size, 0),
-      papers: papers.length,
-    },
+    read: readIn(papers),
     notRead: {
-      pages: notRead.size,
+      pages: pagesOf(searched.found.filter(({ isRead }) => !isRead)),
       isMore: searched.isMore,
       isCut: searched.isCut,
       unsearched: searched.unsearched,
@@ -122,6 +154,90 @@ function lookedThrough(
       isAllSearchable: tally?.allSearched === true && (tally.membersOnly ?? 0) === 0 && !searched.isUnread,
     },
   };
+}
+
+/** Keeps what the run goes on with, and what stands of its answer, where it is at that step still. */
+function keeps(
+  state: State,
+  held: Held,
+  { ctx, run }: { readonly ctx: CallContext; readonly run: AtWork },
+  exchange: Exchange,
+  result: RunResult | null = null,
+): "searched" | "halted" {
+  const { answer, step } = run.work;
+  const wrote = state.transact(ctx, (tx) => {
+    if (stillAt(state, held, step) === null) return refuse("not_so");
+    putWords(tx, run, answer, "exchange", exchange);
+    if (result !== null) putWords(tx, run, answer, "result", result);
+    return accept(true);
+  });
+  return wrote.ok ? "searched" : "halted";
+}
+/** The pages that a first search left, and those that it read, for a second look. */
+const leftBy = ({ isWhole, found, papers }: Extract<Searched, { readonly ok: true }>): Left | null =>
+  isWhole
+    ? null
+    : {
+        unread: found.flatMap(({ document, place, title, isRead }) => (isRead ? [] : [{ document, place, title }])),
+        read: papers.flatMap(({ document, pages }) => pages.map(({ place }) => keyOf({ document, place }))),
+      };
+/** What was looked through in both. The words that an AI thought of are marked as its own, and one of them that wasn't searched
+ *  counts as a search not made. */
+const lookedFurther = ({ words, notRead }: LookedThrough, further: Further, read: readonly RecordPaper[]) => ({
+  words: [...words, ...further.words.map((says) => ({ says, byAi: true }))],
+  read: readIn(read),
+  notRead: {
+    ...notRead,
+    pages: pagesOf(further.unread),
+    isMore: notRead.isMore || further.isMore,
+    isCut: notRead.isCut || further.isCut,
+    isAllSearchable: notRead.isAllSearchable && !further.isUnread,
+  },
+});
+
+/** Looks once more for what the first answer left open. With new pages the question is asked again; else that answer stands. */
+async function looksFurther(
+  state: State,
+  held: Held,
+  { ctx, run }: { readonly ctx: CallContext; readonly run: AtWork },
+  kept: Exchange & { readonly first: NonNullable<Exchange["first"]> },
+): Promise<"searched" | "halted" | Came> {
+  const { answer, step } = run.work;
+  const { came, papers } = kept.first;
+  const ids = new Set(came.sentences.flatMap(({ paper, copies }) => [paper, ...copies.map((one) => one.paper)]));
+  const named = papers.filter(({ id }) => ids.has(id));
+  const taken =
+    named.reduce((sum, { title }) => sum + ROOM.sizeOf(title, ""), 0) +
+    came.sentences.reduce((sum, { text }) => sum + ROOM.sizeOf("", text), 0);
+  const room = { ...ROOM, documents: PAPERS - named.length, text: CHARACTERS - taken };
+  // It takes what the first one left of the run's looks, and no more: to find nothing else is no bound that ends the run.
+  const mayLook = () => {
+    const { looks, pages } = leftOf(state, run);
+    return looks > 0 && pages > 0;
+  };
+  let further: Further;
+  try {
+    const by = recordLooks(state, ctx, held, run);
+    const left = kept.left ?? { unread: [], read: [] };
+    further = await searchedFurther(questionOf(state, run), kept.words, left, withinOf(run), by, room, mayLook);
+  } catch (error) {
+    if (error instanceof Moved) return "halted";
+    throw error;
+  }
+  const found = papersOf(further.papers);
+  const looked = lookedFurther(kept.looked, further, [...papers, ...found]);
+  if (found.length === 0) {
+    const result = resultOf(state, ctx, run, { ...kept, looked }, came);
+    return { came: "done", writes: (tx) => putWords(tx, run, answer, "result", result) };
+  }
+  const more: Exchange = {
+    ...{ stage: "more", state: null, looked, left: null, words: [], first: kept.first },
+    papers: [
+      ...named.map((paper) => ({ ...paper, pages: found.find(({ id }) => id === paper.id)?.pages ?? [] })),
+      ...found.filter(({ id }) => !named.some((paper) => paper.id === id)),
+    ],
+  };
+  return keeps(state, held, { ctx, run }, more);
 }
 
 /** Has a run's message ready before an account is chosen for it. `null`: it waits. `searched`: it was made ready now, which took a
@@ -135,9 +251,23 @@ export async function prepares(
 ): Promise<"searched" | "halted" | Came | null> {
   const { answer, step } = run.work;
   const kept = wordsOf(state, run, answer, "exchange");
+  if (kept?.stage === "search" && kept.first !== null) {
+    const further = { ...kept, first: kept.first };
+    return once(state, `search ${run.n} ${answer} ${step}`, () => looksFurther(state, held, { ctx, run }, further));
+  }
   if (kept !== null) {
     if (standsNow(state, run, kept) !== null) return null;
-    const result = resultOf(state, ctx, run, kept, null);
+    const came = kept.first?.came ?? cameOf(state, run, kept, null);
+    const result = resultOf(state, ctx, run, kept, came);
+    // With no page found for any of its words the whole question is left open, and no AI was asked of it.
+    if (kept.stage === "first" && kept.left !== null && run.work.short === null)
+      return keeps(
+        state,
+        held,
+        { ctx, run },
+        { ...kept, stage: "words", first: { came, papers: kept.papers } },
+        result,
+      );
     return { came: "done", writes: (tx) => putWords(tx, run, answer, "result", result) };
   }
   // A worker that was renewed asks again while the search goes on: it waits for that one.
@@ -158,13 +288,11 @@ export async function prepares(
       return "halted";
     }
     const papers = papersOf(searched.papers);
-    const exchange: Exchange = { papers, state: null, looked: lookedThrough(searched, papers) };
-    const wrote = state.transact(ctx, (tx) => {
-      if (stillAt(state, held, step) === null) return refuse("not_so");
-      putWords(tx, run, answer, "exchange", exchange);
-      return accept(true);
-    });
-    return wrote.ok ? "searched" : "halted";
+    const exchange: Exchange = {
+      ...{ stage: "first", papers, state: null, looked: lookedThrough(searched, papers) },
+      ...{ left: leftBy(searched), words: [], first: null },
+    };
+    return keeps(state, held, { ctx, run }, exchange);
   });
 }
 
@@ -183,14 +311,43 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
   if (message === null || told !== now.stands.made) return again;
   const reply = typeof given === "string" ? given : given === null ? "" : JSON.stringify(given);
   const after = take(now.job, now.stands, message.id, reply);
-  const result = resultOf(state, ctx, run, kept, after);
+  if (kept.stage === "words") {
+    // It is asked once: with no word, or none that can be read, what was left is looked at all the same.
+    const words = wordsAsked(state, run, kept)
+      .resultOf([outcomeOf(now.job, after)], [])
+      .words.map(({ byAi }) => byAi);
+    const on: Exchange = {
+      ...kept,
+      stage: "search",
+      state: null,
+      words: words.filter((one) => isShown(state, run, one)),
+    };
+    return { came: "sent_back", writes: (tx) => putWords(tx, run, answer, "exchange", on) };
+  }
+  const isOver = after.ended !== null;
+  const came = cameOf(state, run, kept, after);
+  const isOpen = came.answers === "some" || came.answers === "none";
+  const looksOn = isOver && kept.stage === "first" && isOpen && kept.left !== null && run.work.short === null;
+  const result = resultOf(state, ctx, run, kept, came);
   return {
-    came: after.ended === null ? "sent_back" : "done",
+    came: isOver && !looksOn ? "done" : "sent_back",
     writes: (tx) => {
-      putWords(tx, run, answer, "exchange", { ...kept, state: after });
-      putWords(tx, run, answer, "result", result);
+      const on: Exchange = looksOn
+        ? { ...kept, stage: "words", state: null, first: { came, papers: kept.papers } }
+        : { ...kept, state: after };
+      putWords(tx, run, answer, "exchange", on);
+      // Until the second answer is whole the first one stands, whatever stops the run.
+      if (isOver || kept.stage === "first") putWords(tx, run, answer, "result", result);
     },
   };
+}
+/** Whether a word of an AI's own may be searched by and shown as such. None may accuse, or give what wasn't asked about; that the
+ *  check has no list for a word, or that it rests on nothing read, is what other words are asked for. */
+// canon:8hbfjw — The assistant never infers a cause
+function isShown(state: State, run: AtWork, word: string): boolean {
+  const asked = [questionOf(state, run)];
+  const why = checkJoiningWords(word, { read: [], asked, accuses: state.given.accuses });
+  return why === null || why === "language_unlisted" || why === "rests_on_nothing";
 }
 
 const quoting = (paper: string, address: string, quote: string): AnswerSentence => ({
@@ -204,19 +361,20 @@ function noteOf(text: string): AnswerSearched["notes"][number]["why"] | null {
   return /\S(?:\t| \| | {3,})\s*\S/u.test(text) ? "table_row" : null;
 }
 
+/** What the replies so far came to. */
+function cameOf(state: State, run: AtWork, kept: Exchange, stands: Stands | null): AnswerFromRecord {
+  const made = answerOf(state, run, kept);
+  const [job] = made.jobs;
+  return made.resultOf([job === undefined || stands === null ? null : outcomeOf(job, stands)], []);
+}
+
 /** The answer as it stands: each sentence named, whole and in its paper's own words. The check decides only whether a sentence is
  *  shown with the next one beside it, never whether it is shown; but one that doesn't stand in what the run read, as its AI may
  *  have that now, is left out. */
 // canon:ej0xnp — The assistant answers only from what the team holds
-function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, stands: Stands | null): RunResult {
+function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, came: AnswerFromRecord): RunResult {
   const { given } = state;
   const { answer } = run.work;
-  const made = jobOf(state, run, kept);
-  const [job] = made.jobs;
-  const came: AnswerFromRecord = made.resultOf(
-    [job === undefined || stands === null ? null : outcomeOf(job, stands)],
-    [],
-  );
   const rests = restsOf(state, run, answer, "read");
   const has = mayStillHave(state, ctx, run, [...rests.values()]);
   const against = {
@@ -248,7 +406,9 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, s
   const withTheNext = came.sentences.map(({ paper, address, text }) => {
     const why = first.why.get(text);
     if (why === undefined || why === "quote_not_read") return null;
-    const pages = kept.papers.find(({ id }) => id === paper)?.pages ?? [];
+    const pages = [...(kept.first?.papers ?? []), ...kept.papers].flatMap(({ id, pages }) =>
+      id === paper ? pages : [],
+    );
     const both = pages.filter((page) => page.address === address).map((page) => withNext(page.text, text));
     const words = both.find((one) => one !== null) ?? null;
     return words === null ? null : quoting(paper, address, words);

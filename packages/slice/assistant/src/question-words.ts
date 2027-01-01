@@ -151,6 +151,14 @@ export function soughtIn(question: string): readonly Sought[] {
   return [...found.values()];
 }
 
+/** A word or a short phrase that an AI thought of: all its words, by their beginnings, on one page; `null` where none of them
+ *  finds anything by itself. */
+export function soughtAs(says: string): Sought | null {
+  const queries = soughtIn(says).flatMap(({ query, partOf }) => (partOf === undefined ? [query] : []));
+  if (queries.length === 0) return null;
+  return { kind: "word", says, query: queries.length === 1 ? (queries[0] ?? "") : `(${queries.join(" ")})` };
+}
+
 // ---- a number that stands with a name ----
 
 /** Where one sentence of a page ends and the next begins. "No." before a number ends none: the number would stand apart from
