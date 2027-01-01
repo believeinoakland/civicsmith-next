@@ -3,7 +3,7 @@
 // same texts with `found/query`'s own matching, as `slice/find` does.
 //
 //   node tools/search-trial/losses.ts <folder> <name of the run>
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createVocabulary, parseQuery, type Words, wordsMatch } from "../../packages/found/query/contract.ts";
 import { soughtIn } from "../../packages/slice/assistant/src/question-words.ts";
@@ -23,7 +23,9 @@ type Result = {
   readonly papers: readonly { readonly document: string; readonly pages: readonly { readonly page: number }[] }[];
   readonly found: readonly (Omit<PageFound, "place"> & { readonly page: number })[];
 };
-const { results } = from<{ readonly results: readonly Result[] }>("results.json");
+const results = readdirSync(join(folder, "runs", name))
+  .filter((file) => file.startsWith("results-"))
+  .flatMap((file) => from<{ readonly results: readonly Result[] }>(file).results);
 const { record, questions } = from<{
   readonly record: readonly { readonly id: string; readonly pages: readonly string[] }[];
   readonly questions: readonly Question[];

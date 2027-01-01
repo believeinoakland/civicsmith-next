@@ -2,9 +2,10 @@
 // repository, puts the drawn papers among them, has both read and indexed inside workerd by the packages themselves, asks
 // each question once, and writes what came of each, as JSON, to that folder. It asks no AI.
 //
-//   node tools/search-trial/run.ts <folder> <seed> <questions of a kind> <real pages> <name of the run> [few]
+//   node tools/search-trial/run.ts <folder> <seed> <questions of a kind> <real pages> <name of the run> [few | <part>/<parts>]
 //
 // With `few`, only the first questions are asked, and one over a few papers that one message takes whole, to try the harness.
+// With `0/4` only each fourth question from the first is asked, so that four runs of the same record share them.
 //
 // The folder has `real.json`, a list of `{ i, u, pages }`, and `txt/<i>.txt`, the text that `pdftotext` took of each.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -89,11 +90,14 @@ const half = real.findIndex((_, n) => real.slice(0, n + 1).reduce((all, { pages 
 const record = [...aged("first"), ...real.slice(0, half), ...aged("middle"), ...real.slice(half), ...aged("last")];
 console.log(`${real.length} real papers of ${taken} pages; ${papers.length} drawn of ${papers.reduce((all, { pages }) => all + pages.length, 0)}`);
 
+const [part = 0, parts = 1] = few.includes("/") ? few.split("/").map(Number) : [];
 const trial: Trial = {
   documents: record.map(({ id, title, pages }) => ({ id, title, pages: pages.length })),
   questions: [
-    ...questions.slice(0, few === "" ? questions.length : 4).map(({ id, asks }) => ({ id, asks, within: "whole" as const })),
-    ...(few === "" ? [] : [{ id: "few", asks: "What is told here?", within: papers.slice(0, 5).map(({ id }) => id) }]),
+    ...questions
+      .filter((_, n) => (few === "few" ? n < 4 : n % parts === part))
+     .map(({ id, asks }) => ({ id, asks, within: "whole" as const })),
+    ...(few !== "few" ? [] : [{ id: "few", asks: "What is told here?", within: papers.slice(0, 5).map(({ id }) => id) }]),
   ],
 };
 
@@ -131,7 +135,7 @@ try {
   const out = join(folder, "runs", name);
   mkdirSync(out, { recursive: true });
   const json = async (key: string): Promise<unknown> => JSON.parse((await (await files.get(`trial/${key}`))?.text()) ?? "null");
-  writeFileSync(join(out, "results.json"), JSON.stringify({ seed, each, real: taken, indexed: await json("indexed.json"), results: await json("results.json") }, null, 1));
+  writeFileSync(join(out, `results-${part}.json`), JSON.stringify({ seed, each, real: taken, indexed: await json("indexed.json"), results: await json("results.json") }, null, 1));
   writeFileSync(join(out, "record.json"), JSON.stringify({ record, questions }));
   console.log(`written to ${out}`);
 } finally {

@@ -44,24 +44,33 @@ export const Cases = casesObject({
     await env.FILES.put("trial/indexed.json", JSON.stringify({ units, seconds: (Date.now() - started) / 1000 }));
 
     const as = "run";
+    let searches = 0;
+    let slowest = 0;
     const looks: Looks<Within> = {
-      search: (args) => w.ask(as, search, args),
+      search: async (args) => {
+        // Searches are requests of their own, and the platform ends one that lasts 30 seconds.
+        await new Promise((go) => setTimeout(go, 0));
+        const begun = Date.now();
+        const answer = await w.ask(as, search, args);
+        searches += 1;
+        slowest = Math.max(slowest, Date.now() - begun);
+        return answer;
+      },
       browse: (args) => w.ask(as, browse, args),
       readText: (args) => w.ask(as, readText, args),
     };
     const results: unknown[] = [];
     for (const { id, asks, within } of questions) {
       const begun = Date.now();
-      let searches = 0;
-      const counted = { ...looks, search: (args: Parameters<typeof looks.search>[0]) => (++searches, looks.search(args)) };
+      [searches, slowest] = [0, 0];
       const where: Within =
         within === "whole"
           ? { in: "whole", from: null }
           : { in: "documents", documents: within.map((one) => ids.get(one) ?? "") };
-      const got = await searchedFor(asks, where, counted, { ...MOST, sizeOf });
+      const got = await searchedFor(asks, where, looks, { ...MOST, sizeOf });
       const named = (document: string) => names.get(document) ?? document;
       results.push({
-        ...{ id, asks, searches, milliseconds: Date.now() - begun },
+        ...{ id, asks, searches, slowest, milliseconds: Date.now() - begun },
         ...(got.ok
           ? {
               ...got,
