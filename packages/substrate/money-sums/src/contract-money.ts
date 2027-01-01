@@ -9,13 +9,14 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { ContractMoney, DebtService, MoneySide, MoneyWaitsOn } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import {
+  concernsWithdrawn,
   type FactsGiven,
   factsAttributed,
   type MoneyFact,
   type MoneyFactId,
   standingFactsOn,
 } from "@civicsmith/substrate-money";
-import { dateGiven, type Event, type EventId, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
+import { dateGiven, type EventId, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
 import type { SumChosen, WaitsOn } from "../contract.ts";
 import { contractOf } from "./acts.ts";
 import { readChosen } from "./chosen.ts";
@@ -196,23 +197,23 @@ export function contractMoney(
 
 // ---- a debt's schedule ----
 
-/** The event an amount is dated by, of those its fact concerns: the first dated one. */
-const governingOf = (events: readonly Event[]): Event | undefined => events.find((event) => event.when !== null);
-
 type Undated = DebtService["undated"][number]["why"];
 
 /** The when an amount is placed at, of the events its fact concerns in the order it names them: the first dated one
  *  governs, and while that one is put off and its new day not known, or once it is canceled, none does, with why; another
- *  event never stands in. */
+ *  event never stands in, nor for one named before it that was withdrawn, as the call saw it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
-function dueOf(state: SumsState, ctx: CallContext, { concerns }: MoneyFact): DateTime | Undated {
-  const events = concerns.flatMap((id) => {
-    const event = id.startsWith("EVT-") ? eventOf(state.time, ctx, id) : null;
-    return event?.ok ? [event.value] : [];
+function dueOf(state: SumsState, ctx: CallContext, { id: fact, concerns }: MoneyFact): DateTime | Undated {
+  const dated = concerns.flatMap((named) => {
+    const event = named.startsWith("EVT-") ? eventOf(state.time, ctx, named) : null;
+    return event?.ok && event.value.when !== null ? [{ named, governing: event.value }] : [];
   });
-  const governing = governingOf(events);
-  if (governing === undefined) return "no_dated_event";
+  const [first] = dated;
+  if (first === undefined) return "no_dated_event";
+  const { named, governing } = first;
+  if (concernsWithdrawn(state.money, ctx, fact).some(({ before }) => !before.includes(named))) return "no_dated_event";
   return (
     (dateGiven(governing) as DateTime | null) ?? (governing.status === "canceled" ? "event_canceled" : "event_put_off")
   );

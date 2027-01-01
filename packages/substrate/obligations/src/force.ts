@@ -125,15 +125,32 @@ export function forceReader(state: ObligationsState, ctx: CallContext, { source,
     return { read: untold ?? { source: one.source, answer }, holds: "unsure" };
   };
   const known = new Map<string, boolean>();
-  // What is behind the answer turns on the days on which that may turn, so each stretch between two of these is asked once.
+  const turnsOfOther = new Map<string, readonly string[]>();
+  let ending: readonly NormId[] | null = null;
+  /** The days on which what `forceBehind` reads beside the answers themselves may turn: the source's (`turnsFor`), and those
+   *  of each norm that they name, or that says whether the source has ended, whose own overrides are asked by the day. */
+  const turnsBeside = (given: NormSource, reads: readonly InForceRead[]): ReadonlySet<string> => {
+    turns ??= turnsFor(state, ctx, given, obligor);
+    ending ??= endedBy(state, ctx, given.norm, new Map());
+    const named = reads.flatMap((read) => ("answer" in read ? (normsIn(read.answer.reason) as readonly NormId[]) : []));
+    const all = new Set(turns);
+    for (const norm of new Set([...ending, ...named])) {
+      const own = turnsOfOther.get(norm) ?? turnsOf(state, ctx, { norm, path: given.path });
+      turnsOfOther.set(norm, own);
+      for (const day of own) all.add(day);
+    }
+    return all;
+  };
+  // `forceBehind` goes by the answers on the days asked, which count here as they are since an adoption may begin to hold
+  // on any day; and by overrides, each asked on the same days, which begin or cease to displace on these alone.
   const withdrawn = (days: Days): boolean => {
     if (!isNorm(source)) return false;
     const { read, holds } = over(days);
     if (holds === "yes") return false;
-    turns ??= turnsFor(state, ctx, source, obligor);
-    const all = turns;
+    const reads = daysAsked(days, () => turns ?? []).map(on);
+    const all = [...turnsBeside(source, reads)];
     const at = (day: string | null) => (day === null ? null : all.filter((one) => one <= day).length);
-    const key = canonical([at(days.earliest), at(days.latest)]);
+    const key = canonical([reads, at(days.earliest), at(days.latest)]);
     const isBehind =
       known.get(key) ?? forceBehind(state, ctx, { source, obligor }, read, days, true).withdrawn.length > 0;
     known.set(key, isBehind);
