@@ -38,6 +38,7 @@ import {
   standing,
   withinLoops,
 } from "./events.ts";
+import { keepNamed } from "./links.ts";
 import { type Brought, type Done, doneUnder, keepUnder, saidBy } from "./marks.ts";
 import { type DateHeld, dateHeld, inZone, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { OpenToTeam } from "./open-to-team.ts";
@@ -468,7 +469,7 @@ export async function importSourceRowsRun(
         continue;
       const [larger] = runIn(
         tx,
-        sql`SELECT event FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.within}`,
+        sql`SELECT id, event FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.within}`,
       );
       const up = larger === undefined ? null : standing(state, larger.event, tx);
       if (up === null || up === own.event) continue;
@@ -487,7 +488,10 @@ export async function importSourceRowsRun(
           "the source's row states it within an event within it",
         );
         keep({ keptOut: true });
-      } else holdWithin(tx, own.event, up, own.attestation);
+      } else {
+        holdWithin(tx, own.event, up, own.attestation);
+        keepNamed(state, tx, { event: own.event, by: own.attestation }, { larger: up, of: text(larger?.id) });
+      }
     }
     const cascade = changed.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, changed);
     const corrected = changed.filter(({ cause }) => cause === "participant_corrected").map(({ event }) => event);

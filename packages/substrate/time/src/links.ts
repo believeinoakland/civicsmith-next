@@ -83,6 +83,13 @@ const brought = (
   });
 };
 
+/** Whose own what an attestation states of an event is: of those joined into it, the one that the attestation was listed
+ *  for first, else the event itself. */
+const ownerOf = (tx: Transaction, now: Now, event: string, by: string): string =>
+  runIn(tx, sql`SELECT event FROM ${PIECE} WHERE what = 'attestation' AND id = ${by} ORDER BY seq`)
+    .map((row) => text(row.event))
+    .find((one) => now(one) === event) ?? event;
+
 const isOf =
   (link: Link, now: Now) =>
   (one: Kept): boolean =>
@@ -112,7 +119,8 @@ function inOrder(
 }
 
 /** Keeps both ends of everything that one of two events about to be joined concerns or lies within, and of whatever
- *  concerns it or lies within it, but for what is kept already; and its place, what the absorbed one states coming behind. */
+ *  concerns it or lies within it, but for what is kept already; and its place, what the absorbed one states coming behind.
+ *  What was stated of either since an earlier joining, by what one joined then has, is kept as that one's. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function keepLinks(state: TimeState, tx: Transaction, keep: EventId, absorb: EventId): void {
   const now = standsFor(state, tx);
@@ -131,10 +139,31 @@ export function keepLinks(state: TimeState, tx: Transaction, keep: EventId, abso
       else
         runIn(
           tx,
-          sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) VALUES (${one.link.event}, ${what}, ${one.link.by}, ${one.link.to}, ${n}, 0)`,
+          sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) VALUES (${ownerOf(tx, now, one.link.event, one.link.by)}, ${what}, ${one.link.by}, ${one.link.to}, ${n}, 0)`,
         );
     }
   }
+}
+
+/** Keeps, as a source's row states the larger event of its own, which two events its rows mean (`by` and `of`, their
+ *  attestations), where either was joined into another: so that once those are parted it lies within the one it names,
+ *  and not within the one that stood for both. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export function keepNamed(
+  state: TimeState,
+  tx: Transaction,
+  { event, by }: { readonly event: EventId; readonly by: string },
+  { larger, of }: { readonly larger: EventId; readonly of: string },
+): void {
+  const now = standsFor(state, tx);
+  const [own, to] = [ownerOf(tx, now, event, by), ownerOf(tx, now, larger, of)];
+  const [held] = runIn(tx, sql`SELECT seq FROM ${PIECE} WHERE what = 'within' AND id = ${by} AND event = ${own}`);
+  if (held !== undefined) runIn(tx, sql`UPDATE ${PIECE} SET other = ${to} WHERE seq = ${Number(held.seq)}`);
+  else if (own !== event || to !== larger)
+    runIn(
+      tx,
+      sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT ${own}, 'within', ${by}, ${to}, coalesce(max(n), 0) + 1, 0 FROM ${PIECE} WHERE what = 'within'`,
+    );
 }
 
 /** Gives each of two events, parted just now, what it concerned or lay within, and whatever concerned it or lay within
