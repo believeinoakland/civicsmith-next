@@ -280,8 +280,11 @@ function take(state: State, removing: Removing, over: Id<string>, targets: reado
     // A part of a harm is a record of its own, whose document and history went with its words.
     tell(state, tx, { determination: effects[0].told, project: eyes.project }, EFFECTS.expunge.tells);
   } else {
-    const isCause = [...rows.values()].some(({ table, key }) => table === WORDS && key.slot === "cause");
-    actOn(state, tx, eyes, "expunge", over, over, texts, { tells: isCause ? CAUSE_GONE : undefined });
+    const causes = [...rows.values()].flatMap(({ table, key }) =>
+      table === WORDS && key.slot === "cause" ? [String(key.act)] : [],
+    );
+    const ofCause = { tells: CAUSE_GONE, causes: () => causes };
+    actOn(state, tx, eyes, "expunge", over, over, texts, causes.length > 0 ? ofCause : {});
     renewBundle(state, tx, ctx, over);
     const [version, ...more] = earlierVersions(state, over);
     const history = { bundle: over, ground: on, hold };

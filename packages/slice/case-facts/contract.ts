@@ -1,11 +1,11 @@
 // The contract of `slice/case-facts`: what a finding of a published case rests on, as the case states it. A member, a
 // source and a day; a finding and its legs; what Civicsmith states of a rule from the evidence, with all it was worked
 // out from; each document, how it travels and its sealed fingerprint; each calculation and its inputs' bytes; and what
-// was searched, what happened and what was done. Pure: no storage, clock or network. It stands in the text an
-// owner signs, and is versioned with it (`CASE_FORMAT`).
+// was searched, what happened and what was done. Pure. It stands in the text an owner signs, and is versioned
+// so (`CASE_FORMAT`).
 //
 // The document that states these facts is `slice/case-document`'s, with `CASE_FORMAT`, `readCaseDocument`,
-// `writeFinding` and `chainFacts`. The checks named here, such as `hour_told`, are `slice/case-judging`'s.
+// `writeFinding` and `chainFacts`. The checks named here are `slice/case-judging`'s.
 
 import type {
   Combining,
@@ -49,7 +49,12 @@ import type {
   LegTarget,
   OriginKind,
 } from "@civicsmith/slice-basis";
-import { actCalled as actCalledImpl, type KINDS, thingsUnnamed as thingsUnnamedImpl } from "./src/acts.ts";
+import {
+  actCalled as actCalledImpl,
+  type KINDS,
+  thingCalled as thingCalledImpl,
+  thingsUnnamed as thingsUnnamedImpl,
+} from "./src/acts.ts";
 import { calculation as calculationMalformedAtImpl, isFigure as isFigureImpl } from "./src/calculation-shape.ts";
 import {
   calculationKey as calculationKeyImpl,
@@ -542,15 +547,16 @@ export type RuleStated = RuleNamed &
 /** The kinds of an act that have words, which are those of an event of the record. */
 export type ActKind = keyof typeof KINDS;
 /** Takes an act as it is told, and returns what Civicsmith calls it, for a page, a letter and a case alike, by that alone,
- *  so that whoever reads a case can make the words again: its kind, its days, whole months and years as such, the other
- *  parties, what it concerned, the larger event, and its number in a register; three things of a part at most, and how
- *  many more. That the kind, the days or what it concerned is missing is said in the same words whether it isn't known or
- *  may not be told; the rest is only given. A kind without words is called an act. */
+ *  so that a reader can make the words again: its kind, its days, whole months as such, the other
+ *  parties, what it concerned, the larger event, and its number in a register; three of a part at most, and how many
+ *  more. That its kind, days or what it concerned is missing is said alike whether unknown or not to be told. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export const actCalled: (act: ActNamed) => string = actCalledImpl;
 /** The things and the parties that `actCalled` only counts, each as it would name them. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export const thingsUnnamed: (act: ActNamed) => readonly string[] = thingsUnnamedImpl;
+/** A thing by its name, and each number not in it. */
+export const thingCalled: (thing: ActNamed["office"]) => string = thingCalledImpl;
 
 /** The act as the team names it: what was done and by which office, in words, which are a member's; the last day of each
  *  record; and how many documents were left out as being about another act, each counted once. */

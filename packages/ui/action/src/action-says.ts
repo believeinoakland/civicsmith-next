@@ -86,7 +86,7 @@ function restOf(view: Told, { on, as }: Action["rests"][number]): View {
               ? undetermined(said("screen.start-action.worth-unread"))
               : small(said("screen.start-action.worth-not-drawn"));
   } else if ("document" in on) {
-    name = documentNamed(String(on.document), more?.[key as `document:${string}`]);
+    name = documentNamed(String(on.document), more?.[key as `document:${string}`], true);
     what = said("screen.find.kind-document");
   } else if ("determination" in on) {
     const told = valueOf(more?.[key as `determination:${string}`]);

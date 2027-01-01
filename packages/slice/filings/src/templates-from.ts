@@ -2,8 +2,8 @@
 // hand in it, each by the sight of the call.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { TextsReader } from "@civicsmith/slice-filing-templates";
+import { textSeen } from "./eyes.ts";
 import { approvalsHeld, said, versionsHeld } from "./held.ts";
-import { textSeen } from "./sight.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 

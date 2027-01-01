@@ -2,18 +2,22 @@
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { AlreadyHeld, Captured } from "@civicsmith/intake-capture";
+import type { FileSafetyShown } from "@civicsmith/intake-file-safety";
 import type { CaptureRequest, GoingOn, NotCaptured } from "@civicsmith/intake-gathering";
 import {
   called,
   fold,
   identifier,
   layout,
+  link,
   list,
   moment,
   type Phrase,
   paragraph,
+  type Reading,
   row,
   said,
+  screenAddress,
   strong,
   together,
   turnedAway,
@@ -21,13 +25,35 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { documentAt, gradeOf, sizeOf } from "./parts.ts";
+import { AT, documentAt, gradeOf, sizeOf } from "./parts.ts";
 
 const space = called(" ");
 
+/** What the safety check says of a file that was just added, where it says anything to know at once: that it is held back,
+ *  and why; or that the check hasn't ended, or couldn't clear it. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+function checkedSo(safety: Reading<FileSafetyShown | undefined>, document: string): View | null {
+  if (safety.is !== "read" || safety.value === undefined) return null;
+  const { use } = safety.value;
+  if (use.use !== "held") return null;
+  const isFound = use.why === "scan_hold";
+  const isAwaited = use.why === "awaiting_scan";
+  return row({
+    mark: withIcon(isAwaited ? "clock" : "refused"),
+    words: strong(
+      said(isFound ? "screen.add.held-back" : isAwaited ? "screen.add.not-checked" : codeWord("file-safety", use.why)),
+    ),
+    beneath: said(isFound ? "screen.add.held-back-says" : "screen.add.not-checked-says"),
+    end: link(screenAddress(AT.file, { subject: document }), said("screen.file.see")),
+  });
+}
+
 /** A document that was brought in, or was held already. */
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
-export function broughtIn(came: Captured | AlreadyHeld): View {
+export function broughtIn(
+  came: Captured | AlreadyHeld,
+  safety: Reading<FileSafetyShown | undefined> | null = null,
+): View {
   const open = documentAt(came.document);
   if (came.outcome === "already_held")
     return layout(
@@ -50,6 +76,7 @@ export function broughtIn(came: Captured | AlreadyHeld): View {
       says: said("screen.intake.waits-in-held"),
       end: open,
     }),
+    safety === null ? null : checkedSo(safety, came.document),
     missing === 0
       ? null
       : row({

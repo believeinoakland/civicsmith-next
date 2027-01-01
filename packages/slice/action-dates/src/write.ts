@@ -11,8 +11,9 @@ import {
   type Wording,
 } from "@civicsmith/slice-action";
 import { kindHeld, normOf } from "@civicsmith/substrate-norms";
+import { keptAt } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { byKey, citesOutside, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
+import { basisKnown, byKey, citesOutside, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
 import { CLOCK_ID } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksOf, SLOTS } from "./held.ts";
@@ -52,6 +53,8 @@ export function did(
     readonly day?: string | null;
     readonly wrote?: string | null;
     readonly papers?: readonly string[] | null;
+    /** The event that a date is counted from, which its member is to be told of by it from then on (`keptAt`). */
+    readonly event?: Id<string> | null;
   },
 ): string {
   const [{ before = 0 } = {}] = runIn(
@@ -59,10 +62,13 @@ export function did(
     sql`SELECT count(*) AS before FROM ${DEED} WHERE action = ${at.action} AND project IS NULL AND proposal IS NULL AND did <> 'date_passed'`,
   );
   const act = newAct(state, Number(before));
+  const now = state.instant();
+  const of = deed.event ?? null;
+  const kept = of === null || by === null ? now : keptAt(state.given.time, by, [of], now);
   must(
     append(tx, DEED, {
       ...{ act, action: at.action, clock: at.clock, did: deed.did, as_what: deed.as ?? null, day: deed.day ?? null },
-      ...{ by_actor: by?.caller ?? null, at: state.instant(), wrote: deed.wrote ?? null },
+      ...{ by_actor: by?.caller ?? null, at: kept, wrote: deed.wrote ?? null },
       ...{ project: at.project ?? null, proposal: at.proposal ?? null, aside_by: at.asideBy ?? null },
       day_by: deed.papers == null ? null : canonicalJson([...new Set(deed.papers)].sort()),
     }),
@@ -167,7 +173,8 @@ export function stateIn(
   const eyes = new Eyes(state, ctx);
   const judged = judgeStating(eyes, asked);
   if (!judged.ok) return judged;
-  const { basis, project, step } = judged.value;
+  const { project, step } = judged.value;
+  const basis = basisKnown(eyes, judged.value.basis);
   const outside = citesOutside(eyes, basis);
   if (outside !== null) return outside;
   const names = namedIn(basis);
@@ -175,7 +182,7 @@ export function stateIn(
     return refuse("proposal_unknown", inField("proposed"));
 
   const clock = must(allocateId(tx, CLOCK_ID, new Date(state.given.clock.now()).getUTCFullYear(), null), "a date's id");
-  const act = did(state, tx, ctx, { action: id, clock }, { did: "date_stated", wrote: SLOTS.says });
+  const act = did(state, tx, ctx, { action: id, clock }, { did: "date_stated", wrote: SLOTS.says, event: names.event });
   put(tx, id, act, SLOTS.says, states.says);
   const { why = null, ...kept } = basis as C.ClockBasis & { readonly why?: string };
   if (why !== null) put(tx, id, act, SLOTS.because, { words: why, drafted: null });

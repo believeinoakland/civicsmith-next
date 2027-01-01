@@ -47,6 +47,7 @@ import {
   itemNamed,
   MOST,
   mayFile,
+  messagesNamed,
   owns,
   pickedIn,
   type Sent,
@@ -382,6 +383,9 @@ function sentRow(view: DocketView, one: Sent): View {
     ),
     says: together(
       one.fileStayed ? small(said("screen.inbox.file-stayed")) : null,
+      one.messages.length === 0
+        ? null
+        : layout("note", said("screen.docket.sent-messages"), messagesNamed(one.messages)),
       layout(
         "acts",
         may && !one.fileStayed ? opening(view, at, "screen.docket.sent-file", "screen.docket.sent-file-means") : null,

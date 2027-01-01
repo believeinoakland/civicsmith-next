@@ -31,8 +31,9 @@ type Seeable = { readonly document: Id<string>; readonly over: string | null };
 /** The most documents `intake/capture` tells of at once. */
 const FACTS = 200;
 /** Those of at most 200 that the call may see: it sees the document, as that is limited now, and, of one made in a run
- *  over a hidden project, that project. One whose document is held no longer, as while a litigation hold keeps the
- *  suggestion, is seen as that document last was, so that whoever finds its words unlawful to hold can remove them. */
+ *  over a hidden project, that project. One whose document is held no longer, as until the consumer takes the
+ *  suggestion too, is seen as that document last was, so that whoever finds its words unlawful to hold can remove
+ *  them. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all: readonly S[]): readonly S[] {
   const { projects, keptAway = [] } = ctx.sight;
@@ -109,8 +110,8 @@ const asideAfter = (state: State, { suggestion = null, request = null, from = nu
     .map(readDecided);
 /** Those of at most 200 that the call may see. One that an AI made of a file of its document that gave way since,
  *  as a letter's does once a passage is taken out of it, may quote what went: from that moment nobody sees it, and the
- *  consumer removes it. Nor one whose name went as somebody expunged it, though a litigation hold keeps what the AI wrote
- *  beneath. */
+ *  consumer removes it. Nor one whose name went as somebody expunged it, though what the AI wrote beneath is still to
+ *  go. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const openOnes = (state: State, ctx: CallContext, all: readonly Held[]): readonly Held[] =>
   suggestionsSeen(state, ctx, all).filter(

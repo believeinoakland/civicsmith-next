@@ -92,7 +92,7 @@ const KINDS: Readonly<Record<FileKind, true>> = {
   ...{ xz: true, zst: true, sqlite: true },
 };
 const kind = when<FileKind>((value) => typeof value === "string" && Object.hasOwn(KINDS, value));
-const captureFields: Fields<Omit<EntryCapture, "original" | "kind">> = {
+const captureFields: Fields<Omit<EntryCapture, "original" | "kind" | "bytes">> = {
   sha256: digest,
   sealed: flag,
   copy: orNull(copy),
@@ -101,10 +101,11 @@ const captureFields: Fields<Omit<EntryCapture, "original" | "kind">> = {
   archived: orNull(text),
   carried: flag,
 };
-const ofKind = { ...captureFields, kind: leftOut<FileKind>(kind) };
-const mayPoint = { ...ofKind, original: leftOut<NonNullable<EntryCapture["original"]>>(original) };
+const size = when<number>((value) => Number.isSafeInteger(value) && (value as number) >= 0);
+const ofFile = { ...captureFields, kind: leftOut<FileKind>(kind), bytes: leftOut<number>(size) };
+const mayPoint = { ...ofFile, original: leftOut<NonNullable<EntryCapture["original"]>>(original) };
 const capture = object<EntryCapture>(mayPoint);
-const captureSent = object<CapturedAsSent>({ ...ofKind, sealed: word(false), copy: none, carried: word(true) });
+const captureSent = object<CapturedAsSent>({ ...ofFile, sealed: word(false), copy: none, carried: word(true) });
 /** That the team filed what came as contesting the edition, in the format's own words. */
 const filedAs = leftOut<typeof FILED_AS_CONTESTING>(word(FILED_AS_CONTESTING));
 
@@ -174,11 +175,20 @@ const fields: Shape<Omit<DocketEntry, never>> = object<{ readonly [K in keyof Do
 });
 
 /** A copy that is not the captured file has its original's fingerprint sealed; one that is, or no copy, has it plain. And
- *  where the original can be got, and the kind of file, are said only beside a file that is carried. */
+ *  where the original can be got, and the kind and the size of the file, are said only beside a file that is carried. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-function capturedMisjoined({ sha256, sealed, copy, carried, original: its, kind: of }: EntryCapture): string | null {
+function capturedMisjoined({
+  sha256,
+  sealed,
+  copy,
+  carried,
+  original: its,
+  kind: of,
+  bytes,
+}: EntryCapture): string | null {
   if (its !== undefined && !carried) return "body.captured.original";
   if (of !== undefined && !carried) return "body.captured.kind";
+  if (bytes !== undefined && !carried) return "body.captured.bytes";
   if (copy === null) return sealed && carried ? "body.captured.sealed" : null;
   if (!carried) return "body.captured.carried";
   const isItself = copy.as === "cleaned_copy" && copy.nothingToClean;

@@ -93,7 +93,7 @@ const already = (view: DocketView, all: readonly number[], notAll: boolean): Vie
       );
 
 const CHECKS = "@civicsmith/slice-case-checks" as never;
-/** An outcome that the edition states and that the team stands by no longer: its words there, by which it is told from
+/** An outcome that the edition states and that the team stands by no longer, or an act whose event was withdrawn: its words there, by which it is told from
  *  another of the same kind; what it says, why it is over, the act that it is about, and what an owner can do. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 function overSaid({ is, says, why, determination }: Late["values"]): View {
@@ -105,13 +105,14 @@ function overSaid({ is, says, why, determination }: Late["values"]): View {
       said(codeWord("case-checks.over-why", String(why) as never)),
       act,
     ),
+    String(why) === "event_withdrawn" ? small(said("screen.docket.event-over")) : null,
     small(said("screen.docket.outcome-over")),
   );
 }
 const lateSaid = ({ code, values }: Late): View => {
   const words = foreignCodeWord(CHECKS, String(code));
   const its = words == null ? said(codeWord("docket-signing", "late")) : said({ key: words, values });
-  return String(code) === "outcome_over" ? together(its, overSaid(values)) : its;
+  return ["outcome_over", "act_withdrawn"].includes(String(code)) ? together(its, overSaid(values)) : its;
 };
 
 /** Saying what the case would have had to disclose, in the owner's own words. */

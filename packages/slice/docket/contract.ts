@@ -1039,7 +1039,10 @@ export type PublishBar = { readonly bar: PlacingBar } | DocumentWhy;
  *    document, came by another arrival, and was withdrawn, as its sender's withdrawal that stands says, or an entry of
  *    the docket. It is told beside `senderUntold` and whatever that says, bars nothing, and says nothing of who
  *    withdrew it. `false` says only that nothing held shows it, as in a team's copy put back;
- *  - `withdrawn`: for a response withdrawn, the day its entry gives, and `null` for all else.
+ *  - `withdrawn`: for a response withdrawn, the day its entry gives, and `null` for all else;
+ *  - `unread`: what of the document that goes no machine could look through for a home address or a telephone number,
+ *    `all` of it or a `part` (`ContactsLooked` of `slice/docket-documents`), for a member to look there: it bars nothing.
+ *    `null` for none, and where none is looked for.
  *
  *  Where it may not, everything that stands in the way, never only the first; and of an owner's own document
  *  `contacts`, the words of each thing for which `contact_unsaid` bars it, left out where there is none. */
@@ -1047,6 +1050,7 @@ export type PublishBar = { readonly bar: PlacingBar } | DocumentWhy;
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type MayPublish =
   | {
       readonly may: true;
@@ -1056,6 +1060,7 @@ export type MayPublish =
       readonly senderUntold: boolean;
       readonly withdrawnOnce: boolean;
       readonly withdrawn: EntryDay | null;
+      readonly unread: "all" | "part" | null;
     }
   | {
       readonly may: false;

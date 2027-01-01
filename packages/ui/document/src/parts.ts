@@ -39,6 +39,9 @@ export const AT = {
   contradiction: ["app", "contradiction", ":subject", ":within"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
+/** The page of `ui/action` that lists the litigation holds a member may see (its contract states it). */
+export const HOLDS = "/app/litigation-hold";
+
 /** The addresses of `ui/intake`'s screens that a document leads to (its contract states them). */
 export const INTAKE = {
   file: ["app", "file", ":subject", ":within"],

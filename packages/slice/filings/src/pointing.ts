@@ -1,17 +1,25 @@
 // Why a sentence is pointed out: a phrase of the lists held for its language, a name the record holds of somebody who
 // acted, or a proposal. Nothing here decides anything: the member resolves each.
+
 import type { PhrasingKind } from "@civicsmith/found-jurisdictions";
 import type { Id } from "@civicsmith/kernel-grammar";
+import {
+  actDay,
+  actionWhole,
+  type CiteHeld,
+  determinationRead,
+  determinationsUnder,
+  determinationWhole,
+  isActWithdrawn,
+  primaryOf,
+} from "@civicsmith/slice-filing-facts";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { holderOf } from "@civicsmith/substrate-organisations";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { actDay } from "./act-day.ts";
-import { type CiteHeld, proposalsHeld, type ReasonHeld } from "./held.ts";
+import { type Eyes, sayingTo } from "./eyes.ts";
+import { proposalsHeld, type ReasonHeld } from "./held.ts";
 import { PHRASINGS } from "./phrasings.ts";
-import { actionWhole, determinationRead, determinationsUnder, determinationWhole } from "./rests.ts";
-import { type Eyes, sayingTo } from "./sight.ts";
-import { primaryOf } from "./splitting.ts";
 import type { State } from "./state.ts";
 import { asJson, sentenceKey } from "./values.ts";
 
@@ -62,21 +70,21 @@ function phrasesFor(state: State, language: string): readonly Finds[] {
 function staffNamed(eyes: Eyes, cited: readonly string[]): readonly Finds[] {
   const { state, ctx } = eyes;
   const { entities, organisations, time, whole } = state.given;
-  const action = eyes.action === null ? null : actionWhole(state, eyes.action.action);
+  const action = eyes.action === null ? null : actionWhole(state.facts, eyes.action.action);
   const officials = new Set<string>();
   if (action?.to.is === "office" && action.to.heldBy !== null) officials.add(action.to.heldBy);
   const acted = new Set<string>();
   for (const id of new Set([...(action === null ? [] : determinationsUnder(action)), ...cited])) {
     // Whoever holds the office is so whoever asks; who acted is told only as the call may see it.
-    const held = determinationWhole(state, id);
-    if (held === null) continue;
+    const held = determinationWhole(state.facts, id);
+    if (held === null || isActWithdrawn(eyes.sight, id)) continue;
     const { event, office } = held.act;
     const read = event === null ? null : eventOf(time, whole(), event);
-    const day = read?.ok === true ? (actDay(state, held, read.value)?.when ?? null) : null;
+    const day = read?.ok === true ? (actDay(state.facts, held, read.value)?.when ?? null) : null;
     const holder = day === null ? null : holderOf(organisations, whole(), office, asJson(day) as never);
     if (holder?.ok === true && holder.value.holder !== null) officials.add(holder.value.holder);
     if (!eyes.sees(id as Id<string>)) continue;
-    for (const { entity } of determinationRead(state, ctx, id)?.act.actors ?? []) acted.add(String(entity));
+    for (const { entity } of determinationRead(state.facts, ctx, id)?.act.actors ?? []) acted.add(String(entity));
   }
   return [...acted]
     .filter((one) => !officials.has(one))

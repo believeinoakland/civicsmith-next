@@ -3,6 +3,8 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CaseDetermination, CaseRule } from "@civicsmith/slice-case-document";
+import { thingCalled } from "@civicsmith/slice-case-facts";
+import { chosenApart, labelSaid } from "@civicsmith/ui-apart";
 import {
   called,
   layout,
@@ -19,7 +21,7 @@ import {
 import { type CaseView, type Draft, type Evidence, evidenceOf } from "./case-seen.ts";
 import { openSaid } from "./open-said.ts";
 import { asked, joined, line, matterAt, sentences, small, unreadSaid, valueIn, worldTime } from "./parts.ts";
-import { type Act, chosenRules, isRule, type RuleOf, rulesHere } from "./rules-seen.ts";
+import { type Act, apartAt, chosenRules, isRule, type OfficeTold, type RuleOf, rulesHere } from "./rules-seen.ts";
 
 type Rule = Pick<RuleOf, "norm" | "portion">;
 const toldIn = (act: Act) => act.each.flatMap((one) => (one.is === "read" ? [one.value] : []));
@@ -38,6 +40,18 @@ export function actNamed(determination: string, act: Act | null, isLed = true): 
     office === null ? null : called(office),
     event === undefined || event.is.putOff || event.is.when === null ? null : worldTime(event.is.when),
   );
+}
+/** What tells the office of an act from another of its name, to stand beside the act where it is chosen; that it is still
+ *  being read, so that nobody takes the office for the only one of a name before that is known; or nothing. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function officeApart(act: Act | null): View | null {
+  const reading = act?.each[apartAt];
+  if (reading === undefined || (reading.is === "read" && reading.value.of !== "apart")) return null;
+  const chosen = reading.is === "read" ? { ...reading, value: (reading.value as OfficeTold).is } : reading;
+  if (chosen.is === "waiting" || (chosen.is === "read" && chosen.value.others.is === "waiting"))
+    return said("screen.subject.who-waiting");
+  return chosenApart(chosen, labelSaid);
 }
 /** A rule of an act by its citation, and the portion that is meant. */
 export function ruleNamed(act: Act | null, { norm, portion }: Rule): View {
@@ -134,7 +148,7 @@ export function caseSays(view: CaseView, rule: RuleOf): View | null {
 export const actInCase = ({ determination, act }: CaseDetermination, isLed = true): View =>
   line(
     isLed ? link(matterAt(String(determination)), called(act.what)) : called(act.what),
-    called(act.office),
+    called(thingCalled({ name: act.office, numbers: act.named.office.numbers })),
     act.when === null ? said("screen.published.no-date") : worldTime(act.when),
   );
 

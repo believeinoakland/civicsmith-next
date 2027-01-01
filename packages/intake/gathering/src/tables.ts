@@ -73,7 +73,8 @@ export const REQUEST = table(
 
 /** An upload in progress: whose it is; the file as `keptFiles` holds it begun; what is stated of it, as the filing it
  *  becomes (`DocumentFiling`, in JSON), so that nothing is asked of the member twice; when something last came; and why
- *  its member brings it, `null` for no reason given, with when they said so. */
+ *  its member brings it, `null` for no reason given, with when they said so; and the digest they stated of the whole file
+ *  (`stated`), `NULL` in one begun before that was kept. */
 export const UPLOAD = table(
   "upload",
   (t) => [
@@ -84,7 +85,10 @@ export const UPLOAD = table(
     sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
   ],
   { ...NEVER, key: ["upload"] },
-  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`, sql`ALTER TABLE ${t} ADD COLUMN reason_at TEXT`]],
+  [
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`, sql`ALTER TABLE ${t} ADD COLUMN reason_at TEXT`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated TEXT`],
+  ],
 );
 
 /** How often a piece of work of a document was begun and not ended, and until when it waits: the reading of a page, one

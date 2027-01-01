@@ -900,7 +900,7 @@ export const noteAct: (hold: ImportHold, tx: Transaction, imported: ImportId, ac
  *  `expungeAppliedWords` of `slice/import-lens`.
  *  * A document that this team filed is expunged where it is filed (`intake/withholding`): from then on it is answered
  *  here as removed, and it is gone from here a moment after, by a consumer, since no commit spans that package's scope
- *  and this one's. Where it was confidential and a litigation hold was placed in between, that waits for its release.
+ *  and this one's. It goes the way that the document went: for good, or, while a litigation hold stands, into a locked copy.
  *  One not filed, since it waits for that, is held back or came altered, is expunged here. One filed that is named
  *  here goes from here at once, and the documents filed of it are answered, for the member to expunge there too. *
  *  Either way it goes from every edition of every case that holds it, in every form (`removeDocument` of
@@ -929,8 +929,9 @@ export type NothingThere = "nothing_there";
  *  those who rest on it are told (`importChangesAfter`). Its number and id stay with the tombstone, every read of it
  *  answers that it was expunged, and it is brought in again only by a member who says so. Words the publisher still
  *  serves are not kept again when they are next read. The documents filed from what went are the team's own captures:
- *  those that remain are answered, for the member to expunge. Editions beside it stay, and the case's watch. Under a
- *  litigation hold the confidential ground waits and the other three go on. Copies of an edition's words, or of what its
+ *  those that remain are answered, for the member to expunge. Editions beside it stay, and the case's watch. What
+ *  is confidential goes out of sight at once, and while any litigation hold stands in the team a locked copy stays, since
+ *  what is imported belongs to no project; it is refused where the holds can't be read. On the other three grounds it goes for good. Copies of an edition's words, or of what its
  *  publisher says of itself, that another package made go too, first, and one that a hold keeps stops the whole
  *  (`registerPublisherWordsCopied`): a refusal says that nothing was removed here by this act. Once it is removed the
  *  act is answered as done, with the copies left (`copiesLeft`), none for any other place. Given again of an edition or
@@ -1090,11 +1091,14 @@ export const workNamed: (
  *  in force again; a flag raised or cleared; what the publisher says of itself or of its stake (`workNamed`) held in
  *  other words than before, by a page read since the first or by an expunging, or such a page listing otherwise what it
  *  took from the edition; or the edition expunged. `edition` is the id a leg names, and `findings` are those it
- *  concerns, `null` for all. */
+ *  concerns, `null` for all. `act` is the ground on which an edition was expunged and whose act it was, by which whoever
+ *  quotes its words has them go the same way (`wayOfText` of `intake/withholding`): told of these two grounds alone, and
+ *  `null` where an order or a demand required it, or where the history doesn't tell. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type ImportChange = {
   readonly position: ImportFeedPosition;
   readonly at: ImportedRef;
@@ -1116,8 +1120,14 @@ export type ImportChange = {
         | "acceptance_kept"
         | "flagged"
         | "flag_cleared"
-        | "publisher_said"
-        | "expunged";
+        | "publisher_said";
+    }
+  | {
+      readonly happened: "expunged";
+      readonly act: {
+        readonly ground: { readonly ground: "confidential" | "unlawful_to_hold" };
+        readonly by: Actor;
+      } | null;
     }
 );
 /** Takes the handle, a position (or `null` for the start) and a limit, and returns what happened after it, in order,

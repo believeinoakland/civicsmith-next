@@ -220,6 +220,7 @@ function entryRow(view: ImportedView, of: Case, one: Entry): View {
             says: "screen.imported-case.remove-entry-says",
             act: act(OPS.expungeDocketEntry, {
               key,
+              reason: "asked",
               args: (given) => {
                 const why = groundOf(view, given);
                 return "missing" in why
@@ -345,6 +346,7 @@ export const removingEdition = (view: ImportedView, one: Edition): View | null =
             says: "screen.imported-case.remove-edition-says",
             act: act(OPS.expungeImported, {
               key: "edition",
+              reason: "asked",
               args: (given) => {
                 const why = groundOf(view, given);
                 return "missing" in why

@@ -1,8 +1,10 @@
 // What follows from the rows: what each slot of a text was drawn from, by which another package's act finds what here
 // must go with its own words, and a limit put on a document what rests on it. It is worked out whenever a text is
 // written, and again once a copy is put back.
+
 import { parseId } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { thingsOf } from "@civicsmith/slice-filing-facts";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import {
   approvalsHeld,
@@ -14,7 +16,6 @@ import {
   said,
   signaturesHeld,
   staysSlot,
-  thingsOf,
   versionsHeld,
 } from "./held.ts";
 import { runIn, type State } from "./state.ts";

@@ -114,6 +114,7 @@ import type {
   CaseWant,
   DocumentShown,
   MovedCause,
+  RuleMovement,
   RuleOf,
 } from "@civicsmith/slice-case-check-forms";
 import type { CaseJudged, Checking } from "@civicsmith/slice-case-checks";
@@ -282,8 +283,8 @@ export const startCasePreparation: (
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: every case that was
  *  held is void (`put_back`), unless its edition is published, since its text never left and what moved meanwhile can't
  *  be told; the feeds go on past the last position given; and new secrets are drawn, but for those by which digests are
- *  read, which came along. A determination that rested on one reads undetermined until it is prepared again (`heldNow`) or a
- *  member looks. The composition root registers it with the package that puts a copy back. */
+ *  read, which came along. A determination that rested on one reads undetermined until it is prepared again with the
+ *  finding (`heldNow`) or a member has it rest on another. The composition root registers it with the package that puts a copy back. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const casePreparationRebuild: (preparing: Preparing) => OwnerRebuild = casePreparationRebuildImpl;
@@ -399,13 +400,20 @@ export type VoidCause =
  *  where the package that owns the thing tells of every change; of one that doesn't, a change is seen only if it stands
  *  at a look. So whoever is told that a case is void is told of one that stays so: each read here that finds one void
  *  writes that first, but `checkCase`, which only leaves it out, and `heldStateOf`, which says what it does instead. It
- *  is a state, and no fault. */
+ *  is a state, and no fault. `rules` says which of what `determination_changed` stands for it was, and of which act
+ *  (`RuleMovement` of `slice/case-check-forms`): in a case as it is shown (`PreparedShown`), and there only to an owner
+ *  who may see all that the case rests on. To anybody else, and in every other answer, it is left out. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type HeldState =
   | { readonly is: "held" }
-  | { readonly is: "void"; readonly why: readonly VoidCause[]; readonly findings: readonly QuestionId[] }
+  | {
+      readonly is: "void";
+      readonly why: readonly VoidCause[];
+      readonly findings: readonly QuestionId[];
+      readonly rules?: readonly RuleMovement[];
+    }
   | { readonly is: "published"; readonly as: EditionRef }
   | { readonly is: "undetermined" };
 
@@ -946,8 +954,9 @@ export const heldNow: (
   pinned: Pick<HeldFinding, "preparation" | "finding">,
 ) => { readonly finding: HeldFinding; readonly stands: HeldState } | null = heldNowImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the prepared
- *  cases there that came to be void or published since, in order: a determination on one then reads undetermined until a
- *  member looks again, or moves to the edition. Internal: it applies no sight. */
+ *  cases there that came to be void or published since, in order: a determination on one that is void then reads
+ *  undetermined until the edition is prepared again with its finding (`heldNow`), or a member has it rest on another; of one
+ *  published it moves to the edition. Internal: it applies no sight. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldMovedAfter: (

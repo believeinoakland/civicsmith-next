@@ -156,11 +156,11 @@ async function removeOne(
   try {
     return await removeAis(state, left, { ctx, project: target.project, ground, reason, by: ctx.caller });
   } finally {
-    // What a hold or a stop leaves is the consumer's.
+    // What was refused, or a stop leaves, is the consumer's.
     await arm(state.given.scheduler);
   }
 }
-/** When a hold last kept an AI's own words that an act left (`leaving.ts`). */
+/** When removing an AI's own words that an act left was last refused (`leaving.ts`). */
 export const TRIED = "left behind tried";
 /** The expunging that left an AI's words: of which project its packet is, its ground, reason and member; and the call, or
  *  `null` for the consumer's own. */
@@ -172,8 +172,9 @@ type Leaving = {
   readonly by: Actor;
 };
 /** Removes what is left of the proposals that an act's theories were taken from: the AI's own words, each by the hold's
- *  answer for the whole team. While a hold keeps them they stay, told to nobody (`isWaiting`), until the act is done again
- *  or the consumer finds no hold. */
+ *  answer for the whole team: while one stands the store keeps a locked copy. Where a hold covers their packet, none
+ *  can be read, or any stands before locks are registered, they stay, told to nobody (`isWaiting`), until the act is
+ *  done again or the consumer can remove them. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function removeAis(
   state: State,

@@ -3,7 +3,7 @@
 // Two contexts are used and never mixed: the caller's, for what is shown; and `whole`, the scheduler's own, for what is
 // so and is shown to nobody.
 import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
-import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import { gate, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
@@ -13,6 +13,7 @@ import { DETERMINATION_ID } from "./declare.ts";
 import { type DeterminationKept, determinationKept } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { notesKept } from "./noted.ts";
+import { eventNow, knewEvent } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -50,6 +51,12 @@ export class Eyes {
     const sees = (stands === "seen" || stands === "gone") && !this.tellsOfSource(thing);
     this.#seen.set(thing, sees);
     return sees;
+  }
+  /** Whether the call sees the event of an act that something kept at an instant names: it sees the event as that stands,
+   *  and knew it by the id kept. One of whose papers it knew none is as hidden once it is joined to one that it sees. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  seesEvent(event: string, at: Instant): boolean {
+    return this.sees(eventNow(this.state, event)) && knewEvent(this, event, at);
   }
   /** Whether an entity may be named. The registry's entities are no things of the record's, and none is hidden. */
   seesEntity(entity: string): boolean {

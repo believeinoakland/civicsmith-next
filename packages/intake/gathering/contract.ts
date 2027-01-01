@@ -977,12 +977,14 @@ export const UPLOAD_PART_BYTES: 8_388_608 = UPLOAD_PART_BYTESImpl;
 /** An upload's id, its member's own and no credential. */
 export type UploadId = Branded<string, "UploadId">;
 
-/** An upload in progress: its id, the file's stated name and size, how many parts are held, and when it is dropped
- *  if nothing more comes. */
+/** An upload in progress: its id; the file's stated name, size and digest, by which its member's own page tells whether a
+ *  file given again is the same before any of it is sent, `null` in one begun before that was kept; how many parts are held;
+ *  and when it is dropped if nothing more comes. */
 export type UploadOpen = {
   readonly upload: UploadId;
   readonly name: string | null;
   readonly bytes: number;
+  readonly sha256: Sha256Hex | null;
   readonly partsHeld: number;
   readonly until: Instant;
 };

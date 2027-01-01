@@ -169,7 +169,7 @@ export const Cases = casesObject({
       const acted = { first: "2020-06-10", last: "2020-06-10", shownBy: [minutes] };
       const { document: signed } = await capture(w, "https://port.example.gov/signed", "Signed on 10 June 2020.");
       const event = (await eventOn(w, signed, "2020-06-10")) as Id<string>;
-      const acts = [{ determination, event, from: [], zone: null, fits: null }];
+      const acts = [{ determination, event, from: [], numbered: [], zone: null, fits: null }];
       slots.offices = () => [{ determination, office: board as EntityId, findings: [question as QuestionId], acted }];
       slots.determined = { ...NOTHING_DETERMINED, determinations: [determined], acts };
       const draft = await drafted(w, [question], [minutes]);

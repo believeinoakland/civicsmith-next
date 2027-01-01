@@ -198,13 +198,15 @@ export const contactsIn: (
  *    wasn't public and no member has checked; the copy is still being made, or it is an archive kept back by what passes
  *    by itself (`passes` of `Carried` in `slice/renditions`); or none can be made, so that another file is the way on, as
  *    of a link alone and of a file that no case would carry in any form, as a register's kept file;
+ *  - `photo_not_coverable`: it is a photo whose file is saved in a way in which no copy of it, or none with an area
+ *    covered, is made, as a progressive JPEG: the same photo saved as a plain JPEG or PNG is the way on;
  *  - `holds_whole_standard`: it is a response or a statement, and a whole standard that is sold bars it (rule: a
  *    standard that is sold), so that a receipt alone may be placed;
  *  - `holds_unfree_text`: it is a document the team adds, and such a standard's text bars it (the same rule): another
  *    file, or none, is the way on;
  *  - `standard_not_looked_for`: it can't be told whether what bars its kind of the two stands in it, and no member has
- *    opened it, with those of `lookWith` (`LookAsked`), and said. It isn't said beside `document_not_in_use` or
- *    `copy_impossible`;
+ *    opened it, with those of `lookWith` (`LookAsked`), and said. It isn't said beside `document_not_in_use`,
+ *    `copy_impossible` or `photo_not_coverable`;
  *  - `archive_copy_missing`: it is a reaction with no copy in a public archive;
  *  - `origin_missing`: it has nothing to say where it came from;
  *  - `kind_not_read`: what kind of file would go couldn't be read just now, since the file couldn't be had. It is said by
@@ -232,6 +234,7 @@ export type DocumentBar =
   | "photo_unchecked"
   | "copy_being_made"
   | "copy_impossible"
+  | "photo_not_coverable"
   | "holds_whole_standard"
   | "holds_unfree_text"
   | "standard_not_looked_for"

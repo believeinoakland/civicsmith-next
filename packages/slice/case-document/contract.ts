@@ -10,7 +10,7 @@
 import type { Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { ActNamed, Day, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
+import type { ActNamed, Day, ListPart, Numbered, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { Bar, ChainFacts, FrozenStrength, GradingVersion, LegRole, LegTarget } from "@civicsmith/slice-basis";
@@ -148,8 +148,11 @@ export type Sentence = {
  *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
  *  `edition 2`. `membersWords`, where there are any, are what a member wrote there, or what is asked there, as by a
  *  question that a determination leaves open: they show only a sentence that says what the team says, sought or left
- *  out, or that asks it again, and never one about what happened. What a finding against an office recommends
- *  is an opinion, and isn't among them. */
+ *  out, or that asks it again, and never one about what happened. `asked` are those among them that only ask: the
+ *  questions of a determination, of a calculation and of a rule's list, and what a search asked. They show no more than
+ *  that it was asked or looked for, and of a search that it wasn't found, and nothing that the team states. What a finding against an office recommends
+ *  is an opinion, and isn't among them. `unfound`, where there are any, are figures that show nothing: those of
+ *  `TextHeld.unfound`, by which a count written out in words is known to rest on one that wasn't found. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {
   readonly texts: readonly string[];
@@ -159,6 +162,10 @@ export type Evidence = {
   readonly determined?: readonly NormJudged["outcome"][];
   // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
   readonly membersWords?: readonly string[];
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  readonly asked?: readonly string[];
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  readonly unfound?: readonly string[];
 };
 
 /** What sentences are checked against: a reader of what each cite holds, `null` for one that names nothing; and the
@@ -406,8 +413,13 @@ export type DeterminedOn =
  *  the outcome goes by other days; and who decided, signed or carried it out, each once and as `people` tells of them.
  *  `named` has every detail as data: what it concerned, the other parties, the larger event and their published numbers,
  *  by which anybody tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each is there only
- *  where a document that states it goes with the case; a person without a name or a number; and no id of the team's
- *  record. The checker makes the words again (`act_words_differ`). */
+ *  where what states it may go outside the team; a person without a name or a number; and no id of the team's record. A
+ *  document that states one is in the case only where something else of it rests on that document. So `numbersFrom` has
+ *  the document that each of these was read in: each number of the office, of what the act concerned and of the other
+ *  parties, and that of a proceeding by which a row is told. The document is named as what the case doesn't carry is,
+ *  though it carries it; `null` says that it isn't named, and never why. The field is left out where there is none of
+ *  these, and could be by an earlier case; it isn't read where it lacks one of the first three, or has a number that
+ *  `named` doesn't. The checker makes the words again (`act_words_differ`). */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export type CaseAct = {
@@ -416,6 +428,9 @@ export type CaseAct = {
   readonly office: string;
   readonly when: DateTime | null;
   readonly actedBy: readonly string[];
+  readonly numbersFrom?: readonly (Numbered & {
+    readonly paper: Exclude<LeftOutThing, { readonly is: "published_finding" }> | null;
+  })[];
 };
 
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
@@ -451,7 +466,7 @@ export type CaseDetermination = {
 export type JudgedRef = { readonly determination: number; readonly norm: number };
 
 /** One thing that Civicsmith states against an office in a finding, made from the determination that rests on it: which
- *  determination and rule, by their places; the office; the rule's citation, portion and words, as one it had to follow
+ *  determination and rule, by their places; the office, with its published numbers; the rule's citation, portion and words, as one it had to follow
  *  or is only compared with; what was done; the whole of what Civicsmith says; and the cause and the effect, as the
  *  determination has them. */
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
@@ -679,10 +694,17 @@ export type DisclosedContradiction = {
  *  how the act is told, when what is said is of its day, or of whether it took place; and so it is where the leg says that an
  *  event met a duty or used a power, by how it tells the event, and at an item of the timeline, by what that says. What the publisher says of it stands in
  *  `publisherSays`. `notInText`, as the record has it: `says` is an amount that the words cited for it were found not to
- *  have, which each form of the page tells as what a member entered. */
+ *  have, which each form of the page tells as what a member entered. `noWords`: the case gives no words of the side, and
+ *  `says` is its own sentence on why, as that the document is out of use or that something in it is covered; the record
+ *  may have the side's words later, and it is the same side then. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export type CarriedSide = { readonly at: Cite; readonly says: string; readonly notInText?: true };
+export type CarriedSide = {
+  readonly at: Cite;
+  readonly says: string;
+  readonly notInText?: true;
+  readonly noWords?: true;
+};
 
 /** A person the case tells of: by name, by title or by both, as its owners chose, `name` being `null` where the case
  *  keeps it inside; and the recorded basis: a documented act, position, tie or interest that bears on a finding; consent;
@@ -1058,7 +1080,9 @@ export type HeldText =
   | { readonly calculation: Id<"CALC"> };
 /** One of them: `texts` show it, and it may use `names` besides. What only `mayShow` holds, and a name that only `mayName`
  *  does, is told to the owner and refused by nothing, as is all (`onlyTold`) of a text of what the case doesn't hold. No
- *  claim is among a claim's `mayName`: it would show its own names. */
+ *  claim is among a claim's `mayName`: it would show its own names. `unfound` shows nothing: it is the figures that each
+ *  calculation with `countsUnfound` which the text's findings rest on, through up to 200 findings beneath too, was given
+ *  and came to, so that a number which stands there and in nothing else is known to be shown by nothing, however small it is. */
 export type TextHeld = {
   readonly is: HeldText;
   readonly text: string;
@@ -1066,6 +1090,7 @@ export type TextHeld = {
   readonly names: readonly string[];
   readonly mayShow: readonly string[];
   readonly mayName: readonly string[];
+  readonly unfound: readonly string[];
   readonly onlyTold: "all" | "names" | "none";
 };
 /** Takes a case document and returns every such text with what it is held to: a claim to its own legs; the title to the

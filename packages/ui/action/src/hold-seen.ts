@@ -72,10 +72,19 @@ export type Memory = {
   readonly open: string | null;
   readonly asked: { readonly question: string; readonly of: string } | null;
   readonly recorded: boolean;
+  /** How often each form was sent here. Its fields are named by it, so that they begin empty once it was. */
+  readonly sent: Readonly<Record<Sent, number>>;
   readonly holding: Holding;
   readonly looking: Looking;
   readonly naming: Naming;
 };
+/** The forms of the page that stay where they are once they were sent. */
+type Sent = "hold" | "more" | "press";
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+export const formOf = ({ memory }: Pick<HoldView, "memory">, form: Sent): string => `${form}-${memory.sent[form]}`;
+export const nowSent = ({ memory: { sent } }: Pick<HoldView, "memory">, form: Sent): Pick<Memory, "sent"> => ({
+  sent: { ...sent, [form]: sent[form] + 1 },
+});
 export const EMPTY: Memory = {
   ...{
     holdsOn: [],
@@ -88,6 +97,7 @@ export const EMPTY: Memory = {
     open: null,
     asked: null,
   },
+  sent: { hold: 0, more: 0, press: 0 },
   ...{ recorded: false, holding: { of: "", by: "", document: null }, looking: null, naming: null },
 };
 export type HoldView = ScreenView<Reads, Memory>;
@@ -203,6 +213,11 @@ export function projectHere(view: Pick<HoldView, "address" | "readings">): strin
   const project = is === "action" ? (valueOf(maybe(view.readings.action))?.action.project ?? null) : null;
   return project === null ? null : String(project);
 }
+
+/** Whether what the address names is nothing that the reader sees, by the holds asked of it: then nothing is held here. */
+export const isNowhere = ({ readings: { holds } }: Pick<HoldView, "readings">): boolean =>
+  holds.is === "refused" && ABSENT.includes(holds.refusal.code);
+const ABSENT: readonly string[] = ["action_unknown", "case_unknown", "project_absent"];
 
 /** What a hold is put on, or came to be put on, by its kind and id. */
 export const placeOf = (on: HoldOn): { readonly is: "action" | "case" | "project"; readonly id: string } =>

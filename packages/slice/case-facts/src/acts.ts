@@ -62,13 +62,13 @@ const holds = (name: string, value: string): boolean => {
   return value !== "" && new RegExp(`${before}${its}${after}`, "u").test(name);
 };
 /** A thing by its name, with each number that the name doesn't hold; a person by neither (`ActNamed`). */
-const thing = ({ name, numbers }: ThingNamed): string => {
+export const thingCalled = ({ name, numbers }: ThingNamed): string => {
   const rest = numbers.filter(({ value }) => name === null || !holds(name, value)).map(({ value }) => value);
   if (name === null) return rest.length === 0 ? "a person" : `number ${listed(rest)}`;
   return rest.length === 0 ? name : `${name} (number ${listed(rest)})`;
 };
 const things = (all: readonly ThingNamed[]): string =>
-  listed([...all.slice(0, NAMED).map(thing), ...(all.length > NAMED ? [`${all.length - NAMED} more`] : [])]);
+  listed([...all.slice(0, NAMED).map(thingCalled), ...(all.length > NAMED ? [`${all.length - NAMED} more`] : [])]);
 const lower = (words: string): string => `${words.slice(0, 1).toLowerCase()}${words.slice(1)}`;
 /** Whose numbers a proceeding's is, within the scheme of its register's entries: data, and no words. */
 const NUMBERS_OF = / \([^()\s/]+\/[^()\s/]+\/[^()\s]+\)$/u;
@@ -108,4 +108,4 @@ export function actCalled(act: ActNamed): string {
 }
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export const thingsUnnamed = ({ concerned, parties }: ActNamed): readonly string[] =>
-  [concerned, parties].flatMap((all) => all.slice(NAMED).map(thing));
+  [concerned, parties].flatMap((all) => all.slice(NAMED).map(thingCalled));

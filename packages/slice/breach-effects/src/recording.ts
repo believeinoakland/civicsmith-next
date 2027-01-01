@@ -463,7 +463,7 @@ export const runRead: RunOf<typeof C.consequencesOf> = async (state, ctx, { dete
   const seen = determinationSeen(state, ctx, determination);
   if (seen === null) return refuse("determination_unknown");
   const { eyes, kept } = seen;
-  const parts = harmEverUnder(state, kept)
+  const parts = harmEverUnder(state, kept, eyes.line)
     .filter((part) => eyes.tellsRecord(part.act, part, "not_followed"))
     .map((part) => consequenceShown(eyes, part));
   const addressed = allAddressed(parts);

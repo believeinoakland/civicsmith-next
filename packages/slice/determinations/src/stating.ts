@@ -7,7 +7,7 @@ import { heldFor, pairOf } from "./answers.ts";
 import { determinationSeen } from "./eyes.ts";
 import { determinationKept, type NormKept } from "./kept.ts";
 import { normKey } from "./spelling.ts";
-import { standingOf } from "./standing.ts";
+import { isActSeen, standingOf, standingTold } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, because, refuse } from "./values.ts";
 
@@ -26,7 +26,11 @@ export const statementOf: typeof C.statementOf = (handle, ctx, id, of, mayGo, un
   const norm = kept.norms.find((one) => normKey(one.norm, one.portion) === normKey(of.norm, of.portion));
   // One that isn't among its norms, or that the call may not see, has no statement, and nothing says which.
   if (norm === undefined || !eyes.sees(norm.norm)) return refuse("no_statement", because("not_stated"));
-  if (standingOf(state, kept).is !== "live") return refuse("no_statement", because("not_live"));
+  if (standingTold(eyes, kept).is !== "live") return refuse("no_statement", because("not_live"));
+  // Of an act whose event the call doesn't see, or didn't know before that was joined to one that it sees, it is told neither
+  // the day nor how a norm reads, as a read tells neither.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  if (!isActSeen(eyes, kept)) return refuse("no_statement", because("not_stated"));
   const stated = normStatement(state.given.answers, ctx, pairOf(kept, norm), mayGo, undated, within);
   if (!stated.ok) {
     const why = ["withheld", "not_publishable"].find((one) => one === stated.code) ?? "not_stated";

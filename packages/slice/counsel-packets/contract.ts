@@ -6,8 +6,9 @@
 // It never says that there is a claim or that a protection applies, asserts nothing, lets no member say in their own
 // words whether anybody followed a rule, nor call anybody a liar or the like, and is never published, sent from
 // here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed, the stamp, and Civicsmith's
-// own statement of whether a rule was followed are `slice/filings`', beneath, and are asked there; so is a briefing's
-// template, which is `slice/filing-templates`'. It lives in the meaning scope.
+// own statement of whether a rule was followed are `slice/filing-facts`', beneath, and are asked there; whether words
+// accuse, and a briefing's blanks, `slice/filings`'; and a briefing's template is `slice/filing-templates`'. It lives in the
+// meaning scope.
 //
 // A version of a packet is never edited: a change is a new one. To a call that may not know of a packet it answers
 // exactly as one that does not exist, and no list, count, position or refusal turns on it.
@@ -27,7 +28,9 @@
 // version for good, while counsel, and whether it is for a claim or a defense, may change. The words of others, a
 // norm's text, a finding, an entry, a template's, are kept nowhere here: they are read anew at every look, and one held
 // no longer is left out and said to be (`gone`). Whoever could see a thing as it went still knows of the packet
-// (`thingsSeen` of `slice/project-stances`). Where nobody can say who could, as of one purged (`untold`), whoever sees
+// (`thingsSeen` of `slice/project-stances`). So does whoever withdrew an event, as recorded by mistake, and sees it no more:
+// to them it is gone, whether or not a paper that they may not see still holds it; but of a version made since, which would
+// tell of such a paper, they have the head alone. Where nobody can say who could, as of one purged (`untold`), whoever sees
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
 // a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
 // assembled, whoever may see it, with how the call reads it now. How a determination stood is told with what the evidence
@@ -39,9 +42,8 @@
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
-// theories was taken from; but where any of that is still an AI's own words, all of it waits while a hold on confidential
-// material stands anywhere in the team, told to nobody from then on, and goes by itself within a day after. It then reads
-// `null`, and never as none given. That there was a packet, its versions, by whom and when, stay.
+// theories was taken from, an AI's own words too. Of what goes as confidential while a hold stands a locked copy stays
+// (`slice/litigation-holds`, "what is covered, and what is locked"). It then reads `null`, and never as none given. That there was a packet, its versions, by whom and when, stay.
 //
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
 // the team's own, what the action declares of its stake, what a blank of a template's
@@ -168,13 +170,16 @@ import type {
   BlankFilled,
   Exhibit,
   FaceDisclosure,
+  FilingFacts,
+  RuleOtherwise,
+  VenueStandard,
+} from "@civicsmith/slice-filing-facts";
+import type {
   Filings,
   FilingsPage,
-  RuleOtherwise,
   TemplateNotOffered,
   TemplateRetired,
   TemplateUnknown,
-  VenueStandard,
 } from "@civicsmith/slice-filings";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
@@ -260,6 +265,7 @@ export type CounselPacketsStart = {
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
+  readonly facts: FilingFacts;
   readonly filings: Filings;
   readonly actions: Actions;
   readonly holds: LitigationHolds;
@@ -284,8 +290,8 @@ export type CounselPacketsStart = {
 /** Takes what this package is given; registers with the record its type and the project each packet names as the reader
  *  of its focus; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
  *  startup, after `startFilings`. It registers one consumer with the scheduler, `counsel-packets-left`, which removes
- *  what an expunging left (`expungeFromPackets`) at once, or where a hold kept it a day after, and wants no wake with
- *  nothing left; and raises no item.
+ *  what an expunging left (`expungeFromPackets`) at once, or, where a hold that covers it or one that can't be read
+ *  refused that, a day after, and wants no wake with nothing left; and raises no item.
  *
  *  A packet's bundle has an edge only to what is of its own project or open to the team, since the record would tell of
  *  any other to whoever sees the packet's project; the rest it pins by rows, of which `packetsResting` tells.
@@ -397,8 +403,10 @@ export type PacketMoved = "packet_moved";
 // ---- briefing counsel ----
 
 /** Civicsmith's own statement of what the evidence shows of one norm of a determination, or of a portion of it, as it may
- *  stand outside the team (`statementOutside` of `slice/filings`): the statement whole, which says that it is
- *  Civicsmith's, and the documents it was worked out from; or `null`, and `why` there is none, from no document. It waits for no case. */
+ *  stand outside the team (`statementOutside` of `slice/filing-facts`): the statement whole, which says that it is
+ *  Civicsmith's, and the documents it was worked out from; or `null`, and `why` there is none, from no document. It waits for no case. What put a breach
+ *  right stands in the statement of it; while the event behind that is withdrawn as recorded by mistake there is none
+ *  (`cure_withdrawn`). */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
 export type PacketStatement = {
@@ -406,7 +414,7 @@ export type PacketStatement = {
   readonly portion: PortionPath | null;
   readonly says: string | null;
   readonly from: readonly Id<string>[];
-  readonly why: "not_live" | "not_stated" | "withheld" | "not_publishable" | null;
+  readonly why: "not_live" | "not_stated" | "withheld" | "not_publishable" | "cure_withdrawn" | null;
 };
 /** One matter as a packet states it, read anew: a determination, how it stands, the findings it rests on, the norms
  *  it was judged against, and of each norm and portion what Civicsmith states (`states`), beside which no outcome is told;
@@ -440,7 +448,7 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *  a norm's questions that a statement of Civicsmith's was worked out from, for as long as it is; each norm with the
  *  pieces of its text relied on; the theories, each labeled a candidate, by whom, whether the machine proposed it, and the proposal it was taken from, `null`
  *  for none, by which a next version names it again; the deadlines; the stake its
- *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filings`); the briefing, a
+ *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filing-facts`); the briefing, a
  *  template's with each blank of its words as it reads now; the profile's legal organizations that take such matters, as facts, each
  *  with whether anybody has read its entry again at its source; what the call is told went, with a passage or a document
  *  removed since, of what is read here, each document once with its last day (`removed`), an older day or a weaker letter
@@ -555,7 +563,7 @@ export const assemblePacket: Op<
 /** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has; and `otherwise`,
  *  each rule of its determinations, or that its briefing speaks of for its action, whose standing on the act's day, or on
  *  another that it gives the act, something tells otherwise that the caller may see, and not everyone in the project of
- *  the determination (`rulesToldOtherwise` of `slice/filings`). It is told by the
+ *  the determination (`rulesToldOtherwise` of `slice/filing-facts`). It is told by the
  *  caller's own sight to a member who may act in the packet's project, sees the version whole and sees the determination's
  *  project in full. It stands in no version, file or list, moves none, and refuses nothing. Empty, it says only that
  *  nothing is told to this call, and never that nothing disagrees. */
@@ -589,7 +597,7 @@ export type PacketWithheld = "packet_withheld";
  *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
  *  but for `seen`, whether something moved, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
  *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
- *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
+ *  `FaceDisclosure` of `slice/filing-facts` does; and the stamp over its bytes (`stampFor` of `slice/filing-facts`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),
  *  since it may be written anew, and so is what fills its briefing; and words that go while the file is made are in none.
  *  It keeps nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
@@ -691,12 +699,12 @@ export const setTheoryAside: Op<
  *  its own words. What a packet pins of others is theirs to
  *  remove, and a file handed out is out of reach.
  *
- *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told,
- *  the confidential ground waits, and the other three go on; for one of neither, and so for a proposal that no packet took
- *  and for an AI's own words in any, it waits while any hold stands in the team. Of a version's act a member's words go all
- *  the same then, and a proposal that one of its theories was taken from stays, told to nobody, where any of it is still
- *  an AI's own, until the consumer finds no hold any more, within a day after; the answer is the same. On the other
- *  three it goes at once, and whoever placed any hold in the team is told of it. What is named of several goes one by
+ *  While a litigation hold that reaches the packet, by its action, an entry of it or its project, may be seen by
+ *  everybody who sees that, or where the holds can't be read, the confidential ground is refused. While any other stands
+ *  in the team, what goes on it is out of sight at once, an AI's own words too, and a locked copy stays until the last
+ *  hold has ended (`slice/litigation-holds`, "what is covered, and what is locked"). Of a version's act, a proposal that
+ *  one of its theories was taken from and that couldn't go with it is told to nobody, and goes by itself later; the
+ *  answer is the same. On the other three it goes at once, for good. What is named of several goes one by
  *  one, each in one commit, and every hold is asked before anything goes.
  *  What is gone already is passed over, so the act is repeated after an interruption. Its reason can't be cut later:
  *  one that begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and

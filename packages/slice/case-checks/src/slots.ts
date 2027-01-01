@@ -100,8 +100,9 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     for (const { key } of making.asked.draft.parts.findings.words ?? [])
       making.want({ want: "in_your_sight", entry: key as EntryKey });
   const judgedActs = outcomesOf(read?.determinations ?? []);
-  for (const { determination, from, fits } of read?.acts ?? []) {
+  for (const { determination, from, numbered, fits } of read?.acts ?? []) {
     making.actsFrom.set(determination, new Set(from));
+    making.numbered.set(determination, numbered);
     // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
     // canon:cg6zej — Publication ceremony
     if (fits !== null && judgedActs.has(determination)) making.want({ want: "act_told_apart", ...fits });

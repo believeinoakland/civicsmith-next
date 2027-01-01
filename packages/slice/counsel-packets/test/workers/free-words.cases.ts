@@ -163,7 +163,8 @@ export const Cases = casesObject({
       const keeps = (...said: readonly string[]) =>
         said.filter((words) => w.keeps(COUNSEL_PACKETS_PACKAGE, words).length > 0);
 
-      // A hold on neither packet.
+      // A hold on neither packet. It keeps an AI's words since no locks are registered in this world: with them these
+      // go too, into a locked copy.
       w.here.hold = question;
       const removing = { what: [{ act: why.act }], ...CONFIDENTIAL };
       await w.done("ann", expungeFromPackets, removing);
@@ -205,7 +206,7 @@ export const Cases = casesObject({
       await w.settle();
     };
 
-    // A hold on neither packet.
+    // A hold on neither packet, which keeps them since no locks are registered in this world.
     w.here.hold = question;
     for (const one of [first, second]) await w.done("ann", expungeFromPackets, one);
     await later();

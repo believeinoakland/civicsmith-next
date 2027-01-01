@@ -47,15 +47,16 @@ function wentOf(state: State, { draft, pins: kept, opens, evidencePins, at }: Ke
   const gone = new Set<string>(things.map(({ of }) => of));
   const rows = pins.rows.filter(({ material }) => !gone.has(material));
   const rest = { ...pins, materials: [], out: [], givenAlone: [], rows };
-  const { isGone, isUntold, isOfSlot } = goneOf(state, { draft, opens, evidencePins, pins: rest, at });
+  const { isGone, isUntold, isOfSlot, slotGone } = goneOf(state, { draft, opens, evidencePins, pins: rest, at });
   // Where nothing is known to have gone, and whether anything did can't be told, neither can the way.
   // canon:8ghvb1 — Undetermined is a first-class answer
   if (!isGone)
     return isUntold && things.length === 0 && !isBehindGone ? null : { things, isAll: !isUntold && !isBehindGone };
-  // No feed tells on what ground these went; of what the project alone holds its own tombstones tell.
+  // Of what the project alone holds its own tombstones tell by which act it went, and of the rest each feed that knows it.
   const before = things.length;
-  const add = (of: string, when: Instant) =>
-    void things.push({ of: of as Id<string>, at: when, act: null, isWhole: false });
+  things.push(...slotGone);
+  const add = (of: string, when: Instant, act: QuotedGone["act"] = null) =>
+    void things.push({ of: of as Id<string>, at: when, act, isWhole: false });
   const versions: EntryOf<"questions">[] = [];
   readOn(state, "questions", project, feeds.questions, (one) => {
     if (one.what === "version_expunged" && isItsVersion(state, pins, one)) versions.push(one);
@@ -68,16 +69,21 @@ function wentOf(state: State, { draft, pins: kept, opens, evidencePins, at }: Ke
     versions.every((one) => one.question !== question || one.at === at);
   for (const one of versions) if (one.version !== null || isAlone(one)) add(one.question, one.at);
   const isSure = versions.every((one) => isNamed(one) || isAlone(one));
-  readOn(state, "imports", project, feeds.imports, ({ edition, happened, when }) => {
-    if (happened === "expunged" && pins.imported.some(({ imported }) => imported === edition)) add(edition, when);
+  readOn(state, "imports", project, feeds.imports, (one) => {
+    if (one.happened === "expunged" && pins.imported.some(({ imported }) => imported === one.edition))
+      add(one.edition, one.when, one.act);
   });
-  readOn(state, "rows", project, feeds.rows, ({ row, register, did, at: when }) => {
-    if (did !== "removed" && did !== "origin_changed") return;
-    for (const one of rows) if (row === null ? one.register === register : one.row === row) add(one.material, when);
+  readOn(state, "rows", project, feeds.rows, (one) => {
+    if (one.did !== "removed" && one.did !== "origin_changed") return;
+    const { row, register, at: when } = one;
+    // Of a file of the register whose document went nothing says which it was, and so not by which act a row's words did.
+    const act = one.did === "removed" ? one.act : null;
+    for (const its of rows)
+      if (row === null ? its.register === register : its.row === row) add(its.material, when, act);
   });
   const { isAll, words } = wordsGone(state, { opens, at }, project, pins);
   const isFound = things.length + words.length > before;
-  // Of what a slot tells of nothing says what it was, whatever else is known.
+  // Of what a slot tells of and doesn't name nothing says what it was, whatever else is known.
   return {
     things: [...things, ...words],
     isAll: isAll && isSure && isFound && !isUntold && !isOfSlot && !isBehindGone,

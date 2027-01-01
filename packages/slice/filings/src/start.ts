@@ -33,6 +33,7 @@ import { producer } from "./items.ts";
 import { compareCopyRun, readOutgoingRun, textsRun } from "./outgoing.ts";
 import { calledOutsideRun } from "./outside.ts";
 import { checkOwnWordsRun } from "./own-words.ts";
+import { ownersProducer } from "./owners-told.ts";
 import { prepareTextRun, reviseTextRun } from "./prepare.ts";
 import { beforePreparingRun } from "./preparing.ts";
 import { askForFilingsRun, openFilingsProposalsRun, proposeForFilingsRun } from "./proposals.ts";
@@ -60,6 +61,7 @@ export const startFilings: typeof C.startFilings = (start) => {
         ),
     ],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, ownersProducer(state))],
     ["kernel/work", () => registerWordsForgetter(start.work, forgetFilingsWords(state))],
     ["kernel/work", () => registerLeftWords(start.work, takeLeftWords(state))],
   ];

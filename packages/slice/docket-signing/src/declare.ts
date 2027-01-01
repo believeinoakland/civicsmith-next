@@ -32,6 +32,7 @@ export const DOCKET_SIGNING_PACKAGE: PackageDeclaration<MeaningScope> = Object.f
       "kernel-scheduler",
       "intake-capture",
       "intake-file-safety",
+      "intake-inbox",
       "intake-review",
       "intake-withholding",
       "slice-content",

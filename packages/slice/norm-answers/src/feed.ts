@@ -26,6 +26,7 @@ export const normAnswersChangedAfter: typeof C.normAnswersChangedAfter = (handle
         part: row.part === null ? null : readAs<C.NormAnswersChanged["part"]>(row.part),
         by: orNullText(row.by_actor) as Actor | null,
         at: String(row.at) as Instant,
+        events: row.events === null ? null : readAs<C.NormAnswersChanged["events"]>(row.events),
       },
     ];
   });

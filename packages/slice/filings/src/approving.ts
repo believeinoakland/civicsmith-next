@@ -1,29 +1,30 @@
 // Approving a text, taking that back, and what follows it outside: that it was sent, and a partner's signature. One
 // judge says what refuses an approval, for what a member is shown before it and for the act.
+
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { recordSentFor } from "@civicsmith/slice-action-dates";
+import { mayPrepare, placeRefused, stakeDeclared, stampFor } from "@civicsmith/slice-filing-facts";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { accusedBeside, accusedIn } from "./accusing.ts";
 import { followSending } from "./as-sent.ts";
-import { basisNow, mayPrepare } from "./basis.ts";
+import { basisNow } from "./basis.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
-import { stakeDeclared, stampFor } from "./disclosures.ts";
+import { actOnText, Eyes, textSeen } from "./eyes.ts";
 import { approvalsHeld, fillsHeld, isFingerprint, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
 import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lines.ts";
 import { approvalShown, latestOf, nowShown, signatoryShown, upon } from "./outgoing.ts";
+import { notCurrent, placedIn } from "./placed.ts";
 import { asRead } from "./prepare.ts";
 import { accusesOf, type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
-import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
+import { rulesOtherwise } from "./spoken.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { notCurrent, placedIn } from "./statement.ts";
-import { rulesOtherwise } from "./told-otherwise.ts";
 import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
 import { LONG, wordingOf } from "./wording.ts";
 import { keepApproval, keepSending, keepSignature, keepTakenBack, knowAgain } from "./write.ts";
@@ -68,7 +69,7 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   const give = (code: C.ApproveRefused, sentences: readonly string[] = [], blanks: readonly string[] = []) =>
     void refusals.push({ code, sentences, blanks: blanks as readonly C.BlankName[] });
   if (sentNow(state, text.text) !== null) give("text_sent");
-  for (const code of mayPrepare(asking, text.purpose)) give(code);
+  for (const code of mayPrepare(asking.sight, text.purpose)) give(code);
 
   const words = said(state, version.act, "words")?.words ?? null;
   if (words === null) give("words_removed");
@@ -78,7 +79,7 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   const file = Eyes.on(state, eyes.ctx, action.action);
   if (file !== null && words !== null) printedWith(file, of);
   const accused = words === null ? new Map() : accusedIn(asking, version, text.purpose);
-  const stake = stakeDeclared(state, text.project);
+  const stake = stakeDeclared(state.facts, text.project);
   // The stamp prints the team's own stake too.
   const ofTeam = teamIdentityOf(state.given.publicRead).stake?.says;
   const declared = [action.stake?.words, stake.ok ? stake.value?.says : null, ofTeam];
@@ -122,7 +123,7 @@ export async function beforeApprovingRun(state: State, ctx: CallContext, args: A
     const checked = await checkedNow(eyes, latestOf(state, text));
     const refusals = judge(eyes, latestOf(state, text), checked);
     if (refusals === null || eyes.action === null) continue;
-    const place = placeRefused(state, ctx, eyes.action);
+    const place = placeRefused(state.facts, ctx, eyes.action);
     const first = place === null || place === "not_a_session" ? [] : [{ code: place, sentences: [], blanks: [] }];
     return accept({
       refusedFor: [...first, ...refusals.map(({ code, sentences, blanks }) => ({ code, sentences, blanks }))],
@@ -163,7 +164,7 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       const [first] = refusals;
       if (first !== undefined) return refuse(first.code, { facts: factsOf(first) });
       const { file, fingerprint } = fileOf(eyes, latest);
-      const stamp = stampFor(state as unknown as C.Filings, ctx, text.project, utf8(file), args.credit);
+      const stamp = stampFor(state.facts, ctx, text.project, utf8(file), args.credit);
       if (!stamp.ok) return stamp;
       const basis = basisNow(state, upon(eyes, latest));
       const kept = { text: text.text, version: version.version, file, stamp: stamp.value, fingerprint, basis };

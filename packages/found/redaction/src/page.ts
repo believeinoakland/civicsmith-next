@@ -110,6 +110,10 @@ const ATTRIBUTE =
 /** What a style on an element itself hides it by. */
 const HIDES = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\b/i;
 
+/** What a browser shows nothing of by what it is: what stands in for what it can show, what describes a drawing, and what a
+ *  field offers as somebody types. */
+const UNSHOWN = /^(?:noscript|datalist|canvas|audio|video|iframe|noembed|noframes|desc|metadata)$/;
+
 /** The elements of a page that it says itself not to show, by `hidden`, a style of their own or what they are, and all
  *  that stands in them. What a style sheet hides isn't told. */
 export function unseenOf(m: Markup): Code {
@@ -118,7 +122,8 @@ export function unseenOf(m: Markup): Code {
     const isWithin = e.parent !== null && out[e.parent.index] === 1;
     if (
       isWithin ||
-      /^(?:noscript|datalist)$/.test(e.local) ||
+      UNSHOWN.test(e.local) ||
+      (e.local === "dialog" && !e.attrs.some(({ name }) => name.toLowerCase() === "open")) ||
       isHiding(m.source.slice(e.from + 1 + e.name.length, e.open))
     )
       out[e.index] = 1;

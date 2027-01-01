@@ -6,7 +6,7 @@ import type { Passages } from "../words.ts";
 import { letterOf } from "./carried.ts";
 
 /** The format's own names of four letters and more, which a passage of the same word is not looked for among. */
-const STANDARD = new Set(
+export const STANDARD: ReadonlySet<string> = new Set(
   (
     "Type Subtype Catalog Pages Page Parent Kids Count MediaBox CropBox BleedBox TrimBox ArtBox BoxColorInfo Resources " +
     "Contents Rotate Group Thumb Trans Annots Metadata PieceInfo StructParents StructParent SeparationInfo Tabs " +

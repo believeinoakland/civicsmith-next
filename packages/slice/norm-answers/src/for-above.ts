@@ -9,9 +9,10 @@ import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
-import { allCount, isGone, tellsProject } from "./counts.ts";
+import { allCount, isGone, ownSight, tellsProject } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { isKeptFrom } from "./kept.ts";
+import { knowsOf } from "./known.ts";
 import {
   boundOn,
   daysBinding,
@@ -38,6 +39,7 @@ import { idOf, State } from "./state.ts";
 import { lackingOuts } from "./statement.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
+import { tiesUntold } from "./unread.ts";
 import { accept, orNullText, readAs, refuse } from "./values.ts";
 
 export const normsRead: typeof C.normsRead = (handle, ctx, of, within) => {
@@ -134,20 +136,27 @@ type Read = { readonly outcome: string | null; readonly part: ListPart | null };
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 function partsBroken(state: State, pair: Pair, now: Read): readonly (ListPart | null)[] {
   const had = spellingsOf(state, pair)
-    .flatMap((one) => state.rows(sql`SELECT outcome, part, from_at, until_at FROM ${HAD} WHERE pair = ${one}`))
+    .flatMap((one) => state.rows(sql`SELECT outcome, part, from_at, until_at, of FROM ${HAD} WHERE pair = ${one}`))
     .map((row) => ({
       outcome: orNullText(row.outcome),
       part: row.part === null ? null : readAs<ListPart>(row.part),
       from: String(row.from_at),
       until: String(row.until_at),
+      of: row.of === null ? null : readAs<readonly string[]>(row.of),
     }));
-  const noted = eachNotedOf(state, pair).map(({ outcome, part, since }) => ({
+  const noted = eachNotedOf(state, pair).map(({ outcome, part, since, of }) => ({
     outcome,
     part,
     from: since,
     until: null,
+    of,
   }));
-  const before = [...had, ...noted].sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
+  // What was read while another event was one with this, and is parted from it by now, may be that one's.
+  const spelled = new Set(spellingsOf(state, pair));
+  const isOwn = ({ of }: { readonly of: readonly string[] | null }) => of?.every((one) => spelled.has(one)) !== false;
+  const before = [...had, ...noted]
+    .filter(isOwn)
+    .sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
   // Of two acts found to be one, what the one read says nothing of the other, so only what it read afterwards does.
   const isStill = (one: (typeof before)[number]): boolean => {
     const { until } = one;
@@ -175,6 +184,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     const reads = outcomeOf(working);
     const part = partOf(working);
     const rests = [...new Set([pair.norm, ...bearingOnAny(working)])];
+    const own = ownSight(state, pair.project);
     return {
       reads,
       part,
@@ -185,7 +195,10 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
       })),
       rests: rests.map(idOf),
       rested: documentsHad(state, working).map(idOf),
-      toldToAll: tellsProject(state, pair.project, rests),
+      toldToAll:
+        tellsProject(state, pair.project, rests) &&
+        knowsOf(state, own, pair) &&
+        tiesUntold(state, own, working).unread.size === 0,
       mark: markOf(state, working),
     };
   };

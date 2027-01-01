@@ -19,7 +19,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { naming, type Of, valueRead } from "./answer-shown.ts";
-import { pickedRows } from "./cause.ts";
+import { pickedRows, withPicked } from "./cause.ts";
 import { choosingPiece } from "./choosing.ts";
 import { leavingForm } from "./laying.ts";
 import { fieldOf, type LeavingMade, mayLay, openForm, questionPlace, remakeOf, settled } from "./laying-seen.ts";
@@ -175,7 +175,7 @@ export function leavingOutForm(of: Of, made: LeavingMade): View {
         slot: "left-by",
         label: "screen.matter.look-left-by",
         near,
-        take: (piece) => ({ shownBy: [...made.shownBy, piece] }),
+        take: (piece) => ({ shownBy: withPicked(made.shownBy, piece) }),
       }),
       court.note,
       layout(

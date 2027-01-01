@@ -16,7 +16,7 @@ import {
 import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { movesSeen } from "@civicsmith/slice-question-reading";
-import { eventMovesSeen, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { eventKnownAs, eventMovesSeen, eventOf, eventWithdrawn, keptAt, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { bundleReplaced, type Cites, documentOf, machineWrote, makeBundle, type Said } from "./bundles.ts";
 import { evidenceJudged, type Given, piecesTaken, SUCCESS_RECORDS_MAX } from "./evidence.ts";
@@ -221,8 +221,14 @@ export function successShown(state: State, ctx: CallContext, held: Held, reads: 
     moved ||= now.value.moved;
     return { label: words(labelOf(n)), ...now.value.figure };
   });
-  const [seesAbout] = showing.sees([about.id]);
-  const matter = seesAbout === true ? ({ [about.kind]: about.id } as unknown as C.SuccessShown["matter"]) : null;
+  const [sees] = showing.sees([about.id]);
+  // An event is told by the id that the call knows it by, and to whom knew it by the one kept, before another was joined to
+  // it or by then.
+  const isEvent = about.kind === "event";
+  const seesAbout = sees === true && (!isEvent || knownBy(state.given.time, ctx, about.id, held.at).length > 0);
+  if (!seesAbout) showing.withheld = true;
+  const id = isEvent ? eventKnownAs(state.given.time, ctx, about.id) : about.id;
+  const matter = seesAbout ? ({ [about.kind]: id } as unknown as C.SuccessShown["matter"]) : null;
   const stirred = later === null ? stirredOf(state, showing, held, [...shows, ...cause], moved) : [];
   return {
     success,
@@ -348,7 +354,7 @@ function aboutJudged(state: State, ctx: CallContext, matter: Matter) {
   if ("event" in matter) {
     const held = eventOf(time, ctx, matter.event);
     return held.ok
-      ? accept({ kind: "event" as const, id: held.value.id as Id<string> })
+      ? accept({ kind: "event" as const, id: eventKnownAs(time, ctx, idOf(matter.event)) as Id<string> })
       : refuse("event_unknown", { items: [idOf(matter.event)] });
   }
   const held = questionOf(inquiries, ctx, matter.question);
@@ -518,9 +524,12 @@ function writeSuccess(
   };
   const success = makeBundle(state, tx, ctx, said, citesOf(about.id, shows, cause, figures));
   const act = state.drawn();
+  // So that its member is told of it by the event it is about, from then on.
+  const now = state.instant();
+  const at = about.kind === "event" ? keptAt(state.given.time, ctx, [about.id], now) : now;
   runIn(
     tx,
-    sql`INSERT INTO ${SUCCESS} (success, project, act, about_kind, about, day, replaces, by_actor, at) VALUES (${success}, ${project}, ${act}, ${about.kind}, ${about.id}, ${day}, ${replaces}, ${ctx.caller}, ${state.instant()})`,
+    sql`INSERT INTO ${SUCCESS} (success, project, act, about_kind, about, day, replaces, by_actor, at) VALUES (${success}, ${project}, ${act}, ${about.kind}, ${about.id}, ${day}, ${replaces}, ${ctx.caller}, ${at})`,
   );
   for (const [of, all] of [["shows", shows] as const, ["cause", cause] as const])
     for (const [n, { shown, answer }] of all.entries()) {

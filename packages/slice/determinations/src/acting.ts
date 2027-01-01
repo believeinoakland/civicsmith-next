@@ -36,6 +36,7 @@ import { idOf, State } from "./state.ts";
 
 type Passage = C.PassageOfAct;
 type Goes = (passages: readonly Passage[]) => boolean;
+type NumberFrom = C.ActTold["numbered"][number];
 type Of = { readonly event: string | null; readonly office: string };
 type Told = NonNullable<Parameters<typeof C.actNamed>[3]>;
 /** Kinds of which nobody is told that what they concerned is missing. */
@@ -118,6 +119,7 @@ type Details = {
   readonly what: string;
   readonly lacks: readonly ActDetail[];
   readonly from: readonly Id<string>[];
+  readonly numbered: readonly NumberFrom[];
 };
 const NONE: Told = { kind: null, when: null };
 
@@ -144,6 +146,8 @@ type As = "team" | "outside" | "held";
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 class Naming {
   readonly from: Id<string>[] = [];
+  /** Each number told that was read in a passage, with the document of that. */
+  readonly numbered: NumberFrom[] = [];
   /** Whether something that the record holds isn't told. */
   isCut = false;
   readonly #state: State;
@@ -159,6 +163,11 @@ class Naming {
   entity(id: string): Entity | null {
     const read = entityOf(this.#state.given.entities, this.#ctx, id);
     return read.ok ? read.value : null;
+  }
+  /** The office judged, by its name always. */
+  office(id: string): ThingNamed {
+    const held = this.entity(id);
+    return held === null ? { name: null, numbers: [] } : { name: held.label, numbers: this.numbers(held) };
   }
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   thing(held: Entity): readonly ThingNamed[] {
@@ -187,6 +196,7 @@ class Naming {
         return [];
       }
       this.from.push(basis.document);
+      this.numbered.push({ scheme, value, document: basis.document });
       return [{ scheme, value }];
     });
   }
@@ -224,6 +234,10 @@ const kindCalled = (kind: Event["kind"]): ActKind => kind;
 const daysOf = (when: Told["when"], dated: ActDated | null): ActDated["days"] =>
   dated?.days ?? (when === null ? null : daysGiven(when, dated?.zone ?? when.zone));
 
+/** An office by its name, and by each published number of it whose paper `goes`. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const officeTold = (state: State, ctx: CallContext, office: string, goes: Goes): ThingNamed =>
+  new Naming(state, ctx, goes, "team").office(office);
 /** An act by what may be told of it (rule: which act it is). Told outside the team, the data
  *  gives a day only where the words do, and else the days as the record holds them; `told` for a kind and a when that the
  *  caller judged. */
@@ -238,8 +252,7 @@ export function detailsTold(
 ): Details {
   const { time } = state.given;
   const naming = new Naming(state, ctx, goes, as);
-  const its = naming.entity(of.office);
-  const office = its === null ? { name: null, numbers: [] } : { name: its.label, numbers: naming.numbers(its) };
+  const office = naming.office(of.office);
   const event = of.event === null ? null : eventListed(time, ctx, idOf(of.event));
   // That a number of the office isn't told holds nothing back of the act.
   naming.isCut = false;
@@ -347,6 +360,7 @@ function finished(
   return {
     ...{ named: { ...(as === "outside" ? told : by(daysOf)), settles }, what: actCalled({ ...told, settles }), lacks },
     from: [...new Set(naming.from)].sort(),
+    numbered: naming.numbered,
   };
 }
 

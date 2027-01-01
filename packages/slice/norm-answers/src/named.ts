@@ -1,19 +1,25 @@
 // An act and a norm as a call names them: what of them it may name, and in which spelling they are held.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { gate } from "@civicsmith/slice-project-stances";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type NormId, normOf, portionOf, withdrawnPapers } from "@civicsmith/substrate-norms";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventKnownAs, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./counts.ts";
-import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
+import { type Pair, pairKey, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 const about = (thing: string): OffendingItems => ({ items: [idOf(thing)] });
-export type Named = { readonly eyes: Eyes; readonly pair: Pair };
+/** `own` is the spelling under which the call keeps what it does: by the id that it knows the event by, so that once two
+ *  events that were joined are parted each has what was done for it. */
+export type Named = { readonly eyes: Eyes; readonly pair: Pair; readonly own: Pair };
+function ownOf({ given }: State, ctx: CallContext, event: string, pair: Pair): Pair {
+  const own = { ...pair, event: eventKnownAs(given.time, ctx, event as Id<string>) };
+  return { ...own, pair: pairKey(own) };
+}
 /** What a call names, or why it can't. A project whose thinking it may not read answers as an event that isn't held. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function named(state: State, ctx: CallContext, of: C.ActAndNorm): Outcome<Named, C.PairRefused, OffendingItems> {
@@ -29,7 +35,7 @@ export function named(state: State, ctx: CallContext, of: C.ActAndNorm): Outcome
   if (path !== null && !(path.ok && portionOf(norms, ctx, of.norm as NormId, path.path).ok))
     return refuse("portion_unknown", about(of.norm));
   const pair = pairNow(state, { ...of, portion: path?.ok ? path.path : null });
-  return accept({ eyes: { ctx, gate: let_in.value }, pair });
+  return accept({ eyes: { ctx, gate: let_in.value }, pair, own: ownOf(state, ctx, of.event, pair) });
 }
 /** A portion in its one spelling, `null` for the whole norm; one that isn't well formed is as it was given. */
 export const pairFrom = (state: State, of: C.ActAndNorm): Pair => {
@@ -51,5 +57,7 @@ export function namedOrHeld(state: State, ctx: CallContext, of: C.ActAndNorm): R
     return withdrawnPapers(norms, all(), norm, portion) === null || withdrawnPapers(norms, ctx, norm, portion) !== null;
   };
   const isHeld = spellingsOf(state, pair).some((one) => pairNamed(state, one) !== null);
-  return whole.ok && isHeld && isGone(pair) ? accept({ eyes: whole.value.eyes, pair }) : read;
+  return whole.ok && isHeld && isGone(pair)
+    ? accept({ eyes: whole.value.eyes, pair, own: ownOf(state, ctx, of.event, pair) })
+    : read;
 }

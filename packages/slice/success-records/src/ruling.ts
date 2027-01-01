@@ -8,10 +8,12 @@ import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsm
 import { onceInCall } from "@civicsmith/kernel-ops";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CarriedInCase } from "@civicsmith/slice-case-checks";
+import type { CaseDetermination } from "@civicsmith/slice-case-document";
 import {
   type RuleNamed,
   type RuleStated,
   stateRule,
+  thingCalled,
   type WhyNoneStated,
   type WhyUntold,
 } from "@civicsmith/slice-case-facts";
@@ -53,8 +55,8 @@ export type Ruled = {
   /** Whether the reason that the case gives for no outcome could point to a source, and its owners are warned of it. */
   readonly isWarned: boolean;
 };
-/** The act and the office, as `stateRule` is given them. */
-export type ActInWords = { readonly what: string; readonly office: string };
+/** The act and the office, as the case tells them. */
+type ActInCase = Pick<CaseDetermination["act"], "what" | "office" | "named">;
 
 /** The part of a norm that its outcome speaks of, as it reads now: `null` for all of it, and where none is stated. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
@@ -274,7 +276,7 @@ export function ruled(
   held: DeterminationHeld,
   { of, norm, asked, goes, statement }: Asking,
   can: CarriedInCase,
-  act: ActInWords,
+  act: ActInCase,
   listed: (document: D) => string | null = (document) => can.listed(document)?.sha256 ?? null,
 ): Ruled | null {
   const { norms, whole } = state.given;
@@ -357,7 +359,9 @@ export function ruled(
         ...{ question, document, why, checked, says: says.words ?? "" },
       })),
     },
-    act,
+    // By the numbers that the case gives of it, each from a paper that may go with the case.
+    // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+    { what: act.what, office: thingCalled({ name: act.office, numbers: act.named.office.numbers }) },
     (document) => listed(document as D) as Sha256Hex | null,
   );
   return rule === null ? unstated({ holdBack }) : { ...nothing, rule, ...does };

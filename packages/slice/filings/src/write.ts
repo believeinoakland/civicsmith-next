@@ -1,5 +1,6 @@
 // The one way each thing is kept: its rows, with the act that wrote it and the words it gave, and then what follows from
 // them. An act judges first, in the same transaction, and gives here what it judged; nothing is judged here again.
+
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -7,6 +8,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, EntryId, Reason, Wording } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
+import type { BlankFilled, Cited, StatedAs } from "@civicsmith/slice-filing-facts";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { InBandStamp } from "@civicsmith/slice-public-read";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -15,7 +17,6 @@ import { followBundle, makeBundle } from "./bundle.ts";
 import { bared, passageMark } from "./cutting.ts";
 import { derive } from "./derive.ts";
 import {
-  type CiteHeld,
   documentsIn,
   fillSlot,
   type MarkHeld,
@@ -28,8 +29,8 @@ import {
   Writing,
   whySlot,
 } from "./held.ts";
+import type { PlacedHeld } from "./placed.ts";
 import { add, runIn, type State } from "./state.ts";
-import type { PlacedHeld } from "./statement.ts";
 import {
   APPROVAL,
   CITE,
@@ -60,7 +61,7 @@ export function followText(state: State, tx: Transaction, ctx: CallContext, text
 export type BlankKept = {
   readonly name: C.BlankName;
   readonly value: string;
-  readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
+  readonly from: Extract<BlankFilled, { readonly value: string }>["from"];
   readonly acts: readonly ActionActId[];
   readonly through: readonly Id<string>[];
   /** The passages of documents it holds, in their order, by the documents whose words each is; left out, a value that
@@ -73,8 +74,8 @@ export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: s
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */
 export type MarkKept = {
   readonly sentence: string;
-  readonly as: C.StatedAs;
-  readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
+  readonly as: StatedAs;
+  readonly cites: readonly Cited[];
   readonly resolved: { readonly stands: Reason } | null;
   readonly covered: readonly ReasonHeld[];
 };

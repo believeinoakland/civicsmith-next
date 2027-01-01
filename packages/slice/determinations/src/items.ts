@@ -5,8 +5,9 @@ import { type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import { type Addressed, declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { partOf, readFor } from "./answers.ts";
+import { partOf } from "./answers.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { reevaluate, supersede } from "./determining.ts";
 import { determinationSeen, type Eyes } from "./eyes.ts";
@@ -14,7 +15,7 @@ import { HANDED_WAITS } from "./handed-waits.ts";
 import { type DeterminationKept, latestLook, supersededBy } from "./kept.ts";
 import { pageOf } from "./pages.ts";
 import { normKey } from "./spelling.ts";
-import { standingShown } from "./standing.ts";
+import { isOfWithdrawn, readTold, standingShown } from "./standing.ts";
 import type { State } from "./state.ts";
 import { FELL, RESTATED } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -64,11 +65,19 @@ export const DETERMINATIONS_ITEMS: typeof C.DETERMINATIONS_ITEMS = Object.freeze
   HANDED_WAITS,
 ] as const);
 
-/** The member who looked at it last, while they take part in its project; else its active owners, or nobody yet. */
+type Look = Pick<ReturnType<typeof latestLook>, "by" | "at">;
+/** The member who looked at it last, while they take part in its project, unless the call sees that they withdrew
+ *  something of the act's event since that look, by which they may look at it no more; else its active owners, or nobody
+ *  yet. */
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-function addressed({ given }: State, project: DeterminationKept["project"], by: string): Addressed {
+function addressed(
+  { state: { given }, ctx }: Eyes,
+  { project, event }: DeterminationKept,
+  { by, at }: Look,
+): Addressed {
   const member = by as Parameters<typeof given.joined>[1];
-  if (given.joined(project, member)) return [{ to: "member", member }];
+  const hasWithdrawn = eventWithdrawn(given.time, ctx, event, true).some((one) => one.by === member && one.at >= at);
+  if (!hasWithdrawn && given.joined(project, member)) return [{ to: "member", member }];
   return (given.owners(project)?.active.length ?? 0) > 0 ? [{ to: "owners", project }] : "nobody_yet";
 }
 
@@ -125,11 +134,12 @@ function tellsMoved(eyes: Eyes, kept: DeterminationKept, looked: string, n: numb
   const first = ofNorm.slice(ofNorm.findLastIndex(({ by }) => by === looked) + 1)[0];
   const norm = kept.norms.find((one) => normKey(one.norm, one.portion) === its.norm);
   if (first?.n !== its.n || norm === undefined || !eyes.sees(norm.norm)) return false;
-  const [read = null] = readFor(state, ctx, kept, [norm]);
+  const [read = null] = readTold(eyes, kept, [norm]);
   return read !== null && !read.withheld && (read.reads !== its.had || !samePart(partOf(read), its.part));
 }
 /** One that reads live again by itself has none any more, whether or not the consumer saw it. Whom a published case alone
- *  lets in may do nothing about it, and is shown none. Whoever may not see what any cause is about is told that alone, as the page tells it. */
+ *  lets in may do nothing about it, and is shown none; nor is who is told that the act's event was withdrawn: the page
+ *  says so, and nothing that they do but bringing it back would end the item. Whoever may not see what any cause is about is told that alone, as the page tells it. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 // canon:m3nb22 — A count is a disclosure
 export const producer = (state: State): ItemProducerSpec => ({
@@ -140,9 +150,10 @@ export const producer = (state: State): ItemProducerSpec => ({
       const seen = determinationSeen(state, ctx, determination);
       if (seen === null || seen.eyes.gate.reads === "opened") return null;
       const { kept, eyes } = seen;
+      if (isOfWithdrawn(eyes, kept)) return null;
       const standing = standingShown(eyes.showing(), kept);
-      const by = latestLook(state, determination).by;
-      if (is === "fell" ? standing.is !== "undetermined" : !tellsMoved(eyes, kept, by, n)) return null;
+      const look = latestLook(state, determination);
+      if (is === "fell" ? standing.is !== "undetermined" : !tellsMoved(eyes, kept, look.by, n)) return null;
       const causes = is === "fell" && standing.is === "undetermined" ? standing.because : [];
       const cause: C.LookAgainCode = LEADS.find((one) => causes.includes(one)) ?? "cause_withheld";
       const code: C.LookAgainCode = is === "fell" ? cause : "outcome_moved";
@@ -165,7 +176,7 @@ export const producer = (state: State): ItemProducerSpec => ({
         options: [],
         raised: { at: at as ReturnType<State["instant"]> },
         deadline: null,
-        addressed: addressed(state, kept.project, by),
+        addressed: addressed(eyes, kept, look),
       };
     };
     const page = pageOf(

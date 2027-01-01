@@ -10,6 +10,7 @@ import { heldWhole } from "./once.ts";
 import { asking, type Ruled, ruled } from "./ruling.ts";
 import type { State } from "./state.ts";
 import { type Determined, type IsStated, onFindings, ruleKey } from "./stating.ts";
+import { isBreachHeldBack } from "./withdrawn.ts";
 
 /** One rule left out so: `at`, the first determination that the case states and that says the opposite; the determination
  *  it is of, cut to that rule; how the case would state it; and whether it is named. */
@@ -27,7 +28,7 @@ const OPPOSITE: Readonly<Partial<Record<OutcomeKind, OutcomeKind>>> = {
 /** Of the project's own determinations that stand and rest on a finding of the case, each rule, once for an act, that reads
  *  the other way than `stated` does, in the order of these and then of their citations; `unread` where that can't be told.
  *  Its papers are asked about by `can`, as those of a rule that is chosen are. One whose words wait for a copy isn't named,
- *  since nobody is asked to make it. */
+ *  since nobody is asked to make it; nor is a breach that no case states while the event behind its cure is withdrawn. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export function leftOutIn(
@@ -64,7 +65,12 @@ export function leftOutIn(
       // The case lists none of its papers, and gives none of its words.
       const listed = (document: Id<string>) => can.listed(document)?.sha256 ?? sha256(document);
       const one = ruled(state, held, asking(state, held, norm, can), can, its.act, listed);
-      if (one !== null) found.push({ at, held, one, isNamed: !("none" in one.rule) && one.reads === norm.reads });
+      if (one === null) continue;
+      const isNamed =
+        !("none" in one.rule) &&
+        one.reads === norm.reads &&
+        !isBreachHeldBack(state, project, { ...norm, determination });
+      found.push({ at, held, one, isNamed });
     }
   }
   const order = ({ rule }: Ruled) => `${rule.citedAs} ${rule.portion ?? ""}`;

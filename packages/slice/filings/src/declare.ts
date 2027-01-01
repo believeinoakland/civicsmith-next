@@ -31,6 +31,7 @@ import {
   parseProposed,
   proposedShape,
 } from "@civicsmith/kernel-work";
+import { FILLED_MAX } from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import {
@@ -58,7 +59,7 @@ export const PACKAGE_NAME = nameOf("slice-filings");
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 export const FILINGS_PAGE_MAX = 200 as const;
-export const FILINGS_MAX = Object.freeze({ words: 65_536, cites: 20, signatories: 20 } as const);
+export const FILINGS_MAX = Object.freeze({ words: FILLED_MAX, cites: 20, signatories: 20 } as const);
 
 export const TEXT_ID: IdKind<"OUTG"> = must(declareIdKind("OUTG", "opaque", null, false), "the id kind of a text");
 
@@ -75,7 +76,7 @@ export const FILINGS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
       .concat("substrate-organisations", "substrate-time")
       .concat("slice-inquiry", "slice-question-reading", "slice-content", "slice-publication", "slice-public-read")
       .concat("slice-import", "slice-project-stances", "slice-determinations", "slice-breach-effects", "slice-action")
-      .concat("slice-action-dates", "slice-litigation-holds", "slice-filing-templates")
+      .concat("slice-action-dates", "slice-litigation-holds", "slice-filing-templates", "slice-filing-facts")
       .map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;
