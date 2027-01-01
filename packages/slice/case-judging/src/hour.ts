@@ -479,6 +479,9 @@ function* ownOf(document: CaseDocument): Generator<Own> {
     for (const rule of rules)
       if ("leftOut" in rule) {
         for (const { says: text } of rule.leftOut) yield { text, on, at: { determination } };
+        for (const { of } of rule.answers.flatMap(({ keeper }) => keeper))
+          if (typeof of.had !== "string")
+            yield { text: of.had.handed.from, on: of.had.handed.on, at: { determination } };
         for (const { laid, keeper } of rule.answers)
           for (const { said } of [...laid, ...keeper].flatMap(({ sums }) => sums?.each ?? []))
             if (said !== null) yield { text: said, on, at: { determination } };

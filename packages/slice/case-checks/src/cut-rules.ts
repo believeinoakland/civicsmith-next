@@ -37,7 +37,11 @@ const readOrNone = (cutting: Cutting, read: Read | null): Read | null =>
   read === null ? null : readCut(cutting, read);
 const documentCut = (cutting: Cutting, one: DocumentLaid<Sha256Hex>): DocumentLaid<Sha256Hex> => {
   const { document, as, marks, copy, had, dated } = one;
-  return { document, as, marks: marks.map((read) => readCut(cutting, read)), copy, had, dated };
+  const laid = { document, as, marks: marks.map((read) => readCut(cutting, read)), copy, dated };
+  if (typeof had === "string") return { ...laid, had };
+  // By whom it was given is a member's word on it, and is left out as what they say of a sum is.
+  const { from, on, agreed } = had.handed;
+  return { ...laid, had: { handed: { from: cutting.isUnlooked(document) ? cutting.none(from) : from, on, agreed } } };
 };
 /** What a member says of a sum is left out as the document's own words are: they may have it from there. */
 const sumCut = (cutting: Cutting, { read, said }: SumBeside<Sha256Hex>): SumBeside<Sha256Hex> => ({
@@ -110,8 +114,9 @@ const byCut = (cutting: Cutting, { corrected, level, act, place, actShownBy, dat
 function workedCut(none: Cutting["none"], { method, list, version, states, stood, reads }: Worked): Worked {
   return {
     ...{ method, list, version, states, stood },
-    reads: reads.map(({ question, reads: its, shown, why, missing, gave, outranked, brought }) => ({
+    reads: reads.map(({ question, reads: its, shown, why, missing, gave, outranked, brought, handed }) => ({
       ...{ question, reads: its, why, missing, outranked, brought },
+      handed: handed.map(({ calls, from, on }) => ({ calls, from: none(from), on })),
       shown: shown.map(({ value, ...one }) => ({
         ...one,
         value: value !== null && "words" in value ? { words: none(value.words) } : value,

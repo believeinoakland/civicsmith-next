@@ -691,6 +691,7 @@ const ruled = (over: object = {}) => {
     gave: [],
     outranked: [],
     brought: [],
+    handed: [],
   });
   const look = {
     looked: "looked-1",

@@ -106,6 +106,26 @@
 // not known. That a question is held tells that what went read otherwise than what is left, which the outcome's
 // history, kept with its dates, tells too; nothing outside the team is told of either.
 //
+// Rule: a paper that an office handed over. Where a list takes what the record's keeper wrote only as had from the body
+// itself, a paper laid as that which Civicsmith didn't fetch counts once one member said from whom and on what day the team
+// got it, and a second has looked at it and agrees. Both words are of one paper, one act and one norm; laying the paper
+// anew keeps them.
+//
+// | What happens | The two words |
+// |---|---|
+// | whoever said it takes that back, or says another; the words are expunged | the paper counts for nothing until both are given anew |
+// | the second takes theirs back | wait for a second member again |
+// | the document's file is another | fall, both |
+// | the document is gone for good | go with it; that they were given, by whom and when, stays |
+// | the document is limited to other projects | count for nothing here, and are told to nobody who isn't told of it |
+// | a member who gave one leaves, or the team shrinks to one | stand; any member who may act can take back a word of one who left |
+//
+// So in a team of one such a paper never comes to count. Members are told apart by their handles alone: that two are one
+// person Civicsmith can't know, and it checks nothing of that. Outside the team a word that nobody agreed to isn't told, and
+// the paper counts for nothing there; nor does one whose source the team doesn't name (`isSourceUnnamed`), since by whom and
+// when it was given would tell of them. What shows that something was done never counts by being handed over.
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+//
 // Rule: what nobody laid. A document tied to the act that nobody here laid or left out is `unread`, for each question
 // whose list names a kind of document it may be, until one or the other is done. It may be of a kind whose words
 // (`Settling.holds`) all stand in it, or that needs none, or while not every page of it was read, or a machine alone read
@@ -298,7 +318,9 @@ export type PlaceGiven = {
 
 /** What norm-answers is given: `view` of the active profiles, by which a norm's list is found; `whole`, the
  *  scheduler's own call, which sees all, for what is shown to nobody; and `writes`, a number that has grown wherever
- *  anything was written (`writesSoFar` of `kernel/store`), by which what was worked out is worked out anew. */
+ *  anything was written (`writesSoFar` of `kernel/store`), by which what was worked out is worked out anew;
+ *  `activeMembers`, every member active now; and `isSourceUnnamed`, whether a person gave a document whom the team may not
+ *  name in public (`restsOf` of `intake/sources`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NormAnswersStart = {
   readonly store: PackageStore;
@@ -319,6 +341,8 @@ export type NormAnswersStart = {
   readonly organisations: Organisations;
   readonly contribute: ContributeReader;
   readonly joined: JoinedReader;
+  readonly activeMembers: () => readonly Actor[];
+  readonly isSourceUnnamed: (document: Id<string>) => boolean;
   readonly jurisdiction: () => Jurisdiction;
   readonly view: () => View;
   readonly place: PlaceGiven;
@@ -367,14 +391,15 @@ export const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild = rebuil
 export const normAnswersResting: (answers: NormAnswers) => RestingReader = restingImpl;
 
 /** The most of each: things laid before one question, standing; things left out of one; questions asked for one norm
- *  that are open, as many as an outcome can miss; the characters of a reason, or of what a sum is; and the sums of one
- *  document of which it is said before one question. */
+ *  that are open, as many as an outcome can miss; the characters of a reason, or of what a sum is; the sums of one
+ *  document of which it is said before one question; and the characters of who handed a paper over. */
 export const NORM_ANSWERS_MAX: {
   readonly laid: 200;
   readonly leftOut: 1000;
   readonly asked: 30;
   readonly reason: 2000;
   readonly sums: 1000;
+  readonly handedFrom: 200;
 } = declared.NORM_ANSWERS_MAX;
 
 // ---- the act and the norm ----
@@ -579,11 +604,27 @@ export type LaidAsked =
 /** What the program reads in something laid, or why nothing. */
 export type ReadsAs =
   { readonly value: AsJson<ValueRead>; readonly day: string | null } | { readonly why: NotReadCode };
+/** What is said of how a paper laid as the keeper's writing reached the team (rule: a paper that an office handed over):
+ *  from whom and on what day, by which member and when; who agreed; and what the caller may do there now: say so, or
+ *  another; agree; and take back each of these words by its act. `closed`, why nobody may say or agree: a person gave it
+ *  whom the team doesn't name, or the team is of one. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export type HandedShown = {
+  readonly said: (HandedWord & { readonly from: AnswerWritten; readonly on: string }) | null;
+  readonly agreed: HandedWord | null;
+  readonly maySay: boolean;
+  readonly mayAgree: boolean;
+  readonly mayTakeBack: readonly AnswerActId[];
+  readonly closed: "source_unnamed" | "team_of_one" | null;
+};
+type HandedWord = { readonly act: AnswerActId; readonly by: Actor; readonly at: Instant };
 /** Something laid as it is read: how it stands (rule: what was laid); with it who laid it and when; the mark of the
  *  assistant's finding it began as; whose case brought its document, where another team's did; and what it reads as,
  *  `null` for a look, which its question tells of, and where a document of it is withheld or gone. `asLaid` is what `lay`
  *  was given, so that a slip is mended and a look carried on without choosing all of it anew: `null` where the passage
- *  is gone; and of a look without the papers and the terms that went, the rest counting on. */
+ *  is gone; and of a look without the papers and the terms that went, the rest counting on. `handed` is told of a paper of the keeper's that stands
+ *  and that counts only as had from the body or handed over, and `null` of anything else, one that Civicsmith fetched
+ *  among them. */
 export type LaidShown = {
   readonly laid: LaidId;
   readonly is: "stands" | "not_now" | "gave_way" | "removed";
@@ -596,6 +637,7 @@ export type LaidShown = {
   readonly at: Instant;
   readonly drafted: DraftMark | null;
   readonly brought: ImportedFindingRef["imported"] | null;
+  readonly handed: HandedShown | null;
 };
 /** Why something is left out of a question: it is about `another_act`, which is the member's word; it is no document of
  *  the kind it was laid as, or, laid by nobody, of any that the question names (`other_kind`); or it `says_nothing` of
@@ -794,6 +836,60 @@ export const sayOfSums: Op<
   ActRefused | NothingAsked | NoSuchSum | WordsAccuse | TooMany,
   "authored"
 > = ops.sayOfSums;
+/** The paper isn't laid here as what the record's keeper wrote, before a question that takes that only as had from the body
+ *  itself; or the call isn't told of it. */
+export type HandedNotAsked = "handed_not_asked";
+/** Civicsmith fetched this copy itself, so nobody is asked who gave it. */
+export type HandedFetched = "handed_fetched";
+/** A person gave it whom the team doesn't name: by whom and when it was given would tell of them. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export type HandedSourceUnnamed = "handed_source_unnamed";
+/** Another member, who is on the team still, said it already. */
+export type HandedSaidAlready = "handed_said_already";
+/** What is given as whom it came from is the handle of a member. */
+// canon:hpw9ba — The capturing member is never recorded as the source
+export type HandedByMember = "handed_by_member";
+/** What is given as the day is no whole day, or a later one than that on which the copy came in. */
+export type HandedDayRefused = "handed_day_refused";
+/** The word named doesn't stand there now: it was changed or taken back, or the paper's file is another. */
+export type HandedChanged = "handed_changed";
+/** Whoever said it can't agree to it. */
+export type HandedOwnWord = "handed_own_word";
+/** Another member has agreed already. */
+export type HandedAgreedAlready = "handed_agreed_already";
+/** It is the word of another member, who is on the team still. */
+export type HandedNotYours = "handed_not_yours";
+/** Takes a paper laid as what the record's keeper wrote, from whom it came to the team, an office or the role of whoever
+ *  gave it, in one line, and the day; and records it as the member's word, in the place of their own before it, printed as
+ *  the team's wherever an outcome that rests on it is published. It counts once another agrees. Rung: reversible. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+// canon:6yerxn — A member takes every act that commits the team
+export const sayHanded: Op<
+  ActAndNorm & { readonly document: string; readonly from: string; readonly on: string },
+  { readonly norm: NormRead },
+  | (ActRefused | HandedNotAsked | HandedFetched | HandedSourceUnnamed | HandedSaidAlready)
+  | (HandedByMember | HandedDayRefused | WordsAccuse),
+  "authored"
+> = ops.sayHanded;
+/** Takes such a paper and the act of the very word agreed to, and records that the member has looked at the paper and
+ *  agrees. Rung: reversible. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export const agreeHanded: Op<
+  ActAndNorm & { readonly document: string; readonly word: string },
+  { readonly norm: NormRead },
+  | (ActRefused | HandedNotAsked | HandedFetched | HandedSourceUnnamed)
+  | (HandedChanged | HandedOwnWord | HandedAgreedAlready),
+  "authored"
+> = ops.agreeHanded;
+/** Takes a paper and the act of a word given on it, either of the two, and takes that word back: the member's own, or that
+ *  of one who has left the team. What was worked out by it is worked out anew. Rung: reversible. */
+export const takeBackHanded: Op<
+  ActAndNorm & { readonly document: string; readonly word: string },
+  { readonly norm: NormRead },
+  ActRefused | HandedChanged | HandedNotYours,
+  "authored"
+> = ops.takeBackHanded;
 /** Nothing is missing there now. */
 export type NothingMissing = "nothing_missing";
 /** The question named is answered, set aside or divided. It is reopened first, or another is asked. */
@@ -1153,7 +1249,7 @@ export const answersWrote: (
 ) => { readonly of: ActAndNormRead; readonly stands: boolean } | null = expunging.answersWrote;
 /** Takes the handle, a transaction, the call's context, acts of one project and the ground, with what the hold's check
  *  answered of that project (`askHold`), and removes for good the words that these acts wrote, on why something was
- *  left out or on what a sum of money is, leaving a tombstone; or answers why the store refused. What was left out or
+ *  left out, on what a sum of money is or on who handed a paper over, leaving a tombstone; or answers why the store refused. What was left out or
  *  answered for stays so. It joins the transaction. `slice/determinations` alone asks it, within its own expunging, which judged the
  *  caller and asked the holds. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

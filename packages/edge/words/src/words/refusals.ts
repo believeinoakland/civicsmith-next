@@ -1803,6 +1803,43 @@ export const REFUSALS = {
     "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
     "Say what happened, or place Civicsmith's own statement.",
   ],
+  handed_not_asked: [
+    "This paper isn't here as what the keeper of the record wrote, or nobody has to say who gave it to your team.",
+    "Reload the page to see what counts.",
+  ],
+  handed_fetched: [
+    "Civicsmith fetched this copy itself, so nobody's word on who gave it counts here.",
+    "If an office also handed you the paper, scan that one and bring it instead.",
+  ],
+  handed_source_unnamed: [
+    "Your team doesn't name the person who gave it this paper. Saying by whom and when would tell of them.",
+    "Look for a copy on the public body's own site.",
+  ],
+  handed_said_already: [
+    "Another member has said already who gave your team this paper.",
+    "Look at the paper, and agree if what they said is right. If it isn't, ask them to change it.",
+  ],
+  handed_by_member: [
+    "That is the handle of a member. A member brought the paper in, and didn't give it to your team.",
+    "Name the office, or the role of whoever gave it.",
+  ],
+  handed_day_refused: [
+    "That is no day, or it is later than the day on which this copy came in.",
+    "Give the day on which the office handed the paper over.",
+  ],
+  handed_changed: [
+    "What was said of this paper was changed or taken back, or its file is another one now.",
+    "Reload the page, and look at it as it stands now.",
+  ],
+  handed_own_word: [
+    "You said this yourself, so another member has to agree to it.",
+    "Ask somebody in the project to look at the paper.",
+  ],
+  handed_agreed_already: ["Another member has agreed to this already.", "There is nothing more to do."],
+  handed_not_yours: [
+    "Another member said this, and they are on the team still.",
+    "Ask them to take it back. If the paper doesn't belong here, you can leave it out of the question.",
+  ],
   nothing_missing: ["Nothing of that is missing any more, as far as you can see.", "Reload the page to see what is."],
   question_not_open: [
     "This question is no longer open: it was answered, set aside or divided.",

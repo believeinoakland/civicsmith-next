@@ -686,7 +686,7 @@ export type CalculationCheck = {
  *    done; that a document held for a day of a record is that day's; that a list of a record's days has no more, where
  *    the case carries no text of it; and that a sum of money said to be another one than what was asked is that;
  *  - `read_through`: how far each document was read, and that a member checked words that a machine read;
- *  - `had_as_said`: that a copy was had from the body itself, and that an unnamed source's document is genuine by what is
+ *  - `had_as_said`: that a copy was had from the body itself, or was handed to the team by it, and that an unnamed source's document is genuine by what is
  *    said to show it, where either is said;
  *  - `nothing_else_held`: that the team holds nothing else by which a question would read otherwise. It never says that
  *    the team holds nothing else: what the copy itself found to say nothing isn't told (`LeftOutTold`). */

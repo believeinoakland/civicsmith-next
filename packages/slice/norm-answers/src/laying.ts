@@ -121,7 +121,7 @@ export function questionIn(working: Working, question: string): RuleQuestion | n
   const asked = working.list.list.questions.find((one) => one.question === question);
   return asked === undefined || asked.takes.kind === "judgment" || asked.takes.kind === "open" ? null : asked;
 }
-const isDay = (day: string): boolean =>
+export const isDay = (day: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
 function isLookFormed({ takes }: RuleQuestion, lays: Extract<C.LaidAsked, { lays: "look" }>): boolean {
   const absence = "absence" in takes ? takes.absence : null;
@@ -302,7 +302,7 @@ export function keepAct(
   state: State,
   tx: Transaction,
   { eyes, pair }: Named,
-  did: "lay" | "leave_out" | "say_of_sums" | "ask",
+  did: "lay" | "leave_out" | "say_of_sums" | "ask" | "say_handed" | "agree_handed" | "take_back_handed",
   drafted: DraftMark | null,
 ): string {
   const act = state.drawn();

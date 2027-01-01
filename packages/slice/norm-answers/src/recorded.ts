@@ -2,7 +2,7 @@
 // asked once in a call and found again until anything is written, since every working of a norm goes by the same answers,
 // whichever documents may go. What counts in a project, or may go, is judged of them by whoever asks, and is no part of it.
 import type { PortionPath } from "@civicsmith/found-passages";
-import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
+import { digestsOf, documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
@@ -214,6 +214,9 @@ export const transportHeld = (state: State, document: Id<string>) =>
   onceHeld(state, named("transport", document), () =>
     transportOf(state.given.capturing, state.given.whole(), document),
   );
+/** The digest of a document's file as it is held now, `null` for none. */
+export const digestHeld = (state: State, document: Id<string>): string | null =>
+  onceHeld(state, named("digest", document), () => digestsOf(state.given.capturing, [document]).get(document) ?? null);
 export const enteredHeld = (state: State, document: Id<string>): string | null =>
   onceHeld(state, named("entered", document), () => {
     const [facts = null] = documentFacts(state.given.capturing, [document]);

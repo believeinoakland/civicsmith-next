@@ -206,13 +206,18 @@ function ofOneDay(
 
 /** What a writing of the keeper's says by itself, whatever its days: why it tells nothing, `null` where it says in the
  *  list's words that the thing wasn't done. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function keptSays(
   { of, shows }: Pick<Laid, "of" | "shows">,
   by: NonNullable<AbsenceFrom["keeper"]>,
   { own, words }: { readonly own: Own; readonly words: Asked["words"] },
   reader: Reader,
 ): Omit<Gave, "by" | "why"> & { readonly why: NotReadCode | null } {
-  const code = documentCode(of, by.by);
+  // Here alone does a paper count that the body handed to the team, once a second member agrees.
+  const handed = typeof of.had === "string" ? null : of.had.handed;
+  const code = documentCode(handed?.agreed === true ? { ...of, had: "from_body" } : of, by.by);
+  if (code?.why === "not_from_body")
+    return { ...code, why: handed === null ? "handing_unsaid" : "handing_unagreed", sentences: [] };
   if (code) return { ...code, sentences: [] };
   const sentences = unknownIn(shows.words, "kept", own, reader);
   const not = (why: NotReadCode | null) => ({ why, aside: false, sentences });

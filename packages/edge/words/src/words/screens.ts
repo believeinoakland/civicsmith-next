@@ -14291,6 +14291,39 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.what-counts": { en: "What counts for this question" },
   "screen.matter.from-body-only": { en: "Only a copy fetched from the body's own site counts." },
+  "screen.matter.from-body-or-handed": {
+    en: "A copy fetched from the body's own site counts. One handed to a member counts once two members vouch for it.",
+  },
+  "screen.matter.handed": { en: "How your team got this paper" },
+  "screen.matter.handed-unsaid": {
+    en: "Civicsmith didn't fetch this copy from the office's own site. It counts once one member says who gave it and when, and another looks at it and agrees.",
+  },
+  "screen.matter.handed-by": { en: "Given by:" },
+  "screen.matter.handed-on": { en: "on" },
+  "screen.matter.handed-said": { en: "Said by" },
+  "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
+  "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },
+  "screen.matter.handed-look": {
+    en: "Open the paper first. Its own page shows how it came in, and what was written of it then.",
+  },
+  "screen.matter.handed-unnamed": {
+    en: "Your team doesn't name the person who gave it this paper, so nobody can say here by whom and when. Only a copy fetched from the public body's own site counts.",
+  },
+  "screen.matter.handed-alone": {
+    en: "In a team of one, a paper handed over doesn't count here. Only a copy fetched from the public body's own site does.",
+  },
+  "screen.matter.say-handed": { en: "Say who gave it" },
+  "screen.matter.say-handed-again": { en: "Change what you said" },
+  "screen.matter.say-handed-says": {
+    en: "Say it only of a paper that an office, or whoever keeps the record, handed to your team. Another member then looks at it.",
+  },
+  "screen.matter.handed-from": { en: "From whom" },
+  "screen.matter.handed-from-help": {
+    en: "Name the office, or the role of whoever gave it, such as “the Town Clerk's office”. A published case prints this.",
+  },
+  "screen.matter.handed-from-needed": { en: "Say from whom your team got it." },
+  "screen.matter.handed-day": { en: "On what day" },
+  "screen.matter.handed-day-needed": { en: "Give the day on which it was handed over." },
   "screen.matter.must-hold": { en: "Such a document holds these words: {words}" },
   "screen.matter.not-alone": { en: "By itself it doesn't answer the question." },
   "screen.matter.gives-by-then": { en: "Its day shows only that it was so by then." },

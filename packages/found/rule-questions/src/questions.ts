@@ -103,6 +103,8 @@ const NOT_BROUGHT: ReadonlySet<NotReadCode> = new Set([
   "not_that_document",
   "kind_not_shown",
   "not_from_body",
+  "handing_unsaid",
+  "handing_unagreed",
   "other_day",
 ] as const);
 /** What the list calls each kind laid by which the question still isn't known, in its order. */
@@ -120,6 +122,21 @@ function broughtFor({ takes, settledBy }: RuleQuestion, { laid, keeper }: Answer
   return [...new Set([...calls, ...(by !== null && writings.has(by.document) ? [by.calls] : [])])];
 }
 
+/** By whom and when each writing of the keeper was handed to the team that shows one of the ways, where the list takes only
+ *  what was had from the body itself: each once, in one order. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+function handedFor({ takes }: RuleQuestion, { keeper }: AnswerGiven, shown: readonly Shown[]): QuestionRead["handed"] {
+  const by = "absence" in takes ? (takes.absence?.keeper?.by ?? null) : null;
+  if (by?.fromBody !== true) return [];
+  const each = new Map<string, QuestionRead["handed"][number]>();
+  for (const { laid, of } of keeper) {
+    if (typeof of.had === "string" || !shown.some((one) => "keeper" in one.by && one.by.keeper === laid)) continue;
+    const { from, on } = of.had.handed;
+    each.set(JSON.stringify([on, from]), { calls: by.calls, from, on });
+  }
+  return [...each].sort(([one], [other]) => byText(one, other)).map(([, handed]) => handed);
+}
+
 function told(q: RuleQuestion, t: Tally, answer: AnswerGiven): QuestionRead {
   const why = inOrder(t.why);
   const shown = merged(t.ways);
@@ -134,6 +151,7 @@ function told(q: RuleQuestion, t: Tally, answer: AnswerGiven): QuestionRead {
       .sort((a, b) => byText(a.by, b.by)),
     outranked: [...t.outranked].filter((x) => !t.gave.has(x)).sort(byText),
     brought: why.length > 0 ? broughtFor(q, answer, t) : [],
+    handed: handedFor(q, answer, shown),
   };
 }
 

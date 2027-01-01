@@ -191,7 +191,7 @@ const readThrough = (through: ReadThrough | null): readonly View[] =>
   through === null || through === "whole" ? [] : [said(`screen.published.rule-through-${through}`)];
 
 /** What is told of a document beside its words: that its source is not named, that its copy was had from the body itself,
- *  the words that show its kind, and its day. */
+ *  or by whom the team says it was given, the words that show its kind, and its day. */
 function aboutDocument(stated: Stated, { dated }: Asked, of: Document): readonly ViewPart[] {
   const own = dated.filter((one) => one.document === of.document).map((one) => one.read);
   const day =
@@ -203,6 +203,9 @@ function aboutDocument(stated: Stated, { dated }: Asked, of: Document): readonly
   return [
     unnamed(stated, of.document),
     of.had === "from_body" ? said("screen.published.rule-had_from_body") : null,
+    typeof of.had === "string"
+      ? null
+      : quoting("screen.published.rule-had_handed", { day: of.had.handed.on }, "from", of.had.handed.from),
     ...readUnder(stated, "screen.published.rule-laid_marks", of.marks),
     ...day,
   ].filter((one) => one !== null);

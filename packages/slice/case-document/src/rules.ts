@@ -80,8 +80,8 @@ const calledIn = ({ titled }: RuleTeller, { calls }: Asked, { as, document }: Do
 const readThrough = ({ say }: RuleTeller, through: ReadThrough | null): readonly string[] =>
   through === null || through === "whole" ? [] : [say(`rule.through.${through}`)];
 
-/** What is told of a document beside its words: that its source is not named, that its copy was had from the body itself,
- *  and its day. */
+/** What is told of a document beside its words: that its source is not named, that its copy was had from the body itself, or
+ *  by whom the team says it was given, and its day. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): readonly (string | Item)[] {
   const { say } = teller;
@@ -95,6 +95,10 @@ function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): read
   return [
     ...(teller.unnamed(of.document) ? [say("rule.source_unnamed")] : []),
     ...(of.had === "from_body" ? [say("rule.had_from_body")] : []),
+    // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+    ...(typeof of.had === "string"
+      ? []
+      : [say("rule.had_handed", { from: of.had.handed.from, day: of.had.handed.on })]),
     ...readItem(teller, say("rule.laid_marks"), of.marks),
     ...day,
   ];

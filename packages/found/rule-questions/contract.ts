@@ -169,7 +169,9 @@
 //
 // - a copy of the document with a capture letter (`copy`); a reference with no copy, and anybody's own account, is none;
 // - of a kind the list names for the question (`settledBy`), holding the words that such a document must hold;
-// - had from the body itself where the list asks that;
+// - had from the body itself where the list asks that. What the record's keeper wrote (`keeper`), and nothing else, counts
+//   also where the body handed it to the team: once somebody said who gave it and on what day, and another looked at the
+//   paper and agreed (`handed`). Whoever asks tells who is another; here `agreed` is taken as it is given;
 // - words that are the file's own, or that a member checked against the page. What a machine read off an image counts
 //   for nothing until checked, since a digit misread changes an outcome; nor is a record silent whose pages were so read.
 //
@@ -180,7 +182,7 @@
 // that one of the kind it was laid as must hold, the question is not
 // known, with why, unless by `last` another document certainly governs in its place; only leaving it out, which every
 // reader of a case sees, ends that. Set aside by the program itself is what is no evidence for anybody (`no_copy`,
-// `not_from_body`), and a day that isn't the one asked for, or doesn't tell (`other_day`, `only_by_then`).
+// `not_from_body`, `handing_unsaid`, `handing_unagreed`), and a day that isn't the one asked for, or doesn't tell (`other_day`, `only_by_then`).
 //
 // Rule: several documents. The first kind in `settledBy` that gives a reading governs; what a later kind gives is
 // `outranked`, and shown. A later kind by itself answers only where the list says so (`alone`): else the question is not
@@ -668,9 +670,14 @@ export type WordsRead<D extends string = string> = {
   readonly text: "own" | "checked" | "machine";
 };
 
+/** By whom a paper was handed to the team, in its own words, and on what day; and whether a second member looked at it and
+ *  agrees. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export type Handed = { readonly from: string; readonly on: Day; readonly agreed: boolean };
+
 /** A document laid before a question: as which kind of the list's (`Settling.document`); the words that such a document
  *  must hold, where it holds them; its copy's capture letter, `null` for none; whether the copy was had from the body
- *  itself or its keeper of records; and the day it gives itself, `null` where it gives none: but for a kind that shows
+ *  itself or its keeper of records, or was handed to the team, as its members say; and the day it gives itself, `null` where it gives none: but for a kind that shows
  *  a thing only by then (`gives`), the day its copy was taken stands there where it gives none. */
 // canon:8399w9 — Capture grade
 export type DocumentLaid<D extends string = string> = {
@@ -678,7 +685,7 @@ export type DocumentLaid<D extends string = string> = {
   readonly as: string;
   readonly marks: readonly WordsRead<D>[];
   readonly copy: "A" | "B" | "C" | null;
-  readonly had: "from_body" | "otherwise";
+  readonly had: "from_body" | "otherwise" | { readonly handed: Handed };
   readonly dated: Day | null;
 };
 
@@ -869,6 +876,10 @@ export type NotReadCode =
   | "kind_not_shown"
   /** Only a copy had from the body itself counts, and this one wasn't. */
   | "not_from_body"
+  /** The same of a writing of the record's keeper, and nobody said who handed it to the team, and when. */
+  | "handing_unsaid"
+  /** Somebody said so, and no other member has looked at it and agreed. */
+  | "handing_unagreed"
   /** The passage holds no amount, no day, or none of the words. */
   | "says_nothing"
   /** It holds more than one amount or day called as the list says, and they differ: for `readLaid`, which gives one
@@ -955,7 +966,9 @@ export type Shown = {
  *  that are listed and not held; `gave` each thing laid that gave no reading, with why, and the `sentences` of it that couldn't be read, for
  *  whoever reads them by eye; and `outranked` those whose
  *  reading counted for less than another's. `brought` is, of a question not known, what the list calls each kind of document
- *  that was laid as such and counts, and doesn't tell it surely. A day question without a test reads its day in `shown` and is never yes. */
+ *  that was laid as such and counts, and doesn't tell it surely. `handed`
+ *  tells, of each way shown by a writing of the keeper that counts only as handed to the team, what the list calls it, by whom and when, for
+ *  whoever states the outcome: it rests on the team's word for that. A day question without a test reads its day in `shown` and is never yes. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
 export type QuestionRead = {
@@ -971,6 +984,7 @@ export type QuestionRead = {
   }[];
   readonly outranked: readonly string[];
   readonly brought: readonly string[];
+  readonly handed: readonly ({ readonly calls: string } & Pick<Handed, "from" | "on">)[];
 };
 
 /** By what days are counted and words are read: the profile of the list's own `place` alone, as shipped, never

@@ -4,7 +4,7 @@
 
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { writesSoFar } from "@civicsmith/kernel-store";
+import { type Actor, writesSoFar } from "@civicsmith/kernel-store";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -77,6 +77,8 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       organisations: organisationsOf(w),
       contribute: authority.contribute,
       joined: authority.joined,
+      activeMembers: () => [...w.here.members].flatMap(([name, one]) => (one.active ? [name as Actor] : [])),
+      isSourceUnnamed: () => false,
       jurisdiction: () => w.jurisdiction(),
       view: () => {
         return w.jurisdiction().view;

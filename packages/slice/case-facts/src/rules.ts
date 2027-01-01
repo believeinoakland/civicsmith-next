@@ -4,6 +4,7 @@ import {
   type AnswerGiven,
   type Asked,
   type DocumentLaid,
+  type Handed,
   type Laid,
   type NotReadCode,
   type ReadBy,
@@ -52,12 +53,14 @@ const words =
   });
 const orNull = <T, U>(one: T | null, make: (one: T) => U): U | null => (one === null ? null : make(one));
 
+const handedTold = ({ from, on, agreed }: Handed): Handed => ({ from, on, agreed });
 const laidDocument = (at: Fingerprint, { document, as, marks, copy, had, dated }: DocumentLaid) => ({
   document: at(document),
   as,
   marks: inOrder(marks.map(words(at))),
   copy,
-  had,
+  // A word that no second member agreed to is none that a case may tell.
+  had: typeof had === "string" ? had : had.handed.agreed ? { handed: handedTold(had.handed) } : ("otherwise" as const),
   dated,
 });
 

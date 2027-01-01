@@ -78,6 +78,7 @@ import {
   startSourceParts,
 } from "@civicsmith/intake-source-parts";
 import {
+  restsOf,
   SOURCES_PACKAGE,
   sourceReader,
   sourcesLocked,
@@ -2374,6 +2375,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         corrected: (place, from, to) => correctedDays(calendar, place, from, to),
       },
       writes: () => writesSoFar(bound.store),
+      activeMembers: activeMembersReader(members),
+      isSourceUnnamed: (document) => {
+        const stands = restsOf(sources, common.whole(), document, "public");
+        return stands.ok && stands.value === "withheld";
+      },
     }),
   );
   const determining = kept(

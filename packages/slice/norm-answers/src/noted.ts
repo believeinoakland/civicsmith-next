@@ -20,6 +20,7 @@ import {
   CHANGED,
   FOUND,
   HAD,
+  HANDED,
   LAID_DOCUMENT,
   LAID_PIECE,
   LEFT_OUT_PIECE,
@@ -89,6 +90,10 @@ function behind(state: State, working: Working): string {
     laid: rows.laid.map(({ act, gaveWay }) => [act, gaveWay]),
     leftOut: rows.leftOut.map(({ act, checked }) => [act, checked, hasWords(act)]),
     sums: rows.sums.map(({ act }) => [act, hasWords(act)]),
+    // Only where there are any, so that no other mark made before differs; and alike before a removal is noted and after.
+    ...(rows.handed.length > 0 && {
+      handed: rows.handed.map(({ act, over, document }) => [act, over, isGone(state, document) || hasWords(act)]),
+    }),
   };
   if (!("none" in working)) {
     // What went reads alike before it is noted and after.
@@ -132,6 +137,15 @@ function clearGone(state: State, tx: Transaction, { rows }: Working, at: Instant
 function clearSums(state: State, tx: Transaction, { rows }: Working): void {
   for (const document of new Set(rows.sums.filter(({ sum }) => sum !== "").map((one) => one.document)))
     if (isGone(state, document)) runIn(tx, sql`UPDATE ${SUM} SET sum = '' WHERE document = ${document}`);
+}
+/** Clears who handed over a paper that is gone for good, and the digest of its file: the act and its day stay. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function clearHanded(state: State, tx: Transaction, { rows }: Working): void {
+  for (const { act, document } of rows.handed.filter(({ digest }) => digest !== null))
+    if (isGone(state, document)) {
+      runIn(tx, sql`UPDATE ${HANDED} SET digest = NULL WHERE act = ${act}`);
+      runIn(tx, sql`DELETE FROM ${WORDS} WHERE act = ${act}`);
+    }
 }
 /** Notes each removal once, with whether it holds, or which document laid since ended that; and drops what was noted of a document that counts again. */
 function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }: WorkedOut, at: Instant): void {
@@ -214,6 +228,7 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   if (!("none" in working)) noteRemovals(state, tx, working, at);
   clearGone(state, tx, working, at);
   clearSums(state, tx, working);
+  clearHanded(state, tx, working);
   const [outcome, part, stood] = [outcomeOf(working), partOf(working), stoodBy(state, working)];
   const isAlike = (one: NotedRow): boolean => one.outcome === outcome && samePart(one.part, part);
   // Of two events that were merged since, each had an outcome of its own.

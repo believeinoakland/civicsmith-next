@@ -240,7 +240,7 @@ export const CHECKER = {
   "rule.limit.read_through":
     "And this: how much of each document was read, and that a member checked the words a machine read.",
   "rule.limit.had_as_said":
-    "And this: that a copy came from the body itself, or that an unnamed source's document is genuine, where the case says so.",
+    "And this: that a copy came from the body itself or was handed to the team by it, or that an unnamed source's document is genuine, where the case says so.",
   "rule.limit.nothing_else_held":
     "And this: that the team holds nothing else by which a question would come out otherwise.",
   "rule_not_worked_out.list_not_read": "its list of questions is in a form this program doesn't read",

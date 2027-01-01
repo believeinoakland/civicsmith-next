@@ -99,6 +99,11 @@ function questionSaid(question: RuleQuestion, { says, blanks }: Saying): string 
   return `${question.asks} ${reads ?? "The evidence shows that it is so."}`;
 }
 
+/** That a no rests on a paper that an office handed to the team: the team's word, which Civicsmith didn't find itself. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+const handedSaid = ({ calls, from, on }: Worked["reads"][number]["handed"][number]): string =>
+  `This rests on a paper that the team says it was given, and that Civicsmith didn't fetch from the office itself: ${calls}, given by ${quoted(from)} on ${dayWords(on)}. One member says so, and another has looked at the paper and agrees.`;
+
 /** The questions whose days a day is counted from. */
 function countedFrom(from: DayFrom): readonly string[] {
   if (from.the === "question") return [from.question];
@@ -267,7 +272,12 @@ export function civicsmithSays(list: RuleList, worked: Worked, act: ActSaid): st
     `The act, in the team's words: ${quoted(act.what)}. The office, in the team's words: ${quoted(act.office)}.`,
     ...sayings(list, worked).map((one) => {
       const question = asked.get(one.question);
-      return question === undefined ? null : questionSaid(question, one);
+      if (question === undefined) return null;
+      // Each way that a keeper's writing shows is a no. It stands with that sentence, so no letter can cut it out, and each
+      // question that rests on one paper says so.
+      const read =
+        one.says === question.says.no ? worked.reads.find((its) => its.question === one.question) : undefined;
+      return [questionSaid(question, one), ...(read?.handed ?? []).map(handedSaid)].join(" ");
     }),
     ...states.bothWays.map(
       (key) => `The evidence answers this in two ways, and the outcome is the same by each: ${asked.get(key)?.asks}`,

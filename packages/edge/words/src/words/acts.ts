@@ -926,6 +926,15 @@ export const ACTS = {
     "Say what other sums of money are",
     "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
   ],
+  say_handed: [
+    "Say who gave your team this paper",
+    "It counts once another member has looked at the paper and agrees. A published case prints from whom and on what day, as your team's word, and names no member.",
+  ],
+  agree_handed: [
+    "I have looked at the paper, and I agree",
+    "You say that this is the paper, and that your team got it so. It counts from then on.",
+  ],
+  take_back_handed: ["Take this back", "The paper counts no more until a member says who gave it and another agrees."],
   ask_for_missing: [
     "Ask about what is missing",
     "It opens a question in the project, or ties one that is open to this. What it finds is brought here like anything else.",

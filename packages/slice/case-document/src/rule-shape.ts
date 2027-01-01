@@ -8,6 +8,7 @@ import type {
   AskedNothing,
   Day,
   DocumentLaid,
+  Handed,
   Laid,
   ListPart,
   Missing,
@@ -69,6 +70,7 @@ import {
   tagged,
   text,
   word,
+  yes,
 } from "./shape.ts";
 
 const has = (row: Readonly<Record<string, unknown>>, name: string): boolean => Object.hasOwn(row, name);
@@ -85,6 +87,8 @@ const why = oneOf<NotReadCode>({
   not_that_document: true,
   kind_not_shown: true,
   not_from_body: true,
+  handing_unsaid: true,
+  handing_unagreed: true,
   says_nothing: true,
   says_several: true,
   says_both: true,
@@ -126,25 +130,37 @@ export const wordsIn = (extent: Shape<Extent>): Shape<WordsRead<Sha256Hex>> =>
     text: oneOf<WordsRead["text"]>({ own: true, checked: true, machine: true }),
   });
 
+const had = oneOf<Extract<DocumentLaid["had"], string>>({ from_body: true, otherwise: true });
+/** The same of what the keeper wrote, which alone counts as handed to the team too: as two members said, and never as one
+ *  did to whom nobody agreed. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+const keptHad: Shape<DocumentLaid["had"]> = chosenText<Extract<DocumentLaid["had"], string>, { handed: Handed }>(
+  had,
+  object({ handed: object<Handed>({ from: text, on: day, agreed: yes }) }),
+);
+
 function answerIn(read: Shape<WordsRead<Sha256Hex>>): Shape<RuleAnswer> {
-  const of: Shape<DocumentLaid<Sha256Hex>> = object<DocumentLaid<Sha256Hex>>({
-    document: digest,
-    as: text,
-    marks: list(read),
-    copy: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
-    had: oneOf<DocumentLaid["had"]>({ from_body: true, otherwise: true }),
-    dated: orNull(day),
-  });
-  const laid: Shape<Laid<Sha256Hex>> = object<Laid<Sha256Hex>>({
-    laid: text,
-    of,
-    shows: read,
-    day: orNull(read),
-    votes: orNull(object({ inFavor: read, against: read, present: orNull(read) })),
-    elsewhere: list(read),
-    through: orNull(through),
-    sums: orNull(object({ each: list(object({ read, said: orNull(text) })), through })),
-  });
+  const ofHad = (had: Shape<DocumentLaid["had"]>): Shape<DocumentLaid<Sha256Hex>> =>
+    object<DocumentLaid<Sha256Hex>>({
+      document: digest,
+      as: text,
+      marks: list(read),
+      copy: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
+      had,
+      dated: orNull(day),
+    });
+  const laidAs = (of: Shape<DocumentLaid<Sha256Hex>>): Shape<Laid<Sha256Hex>> =>
+    object<Laid<Sha256Hex>>({
+      laid: text,
+      of,
+      shows: read,
+      day: orNull(read),
+      votes: orNull(object({ inFavor: read, against: read, present: orNull(read) })),
+      elsewhere: list(read),
+      through: orNull(through),
+      sums: orNull(object({ each: list(object({ read, said: orNull(text) })), through })),
+    });
+  const of = ofHad(had);
   const looked: Shape<RecordLooked<Sha256Hex>> = object<RecordLooked<Sha256Hex>>({
     looked: text,
     listed: list(
@@ -153,7 +169,12 @@ function answerIn(read: Shape<WordsRead<Sha256Hex>>): Shape<RuleAnswer> {
     held: list(object({ day, of, through, named: list(read) })),
     terms: list(object({ term: text, read })),
   });
-  return object<RuleAnswer>({ question: text, laid: list(laid), looks: list(looked), keeper: list(laid) });
+  return object<RuleAnswer>({
+    question: text,
+    laid: list(laidAs(of)),
+    looks: list(looked),
+    keeper: list(laidAs(ofHad(keptHad))),
+  });
 }
 
 // ---- how the rule stood, and what was worked out ----
@@ -224,6 +245,7 @@ const questionRead: Shape<QuestionRead> = object<QuestionRead>({
   gave: list(object({ by: text, why, sentences: list(text) })),
   outranked: list(text),
   brought: list(text),
+  handed: list(object({ calls: text, from: text, on: day })),
 });
 const missing: Shape<Missing> = object<Missing>({ needs, why: list(why), days, calls: list(text) });
 const because: Shape<AskedNothing> = chosenText(

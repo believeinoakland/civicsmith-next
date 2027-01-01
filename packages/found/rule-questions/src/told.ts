@@ -11,6 +11,8 @@ const CODES: readonly NotReadCode[] = [
   "not_that_document",
   "kind_not_shown",
   "not_from_body",
+  "handing_unsaid",
+  "handing_unagreed",
   "says_nothing",
   "says_several",
   "says_both",

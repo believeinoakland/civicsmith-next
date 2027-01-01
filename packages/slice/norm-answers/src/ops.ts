@@ -85,6 +85,8 @@ export const PARSE = {
     shownBy: listOf(piece),
   }),
   sums: parser<ArgsOf<typeof C.sayOfSums>>({ ...ASKED, document: text, sums: listOf(text), is: wording }),
+  sayHanded: parser<ArgsOf<typeof C.sayHanded>>({ ...OF, document: text, from: text, on: text }),
+  ofHanded: parser<ArgsOf<typeof C.agreeHanded>>({ ...OF, document: text, word: text }),
   ask: parser<ArgsOf<typeof C.askForMissing>>({
     ...OF,
     needs,
@@ -192,4 +194,7 @@ export const readBeforeLaying: typeof C.readBeforeLaying = look("read_before_lay
 export const lay: typeof C.lay = act("lay", PARSE.lay, "reversible");
 export const leaveOut: typeof C.leaveOut = act("leave_out", PARSE.leave, "reasoned");
 export const sayOfSums: typeof C.sayOfSums = act("say_of_sums", PARSE.sums, "reversible");
+export const sayHanded: typeof C.sayHanded = act("say_handed", PARSE.sayHanded, "reversible");
+export const agreeHanded: typeof C.agreeHanded = act("agree_handed", PARSE.ofHanded, "reversible");
+export const takeBackHanded: typeof C.takeBackHanded = act("take_back_handed", PARSE.ofHanded, "reversible");
 export const askForMissing: typeof C.askForMissing = act("ask_for_missing", PARSE.ask, "reversible");

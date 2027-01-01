@@ -33,6 +33,9 @@ export const ruleQuestions = vocabulary<Met>()({
   not_that_document: "because this isn't the kind of document that answers the question",
   kind_not_shown: "because nobody has pointed yet at the words that show what kind of document it is",
   not_from_body: "because only a copy fetched from the public body's own site counts here",
+  handing_unsaid:
+    "because this copy wasn't fetched from the public body's own site, and nobody has said who gave it to your team, and when",
+  handing_unagreed: "because another member has yet to look at this paper and agree to how your team got it",
   sum_unanswered: "because its document names another sum of money, and nobody has said what that is",
   says_nothing: "because the passage doesn't say what is asked",
   says_several: "because the passage gives several answers that differ",

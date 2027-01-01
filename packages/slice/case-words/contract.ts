@@ -469,6 +469,7 @@ export type FixedWordKey =
   | "rule.laid"
   | "rule.source_unnamed"
   | "rule.had_from_body"
+  | "rule.had_handed"
   | "rule.read_at"
   | "rule.read_by_machine"
   | "rule.laid_day"
