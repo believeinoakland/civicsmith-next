@@ -14,8 +14,9 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EventId, EventRelationKind, Role } from "../contract.ts";
+import { standingTo } from "./apart.ts";
 import { PACKAGE_NAME, RELATION_KINDS, ROLES } from "./declare.ts";
-import { attestationSeen, attestationsSeen, namedIn, standing } from "./events.ts";
+import { attestationSeen, attestationsSeen, namedIn } from "./events.ts";
 import { governingGrade } from "./relations.ts";
 import { gradeRead, json, text } from "./shapes.ts";
 import type { KindNames, TimeState } from "./state.ts";
@@ -128,7 +129,7 @@ export function neighboursOf(
   const stated = new Set<string>();
   if (wanted(names.concerns)) {
     // An event that the call doesn't see is named by the id it was stated by, and looked for by the one that has it now.
-    const stands = standing(state, node);
+    const stands = standingTo(state, ctx, node);
     for (const row of state.rows(
       sql`SELECT c.event, c.target, c.attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node} OR c.target = ${stands})`,
     )) {

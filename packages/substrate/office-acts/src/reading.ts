@@ -8,7 +8,14 @@ import { type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
-import { type EventId, eventDocuments, eventKnownAs, eventListed, knownBy } from "@civicsmith/substrate-time";
+import {
+  type EventId,
+  eventDocuments,
+  eventKnownAs,
+  eventListed,
+  knownBy,
+  type Time,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseRead } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -27,6 +34,10 @@ const HELD_MAX = 5000;
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away === true || (is === "interface" && session !== null);
+
+/** Whether an event was never joined to another, so that whoever sees it knew it by the id it has. */
+const isAlone = (time: Time, ctx: CallContext, event: Id<string>): boolean =>
+  eventListed(time, ctx, event)?.aliases.some((one) => one.startsWith("EVT-")) === false;
 
 /** What a call sees of the documents that things were read in, each asked of once. */
 export type Sight = {
@@ -71,9 +82,9 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
     knew: (named, at) => {
       if (named === null) return true;
       const event = text(named) as Id<string>;
-      const isAlone = () => eventListed(time, ctx, event)?.aliases.some((one) => one.startsWith("EVT-")) === false;
       return (
-        once(alone, event, isAlone) || once(known, `${event} ${at}`, () => knownBy(time, ctx, event, at).length > 0)
+        once(alone, event, () => isAlone(time, ctx, event)) ||
+        once(known, `${event} ${at}`, () => knownBy(time, ctx, event, at).length > 0)
       );
     },
     called: (event) => eventKnownAs(time, ctx, event),
@@ -300,4 +311,27 @@ export function saidOfActs(acts: C.OfficeActs, ctx: CallContext, of: readonly C.
   );
   const none = { events: new Set<string>(), kind: null };
   return found.map(({ held, act }) => (act === null ? read({ held, ...none }) : read(act)));
+}
+
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function statementKnownBy(
+  acts: C.OfficeActs,
+  ctx: CallContext,
+  ids: readonly C.StatementId[],
+): ReadonlyMap<C.StatementId, readonly (readonly Id<string>[])[]> {
+  const state = ActsState.of(acts).serve();
+  const { time } = state.given;
+  const alone = new Map<string, boolean>();
+  const rows = state.rows(
+    sql`SELECT id, event, at FROM ${SAID} WHERE event IS NOT NULL AND id IN (SELECT value FROM json_each(${canonicalJson([...new Set(ids)])}))`,
+  );
+  return new Map(
+    rows.flatMap((row) => {
+      const event = text(row.event) as Id<string>;
+      const is = alone.get(event) ?? isAlone(time, ctx, event);
+      alone.set(event, is);
+      return is ? [] : [[row.id as C.StatementId, knownBy(time, ctx, event, text(row.at) as Instant)] as const];
+    }),
+  );
 }

@@ -138,6 +138,6 @@ export const Cases = casesObject({
       const { aliases } = value(await act(w, readEvent, { event: one }, w.ctx.ann));
       return aliases.map((id) => id === two);
     };
-    assert.deepEqual([await named(1), await named(2), await named(4)], [[], [true], [true]]);
+    assert.deepEqual([await named(1), await named(2), await named(4)], [[], [], []], "nor as another name of itself");
   },
 });

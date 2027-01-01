@@ -28,6 +28,7 @@ import type {
   StatusBeforeOff,
   Where,
 } from "../contract.ts";
+import { ofAsked } from "./apart.ts";
 import { type DaySpan, daysCovered, inOrder, isSameDay, isSameDayIn, order, plain, readDate } from "./dates.ts";
 import { UNKNOWN_DAY } from "./day-moves.ts";
 import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
@@ -105,7 +106,7 @@ export function eventSeen(state: TimeState, ctx: CallContext, value: string): bo
 export function participantSeen(state: TimeState, ctx: CallContext, value: string): boolean {
   const [part] = state.rows(sql`SELECT event, attestation FROM ${PARTICIPANT} WHERE id = ${value}`);
   if (part === undefined) return false;
-  const event = seenStanding(state, ctx, part.event);
+  const event = standing(state, part.event);
   return event !== null && attestationOfEventSeen(state, ctx, event, part.attestation);
 }
 
@@ -123,6 +124,23 @@ export function attestationsSeen(
   ).filter((att) => attestationSeen(state, ctx, att));
 }
 
+/** The same of the event that an id names to the call: of one joined to another after all that the call had seen of it was
+ *  withdrawn or gone, what was its own. What counts for the call is never of such a one (`sidesOf`), so an event asked for
+ *  by the id that stands is read as it is, unless what was withdrawn counts here. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function attestationsTo(
+  state: TimeState,
+  ctx: CallContext,
+  asked: string,
+  tx: Transaction | null = null,
+): readonly Readonly<Record<string, unknown>>[] {
+  const event = standing(state, asked, tx);
+  const seen = event === null ? [] : attestationsSeen(state, ctx, event, tx);
+  if (event === null || seen.length === 0 || (event === asked && !state.countsWithdrawn)) return seen;
+  const isOf = ofAsked(state, ctx, event, asked);
+  return seen.filter(({ id }) => isOf(text(id)));
+}
+
 /** The standing event an id names, where the call may see it (one of its attestations), or `null`: an event the call
  *  may not see is answered as unknown, never acted on. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -133,7 +151,7 @@ export function seenStanding(
   tx: Transaction | null = null,
 ): EventId | null {
   const id = standing(state, value, tx);
-  return id === null || attestationsSeen(state, ctx, id, tx).length === 0 ? null : id;
+  return id === null || attestationsTo(state, ctx, text(value), tx).length === 0 ? null : id;
 }
 
 /** Whether the call may see the attestation of that id: one the event holds, where the call may see its documents. */
@@ -752,11 +770,11 @@ export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Reco
   return named.every((one) => one !== null && state.sees(ctx, one)) && !isOutdated(state, row);
 }
 
-/** The attestations of an event that were withdrawn as recorded by mistake, by which the call would see it, in the order
- *  held. */
+/** The attestations of the event that an id names to the call that were withdrawn as recorded by mistake, by which the call
+ *  would see it, in the order held. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const withdrawnSeen = (state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null = null) =>
-  attestationsSeen(state.asBefore(), ctx, id, tx).filter((att) => att.withdrawn_at !== null);
+export const withdrawnSeen = (state: TimeState, ctx: CallContext, asked: string, tx: Transaction | null = null) =>
+  attestationsTo(state.asBefore(), ctx, asked, tx).filter((att) => att.withdrawn_at !== null);
 
 /** The ids of all that were withdrawn from an event, whoever may see them. */
 export const withdrawnIn = (state: TimeState, event: EventId, tx: Transaction | null): ReadonlySet<string> =>
@@ -1380,7 +1398,7 @@ export function seenOrGoneOf(state: TimeState, ctx: CallContext, id: string, to:
 
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`
  *  where its held when is stale; a list, which refuses no one item, asks it `lenient`, and is given the when derived
- *  afresh, never the stale one held. */
+ *  afresh, never the stale one held. Of what went, it tells by the id that it was asked for by. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function eventView(
@@ -1388,6 +1406,7 @@ export function eventView(
   ctx: CallContext,
   id: EventId,
   lenient = false,
+  asked: string = id,
 ): Event | "event_unknown" | "when_stale" {
   const place = placeOf(state, ctx, id, lenient);
   if (typeof place === "string") return place;
@@ -1418,7 +1437,7 @@ export function eventView(
     within,
     attestations: rows.map((att) => attestationOf(att, governing)),
     aliases,
-    ...eventRemoved(state, ctx, id),
+    ...eventRemoved(state, ctx, id, asked),
   };
 }
 

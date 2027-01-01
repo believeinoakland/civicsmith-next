@@ -17,6 +17,7 @@ import {
 import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
+import { ofAsked, standingTo } from "./apart.ts";
 import { ROLES } from "./declare.ts";
 import { attestedOnce, isOpen, kindSeen, namedIn, standing } from "./events.ts";
 import { idsSeenBy } from "./ids-seen.ts";
@@ -25,6 +26,9 @@ import type { TimeState } from "./state.ts";
 import { ATTESTATION, CONCERN, DATED_FACT, EVENT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
 
 const keepsOf = ({ store, record }: TimeState): KeepsNotes => ({ store, record, tables: EXPUNGED });
+
+/** Whether an attestation, or the end of a relation, is of the event asked for (`ofAsked`). */
+type IsOf = ReturnType<typeof ofAsked>;
 
 /** What an attestation rests on: the documents it was read in, one a purge cleared before it was kept standing as the
  *  attestation itself, which nobody sees by that; none for a testimony or a source's row. */
@@ -78,11 +82,12 @@ const told = (
 
 /** What went of an event: any attestation of it, and what it holds by one of another event, as after a split, or by one
  *  of a relation: its status, its where, what it concerns, and the larger or the related event, which must be seen too. */
-const eventRead = (state: TimeState, ctx: CallContext, event: EventId): readonly ReadThen[] =>
+const eventRead = (state: TimeState, ctx: CallContext, event: EventId, isOf: IsOf): readonly ReadThen[] =>
   state
     .rows(
       sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside FROM (SELECT id AS attestation, NULL AS beside FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
     )
+    .filter(({ id }) => isOf(text(id)))
     .flatMap((row) => readBeside(state, ctx, row))
     .filter(({ readIn }) => readIn.length > 0);
 
@@ -93,6 +98,7 @@ const participantsRemoved = (
   state: TimeState,
   ctx: CallContext,
   event: EventId,
+  isOf: IsOf,
   roles: readonly string[] | null,
 ): readonly RemovedNote[] =>
   told(
@@ -106,25 +112,28 @@ const participantsRemoved = (
       .rows(
         sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, p.role FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${event} AND p.replaced_by IS NULL AND a.form NOT IN ('testimony', 'source_row')`,
       )
-      .filter(({ role }) => roles === null || roles.includes(text(role)))
+      .filter(({ id, role }) => isOf(text(id)) && (roles === null || roles.includes(text(role))))
       .map(readBy),
   );
 
-/** What the call is told went from an event, and from who took part in it. */
+/** What the call is told went from an event, and from who took part in it: from what the id asked for it by stands for to
+ *  the call. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function eventRemoved(
   state: TimeState,
   ctx: CallContext,
   event: EventId,
+  asked: string,
 ): Pick<Event, "removed" | "participantsRemoved"> {
   const gaveWay = bundlesGaveWay(state.record, ctx);
   if (gaveWay.size === 0) return { removed: [], participantsRemoved: [] };
   // Whoever took part is named by an attestation of the event, so nothing went of them where none of those did.
-  const read = eventRead(state, ctx, event);
+  const isOf = ofAsked(state, ctx, event, asked);
+  const read = eventRead(state, ctx, event, isOf);
   if (!anyWent(state, gaveWay, read)) return { removed: [], participantsRemoved: [] };
   return {
     removed: told(state, ctx, event, "event", "other", read),
-    participantsRemoved: participantsRemoved(state, ctx, event, null),
+    participantsRemoved: participantsRemoved(state, ctx, event, isOf, null),
   };
 }
 
@@ -133,7 +142,7 @@ export function eventRemoved(
 export const sentRemoved = (state: TimeState, ctx: CallContext, event: EventId): readonly RemovedNote[] =>
   bundlesGaveWay(state.record, ctx).size === 0
     ? []
-    : participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
+    : participantsRemoved(state, ctx, event, ofAsked(state, ctx, event, event), ["recipient", "copied", "present"]);
 
 /** What the events asked of were read in: what attests one, by which it is held and has its day; what says of those of a
  *  kind that they concern an entity; or what says of others how they stand to one, each seen with that other. */
@@ -143,20 +152,29 @@ function askedRead(
   asked: EventsAsked,
   gaveWay: ReadonlySet<Id<string>>,
 ): readonly ReadThen[] {
-  if ("event" in asked)
+  if ("event" in asked) {
+    const event = standing(state, asked.event);
+    if (event === null) return [];
+    const isOf = ofAsked(state, ctx, event, asked.event);
     return state
       .rows(
-        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form FROM ${ATTESTATION} a WHERE a.event = ${standing(state, asked.event)}`,
+        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form FROM ${ATTESTATION} a WHERE a.event = ${event}`,
       )
+      .filter(({ id }) => isOf(text(id)))
       .map(readBy);
+  }
   if ("concerning" in asked) {
     const { concerning, kind } = asked;
     return concerningRead(state, ctx, concerning, kind === null ? null : [kind], null, gaveWay);
   }
+  const to = standing(state, asked.to);
+  if (to === null) return [];
+  const isOf = ofAsked(state, ctx, to, asked.to);
   return state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
+      sql`SELECT r.id AS relation, a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${to} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
     )
+    .filter(({ relation }) => isOf(text(relation), "relation", "to"))
     .flatMap((row) => readBeside(state, ctx, row));
 }
 
@@ -244,8 +262,9 @@ export function atRemoved(state: TimeState, ctx: CallContext, id: string): reado
   // One that the call never saw is told of by what concerns it alone, where that named it by the id asked, and not by one
   // that was joined to it.
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  if (idsSeenBy(state, ctx, event).length === 0) return listRemoved(state, ctx, event, null, null, id);
-  const { removed, participantsRemoved: parts } = eventRemoved(state, ctx, event);
+  if (idsSeenBy(state, ctx, id).length === 0) return listRemoved(state, ctx, event, null, null, id);
+  const { removed, participantsRemoved: parts } = eventRemoved(state, ctx, event, id);
+  if (standingTo(state, ctx, id) === null) return oneEach([...removed, ...parts]);
   const inside = state
     .rows(
       sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, w.event AS beside FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation WHERE w.larger = ${event}`,
@@ -276,7 +295,9 @@ export function relationshipsRemoved(
     return listRemoved(state, ctx, node, null, kinds.includes(concerns) ? [...roles, null] : roles);
   }
   const event = standing(state, node);
-  return event === null ? listRemoved(state, ctx, node, null, roles) : participantsRemoved(state, ctx, event, roles);
+  return event === null
+    ? listRemoved(state, ctx, node, null, roles)
+    : participantsRemoved(state, ctx, event, ofAsked(state, ctx, event, node), roles);
 }
 
 /** Each letter once, by its id, with the last day told of it. */

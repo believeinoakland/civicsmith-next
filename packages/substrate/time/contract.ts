@@ -709,12 +709,13 @@ export const mergeEvents: Op<
 > = acts.mergeEvents;
 
 /** No event of that id was joined into another, or it was parted already, or the call sees nothing of one of the two, and
- *  could see nothing of it: which of these isn't told. */
+ *  could see nothing of it as they were joined: which of these isn't told. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type NotJoined = "events_not_joined";
 
 /** Parts an event that was joined into another by mistake, with what was added since that is its own (`theirs`: of the
- *  ids that `eventPutRight` gives in `since`). Each has again what it had as they were joined, under its own id: what
+ *  ids that `eventPutRight` gives in `since`); an id by which the call knew something that was joined with it names it too.
+ *  Each has again what it had as they were joined, under its own id: what
  *  the call may not see goes along, and isn't told of; a relation that the joining withdrew stands as it was recorded.
  *  What was added since and isn't named stays with the kept one. Either answers `null` where the call sees nothing of
  *  it now. Whatever rests on either is flagged, though neither's date moved. */
@@ -805,7 +806,10 @@ export type EventWithdrawal = PutRightBy & {
 /** Takes an event by any id it has, and answers the withdrawn attestations by which the call would see it, where it
  *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's
  *  id, to say what became of it, its words to members alone. Whether a paper the call doesn't see still attests it isn't
- *  told, and no act rests on one. With `beside`, of one that it still sees too: to keep for each reader, shown to none. */
+ *  told, and no act rests on one. With `beside`, of one that it still sees too: to keep for each reader, shown to none.
+ *  So it is too, by an id of it, once that event was joined into another that the call sees: to whoever saw nothing of it
+ *  any more as the two were joined it reads as it did then, and `eventOf` knows no event of that id. Where the one kept is
+ *  that one, what was kept by its id before is withheld instead (`knownBy`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventWithdrawn: (
   time: Time,
@@ -820,6 +824,18 @@ export const eventWithdrawn: (
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventsBefore: (time: Time, ctx: CallContext, entity: Id<string>) => readonly EventBefore[] =
   reads.eventsBefore;
+/** Takes an event, and answers each that had reversed or amended it and of which the call sees only what was withdrawn, as
+ *  `EventPutRight.undone` has them, by the ids that it knew them by; none of an event that it doesn't see. For a package
+ *  that goes by what reversed an event, to say that one counts no more; the words of whoever withdrew it are for members
+ *  alone. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventsUndone: (time: Time, ctx: CallContext, event: Id<string>) => readonly EventBefore[] =
+  reads.eventsUndone;
+/** A text that is another once events were joined, parted or split, or something of one was withdrawn or brought back: for a
+ *  package above that keeps what it worked out over events, to learn that it is due anew. It tells no event and has no
+ *  order, and may move for what changes nothing there. Internal: shown to nobody. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export const eventsMoved: (time: Time) => string = reads.eventsMoved;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
@@ -909,7 +925,8 @@ export const importSourceRows: Op<
 
 // ---- reading events ----
 
-/** Takes an event, and answers it. */
+/** Takes an event, and answers it: to a package, by the id that stands; to whoever asks from outside, by the one that they
+ *  know it by (`eventKnownAs`), as `app/plane` sees to for every op. Its `aliases` leave that one out. */
 export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed | EventUnknown | WhenStale, "look"> =
   acts.readEvent;
 
@@ -1163,9 +1180,10 @@ export const knownBy: (
 ) => readonly (readonly Id<string>[])[] = reads.knownBy;
 
 /** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
- *  joining; else the first by which it did; else the one that it reads the event under. By it a package writes what a
- *  member keeps of an event, so that once two are parted again each member has their own still; and by it a kept id is
- *  answered, so that none is named to who never knew it. One never seen is answered as given. */
+ *  joining, or is told of that; else the nearest to it by which it did; else the one that
+ *  it reads the event under. By it a package writes what a member keeps of an event, so that once two are parted again
+ *  each member has their own still; and by it a kept id is answered, so that none is named to who never knew it. One never
+ *  seen is answered as given. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventKnownAs: (time: Time, ctx: CallContext, id: Id<string>) => EventId = reads.eventKnownAs;
 
