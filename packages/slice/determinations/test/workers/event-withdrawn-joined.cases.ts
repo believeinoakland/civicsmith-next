@@ -49,6 +49,8 @@ export const Cases = casesObject({
     const more = { kind: "award", status: "scheduled", where: null, concerns: [], within: null } as const;
     const attestation = await hidden("The award is of 6 June 2024.", "2024-06-06");
     const { id: other } = await w.done("ann", holdEvent, { ...more, attestation } as never);
+    // What was made of the act in the very instant of the withdrawal would read to him as made since (`tellsOfAct`).
+    await w.pass(SECOND);
     await w.done("bo", withdrawEvent, { event: act, reason: "It was never made." });
     await w.pass(SECOND);
     await w.done("ann", mergeEvents, { keep: other, absorb: act, reason: "They are one award." });
