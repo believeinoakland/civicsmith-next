@@ -43,3 +43,11 @@
 - `slice/norm-answers` `LaidShown` -> none: `handed` is new; `ui/matter` shows it, with the acts `sayHanded`, `agreeHanded` and `takeBackHanded`.
 - `slice/case-facts` `civicsmithSays` -> none: beside a question that rests on a paper handed over it says so.
 - `slice/case-checks` `CarriedInCase`, `DeterminationsForCases` -> none: `isUnnamed` is new in both, and may be left out; `slice/success-records` gives and takes it in this change.
+- `slice/case-check-forms` `EndToldOtherwise`, `EndUnshown`, `RuleUnshown`, `MoveTold` -> none: their forms are as they were, and say more of what they stand for; `slice/case-checks` and `ui/case` go by it in this change.
+- `slice/case-checks` `whatMoved` -> none: what it answers has the form it had; `slice/case-preparation` takes a cause as before.
+- `slice/case-document` `CarriedSide`, `ContradictionStanding` -> none: their forms are as they were, and say more of what a side may be; `slice/case-checks` states it and `ui/published` tells it in this change, and `tool/case-checker` judges the same.
+- `slice/case-evidence` `homeDetails`, `checkHomeDetails` -> none: they take an archive too, for the names in it; `ui/case` asks it in this change.
+- `slice/case-evidence` `ConnectionBehind` -> none: as `connectionBehind`.
+- `slice/case-facts` `stateRule` -> none: who handed a paper over is told only once a second member agreed; `slice/case-judging`, `slice/publication` and `tool/case-checker` work it out again from what is stated.
+- `slice/norm-answers` `NormAnswersStart`, `NORM_ANSWERS_MAX` -> none: what is new in them `app/plane` gives and `ui/matter` keeps to in this change.
+- `slice/norm-answers` `removeAnswers`, `answersWrote` -> none: the words on who handed a paper over are among those that go; `slice/determinations` asks as before.
