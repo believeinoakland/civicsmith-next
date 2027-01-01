@@ -6,3 +6,8 @@
 5. An empty search by words bearing out "Nothing was found on X": not now; with the job of answering.
 6. The heading question (§6) is NOT raised: "No" keeps the check as it is. Decided as recommended; Arch reports it to Bob as a reading. So nkx8wje3j closes with 3.5.
 7. Unit 9 is built once 1398 has landed, by people who haven't the shell in hand.
+
+## Second answers (Arch #44, 14:54 UTC), after the blind reading
+8. **The asker's name:** as the reader has it. "At ann's request" stands only while the question is in the AI's own words and nobody has taken it up; after that it goes for everybody, those who may see the run too, since whoever took it up then stands there. Written as the ruling that narrows 1274, with that loss as its tradeoff.
+9. **The one closed rule in place of the two bolts, and the second constant sentence: yes;** both sentences always there in the same words, whether anything was left out or not.
+10. **Reports 6 to 9 of n6twwn2r3 by themselves,** but no landing of their own if a suite would be due twice: they go into whichever landing opens slice/question-keeping or ui/question next, Port B's or Port's. Until then they wait, built, on their branch.
