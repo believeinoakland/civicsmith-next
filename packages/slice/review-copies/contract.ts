@@ -453,7 +453,8 @@ export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
 /** That something of the draft's own words is covered in the copy a reader outside is shown, and in its file: the part;
  *  which sentence of it, or which entry of its list, from 0, and which text of that, or which list of texts, by its name in `DraftWords`
  *  (`entry` is `null` in a part that is no list), or `null` for a part that is one text; and why. `contact`: a
- *  telephone number or a street address stands there, told by its form and not among the draft's `offices`, and it
+ *  telephone number, a street address or an e-mail address stands there, by `detailFinder` of `found/jurisdictions` and
+ *  not among the draft's `offices`, and it
  *  alone is covered. `name_inside`: the name of somebody whom the draft tells of by title alone stands there, or one word
  *  of it by itself with a capital, which may be another's; and it alone is covered, or a telephone number too. `not_shown`: the sentence, or a statement on a rule's open words, cites something that may not be shown now, or of which
  *  that can't be told, or which names stay inside can't be, and no more is said. The last covers the text whole. A member
@@ -466,9 +467,9 @@ export type WordsCovered = {
   readonly why: "contact" | "name_inside" | "not_shown";
 };
 
-/** Takes a team's view and a draft's `offices`, and returns what takes a text and returns each telephone number and street
- *  address in it that none of the offices holds whole, as it is written there and in its order: what is `contact`
- *  above. `of` is `contactFinder`'s, for a text that is a file's name or an address of the web. */
+/** Takes a team's view and a draft's `offices`, and returns what takes a text and returns each telephone number, street
+ *  address and e-mail address in it (`detailFinder`) that none of the offices holds whole, as it is written there and in its order: what is `contact`
+ *  above. `of` is `detailFinder`'s, for a text that is a file's name or an address of the web. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactsOutside: (
   view: View,

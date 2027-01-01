@@ -303,7 +303,7 @@ export const CHECKER = {
   "not_judged.home_details_unchecked":
     "This file alone can't show whether a member looked through each document for where a person lives or their telephone number.",
   "not_judged.home_detail_told":
-    "This file alone can't show whether the case gives an address or a telephone number that it may not give.",
+    "This file alone can't show whether the case gives an address, a telephone number or an email address that it may not give.",
   "not_judged.person_fact_unsaid":
     "This file alone can't show whether the case's words give somebody's race, sex, age or the like without saying why that matters to it.",
   "not_judged.unpublished_reference": "This file alone can't show whether everything the case points to is published.",

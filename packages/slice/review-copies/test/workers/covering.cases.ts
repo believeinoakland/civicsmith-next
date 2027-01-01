@@ -34,7 +34,7 @@ export const Cases = casesObject({
         left_out: leftOut("Nobody answered 555-555-0177.", "The clerk's line, 555-555-0143"),
         disclosures: [
           { says: "She said so from 555-555-0199.", of: { contradiction: "CONT-1" } },
-          { says: "Nobody drew this one: 555-555-0188.", of: { contradiction: "CONT-2" } },
+          { says: "Nobody drew this one: jane@mail.example.", of: { contradiction: "CONT-2" } },
         ],
       });
       const link = await w.link(draft);

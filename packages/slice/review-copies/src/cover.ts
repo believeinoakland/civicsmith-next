@@ -1,6 +1,7 @@
 // What of a draft's own words a reader outside the team is not shown, judged as the copy is read: a sentence that
-// cites what may not be shown now, and a telephone number or a street address that no member said is an office's.
-import { contactFinder, type View } from "@civicsmith/found-jurisdictions";
+// cites what may not be shown now, and a telephone number, a street address or an e-mail address that no member said is
+// an office's.
+import { detailFinder, type View } from "@civicsmith/found-jurisdictions";
 import { type DraftCite, type DraftHeld, type DraftPart, nameFinder, namesInside } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { cited, PARTS, SPOKEN, sentencesIn } from "./parts.ts";
@@ -97,8 +98,8 @@ export function contactsOutside(
   offices: readonly string[],
   of?: "name",
 ): (text: string) => readonly string[] {
-  const finder = contactFinder(view, of);
-  return (text) => outside(finder.in(text), text, offices).map((one) => told(text, one).trim());
+  const find = detailFinder(view, of);
+  return (text) => outside(find(text), text, offices).map((one) => told(text, one).trim());
 }
 
 /** Every name of those whom a draft tells of by title alone, its own and the record's others; `null` where that can't be
@@ -149,8 +150,8 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     if (cite.to === "exclusion") return exclusions.has(cite.key);
     return cite.to === "previous_edition" ? hasBefore : may.has(keyOf(cite));
   };
-  const finder = contactFinder(state.given.jurisdiction().view);
-  const contactsIn = (text: string): readonly Stretch[] => outside(finder.in(text), text, offices.words ?? []);
+  const find = detailFinder(state.given.jurisdiction().view);
+  const contactsIn = (text: string): readonly Stretch[] => outside(find(text), text, offices.words ?? []);
   const inside = insideOf(state, held);
   const given = (held.parts.people.words ?? []).flatMap(({ name, told }) => (told.is === "by_title" ? [] : [name]));
   const namesIn = nameFinder(inside ?? [], given);

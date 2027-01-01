@@ -117,7 +117,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "A copy with something covered or cleaned is not the newest, or the case gives away the fingerprint of its original.",
     home_details_unchecked:
       "No member has looked through a document for where a person lives or their telephone number.",
-    home_detail_told: "The case gives an address or a telephone number that it may not give.",
+    home_detail_told: "The case gives an address, a telephone number or an email address that it may not give.",
     person_fact_unsaid:
       "Something in the case may give somebody's race, sex, age or the like without saying why that matters to it.",
     unpublished_reference: "The case points to something that is not published.",

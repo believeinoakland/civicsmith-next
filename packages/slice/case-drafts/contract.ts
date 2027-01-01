@@ -568,9 +568,10 @@ export type CommentUnknown = "comment_unknown";
  *  - `timeline_out` are the events that the owners leave out of the timeline. One that holds none, or an empty one, leaves
  *    out none.
  *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel.
- *  - `offices` are telephone numbers and street addresses in the draft's words that are an office's, an organization's
- *    or a place's, or none at all, as a case's number that only reads as one, and nobody's own or their home's, by the
- *    word of whoever writes this part; each as it is written there. A reader outside is shown these, and no other number or address (`WordsCovered` of `slice/review-copies`);
+ *  - `offices` are telephone numbers, street addresses and e-mail addresses in the draft's words that are an office's,
+ *    an organization's or a place's, or none at all, as a case's number that only reads as one, and nobody's own or their home's, by the
+ *    word of whoever writes this part; each as it is written there. A reader outside is shown these, and no other number or address (`WordsCovered` of `slice/review-copies`), but an e-mail address that the jurisdiction
+ *    itself names as an office's or an organization's (`detailFinder` of `found/jurisdictions`), which needs no word here;
  *    and a case whose own words hold another isn't signed. No case states this part.
  *  - `person_facts` are the facts about people that the case gives. */
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check

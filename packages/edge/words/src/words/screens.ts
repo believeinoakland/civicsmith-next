@@ -11361,7 +11361,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.not-written": { en: "Nobody has written this yet." },
   "screen.case.of-project": { en: "Drafts and cases" },
   "screen.case.offices-help": {
-    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
+    en: "Write each telephone number, street address or email address in the draft that belongs to an office or an organization on a line of its own, as it is written there. An email address at an office or organization that Civicsmith already knows needs no line. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
     protected: true,
   },
   "screen.case.outside": { en: "Drafts are written and read by those who have joined this project.", protected: true },
@@ -11740,10 +11740,10 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
   "screen.case.contact-observed": {
-    en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives or their own number, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+    en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives, or their own number or email address, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers, street addresses and email addresses of offices.",
   },
   "screen.case.contact-of-document": {
-    en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives or their own number, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+    en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives, or their own number or email address, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers, street addresses and email addresses of offices.",
   },
   "screen.case.person-observed": {
     en: "A member's own account names this person, and the case carries that account whole. List them among the people of the case, by name or by title, with the reason. Or that member writes another account without the name, and the finding rests on that one.",
@@ -11752,7 +11752,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "The team's own words on this document name this person, or a member's signed account of it. List them among the people of the case, with the reason for naming them. Or whoever wrote the words writes them again without the name.",
   },
   "screen.case.contact-told": {
-    en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+    en: "Its own words hold this. If it is where somebody lives, or their own number or email address, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers, street addresses and email addresses of offices.",
   },
   "screen.case.open-none": { en: "Say what this rule leaves open" },
   "screen.case.open-help": {
@@ -12986,7 +12986,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.take-up-means": { en: "Opens the form with what was suggested, for you to check and complete." },
   "screen.docket.tell-them": { en: "If you file this for somebody, tell them first:" },
   "screen.docket.told-contacts": {
-    en: "These words read as a phone number or an address. An office's may stand, and no person's may:",
+    en: "These words read as a phone number, a street address or an email address. An office's may stand, and no person's may:",
   },
   "screen.docket.told-final": { en: "It can never be taken back." },
   "screen.docket.told-lacks-target": {
