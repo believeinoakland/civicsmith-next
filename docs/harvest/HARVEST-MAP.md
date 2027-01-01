@@ -2234,6 +2234,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1371** [Of the locked copies only the taking out for a lawyer is built, and a complete copy doesn't carry them](rulings/1371.md). 1 January 2027, Bob
 - **1372** [A reply that is recorded ends the words "no reply", and never the date; what is put off for the team can be brought back](rulings/1372.md). 1 January 2027, a session, under Bob's delegation
 - **1373** [Most teams will have one AI account with one cheap model: an expensive one comes in judiciously, and a choice put to a member is one that a 9th grader can make](rulings/1373.md). 1 January 2027, Bob
+- **1374** [The expensive model comes before the member: a member gets involved only if it can't answer correctly](rulings/1374.md). 1 January 2027, Bob
+- **1375** [A member can readily adjust what an AI decided, so that the work corrects itself](rulings/1375.md). 1 January 2027, Bob
+- **1376** [Luna and Haiku answer the 24 table questions of the second round a second time](rulings/1376.md). 1 January 2027, Bob
+- **1377** [A member who asks the record gets the papers' own sentences](rulings/1377.md). 1 January 2027, Bob
+- **1378** [The cheap model isn't asked twice; when the expensive one is asked about a table](rulings/1378.md). 1 January 2027, a session, under Bob's delegation
+- **1379** [What nobody has said of a figure is told as not known, and a declared tie and its source are one step](rulings/1379.md). 1 January 2027, sessions, under Bob's delegation
+- **1380** [What can be changed is changed where it stands in the data, and not from a list](rulings/1380.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
