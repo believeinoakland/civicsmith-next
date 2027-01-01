@@ -28,26 +28,20 @@ export const mayBe = (state: State, document: string, kinds: readonly Settling[]
 
 /** What ties documents to an act by the record: that they attest it, or were laid in this project for it, by question. */
 export type Tied = (question: string) => readonly string[];
-/** What was laid under another norm, portion or office of the same act, before a question of the same list, or before one
- *  that the list asks no more, which bears on any. One that only gave a look its terms was laid before none. For a call
- *  (`told`) what was laid for an event that it didn't know then is left out. */
-// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-export function tiedTo(
-  state: State,
-  { project, event }: Pair,
-  { ref, list }: ListHeld,
-  act: ActHeld,
-  told: CallContext | null = null,
-): Tied {
-  const asked = new Set(list.questions.map(({ question }) => question));
-  const laid = pairsOfAct(state, project, event).flatMap(({ pair }) =>
+type LaidOfAct = { readonly act: string; readonly question: string; readonly document: string };
+/** Every document laid for an act by the same list, whichever norm, portion or office it was laid under. */
+const laidOfAct = (state: State, { project, event }: Pair, { ref }: ListHeld): readonly LaidOfAct[] =>
+  pairsOfAct(state, project, event).flatMap(({ pair }) =>
     state
       .rows(
         sql`SELECT DISTINCT l.question, l.act, d.document FROM ${LAID} l JOIN ${LAID_DOCUMENT} d ON d.laid = l.laid WHERE l.pair = ${pair} AND l.list = ${ref.list} AND d.slot NOT LIKE 'term:%'`,
       )
-      .filter(({ act: laidBy }) => told === null || knewAct(state, told, String(laidBy)))
-      .map((row) => ({ question: String(row.question), document: String(row.document) })),
+      .map((row) => ({ act: String(row.act), question: String(row.question), document: String(row.document) })),
   );
+/** What was laid under another norm, portion or office of the same act, before a question of the same list, or before one
+ *  that the list asks no more, which bears on any. One that only gave a look its terms was laid before none. */
+function tiedBy(laid: readonly LaidOfAct[], { list }: ListHeld, act: ActHeld): Tied {
+  const asked = new Set(list.questions.map(({ question }) => question));
   return (question) => [
     ...new Set([
       ...act.documents,
@@ -55,6 +49,9 @@ export function tiedTo(
     ]),
   ];
 }
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export const tiedTo = (state: State, pair: Pair, held: ListHeld, act: ActHeld): Tied =>
+  tiedBy(laidOfAct(state, pair, held), held, act);
 /** Whether what was left out is otherwise now than was said: of `says_nothing`, what the question asks stands in it as it
  *  reads now, or of a look a paper names the act; of `other_kind`, it holds the words of a kind
  *  that the question names, whichever it was laid as; of either that the copy found so itself, it isn't read whole any more; of `another_act`, it attests this very event, and nobody laid it, or as of one act alone. It
@@ -119,15 +116,30 @@ export function unreadFor(
     .sort();
 }
 /** The documents tied to an act for that alone, that they were laid under another norm, portion or office for an event that
- *  was joined to this one and that the call didn't know then: that one is of this act would tell that the two are one. */
+ *  was joined to this one and that the call didn't know then: that one is of this act would tell that the two are one.
+ *  `unread`, those that a question is unread by for that; `ever`, those that may have been, by which an outcome it had is
+ *  told or not. One that counts here by itself, as what says that the rule was in force, tells nothing by that. */
+export type Untold = { readonly unread: ReadonlySet<string>; readonly ever: ReadonlySet<string> };
+const ALL_TOLD: Untold = { unread: new Set(), ever: new Set() };
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function tiesUntold(state: State, ctx: CallContext, working: Working): ReadonlySet<string> {
-  if ("none" in working || ctx === state.given.whole() || !isJoined(state, working.pair.event)) return new Set();
-  const { pair, list, act, rows } = working;
-  const tied = (told: CallContext | null) => {
-    const by = tiedTo(state, pair, list, act, told);
-    return list.list.questions.flatMap(({ question }) => by(question));
-  };
-  const told = new Set([...tied(ctx), ...rows.leftOut.flatMap((one) => documentsLeft(rows, one))]);
-  return new Set(tied(null).filter((one) => !told.has(one)));
+export function tiesUntold(state: State, ctx: CallContext, working: Working): Untold {
+  if ("none" in working || ctx === state.given.whole() || !isJoined(state, working.pair.event)) return ALL_TOLD;
+  const { pair, list, act, rows, parts } = working;
+  const laid = laidOfAct(state, pair, list);
+  const known = new Set([...new Set(laid.map((one) => one.act))].filter((one) => knewAct(state, ctx, one)));
+  const own = laid.filter((one) => known.has(one.act));
+  if (own.length === laid.length) return ALL_TOLD;
+  const [all, told] = [tiedBy(laid, list, act), tiedBy(own, list, act)];
+  const each = list.list.questions.map(({ question }) => {
+    const left = rows.leftOut.filter((one) => one.question === question).flatMap((one) => documentsLeft(rows, one));
+    const its = new Set([...told(question), ...left]);
+    const unread = new Set(parts.get(question)?.unread);
+    return { its, tied: all(question), unread: all(question).filter((one) => !its.has(one) && unread.has(one)) };
+  });
+  const unread = new Set(each.flatMap((one) => one.unread));
+  const toldOnce = new Set(each.flatMap(({ its }) => [...its]));
+  const countsItself = (document: string): boolean =>
+    [...parts.values()].some((part) => part.counted.includes(document) && !part.unread.includes(document));
+  const ever = each.flatMap(({ tied }) => tied.filter((one) => !toldOnce.has(one) && !countsItself(one)));
+  return { unread, ever: new Set([...unread, ...ever]) };
 }

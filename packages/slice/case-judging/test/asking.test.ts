@@ -10,6 +10,7 @@ const ASKS = [
   "Was $90,000 paid on May 3, 2026?",
   "Did Acme sign Resolution No. 14?",
   "Did John A. Smith pay it?",
+  "Were the 12 gates open?",
 ];
 const open = judged({ outcome: "unclear", questions: ASKS });
 const { of, names } = caseEvidence(
@@ -45,6 +46,7 @@ test("what was only asked bears out what a sentence says that the team asked or 
     "We looked for evidence that $90,000 was paid.",
     "We asked the port whether 12 boats left, and it referred us to the clerk.",
     "We asked whether 12 boats left, and looked for them.",
+    "We asked whether the 12 gates were open, and the question is still open.",
   ])
     assert.deepEqual(on(text), [], text);
   for (const text of ["Did 12 boats leave, and was $90,000 paid?", "Did John A. Smith pay it?"])
@@ -86,6 +88,13 @@ test("and nothing that the sentence states, whoever it names and whatever it ask
     ["We asked whether $90,000 was paid, and nobody disputes it.", "$90,000"],
     ["We know the mayor took bribes, and ask whether $90,000 was paid.", "$90,000"],
     ["We asked how the boats left, and whether there were 12 boats.", "12"],
+    // Nor beside one that answers by the word asked, or tells of what it was pointed to.
+    ["We asked whether the 12 gates were open, and they are open.", "12"],
+    ["We asked whether the clerk had answered the 12 letters, and the clerk never answered.", "12"],
+    ["We asked whether 12 boats came back, and they never came back.", "12"],
+    ["We asked: “Were the 12 gates open?”, and they are open.", "Were the 12 gates open?"],
+    ["We asked whether $90,000 was paid, and the clerk pointed us to the payment.", "$90,000"],
+    ["We looked for the 12 boats: success.", "12"],
     ["We asked whether the clerk knew Acme paid $90,000.", "$90,000"],
     ["We state that the clerk lied about whether $90,000 was paid.", "$90,000"],
   ] as const)
