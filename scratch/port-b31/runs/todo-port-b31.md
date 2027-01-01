@@ -58,3 +58,4 @@
 - 18:54 ARCH ANSWERED the paper: yes to all seven (b31-after/arch-answers.md). Builder 2 for (d),(g),(e),(f) once the blind reading and (a)-(c) are in. Port: 1478 merged as 1217b1f19a.
 - 18:58 main in, all four checks clean: ed95b66b56. THE LIST (72) BEGUN: list.sh /home/user/sm-b30-ai one g1 g2 g3; logs S/list-one-g*.log
 - 18:59 PAPER READ BLIND: paper-read.md governs over paper.md; overrules the fourth value, hearing's day, undrawn day, f's reading by address. 7 points to ARCH; (f) waits for it. Next: builder 2 for (d),(g),(e)-list on sm-b31-after after worker A returns.
+- 18:59 ARCH: the reader's version throughout (b31-after/arch-answers.md, rewritten); (f) may be built. OWED: a light notice for the undrawn day (after the joint landing; on intake/interpretation's or substrate/time's item).
