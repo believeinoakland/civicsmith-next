@@ -2261,6 +2261,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1403** [A member may not call a person or an office corrupt, a liar, a crook or the like in a conclusion, a bias statement in force, or words that leave the team](rulings/1403.md). 1 January 2027, Bob
 - **1404** [Three steps in the guides say what the page shows](rulings/1404.md). 1 January 2027, Bob
 - **1405** [A letter and a lawyer's packet don't count as published: they may give a person's home address, phone number or email address](rulings/1405.md). 1 January 2027, Bob
+- **1408** [Whoever lands a change names the packages that it asks something of, and only those get a notice](rulings/1408.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
