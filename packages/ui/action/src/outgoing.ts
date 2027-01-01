@@ -136,7 +136,7 @@ export function outsideNamed(read: Outside, id: string): string | null {
   );
 }
 
-/** That a finding was given at an older edition of its case than the one it is cited at: a sentence of a letter, and a
+/** That a finding was given at another edition of its case than the one it is cited at: a sentence of a letter, and a
  *  statement that a packet names as challenged, say it alike. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 export const editionMoved = (was: number, now: number): Phrase => ({

@@ -1,9 +1,9 @@
 // That a case gives no figure by people's race where it can't be told what else the figure was made of, though every document
 // that is told was public.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { freezeSet } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { entity } from "@civicsmith/world/substrate-entities";
 import { calculated, column, composed, drafted, finding, sheet } from "./support.ts";
 import { world } from "./world.ts";
 
@@ -17,8 +17,13 @@ export const Cases = casesObject({
     const w = world(state, env);
     const columns = [column("Race"), column("outcome")];
     const asked = await sheet(w, "asked.csv", columns, ["Black,denied", "White,granted"], true);
-    const office = await entity(w, "office", "Harbour Master");
-    const offices = await w.done("ann", freezeSet, { query: "who was asked", ids: [office], focus: null });
+    // Of a question nothing here tells what it rests on (`restsOn` of `substrate/analysis`: "a finding").
+    const other = await finding(w, [asked.document]);
+    const findings = await w.done("ann", freezeSet, {
+      query: "what was asked",
+      ids: [other as Id<string>],
+      focus: null,
+    });
     const steps = [{ as: "n", op: "group", from: "a", by: ["Race"], measure: { op: "count" } }];
     const why = async (...others: readonly object[]) => {
       const inputs = [{ name: "a", ref: asked.ref }, ...others.map((ref) => ({ name: "b", ref }))];
@@ -37,6 +42,6 @@ export const Cases = casesObject({
       );
     };
     assert.deepEqual(await why(), []);
-    assert.deepEqual(await why({ set: offices.key }), ["people_list"]);
+    assert.deepEqual(await why({ set: findings.key }), ["people_list"]);
   },
 });

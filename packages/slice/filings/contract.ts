@@ -172,7 +172,7 @@
 //
 // One of under 16 letters and digits in all stays in a letter that was sent, since what goes can't be brought back and so few
 // may stand there for another reason: in the version and the approved file that were sent, and in the document that holds
-// the letter; and so does what a member filled a blank with and quotes nothing longer in. That document is then named to
+// the letter; and so does a value that fills a blank, holds no other passage and quotes nothing longer. That document is then named to
 // whoever reads the text (`passageElsewhere`), once what is quoted is expunged; where something else goes from it, it says at
 // its head that a few of the words may still stand there. They can expunge the whole letter. From every other version it
 // goes, and from that one too once its sending is taken back, since nothing was sent then.

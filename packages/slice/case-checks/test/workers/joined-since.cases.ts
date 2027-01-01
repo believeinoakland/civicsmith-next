@@ -2,9 +2,8 @@
 // one that its owners left out, one that a sentence cites, and one in the name of what an owner acknowledged.
 import assert from "node:assert/strict";
 import { sql } from "@civicsmith/kernel-store";
-import type { DraftCite } from "@civicsmith/slice-case-drafts";
+import { type DraftCite, readDraft } from "@civicsmith/slice-case-drafts";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import { draftFor } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdEventFound, mergeEvents, partEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -12,7 +11,6 @@ import { DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/wor
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { reviewCopiesOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
 import { keyBefore, keyNow } from "../../src/event-keys.ts";
 import { acknowledgedAct } from "../../src/standing.ts";
@@ -67,9 +65,7 @@ async function told(w: World, made: C.CaseComposed, who: Who = "ann") {
 const namedIn = ({ evidence }: C.CaseComposed): readonly object[] => evidence.facts.leftOut?.events ?? [];
 /** The events that a draft leaves out, as somebody reads them. */
 const outOf = async (w: World, draft: string, who: Who = "ann") =>
-  (value(draftFor(reviewCopiesOf(w), await w.as(who), TIPS, draft)).draft.parts.timeline_out.words ?? []).map(
-    ({ event }) => event,
-  );
+  ((await w.done(who, readDraft, { project: TIPS, draft })).parts.timeline_out.words ?? []).map(({ event }) => event);
 
 export const Cases = casesObject({
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
