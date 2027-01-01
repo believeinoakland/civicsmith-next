@@ -1116,6 +1116,7 @@ export const ACTION_SCREEN_WORDS = {
     protected: true,
   },
   "screen.send.sent": { en: "Record that you sent it" },
+  "screen.send.sent-add": { en: "Add it to your team's record" },
   "screen.send.sent-by-approver": { en: "Only a member who approved this version can record that they sent it." },
   "screen.send.sent-document": {
     en: "Add what you sent to your team's record first, exactly as it went, and choose it here.",

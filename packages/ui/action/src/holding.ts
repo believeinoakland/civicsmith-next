@@ -9,18 +9,21 @@ import {
   type Given,
   gap,
   layout,
+  link,
   type Missing,
   type Phrase,
   type Reading,
   said,
+  screenAddress,
   thing,
   together,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import type { ActionView, Memory } from "./action-seen.ts";
 import { choosingHeld, chosenShown } from "./choosing.ts";
 import type { Answer } from "./ops.ts";
-import { isUnread, maybe, small, valueOf, worded, wordsOf } from "./parts.ts";
+import { AT, isUnread, maybe, small, valueOf, worded, wordsOf } from "./parts.ts";
 
 /** A document by the name it came with, else by its address, else as a source not captured is described. */
 export function documentNamed(id: string, reading: Reading<Answer<"heldDocument">> | undefined): View {
@@ -61,16 +64,30 @@ export type HoldingView = {
   readonly readings: Pick<ActionView["readings"], "held">;
 };
 /** Whether it is held by a document or an account, and which; `of` is the form it is for. `onlyDocument`
- *  says why, where a document alone will do, as for what was found elsewhere. */
+ *  says why, where a document alone will do, as for what was found elsewhere: it has to be in the record first, so the way
+ *  to add it stands there, for the action's `project` where it has one. */
 // canon:j7jxx2 — A response is recorded wherever it is found
-export function holdingFields(view: HoldingView, of: string, onlyDocument: Phrase | null = null): View {
+export function holdingFields(
+  view: HoldingView,
+  of: string,
+  onlyDocument: Phrase | null = null,
+  project: string | null = null,
+): View {
   const { memory, readings, remember } = view;
   const holding = memory.holding.of === of ? memory.holding : { of, by: "" as const, document: null };
   const by = onlyDocument !== null ? "document" : holding.by;
   return layout(
     "stack",
     onlyDocument !== null
-      ? small(said(onlyDocument))
+      ? together(
+          small(said(onlyDocument)),
+          holding.document !== null
+            ? null
+            : layout(
+                "links",
+                link(screenAddress(AT.add, { subject: project }), withIcon("add", said("screen.send.sent-add"))),
+              ),
+        )
       : field({
           name: `${of}-held`,
           label: "screen.action.held-by-what",
