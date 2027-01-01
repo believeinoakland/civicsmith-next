@@ -20,6 +20,7 @@ const sheet: UnseenInCopy = {
     says: "He lives at 4 Mast Lane",
   },
   found: [{ what: "home_address" as const, words: "4 Mast Lane" }],
+  more: false,
 };
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

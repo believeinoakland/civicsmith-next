@@ -168,8 +168,8 @@ function opened(view: CeremonyView, document: string): View {
       : note("screen.document.photo-not-shown"),
     state(read, (shown) => [
       photoSays(shown),
-      // One that was public by the record goes as it is, and nothing in it is covered.
-      shown.uncoverable === null ? null : uncoverableSays(shown.uncoverable),
+      // One that is public goes into the case as it is, so nothing is asked of it that can't be done.
+      shown.uncoverable === null || shown.publicBy !== null ? null : uncoverableSays(shown.uncoverable),
       shown.publicBy !== null && (shown.copy.is === "made" || shown.copy.is === "cannot")
         ? null
         : small(said(codeWord("renditions.photo-copy-stands.is", shown.copy.is))),

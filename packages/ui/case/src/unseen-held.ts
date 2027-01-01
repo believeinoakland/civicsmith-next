@@ -3,6 +3,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   called,
+  fold,
   layout,
   list,
   paragraph,
@@ -28,7 +29,7 @@ function placeSaid(at: Held["at"]): View | null {
     ? said({ key: "screen.case.holds-page", values: { count: at.page + 1 } })
     : called(at.ref);
 }
-const heldRow = ({ what, at, called: name, many, first, says, found }: Held, n: number): View =>
+const heldRow = ({ what, at, called: name, many, first, says, found, more }: Held, n: number): View =>
   row({
     key: `holds-${n}`,
     mark: withIcon(found.length > 0 ? "refused" : "hint"),
@@ -47,8 +48,63 @@ const heldRow = ({ what, at, called: name, many, first, says, found }: Held, n: 
       "stack",
       says === null ? null : written(says),
       found.length === 0 ? null : line(said("screen.case.holds-home"), ...found.map(({ words }) => written(words))),
+      more ? said("screen.case.holds-home-more") : null,
     ),
   });
+
+/** How many things of one kind stand open beside each other, and how many places one sentence names. */
+const OPEN_MOST = 5;
+const PLACES_MOST = 12;
+
+/** The things by their kind, each of a kind in which a home was found first, and all of those open; of the others the first few, and the rest
+ *  on a press: a long file may have hundreds of comments. */
+function heldRows(holds: readonly Held[]): readonly View[] {
+  const kinds = new Map<Held["what"], (readonly [Held, number])[]>();
+  for (const [n, one] of holds.entries()) {
+    const its = kinds.get(one.what) ?? [];
+    kinds.set(one.what, its);
+    its.push([one, n]);
+  }
+  const hasFound = ([one]: readonly [Held, number]): boolean => one.found.length > 0;
+  return [...kinds]
+    .sort(([, a], [, b]) => Number(b.some(hasFound)) - Number(a.some(hasFound)))
+    .flatMap(([what, its]) => {
+      const others = its.filter((one) => !hasFound(one));
+      const rest = others.slice(others.length > OPEN_MOST + 1 ? OPEN_MOST : others.length);
+      const open = [...its.filter(hasFound), ...others.slice(0, others.length - rest.length)];
+      return [
+        ...open.map(([one, n]) => heldRow(one, n)),
+        ...(rest.length === 0
+          ? []
+          : [
+              fold(
+                `holds-rest-${what}`,
+                { key: "screen.case.holds-rest", values: { count: rest.length } },
+                layout("sheet", ...rest.map(([one, n]) => heldRow(one, n))),
+              ),
+            ]),
+      ];
+    });
+}
+
+/** What can't be told, a line for each cause, with the places where. */
+function untoldLines(untold: Read["untold"]): readonly View[] {
+  const causes = new Map<Read["untold"][number]["why"], View[]>();
+  for (const { why, at } of untold) {
+    const places = causes.get(why) ?? [];
+    causes.set(why, places);
+    const place = placeSaid(at);
+    if (place !== null) places.push(place);
+  }
+  return [...causes].map(([why, places]) => {
+    const many = places.length - PLACES_MOST;
+    return line(
+      said(codeWord("redaction.unseen", why)),
+      ...places.slice(0, PLACES_MOST),
+      many > 0 ? said({ key: "screen.case.holds-places", values: { count: many } }) : null,
+    );
+  });
+}
 
 /** The list, with what can't be told: a copy is never called clean for having nothing listed while something is untold. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -66,14 +122,10 @@ export const holdsSaid = (reading: Reading<Answer<"copyHolds">>): View =>
           ? untold.length === 0
             ? paragraph(said("screen.case.holds-none"))
             : null
-          : layout("stack", small(said("screen.case.holds-look")), layout("sheet", ...holds.map(heldRow))),
+          : layout("stack", small(said("screen.case.holds-look")), layout("sheet", ...heldRows(holds))),
         untold.length === 0
           ? null
-          : layout(
-              "stack",
-              paragraph(said("screen.case.holds-untold")),
-              list(untold.map(({ why, at }) => line(said(codeWord("redaction.unseen", why)), placeSaid(at)))),
-            ),
+          : layout("stack", paragraph(said("screen.case.holds-untold")), list(untoldLines(untold))),
       );
     }),
   );
