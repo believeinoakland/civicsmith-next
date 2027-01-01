@@ -1,5 +1,5 @@
 // What Money trail says of a figure that the words cited for it weren't found to have, wherever it gives one; of two that
-// can never be one amount; of a payment whose day nobody recorded; and how many of a trail's figures were withdrawn.
+// can never be one amount; of a payment that no event dates; and how many of a trail's figures were withdrawn.
 // Drawn from given readings.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -185,18 +185,23 @@ test("of two that can never be one amount nothing is asked, and of two that a pe
   // Said to be two already: that they are one is offered only where it may be.
   assert.deepEqual(compared(stage, { figure: "two" }), [0, 0, 0]);
   assert.deepEqual(compared([{ dimension: "amount", a: "1", b: "2" }], { figure: "two" }), [0, 0, 1]);
-  const beside = (label: FactLabel) => {
+  const beside = (label: FactLabel, sources: Row["sources"] = {}) => {
     const stands = {
       states: { states: [], others: [TWO], said: [], removed: [] },
       ...{ mayBeOne: { facts: [], more: false }, standings: [], removed: [] },
     };
-    return table([rowOf(figure(), { stands, labels: [{ id: TWO, label }] })]).of(OPS.sayWhetherSame).length;
+    return table([rowOf(figure(), { stands, labels: [{ id: TWO, label }], sources })]).of(OPS.sayWhetherSame).length;
   };
   assert.deepEqual([beside(LABEL), beside({ ...LABEL, stage: "encumbered" })], [1, 0]);
+  // Of one that was read, how it was counted is known too.
+  const counted = (basis: MoneyFact["basis"]) =>
+    beside(LABEL, { [TWO]: read({ fact: figure({ id: TWO, basis }), names: NAMES }) });
+  assert.deepEqual([counted("accrual"), counted("undetermined")], [0, 1]);
 });
 
 // canon:cypkr2 — Period, of an amount
-test("a payment says that nobody recorded when it moved, beside the day of its period, and nothing of an event that isn't there to see", () => {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+test("a payment says that no event tells when it moved, beside the day of its period, and the same where an event tied to it isn't there to see", () => {
   const DAY: MoneyFact["period"] = {
     period: { value: "2026-09-04", precision: "day", zone: "Europe/London" },
     fiscal: null,
@@ -206,14 +211,14 @@ test("a payment says that nobody recorded when it moved, beside the day of its p
   };
   const of = (more: Partial<MoneyFact>) => {
     const { says } = table([rowOf(figure(more))]);
-    return ["moved-untold", "moved-unseen", "moved-day-is", "moved-day", "moved-record", "moved-helps"].map((key) =>
+    return ["moved-untold", "moved-day-is", "moved-day", "moved-record", "moved-helps"].map((key) =>
       says(`screen.money.${key}`),
     );
   };
-  assert.deepEqual(of({ period: DAY, payer }), [1, 0, 1, 1, 1, 0]);
-  assert.deepEqual(of({}), [1, 0, 0, 0, 0, 1]);
+  assert.deepEqual(of({ period: DAY, payer }), [1, 1, 1, 1, 0]);
+  assert.deepEqual(of({}), [1, 0, 0, 0, 1]);
   const concerns = ["EVT-1" as MoneyFact["concerns"][number]];
-  assert.deepEqual(of({ period: DAY, concerns }), [0, 1, 0, 0, 0, 0]);
+  assert.deepEqual(of({ period: DAY, payer, concerns }), [1, 1, 1, 1, 0]);
 });
 
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted

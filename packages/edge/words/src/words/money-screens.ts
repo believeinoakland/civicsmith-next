@@ -210,7 +210,9 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.moved-more": { en: "There are more events than are listed here." },
   "screen.money.moved-none": { en: "No event is recorded for them yet." },
   "screen.money.moved-record": { en: "Record when it moved, on the Timeline" },
-  "screen.money.moved-untold": { en: "because nobody has recorded when it moved" },
+  "screen.money.moved-untold": {
+    en: "because you can see no event tied to this figure that says when the money moved",
+  },
   "screen.money.moved-whom": {
     en: "Choose what the figure is about, from whom the money comes, or to whom it goes, to tie the figure to the event in which it moved.",
   },

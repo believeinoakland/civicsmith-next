@@ -116,18 +116,20 @@ export const oneOrTwo = (
   );
 
 /** Whether a figure said to be another payment may still be one amount with this one: never one of another kind, phase,
- *  stage or currency (`substrate/money`). One whose name isn't known here may be. */
+ *  stage or currency, nor counted in another stated way, which a label doesn't tell (`substrate/money`). One whose name
+ *  isn't known here may be. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 function mayBeOneWith({ fact, labels, sources }: WithStates, id: string): boolean {
   const read = sources?.[id];
+  const held = read?.is === "read" ? read.value.fact : null;
   const other =
-    read?.is === "read"
-      ? { ...read.value.fact, currency: read.value.fact.figure.currency }
-      : (labels?.find((one) => one.id === id)?.label ?? null);
+    held !== null ? { ...held, currency: held.figure.currency } : (labels?.find((one) => one.id === id)?.label ?? null);
+  const ways = held === null ? [] : [held.basis, fact.basis];
   return (
     other === null ||
     (other.currency === fact.figure.currency &&
-      (["kind", "phase", "stage"] as const).every((what) => other[what] === fact[what]))
+      (["kind", "phase", "stage"] as const).every((what) => other[what] === fact[what]) &&
+      (ways[0] === ways[1] || ways.includes("undetermined")))
   );
 }
 

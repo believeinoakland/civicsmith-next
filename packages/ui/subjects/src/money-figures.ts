@@ -114,9 +114,6 @@ const moved = ({ fact, names }: Row): { readonly event: string; readonly said: V
 /** Whether an event it is tied to is still being read, or could not be. */
 const movedUntold = ({ fact, names }: Row): boolean =>
   fact.concerns.some((id) => isEvent(id) && ["waiting", "unread"].includes(names.event(id) as string));
-/** Whether an event it is tied to isn't there for the member to see: whether that one tells when it moved isn't known. */
-const movedUnseen = ({ fact, names }: Row): boolean =>
-  fact.concerns.some((id) => isEvent(id) && names.event(id) === "unseen");
 /** Why the reading of a figure that a member typed from its document has the letter it has, and what would raise it. */
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
 const readingSaid = ({ method, source, attestations }: MoneyFact): ViewPart =>
@@ -135,7 +132,9 @@ const lookIn = ({ fact }: Row): ViewPart =>
 /** The day that is a figure's whole period, as of a payment read from a row that gives its day; else `null`. */
 const ownDay = ({ fact: { period } }: Row): string | null =>
   period.period?.precision === "day" ? period.period.value : null;
-/** That nobody recorded when the money moved, beside a day that the figure has: how the one becomes the other. */
+/** What to do where no event tells when the money moved and the figure has a day: how the one becomes the other. It is said
+ *  alike where an event tied to it isn't there for the member to see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:cypkr2 — Period, of an amount
 const dayHelps = ({ fact }: Row, day: string): View => {
   const [side] = [fact.payer, fact.payee].flatMap((party) => (party.stated ? (party.entity ?? []) : []));
@@ -159,7 +158,7 @@ const dayHelps = ({ fact }: Row, day: string): View => {
 /** Beneath a figure: what would help with each thing that its source leaves open. A cell says only why, being narrow. */
 function helped(row: Row): ViewPart {
   const { fact } = row;
-  const isOpen = isMoved(row) && moved(row) === null && !movedUntold(row) && !movedUnseen(row);
+  const isOpen = isMoved(row) && moved(row) === null && !movedUntold(row);
   const sides = fact.payer.stated && fact.payee.stated;
   const day = isOpen ? ownDay(row) : null;
   const isToLookFor = !sides || (isOpen && day === null);
@@ -208,9 +207,7 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
         ? said(row.fact.phase === "actual" ? "screen.money.no-money-yet" : "screen.money.no-money-moved")
         : (moved(row)?.said ?? (movedUntold(row) ? said("screen.subject.name-waiting") : null)),
     undetermined: (row) =>
-      !isMoved(row) || moved(row) !== null || movedUntold(row)
-        ? null
-        : said(movedUnseen(row) ? "screen.money.moved-unseen" : "screen.money.moved-untold"),
+      !isMoved(row) || moved(row) !== null || movedUntold(row) ? null : said("screen.money.moved-untold"),
   },
   {
     heading: "screen.money.column-stage",

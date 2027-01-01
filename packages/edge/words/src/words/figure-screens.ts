@@ -1,7 +1,7 @@
 // The sentences by which a page says of an amount of money, or of its year or day, that the words cited for it weren't
 // found to give it, and that it is then what a member entered and never told as the source's (`FigureInText` of
-// `substrate/money`); and those of Money trail on two figures that can never be one amount, and on a payment whose day
-// nobody recorded. They are no package's code; `screens.ts` takes them in.
+// `substrate/money`); and those of Money trail on two figures that can never be one amount, and on a payment that no
+// event dates. They are no package's code; `screens.ts` takes them in.
 //
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
@@ -21,12 +21,8 @@ export const FIGURE_SCREEN_WORDS = {
     en: "If the money moved on that day, record that on the Timeline, read the figure in again with that event, and withdraw this one.",
   },
   "screen.money.moved-day-is": { en: "Its period is one day:" },
-  "screen.money.moved-unseen": {
-    en: "because the event that it is tied to isn't there for you to see",
-    protected: true,
-  },
   "screen.money.never-one": {
-    en: "These are figures of different kinds or stages, as shown below, or counted in another way, so they are never recorded as one amount. They may still belong to one contract.",
+    en: "These are figures of different kinds, stages, currencies or ways of counting, as shown below, so they are never recorded as one amount. They may still belong to one contract.",
   },
   "screen.money.not-found-help": {
     en: "Look at the passage. If the figure was entered wrongly, or the wrong passage was cited, withdraw it and read it in again.",

@@ -439,6 +439,7 @@ const figureChoice = ({ id, label }: FactLabels[number]): readonly Choice[] =>
             called(label.figure),
             said(codeWord("money", label.kind)),
             said(codeWord("money", label.stage ?? label.phase)),
+            amountDoubt(label),
           ),
         },
       ];
