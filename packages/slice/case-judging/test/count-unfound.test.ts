@@ -136,3 +136,18 @@ test("a count written out in words is held to the same, in a claim, a title and 
   assert.deepEqual(said("Forty-five permits were given."), [["sentence_fact_not_cited", "Forty-five"]]);
   assert.deepEqual(said("Two permits were given."), []);
 });
+
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+test("a number in a name that the case lists counts nothing, and beside it the same number is a count", () => {
+  const cites = [{ to: "finding", finding: "lease" }] as const;
+  const evidence = {
+    of: () => ({ texts: ["Permits were given."], claim: null, role: null, unfound: [String(3)] }),
+    names: ["Three Rivers Port District"],
+  };
+  const said = (text: string) =>
+    checkSentences([{ text, cites, as: "fact" }], evidence).map(({ code, said: word }) => [code, word]);
+  for (const text of ["Three Rivers gave permits.", "Permits were given by the Three Rivers Port District."])
+    assert.deepEqual(said(text), [], text);
+  assert.deepEqual(said("Three Rivers gave three permits."), [["sentence_fact_not_cited", "three"]]);
+  assert.deepEqual(said("Three permits were given."), [["sentence_fact_not_cited", "Three"]]);
+});

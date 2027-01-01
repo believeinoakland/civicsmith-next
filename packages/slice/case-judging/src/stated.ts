@@ -896,13 +896,31 @@ function initialsIn(texts: readonly string[]): ReadonlySet<string> {
 export const figureStands = (figure: Figure, held: readonly Held[]): boolean =>
   figureHeld(figure, held) || (figure.hedged != null && roundsHeld(figure, held));
 
+/** A text without each word that makes one of these names with the word beside it, as both do in `Three Rivers`. */
+const withoutNames = (own: string, names: Phrases): string =>
+  own.replace(RUN, (run) => {
+    const words = run.split(" ");
+    const isNamed = (one = "", next = ""): boolean =>
+      one !== "" && next !== "" && names.holds(`${one} ${next}`.toLowerCase().replace(/'s?$/, ""));
+    return words
+      .map((word, at) =>
+        isNamed(words[at - 1], word) || isNamed(word, words[at + 1]) ? "x".repeat(word.length) : word,
+      )
+      .join(" ");
+  });
 /** The counts written out in a text that nothing it is held to holds, and that stand among the figures of a calculation
- *  over one that wasn't found in the words cited for it (`unfound`). */
+ *  over one that wasn't found in the words cited for it (`unfound`). A number that is a part of one of `names` counts
+ *  nothing, and no other words could be put in its place. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export const countsUnfound = (own: string, held: readonly Held[], unfound: readonly Held[]): readonly Missing[] =>
+export const countsUnfound = (
+  own: string,
+  held: readonly Held[],
+  unfound: readonly Held[],
+  names: Phrases,
+): readonly Missing[] =>
   unfound.length === 0
     ? []
-    : countsInWords(own)
+    : countsInWords(withoutNames(own, names))
         .filter((one) => figureStands(one, unfound) && !figureStands(one, held))
         .map((figure) => ({ is: "figure", said: figure.said, figure }));
 

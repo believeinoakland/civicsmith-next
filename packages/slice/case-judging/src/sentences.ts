@@ -381,7 +381,7 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
       if (sentence.as === "fact" && !isTheirs && cited.every((one) => one.texts.length === 0 && one.membersWords))
         faults.push(...sentence.cites.map((cite) => fault("sentence_unsupported", cite, null)));
       const shown = [...held, ...theirs];
-      const [missing] = [...allNotHeld(stated, shown, names), ...countsUnfound(stated.own, shown, entered)];
+      const [missing] = [...allNotHeld(stated, shown, names), ...countsUnfound(stated.own, shown, entered, names)];
       if (missing !== undefined) faults.push(fault("sentence_fact_not_cited", null, missing.said));
     }
     return faults;
