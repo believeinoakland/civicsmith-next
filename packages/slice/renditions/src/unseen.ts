@@ -39,7 +39,8 @@ export async function copyHolds(
   if (!now.ok) return now;
   const { stands } = now.value;
   // A photo's copy is made of its points alone, and holds nothing beside them.
-  if (stands.is === "photo") return accept({ document: id, copy: digest, read: { holds: [], untold: [] } });
+  if (stands.is === "photo")
+    return accept({ document: id, copy: digest, read: { format: null, holds: [], untold: [] } });
   const finder = finderOf(state);
   const way = `${WAY} ${sha256(written(state.given.jurisdiction().view))}`;
   const kept = state.row(
@@ -63,7 +64,9 @@ export async function copyHolds(
   const still = standing();
   if (!still.ok) return still;
   // What can't be read is said to be so, and never to hold nothing.
-  const read: CopyHoldsRead | null = found?.ok ? { holds: found.holds, untold: found.untold } : null;
+  const read: CopyHoldsRead | null = found?.ok
+    ? { format: found.format, holds: found.holds, untold: found.untold }
+    : null;
   const says = written(read);
   // What failed here, and not by the file, is tried anew the next time.
   const isOfFile = found === null || found.ok || found.detail !== "failed";

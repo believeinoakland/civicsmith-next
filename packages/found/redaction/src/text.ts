@@ -409,7 +409,10 @@ async function unseenIn(
   const m = scan(text, "html");
   if (!m) throw unproven("copy_differs");
   const hidden = unseenOf(m);
-  if (!hidden.includes(1)) return out;
+  // A film or a frame of another page most often has no words of its own, and then nothing is to be held against them.
+  let hasWords = false;
+  for (const t of m.texts) hasWords ||= isIn(hidden, t) && showing(text.slice(t.from, t.to));
+  if (!hasWords) return out;
   const read = await namedTexts(m, again, yieldNow, room);
   if (read === null) throw unproven("copy_differs");
   read.pieces.forEach((p, i) => {

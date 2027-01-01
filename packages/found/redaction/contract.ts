@@ -610,7 +610,7 @@ export type Unseen<T> = {
  *  - `pictures`: whether all of a page's pictures show, since something is painted over them, a mask or a layer may hide some of them, they are
  *    cut, or reach past its edge; or which of the file's pictures no page shows, where a page wasn't read whole;
  *  - `faint`: whether some words show, which are written in white, on black or very small, or by a style that may hide them;
- *  - `beneath`: whether all words and pictures of a slide, a text or a sheet show, since something lies over them, or a shape
+ *  - `beneath`: whether all words and pictures of a slide, a text or a sheet show, since something lies over them or a part of them, or a shape
  *    reaches past its slide's edge or states no place;
  *  - `page`: what a page shows at all, which couldn't be read, or is too much to be gone through;
  *  - `style_sheet`: what a web page's style sheets hide;
@@ -623,18 +623,22 @@ export type UnseenUntold = {
   readonly at: Extent | null;
 };
 
-/** What a file holds and no page shows, as far as it is told. Nothing listed and nothing untold says only that none of
- *  `UnseenKind` is in it. */
+/** What was found that a file holds and no page shows. It is never all that may be there: each format has places that are
+ *  looked for neither to list nor to say untold, as a drawing off a text's paper, an element of a web page laid over others by a style
+ *  of its own, a table that Calc keeps of another file, a string or a header that a workbook doesn't use, the colors under a PNG's
+ *  clear parts, a PDF field whose value isn't what it draws, and a slide that only its animation covers. So whoever shows
+ *  the list says beside it, by its `format`, that it may not be everything. */
 export type UnseenRead<T> = {
   readonly ok: true;
+  readonly format: RedactableFormat;
   readonly holds: readonly Unseen<T>[];
   readonly untold: readonly UnseenUntold[];
 };
 
 /**
- * Takes a file, and what looks for something in a text, and answers what the file holds and no page of it shows, read from
+ * Takes a file, and what looks for something in a text, and answers what it found that the file holds and no page of it shows, read from
  * the file itself: each thing once, in the file's order by its kind. It is asked of a copy before it goes out, since a copy
- * keeps these (`found/images`' `cleanDocument`, and `redactFile` but for what it takes out). What can't be told is told as that, and never as nothing. Of a
+ * keeps these (`found/images`' `cleanDocument`, and `redactFile` but for what it takes out). What it looked for and can't tell is told as that, and never as nothing. Of a
  * text, a delimited file, JSON and XML there is none: they are shown whole. Of a picture none is told: what it was made from is no part of its file. It refuses as `findPlaces` does. Never rejects.
  */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

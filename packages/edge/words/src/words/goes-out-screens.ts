@@ -29,7 +29,28 @@ export const GOES_OUT_SCREEN_WORDS = {
   "screen.case.holds-home": { en: "A home address or phone number may stand in it:", protected: true },
   "screen.case.holds-home-more": { en: "There are more than these in it.", protected: true },
   "screen.case.holds-look": {
-    en: "What no page of it shows is listed here. All of it goes out with the copy. If some of it shouldn't, leave the document out, or add a file without it.",
+    en: "What was found in it that no page shows is listed here. All of it goes out with the copy. If some of it shouldn't, leave the document out, or add a file without it.",
+    protected: true,
+  },
+  // What isn't looked for in a copy's file, by its kind: said beside every list, which is so never called complete.
+  "screen.case.holds-missed-pdf": {
+    en: "This may not be everything. For example, Civicsmith doesn't look for a field of a form that keeps another answer than its page shows.",
+    protected: true,
+  },
+  "screen.case.holds-missed-presentation": {
+    en: "This may not be everything. For example, Civicsmith doesn't look for something on a slide that only an animation covers, or for what a picture keeps under its see-through parts.",
+    protected: true,
+  },
+  "screen.case.holds-missed-spreadsheet": {
+    en: "This may not be everything. For example, Civicsmith doesn't look for words that no cell uses any more, a header that isn't printed, cells kept of a linked file, or what a picture keeps under its see-through parts.",
+    protected: true,
+  },
+  "screen.case.holds-missed-text": {
+    en: "This may not be everything. For example, Civicsmith doesn't look for a drawing that stands off the paper, or for what a picture keeps under its see-through parts.",
+    protected: true,
+  },
+  "screen.case.holds-missed-web": {
+    en: "This may not be everything. For example, Civicsmith doesn't look for words that another part of the page lies over.",
     protected: true,
   },
   "screen.case.holds-many": { en: "How many: {count}" },
@@ -37,9 +58,9 @@ export const GOES_OUT_SCREEN_WORDS = {
   "screen.case.holds-rest": { en: "More of the same kind: {count}" },
   "screen.case.holds-places": { en: "more places: {count}" },
   "screen.case.holds-none": { en: "Nothing was found in it that no page shows." },
-  "screen.case.holds-open": { en: "What the copy holds that no page shows" },
+  "screen.case.holds-open": { en: "Things in the copy that no page shows" },
   "screen.case.holds-open-means": {
-    en: "Goes through the copy's own file, and lists its hidden sheets, layers that are off, notes, names and the like.",
+    en: "Goes through the copy's own file, and lists what it finds there, such as hidden sheets, layers that are off, notes and names.",
   },
   "screen.case.holds-page": { en: "page {count}" },
   "screen.case.holds-unread": {

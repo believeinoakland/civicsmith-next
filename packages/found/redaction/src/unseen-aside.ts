@@ -95,10 +95,10 @@ const SAID =
 const OWN =
   /^(?:class|style|content|d|points|transform|media|sizes|srcset|rel|rev|type|role|allow|sandbox|headers|accept|coords|viewbox|placeholder|pattern|font-family|stroke-dasharray|aria-(?:labelledby|describedby|controls|owns)|itemtype|itemprop|srcdoc|xmlns.*)$/;
 /** Words, and not a name or a number that a program goes by. */
-const WORDS = /\p{L}{2,}[^\S\n]+\p{L}{2,}/u;
+const WORDS = /\p{L}{2}[^\S\n]+\p{L}{2}/u;
 const QUOTED = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g;
 /** What may be a number somebody is called by, or an address. */
-const NUMBERED = /\d[^\n]{5,}|[^\n]{6,}\d/;
+const NUMBERED = /\d[^\n]{5}|[^\n]{6}\d/;
 /** An address that holds its file itself. */
 const DATA = /^\s*data:/i;
 

@@ -15,6 +15,7 @@ import { type ByteInput, decodeText, type Source } from "@civicsmith/found-forma
 import type { Extent } from "@civicsmith/found-passages";
 import type {
   NamesOf,
+  RedactableFormat,
   RedactOptions,
   RedactRefusal,
   Unseen,
@@ -76,14 +77,16 @@ export const namesSomebody = (link: string): boolean => TO_SOMEBODY.test(link);
 /** What is gathered of one file, in order. */
 export class Listing<T> {
   private readonly look: Look<T>;
+  private readonly format: RedactableFormat;
   private readonly holds: Unseen<T>[] = [];
   private readonly untold: UnseenUntold[] = [];
   private readonly untoldKeys = new Set<string>();
   /** Where in `holds` what is repeated stands, by its words. */
   private readonly repeated = new Map<string, number>();
   private isMore = false;
-  constructor(look: Look<T>) {
+  constructor(look: Look<T>, format: RedactableFormat) {
     this.look = look;
+    this.format = format;
   }
 
   looks(text: string): boolean {
@@ -143,8 +146,8 @@ export class Listing<T> {
   }
 
   read(): UnseenRead<T> {
-    const { holds, untold } = this;
-    return { ok: true, holds, untold: this.isMore ? [...untold, { why: "more", at: null }] : untold };
+    const { format, holds, untold } = this;
+    return { ok: true, format, holds, untold: this.isMore ? [...untold, { why: "more", at: null }] : untold };
   }
 }
 
@@ -157,7 +160,7 @@ export async function findUnseen<T>(
   try {
     const bytes = await bytesOf(source);
     const { format, charset } = await formatOf(bytes, options.declaredType ?? null);
-    const list = new Listing(look);
+    const list = new Listing(look, format);
     switch (format) {
       case "pdf":
         return await unseenInPdf(bytes, list, options.yieldNow);
@@ -400,6 +403,8 @@ async function inParts<T>(
   let rows = 0;
   const choices = new Set<string>();
   const slides = format === "pptx" ? await slidesOf(parts, leads) : null;
+  // A deck that doesn't say how large its slides are can't be measured.
+  if (format === "pptx" && slides === null) list.cantTell("beneath");
   const sizes = format === "odp" ? await pageSizes(parts) : null;
   const unused = format === "docx" ? await unusedHeads(parts, leads) : new Set<string>();
   const had = isOpen ? await stylesHad(parts) : null;

@@ -52,6 +52,10 @@ const EDGE = 0.02;
 /** How often one thing of a page may be held against another. */
 const HELD_MOST = 2_000_000;
 
+/** Whether something lies over a thing, or a part of it, by more than two edges that meet share. */
+const isOver = ([u0, v0, u1, v1]: Rect, [x0, y0, x1, y1]: Rect, by: number): boolean =>
+  Math.min(x1, u1) - Math.max(x0, u0) >= Math.min(by, x1 - x0) &&
+  Math.min(y1, v1) - Math.max(y0, v0) >= Math.min(by, y1 - y0);
 const isWithin = ([x0, y0, x1, y1]: Rect, [u0, v0, u1, v1]: Rect, by: number): boolean =>
   x0 >= u0 - by && y0 >= v0 - by && x1 <= u1 + by && y1 <= v1 + by;
 
@@ -72,7 +76,7 @@ function judged(all: readonly Laid[], [wide, high]: readonly [number, number]): 
       isUntold ||=
         isMuch ||
         !isWithin(box, [0, 0, wide, high], slack) ||
-        solid.some((over) => over.i > i && isWithin(box, over.box, slack / 4));
+        solid.some((over) => over.i > i && isOver(over.box, box, slack));
   }
   return { words, many, isUntold };
 }
@@ -471,13 +475,17 @@ export async function cellsBeneath(
     if (boxes.length > 0) over.set(sheet, boxes);
   }
   const beneath = new Map<string, string>();
+  let steps = 0;
   const look = (sheet: string, cell: string, says: string | null): void => {
     const boxes = beneath.has(sheet) ? undefined : over.get(sheet);
     if (boxes === undefined || says === null || says.trim() === "") return;
     const at = /^([A-Z]+)(\d+)$/.exec(cell);
     if (at === null) return;
     const [column, row] = [columnOf(at[1]!), Number(at[2])];
-    if (boxes.some(([x0, y0, x1, y1]) => column >= x0 && column <= x1 && row >= y0 && row <= y1))
+    // Past what is gone through it can't be told of a sheet, which is said as if one lay there.
+    steps += boxes.length;
+    if (steps > HELD_MOST) beneath.set(sheet, cell);
+    else if (boxes.some(([x0, y0, x1, y1]) => column >= x0 && column <= x1 && row >= y0 && row <= y1))
       beneath.set(sheet, cell);
   };
   for (const { sheet, cell, value } of book.constants) look(sheet, cell, value);

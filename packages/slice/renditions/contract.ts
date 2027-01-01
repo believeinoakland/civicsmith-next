@@ -937,9 +937,12 @@ export const readCopy: (
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type UnseenInCopy = AsData<Unseen<{ readonly what: HomeDetail; readonly words: string }>>;
 
-/** What was read of a copy's file: what it holds, and what of that can't be told (`UnseenUntold` of `found/redaction`). */
+/** What was read of a copy's file: its format, by which whoever shows the list says what isn't looked for in such a file,
+ *  `null` for a photo's copy, which holds nothing beside its points; what was found in it; and what of that can't be told
+ *  (`UnseenRead` of `found/redaction`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type CopyHoldsRead = {
+  readonly format: RedactableFormat | null;
   readonly holds: readonly UnseenInCopy[];
   readonly untold: readonly AsData<UnseenUntold>[];
 };
