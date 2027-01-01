@@ -452,6 +452,16 @@ export function markKey(state: State, tx: Transaction): readonly [key: string, s
 }
 
 /** The texts a member ever approved, each with the order of their first approval of it, by which a list goes on. */
+/** The texts that anybody approved after a place in the order of their first approvals, whatever became of those. */
+export const textsApproved = (
+  state: State,
+  after: number,
+): readonly { readonly text: string; readonly order: number }[] =>
+  state
+    .rows(
+      sql`SELECT p.outgoing, MIN(a.write_order) AS first FROM ${APPROVAL} p JOIN ${ACT} a ON a.act = p.act GROUP BY p.outgoing HAVING first > ${after} ORDER BY first`,
+    )
+    .map(({ outgoing, first }) => ({ text: String(outgoing), order: Number(first) }));
 export const textsApprovedBy = (
   state: State,
   member: string,

@@ -1,4 +1,4 @@
-// What members are told: that a text they approved was not recorded as sent. An item is derived at each reading, for
+// What members are told: that a text they approved was not recorded as sent. What owners are told is `owners-told.ts`'. An item is derived at each reading, for
 // the member who approved the text alone, and only while they see it.
 
 import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
@@ -11,6 +11,7 @@ import { type Eyes, textSeen } from "./eyes.ts";
 import { type ApprovalHeld, approvalsHeld, fileHeld, textsApprovedBy } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
 import { latestOf, listsGone, upon } from "./outgoing.ts";
+import { OTHERWISE } from "./owners-told.ts";
 import { statementsMoved } from "./placed.ts";
 import { sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
@@ -30,7 +31,7 @@ const UNSENT = must(
   }),
   "the kind of item for an approved text",
 );
-export const FILINGS_ITEMS: typeof C.FILINGS_ITEMS = Object.freeze([UNSENT] as const);
+export const FILINGS_ITEMS: typeof C.FILINGS_ITEMS = Object.freeze([UNSENT, OTHERWISE] as const);
 
 /** The approval that a member is reminded of: theirs that stands, of the latest version of a text that is not sent,
  *  while its action goes on. */
@@ -63,7 +64,7 @@ const LIST = "items";
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 export const producer = (state: State): ItemProducerSpec => ({
   name: "filings",
-  raises: FILINGS_ITEMS,
+  raises: [UNSENT],
   async read(ctx, after, limit) {
     state.moved();
     const from = orderAfter(state, LIST, after, 0);

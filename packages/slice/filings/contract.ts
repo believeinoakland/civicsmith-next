@@ -45,7 +45,8 @@
 // case states it is told neither that it stands nor that it doesn't, nor given the approved file while the text isn't sent.
 // It is the one form built in which a text says that a rule was not followed.
 //
-// Of a cure that not all the project sees `otherwise` of `beforeApproving` alone tells, whoever sees it.
+// Of a cure that not all the project sees nothing tells but `otherwise` of `beforeApproving`, whoever sees it, and once the
+// text is approved a To-do of the project's owners who see it (`FILINGS_ITEMS`).
 //
 // Rule: words that accuse. No version is approved in which the team's own words say that somebody broke or followed a
 // rule, in fact, opinion or question, or call them a liar or the like (`accusingUnlessGiven` of `found/rule-questions`,
@@ -1188,14 +1189,24 @@ export const expungeFromFilings: Op<
 
 /** That nobody recorded sending an approved text; or that what it rests on moved besides, or words went from its file. */
 export type UnsentCode = "approved_unsent" | "approved_basis_moved";
-/** The kind of item filings puts before members, for the composition root to bind to the catalog: a To-do for each
+/** That an approved text speaks of a rule of which its breach was since put right, or of which something tells otherwise how
+ *  it stood, by what not everyone in the project sees; that the text doesn't say so, and whoever wrote it may not know. */
+export type OwnersToldCode = "approved_rule_put_right" | "approved_rule_otherwise";
+/** The kinds of item filings puts before members, for the composition root to bind to the catalog. First, a To-do for each
  *  approval standing of the latest version of a text not sent (rule: how a text stands), while its action goes on, to
  *  the member who approved it alone, while they see the text. It names the text and its action, and leaves by
  *  `recordTextSent`, `takeBackApproval` or a new version, back where a sending is taken back. Nobody is told in the
- *  place of a member who left: whoever sends approves for themself. */
+ *  place of a member who left: whoever sends approves for themself.
+ *
+ *  Second, a To-do for an owner of the action's project for whom `otherwise` of `beforeApproving` holds something: one for
+ *  each of the two codes, each rule told an instance, while the latest version has an approval standing, by whomever, the
+ *  text isn't sent and its action goes on. It goes by that owner's own sight, and says what the text's page says to them.
+ *  Nobody else is told that there is one, or that none could be: not who wrote the text, nor an owner who doesn't see what
+ *  it goes by. It holds nothing up, since that would tell. It leaves also by the feed's own "done". */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export const FILINGS_ITEMS: readonly [ItemKind<UnsentCode>] = FILINGS_ITEMS_IMPL;
+export const FILINGS_ITEMS: readonly [ItemKind<UnsentCode>, ItemKind<OwnersToldCode>] = FILINGS_ITEMS_IMPL;
 
 // ---- for the packages above, and slots of others ----
 
