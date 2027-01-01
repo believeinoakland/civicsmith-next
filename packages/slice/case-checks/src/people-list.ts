@@ -43,18 +43,23 @@ function isCalledMaterial(making: Making, id: Calculation): boolean {
   return false;
 }
 /** Whether no figure of a calculation may stand in the case for what its list tells of people: by the record, or a
- *  member's word where anybody can get it, every document that it was made of was public, or it isn't so. A document that
- *  the case can't state yet is wanted by itself. */
+ *  member's word where anybody can get it, every document that it was made of was public, and those are told to be all, or it
+ *  isn't so; as a letter is judged (`tellsOfFew` of `slice/filing-facts`). A document that the case can't state yet is
+ *  wanted by itself. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 export function isOfPeopleList(making: Making, id: Calculation): boolean {
   const isFact = factReader(making);
-  if (isFact === null || !headingsBeneath(making, id).some(isFact) || !isCalledMaterial(making, id)) return false;
+  // Where no list of words tells a heading, whoever called the calculation material said what it is of.
+  const goesBy = headingsBeneath(making, id).some((one) => isFact === null || isFact(one));
+  if (!goesBy || !isCalledMaterial(making, id)) return false;
   const rests = calculationGraded(making.state, { of: making.ctx }, id)?.rests ?? [];
-  return rests.some(({ documents }) =>
-    documents.some((document) => {
-      const one = making.stated(document);
-      return one !== null && one.covers.publicBy === null;
-    }),
+  const wasPublic = (document: Id<string>): boolean => {
+    const one = making.stated(document);
+    return one === null || one.covers.publicBy !== null;
+  };
+  return !(
+    rests.length > 0 &&
+    rests.every(({ whole, documents }) => whole && documents.length > 0 && documents.every(wasPublic))
   );
 }

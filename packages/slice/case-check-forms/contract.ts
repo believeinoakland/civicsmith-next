@@ -383,7 +383,7 @@ export type Wanted =
    *  picked, lie beneath it (`ToldBy.ofActs` of `substrate/like-cases`), or whether they do can't be told, by which it
    *  goes into no case: the finding rests on something else. Or it goes by a column of people's race, ethnicity, sex, age
    *  or the like, which a member called material to the case, and something that it was made of isn't known to have been
-   *  public (`people_list`): no figure of it stands in a case then, however large. */
+   *  public, or can't be told (`InputDocuments.whole` of `substrate/analysis`; `people_list`): no figure of it stands in a case then, however large. */
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
   // canon:fp4kz9 — What the case file holds
   | {
