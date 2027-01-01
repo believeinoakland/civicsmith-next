@@ -72,3 +72,4 @@
 - 11:07 br-next 2cbfc3f712 (e829451b89 in; types green). STARTED reader of br-save-once. Running: it, reader of the last commits. THEN: merge br-next-old2's head into br-next, fill the marks, hand over.
 - 11:16 br-save-once READ 1, c77c874056 (an older check could land last: mended).
 - 11:25 1394's HEAD d3f02b3039 (the last commits read by a new reader, acbe6f8796 by Port #46): ALL READ. Only 1392 on main is awaited, then the one list. Raised g9kezm/Owed (weight 2). HANDOVER's pull request opens now.
+- 11:32 1456 (the handover) on main. Port #46 deletes its hourly task and starts Port #47.
