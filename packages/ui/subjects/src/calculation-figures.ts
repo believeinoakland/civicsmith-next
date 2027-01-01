@@ -743,12 +743,13 @@ export type HeldTo = {
 /** Tells how what a result counts lies to the dates that it is stated for. A result's dates are what a member wrote, and
  *  hold nothing by themselves: so this stands beside the result wherever it is shown with its dates. The rule, by what
  *  the result itself tells (`InputFigures`), of each input of which anything is counted (`count` above 0):
- *  1. its `span` begins before the first of the dates or ends after the last: `beyond`, with the span of all inputs;
+ *  1. its `span` begins before the first of the dates or ends after the last: `beyond`, with the span of all such inputs;
  *  2. `unplaced` is above 0: their days aren't known, and are counted together (`unplaced`);
  *  3. neither a `span` nor anything `unplaced`, as of a set, a sample or a list of uses: `unlooked`. So too where the
  *     dates can't be read as whole days, or the result doesn't tell its figures (`results.figures` is `null`). And so of
- *     an input that is a calculation itself: its span is only what a member stated it for, unless all that it counted
- *     was held to a period named by its days that lies within these dates.
+ *     an input that is a calculation itself: its span is only what a member stated it for. Where all that it counted was
+ *     held to a period named by its days that lies within these dates, nothing needs saying of it, whatever it is
+ *     stated for.
  *  4. And of the whole result: where its figures were taken over a period named by its days that isn't these dates,
  *     `only` that was counted.
  *  Several may hold at once. Where none does, or the result is no value, nothing needs saying: all of these are empty. */
@@ -767,21 +768,8 @@ export function heldTo({
 }): HeldTo {
   if ("undetermined" in value) return { beyond: null, unplaced: 0, unlooked: false, only: null };
   const dates = wholeDaysOf(period.value);
-  const counted = (figures ?? []).filter(({ count }) => count > 0);
-  const spans = counted.flatMap(({ span }) => (span === null ? [] : [span]));
-  const [from = "", to = ""] = [
-    spans.map((one) => one.from).sort()[0],
-    spans
-      .map((one) => one.to)
-      .sort()
-      .at(-1),
-  ];
-  const isBeyond =
-    dates !== null &&
-    spans.length > 0 &&
-    ((dates.start !== null && from < dates.start) || (dates.end !== null && to > dates.end));
-  const isWorkedOut = (name: string): boolean => {
-    const ref = inputs.find((one) => one.name === name)?.ref;
+  const isWorkedOut = ({ input }: InputFigures): boolean => {
+    const ref = inputs.find(({ name }) => name === input)?.ref;
     return ref !== undefined && "calculation" in ref;
   };
   const isHeldWithin = ({ chosen }: InputFigures): boolean => {
@@ -793,16 +781,28 @@ export function heldTo({
       (dates.end === null || held.end <= dates.end)
     );
   };
+  const counted = (figures ?? []).filter((one) => one.count > 0 && !(isWorkedOut(one) && isHeldWithin(one)));
+  const spans = counted.flatMap(({ span }) => (span === null ? [] : [span]));
+  const [from = "", to = ""] = [
+    spans.map((one) => one.from).sort()[0],
+    spans
+      .map((one) => one.to)
+      .sort()
+      .at(-1),
+  ];
+  const isBeyond = (span: { readonly from: string; readonly to: string }): boolean =>
+    dates !== null &&
+    ((dates.start !== null && span.from < dates.start) || (dates.end !== null && span.to > dates.end));
   const over =
     terms.figures === null || terms.figures.resolution.by === "natural" ? null : terms.figures.resolution.over;
   return {
-    beyond: isBeyond ? { from, to } : null,
+    beyond: spans.some(isBeyond) ? { from, to } : null,
     unplaced: counted.reduce((all, one) => all + one.unplaced, 0),
     unlooked:
       figures === null ||
       (dates === null && counted.length > 0) ||
-      counted.some(({ span, unplaced }) => span === null && unplaced === 0) ||
-      (!isBeyond && counted.some((one) => isWorkedOut(one.input) && !isHeldWithin(one))),
+      counted.some((one) => one.span === null && one.unplaced === 0) ||
+      counted.some((one) => isWorkedOut(one) && one.span !== null && !isBeyond(one.span)),
     only: over?.unit === "named" && !isSameDays(over, period.value) ? { start: over.start, end: over.end } : null,
   };
 }

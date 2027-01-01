@@ -646,13 +646,28 @@ export function gradeOf(given: Grade, because: ViewPart = null): View {
     : grade({ scale: given.scale, letter: given.letter, because });
 }
 
-/** What is said beside something a document gave: that a later reading of it no longer gives this; and that it can't be
- *  told whether the passage lies inside the document. */
+/** What is said beside a day that a member read in a document: that the words cited don't give it, or that this can't be
+ *  told. Nothing where they give it, or where the day is read in none. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const dayDoubt = (inText: boolean | null | undefined): ViewPart =>
+  inText === false
+    ? said("screen.subject.day-not-found")
+    : inText === null
+      ? undetermined(said("screen.subject.day-untold"))
+      : null;
+
+/** What is said beside something a document gave: that a later reading of it no longer gives this; that it can't be told
+ *  whether the passage lies inside the document; and of a day, whether the words cited give it. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export const doubtsOf = ({ stale, unchecked }: Stale & Unchecked): readonly ViewPart[] => [
+export const doubtsOf = ({
+  stale,
+  unchecked,
+  inText,
+}: Stale & Unchecked & { readonly inText?: boolean | null }): readonly ViewPart[] => [
   stale === undefined ? null : said("screen.subject.stale"),
   unchecked === undefined ? null : undetermined(said("screen.subject.unchecked")),
+  dayDoubt(inText),
 ];
 
 /** The spaces identifiers are of, each in words. */

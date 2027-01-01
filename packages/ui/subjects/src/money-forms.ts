@@ -336,8 +336,10 @@ export function readAlike(
 ): ReadonlySet<string> {
   const byWords = new Map<string, readonly string[]>();
   for (const { id, words } of all) {
-    // Where a name leads is no word of it: two suppliers of one name read alike.
-    const read = JSON.stringify(words, (name, value: unknown) => (name === "attributes" ? undefined : value));
+    // Where a name leads and what its card says are no words of it: two suppliers of one name read alike.
+    const read = JSON.stringify(words, (name, value: unknown) =>
+      ["attributes", "id", "card"].includes(name) ? undefined : value,
+    );
     byWords.set(read, [...(byWords.get(read) ?? []), id]);
   }
   return new Set([...byWords.values()].filter((ids) => ids.length > 1).flat());

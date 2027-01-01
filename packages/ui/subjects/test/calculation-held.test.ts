@@ -73,11 +73,15 @@ test("what is counted beyond a result's dates, on no known day, or without a loo
   });
   // Of a calculation it is made from, only what that one was held to by its days is known, never what it is stated for.
   const beneath = [{ name: "rows", ref: { calculation: "CALC-2" as Calculation["id"] } }];
-  const made = (chosen: FiguresChosen | null) =>
-    told(span, [{ ...input(1, ["2026-09-01", "2026-09-30"]), chosen }], NATURAL, VALUE, beneath);
+  const made = (chosen: FiguresChosen | null, stated: readonly [string, string] = ["2026-09-01", "2026-09-30"]) =>
+    told(span, [{ ...input(1, stated), chosen }], NATURAL, VALUE, beneath);
   assert.deepEqual(made(overOf(SEPTEMBER)), {});
   assert.deepEqual(made(overOf({ ...SEPTEMBER, end: "2026-10-31" })), { unlooked: true });
   assert.deepEqual([made(NATURAL), made(null)], [{ unlooked: true }, { unlooked: true }]);
+  // One held to days within these dates counts nothing outside them, though it is stated for a whole year.
+  const year = ["2026-01-01", "2026-12-31"] as const;
+  assert.deepEqual(made(overOf(SEPTEMBER), year), {});
+  assert.deepEqual(made(NATURAL, year), { beyond: { from: year[0], to: year[1] } });
   const none = { undetermined: { undetermined: true, why: "division_by_zero" } } as const;
   assert.deepEqual(told(span, [wide], NATURAL, none), {});
 });

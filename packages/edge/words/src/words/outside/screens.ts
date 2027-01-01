@@ -736,7 +736,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph-money": { en: "Money" },
   "screen.shell.graph-money-means": {
-    en: "A figure of money, by whom it comes from and whom it goes to. It may only have been planned or committed. A double line.",
+    en: "A figure of money: from whom it comes and to whom it goes. It may only have been planned or committed. A double line.",
   },
   "screen.shell.graph-office": { en: "an office" },
   "screen.shell.graph-organization": { en: "an organization" },

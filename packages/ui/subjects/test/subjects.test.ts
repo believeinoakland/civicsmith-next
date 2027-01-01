@@ -871,6 +871,7 @@ const EVENT = {
       directness: "direct",
       grade: { scale: "capture", letter: "B" },
       governs: true,
+      inText: true,
     },
   ],
   aliases: [],
@@ -881,7 +882,7 @@ const EVENTS = { items: [EVENT], more: false };
 const CHOSEN = { words: "", chosen: { passage: FROM, document: { name: "Minutes", address: null }, excerpt: null } };
 // canon:dmcqcw — The member records an event from a cited passage
 test("an event rests on a passage with a date its document states, or on the member's word, and never on a passage alone", () => {
-  const fact = { id: "DTF-1", passage: FROM, kind: "meeting", value: day("2024-01-12"), method: "read" };
+  const fact = { id: "DTF-1", passage: FROM, kind: "meeting", value: day("2024-01-12"), method: "read", inText: true };
   const { act } = timed({ line: lined([]), dates: yes([fact]) }, { form: "event", says: "document", source: CHOSEN });
   const args = act(OPS.holdEvent)?.args;
   const said = { "kind-0": "vote", "status-0": "scheduled" };
@@ -1174,7 +1175,8 @@ test("a day that a body states and the team's own are neither of them said to be
       due: { basis: "commitment", date: null, cites: FROM },
       reported: [{ status: "implemented", cites: { ...FROM, extent: { ...FROM.extent, ref: "page 9" } } }],
     },
-    adoption: { clause: "section 4" },
+    adoption: { clause: "section 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: true },
+    versions: [{ version: 1, dueInText: true }],
     withdrawn: null,
   };
   const said = yes({
@@ -1264,7 +1266,8 @@ const covering = (trigger: object) => ({
     ...{ obligor: "ENT-2", performance: { act: "Post the contract" }, trigger, due: { basis: "rule", date: null } },
     ...{ source: { kind: "practice", statement: "posts them", cites: [] }, reported: [] },
   },
-  adoption: { clause: "section 4" },
+  adoption: { clause: "section 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: true },
+  versions: [{ version: 1 }],
   withdrawn: null,
 });
 // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
@@ -1485,6 +1488,7 @@ test("an answer that comes after a duty is held is quoted beside those quoted be
       trigger: { kind: "date", date: day("2026-10-30") },
       reported: [quote("finding_agreed")],
     },
+    versions: [{ version: 1 }],
     withdrawn: null,
   };
   const { view } = drawn(dueDate, {
@@ -1529,6 +1533,7 @@ test("a quotation is taken back alone: one that another member added stays, and 
       trigger: { kind: "date", date: day("2026-10-30") },
       reported: [elsewhere, agreed, agreed],
     },
+    versions: [{ version: 1 }],
     withdrawn,
   });
   const shown = (one: object) =>
@@ -3828,7 +3833,7 @@ const POWER = {
     source: { kind: "norm", norm: "NRM-1", path: "§ 4" },
   },
   passagesRemoved: [],
-  adoption: { by: "ana", at: "2026-10-05T10:00:00.000Z", clause: "The clerk may waive the fee." },
+  adoption: { by: "ana", at: "2026-10-05T10:00:00.000Z", clause: "The clerk may waive the fee.", inText: true },
   withdrawn: null,
   inForce: { source: "norm", answer: { answer: "in_force", reason: {} } },
   uses: 1,
@@ -4152,7 +4157,8 @@ const REPORT = {
     matter: { proceeding: "ENT-5" },
     reported: [],
   },
-  adoption: { clause: "paragraph 4" },
+  adoption: { clause: "paragraph 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: null },
+  versions: [{ version: 1, dueInText: true }],
   withdrawn: null,
 };
 const NO_TIMES = { occurrences: [], undated: [], outside: [], notOwed: [], unread: [], removed: [] };

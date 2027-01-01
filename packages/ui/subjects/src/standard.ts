@@ -572,6 +572,8 @@ function whyInForce(
         gapless,
         inLine(...each([reason.overriddenBy.norm]), provision(reason.overriddenBy.path)),
       );
+    if ("boundNotStated" in reason && reason.lastKnown !== undefined)
+      return together(said("screen.standard.last-known"), gapless, day(reason.lastKnown.on));
     if ("boundNotStated" in reason)
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason)
