@@ -2,7 +2,7 @@
 
 ## Must act
 
-- `slice/norm-answers` `NormAnswersChanged` -> none: `events` names the one event that an outcome was of before it was joined to another; `slice/determinations` uses it here. The head's rule on two events that were joined is how the code reads now.
+- `slice/norm-answers` * -> none: `events` of `NormAnswersChanged` names the one event that an outcome was of before it was joined to another; `slice/determinations` uses it here. The head's rule on two events that were joined is how the code reads now.
 - `slice/determinations` `DeterminationListed`, `FigureRead` -> none: a listed act has `withdrawn`, which `ui/projects` shows here; a figure has `beneath`, which `slice/filing-facts` and `ui/matter` use here. The rest is comments.
 - `slice/determinations` `determinationSight` -> none: `seesAct` is new, whether the call sees the act's event and knew it; `slice/success-records` and `slice/escalation` use it here.
 - `slice/case-drafts` * -> none: `CopyKeeper` has `knownAs`, which may be left out; `slice/review-copies` gives it here.

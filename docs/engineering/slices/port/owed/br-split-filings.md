@@ -10,6 +10,10 @@
 - `slice/filings` * -> none: comments of what moved point to `slice/filing-facts`.
 - `slice/counsel-packets` `CounselPacketsStart` -> none: it takes `facts`, which `app/plane` gives here; the rest is comments.
 - `slice/filing-facts` * -> none: new.
+- `slice/case-document` `CaseAct` -> none: `numbersFrom` is new and may be left out; `slice/case-checks` gives it, and `ui/case` and `ui/published` show it here.
+- `slice/determinations` `ActTold` -> none: `numbered` is new, the document that each number was read in; `slice/success-records` passes it on here.
+- `slice/case-checks` * -> none: what it is given of an act has `numbered`, which `slice/success-records` gives here.
+- `slice/case-words` * -> none: two sentences more, which `slice/case-document` says in the signed text here.
 
 ## What stays open by the owners' To-do, known and not mended
 
