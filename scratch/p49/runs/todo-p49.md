@@ -46,3 +46,4 @@
 - 18:55 1478 MERGED (1217b1f19a, 18:53 UTC). Arch and Port B #31 told. Handover: pull request 1479. Then: wait for Arch's word to start #50; NOTHING ELSE.
 - 18:55 Handover 1479 merged. WAITING for Arch's word to start #50.
 - 20:50 PORT B'S LANDING IS ON MAIN: 1398, 1406, 1407 = pull request 1482, merge 51dc5395b0. 1399 can take main in (once Arch takes it up). Changed: the shell (a line at the foot while a page is read again, verdicts that give way, one question on leaving, buttons that say what is missing), ui/action, ui/matter, ui/case, ui/published (parts.ts, docket.ts), the assistant's panel. EVERY PAGE'S FRAME HAS ONE CHILD MORE, `mk-reread`, between the work and the tabs: a case of 1399 that lists them needs it. Our joint stands on 1398's older head 34a7afe551.
+- 21:30 Port B is #32 now: session_01RAN5eoYkSUVUS6JebrWp4T (only item 1415, claude/sm-b31-after: ui/ai's answers, no package of ours). NAME IT TO #50 when I start it.
