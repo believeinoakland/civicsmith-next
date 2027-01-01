@@ -1,0 +1,17 @@
+
+> civicsmith@ once /home/user/br-judging
+> node --no-warnings tools/build-cache/src/cli.ts once test/which-words.test.ts
+
+✔ an owner is told which word nothing cited has, of a sentence and of an outcome, and what to do (14.555885ms)
+✔ a piece that the rule doesn't have is told beside the rule by its words, and never where the rule's aren't whole (17.639977ms)
+✔ the check's own list gives each such piece once, with the rule (4.555249ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1482.949456
+ran and passed: packages/ui/case/test/which-words.test.ts
+exit 0

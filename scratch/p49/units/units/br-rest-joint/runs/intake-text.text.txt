@@ -1,0 +1,107 @@
+(node:25979) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/text.test.ts
+
+▶ landing.cases.ts
+  ✔ a first reading is told from its first batch on, each batch once, and is cited from its end (612.081141ms)
+  ✔ a first reading given up is read as far as it came, a page half landed with it (472.234421ms)
+  ✔ a document refused whole has no text, before a piece landed or after, and is begun again (493.156092ms)
+  ✔ a first reading begun again waits beside what had landed until it has come as far (471.165343ms)
+  ✔ a first reading begun again that never comes as far leaves what had landed as the text read (509.038279ms)
+  ✔ a page read again to its own number alone has not come as far as the words an engine read there (477.334064ms)
+  ✔ a document without pages is caught up with by its bytes (474.731294ms)
+  ✔ a reading of a document without pages is given up beside what is told, which it leaves as it was (452.181199ms)
+  ✔ what is given beforehand of a text has the pages its end tells of (595.48364ms)
+  ✔ what is told of a text is given back as it landed, however long (549.821185ms)
+  ✔ a whole reading waits beside the text held and takes its place in one step, what was kept under its own numbers (431.893862ms)
+  ✔ a whole reading that would cost the document words changes nothing (448.296565ms)
+  ✔ a whole reading of a workbook that lost a sheet, or its structure, costs the words held there (457.773041ms)
+  ✔ what was read of bytes since found altered is given no more, and the next first reading clears it (1345.91874ms)
+  ✔ a text of altered bytes is named to the index no more where the next reading is refused at once (1439.948436ms)
+  ✔ a throw of the listener undoes the end, which is then made again (570.963381ms)
+  ✔ nothing lands where no index and no listener is registered, and what is begun waits (418.529393ms)
+  ✔ a page that holds only its own number is told with it, for whoever reads its picture (509.253547ms)
+✔ landing.cases.ts (11883.840083ms)
+▶ states.cases.ts
+  ✔ every step of a document's text (2117.215543ms)
+  ✔ every step of a page (512.587609ms)
+✔ states.cases.ts (4192.290744ms)
+▶ again.cases.ts
+  ✔ pages read again in place have the chain of their words from the first of them on, and every other page its own (603.294985ms)
+  ✔ pages read again without a word change nothing, and nobody is told (434.135297ms)
+  ✔ a picture's words stand after what shows it, until words are read there again (484.248641ms)
+  ✔ a whole reading keeps the words of each picture it still shows, and tells of those it doesn't (461.358701ms)
+  ✔ a picture of an office file stands after its paragraph where the file has one, and at the end where it has several (480.66939ms)
+  ✔ a page half landed keeps its words and their chain under a whole reading that gives none of it (456.603616ms)
+  ✔ a page half landed is owed as one, and one half landed again has other words (476.848968ms)
+  ✔ the words of pictures stay in the order that a page read again shows them in (425.033877ms)
+  ✔ a search answers from no text of a document out of use, and what is cleared is told of at once (1328.892223ms)
+  ✔ a document that proves to be a register's file is read no further and gives no text (466.812331ms)
+  ✔ a document is not forgotten on a ground that names no order (448.496751ms)
+  ✔ a document read without a word leaves the index as it is forgotten (468.302184ms)
+✔ again.cases.ts (7794.247186ms)
+▶ unread.cases.ts
+  ✔ a document whose text can't be given says why, and one the call may not see answers nothing (1701.189327ms)
+  ✔ what was not read is listed in the document's order, page by page, and sums up alike (561.923833ms)
+  ✔ a document read to its end is whole, or holds no text, whatever its readers state that is no text missing (427.60301ms)
+  ✔ a picture beside the text is missing until its words are read, and says who asked and what each try gave (477.145628ms)
+  ✔ each place of an office file that shows a picture is listed until all its pictures are read (472.586879ms)
+  ✔ every reading a document has had is told, newest first, each as whole as it was and by whom it was made (1340.00337ms)
+  ✔ an attempt in which an engine found nothing names the engine it was tried with (505.77819ms)
+  ✔ a reading that nobody finished says who read what, and is compared page by page as any other (473.968676ms)
+  ✔ a scan that no engine read is never said to hold no text (450.235355ms)
+  ✔ a page half landed tells of the pictures it shows (476.55134ms)
+  ✔ the assistant is answered fewer at once than a member, and reads on from there (597.072585ms)
+✔ unread.cases.ts (8561.206238ms)
+▶ reading.cases.ts
+  ✔ a text is read in order from the start, after a position or at a place, each unit with who read it (811.701615ms)
+  ✔ a text read from a place without words begins with the picture it shows, or with what follows it (560.829964ms)
+  ✔ the assistant is given a few pages at once, none of a text kept inside the team, and no answer more text than it may carry (1080.597559ms)
+  ✔ a text kept inside the team is kept in every copy of its file once its own document is expunged (802.786272ms)
+  ✔ a text stays kept in the other copies of a file though those expunged were never read, and in nothing else of an archive (1270.808156ms)
+  ✔ a text is kept whole in what its document was made from and in what was made from it, by each way, and in nothing beside (3350.946486ms)
+  ✔ a text declared from a letter stays kept in another document of the bytes the letter had, once its file gave way, declared before that or after (977.25643ms)
+  ✔ a text stays kept along the line of a document that is expunged, by the way each came, however many came of it (12777.557376ms)
+  ✔ the units a search names are given while they stand, and while a first reading lands (437.889782ms)
+  ✔ the lines of a page and of a picture beside its text are told apart, with where each was read (417.072291ms)
+  ✔ what stands beside a text is listed a kind at a time, with what the file says of itself (423.766105ms)
+  ✔ a kind of thing that was not looked for in all of a document is said so, and never to be absent (447.372933ms)
+  ✔ a workbook's hidden sheets, rows and columns are listed as its reader found them, and none is said to be missing (442.029698ms)
+  ✔ a PDF's links, attached files, active parts and properties are listed, and what nobody looked for is said (380.780711ms)
+  ✔ a web page lists no link (390.527734ms)
+✔ reading.cases.ts (26494.192174ms)
+▶ passages.cases.ts
+  ✔ words that a machine read in a letter sent read as a machine's in the copy that its file gave way to, across batches, and none beside them (783.778575ms)
+  ✔ a page gives its own words, a picture its own at its place alone, and each says how much of it was read (523.477529ms)
+  ✔ a rectangle of a page an engine read gives the lines inside it, and the page's text where none is (453.055602ms)
+  ✔ the cells of a sheet are cut out of its rows, each under its own column and row (509.984183ms)
+  ✔ a place of an office file gives what stands there, whichever way its reader divided the text (436.707377ms)
+  ✔ a shape's words are its own where its reader told them apart, and else its slide's (393.648509ms)
+  ✔ no place is whole while a document is first read, and one cut short is whole as far as it came (462.827465ms)
+  ✔ of a text cut short a place is whole where the reading went past it, and lacks what may follow elsewhere (479.651616ms)
+  ✔ what stands outside the body is never told to be empty where it may be lost or was not looked for (481.201167ms)
+  ✔ more text than an answer carries is refused with its length, and its pieces are given all the same (534.986344ms)
+  ✔ a value is told to be held, not held, or not to be known, as far as the text was read (454.129504ms)
+  ✔ what a citation is judged against stands once a first reading has ended (1276.43252ms)
+  ✔ a document whose reading was given up is judged by what its reader told of it (393.41917ms)
+  ✔ a picture of an office file is cited by the part it is, once an engine has read it (389.915993ms)
+✔ passages.cases.ts (8511.474353ms)
+▶ lines.cases.ts
+  ✔ a rectangle of a page of text reads as the lines that stand in it, and as the page where these don't follow each other (612.57629ms)
+✔ lines.cases.ts (1462.479675ms)
+▶ follows.cases.ts
+  ✔ an index makes itself again from the units held, batch by batch, of one reading (1627.512867ms)
+  ✔ every reading that ended, every request for pictures and every text cleared is fed in order (489.289243ms)
+  ✔ a capture is told by when the record first held it and whether it was ever read, as far as the call may see (470.866884ms)
+✔ follows.cases.ts (3491.149286ms)
+ℹ tests 84
+ℹ suites 0
+ℹ pass 84
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72828.009649
+ran and passed: packages/intake/text/test/text.test.ts

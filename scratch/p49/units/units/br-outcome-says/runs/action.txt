@@ -1,0 +1,21 @@
+(node:22252) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-outcome-says
+> node --no-warnings tools/build-cache/src/cli.ts once test/hold-says.test.ts
+
+✔ the form says what of a document a hold covers, and isn't there for what the reader can't see (3.921461ms)
+✔ a form that was sent begins empty again, and another keeps what stands in it (0.824999ms)
+✔ nobody is asked whether they tell themselves, and nobody and somebody is no answer (0.58128ms)
+✔ a hold that was released still says what its dispute was about and who was told, and takes no more (1.521665ms)
+✔ a document that was removed for good is said to be, and one that couldn't be read isn't (1.290648ms)
+✔ a document that shows a happening of a packet is called by its name, asked with the others (0.290417ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 399.97773
+ran and passed: packages/ui/action/test/hold-says.test.ts

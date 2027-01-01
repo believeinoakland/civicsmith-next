@@ -1,0 +1,17 @@
+(node:14574) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/handed.test.ts
+
+✔ the first member says who gave the paper, the second agrees to that very word, and each takes back their own (18.535478ms)
+✔ in a team of one, and of a source that isn't named, the page says why nobody can vouch for a paper, and offers nothing (4.457336ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 511.825254
+ran and passed: packages/ui/matter/test/handed.test.ts

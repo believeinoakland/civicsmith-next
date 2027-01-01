@@ -1,0 +1,21 @@
+(node:768) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/pdf-fields.test.ts
+
+✔ a value in a font that was cut is given a reader's own font, by what is left alone: the copy is the same whichever word was covered (179.23623ms)
+✔ whatever a program draws itself is given such a font, wherever the value, its look and the font are stated (224.782027ms)
+✔ what a program doesn't draw by the font that was cut stays as it is (72.446224ms)
+✔ fonts that no page shows text in, that aren't carried or that are numbered anew never pass for whole (40.734342ms)
+✔ a value in letters or signs that no font of a reader's surely shows refuses the copy, but where nobody sees it (64.199952ms)
+✔ after a state restored within a text the copy says where the pen stands (15.43186ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1226.495116
+ran and passed: packages/found/redaction/test/pdf-fields.test.ts

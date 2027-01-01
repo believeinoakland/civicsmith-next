@@ -1,0 +1,14 @@
+(node:18405) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/import-keeping
+
+ran and passed: packages/slice/import-keeping/test/shapes.test.ts
+ran and passed: packages/slice/import-keeping/test/declared.test.ts
+Passed: 116 tasks in 0.0 minutes
+  116 had passed before (0 from the shared cache, 116 from this machine's)
+  0 ran, 0 failed
+  4 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-import-keeping#test: 1 of 3 test files had passed before by themselves, 2 ran
+  the whole output: .turbo/check-1798600181762.log

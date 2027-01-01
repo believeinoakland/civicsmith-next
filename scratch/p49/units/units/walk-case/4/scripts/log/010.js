@@ -1,0 +1,4 @@
+const a=await who("ann"); say("left:",await a.page.evaluate("[...document.querySelectorAll('main input')].filter(x=>x.type!=='radio'&&(x.checked||(x.type!=='checkbox'&&x.value))).map(x=>x.labels[0]?.innerText+'='+x.value).join(' ; ')"));
+await vis(a,/^What the dispute is about, and who/); await cut(a,"Prepare the hold notice","LEGAL THREATS",1500);
+const c=await who("cleo"); await c.go("/app/queue"); await see(c,"03-cleo-queue",{most:2600,noP:1}); await fields(c,null,1200);
+await c.go(H+HOLD); await see(c,"03-cleo-hold",{most:1200,noP:1}); await c.go(H+P); await see(c,null,{most:900,noP:1}); await c.go(H+"LHOLD-2027-aaaaaaaaaaaaaaaa"); await see(c,null,{most:900,noP:1}); await c.go("/app/hold-notice/"+HOLD); await see(c,null,{most:900,noP:1});await c.go("/app/home"); await see(c,null,{most:1500,noP:1});

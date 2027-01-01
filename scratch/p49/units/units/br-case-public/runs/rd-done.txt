@@ -1,0 +1,9 @@
+case-judging count-unfound exit 0
+docket-signing acceptance-ended exit 0
+docket-signing covered exit 0
+docket-signing docket-says exit 0
+case-checks way-by-act exit 0
+success-records rules-moved exit 1
+case-checks rules-moved exit 0
+success-records words-gone exit 0
+ALL

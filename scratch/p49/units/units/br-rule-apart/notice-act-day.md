@@ -1,0 +1,7 @@
+A case judges an act by the day that the papers which count in its project give it (`acted` of `offices`, by `actsHere` of `slice/norm-answers`). Where only a paper limited to another project gives the act another day, or shows that it was called off, the case says that a rule was in force, that it bound the office, or that it wasn't followed, on the project's day, and says nothing of that paper. Neither do its owners learn of it before signing.
+
+Example: the project's minutes give a contract's signing as 10 June 2020. Another project holds the signed page, dated 10 June 2018, before the rule began. The case says that the office didn't follow the rule. Item 1304 made a case say that a record not shown is in conflict where such a paper tells otherwise how the rule stood, and item 1286 where it tells the end of a duty's law; both compare on the act's day as the project has it, so neither finds this.
+
+To mend: `offices` also gives each act's event. src/rule-apart.ts then takes the act's days once by the project's own papers and once by the whole record, and asks how the rule stood on each; where the two differ, the conflict with a record not shown is stated at the determination. The mark kept of a prepared case (`rulesStood`) takes in the event's days too, since no feed tells of them. Where the rule stood alike on both days nothing need be said of the rule; whether the act's day itself should then have a sentence, as a duty's end has (item 1286, reading 2), is to be decided with it.
+
+Found by reading the code, not by a run.

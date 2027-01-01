@@ -1,0 +1,2 @@
+import {browser,end,PP,say,can,why,ops,inner} from "./lib.ts";
+const a=await browser.as("ann"); const q=PP(a); ops(a,/expunge/); await a.go("/app/question/INQ-2027-gf5qaxurle2beqse"); for (const s of await q.locator("main summary",{hasText:/^Work on this$/}).all()) await s.click(); await q.locator("main summary",{hasText:/^More you can do with this question/}).click(); await a.quiet(); await can(a,"all",/good|remov|destroy|words/i); await a.shot("y4"); await end();

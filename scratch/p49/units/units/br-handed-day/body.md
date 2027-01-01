@@ -1,0 +1,6 @@
+A day on which an office is said to have handed a paper over can't lie before the day on which the paper was written. Until now that was asked only as the word was given. Where the paper's own day was pointed at or changed later, the word stood, another member could still agree to it, and a case could have said that an office gave a paper before it was written.
+
+- The same is now asked whenever such a word is agreed to, read or used. One whose day can't be counts for nothing, says so with the paper's own day, and counts again by itself once the day is put right. Nothing published is changed.
+- The refusal names both days, the paper's own only to whoever can read it there. The day on which a copy came in is never named by it.
+- A letter of thanks for a breach that was put right no longer says that the office only promised, once the record can't tell the cure any more: a member withdrew the later act, or the event by which the office's own letter undid the breach, as recorded by mistake; or its document is gone. It says nothing of what it thanks for.
+- Matter says beneath such a word that it counts for nothing and why, with the paper's own day for whoever can read it there. A case no longer gives such a paper, whose source isn't named, as the cause for stating no outcome.

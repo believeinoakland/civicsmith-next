@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(PUB3); await slow(ann,6000); await cut(ann,"WHAT WOULD STOP IT NOW","SUGGESTED",1500); const t=flat(await ann.page.evaluate("document.querySelector('main').innerText")); for(const k of ["undid","undone","cancel","put right","followed the rule"]){const i=t.indexOf(k); say(k, i<0?"-":t.slice(Math.max(0,i-200),i+250));}

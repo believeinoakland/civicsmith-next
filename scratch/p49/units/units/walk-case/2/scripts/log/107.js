@@ -1,0 +1,1 @@
+const ann=await who("ann"); await wsign(ann,KA,PW); await ann.go(DK); await slow(ann,4000); await cut(ann,"ON THE PUBLIC DOCKET","SENT TO THIS",1500); await cut(ann,"WITHDRAW THIS CASE","DELETE",500);

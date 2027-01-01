@@ -1,0 +1,20 @@
+(node:456) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/called.test.ts
+
+✔ a PDF's property is found as its second record names it too, and none of the file's stays, whichever was named (92.971411ms)
+✔ a PDF's property is found by its reading's name where the file has no second record (23.419074ms)
+✔ a word that is no name of a PDF's, and a name it gives to one of two things, refuse the copy (17.186848ms)
+✔ an OpenDocument file's creator goes with its author, whom the reading calls so, and from what is embedded (229.784517ms)
+✔ an office file's author goes from its own properties and from a member's, wherever the package keeps them (846.091882ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1790.683528
+ran and passed: packages/found/redaction/test/called.test.ts

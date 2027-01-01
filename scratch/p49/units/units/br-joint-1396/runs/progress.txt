@@ -1,0 +1,5 @@
+15:26:46 group 1 begins: 9 packages
+15:31:12 group 1 passed
+15:31:12 group 2 begins: 10 packages
+15:38:25 group 2 passed
+15:38:25 ended

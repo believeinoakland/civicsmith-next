@@ -1,0 +1,26 @@
+(node:25770) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/material.test.ts
+
+▶ material.cases.ts
+  ✔ a document is stated by its own fingerprint only where it travels whole, and each file is given by its digest (4057.35797ms)
+  ✔ a member looks through a document as it was shown, and marks what was not found (3243.214278ms)
+  ✔ an area covers one number that was found without a place, and one marked for an address none (2930.219909ms)
+  ✔ a look from before each number asked for an area of its own counts no more where an area was marked or a PDF's words covered, and any other does (4433.957603ms)
+  ✔ what was public goes as it is and nobody is asked; of any other a member says whether it lists private persons, or where anybody can get it (3678.77798ms)
+  ✔ what the call may not see, or could never have seen, reads alike (4206.465285ms)
+  ✔ a case reaches the document that holds a law, a photo and an account, and of a question not concluded on nothing (2835.540937ms)
+  ✔ in a case with an unnamed source a timestamp of that day waits, and what tells its hour is left out or put back (4317.836549ms)
+  ✔ how a calculation read the identifiers it joined on is given by its digest, as the table a stranger reads it from (2946.539845ms)
+✔ material.cases.ts (35145.960656ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35508.340919
+ran and passed: packages/slice/case-evidence/test/material.test.ts

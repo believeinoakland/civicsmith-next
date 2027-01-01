@@ -1,0 +1,1 @@
+const ann=await who("ann"); await grep(ann,/75,000/g,200,250,8); say("-----pub"); await ann.go(PUB); await slow(ann,4000); await grep(ann,/75,000|none of its evidence has/g,200,350,5); await cut(ann,"WHAT WOULD STOP IT NOW","SUGGESTED",1500);

@@ -1,0 +1,24 @@
+(node:10068) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/chosen.test.ts
+
+▶ chosen.cases.ts
+  ✔ the rules that owners put into a draft reach whoever reads the record, and a case prepared goes by them whatever its draft says since (4491.701222ms)
+  ✔ a paper of a rule left out that holds a text that is sold holds back that rule, as it would were the rule put in, and no other (4998.202314ms)
+  ✔ what owners left out though it points the other way stands beside what was determined, goes with it, and is told to them (4383.94245ms)
+  ✔ a prepared case that names a rule as left out is judged again once a paper of that rule is found to hold a text that is sold (3221.739629ms)
+  ✔ a prepared case is moved once a paper that it was only judged by is deleted for cause from another published case (3490.675245ms)
+  ✔ where its documents move each time a case is composed, nothing of what was determined or left out is given (3466.295302ms)
+  ✔ a review copy gives what a case states of a rule and what was left out, goes by the papers of these alone, and a list shipped no more voids the case (4896.981052ms)
+✔ chosen.cases.ts (31464.108052ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31811.442414
+ran and passed: packages/slice/case-checks/test/chosen.test.ts

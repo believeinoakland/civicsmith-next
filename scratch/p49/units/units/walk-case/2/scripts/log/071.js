@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/add"); await typ(ann,"Address","https://www.port-ellery.example/harbour/contract-2026-14?print=1"); await btn(ann,"Capture"); await conf(ann); await slow(ann,6000); await main(ann,"You asked for",300); say((await ann.pressable()).split("\n").filter(x=>/document\//.test(x)).slice(0,2).join("\n"));

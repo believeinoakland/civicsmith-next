@@ -1,0 +1,1 @@
+const b=await who("ben"); await ask(b,"What of anybody","Nobody"); await cut(b,"What of anybody","Where does it",900); await ask(b,"What of anybody","A person"); await vis(b,/^File on this case/); await slow(b,2500); await cut(b,"FILED BY YOUR","FILE SOMETHING",1000); await cut(b,"Why you file it so","THE NEXT EDITION",500); await b.shot("13-wilf-filed");

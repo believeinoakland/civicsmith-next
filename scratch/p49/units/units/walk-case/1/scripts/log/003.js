@@ -1,0 +1,2 @@
+const ann=await who("ann"); await typ(ann,"Look for another document","certificate"); await btn(ann,"Look for it"); await main(ann,"What counts for this question",1500); await fields(ann,"Look for another",1500); say(await ann.shot("02-looked"));
+for (const p of ["/app/case/"+P+"/DRAFT-2027-hlqdkprhfg3gks6t","/app/question/INQ-2027-5gq1n3o65dibs54m","/app/actions/"+P,"/app/timeline/EVT-2027-a0h1uw4uc0v66z0a"]){const s=await who("sol"); await s.go(p); say(p,(await s.pressable()).split("\n").filter(x=>/\/app\/matter/.test(x)).join("\n")||"no link to matter");}

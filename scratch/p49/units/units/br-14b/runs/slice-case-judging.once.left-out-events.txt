@@ -1,0 +1,17 @@
+(node:11400) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/left-out-events.test.ts
+
+✔ an event left out isn't in the timeline, is said once and has its document in the case (77.017651ms)
+✔ that a duty's law ended is shown by the case, or by what it names as left out, and by one of the two alone (39.874262ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 994.491461
+ran and passed: packages/slice/case-judging/test/left-out-events.test.ts

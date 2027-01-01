@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C3); await slow(ann,4000); await near(ann,"Change","WHAT THIS CASE SAYS"); await slow(ann,1000); await vis(ann,/^Cite something else/); await slow(ann,4000); await citeS(ann,"","Fact",[/^Finding 1 Was contract[^·]*$/]); await cut(ann,"WHAT THIS CASE SAYS","Add to it",500); await vis(ann,/^Draw the evidence again/); await slow(ann,9000);

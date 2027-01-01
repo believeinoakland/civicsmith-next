@@ -1,0 +1,2 @@
+const ann=await who("ann"); const secs=await ann.page.evaluate("[...document.querySelectorAll('main h2,main h3')].map(x=>x.innerText).join('; ')"); say(secs); 
+await ann.page.locator("main summary:visible").filter({hasText:/^Add to it/}).first().click().catch(e=>say("no")); await ann.quiet(); await fields(ann,"Add to it",1800); await vis(ann,/^Cite something else/).catch(()=>say("no cite else")); await slow(ann,1000); await cut(ann,"Cite something else",null,900); await fields(ann,"Cite something",900);

@@ -1,0 +1,11 @@
+# Left by br-rest-projects
+- **No test was run.** To run: `test/not-known.test.ts` of ui/projects first (once main is in), then ui/projects, ui/assets, edge/words. `test/drawn.ts` gives `text` too; `test/projects.test.ts` knows `disclosed_ties`. No older case spoke against the new behavior.
+- **`n4shwp5br` stays open:** the choices in ui/document (`src/tied.ts:304`) and Find's theme filter (`src/find.ts`) still show a theme without its test (landing 5). An older theme of the same name is looked for among the newest 500 that hold it.
+- **Looked at, nothing to do: `src/project-ground.ts` (`lens-none`).** Whoever may not read the project's work gets the page for outsiders, which draws no lens; everyone who sees the project is answered the same lens (slice/bias `lensFor`). So the sentence is true wherever it stands.
+- `src/project-cases.ts:92` is mended, and the same in four other lists.
+- **The goals:** `goals` can't be asked by project, so 200 are read at once and the served ones picked here. A team with more turns pages, and reads "None of the goals looked at so far ...".
+- **Dashboard:** without a subject it still has no way to a timeline and doesn't say so, since it draws no empty part (`97p86s`). The project's page says it.
+- **Columns:** only `.mk-grid2` breaks by its own width now. `.mk-lanes`, `.mk-compare`, `.mk-usage` and `.mk-frontgrid` still break by the window's; beside an open dock on a narrow laptop their columns are slim, though none was found crushed. Not seen in a browser, nor in the drawing (`tools/design/draw.mjs`).
+- The objective's words no longer stand under the title of its own page, since they stand right beneath; `ui-drawings.md` says so.
+- `daysWritten` stands in ui/home and ui/projects alike: ui/shell's contract is at its size, so it wasn't put there.
+- None of the new sentences has a placeholder, so say.test.ts needs nothing.

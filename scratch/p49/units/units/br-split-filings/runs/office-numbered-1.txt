@@ -1,0 +1,186 @@
+(node:18982) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-split-filings
+> node --no-warnings tools/build-cache/src/cli.ts once test/office-numbered.test.ts
+
+✘ [ERROR] Could not resolve "@civicsmith/substrate-ties"
+
+    ../../../tools/world/src/substrate-ties.ts:1:62:
+      1 │ ...E_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
+        ╵                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/substrate-ties" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/substrate-traverse"
+
+    ../../../tools/world/src/substrate-traverse.ts:1:48:
+      1 │ ...Traverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+        ╵                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/substrate-traverse" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-provenance"
+
+    ../../../tools/world/src/kernel-provenance.ts:1:52:
+      1 │ ...CE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
+        ╵                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-provenance" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/substrate-ties"
+
+    ../../../tools/world/src/intake-acquisition.ts:2:35:
+      2 │ import { registerTextReader } from "@civicsmith/substrate-ties";
+        ╵                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/substrate-ties" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/substrate-ties"
+
+    ../../../tools/world/src/intake-capture.ts:14:24:
+      14 │ import { linksTo } from "@civicsmith/substrate-ties";
+         ╵                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/substrate-ties" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-credentials"
+
+    ../../../tools/world/src/intake-file-safety.ts:9:35:
+      9 │ import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
+        ╵                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-credentials" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/slice-looks"
+
+    ../../../tools/world/src/slice-looks.ts:1:61:
+      1 │ ...GE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
+        ╵                                             ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/slice-looks" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-notice"
+
+    ../../../tools/world/src/world.ts:19:7:
+      19 │ } from "@civicsmith/kernel-notice";
+         ╵        ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-notice" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-provenance"
+
+    ../../../tools/world/src/intake-fetch.ts:8:34:
+      8 │ import { registerActReader } from "@civicsmith/kernel-provenance";
+        ╵                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-provenance" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-scheduler"
+
+    ../../../tools/world/src/world.ts:60:7:
+      60 │ } from "@civicsmith/kernel-scheduler";
+         ╵        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-scheduler" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-credentials"
+
+    ../../../tools/world/src/slice-inquiry.ts:3:38:
+      3 │ ...rt { registerQuestionCheck } from "@civicsmith/kernel-credentials";
+        ╵                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-credentials" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-credentials"
+
+    ../../../tools/world/src/kernel-credentials.ts:4:67:
+      4 │ ...Standing, startCredentials } from "@civicsmith/kernel-credentials";
+        ╵                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-credentials" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-work"
+
+    ../../../tools/world/src/world.ts:87:7:
+      87 │ } from "@civicsmith/kernel-work";
+         ╵        ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-work" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/kernel-members"
+
+    ../../../tools/world/src/kernel-credentials.ts:5:42:
+      5 │ ...rt { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
+        ╵                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/kernel-members" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/substrate-policies"
+
+    ../../../tools/world/src/substrate-policies.ts:9:48:
+      9 │ ...IES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
+        ╵                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/substrate-policies" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/slice-bias"
+
+    ../../../tools/world/src/slice-bias.ts:1:77:
+      1 │ ... POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
+        ╵                                              ~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/slice-bias" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/substrate-calendar"
+
+    ../../../tools/world/src/substrate-calendar.ts:1:48:
+      1 │ ...DAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
+        ╵                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/substrate-calendar" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@civicsmith/substrate-contracts"
+
+    ../../../tools/world/src/substrate-contracts.ts:1:67:
+      1 │ ...S_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
+        ╵                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@civicsmith/substrate-contracts" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✖ office-numbered.cases.ts (1223.326093ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1622.95293
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:100:3
+✖ office-numbered.cases.ts (1223.326093ms)
+  Error: Build failed with 18 errors:
+  ../../../tools/world/src/intake-acquisition.ts:2:35: ERROR: Could not resolve "@civicsmith/substrate-ties"
+  ../../../tools/world/src/intake-capture.ts:14:24: ERROR: Could not resolve "@civicsmith/substrate-ties"
+  ../../../tools/world/src/intake-fetch.ts:8:34: ERROR: Could not resolve "@civicsmith/kernel-provenance"
+  ../../../tools/world/src/intake-file-safety.ts:9:35: ERROR: Could not resolve "@civicsmith/kernel-credentials"
+  ../../../tools/world/src/kernel-credentials.ts:4:67: ERROR: Could not resolve "@civicsmith/kernel-credentials"
+  ...
+      at failureErrorWithLog (/home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1752:15)
+      at /home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1211:25
+      at runOnEndCallbacks (/home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1592:45)
+      at buildResponseToResult (/home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1209:7)
+      at /home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1236:16
+      at responseCallbacks.<computed> (/home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:886:9)
+      at handleIncomingPacket (/home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:941:12)
+      at Socket.readFromStdout (/home/user/br-split-filings/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:864:7)
+      at Socket.emit (node:events:519:28)
+      at addChunk (node:internal/streams/readable:561:12) {
+    errors: [ { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/substrate-ties"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/substrate-ties"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-provenance"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-credentials"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-credentials"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-members"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-provenance"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/slice-bias"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-credentials"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/slice-looks"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/substrate-calendar"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/substrate-contracts"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/substrate-policies"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/substrate-ties"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/substrate-traverse"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-notice"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-scheduler"' }, { detail: undefined, id: '', location: [Object], notes: [Array], pluginName: '', text: 'Could not resolve "@civicsmith/kernel-work"' } ],
+    warnings: []
+  }
+FAILED: packages/slice/filing-facts/test/office-numbered.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

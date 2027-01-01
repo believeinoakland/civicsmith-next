@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(HOLD+P); await ann.fill("What the dispute is about, in one sentence","Dray and Sons may sue us over the decking contract."); await pick(ann,/^cleo/); await act(ann,/^Place a litigation hold/,"A lawyer wrote to us."); await main(ann,"HOLDS HERE",1500); await ann.go(HOLD+P); await main(ann,"HOLDS HERE",1200);

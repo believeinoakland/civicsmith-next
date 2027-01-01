@@ -1,0 +1,1 @@
+const b=await who("ben"); await open(b,"Cover a home address or phone"); await cut(b,"Cover a home address or phone","Remove it for good",1200); await fields(b,"Cover a home",500); const d=AD; const q=await who("ann"); await q.go("/app/docket/DFIL-2027-4utlee4pn4a0rnfz"); await unlock(q); await cut(q,"WHAT KEEPS","WHAT YOU",1200); await cut(q,"PUBLISH IT ON","WHAT YOU",500)

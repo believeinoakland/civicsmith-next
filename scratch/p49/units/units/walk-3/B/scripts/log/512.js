@@ -1,0 +1,2 @@
+const q=await who("ann"); await q.page.getByLabel(/^The passphrase of your key/).first().fill(KA); await vis(q,/^Publish on the docket/); await slow(q,800); const p=q.page.getByLabel("Your password"); if(await p.count()) await p.first().fill(PW); await conf(q); await slow(q,5000); await main(q,"",900); await cut(q,"WHAT YOU CAN DO",null,900);
+const a=await browser.somebody(); await a.go(PC+"/docket"); await main(a,"",2200); await links(a,/file|entry|docket/i); await a.shot("22-pub");

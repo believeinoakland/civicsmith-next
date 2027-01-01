@@ -1,0 +1,1 @@
+const fay=await who("fay"); await fay.go("/app/members/ann"); await cut(fay,"SIGNING",null,1200); say((await fay.pressable()).split("\n").filter(x=>/key|pprove/i.test(x)).join("\n")); await vis(fay,/^Approve/); await yes(fay); await slow(fay,2000); const t=flat(await fay.words()); const i=t.search(/1bKGW4SV/); say(t.slice(Math.max(0,i-200),i+500));

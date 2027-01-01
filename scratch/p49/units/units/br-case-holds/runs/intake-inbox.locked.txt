@@ -1,0 +1,18 @@
+(node:27182) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/locked.test.ts
+
+▶ locked.cases.ts
+  ✔ under a hold a discard goes on its day, and what a sender gave with a document goes with that, each leaving a locked copy (816.695454ms)
+✔ locked.cases.ts (2598.172216ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3163.232121
+ran and passed: packages/intake/inbox/test/locked.test.ts

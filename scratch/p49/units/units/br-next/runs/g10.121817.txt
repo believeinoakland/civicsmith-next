@@ -1,0 +1,82 @@
+(node:31530) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-next
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/determinations packages/slice/breach-effects packages/slice/success-records packages/slice/action-keeping packages/slice/action packages/slice/litigation-holds packages/slice/action-dates packages/slice/case-signing packages/slice/escalation
+
+ran and passed: packages/slice/success-records/test/between.test.ts
+▶ choosing.cases.ts
+  ✖ of two rules that its owners could put in, a case has the one they chose, and the other is nowhere (21900.848212ms)
+  ✔ a cure is shown by what was laid before the norm that was broken, and says nothing of a paper of a rule left out (19878.497194ms)
+  ✔ a rule left out that reads the other way is named where it could be stated, and else told of by no more than that (21710.465412ms)
+  ✔ a rule without an outcome gives the first reason that holds, alike to all, and what is behind it to who may see it (8634.391094ms)
+  ✔ of an act that its papers date by a month alone a rule is undetermined in a case, and nothing is said to be held back (6826.803908ms)
+  ✔ what the last edition stated of a rule is held beside what this one does, and told to the owners where it states nothing (12267.290294ms)
+  ✔ a determination made on another act ends no prepared case, and one on the act of a chosen rule does (9907.570995ms)
+✖ choosing.cases.ts (103813.747492ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104183.958226
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ of two rules that its owners could put in, a case has the one they chose, and the other is nowhere (21900.848212ms)
+  Error [AssertionError]: Values are not strictly equal:
+  
+  
+  [Diff] Actual / Expected
+  
+  
+  -   true
+  +   false
+  
+      at test/workers/choosing.cases.ts:115:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/success-records/test/choosing.test.ts
+ran and passed: packages/slice/success-records/test/act-told.test.ts
+ran and passed: packages/slice/success-records/test/day-unfound.test.ts
+ran and passed: packages/slice/success-records/test/ended.test.ts
+ran and passed: packages/slice/success-records/test/event-withdrawn.test.ts
+ran and passed: packages/slice/success-records/test/handed-unnamed.test.ts
+ran and passed: packages/slice/success-records/test/look-not-told.test.ts
+ran and passed: packages/slice/success-records/test/moved.test.ts
+ran and passed: packages/slice/success-records/test/for-cases.test.ts
+ran and passed: packages/slice/success-records/test/outcomes-over.test.ts
+ran and passed: packages/slice/success-records/test/own-policy.test.ts
+ran and passed: packages/slice/success-records/test/parts.test.ts
+ran and passed: packages/slice/success-records/test/provisions.test.ts
+ran and passed: packages/slice/success-records/test/outcomes.test.ts
+ran and passed: packages/slice/success-records/test/removing.test.ts
+ran and passed: packages/slice/success-records/test/said.test.ts
+ran and passed: packages/slice/success-records/test/successes.test.ts
+ran and passed: packages/slice/success-records/test/uncarried.test.ts
+ran and passed: packages/slice/success-records/test/undone-unseen.test.ts
+ran and passed: packages/slice/success-records/test/why-no-words.test.ts
+ran and passed: packages/slice/success-records/test/undone.test.ts
+ran and passed: packages/slice/success-records/test/why-out.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-holds.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-since.test.ts
+FAILED: 180 tasks in 20.4 minutes
+  167 had passed before (0 from the shared cache, 167 from this machine's)
+  13 ran, 0 failed
+  slowest: @civicsmith/slice-escalation#test 674 s, @civicsmith/slice-breach-effects#test 391 s, @civicsmith/slice-determinations#test 244 s, @civicsmith/slice-action-dates#test 215 s, @civicsmith/slice-action-keeping#test 192 s, @civicsmith/slice-case-signing#test:beside 172 s, @civicsmith/slice-case-signing#test:publishing 135 s, @civicsmith/slice-success-records#test:whole 111 s
+  132 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/slice-success-records#test
+  the whole output: .turbo/check-1798805908020.log
+ ELIFECYCLE  Command failed with exit code 1.

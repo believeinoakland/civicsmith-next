@@ -1,0 +1,23 @@
+(node:11188) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/holds.test.ts
+
+▶ holds.cases.ts
+  ✔ whoever sees a thing may hold it and release that, and one let in only by a published case may look and not act (2826.452505ms)
+  ✔ a hold on what a member can't see is nowhere told, but that an administrator learns whom to ask (2231.605ms)
+  ✔ a hold names what prompted it and each notice recorded as sent, and says where one of them is withheld (2491.695341ms)
+  ✔ that no hold is needed is said of a legal threat alone, and not while a hold that the member sees stands (2517.330138ms)
+  ✔ what was kept of a draft for a hold goes with its release, unless another covers it, and after a stop too (2273.833238ms)
+  ✔ a reason that carries the mark of a machine's draft is refused, by every act that takes one (2439.139688ms)
+✔ holds.cases.ts (17236.733092ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17616.152249
+ran and passed: packages/slice/litigation-holds/test/holds.test.ts

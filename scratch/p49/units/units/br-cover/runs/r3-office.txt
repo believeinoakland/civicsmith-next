@@ -1,0 +1,61 @@
+(node:17158) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/office.test.ts
+
+✔ a name goes from its paragraph in Word and OpenDocument texts, however many runs it is written in, and the rest stays (844.067557ms)
+✔ a whole paragraph and a table's cell are marked in place, and every paragraph keeps its number (516.08894ms)
+✔ the thumbnail and stored data of a Word file never stay, and the copy says so (400.846583ms)
+✔ a passage still shown elsewhere refuses the copy and says where; allowed, it is given with those places (1060.990604ms)
+✔ words deleted with changes tracked and where a link leads go with the paragraph they are in (444.211081ms)
+✔ one tracked change goes by its place in the envelope, and those beside it stay (422.879298ms)
+✔ a removed passage in a part no reader is shown is emptied: a property, a bookmark, a variable (420.76755ms)
+✔ the same words written a second time for older programs go with a text box's (339.51558ms)
+✔ a property goes by the name the file gives it, and its words are not looked for on the page (455.073969ms)
+✔ macros go, and the file is then one without them (410.834696ms)
+✔ a file with an embedded object, which cannot be judged, is refused (127.214264ms)
+✔ a picture in a file goes black by its own hash (393.285197ms)
+✔ a slide's words go with its notes, and the next slide stays (659.501947ms)
+✔ a field's code that repeats a name goes, though the paragraph it stands in is shown; so does a coded address (418.154636ms)
+✔ a paragraph marked whole leaves nothing beside its words: a field's code, a drawing's name, a hidden text's words (841.688379ms)
+✔ words deleted with changes tracked go from an OpenDocument text's declaration and a workbook's log (211.22381ms)
+✔ a shared workbook's log of changes never stays, nor how a removed name is said aloud beside another cell (70.652733ms)
+✔ an OpenDocument file's signatures, versions and pictures of its objects never stay (59.406062ms)
+✔ a figure removed is not taken out of the format's own figures, and is out of a field that states it (895.07828ms)
+✔ a picture loses its details, and its file's name where that repeats a removed name, and a picture nobody marked is told of (396.851846ms)
+✔ a picture goes black in every form the file keeps of it (2339.736455ms)
+✔ a form of a picture is known wherever its drawing leads, and pictures of other drawings stay (2727.204874ms)
+✔ an object's picture in a slide's older drawing is known by its shape's number, and what else stands there stays (577.627376ms)
+✔ cells go with their stored strings and what a chart kept of them, and every other cell reads as it did (270.180031ms)
+✔ some characters of a workbook's cell of words go and the rest stays; of a number or a formula all goes, and the copy says so (325.466844ms)
+✔ a formula keeps what it gave only where all of it is on the list and no cell it reads is covered or lost its own (100.858542ms)
+✔ of what a workbook keeps beside its cells only what is on the list stays; the rest goes, or the copy is refused (753.206314ms)
+✔ a number that stands in another sheet is still shown there, by its sheet (311.339388ms)
+✔ a table's heading takes a name of its own, in its cell and in the table alike (87.207927ms)
+✔ a formula a removed cell shared is written out in the cells that keep it (36.181489ms)
+✔ a string no cell shows any longer is not left in the store of strings (36.125205ms)
+✔ one of a run of like cells and rows of an OpenDocument sheet goes, and the rest keep their places (51.566961ms)
+✔ a formula and a defined name that hold a removed cell's words go; a sheet named by them refuses the copy (49.881166ms)
+✔ a workbook with a pivot table's own copy of its data is refused (18.155182ms)
+✔ a place an office file does not have, or has nothing in, is refused by its index (613.647155ms)
+✔ a damaged package and an encrypted one are refused as unreadable (6.743211ms)
+✔ a removed cell's words go from cells no reader is shown: a sheet nobody names, a link's own copy, a text its value stands for (176.687512ms)
+✔ a cell that states a removed cell's words beside what it shows refuses the copy (34.875915ms)
+✔ a removed name goes from a package's own lists, an instruction, and wherever it is written by codes (44.777171ms)
+✔ a passage allowed where a cell shows it still refuses the copy where another cell states it unshown (73.754966ms)
+✔ a figure shown rounded, and a cell's text that says its shown value again, are no hidden words (87.100295ms)
+✔ a removed name that names an element or an attribute, in no namespace of the format's or as none of it is, refuses the copy (584.228767ms)
+✔ a workbook's header or footer goes whole (44.161342ms)
+✔ the text of a slide's layout goes whole, with a sign that stands alone at its end (347.339112ms)
+✔ what a program notes of a name beside its letters goes too: the copy is the same whatever name stood there (1619.858088ms)
+✔ where a removed cell's link leads, what its column was filtered by and how wide it had to be go with it (109.655006ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21437.418455
+ran and passed: packages/found/redaction/test/office.test.ts

@@ -1,0 +1,36 @@
+(node:24255) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/removed.test.ts test/proposed.test.ts
+
+▶ removed.cases.ts
+  ✔ words of an action go by one act wherever they show, and what happened stays (4478.247702ms)
+  ✔ what was proposed about a letter goes with it, and all that names something since gone goes at once (3832.430324ms)
+▶ proposed.cases.ts
+  ✔ each thing proposed is held apart, and is a member's once they take it up (10435.672398ms)
+  ✔ a letter is sent, answered with a threat, held, its date met, and a word of it removed (3740.726561ms)
+✔ removed.cases.ts (18666.166324ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19742.280289
+  ✔ what the assistant proposes in a run over a project is told to those who see that project alone (6737.21644ms)
+ran and passed: packages/slice/action-dates/test/removed.test.ts
+  ✔ a proposal is held until it is taken up or set aside, each for good (5712.78918ms)
+  ✔ a reply's layout is proposed claim by claim, and is the member's once taken up (5366.154491ms)
+  ✔ before an action is started it is told what that would do (6261.909642ms)
+✔ proposed.cases.ts (40719.026436ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41822.622743
+ran and passed: packages/slice/action-dates/test/proposed.test.ts

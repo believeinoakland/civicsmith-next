@@ -1,0 +1,1 @@
+const ann=await who("ann"); await cut(ann,"YOUR ANSWERS","SUPPORTS",800); await reasoned(ann,/^Save the answers/,"Each stands for a part of the answer."); await ann.go(Q2); await open(ann,"Write another reading").catch(()=>0); await cut(ann,"Write another reading","Ask for ways",2500); await fields(ann,"Write another",900); await main(ann,"",700);

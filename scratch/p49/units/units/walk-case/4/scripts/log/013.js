@@ -1,0 +1,1 @@
+const a=await who("ann"); await rm(a,"bsvzjh4uz7wy7n0c",/given in confidence|confiden/i,"The harbour hand asked for it back.",{show:1}); await cut(a,"Remove it for good",null,2500); say(await a.shot("05-refused")); await fields(a,"Remove it",900);

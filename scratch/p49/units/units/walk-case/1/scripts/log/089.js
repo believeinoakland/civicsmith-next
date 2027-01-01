@@ -1,0 +1,2 @@
+const ann=await who("ann"); await pick(ann,/^The next edition/); await ann.fill("The title","The contract for the decking"); await vis(ann,/^Start a draft/); await slow(ann,5000); say(ann.page.url()); await main(ann,"Drafts and cases",400); await cut(ann,"WHAT IT STILL NEEDS","WHAT IT COVERS",1500);
+await ann.go(M); await cut(ann,"Outcome |","Civicsmith states",250); await cut(ann,"WHAT IT RESTS ON","WHAT CHANGED",300);

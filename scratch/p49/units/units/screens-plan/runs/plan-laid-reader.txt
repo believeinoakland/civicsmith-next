@@ -1,0 +1,20 @@
+(node:23284) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-plans
+> node --no-warnings tools/build-cache/src/cli.ts once test/plan-laid.test.ts
+
+✔ a checkpoint can be judged once its day has come, and judged again only with why (50.346851ms)
+✔ laid out again, a scenario keeps what is withheld from the member, and is never put over a colleague's change (23.710341ms)
+✔ what the team wants of a matter is never put over a colleague's newer words (13.173343ms)
+✔ what is proposed is taken up only with the reasons that it leaves to the member (5.524688ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 677.495669
+ran and passed: packages/ui/matter/test/plan-laid.test.ts
+finished

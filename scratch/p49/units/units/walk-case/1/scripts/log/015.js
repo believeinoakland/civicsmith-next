@@ -1,0 +1,1 @@
+const ann=await who("ann"); const p=ann.page.locator("main"); await p.getByRole("button",{name:"Say who gave it"}).nth(1).click(); await ann.quiet(); await last(ann,"How your team got this paper",100); await main(ann,"certificate-2026-09-02.docx · the Town",1700); await fields(ann,"Say who gave it",900); say(await ann.shot("05-saywho"));

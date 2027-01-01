@@ -1,0 +1,21 @@
+(node:27954) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/displaced.test.ts
+
+▶ displaced.cases.ts
+  ✔ an override drops the duty of whom it binds; of another it stands with the doubt, a declared benchmark changes nothing, and a record as outside takes the doubt away (2187.746428ms)
+  ✔ what shows by one project's paper whom an override binds is told to that project alone, and each is told once (2579.115474ms)
+  ✔ of a month in which an override came to bind the office for a week, it isn't known whether the duty was displaced (1673.765662ms)
+  ✔ a duty under 5(a) ends with 5, and stands with a doubt once 5 was amended; one under the whole law does once 5(a) was repealed, and one under 5(b) as it was (1668.030996ms)
+✔ displaced.cases.ts (10444.001624ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11327.874785
+ran and passed: packages/substrate/obligations/test/displaced.test.ts
