@@ -250,6 +250,12 @@ function partOf(shape: Shape, given: JsonValue | undefined, repairs: Tally): Par
       return bad(nothingOf(shape), { code: "not_offered" });
     case "parts":
       return partsOf(shape.parts, given, repairs);
+    case "own": {
+      if (given === undefined) return bad(null, { code: "left_out" });
+      const read = shape.read(given);
+      for (const one of read.repairs) count(repairs, one);
+      return read;
+    }
   }
 }
 /** Whether this could be the answer of a part that nothing was given for by its own name. */
