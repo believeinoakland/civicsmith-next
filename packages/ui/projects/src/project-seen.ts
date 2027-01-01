@@ -50,6 +50,8 @@ export type Reads = {
   readonly team: Answer<"readTeamPage">;
   readonly milestones: Answer<"milestones">;
   readonly steps: Answer<"steps">;
+  /** The steps suggested in or for the project that nobody has decided on. */
+  readonly stepsProposed: Answer<"openStepProposals">;
   readonly flags: Beside<Answer<"flagsOn">, Answer<"heldDocument">>;
   /** The documents that the project's work names and no watch stands for. */
   readonly unwatched: Beside<Answer<"readProject">, Answer<"heldDocument">>;
@@ -82,12 +84,15 @@ export type Reads = {
   readonly own?: Answer<"ownProjects">;
   readonly skeleton?: Beside<Answer<"projectSkeleton">, Answer<"heldDocument">>;
   readonly compared?: Answer<"readRerun">;
+  /** The steps like one being taken up, once the program says that there are some. */
+  readonly stepsAlike?: Answer<"alikeSteps">;
 };
 export type Named = Answer<"heldDocument"> | Answer<"labelsOf">;
 export type Memory = {
   /** Where each list was turned to. */
   readonly evidenceOn: Turned;
   readonly raisedOn: Turned;
+  readonly stepsOn: Turned;
   readonly casesOn: Turned;
   readonly actionsOn: Turned;
   readonly selectedOn: Turned;
@@ -121,10 +126,13 @@ export type Memory = {
   readonly peeking: boolean;
   /** The rerun set beside its original, and where its findings were turned to. */
   readonly comparing: { readonly rerun: string; readonly on: Turned } | null;
+  /** The suggested step being taken up that others are like, and the words of it that they are like. */
+  readonly alike: { readonly key: string; readonly work: string } | null;
 };
 export const NOTHING: Memory = {
   evidenceOn: [],
   raisedOn: [],
+  stepsOn: [],
   casesOn: [],
   actionsOn: [],
   selectedOn: [],
@@ -147,6 +155,7 @@ export const NOTHING: Memory = {
   sharing: null,
   peeking: false,
   comparing: null,
+  alike: null,
 };
 export type ProjectView = ScreenView<Reads, Memory>;
 
@@ -256,6 +265,10 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     team: look(OPS.readTeamPage, {}),
     milestones: refreshed(look(OPS.milestones, page(memory.milestonesOn))),
     steps: look(OPS.steps, { which: { of: "project", project }, states: null, after: null, limit: MOST }),
+    stepsProposed: look(OPS.openStepProposals, {
+      ...{ question: null, request: null, about: [project] },
+      ...{ after: pageAt(memory.stepsOn), limit: PAGE },
+    }),
     flags: each(refreshed(look(OPS.flagsOn, page(memory.flagsOnPage))), ({ items }) =>
       heldEach(items.flatMap(({ moved }) => moved.map(({ source }) => String(source)))),
     ),
@@ -310,6 +323,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
         heldEach(items.flatMap((one) => ("document" in one ? [String(one.document)] : []))),
       ),
     }),
+    ...(memory.alike !== null && { stepsAlike: look(OPS.alikeSteps, { work: memory.alike.work }) }),
     ...(memory.comparing !== null && {
       compared: look(OPS.readRerun, {
         rerun: memory.comparing.rerun,

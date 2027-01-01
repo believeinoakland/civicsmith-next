@@ -37,6 +37,18 @@ export const LOW_SCREEN_WORDS = {
     protected: true,
   },
   "screen.members.cover-none": { en: "None here" },
+  "screen.project.step-asked-by": { en: "asked for by" },
+  "screen.project.step-on-question": { en: "It is for a question. Accept or decline it on that question's page." },
+  "screen.project.steps-alike": {
+    en: "These steps are like it. If one of them does the same work, decline this one.",
+  },
+  "screen.project.steps-suggested": { en: "Steps suggested for this project" },
+  "screen.project.steps-suggested-means": {
+    en: "Nobody does these until a member accepts one. It is then a step that you planned.",
+  },
+  "screen.project.steps-suggested-unread": {
+    en: "What steps were suggested for this project could not be read.",
+  },
   "screen.team.copy-lacks-covers": {
     en: "Which cover name goes with whose handle is left out of a reduced copy. A complete copy holds it only if an administrator chose a passphrase in time, locked in the parts of those who did. What was sent or published under a cover name goes along as it went out, so whoever compares it with who wrote it may still tell whose it is.",
     protected: true,

@@ -152,7 +152,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
   > &
   Pick<typeof publicRead, "listCases" | "readTeamPage"> &
   Pick<typeof reading, "questions" | "readQuestion"> &
-  Pick<typeof stepsOf, "openStepProposals" | "steps"> &
+  Pick<typeof stepsOf, "acceptStep" | "alikeSteps" | "declineStep" | "openStepProposals" | "steps"> &
   Pick<
     typeof understanding,
     "askOfNoticed" | "decideNoticed" | "notes" | "noticedFindings" | "openHypothesisProposals"
@@ -195,10 +195,12 @@ type Owned = Pick<typeof actionDates, "actions"> &
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   actions: opRef("actions"),
+  acceptStep: opRef("accept_step"),
   acceptThemeProposal: opRef("accept_theme_proposal"),
   accounts: opRef("accounts"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
   agreeOwner: opRef("agree_owner"),
+  alikeSteps: opRef("alike_steps"),
   answerRequest: opRef("answer_request"),
   askOfNoticed: opRef("ask_of_noticed"),
   askToLeave: opRef("ask_to_leave"),
@@ -218,6 +220,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareKindsOfWork: opRef("declare_kinds_of_work"),
   declareStake: opRef("declare_stake"),
   declareTheme: opRef("declare_theme"),
+  declineStep: opRef("decline_step"),
   departFromAspiration: opRef("depart_from_aspiration"),
   directory: opRef("directory"),
   disclosedTies: opRef("disclosed_ties"),
