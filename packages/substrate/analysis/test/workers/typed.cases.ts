@@ -84,13 +84,13 @@ export const Cases = casesObject({
       assert.deepEqual(await looked(w, readCalculation, { calculation: told.id }), told);
       const carried = value(calculationForCase(w.analysis, w.ctx.ann, told.id)).calculation;
       assert.deepEqual([carried.inText, carried.countsUnfound], [inText, true]);
-      // A list tells what was found, and not what it comes to.
+      // A list, the newest first, marks each as its own read does.
       const { items } = await looked(w, calculationsOf, { focus: null, input: one, after: null, limit: 10 });
       assert.deepEqual(
         items.map((item) => [item.inText, item.countsUnfound]),
         [
+          [inText, true],
           [unknown, undefined],
-          [inText, undefined],
         ],
       );
 

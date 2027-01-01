@@ -36,6 +36,7 @@ Call it bare and alone on its line, from the repository root: the environment se
   - `move` takes `key`, `parent` and `pos`.
   - `retire` takes `key`.
   - `unlink` takes `src`, `rel` and `dst`.
+- **Who still owes something:** a fold also carries `owes` (`tools/canon/README.md`, "Update notices"), and is refused without it.
 - **Kinds:** group, mission, value, principle, standard, objective, priority, requirement, rule, design, experience, audience, use-case, journey, step, screen, wizard, convention, platform, package, property.
 - **Standings:** settled, provisional, open.
 - **Links:** `because` (justified by), `serves` (an objective or principle), `meets` (a design meets a requirement), `see` (related), `applies_to` (an overlay; do not add these in this wave), `part_of`, `implements`.

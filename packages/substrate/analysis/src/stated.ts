@@ -11,6 +11,8 @@ import {
   type AttestationId,
   datedFactOf,
   type Event,
+  eventIdsSeen,
+  eventKnownAs,
   eventOf,
   eventsListed,
   eventWithdrawn,
@@ -99,11 +101,39 @@ class Stated {
     if (event.statusBy !== null) this.attested(event, [event.statusBy]);
   }
 
-  /** A value told of an event: that it is held, what states its day, and what states that it stands. */
-  happened(id: string): void {
+  /** A value told of an event: that it is held, what states its day, and what states that it stands; and, of one behind
+   *  something that was recorded at the time given (`null` where that isn't kept), by what the call knew it then. */
+  happened(id: string, at?: Instant | null): void {
     this.by(id);
     const event = eventOf(this.#state.time, this.#ctx, id);
     if (event.ok) this.dated(event.value);
+    if (at !== undefined) this.known(id, at);
+  }
+
+  /** Where others were joined into an event, any one of the ways by which the call knew it as something was recorded by
+   *  that id of it: whoever sees those others alone isn't told of that, and reads otherwise. Who knew none of the ids that
+   *  something was recorded by is answered another that they knew (`eventKnownAs`), so it is asked too of each id that is
+   *  answered as this one. By an id with no way nothing was told to the call, and none is held. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  known(event: string, at: Instant | null): void {
+    const { time } = this.#state;
+    const ids = eventIdsSeen(time, this.#ctx, event as Id<string>);
+    if (!ids.some(({ joined }) => Object.keys(joined).length > 0)) return;
+    const others = ids.filter(({ id }) => id !== event && eventKnownAs(time, this.#ctx, id) === event);
+    for (const id of [event as Id<string>, ...others.map((one) => one.id)]) {
+      const ways = knownBy(time, this.#ctx, id, at);
+      if (ways.length > 0) this.#hold(ways);
+    }
+  }
+
+  /** By what the call knew the events at which a norm began and by which it was enacted, as it was declared: by these it is
+   *  found that a later vote took back the one that enacted it, or enacted it itself. */
+  madeBy(id: NormId): void {
+    const norm = normOf(this.#state.norms, this.#ctx, id);
+    if (!norm.ok) return;
+    const { period, basis, at } = norm.value;
+    if (period.start.stated && "event" in period.start) this.known(period.start.event, at);
+    if (basis !== null && "enactment" in basis && "event" in basis.enactment) this.known(basis.enactment.event, at);
   }
 
   /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the
@@ -112,7 +142,8 @@ class Stated {
    *  current through, what says that date, or any one of the later versions held; and what says that a vote that enacted
    *  it, or that ended it, was taken back by then, with the next version where that enacted one, which tells what became of it. `bySection`: a law imposes the norm, or
    *  another takes it in, by one of its sections, so what was done to a part of it counts: a repeal of that section later
-   *  than the date may be what shows it in force then. Which section isn't asked: a paper too many does no harm. Of the
+   *  than the date may be what shows it in force then. Of a vote taken back what tells it too is by what the call knew the
+   *  events of it (`madeBy`): whoever knew them by none reads no taking back. Which section isn't asked: a paper too many does no harm. Of the
    *  norm measured against, what was done to a part by the date leaves it not known, and is told with that (`BoundBy`). */
   // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
@@ -122,14 +153,16 @@ class Stated {
     this.by(id);
     const norm = must(normOf(this.#state.norms, this.#ctx, id), "a norm a binding rests on");
     for (const bound of [norm.period.start, norm.period.end]) {
-      if ("event" in bound) this.happened(bound.event);
+      if ("event" in bound) this.happened(bound.event, norm.at);
       else if (bound.stated) this.by(bound.cites.document);
     }
-    for (const one of must(relationsAt(this.#state.norms, this.#ctx, id, "temporal"), "a norm's amendments")) {
-      if (one.to.norm !== id || (one.to.path !== null && !bySection)) continue;
+    const all = must(relationsAt(this.#state.norms, this.#ctx, id, "temporal"), "a norm's amendments");
+    const acts = all.filter(({ to }) => to.norm === id);
+    for (const one of acts) {
+      if (one.to.path !== null && !bySection) continue;
       this.by(one.from.norm);
       this.by(one.cites.document);
-      if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event);
+      if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event, one.at);
     }
     for (const one of takenBack(this.#state.norms, this.#ctx, id)) {
       // One that was canceled took nothing back, which whoever doesn't see what says so reads otherwise.
@@ -137,10 +170,20 @@ class Stated {
       if (!isTakenBack([{ ...one, next: null }], date, NOTHING)) continue;
       for (const document of one.documents) this.by(document);
       this.happened(one.event);
-      for (const version of [one.next, one.link]) if (version != null) this.by(version);
+      this.madeBy(id);
+      for (const { from, effective, at } of acts) {
+        if (effective !== null && "event" in effective) this.known(effective.event, at);
+        this.madeBy(from.norm);
+      }
+      for (const version of [one.next, one.link])
+        if (version != null) {
+          this.by(version);
+          this.madeBy(version);
+        }
       if (one.next === null || one.until === undefined || one.link !== undefined) continue;
-      const { start } = must(normOf(this.#state.norms, this.#ctx, one.next), "a version that tells of a norm").period;
-      if ("event" in start) this.happened(start.event);
+      const next = must(normOf(this.#state.norms, this.#ctx, one.next), "a version that tells of a norm");
+      const { start } = next.period;
+      if ("event" in start) this.happened(start.event, next.at);
       else if (start.stated) this.by(start.cites.document);
     }
     if (norm.basis !== null && "captures" in norm.basis) for (const one of norm.basis.captures) this.by(one.document);
@@ -263,27 +306,27 @@ export async function bindingRests(
     const seenBy = state.lineSeenBy(line as Id<string>);
     if (seenBy === null) throw new TypeError("analysis: a binding rests on a line that nothing tells of");
     for (const document of seenBy.documents) stated.by(document);
-    for (const event of seenBy.events) stated.happened(event);
+    for (const event of seenBy.events) stated.happened(event, seenBy.at);
   }
   if (facts.size === 0) return stated.all();
   for (const one of norms) {
     const whom = must(await call(state.ops, ctx, whomItBinds, { norm: one }), "whom a norm binds");
-    for (const { id, act, cites, from } of whom.adoptions) {
+    for (const { id, act, cites, from, at } of whom.adoptions) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
       if ("norm" in act) stated.by(act.norm);
-      else stated.happened(act.event);
-      if ("event" in from) stated.happened(from.event);
+      else stated.happened(act.event, at);
+      if ("event" in from) stated.happened(from.event, at);
     }
     for (const { id, by, cites } of whom.impositions) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
       stated.inForce(by.norm, on, true);
     }
-    for (const { id, decision, cites } of whom.reliances) {
+    for (const { id, decision, cites, at } of whom.reliances) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
-      stated.happened(decision);
+      stated.happened(decision, at);
     }
     for (const { id, cites } of whom.outside) if (facts.delete(id)) stated.by(cites.document);
   }

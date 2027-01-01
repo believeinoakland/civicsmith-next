@@ -738,7 +738,7 @@ export const Cases = casesObject({
       value(
         run(
           tx,
-          sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, author, made_at) SELECT progression, ${longer}, stage, item, author, made_at FROM ${PLACEMENT}`,
+          sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, counted, author, made_at) SELECT progression, ${longer}, stage, item, counted, author, made_at FROM ${PLACEMENT}`,
         ),
       ),
     );

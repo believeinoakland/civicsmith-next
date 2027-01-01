@@ -165,7 +165,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     calculations_of: {
       purpose:
-        "List calculations, the newest first: those a project focuses on, those that use an input, or every one. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so.",
+        "List calculations, the newest first: those a project focuses on, those that use an input, or every one. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so. Where `countsUnfound` is given of one, its result rests on a figure that wasn't found as a member entered it: say so, and never tell the result as a fact.",
       args: record("Which calculations: a project's or an input's, never both; every one where both are null.", {
         focus: orNull(text("The project's id; null where an input is given, or for every one.")),
         input: orNull(

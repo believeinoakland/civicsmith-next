@@ -151,6 +151,12 @@ test("Calculation lists all that the team worked out, and on a trail what was wo
   const all = shown(calculation, null, { over: read(page(worked)) });
   assert.deepEqual([all.says("screen.calculation.over-all"), all.text.includes("/app/calculation/CALC-7")], [1, true]);
   assert.equal(shown(calculation, null, { over: read(page()) }).says("screen.calculation.over-all-none"), 1);
+  // Beside its result, the line of each says that a figure that it rests on wasn't found, as its own page does.
+  const marked = shown(calculation, null, { over: read(page({ ...worked, countsUnfound: true }, worked)) });
+  assert.deepEqual(
+    [all, marked].map(({ says }) => says("screen.calculation.counts-unfound-one")),
+    [0, 1],
+  );
 
   const onTrail = (over: CalculationPage) =>
     shown(calculation, "MSR-1", { set: read(TRAIL), overFigures: read(read(over)) });

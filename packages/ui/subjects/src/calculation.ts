@@ -662,6 +662,7 @@ const overThis = (
                       ? [dateShown(one.period.value), heldToSaid(one)]
                       : measureInLine(one)),
                     doubtOf(one),
+                    one.countsUnfound === undefined ? null : said("screen.calculation.counts-unfound-one"),
                     chosenInLine(one),
                     removedSaid(wentOf(one), liking.language),
                   ],
