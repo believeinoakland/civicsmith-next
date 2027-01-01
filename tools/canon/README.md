@@ -39,9 +39,22 @@ In the viewer, `<CANON_URL>/#question:<key>` shows one question, whatever its st
 
 ## Update notices
 
-Design: `docs/engineering/NOTICES-DESIGN.md`. A notice is work a package's builder owes because the canon or a contract changed. A fold, an approval or a back-out raises them in the same transaction, for each entry it adds, changes in substance (body, why, standing, kind) or retires, to the packages that cite it or `implement` it or a group above it, and for each `implements` link added or removed. Only packages with code get them: a citation outside their `CLAUDE.md`, or a use of another package. A title-only edit, a move, a source row or another kind of link raises nothing. There is one open notice per package and subject: a further change is added to its sources, and its diff runs from the entry as it was before the first of them.
+Design: `docs/engineering/NOTICES-DESIGN.md`. A notice is work a package's builder owes because the canon or a contract changed. A fold, or Bob's approval of one, raises them in the same transaction, to the packages that its `owes` names and to no other (harvest map §6 item 1408). There is one open notice per package and subject: a further change is added to its sources, and its diff runs from the entry as it was before the first of them.
 
 ```
+"owes": {
+  "k7m2qx": [{ "package": "kernel/record", "asks": "Keep the reason with each change." }],
+  "@new": []
+}
+```
+
+- **What it covers:** each entry that the fold adds, moves, changes in substance (body, why, standing, kind) or retires, and the entry that each `implements` link it adds or removes points to. The key is the entry's, or the `@ref` of one that the fold adds; a package is given by its key, its name or its `@ref`. A title-only edit, a source row or another kind of link needs nothing.
+- **An entry left out** refuses the fold, and nothing is applied. The refusal lists, for each such entry, the packages with code that cite it, or implement it or a group above it, with their places as `main` stands. There is no other dry run: fold without `owes` to see whom a change concerns (one that needs none is applied).
+- **The packages listed and not named** are kept with the change as looked at and asked nothing: `canon show <change>` shows them and those named. A notice already open for one of them stays as it is.
+- **A back-out** tells the packages that the change named, and those that had taken or closed a notice of it. A change from before folds had `owes` tells every package that cites or implements the entry, when Bob approves it or when it is undone.
+
+```
+node tools/canon/cli/canon.mjs show c1234abcd              # a change: what it did, whom it told, whom it asked nothing
 node tools/canon/cli/canon.mjs notices                     # packages with open notices, lowest tier first
 node tools/canon/cli/canon.mjs notices k7m2qx              # a package's open notices, each with its before and after
 node tools/canon/cli/canon.mjs notices k7m2qx --take       # take them all, and read them
@@ -71,7 +84,7 @@ node tools/canon/cli/canon.mjs notices --below slice/steps,slice/inquiry   # exi
 A unit is held by the open notices on its own packages and on the items it uses of others, and by no others (harvest map §6 item 440). The command takes the packages a unit changes and finds the items their files take of other contracts, with what those items refer to at any depth, as the build cache does (`usesOf` in `cli/contracts.mjs`); where it can't tell which, as for a contract taken whole, all of that contract. It names each open notice that asks something of the code, whenever it was raised: every one on the unit's packages, and of another package's a flaw found in an item used, or a requirement which that item cites. The unit takes those on its own packages; the others are settled first.
 
 - **A notice raised while the unit was written** holds it like any other: the gate governs when a unit merges, not when its writing starts (item 281).
-- **One that asks nothing of the code** is a requirement notice whose entry changed only in its title, its reason or its place. A change to a contract's doc comment counts, since the promise stands there.
+- **One that asks nothing of the code** is a requirement notice whose entry changed only in its title, its reason or its place, and that doesn't say what it asks. A change to a contract's doc comment counts, since the promise stands there.
 - **Who asks:** whoever lands the unit, before turning on auto-merge (`docs/engineering/substrate/workflows/units.js`), and not `ci`. In `ci` it would also refuse the pull requests that settle the notices, and any urgent mend.
 
 ## Looking up a contract
@@ -121,7 +134,7 @@ node tools/canon/cli/canon.mjs merged --base <sha> --head <sha>    # after a mer
 node tools/canon/cli/canon.mjs merged --dry-run                     # on a branch, once committed: the contract items it changed, who uses each, and the notices its merge would raise
 ```
 
-A package is named by its key, its name (`kernel/record`) or its folder; one the canon does not have is refused. `sync-cites --since` replaces only the packages sent (item 139). Both forms send whole packages in parts of about 1 MiB, since D1 refuses a batch above 32 MiB; a part that fails is tried three times, and then the command says what failed and which `--from <package>` takes the sending up again. `ci` sends every package only when `cli/extract.mjs` or the pinned TypeScript changed; after a change to how `packageOf` in `cli/canon.mjs` names a file's package, run `sync-cites` by hand. `merged` raises a requirement notice for each entry a package newly cites that changed after the branch left `main`, and contract notices as the next section says. Writing the code behind an item is no change to it: `export declare const X: T;` and `export const X: T = XImpl;` are the same item where its type and its comment are (item 440). A changed comment is a change. `ci` runs both on every push to `main`, with the repository secrets `CANON_URL` and `CANON_TOKEN`. `canon cites <key>` still searches the whole checkout with `git grep`.
+A package is named by its key, its name (`kernel/record`) or its folder; one the canon does not have is refused. `sync-cites --since` replaces only the packages sent (item 139). Both forms send whole packages in parts of about 1 MiB, since D1 refuses a batch above 32 MiB; a part that fails is tried three times, and then the command says what failed and which `--from <package>` takes the sending up again. `ci` sends every package only when `cli/extract.mjs` or the pinned TypeScript changed; after a change to how `packageOf` in `cli/canon.mjs` names a file's package, run `sync-cites` by hand. `merged` raises a requirement notice for each entry a package newly cites that changed after the branch left `main`, unless the change's author looked at that package and asked nothing of it, and contract notices as the next section says. Writing the code behind an item is no change to it: `export declare const X: T;` and `export const X: T = XImpl;` are the same item where its type and its comment are (item 440). A changed comment is a change. `ci` runs both on every push to `main`, with the repository secrets `CANON_URL` and `CANON_TOKEN`. `canon cites <key>` still searches the whole checkout with `git grep`.
 
 ### Who must act on a contract change
 
@@ -173,6 +186,7 @@ What was spent before the store was there is told once, by any session: `settle 
 Structure only; whether a change is right is the architecture role's judgment.
 
 - Builders read and ask; only the architecture role folds; no session can give a change Bob's authority.
+- A fold says of every entry it changes who still owes something (`owes`, above).
 - Keys exist before they are edited, moved or linked; link kinds, entry kinds and standings come from fixed lists (`src/vocab.js`); property names must be defined in the canon as entries of kind `property`.
 - An added entry whose title closely matches existing ones is refused until the fold names them in `distinct_from`.
 - A group cannot be retired while it has current children. A cited entry can be retired: `canon cites` lists the code to update (harvest map §6 item 134).

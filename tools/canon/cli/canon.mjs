@@ -20,6 +20,7 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   show <key>[,<key>...] [--under] [--full]   entries as a builder needs them, each group's path and preamble once:
                            ask for many in one call. --under: with every entry beneath them; --full: with their
                            overlays, links, assets and last change too
+  show <change>            what a change did, whom it gave notices, and whom it looked at and asked nothing
   why <key>                its reasons, upward to the principles
   find <words...>          full-text search
   history <key>            the record for a key
@@ -28,7 +29,10 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   keys <package-key>       the entries a package implements
   questions [state]        open questions and challenges (or: answered, folded)
   pending                  changes waiting for Bob's approval
-  fold <file.json>         apply a change (architecture role)
+  fold <file.json>         apply a change (architecture role). Its "owes" names, for each entry it adds, changes in
+                           substance or retires, and each that an implements link points to, the packages that still
+                           owe something: {"<key or @ref>": [{"package": ..., "asks": "<one sentence>"}]}, or [].
+                           One left out refuses the fold, listing the packages that cite or implement each
   back-out <change> --reason-file <file>
   withdraw <change> --reason-file <file>   take back a change of yours that waits for Bob
   ask <key|-> <file> [--kind question|challenge|lapse] [--also]
@@ -211,6 +215,19 @@ function printShow(s) {
   for (const c of s.children) out.push(`    ${line(c)}`);
   if (s.last_change) out.push(`  last change: ${s.last_change.id} ${s.last_change.at.slice(0, 10)} (${s.last_change.authority}) ${s.last_change.reason}`);
   if (s.open_questions) out.push(`  open questions: ${s.open_questions}`);
+  return out.join("\n");
+}
+
+const CHANGE_ID = /^c[0-9a-hjkmnp-tv-z]{8}$/;
+function printChange(c) {
+  const out = [`${c.id}  ${c.state}  ${c.at.slice(0, 19)}  by ${c.by} (${c.authority})${c.backs_out ? `  undoes ${c.backs_out}` : ""}`, `  ${c.reason}`];
+  for (const d of c.did) out.push(`  ${d.op} ${d.target}  ${d.key}  ${d.title ?? ""}`);
+  for (const n of c.notices ?? []) {
+    out.push(`  notices on ${n.key} ${n.title}:`, ...n.named.map((p) => `    ${p.name}: ${p.asks}`));
+    if (n.looked_at.length) out.push(`    looked at, and asked nothing: ${n.looked_at.map((p) => p.name).join(", ")}`);
+    else if (!n.named.length) out.push("    none");
+  }
+  if (c.owes) out.push("  owes:", indent(JSON.stringify(c.owes, null, 2)));
   return out.join("\n");
 }
 
@@ -433,6 +450,7 @@ async function main() {
   switch (cmd) {
     case "ls": return print(await api("GET", `/api/ls${rest[0] ? `?key=${enc(rest[0])}` : ""}`), (d) => d.map(line).join("\n") || "(empty)");
     case "show": {
+      if (CHANGE_ID.test(rest[0])) return print(await api("GET", `/api/change?id=${enc(rest[0])}`), printChange);
       const show = async (keys) => {
         const got = [];
         // A few at a time: the database refuses a hundred entries read at once.
