@@ -2,7 +2,7 @@
 // placing at all. An event may have been joined to another since, so a placing is told to whoever knew the event by the id
 // that it was placed by, before any joining or by when it was placed: every read of `placement` and `taken_out` for a call
 // goes through `placingSeen`, and every judgment for the whole team through `isOpenPlacing`.
-import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -11,6 +11,7 @@ import {
   eventKnownAs,
   eventListed,
   eventWithdrawn,
+  keptAt,
   knownBy,
   limitedTo,
   type TeamTime,
@@ -96,10 +97,8 @@ export function writtenAs(
 ): { readonly id: string; readonly at: Instant } {
   const at = state.now();
   if (eventIdOf(item) === null) return { id: item, at };
-  const id = eventKnownAs(state.time, ctx, item as Id<string>);
-  if (placingSeen(state, ctx, { item: id, made_at: at }).isTold) return { id, at };
-  const since = eventIdsSeen(state.time, ctx, id).find((one) => one.id === id)?.since ?? at;
-  return { id, at: instantAt(Math.max(state.nowMs(), Date.parse(since) + 1), "millisecond") };
+  const event = item as Id<string>;
+  return { id: eventKnownAs(state.time, ctx, event), at: keptAt(state.time, ctx, [event], at) };
 }
 
 /** What a scan keeps of how an event stood where it did, if others were joined into it: the number of the placing, which

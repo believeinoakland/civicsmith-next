@@ -6,7 +6,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Actor, append, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
-import { type Event, eventKnownAs, eventOf } from "@civicsmith/substrate-time";
+import { type Event, eventKnownAs, eventOf, keptAt } from "@civicsmith/substrate-time";
 import type { HeldUse, ObligationId, PowerRead, PowerUse } from "../contract.ts";
 import { parseLink, parsePowers, parseUses } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
@@ -199,7 +199,7 @@ export async function linkRun(
   const power = text(held.row.id);
   const latest = usesSeen(state, ctx, power).get(event.value.id);
   if ((latest?.act.linked ?? false) === a.linked) return refuse("act_standing");
-  const at = state.now();
+  const at = keptAt(state.time, ctx, [a.event as Id<string>], state.now());
   const written = inTransaction(state, ctx, (tx) => {
     const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${USE_LINK} WHERE obligation = ${power}`);
     const seq = last === undefined || last.seq === null ? 1 : Number(last.seq) + 1;

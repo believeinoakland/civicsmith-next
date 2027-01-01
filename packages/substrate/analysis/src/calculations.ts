@@ -44,7 +44,7 @@ import type {
   OccurrenceEvidence,
   PassageUndetermined,
 } from "@civicsmith/substrate-obligations";
-import { type EventId, knownBy } from "@civicsmith/substrate-time";
+import { type EventId, keptAt, knownBy } from "@civicsmith/substrate-time";
 import type {
   Calculation,
   CalculationId,
@@ -271,7 +271,10 @@ async function judgedOnce(
     ...[...(read.normText ?? []), ...(read.judged?.saidIn ?? []), ...(read.binding ?? []).flat(2)],
     ...evidence.flatMap(({ started }) => (started !== null && "rests" in started ? started.rests.flat(2) : [])),
   ];
-  const now = state.nowOf(readIn);
+  const startedBy = evidence.flatMap(({ started }) =>
+    started !== null && "event" in started ? [started.event as Id<string>] : [],
+  );
+  const now = keptAt(state.time, ctx, startedBy, state.nowOf(readIn));
   const write = (tx: Transaction): CalculationId => {
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(

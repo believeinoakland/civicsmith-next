@@ -1168,6 +1168,13 @@ export const knownBy: (
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventKnownAs: (time: Time, ctx: CallContext, id: Id<string>) => EventId = reads.eventKnownAs;
 
+/** When a package holds something as made that a member keeps now of these events, by `eventKnownAs`: the instant given;
+ *  or, where what is kept by that id is told to them only from a joining on, and the clock hasn't passed that, the first
+ *  after it, to the same precision, so that their own act is never hidden from them. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const keptAt: (time: Time, ctx: CallContext, events: readonly Id<string>[], at: Instant) => Instant =
+  reads.keptAt;
+
 /** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
 export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =
   reads.isDayUnfound;

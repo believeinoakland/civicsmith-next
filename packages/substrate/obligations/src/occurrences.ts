@@ -537,14 +537,17 @@ const datedOn = (state: ObligationsState, ctx: CallContext, event: Event): Dated
 /** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
  *  it is canceled, else its own period; but nowhere where what was recorded of an event that it concerns was withdrawn
  *  that comes before that one, or where there is none, since neither its period nor a later event says the day that it was
- *  paid on. The fact itself may be read by another sight (`by`) than its events. */
+ *  paid on. The fact itself may be read by another sight (`by`) than its events; an event that the fact was kept by under
+ *  an id that the call didn't know, and that it sees as one with another since, dates it for that sight alone. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId, by = ctx): DatedRead {
   const read = factOf(state.money, by, fact);
   if (!read.ok) return UNDATED;
   const withdrawn = concernsWithdrawn(state.money, ctx, fact);
+  const own = by === ctx ? read : factOf(state.money, ctx, fact);
   for (const target of read.value.concerns) {
-    if (!target.startsWith("EVT-")) continue;
+    if (!target.startsWith("EVT-") || (own.ok && !own.value.concerns.includes(target))) continue;
     const event = eventOf(state.time, ctx, target);
     if (!event.ok || event.value.when === null) continue;
     return withdrawn.every(({ before }) => before.includes(target)) ? datedOn(state, ctx, event.value) : WITHDRAWN;

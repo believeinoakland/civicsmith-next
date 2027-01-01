@@ -228,6 +228,8 @@ export function roleKinds(norms: C.Norms): Readonly<Partial<Record<C.RelationRol
 /** When a relation takes effect or an override ends, an event by the id by which the call knows it. */
 const atKnown = <At extends object>(state: NormsState, ctx: CallContext, at: At): At =>
   "event" in at ? { ...at, event: state.knownAs(ctx, String(at.event)) } : at;
+/** The event that it is, or none. */
+const eventAt = (at: object | null): readonly string[] => (at !== null && "event" in at ? [String(at.event)] : []);
 
 /** A relation as held, with its withdrawal, its detail as the call may read it. */
 export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.Relation {
@@ -397,7 +399,8 @@ function relationJudged<K extends string>(
     cites: [cites, ...namedPassages(names)],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.readAt([cites, ...namedPassages(names)].map(({ document }) => document));
+        const read = [cites, ...namedPassages(names)].map(({ document }) => document);
+        const at = state.readAt(read, ctx, [...eventAt(effective), ...namedEvents(names)]);
         const id = newFact(state, tx, "relation", [fromEnd.norm, toEnd.norm], at);
         appendRow(tx, RELATION, {
           id,
@@ -575,7 +578,7 @@ function overrideJudged(
     cites: [override.cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.readAt([override.cites.document]);
+        const at = state.readAt([override.cites.document], ctx, eventAt(heldUntil));
         const id = newFact(state, tx, "override", [override.by.norm, override.target.norm], at);
         appendRow(tx, OVERRIDE, {
           id,
