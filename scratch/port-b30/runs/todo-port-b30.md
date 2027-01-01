@@ -31,3 +31,4 @@
 - 16:08 UNIT 9 (1)-(3) READ: sound with 0b4a268ecd, af284fd2da (claude/sm-b30-read-told; to be joined). NEEDLESS RUN: 1 (still-had, tools/world gives a run all its projects).
 - 16:15 TOLD DONE 328e1bbbf6, joined with its first reader into claude/sm-b30-ai; types over ai running; READER of (4)-(6) going in sm-b30-read-told; then DRIVER in sm-b30-ai.
 - 16:20 types of sm-b30-ai green. DRIVER BUILDER 1 going (commits 1-3, more if room).
+- 16:25 UNIT 9 (4)-(6) READ SOUND with e449c266a1 (claude/sm-b30-read-told); driver builder merges it. Notice raised on slice/assistant RunReads (published case, weight 4, after the trial). PROMPT-PORT-B31.md drafted; page on claude/sm-b30-handover.
