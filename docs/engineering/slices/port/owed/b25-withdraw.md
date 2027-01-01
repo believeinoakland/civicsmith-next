@@ -14,6 +14,8 @@ What rests on a withdrawn event stays, and reads its day as not known. What each
 - `substrate/money` `*` -> none: of four other items the comment alone, in fewer words with no duty changed.
 - `substrate/obligation-forms` `UndeterminedReason`, `Match` -> none: one reason more, whose words are here; `ui/subjects` names it in the same pull request.
 - `substrate/obligation-forms` `MeasuredEvidence` -> none: a cause with `meets` may be that an event was withdrawn which told two payments apart; `substrate/analysis` says so here, and `substrate/obligations` goes by it as it stands.
+- `slice/determinations` `Stirred`, `Flagged` -> none: that the act's event was withdrawn is told as `event_moved`, whose words are here.
+- `slice/question-reading` `FlagEvent`, `isFlagEventTold`, `slice/project-stances` `FlagEventSeen`, `slice/projects` `flagsOn` -> none: a withdrawn event is told of as time says, like a moved day.
 - `slice/reevaluation` `Cause`, `CauseCode` -> none: one cause more, whose words are here.
 - `substrate/calendar` `StageUndetermined`, `LateStageCount` -> none: one reason more, whose words are here.
 - `edge/words` `words` -> none: the words of two acts, a refusal, a cause under the record's flag and one of a finding, a reason of a duty and one of a stage.

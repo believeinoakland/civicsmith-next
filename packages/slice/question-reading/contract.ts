@@ -1355,7 +1355,7 @@ export type FlagStamp = Branded<string, "FlagStamp">;
  *  `slice/question-keeping`); the legs it reaches the question through, each with its version, one whose grade was
  *  read through the thing among them; and whether the call may be told of it: `false` where it may not see what it
  *  happened to, or every leg it reaches is withheld from the call, which is then left out of `through`; and where it
- *  is an act on another question of which `movesSeen` says `withheld`, or a moved day or a corrected participant of which
+ *  is an act on another question of which `movesSeen` says `withheld`, or a moved day, a corrected participant or a withdrawn event of which
  *  `eventMovesSeen` of `substrate/time` does, with no leg in `through`. A move of an edition
  *  reaches the legs on that edition alone, and one superseded those on every edition before the new one. No leg is
  *  given where none is reached: every leg on the case names another edition, or none rests on the thing any longer. */
@@ -1380,7 +1380,7 @@ export const flagOf: (
 ) => Outcome<QuestionFlag | null, QuestionUnknown> = flagOfImpl;
 /** Takes the handle, the call's context and an event that came under the flag on a question, and answers whether the call
  *  may be told that it happened: not where `movesSeen` says `withheld` of an act on another question, or `eventMovesSeen`
- *  of `substrate/time` of a moved day or a corrected participant. That the call sees what it happened to is for the asker.
+ *  of `substrate/time` of a moved day, a corrected participant or a withdrawn event. That the call sees what it happened to is for the asker.
  *  It is for what is kept of an event once the flag is gone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isFlagEventTold: (

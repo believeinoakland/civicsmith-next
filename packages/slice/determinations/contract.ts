@@ -820,7 +820,8 @@ export type Unsettled =
 /** Something that moved under a determination since a member last looked, and leaves it as it stands: a finding was
  *  reopened, or a cause to look at it again stands (`causesOn` of `slice/reevaluation`, as the call reads it), but for
  *  those known as it was first named here; a newer edition of its case was published; something about whether a norm
- *  applies was changed (`NormShown.changed`); the event was placed at another date, or a participant of it corrected; a
+ *  applies was changed (`NormShown.changed`); the event was placed at another date, or a participant of it
+ *  corrected, or something of it, or of one linked to it, withdrawn or brought back; a
  *  piece stands no longer in the newest copy that the call sees, by one that came since; a figure of it, or of its harm,
  *  moved (`figureNow`); something else that either cites was flagged; the outcome of a norm came to be another
  *  (`outcome_moved`); a release corrected the list of one (`list_corrected`); or a document that bears on a question is
@@ -1588,7 +1589,7 @@ export const figureOnDetermination: (
   FigureRefused
 > = beneath.figureOnDetermination;
 /** One thing under the record's flag on a bundle: its name, alone of its kind; what set it off; whether it is that a day
- *  moved or a participant was corrected; and whether the call may be told of it. */
+ *  moved, a participant was corrected or an event withdrawn; and whether the call may be told of it. */
 export type Flagged = {
   readonly name: string;
   readonly source: Id<string>;

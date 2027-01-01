@@ -67,7 +67,8 @@ export const determinations = vocabulary<Met | Told>()({
   edition_withdrawn: "A published edition it rests on was withdrawn.",
   finding_reopened: "A question it rests on was reopened, or something under it changed.",
   norm_reads_otherwise: "Something about whether a rule it names applies changed.",
-  event_moved: "The act was placed at another date, or who took part in it was corrected.",
+  event_moved:
+    "The act was placed at another date, or who took part in it was corrected, or something recorded of it, or of an event linked to it, was withdrawn as a mistake or brought back.",
   piece_moved: "A passage it cites is no longer in the newest copy of its document.",
   figure_moved: "A figure it rests on has changed.",
   flagged: "Something it cites has changed.",
