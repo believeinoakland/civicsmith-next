@@ -112,7 +112,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { ActDetail, ActNamed, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActDetail, ActNamed, ListPart, Numbered, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Reviewing } from "@civicsmith/intake-review";
@@ -533,23 +533,24 @@ export type FindingPin = Branded<string, "FindingPin">;
 
 /** A passage that shows a detail of an act: of a dated fact, of an attestation, or of a number. */
 export type PassageOfAct = CitedPassage;
-/** An act as it is told outside the team (rule: which act it is): as data; `what`, what Civicsmith calls it, in which no
- *  word is a member's but the names of things; each detail not told; the documents that give what is told beside its kind
- *  and day; and for the team alone, `alike`, the other acts that the project sees and that hold all that is told, twenty at
- *  most, with `mayBeMore` where not all were looked through. */
+/** An act as told outside the team (rule: which act it is): as data; `what`, Civicsmith's words for it, none a
+ *  member's but things' names; each detail not told; the documents that give what is told beside kind and day, and that
+ *  of each number; for the team, `alike`, the other acts the project sees that hold all that is told, twenty
+ *  at most, `mayBeMore` where not all were looked through. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export type ActTold = {
   readonly named: ActNamed;
   readonly what: string;
   readonly lacks: readonly ActDetail[];
   readonly from: readonly Id<string>[];
+  readonly numbered: readonly (Numbered & { readonly document: Id<string> })[];
   readonly alike: readonly EventId[];
   readonly mayBeMore: boolean;
 };
-/** Takes a project, an event it sees, `null` for one that may not be told of, and the office judged; the outcome's days with
+/** Takes a project, an event it sees, `null` for one that may not be told of, and the office judged; the outcome's days and
  *  their zone (`NormRead.dated`), `null` where a norm has no list and the team no zone; the kind and the when that may be
  *  told, where the caller judged them, else `null`; and which passages may go where it is told, asked together of all that
- *  one statement rests on; and returns the act as it is told, in words made of its data (`actCalled` of
+ *  one statement rests on; and returns the act as told, in words made of its data (`actCalled`,
  *  `slice/case-facts`). Its days are the event's own where the outcome goes by the same, a time's its day in that zone;
  *  none for a doubtful day, or an event put off to a day not known, or canceled. A letter and a case call an act by this
  *  alone. Internal: it applies the project's sight, and no call's. */

@@ -62,6 +62,8 @@ export const itsWords = (path: readonly string[]): boolean => {
   if (part === "people") return within === "name" || within === "title";
   const isOfRecord =
     ["materials", "leftOut"].includes(part ?? "") ||
+    // What the paper of a number is called, which stands there only where a title may.
+    path.includes("numbersFrom") ||
     path.includes("standard") ||
     (part === "determinations" && (within === "rules" || within === "norms")) ||
     // What a document says to show an act undone.

@@ -78,6 +78,7 @@ export type Quoted = { readonly document: Id<string> } & (
 /** The same with the mark of how the words read as they were quoted (`readsAs`). */
 export type QuotedAs = { readonly from: Quoted; readonly stood: Sha256Hex | null };
 
+type ActsRead = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>["acts"];
 type Resting = Pick<
   Pins,
   | "sides"
@@ -202,6 +203,8 @@ export class Making {
   readonly lookedIn = new Set<string>();
   /** The documents in which the details told of each act were read, beside its kind and day, by its determination. */
   readonly actsFrom = new Map<string, ReadonlySet<string>>();
+  /** Each number told of each act that was read in a document, with that document, by its determination. */
+  readonly numbered = new Map<string, ActsRead[number]["numbered"]>();
   /** What each cited duty whose law or order ended rests on for that (`ended.ts`). */
   readonly ended: EndedDuty[] = [];
   /** Each cited duty of which something that not all the project may see tells otherwise whether, or when, it was owed

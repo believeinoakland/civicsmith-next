@@ -89,7 +89,7 @@
 // why a timestamp may not be shown, or that a member has left.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { ActNamed, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
+import type { ActNamed, ListPart, Numbered, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { Sources } from "@civicsmith/intake-sources";
@@ -999,7 +999,8 @@ export type RulesHad = {
  *    `whyOut`, of each outcome in `ended`, `unbroken` and `unshown` the one cause that is to be seen to first, and the act
  *    on whose page it is;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
- *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
+ *    whoever has a document's words left out of a copy; `numbered`, each number told of it that was read in a document,
+ *    with that document, by which the case says where it stands (`CaseAct`); the event that its act is, by which one left out of the timeline
  *    is known to bear on a claim, `null` where it is none that counts in the project; the zone in which its days are told, that of its outcome, `null`
  *    for none; and what of it would fit another act too (`ActFits`), `null` where
  *    nothing does: whichever other act it is, that one fits is told alike to every call;
@@ -1104,6 +1105,7 @@ export type DeterminationsForCases = {
       readonly determination: Id<string>;
       readonly event: Id<string> | null;
       readonly from: readonly Id<string>[];
+      readonly numbered: readonly (Numbered & { readonly document: Id<string> })[];
       readonly zone: string | null;
       readonly fits: ActFits | null;
     }[];

@@ -28,11 +28,12 @@ export const Cases = casesObject({
           office,
           numbers: named.office.numbers.map(({ value }) => value),
           from: read?.acts[0]?.from,
+          numbered: read?.acts[0]?.numbered,
         };
       };
       const before = await told();
       assert.ok(before.says.includes(`“${OFFICE}”`), before.says);
-      assert.deepEqual([before.office, before.numbers], [OFFICE, []]);
+      assert.deepEqual([before.office, before.numbers, before.numbered], [OFFICE, [], []]);
 
       const { document } = await bring(w, "The city has the number SEAT-007.");
       const basis = { document, extent: paragraph(0) };
@@ -50,5 +51,9 @@ export const Cases = casesObject({
       assert.equal(now.says, before.says.replace(`“${OFFICE}”`, `“${OFFICE} (number SEAT-007)”`));
       assert.deepEqual([now.office, now.numbers], [OFFICE, ["SEAT-007"]]);
       assert.ok(now.from?.includes(document), "the case knows the paper that the number rests on");
+      assert.deepEqual(
+        now.numbered?.map((one) => [one.value, one.document]),
+        [["SEAT-007", document]],
+      );
     },
 });

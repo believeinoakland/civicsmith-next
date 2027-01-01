@@ -189,6 +189,12 @@ function actsIn(facts: Evidence | null): string {
           ...(thingsUnnamed(act.named).length === 0
             ? []
             : [word("screen.published.act-more", { names: thingsUnnamed(act.named).join("; ") })]),
+          // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+          ...(act.numbersFrom ?? []).map(({ value: number, paper }) =>
+            paper === null
+              ? word("screen.published.act-number_unnamed", { number })
+              : `${word("screen.published.act-number_from", { number })} ${thingNamed(paper)}`,
+          ),
           ...rules.map((rule) =>
             [
               `<strong>${safe(rule.citedAs)}</strong>`,

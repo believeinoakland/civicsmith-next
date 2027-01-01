@@ -36,6 +36,7 @@ import { idOf, State } from "./state.ts";
 
 type Passage = C.PassageOfAct;
 type Goes = (passages: readonly Passage[]) => boolean;
+type NumberFrom = C.ActTold["numbered"][number];
 type Of = { readonly event: string | null; readonly office: string };
 type Told = NonNullable<Parameters<typeof C.actNamed>[3]>;
 /** Kinds of which nobody is told that what they concerned is missing. */
@@ -118,6 +119,7 @@ type Details = {
   readonly what: string;
   readonly lacks: readonly ActDetail[];
   readonly from: readonly Id<string>[];
+  readonly numbered: readonly NumberFrom[];
 };
 const NONE: Told = { kind: null, when: null };
 
@@ -144,6 +146,8 @@ type As = "team" | "outside" | "held";
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 class Naming {
   readonly from: Id<string>[] = [];
+  /** Each number told that was read in a passage, with the document of that. */
+  readonly numbered: NumberFrom[] = [];
   /** Whether something that the record holds isn't told. */
   isCut = false;
   readonly #state: State;
@@ -192,6 +196,7 @@ class Naming {
         return [];
       }
       this.from.push(basis.document);
+      this.numbered.push({ scheme, value, document: basis.document });
       return [{ scheme, value }];
     });
   }
@@ -355,6 +360,7 @@ function finished(
   return {
     ...{ named: { ...(as === "outside" ? told : by(daysOf)), settles }, what: actCalled({ ...told, settles }), lacks },
     from: [...new Set(naming.from)].sort(),
+    numbered: naming.numbered,
   };
 }
 
