@@ -272,14 +272,19 @@ export async function readRun(state: State, ctx: CallContext, { success }: { rea
   return read.ok ? accept({ success: read.value }) : read;
 }
 
-/** An event by an id that the call knew it by, so that who wasn't told that two were joined finds what they found before. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-const eventKnown = ({ given: { time } }: State, ctx: CallContext, id: unknown): string =>
-  eventKnownAs(time, ctx, String(id) as Id<string>);
 /** An event by the one id it has now, since two found to be one keep both; one withdrawn since has it still. */
 const eventIdOf = ({ given: { time, whole } }: State, id: unknown): string => {
   const held = eventOf(time, whole(), id);
   return held.ok ? held.value.id : (eventWithdrawn(time, whole(), String(id))[0]?.event ?? String(id));
+};
+/** The same as a call is told it: by an id that it knew the event by, the one it has now if that is such, so that who knew two
+ *  that were joined finds the successes of both by either; and of one that was withdrawn for the call, by the id that it had
+ *  then, so that who wasn't told of a joining since finds what they found before. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const eventKnown = (state: State, ctx: CallContext, id: unknown): string => {
+  const { time } = state.given;
+  const then = eventWithdrawn(time, ctx, String(id))[0]?.event ?? eventIdOf(state, id);
+  return eventKnownAs(time, ctx, then as Id<string>);
 };
 
 const LIST = "successes";
