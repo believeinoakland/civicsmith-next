@@ -107,24 +107,37 @@ export const askHold = <T>(
 
 // Where no locks are registered, what an asking says beside what it is over changes nothing.
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export async function askHoldOf<T>(store: PackageStore, asking: HoldAsking, work: (hold: HoldAnswer) => T): Promise<T> {
+export async function askHoldOf<T>(
+  store: PackageStore,
+  given: HoldAsking | (() => HoldAsking),
+  work: (hold: HoldAnswer, isJudged: boolean) => T,
+): Promise<T> {
   const { store: state, project } = Handle.of(store);
-  const target = targetOf(asking.over);
+  const say = (): readonly [HoldAsking, WholeStore | OneBundle] => {
+    const asking = typeof given === "function" ? given() : given;
+    return [asking, targetOf(asking.over)];
+  };
+  let [asking, target] = say();
   const answering = (stands: boolean | null, asked: Asked | null): T => {
     const answer = new Answer(state, target, stands);
     state.asked = asked;
     try {
-      return work(answer as unknown as HoldAnswer);
+      return work(answer as unknown as HoldAnswer, asked !== null);
     } finally {
       state.asked = null;
       answer.spend();
     }
   };
   if (state.lockJudge === null) return onAnswer(state, target, (stands) => answering(stands, null));
-  const lockAsked = lockAskedOf(asking, target, project);
+  let lockAsked = lockAskedOf(asking, target, project);
   return inOneTurn(
     state,
-    () => judged(state, lockAsked),
+    () => {
+      // Said in the turn in which it is asked, so that the answer is to what stands then.
+      [asking, target] = say();
+      lockAsked = lockAskedOf(asking, target, project);
+      return judged(state, lockAsked);
+    },
     "unknown",
     (answer) => {
       const asked = askedOf(state, lockAsked, asking.follows ?? null, answer);

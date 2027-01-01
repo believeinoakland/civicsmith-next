@@ -7,8 +7,10 @@ import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   allocateId,
-  askHold,
+  askHoldOf,
   type HoldAnswer,
+  type HoldAsking,
+  type HoldUnknown,
   type OneBundle,
   sql,
   type Transaction,
@@ -275,6 +277,14 @@ export function holdOver(q: Pick<Question, "over">): WholeStore | OneBundle {
   return project === null ? { form: "whole" } : { form: "bundle", bundle: project };
 }
 
+/** Whether a question is over no project, and so its member's alone. */
+export const isAlone = (q: Pick<Question, "over">): boolean => projectOf(q) === null;
+/** What is asked of a question as it is cleared. */
+export const askingOf = (q: Pick<Question, "id" | "member" | "over">): HoldAsking => ({
+  over: holdOver(q),
+  ...(isAlone(q) ? { own: { member: q.member, thing: q.id } } : {}),
+});
+
 /** Whether a hold keeps a question, or may where that can't be told. */
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export const isKept = ({ stands }: Pick<HoldAnswer, "stands">): boolean => stands !== false;
@@ -308,14 +318,17 @@ export async function clearStanding(
   state: StandingState,
   ctx: CallContext,
   { question }: { readonly question: string },
-): Promise<Outcome<{ readonly cleared: true }, StandingUnknown | ContextAbsent>> {
+): Promise<Outcome<{ readonly cleared: true }, StandingUnknown | ContextAbsent | HoldUnknown>> {
   const found = clearRefused(state, ctx, question);
   if (!found.ok) return found;
   const { id } = found.value;
-  const done = await askHold(state.given.store, holdOver(found.value), (hold) => {
+  const asking = () => askingOf(ownQuestion(state, ctx, id) ?? found.value);
+  const done = await askHoldOf(state.given.store, asking, (hold, isJudged) => {
     // Cleared by another act meanwhile, it is unknown, whether or not a hold keeps its rows.
     const q = ownQuestion(state, ctx, id);
     if (q === null) return refuse("standing_unknown");
+    // What is theirs alone is kept behind nobody's back: they say first whether it bears on a dispute they were told of.
+    if (isJudged && isAlone(q) && isKept(hold)) return refuse("hold_unknown");
     // The answer is the same either way: one of its own would tell of a hold on what the member may not see.
     // canon:z00r6r — Sight: discoverable and hidden
     state.write((tx) => {

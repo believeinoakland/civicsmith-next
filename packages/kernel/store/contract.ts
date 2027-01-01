@@ -875,11 +875,15 @@ export type HoldAsking = {
   readonly follows?: Id<string>;
 };
 
-/** Asks as `askHold` does, saying more (rule: locked copies). One that `follows` a removal is never refused: it is locked
+/** Asks as `askHold` does, saying more (rule: locked copies); given as a function, anew at each asking, since whose a thing
+ *  is may change meanwhile. The work is told too whether a judge of locks was asked. One that `follows` a removal is never refused: it is locked
  *  if that was, goes for good if that did, and is locked where neither is known. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const askHoldOf: <T>(store: PackageStore, asking: HoldAsking, work: (hold: HoldAnswer) => T) => Promise<T> =
-  askHoldOfImpl;
+export const askHoldOf: <T>(
+  store: PackageStore,
+  asking: HoldAsking | (() => HoldAsking),
+  work: (hold: HoldAnswer, isJudged: boolean) => T,
+) => Promise<T> = askHoldOfImpl;
 
 /** An asking as it is judged; one over the whole of a project's store is over that project. */
 export type LockAsked = {
