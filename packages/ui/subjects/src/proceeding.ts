@@ -485,7 +485,8 @@ function ordersOn(view: ProceedingView, id: string): View {
   );
 }
 
-/** Every proceeding entered, those whose court and number are still to come among them, and entering another. */
+/** Every proceeding entered, and entering another: among them those whose court and number are still to come, and those
+ *  withdrawn as entered twice, of which the registry doesn't tell. */
 const listed = (view: ProceedingView): View => {
   const { readings, memory, remember } = view;
   const facets = atTimes(readings.facets);

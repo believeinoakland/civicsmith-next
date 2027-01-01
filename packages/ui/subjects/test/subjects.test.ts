@@ -1782,7 +1782,7 @@ test("a register's new entries are told, and one that was followed already is sa
 });
 
 // canon:ss9p66 — Proceeding
-test("a proceeding entered by its name alone is on the list, and said to have no court yet", () => {
+test("a proceeding entered by its name alone is on the list, where no court and number are listed for it", () => {
   const list = yes(page(CASE));
   const { keys, text } = drawn(proceeding, { readings: { list, facets: yes(page()) } });
   assert.ok(text.includes(CASE.label) && keys.includes("screen.proceeding.no-court"));
