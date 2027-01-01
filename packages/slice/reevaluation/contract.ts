@@ -196,8 +196,8 @@ export type RegistrationRefused = "registration_refused";
  *  forgetter of a document): the consumer removes, on its ground and in the name of the member who expunged it, the
  *  words of every re-evaluation of a cause that the document or a passage of it was the target of, since any may repeat
  *  it, leaving a tombstone for each, written last. From the moment the document is gone nobody is answered any of those
- *  words, since every read asks the record. Where it was confidential and a litigation hold stands by then, the removal
- *  waits for the hold's release. */
+ *  words, since every read asks the record. They go the way that what was expunged went: for good, or, while a litigation
+ *  hold stands, into a locked copy that is found by it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -574,15 +574,15 @@ export const reevaluationWords: Op<
 
 /** Takes the acts whose notes are to go, or else the id of something purged; the ground; and why; and removes those
  *  words for good wherever they show, leaving that the act was done, by whom and when, and a tombstone. The causes it
- *  closed stay closed. While any litigation hold stands in the team the confidential ground waits, since a question
- *  belongs to no project, and the other three go on. It asks for the password. The reason is kept where nothing can cut
+ *  closed stay closed. While any litigation hold stands in the team, what goes as confidential stays in a locked
+ *  copy, since a question belongs to no project; on the other three grounds it is destroyed. It asks for the password. The reason is kept where nothing can cut
  *  it later, so one that begins with a web address is `text_malformed`. Rung: terminal; it can never be undone.
  *
  *  By something purged goes the note of every re-evaluation that closed a cause reached through it, which is withheld
  *  from every member since. Nobody can be shown one, so the thing is named instead, and any contributing member may,
  *  whoever could see the notes before. It reaches no note on causes of what is still held alone. The answer is
  *  `not_said` whatever it did, the one answer for an id that was purged, is held, is hidden from the call or names
- *  nothing: that there was nothing there, or that a hold keeps the words, is not told, and where nothing was removed no
+ *  nothing: that there was nothing there, or that a locked copy stays, is not told, and where nothing was removed no
  *  tombstone is left. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

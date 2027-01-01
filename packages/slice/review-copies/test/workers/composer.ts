@@ -3,7 +3,7 @@
 import type { Id, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Cite } from "@civicsmith/slice-case-document";
-import type { Composed, CopyEvidence, DraftCite, DraftComposer, DraftWhole, EvidencePart } from "./both.ts";
+import type { Composed, CopyEvidence, DraftCite, DraftComposer, DraftWhole, EvidencePart, WayWent } from "./both.ts";
 
 /** What a case sets of what is composed, and what the composer was asked. */
 export type Composing = {
@@ -13,6 +13,8 @@ export type Composing = {
   barred: Set<string> | "throws";
   /** Whether what a copy rests on may still be shown; or that it can't be told. */
   stands: boolean | "throws";
+  /** How what a copy rests on went. */
+  went: WayWent | null;
   /** Parts of the evidence put in place of what is made. */
   evidence: { readonly [Part in EvidencePart]?: unknown };
   /** What more is missing, with who may be told. */
@@ -118,6 +120,7 @@ export const composerOf = (composing: Composing): DraftComposer => ({
     if (composing.stands === "throws") throw new Error("it can't be told");
     return composing.stands;
   },
+  went: () => composing.went,
   sees: (ctx, _project, cites) => {
     composing.asking?.("sees", ctx.caller);
     return cites.map((cite) => !isAmong(composing.hidden, cite));

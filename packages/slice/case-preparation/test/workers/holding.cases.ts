@@ -164,6 +164,9 @@ export const Cases = casesObject({
     assert.deepEqual(await stands(), { is: "undetermined" });
     const voided = { is: "void", why: ["actions_changed"], findings: [] };
     assert.deepEqual((await w.done("ann", C.settlePrepared, named)).state, voided);
+    // While that can't be told, its text is the consumer's to clear.
+    assert.equal(keeps(w), true);
+    await w.pass(DAY);
     assert.equal(keeps(w), false);
   },
 

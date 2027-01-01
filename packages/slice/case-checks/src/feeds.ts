@@ -5,7 +5,7 @@
 import { useChangesAfter } from "@civicsmith/intake-file-safety";
 import { attributionsChanged } from "@civicsmith/intake-sources";
 import { documentsGone } from "@civicsmith/intake-withholding";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import { lensMovedAfter } from "@civicsmith/slice-bias";
@@ -68,6 +68,7 @@ export const FEEDS = {
       readonly document: Id<"INFO">;
       readonly ground: ExpungeGround;
       readonly by: Actor;
+      readonly at: Instant;
     }[] = gone;
     const on: Kept = next;
     return { entries, next: on };

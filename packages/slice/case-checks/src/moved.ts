@@ -12,6 +12,7 @@ import { draftHeld } from "@civicsmith/slice-case-drafts";
 import { type EvidenceLapsed, evidenceStill, materialBehind } from "@civicsmith/slice-case-evidence";
 import { passagesNow, tensionsOn } from "@civicsmith/slice-contradiction";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { projectChangesSeen } from "@civicsmith/slice-project-stances";
 import { unlawfulOver } from "@civicsmith/slice-public-docket";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { flagOf, originsMark, questionMarkable } from "@civicsmith/slice-question-reading";
@@ -23,7 +24,7 @@ import { lastOfficeAct, officeReadings, tiesMark } from "@civicsmith/substrate-o
 import type * as C from "../contract.ts";
 import { calculationHere } from "./calculations.ts";
 import { counselIn, type Found, filesOutdated, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
-import { derivedMark } from "./cited.ts";
+import { derivedMark, derivedMoveTold } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { apartInNothing, dutyApart, endKey } from "./ended.ts";
 import { isActApart, isEventApart } from "./event-apart.ts";
@@ -171,14 +172,30 @@ function outMoved(looking: Looking, state: State, { pins }: Looked, id: string, 
     looking.move("left_out_misstated", "left_out_changed");
   } else looking.untold = true;
 }
+/** Whether a version of a finding that was expunged is the one the case states: another is nothing to it. Where the name
+ *  went too, whether the one it states is held yet tells which it was. */
+export const isItsVersion = (state: State, pins: Pins, { question, version }: EntryOf<"questions">): boolean =>
+  pins.findings.some(
+    (one) =>
+      one.question === question &&
+      (version === null
+        ? one.digest === null || versionHeld(state, state.given.whole(), question, one.version) !== one.digest
+        : one.version === version),
+  );
 /** What each entry of each feed is to a case. One that names something the case states is a cause, without comparing
  *  whether it reads the same again: what was changed and changed back was changed. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 const TOLD: Told = {
-  stances: (looking, of, { did, question }) => {
+  // That somebody looked again at what only another project may see is told to nobody, and may have changed nothing.
+  stances: (looking, of, { did, question, position }, state) => {
     if (did === "expunged") looking.expunged ||= question === null || rests(of, question) || of.opens === "public";
     if (did === "bar_declared") looking.move("finding_moved", "bar_changed");
-    else if (question !== null && rests(of, question)) looking.moveOf("finding_moved", "finding_moved", question);
+    else if (question !== null && rests(of, question)) {
+      const { project } = of.draft;
+      const [seen] = projectChangesSeen(state.given.stances, ownSightOfRules(state, project), project, [position]);
+      if (seen === "seen") looking.moveOf("finding_moved", "finding_moved", question);
+      else looking.untold ||= !looking.isOfGone;
+    }
     // Why a bar was declared goes with no question, and the case states it. What the case opened of the project's other
     // thinking is stated by no finding of it.
     else if (did === "expunged" && question === null) looking.move("finding_moved", "bar_changed");
@@ -188,16 +205,7 @@ const TOLD: Told = {
     const { question, what, version } = entry;
     if (!rests(of, question)) return;
     if (what === "version_expunged") {
-      // Another version than the one it states is nothing to the case. Where the name went too, whether the one it
-      // states is held yet tells which it was.
-      const isAnother = of.pins.findings.every(
-        (one) =>
-          one.question !== question ||
-          (version === null
-            ? one.digest !== null && versionHeld(state, state.given.whole(), question, one.version) === one.digest
-            : one.version !== version),
-      );
-      if (isAnother) return;
+      if (!isItsVersion(state, of.pins, entry)) return;
       looking.expunged = true;
       looking.moveOf("material_not_in_use", "material_removed", question);
     } else if (!looking.isOfGone) {
@@ -488,6 +496,10 @@ const ACKNOWLEDGED_AS = {
   marking: ["marking_unconfirmed", "check_fails"],
 } as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
+/** Whether the words of an act that a case quotes were removed for good. */
+export const isAcknowledgedGone = (state: State, project: string, act: number): boolean =>
+  state.rows(project, sql`SELECT 1 FROM ${ACKNOWLEDGED} WHERE project = ${project} AND act = ${act} AND gone = 1`)
+    .length > 0;
 /** What owners acknowledged since, in the place of an act the case quotes; and each act it quotes whose words went. */
 function acknowledgedMoved(looking: Looking, state: State, { pins, draft }: Looked, after: number): void {
   const { project } = draft;
@@ -560,21 +572,28 @@ function slotsMoved(
 
 /** The feeds that tell of something removed for good. */
 const REMOVING = ["stances", "questions", "imports", "documents_gone", "observations", "rows"] as const;
-/** Whether something that a copy of a draft states or quotes was removed for good since it was composed; `null` where
- *  that can't be told. */
+/** Whether something that a copy of a draft states or quotes was removed for good since it was composed; whether any of
+ *  that can't be told; and whether a slot tells of it, which says of nothing what it was. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "evidencePins" | "pins" | "at">) {
+export function goneOf(state: State, of: Pick<Looked, "draft" | "opens" | "evidencePins" | "pins" | "at">) {
   const document = { materials: [] } as unknown as CaseDocument;
   // A copy says nothing of what was held back, and none falls for what befalls that.
   const looked: Looked = { ...of, pins: { ...of.pins, heldBack: [] }, document, text: null, isNew: false };
   const looking = new Looking(of.pins, document);
   looking.isOfGone = true;
   const { heads } = of.pins;
-  for (const feed of REMOVING) readFeed(looking, state, looked, feed, heads.feeds[feed]);
   slotsMoved(looking, state, looked, heads);
+  const isOfSlot = looking.expunged;
+  for (const feed of REMOVING) readFeed(looking, state, looked, feed, heads.feeds[feed]);
   acknowledgedMoved(looking, state, looked, heads.acknowledged);
-  if (looking.ask(() => saidGone(state, of.draft.project, of.pins), false)) return true;
-  return looking.expunged || (looking.untold ? null : false);
+  looking.expunged ||= looking.ask(() => saidGone(state, of.draft.project, of.pins), false);
+  return { isGone: looking.expunged, isUntold: looking.untold, isOfSlot };
+}
+/** The same in one word, `null` where it can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function goneSince(...asked: Parameters<typeof goneOf>): boolean | null {
+  const { isGone, isUntold } = goneOf(...asked);
+  return isGone || (isUntold ? null : false);
 }
 
 /** That something not open to all the project tells otherwise of a duty, a rule or an act than the case does no feed tells,
@@ -687,10 +706,15 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     if (!markStands(looking, after, key, here ?? mark, now))
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
   }
-  for (const { question, leg, target, ended, by, mark } of pins.derived) {
-    const now = looking.ask(() => derivedMark(state, project, { target, ended, by }), null);
-    if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
+  for (const one of pins.derived) {
+    const { question, leg, mark } = one;
+    const key = `derived ${question} ${leg}`;
+    const now = looking.ask(() => derivedMark(state, project, one), null);
+    if (markStands(looking, after, key, mark, now)) continue;
+    if (looking.ask(() => derivedMoveTold(state, of, one), false))
       looking.moveOf("finding_moved", "finding_moved", question);
+    // That a paper moved it which not all may see is a cause to nobody: the case is judged again, once.
+    else looking.untold ||= now !== after?.marks[key];
   }
   apartMoved(looking, state, of, after);
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone

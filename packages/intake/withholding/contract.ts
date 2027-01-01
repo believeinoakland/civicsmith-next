@@ -145,6 +145,7 @@ import {
   startWithholding as startWithholdingImpl,
 } from "./src/start.ts";
 import { HIDDEN_FIELDS as HIDDEN_FIELDSImpl } from "./src/values.ts";
+import { wayOfText as wayOfTextImpl } from "./src/way.ts";
 
 // ---- binding ----
 
@@ -370,17 +371,19 @@ export type PassageRemoved = {
  *  it there as machine-read.
  *
  *  Asked for again, it changes nothing. Passages of several documents may go at once or one after another; of those that
- *  go at once, the first act that no litigation hold stops, or else the first, is the one that the tombstones state, that
+ *  go at once, the act that the letter follows by `wayOfText` is the one that the tombstones state, that
  *  holders elsewhere are told and that other packages follow, and each is kept with its passage. Whoever may act on another document that holds the
  *  bytes of the file that went is told that they were removed elsewhere, on what ground and the day (`WITHHOLDING_ITEMS`),
  *  and never of this document; on the confidential ground nobody is. Told with them, and once, is whoever may act on one
  *  that holds a file that went from this document before on the confidential ground, since what goes now stood in that
- *  file too. The litigation
- *  hold is asked of the document that stays: while one covers it, or can't be asked, a passage of a document expunged as
- *  confidential goes from it no more than any other named with it, nothing is changed, and the caller asks again later;
- *  on the other grounds it goes, and `expungedUnderHold` tells of it. The calling package has seen that the words given
+ *  file too. It goes the way
+ *  that the document went whose act is followed, whatever hold covers the letter: for good, or, while a litigation hold
+ *  stands, with a locked copy of the letter as it was, which is found by that document. Before locks are registered a
+ *  hold on the letter stops it, nothing is changed, and the caller asks again later. On a ground that no hold stops it
+ *  is destroyed, and `expungedUnderHold` tells of it, or, once locks are registered, `removedWhileHeld` of `kernel/store`
+ *  where it is unlawful to hold. The calling package has seen that the words given
  *  are the document's and hold nothing of what goes, and that each passage is of the document it names. To name another
- *  would destroy it by an act that was not its own, which a hold on the letter may not have let through. To name no passage, or to leave out one that went before, is a
+ *  would destroy it by an act that was not its own. To name no passage, or to leave out one that went before, is a
  *  defect and throws. A published edition stays as it is. A file that waits outside
  *  the record with the bytes that went is told of by nobody here; of a document expunged whole
  *  `documentsGone` tells of one. For `slice/filings`, whose letters are filled from documents. */
@@ -445,9 +448,8 @@ export type NothingWent = "nothing_went";
  *  team's copy stays, by which those bytes brought in again are answered as this document's and not kept, as before, and
  *  which no answer tells. The copy is made anew with the same words and days, its head without the digest: so all that
  *  was read in the copy goes and is read again, and what cites the document is flagged, as in `removePassage`. It is a
- *  consequence of the acts by which the passages went, on the ground and by the member of the first that no hold stops:
- *  while a litigation hold covers the document, or can't be asked, and all of them were confidential, nothing is changed
- *  and the caller asks again later; on another ground it goes, and `expungedUnderHold` tells of it. Nobody else is told.
+ *  consequence of the acts by which the passages went, on the ground and by the member of the first that no hold stops,
+ *  and goes the way that that one's document did, as in `removePassage`. Nobody else is told.
  *  It answers the documents that may hold the passage still, as `PassageRemoved` does: a file cut from the letter, or a
  *  redacted copy of it, is a document of its own. The digest that such a one's receipt had of the letter goes in the same
  *  commit, by the letter's hold, and the receipt says that this file went, and the day (`SourceStated` of
@@ -1072,8 +1074,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  (`Arrived.from` of `intake/capture`), its letter by that and, of a file cut from it, whether it was a redacted copy
  *  the team made (`Arrived.fromCopy`).
  *
- *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
- *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it
+ *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. The confidential ground is
+ *  refused under one that covers it and that all who see it may see, and while the hold cannot be asked; under any other
+ *  it goes, and a locked copy stays. The other three proceed, recording the hold, or that it
  *  could not be asked, a lawful demand only where its kind is one an active profile lists; on the ground that the
  *  material is unlawful to hold, whoever placed the hold and the administrators are told. Admitted to a session of a
  *  member who holds contribute and may see the document. Its rung is terminal, and it can never be undone. */
@@ -1148,6 +1151,33 @@ export const expungedUnderHold: (
   }[];
   readonly next: CaptureFeedPosition | null;
 } = expungedUnderHoldImpl;
+
+/** Something that a kept text gives the words of and that was removed for good: by its id; when; by which act, `null`
+ *  where nothing tells its ground; and whether all of it went, as a document does, or a part of what bears the id, as a
+ *  version of a question. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type QuotedGone = {
+  readonly of: Id<string>;
+  readonly at: Instant;
+  readonly act: { readonly ground: ExpungeGround; readonly by: Actor } | null;
+  readonly isWhole: boolean;
+};
+/** Takes a store handle of any scope, everything that a kept text quotes and that was removed for good, and whether that
+ *  is known to be all, and says what becomes of the text. Every package whose text quotes several things asks here and
+ *  judges nothing by itself. It is `destroyed`, by which act, where one of them went on a ground that no litigation hold
+ *  stops, or proved unlawful to hold since. Else it `follows` one of them, as `askHoldOf` of `kernel/store` takes it: the
+ *  first that is locked; where all are told and none is, the first that isn't known to have gone for good while a hold
+ *  stood, and where all are, the first. Where none is known to be locked, and of any it can't be told how it went, or
+ *  whether it is all, it follows nothing, and the asker has it follow an id of its own, so that it is locked while a hold
+ *  stands. With nothing given and all known nothing went, which the asker tells by itself.
+ *  Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const wayOfText: (
+  store: PackageStore,
+  gone: readonly QuotedGone[],
+  isAll: boolean,
+) => { readonly destroyed: NonNullable<QuotedGone["act"]> | null; readonly follows: QuotedGone | null } = wayOfTextImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document expunged,
  *  in order: on what ground, by whom and when; and what is kept of it while its bytes are still held elsewhere, `null`
@@ -1330,8 +1360,8 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  request itself, and its place in the folder of that address.
  *
  *  It is no expunging, whose grounds are not asked, but destroys as one does: while any litigation hold stands in the
- *  team, or none can be asked about, it is refused, as one on the confidential ground is, since the words kept with a
- *  look belong to no document a hold could be asked of. */
+ *  team, a locked copy of what it takes stays, since the words kept with a look belong to no document a hold could be
+ *  asked of; and where none can be asked about, it is refused. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const cutPaidAddress: (
