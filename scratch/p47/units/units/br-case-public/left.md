@@ -1,4 +1,4 @@
-# Left by br-case-public after reading 1 and the join (head 48f50e7f8c)
+# Left by br-case-public after reading 1 and the join (brought up by reading 2)
 
 ## For Port B: slice/action-dates (the last part of n5m1n1cf0)
 contract.ts, `OutwardActSource.movedAfter`, its answer, and src/outward.ts `movedSince`:
@@ -15,8 +15,8 @@ contract.ts, `OutwardActSource.movedAfter`, its answer, and src/outward.ts `move
 ```
 with `import type { QuotedGone } from "@civicsmith/intake-withholding";`. The source (slice/escalation) gives in `gone` the act's id, when, and its act on the grounds `confidential` and `unlawful_to_hold`, `null` for an order or a demand; or leaves it out. Until then such a text is locked while a hold stands.
 
-## Needs another reader (only I have read them)
-9a056c3727, 98cf5fd4b1 with 1970a3e4b4, the merges 1dc109439f and 75c32068e2 (success-records src/moved.ts alone), 33764c193c, b7eeae31f2, 4bcebb9f3f, 8d9927641f.
+## After reading 2 (read-2.md)
+Everything is read by two. words-gone passed on the code as it is now, and count-unfound, which reading 2 changed. slice/case-checks src/late.ts (one line) has no case of its own.
 
 ## Runs of the reading, each by `once`
 Passed: case-judging count-unfound; docket-signing covered, acceptance-ended, docket-says; case-checks way-by-act, rules-moved; success-records words-gone, rules-moved (second run).

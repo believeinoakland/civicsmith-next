@@ -8,3 +8,4 @@ Base: the joined head of units 2, 4, 6 (named to you). Texts: `canon notices <pa
 6. `n5vcgqv59` (ui/matter src/matter.ts:141, :188), part 2-19 of ncxmcpcwh: perhaps met by br-outcome-says; show it. `na99jwn4c` (slice/determinations src/findings.ts:193): "newer edition" is told though the outcome has moved there.
 7. Contract sentences of slice/determinations and slice/case-preparation: `nskpy6zgc` `n32sxqebn` `n8zjzvgkr` `n6fsv9y61` `nxkh6zv3s`.
 8. n5m1n1cf0 in slice/determinations: its feed doesn't say which of its causes went, so a text stays locked longer than it must: see left.md of br-case-public and read-1.md of br-docket-says; slice/success-records then uses it.
+9. n5m1n1cf0 in slice/action-dates src/outward.ts (+ contract.ts) and its source slice/escalation: Port B #28 asked us to build it (11:22 UTC): the lines stand in units/br-case-public/left.md, 'For Port B'. Change nothing else of slice/action-dates: Port B's claude/sm-b27-dayless has the rest.

@@ -10,7 +10,7 @@
 
 **A case's text goes the way that the words it quotes went (n8ykmx9zm, n5m1n1cf0).** Of an imported edition, a register's row, an outcome's words, and the only cause ever said of a determination, the act is told: unlawful to hold, the text is destroyed; confidential, it is locked while a hold stands. By an order or a demand nothing new is destroyed (items 727, 731).
 
-**One late disclosure that can't be told keeps no other from an owner (npfks11af).** A calculation that is known to differ is told though another can't be read. Where nobody accepts another team's finding any more, the To-do stays until somebody does.
+**One late disclosure that can't be told keeps no other from an owner (npfks11af).** A calculation that is known to differ is told though another can't be read. Where nobody accepts another team's finding any more, the To-do stays until somebody does. Of an edition that was expunged there is nothing left to accept, so the case's page alone says that it can't be told.
 
 ## For the folds
 - `s9p9w3`, at its third paragraph: "No sentence of fact can rest on that amount there." Add: nor can a claim, the title or the publisher's words on a contradiction state a number, however small, that only a calculation over a figure not found has. Code: packages/slice/case-judging/src/untold.ts (`cannotTell`), packages/slice/case-document/src/evidence.ts (`unfoundBeneath`).
@@ -18,7 +18,7 @@
 - `4v8k5m`: that an owner who may see all the case rests on is told which rule's act or outcome moved, and anybody else only that one of these did. Code: packages/slice/case-preparation/src/shown.ts (`caseShown`), packages/slice/case-check-forms/contract.ts (`RuleMoved`).
 
 ## What the code does NOT do
-- A count written out in words is held only to whether it is a figure of a calculation over one not found, in a claim, the title, words on a contradiction and a sentence; any other isn't asked for. "One" and a number that a hyphen joins to what follows are never read so.
+- A count written out in words is held only to whether it is a figure of a calculation over one not found, in a claim, the title, words on a contradiction and a sentence; any other isn't asked for. "One" and a number that a hyphen joins to what follows are never read so, nor is one in a name that the case lists (its team, people, offices and rules), as Three Rivers.
 - Only the figures beneath up to 200 findings are looked through for one text; what a deeper one alone has is told and not refused.
 - It names the act by a link, not the rule by its title: the void case's text is gone.
 - Where only judging the case again found a difference, or a document that the case doesn't carry was removed or limited, an owner still reads the sentence of all causes: nobody knows there whether they may see why.

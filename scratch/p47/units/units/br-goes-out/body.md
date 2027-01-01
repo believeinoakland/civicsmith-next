@@ -13,14 +13,17 @@
 
 - **What holds a file back** is told where it was added by its own cause: locked with a password, too large to check, no scanner; "hasn't ended" is said only while it waits.
 
+- **The list is never called complete.** Beside it, whether or not anything was found, one sentence by the kind of file (`screen.case.holds-missed-*`, chosen by `UnseenRead.format`) says that it may not be everything, and what isn't looked for in such a file.
+- **A box over a part of some words on a slide** is told, as one over all of them is; and places past the twelfth of one cause open on a press.
+- **Whoever keeps other figures for a sheet (a scenario's user in Excel)** is taken out of a cleaned copy, with what Excel itself wrote of them ("Created by ... on ..."). Copies cleaned before are made anew (`clean-3`).
+
 ## For the folds
 - `k8jkfx`: "cleaned of its hidden details" wants one sentence more: what a copy keeps and no page shows is listed to the member before it goes out, and what can't be told is said (`found/redaction/contract.ts` `findUnseen`, `slice/renditions/contract.ts` `copyHolds`).
 - `wzpvt6`: that a photo can't be covered is told on its page before marking.
 - `3m9ae9`: a name over two cells of a delimited file is told by both.
 
 ## What the code does NOT do
-- It passes over a few rare places: a drawing placed off a text's paper, an element of a web page laid over another by its own style, Calc's cached DDE tables, strings of a workbook that no cell uses, and colours under a PNG's full transparency.
-- It lists a scenario's user in Excel but the cleaning doesn't take that name out.
+- It doesn't look in every place of every format. Those known are named in the contract (`UnseenRead`), and the member is told so beside each list.
 - It doesn't hold a case or an entry until somebody ticks the list (tradeoff: no new bar that nobody asked for; the signature stands after it).
 - It doesn't tell who a listed name is, nor whether a sheet's visible name tells somebody.
 - The list isn't made by itself in Case, but on a press, since going through a long file takes a while. The sentence of warning stands there all the same.

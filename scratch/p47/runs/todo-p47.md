@@ -21,3 +21,9 @@
 - 11:17 NUMBERS: units 2, 4, 6 = item 1396; Port B's 1, 3, 5 = 1395, first.
 - 11:20 br-goes-out READ 2, 9ebd154d10 (weight 2 again mended). STARTED reader 3 (+ ONE standing sentence for what the list doesn't read, so that the class is closed; scenario's user name taken out).
 - 11:22 br-case-public READ and JOINED with docket-says: 48f50e7f8c (1 avoidable). STARTED its reader 2 (wentOf, determinationsOnFindings, meaningOf, five commits, moved.ts). n5m1n1cf0's action-dates lines sent to Port B #28.
+- 11:23 n5m1n1cf0 in action-dates: WE build it (rest-after, 9). 1395 changes contracts of substrate/time, money, calendar, and the lockfile (new substrate/event-forms), after 1394.
+- 11:25 br-outcome-says FINAL 56c6de054d (reader 2: nothing of weight 1, 2; its commit read by Port #47). ASKED ARCH: a letter's statement of a breach takes no account of a cure. STARTED br-rest-after = the JOIN of item 1396: outcome-says + case-public 48f50e7f8c, then rests 1-9. TO COME into it: case reader 2's mends, br-goes-out final.
+- 11:26 ARCH agreed on letters and cures (weight 1), two limits: units/br-letter-cure/task.md. STARTED its writer on claude/br-letter-cure (from br-outcome-says 56c6de054d); it raises the notice. It joins br-rest-after later.
+- 11:26 TAKEN from Port B #28: nt4h5t8z2's ui/matter piece (units/br-rest-after/HOLD-matter.md, 40 lines, 2 cases): built ONLY once 1395 is on main and taken into 1396.
+- 11:27 br-goes-out FINAL ade2ca3122 (reader 3's commits read by Port #47); named to br-rest-after. Running: rest-after (join), case reader 2, letter-cure.
+- 11:28 br-case-public FINAL 0f8de93ee7 (nothing of weight 1, 2; last commits read by Port #47); named to br-rest-after.

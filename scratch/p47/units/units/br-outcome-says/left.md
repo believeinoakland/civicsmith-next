@@ -12,3 +12,8 @@ Runs of the reader: 7, two avoidable (read-1.md). Changed test files, each run a
 slice/filings src/blanks.ts (`actDay`) changed and run by no file yet: its suite is due anyway.
 Small lines in what br-case-public has open: slice/success-records src/moved.ts (`breachIs`, `event.is`, an older position read). slice/case-checks and case-check-forms weren't touched by the reader.
 Contract: determinations 99,949 bytes.
+
+## After reading 2
+Runs: 2, none avoidable (read-2.md). Changed test files, each run alone by `once`: slice/breach-effects line-told, slice/success-records withdrawn.
+Changed and run by no file: slice/determinations src/items.ts (`addressed`), slice/breach-effects src/curing.ts (`laterAct`), slice/filings src/blanks.ts (`actDay`). Their suites are due anyway; so is slice/plans' cure-withdrawn, which reads cures through breach-effects, whose contract has one comment more.
+Open, for Arch: a letter takes no account of a cure (read-2.md, 6).
