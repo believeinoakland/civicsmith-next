@@ -3,13 +3,14 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { registerLocks } from "@civicsmith/kernel-store";
-import { checkHomeDetails, homeDetails } from "@civicsmith/slice-case-evidence";
+import { acknowledgeForCase } from "@civicsmith/slice-case-checks";
+import { checkHomeDetails, homeDetails, readyEvidence } from "@civicsmith/slice-case-evidence";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import * as C from "../../contract.ts";
-import { draftReady, finding, MINUTES, pause, prepare, ready } from "./support.ts";
+import { check, draftReady, finding, MINUTES, pause, prepare, ready } from "./support.ts";
 import { world } from "./world.ts";
 
 const WORDS = "The lease was approved without a vote.";
@@ -49,6 +50,13 @@ export const Cases = casesObject({
       const notPersonal = found.map(({ key }) => key);
       const looked = { ...on, shown, notPersonal, marked: [], lists: false, publicAt: null };
       await w.done("ann", checkHomeDetails, looked);
+      await w.done("ann", readyEvidence, { project: TIPS, draft, after: null });
+      await pause();
+      const { wants, faults } = await check(w, draft);
+      const want = wants.find((one) => one.want === "self_attested_acknowledged");
+      if (want?.want !== "self_attested_acknowledged") assert.fail(JSON.stringify([wants, faults]));
+      const says = { selfAttested: other.document, reason: "The Board publishes nothing else." };
+      await w.done("ann", acknowledgeForCase, { project: TIPS, draft, shown: want.shown as string, of: says });
       await prepare(w, draft);
       holds(w);
 
