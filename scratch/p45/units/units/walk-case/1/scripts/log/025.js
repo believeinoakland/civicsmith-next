@@ -1,0 +1,4 @@
+await ann2.go("/app/document/INFO-2027-ppvgpfr41hbj2l4r"); for(const t of ["I certify that I have looked","14 December 2026"]){await mark(ann2,t); await btn(ann2,"Mark to cite");}
+const ann=await who("ann"); const p=ann.page.locator("main"); await ann.go(M); await btn(ann,"Set right how it was brought"); await p.getByRole("button",{name:"Choose the passage"}).nth(0).click(); await ann.quiet(); await main(ann,"The words that show what kind",900); 
+const pickby=async t=>{ const k=await ann.page.evaluate(`[...document.querySelectorAll('main button')].filter(b=>b.innerText.trim()==='Choose this').findIndex(b=>b.closest('li,div')?.innerText.includes(${JSON.stringify(t)}))`); say("pick",t,k); await p.getByRole("button",{name:"Choose this"}).nth(k).click(); await ann.quiet();};
+await pickby("I certify"); await p.getByRole("button",{name:"Choose the passage"}).nth(1).click(); await ann.quiet(); await pickby("14 December"); await main(ann,"Such a document holds",1100);

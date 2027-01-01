@@ -1,0 +1,1 @@
+const ann=await who("ann"); for (const d of ["x8xxdopkvb3txsua","p2f5pm7sbyrrisx7","ppvgpfr41hbj2l4r","urd4qs5nn08ji5pr","agvsc4onpcj88tql","llzofg87qs5hjopi"]) await gave(ann,d,/^A source with a page here/,"https://team.example.org/app/source/SRC-2027-sxdlobgi7ox88hli","The Town Clerk's office handed it over.");

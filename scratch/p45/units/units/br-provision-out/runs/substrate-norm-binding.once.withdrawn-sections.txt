@@ -1,0 +1,19 @@
+(node:15605) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn-sections.test.ts
+
+▶ withdrawn-sections.cases.ts
+  ✔ what a law imposes by a section that was withdrawn isn't known to bind while the law is in force; what it imposes by none that is named goes by the law (438.789994ms)
+  ✔ readNorm lists the sections that stand, and beside them to a member's own call alone those withdrawn, with who did and why, and the force that went with one (274.984668ms)
+✔ withdrawn-sections.cases.ts (1265.607832ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1615.891037
+ran and passed: packages/substrate/norm-binding/test/withdrawn-sections.test.ts

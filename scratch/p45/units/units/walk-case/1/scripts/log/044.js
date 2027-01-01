@@ -1,0 +1,3 @@
+const ann=await who("ann"); const p=ann.page.locator("main"); await ann.go(M); await ann.page.evaluate("0");
+const leave=async(name)=>{ const k=await ann.page.evaluate(`[...document.querySelectorAll('main button')].filter(b=>b.innerText.trim()==='Leave this out').map(b=>{let q=b;while(q.parentElement&&[...q.parentElement.querySelectorAll('button')].filter(x=>x.innerText.trim()==='Leave this out').length===1)q=q.parentElement;return q.innerText.replace(/\\s+/g,' ').slice(0,60)})`); say(k); const i=k.findIndex(x=>x.includes(name)); await p.getByRole("button",{name:"Leave this out"}).nth(i).click(); await ann.quiet();};
+await leave("clerk-before"); await fields(ann,"Leave this out",500); await main(ann,"clerk-before.docx · the",900); say(await ann.shot("09-leave"));

@@ -1,0 +1,40 @@
+(node:32211) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/duty-not-shown.test.ts
+
+▶ duty-not-shown.cases.ts
+  ✔ a law that began, by a paper limited to another project alone, only after the day that set the duty running is a conflict with a record not shown, and the duty and the day it was due stand (12959.209558ms)
+  ✔ another day of the event that set the duty running, by such a paper, is the same conflict (10970.198426ms)
+  ✔ such papers that leave the duty as the case has it, on an end of its law after it was due, or a repeal years on, send nobody to look again, and keep nobody from the case (8416.854584ms)
+  ✖ a paper of another project that gives the event the same day keeps no owner from the case, though it governs (9945.384402ms)
+  ✔ a line between offices, by such a paper alone, that has the duty counted by another office's closed days is the same conflict, and the day stands by the lines that the project has (9680.048915ms)
+  ✔ a duty from a section of a standard that is sold, which everybody may see to have ended before it fell due, is told so, and is no conflict with a record not shown (7978.088879ms)
+✖ duty-not-shown.cases.ts (62627.202571ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63024.034376
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a paper of another project that gives the event the same day keeps no owner from the case, though it governs (9945.384402ms)
+  Error [AssertionError]: bo
+      at test/workers/duty-not-shown.cases.ts:201:16
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-checks/test/duty-not-shown.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

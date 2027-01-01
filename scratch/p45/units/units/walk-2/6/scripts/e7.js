@@ -1,0 +1,1 @@
+for(const n of ["cleo","gil"]){const h=await who(n); await h.go("/app/find"); await h.page.locator("main input[type=search]:visible, main input[type=text]:visible").first().fill("pier-7-gate"); await h.page.keyboard?.press?.("Enter"); await h.quiet(); await main(h,null,700);}

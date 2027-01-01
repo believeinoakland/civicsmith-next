@@ -1,0 +1,25 @@
+(node:763) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/signing.test.ts
+
+▶ signing.cases.ts
+  ✔ an owner signs what they were told, once, and the edition is out whole (9262.088665ms)
+  ✔ a signing cut off at any step comes out once, by the same press, by going on or by the consumer (21273.368918ms)
+  ✔ whatever refuses a case is told before it is signed, and leaves nothing (23831.898741ms)
+  ✔ of two presses one is recorded, and nothing sent late brings a stopped signing back (18500.065109ms)
+  ✔ a signing answers its signer, and tells others no more than what they are (7121.280652ms)
+  ✔ a case is signed and published only while every owner agrees, asked again right before it is public (13165.247958ms)
+  ✔ a case signed on the day an unnamed source's material came in tells that day and no hour (22889.865855ms)
+  ✔ a case that opens its project is prepared again once an edition withholds a source it does not (15712.39728ms)
+✔ signing.cases.ts (135843.81953ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 136343.505299
+ran and passed: packages/slice/case-signing/test/signing.test.ts

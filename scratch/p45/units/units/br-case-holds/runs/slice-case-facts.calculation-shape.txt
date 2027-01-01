@@ -1,0 +1,19 @@
+(node:4164) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/calculation-shape.test.ts
+
+✔ a calculation of every form is one, and what is none, or states more, is told by its path from the one given (13.686503ms)
+✔ a field that is missing, of another type or of the wrong form is refused at its path (21.023358ms)
+✔ a calculation carries what was chosen of its figures and those behind its result, and one signed before says nothing of them (3.651222ms)
+✔ a figure is one the engine reads that states nothing else (0.172676ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1016.560425
+ran and passed: packages/slice/case-facts/test/calculation-shape.test.ts

@@ -1,0 +1,17 @@
+(node:18911) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/left-out.test.ts
+
+✔ evidence left out and a suggestion set aside are told apart, as Civicsmith's words and an AI's as an AI's (4.670369ms)
+✔ of what can't be told of, a case says one sentence and nothing of what it was (0.24692ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1134.695288
+ran and passed: packages/ui/published/test/left-out.test.ts

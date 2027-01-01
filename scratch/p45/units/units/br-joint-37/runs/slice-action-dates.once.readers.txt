@@ -1,0 +1,25 @@
+(node:18830) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/readers.test.ts
+
+▶ readers.cases.ts
+  ✔ a case's record of actions holds what the team did outwardly, and the risk of what tells of a breach (8260.854496ms)
+  ✔ that the record of actions moved is told, though it was changed back (2136.352553ms)
+  ✔ a prepared case that an action rests on may ask whether the acts moved (6791.08539ms)
+  ✔ what only asked for evidence is an act once it carries that a rule was not followed (6838.091034ms)
+  ✔ that a release changed what the profile says, and another changed it back, can't be taken as nothing (2599.858552ms)
+  ✔ a signer is told each request for comment still open on a finding, once (4260.368792ms)
+  ✔ the packages beneath are told of an action and its dates what they ask (2089.452074ms)
+  ✔ a package above records a sending, or hands on a reminder, in its own commit (2162.26357ms)
+✔ readers.cases.ts (39177.350441ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39668.369494
+ran and passed: packages/slice/action-dates/test/readers.test.ts

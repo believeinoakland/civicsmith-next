@@ -1,0 +1,22 @@
+(node:20430) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/open.test.ts
+
+▶ open.cases.ts
+  ✔ what a law imposes or takes in, in force by its own dates, isn't known to hold once a later version may have begun or its correction has it ended; another law's text is no sign (607.579922ms)
+  ✔ an edition that the body's own letter says was followed by another isn't known to hold on any day once the meeting at which that one began counts for nothing (512.512237ms)
+  ✔ a policy, or a law that imposes a standard, isn't known to hold from the day on which a later vote reversed the one that enacted it; but where that vote enacted its next version, this tells (485.187378ms)
+  ✔ that a body is recorded as outside a norm doesn't free it where its adoption stands and only the event at which that starts counts for nothing (339.12601ms)
+  ✔ a line that says that an office left the body at an event of which nothing that counts gives the day leaves it open whether the office was part of it, though others show it before and after (294.73999ms)
+✔ open.cases.ts (2952.566868ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3398.939288
+ran and passed: packages/substrate/norm-binding/test/open.test.ts

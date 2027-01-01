@@ -1,0 +1,20 @@
+(node:11938) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/locks.test.ts
+
+▶ locks.cases.ts
+  ✔ a thing is refused only where all who see it may see the hold, goes for good where its owner alone ever saw it, and is else locked (3086.675288ms)
+  ✔ what only its owner sees waits for their answer on every dispute they were told of, and any yes locks it (2525.252185ms)
+  ✔ a locked copy is destroyed by the id of its thing, with one answer for copy or none, and goes a day after the last hold (2279.616891ms)
+✔ locks.cases.ts (10264.814777ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10634.781123
+ran and passed: packages/slice/litigation-holds/test/locks.test.ts

@@ -1,0 +1,49 @@
+(node:6447) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/legs.test.ts
+
+▶ legs.cases.ts
+  ✔ a standard that is sold goes along as the passages relied on, and says of the one body asked about whether it binds it (4167.290014ms)
+  ✔ a case is void once an office that its rule names is found to be the one measured, for which the rule then counts (3818.397297ms)
+  ✔ a law travels whole, and of a question about no one body it isn't told whether it binds the body measured (2983.441383ms)
+  ✔ an occurrence says the duty, who owes it and when it fell due, and names what its rule is held in (14437.426753ms)
+  ✔ that an event met a duty is said by who matched them, over the documents of both, and is to be cited again once it is matched otherwise (9051.271114ms)
+  ✔ an event of an evening is told by its day in the team's zone, and not by the next day's elsewhere (4193.311486ms)
+  ✖ a standard that is sold goes along as the passages relied on where a duty rests on it, and no leg names it (5663.149143ms)
+  ✔ a use of a power that its member took back on a later day stands no more, and the case is told so (7240.644634ms)
+  ✔ a duty since withdrawn and an event since canceled are said to be so, and judging finds what the look finds (16981.39506ms)
+  ✔ a duty that stands on a member's word alone is told to no reader outside, and one a law states is (3647.7623ms)
+  ✔ a connection of two documents that name one firm says so, by which rule, and that both are held (3327.844044ms)
+  ✔ what a case rests on is told its owner where something of it went with a letter's old file, and is in no text and no mark (11833.791538ms)
+✖ legs.cases.ts (89808.398158ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 11
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90193.223764
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a standard that is sold goes along as the passages relied on where a duty rests on it, and no leg names it (5663.149143ms)
+  Error [AssertionError]: home_details refused with {"ok":false,"code":"not_in_the_case"}
+      at ../../../tools/world/src/world.ts:521:46
+      at test/workers/support.ts:86:30
+      at test/workers/legs.cases.ts:56:34
+      at test/workers/legs.cases.ts:356:29
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-checks/test/legs.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

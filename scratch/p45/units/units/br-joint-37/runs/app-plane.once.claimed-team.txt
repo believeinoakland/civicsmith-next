@@ -1,0 +1,20 @@
+(node:24877) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/claimed-team.test.ts
+
+{"event":"started","build":"cases","milliseconds":4996}
+{"event":"started","build":"cases","milliseconds":722}
+▶ claimed-team.cases.ts
+  ✔ a copy is the team of its short name from its founder's claim on, not before, and no later start changes it (5820.150555ms)
+✔ claimed-team.cases.ts (9899.640672ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10276.709317
+ran and passed: packages/app/plane/test/claimed-team.test.ts

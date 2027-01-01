@@ -1,0 +1,16 @@
+(node:15891) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/alone.test.ts
+
+✔ a project is one member's alone only where nobody else could ever see into it, and what can't be told is no (0.64803ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3435.752916
+ran and passed: packages/app/plane/test/alone.test.ts

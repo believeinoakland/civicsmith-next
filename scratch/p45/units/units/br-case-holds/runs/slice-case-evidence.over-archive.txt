@@ -1,0 +1,46 @@
+(node:26443) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/over-archive.test.ts
+
+▶ over-archive.cases.ts
+  ✖ the archive's timestamp is told of a file with which the archive travels, as the archive's and with its token, beside a later one of the file's own (5883.423321ms)
+  ✔ nothing is told of a timestamp over another archive than the one that travels, nor of one for what a person gave (3325.029851ms)
+  ✔ on a day whose hours the case may not tell the archive's timestamp is told by its day, and is left out with the file's own (3796.224282ms)
+✖ over-archive.cases.ts (15341.473173ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15769.502185
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ the archive's timestamp is told of a file with which the archive travels, as the archive's and with its token, beside a later one of the file's own (5883.423321ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ { at: '2026-12-22T09:30:00.000Z',
+  +     authority: 'A stand-in',
+  +     by: 'timestamp',
+  +     over: 'container',
+  +     token: '02eefdcbf37904935abdfbd410950e6e899d280fe9fdb53c2e1d42e3148f6c83' },
+  +   [ '02eefdcbf37904935abdfbd410950e6e899d280fe9fdb53c2e1d42e3148f6c83' ] ]
+  - [ null, [] ]
+      at test/workers/over-archive.cases.ts:67:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-evidence/test/over-archive.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

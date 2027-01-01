@@ -1,0 +1,47 @@
+(node:12759) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket-inbox.test.ts
+
+▶ sending.cases.ts
+  ✔ whoever is about to send is told what it means, and a member or the assistant who gives a response for them the same (6191.965899ms)
+  ✔ what somebody sends waits in the inbox under the kind of what they claim, as their own words, seen by every member (3689.839497ms)
+  ✔ a sender's bound is their own, whichever case they send to, and is told before they send (3320.845016ms)
+  ✔ the standing given on a case is read a page at a time, with what ended each (2767.057245ms)
+✔ sending.cases.ts (20227.540012ms)
+▶ filing.cases.ts
+  ✔ what was sent to one case and waits is read a page at a time, those who claim standing first, and nothing else is (4446.04635ms)
+  ✔ any member who holds contribute files what the subject sent, once, whoever else files it at the same time or after (3249.769453ms)
+  ✔ what claims standing is filed as anything but the subject's by an owner alone, and all of it on the case it was sent about (3239.076594ms)
+  ✔ the same sent twice is found filed: one that claims no standing is over by that, and a claim waits for an owner (3696.666094ms)
+  ✔ a claim ends by being filed, or by an owner who sets it aside with a reason that members read, and never by a discard (2778.554605ms)
+  ✔ a claim set aside by a call that was stopped waits no more, is marked by whoever comes to it, and says what was said (2527.837347ms)
+  ✔ however something sent stands, it is filed or set aside from where it may be, and from nowhere else (3551.325309ms)
+✔ filing.cases.ts (27467.028518ms)
+▶ suggesting.cases.ts
+  ✔ what the assistant or a member suggests is held apart, says which of them it came from, and is judged as it comes (4503.952273ms)
+  ✔ a member takes one up as their own filing, once, and what the machine drafted of it keeps its mark (2567.387873ms)
+  ✔ one set aside, with a reason or none, stands apart, and may be taken up, both acts kept (2908.792108ms)
+  ✔ one made over a hidden project, or of a limited document, is unknown to whoever doesn't see that, and leaves no gap (2387.616121ms)
+✔ suggesting.cases.ts (16388.847182ms)
+▶ telling.cases.ts
+  ✔ each thing sent is a To-do of the owners of the case's project as they stand, until a member has dealt with it (3474.866643ms)
+✔ telling.cases.ts (5549.386912ms)
+▶ expunging.cases.ts
+  ✔ a member removes the words of a claim and of suggestions for good, and what was done stands (3182.784423ms)
+  ✔ a hold on one document stops the confidential ground for all that is named, and any other goes on and is told of (3135.150711ms)
+  ✔ an expunging of several things that has begun is ended, though its member lost the right and a hold came between (2728.063478ms)
+  ✔ what was suggested of a document goes with it, taken up or not, and waits for a hold alone, stopping nothing else (3814.636223ms)
+  ✔ what an AI suggested of a letter goes once a passage went from it, and a member's words and what came since stay (3129.80608ms)
+  ✔ the suggestion that a filing was taken up from goes as the filing is expunged, and is not told of here (2539.150191ms)
+✔ expunging.cases.ts (20569.342104ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90818.493256
+ran and passed: packages/slice/docket-inbox/test/docket-inbox.test.ts
