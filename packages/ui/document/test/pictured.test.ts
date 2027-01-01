@@ -21,9 +21,9 @@ const KEYS = ["photo-jpeg-unread", "photo-not-shown"].map((key) => `screen.docum
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("a photo stands on its own page, and one that can't be shown there says so and leads to its file", () => {
   /** How often the photo is drawn, once being in what a published photo covers; and what is said in its place. */
-  const shown = (mediaType: string, unread: readonly UnreadItem[] = []) => {
+  const shown = (mediaType: string | null, unread: readonly UnreadItem[] = [], name = BROUGHT.name) => {
     const { keys, text } = drawn(
-      { ...BROUGHT, mediaType },
+      { ...BROUGHT, mediaType, name },
       { readings: { photo: yes(PHOTO), unread: page(...unread) } },
     );
     return [text.split('"screen.document.photo-picture"').length - 1, KEYS.filter((key) => keys.includes(key))];
@@ -31,6 +31,7 @@ test("a photo stands on its own page, and one that can't be shown there says so 
   const refused = { of: "page", page: 0, why: "refused", refusal: "unsupported-jpeg-process", owed: false };
   assert.deepEqual(shown("image/jpeg"), [2, []]);
   assert.deepEqual(shown("image/jpeg", [refused as UnreadItem]), [1, ["screen.document.photo-jpeg-unread"]]);
+  assert.deepEqual(shown(null, [], "pier.JPG"), [2, []]);
   assert.deepEqual(shown("image/heic"), [1, ["screen.document.photo-not-shown"]]);
 });
 

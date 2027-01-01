@@ -12,6 +12,6 @@ export const PAPER_SCREEN_WORDS = {
   },
   "screen.document.photo-not-shown": { en: "This picture can't be shown here. Open its file to look at it." },
   "screen.document.vouch-not-made": {
-    en: "Only a copy graded B can be vouched for, and whoever brought this one in graded it C. A member made or got it in person, so there may be no other copy to capture. If others could compare it with what it shows, whoever brought it in can add the same file again and grade it B. Otherwise nothing more is to be done here.",
+    en: "Only a copy graded B can be vouched for, and whoever brought this one in graded it C. A member made or got it in person, so there may be no other copy to capture. If others could compare it with what it shows, whoever brought it in can add the same file again and grade it B, kept to the same projects if this one is kept to any. Otherwise nothing more is to be done here.",
   },
 } as const satisfies Readonly<Record<`screen.${string}`, ScreenWord>>;

@@ -7,6 +7,13 @@ import type { DocumentView } from "./seen.ts";
 /** The code for a JPEG saved in a way that no program here decodes, as a progressive one. */
 const JPEG_UNREAD = "unsupported-jpeg-process";
 
+/** Whether a photo is of a format a picture is made of here. Its type is what its source or the member's browser said,
+ *  which may be nothing, and then its name says it. */
+const isDrawn = (mediaType: string | null, name: string | null): boolean =>
+  mediaType?.startsWith("image/") === true
+    ? /^image\/(p?jpe?g|png)\b/i.test(mediaType)
+    : /\.(jpe?g|png)$/i.test(name ?? "");
+
 /** Shows the photo that a document is: nothing for what is none or is out of use, and the way to the file where no
  *  picture can be made here of its format. */
 // canon:a91wgz — Document
@@ -14,14 +21,14 @@ const JPEG_UNREAD = "unsupported-jpeg-process";
 export function pictured({ readings, address: { within } }: DocumentView): View | null {
   const { document: read, photo, unread } = readings;
   if (read.is !== "read" || photo.is !== "read") return null;
-  const { document, mediaType, heldFrom } = read.value.given;
+  const { document, mediaType, name, heldFrom } = read.value.given;
   const { copy } = photo.value;
   if (heldFrom !== null || copy.is === "held") return null;
   const refused = (unread.is === "read" ? unread.value.items : []).flatMap((one) =>
     one.of === "page" && one.refusal !== null ? [String(one.refusal)] : [],
   );
   const isUnread = refused.includes(JPEG_UNREAD) || (copy.is === "cannot" && copy.why === JPEG_UNREAD);
-  if (!isUnread && (mediaType === "image/jpeg" || mediaType === "image/png"))
+  if (!isUnread && isDrawn(mediaType, name))
     return picture(fileAddress("picture", { document, place: WHOLE_DOCUMENT }), "screen.document.photo-picture");
   return layout(
     "note",
