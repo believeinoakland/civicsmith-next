@@ -37,3 +37,5 @@
 - 16:35 #31 = session_01RAN5ejsA6k53E7uCmnZkFE, started; Arch and Port told. #30 has stopped.
 - 16:35 #31 began (depth 1): check READY, scratch taken over, Arch #45 and Port #49 told.
 - 16:45 DRIVER BUILDER (4, 5, 7) going in /home/user/sm-b30-ai; its first READER (commits 1-3) in sm-b31-read-drive (code-read-1.md). Tree /home/user/sm-b29-rest stands for 1398: when Port #49 says 1396+1397 are merged: runs/take-main.sh /home/user/sm-b29-rest, then runs/list.sh /home/user/sm-b29-rest 1398 $S/p19/b29-shell/suites.txt (background), runs/open-rest.sh rest, runs/bg.sh <pr>.
+- 16:40 ARCH #45: entry of slice/run-states folded: 8bzc9n (change ca6ccyx4g). Its order: 1396+1397 (about 18:30 UTC), 1398, 1406+1407. Owed to it: word when the driver is read, and the settled head then. At 42% begin nothing new.
+- 16:45 DRIVER 1-3 READ: sound with a6f5032dc1 (I read it); builder merges it after commit 5. Commit 4 stands c290690303. Ruling 8 decided: tab and bar alone. NEXT when builder returns: one reader, somebody new, for 4, 5, 7 and the whole (who may learn of what); with it the search of old cases.

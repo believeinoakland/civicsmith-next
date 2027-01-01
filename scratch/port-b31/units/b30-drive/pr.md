@@ -30,7 +30,7 @@ As far as the code stands:
 If only the message is wanted, without accounts: `searchedFor` and `answerFromRecord`, as `src/exchange.ts` puts them together (`ROOM`, `papersOf`).
 
 ## For the folds
-- **New entry: `slice/run-states`.** Text: "`slice/run-states`: how a run of the assistant stands. The conditions it was formed under, its step, what it waits for, how it ended and what an account was refused for, as types alone. `slice/assistant` moves a run and answers them; whoever shows a run takes them from here." Without the entry `canon package-keys --check` can't pass for the package. Owes: none.
+- **`8bzc9n`, `slice/run-states`:** the entry exists, and the package's list of keys names it. Owes: none.
 - **`b7szx9`, "Answering a question from the record":** "(Not built yet.)" becomes "(Built for Civicsmith's own tests; no team is offered it.)". Not done of it: the second look and the lines under the answer. Owes: `slice/assistant`, the second look; `edge/words` and `ui/ai`, the lines.
 - **`ej0xnp`, `ehs7m7`, `hjk254`, `trqgam`, `3axwg0`, `kpwtmx`:** no change of text. Owes: none.
 - **`weerrh`:** a run asked as a job has bounds of its own (`EXCHANGE_BOUNDS`). Owes: none.

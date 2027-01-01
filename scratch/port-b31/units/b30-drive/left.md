@@ -4,7 +4,7 @@ Stands, pushed: commit 1 (slice/run-states), unit 9's reader merged in, commit 2
 ## To run, once, by the last reader
 slice/answer-check, slice/assistant, slice/watches, slice/run-kinds, slice/run-web, found/ai-jobs, app/plane, edge/words (its bound.test.ts reads the new package's types), ui/ai, ui/feed; and what unit 9's and the search's left.md list.
 Passed by `pnpm once`: slice/answer-check test/searched.test.ts; slice/assistant test/exchange.test.ts.
-Before the pull request: `canon package-keys --check` fails for slice/run-states until Arch has made its entry (text in pr.md); `canon merged --dry-run` wasn't run.
+Before the pull request: `canon merged --dry-run` wasn't run.
 
 ## Next: commit 4, the second look (slice/assistant src/exchange.ts)
 - In `exchanged`, where the exchange ended with `answers` "some" or "none": come `sent_back` with a stage more in `Exchange`, not `done`. Stages: `words` (the job `otherWords` with `notAnswered`, one message), then `search` in `prepares`, then `more` (`answerFromRecord` with `before` = the first round's whole result, its papers handed in too, with no page where they have no new one).
