@@ -36,7 +36,7 @@ import { derivedMark, derivedMoveTold } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { apartInNothing, dutyApart, endKey } from "./ended.ts";
 import { isActApart, isEventApart } from "./event-apart.ts";
-import { keyNow } from "./event-keys.ts";
+import { eventKey, keyNow } from "./event-keys.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
@@ -627,6 +627,22 @@ export function goneSince(...asked: Parameters<typeof goneOf>): boolean | null {
   return isGone || (isUntold ? null : false);
 }
 
+/** The findings beside which a prepared case states such a conflict of an event that it states of another too, where the
+ *  two were joined since: composed now it says that once, at a finding's legs (`eventApartKept`) and on the timeline, where
+ *  an act or a leg says it already (`rulesApartStated`). */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function saidTwice({ given }: State, { actsStood, eventsStood, conflicts }: Pins): readonly string[] {
+  const now = (event: string): string => eventListed(given.time, given.whole(), event as Id<string>)?.id ?? event;
+  const acts = actsStood.filter(({ apart }) => apart);
+  const events = eventsStood.filter(({ apart }) => apart);
+  return events.flatMap(({ finding, event }, at) => {
+    const isOfTimeline = conflicts.some((one) => one.finding === finding && one.candidate === eventKey(event));
+    const before = events.slice(0, at);
+    const others = isOfTimeline ? [...acts, ...before] : before.filter((one) => one.finding === finding);
+    return others.some((one) => one.event !== event && now(one.event) === now(event)) ? [finding] : [];
+  });
+}
+
 /** That something not open to all the project tells otherwise of a duty, a rule or an act than the case does no feed tells,
  *  since none is to tell of such a thing. A rule, an act or an event of which it is another now than it was: the case states a
  *  conflict that is none, or doesn't state one. Of a duty that is known only of one that is none any more; whether another
@@ -669,6 +685,7 @@ function apartMoved(
     if (looking.ask(() => isActApart(state, whole, project, event, carried), apart) !== apart) moved(finding);
   for (const { finding, event, apart } of pins.eventsStood)
     if (looking.ask(() => isEventApart(state, whole, project, event, carried), apart) !== apart) moved(finding);
+  for (const finding of looking.ask(() => saidTwice(state, pins), [])) moved(finding);
   for (const [place, { finding, on, apart, ...rule }] of pins.rulesStood.entries()) {
     const now = looking.ask(
       () => (on === null ? isRuleEverApart(state, project, rule) : isRuleApart(state, project, rule, on)),
