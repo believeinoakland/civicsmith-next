@@ -1,5 +1,5 @@
 // Whose a document is, to a member who withdrew the event that told it, once who sees that event by a hidden paper joined
-// it to one that everybody sees: nothing tells it to that member still.
+// it to one that everybody sees: nothing tells it to that member still, until somebody reads it in the document anew.
 import assert from "node:assert/strict";
 import { addParticipant, attest, eventsConcerning, mergeEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -21,10 +21,11 @@ export const Cases = casesObject({
       const { of, its, office } = await begun(w);
       const breach = await judged(w, { ...of, event: await event(w, day("2026-06-03")) }, "noncompliant");
       const { piece } = await canceled(w, { on: "2026-08-04", by: office });
-      await w.done("ann", linkCure, { breach, norm: its.norm, portion: null, why: null, cure: { undone: piece } });
+      const linking = { norm: its.norm, portion: null, why: null, cure: { undone: piece } };
+      await w.done("ann", linkCure, { ...linking, breach });
       const days = { from: "2026-08-04", to: null };
-      const read = eventsConcerning(timeOf(w), await w.as("ann"), office, ["termination"], 100, days);
-      const own = (read.ok ? read.value.events : []).at(-1) ?? assert.fail("the letter tells of an event");
+      const concerning = eventsConcerning(timeOf(w), await w.as("ann"), office, ["termination"], 100, days);
+      const own = (concerning.ok ? concerning.value.events : []).at(-1) ?? assert.fail("the letter tells of an event");
       const by = own.attestations[0]?.by;
       assert.ok(by !== undefined && "datedFact" in by);
       const { document } = await bring(w, "The office wrote that letter.", { limitedTo: [DUES] });
@@ -35,16 +36,29 @@ export const Cases = casesObject({
       const author = { event: own.id, entity: office, role: "author", attestation: added, vote: null };
       await w.done("ann", addParticipant, author);
       const open = await event(w, day("2026-08-04"));
-      const told = async (who: "ann" | "bo") =>
-        (await seenBy(w, breach, who)).curedBy.map(({ stands, because }) => [stands, because]);
+      const told = async (who: "ann" | "bo", of = breach) =>
+        (await seenBy(w, of, who)).curedBy.map(({ stands, because }) => [stands, because]);
       assert.deepEqual(await told("bo"), [[true, null]]);
       await w.pass(SECOND);
       await w.done("bo", withdrawEvent, { event: own.id, reason: "The office never wrote it." });
       const lost = [[false, "not_the_office"]];
       assert.deepEqual([await told("bo"), await told("ann")], [lost, [[true, null]]]);
       await w.pass(SECOND);
-      await w.done("ann", mergeEvents, { keep: open, absorb: own.id, reason: "They are one act." });
+      const joined = await w.done("ann", mergeEvents, { keep: open, absorb: own.id, reason: "They are one act." });
       await w.pass(SECOND);
-      assert.deepEqual([await told("bo"), await told("ann")], [lost, [[true, null]]]);
+      const stands = [[true, null]];
+      assert.deepEqual([await told("bo"), await told("ann")], [lost, stands]);
+
+      // Linked since, by what the hidden paper tells alone, it is told to who sees that paper, and to bo not at all.
+      const again = await judged(w, { ...of, event: await event(w, day("2026-06-03")) }, "noncompliant");
+      await w.done("ann", linkCure, { ...linking, breach: again });
+      assert.deepEqual([await told("bo", again), await told("ann", again)], [[], stands]);
+
+      const before = new Set<string>(joined.event.attestations.map(({ id }) => id));
+      const anew = { event: open, attestation: { datedFact: by.datedFact, passage: null } };
+      const read = (await w.done("ann", attest, anew as never)).attestations.find(({ id }) => !before.has(id));
+      const reading = { ...author, event: open, attestation: read?.id ?? assert.fail("it isn't read anew") };
+      await w.done("ann", addParticipant, reading);
+      assert.deepEqual([await told("bo"), await told("bo", again)], [stands, stands]);
     },
 });

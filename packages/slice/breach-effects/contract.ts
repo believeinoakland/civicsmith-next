@@ -570,7 +570,8 @@ export const undoingOf: (
  *  or the one by which the document that shows the act undone was told to be the office's own as it was linked; and that
  *  document, with whether it is told so still by an event that wasn't withdrawn for the sight asked by, `null` for a later
  *  act; the last determination of that later act, `null` for a document; and the project whose determination that is, or else
- *  the breach's. The event is the one that the later act has now; a document's keeps the id that it had as it was linked. */
+ *  the breach's. The event is the one that the later act has now; a document's keeps the id by which
+ *  what told of it came, before any joining, so that what was withdrawn of that one is found by it. */
 export type CureLinked = {
   readonly cure: DeterminationActId;
   readonly norm: NormId;
