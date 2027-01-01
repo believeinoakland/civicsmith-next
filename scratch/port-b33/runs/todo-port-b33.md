@@ -30,3 +30,7 @@
 - 23:34 PANEL BUILT 874ec8ff9; its READER going (b33-b3/code-read-2.md), mends left-2.md's three too.
 - 23:35 ARCH (Bob asks what holds B2): begin nj1rr41cy and nk11dd1v5 as soon as a worker is free: briefs b33-b2/judge-redraw.md, acts-draw.md. Landing order: 1399, 1418, B3, B2. NEXT SLOTS in order: builders of B2 units 1,2 (after paper-1-read), judge-redraw, acts-draw.
 - 23:36 ARCH HELD 1418: weight 5 in obligations + others: b33-held/mend.md (mender, as soon as the B2 drawer stops), then b33-held/read.md, then 1399+main in, due.mjs, types, one line to Arch, LIST WITHOUT A FURTHER LINE. Raise after: same-day.md, unasked-limit.md.
+- 23:38 1418 MENDER going (joint tree). OWNDAY BUILT 102300460; its READER next (b33-b3/code-read-1.md) when a slot frees. Asked Arch: handOverJudge's refusal; published case naming a limited paper.
+- 23:38 PANEL READ 00a45f68a, sound (reader's mends read by me). OWNDAY's reader going.
+- 23:38 ARCH on the two refusals (arch-answers.md 7, 8): draw (b33-b3/draw-two.md), read, build in B3 if ~60 lines. NEXT FREE SLOTS: draw-two, B2 unit builders, judge-redraw, acts-draw.
+- 23:39 B2's units 1-3 READ (paper-1-read.md governs). draw-two.md going. Asked Arch on 3c and a notice. BUILD BRIEF b33-b2/build.md: unit 2 (analysis) can start now on c2ed6d424; unit 1 (datasets, money, obligations) after the 1418 mender, who changes obligations; unit 3's lower half any time.

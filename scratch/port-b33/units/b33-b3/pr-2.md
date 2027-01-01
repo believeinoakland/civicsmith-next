@@ -1,6 +1,6 @@
 # The assistant's panel, a test's cost, and words on one's own AI (`ui/ai`, `edge/words`)
 
-Branch claude/sm-b33-panel, commits 369ed9218 (`ndv3ngsqk`), 82bd6eab5 (`nq3ftmqwz`), 874ec8ff9 (`ngmd09t0a`), on claude/sm-b33-rows at 2fbdf018d. No contract, op, dependency or lock file changes.
+Branch claude/sm-b33-panel, commits 369ed9218 (`ndv3ngsqk`), 82bd6eab5 (`nq3ftmqwz`), 874ec8ff9 and 00a45f68a (`ngmd09t0a`), on claude/sm-b33-rows at 2fbdf018d. Of `ui/ai`'s contract the comment on `assistant` alone changes (docs/engineering/slices/port/owed/b33-panel.md: nobody must act); no op, dependency or lock file does.
 
 ## What is new for a member
 
@@ -12,8 +12,10 @@ Branch claude/sm-b33-panel, commits 369ed9218 (`ndv3ngsqk`), 82bd6eab5 (`nq3ftmq
 - **An estimate is told to the cent,** or to two digits that count below one unit: "$1.18–$21.77", "$0.0034", "$0.50". Two ends that read alike stand once. The same holds for the typical costs of listed and tested AIs. What was spent, limits and prices keep every digit.
 - **Testing an AI that was added as one that takes no key no longer asks about a key,** nor tells what a key could do.
 - "A limit was reached." is now **"A limit leaves no room for more of what it covers."**, and of a loan "A limit on a loan leaves no room for more of what it covers."
+- **The same wherever a limit stops work:** "A limit leaves the account no room for this.", with "and no other serves it" where that is so; "because a limit on the account before left no room"; and of work that waits, "A limit leaves the account it works on no room, or its free amount is used up." An alert says "Use, with anything set aside for it, came to an amount you asked to be told of."
+- **The button "Show where it looked" explains itself as** "Shows what you may see of this work in your team's log of searches."
 - "Its member stopped it" is now **"It was stopped"**, for everybody.
-- **"Whose use counts" isn't asked of a member's own account that is lent to nobody.** The limit then counts all use.
+- **"Whose use counts" isn't asked of a member's own account that is lent to nobody.** The limit then counts all use, and a new amount takes the place of an earlier one of that kind, also where that counted each member by themselves.
 
 ## Rulings (technical, by sessions, under Bob's delegation)
 
@@ -46,4 +48,4 @@ Branch claude/sm-b33-panel, commits 369ed9218 (`ndv3ngsqk`), 82bd6eab5 (`nq3ftmq
 
 ## Runs
 
-Types: `edge/words`, `ui/ai`, `ui/interface`. Files, once each and green: `panel-says.test.ts`, `own-ai-says.test.ts` (three cases each). Needless runs: none.
+Types: `edge/words`, `ui/ai`, `ui/interface`; the first two again after the reader's mends. Files, each green: `panel-says.test.ts` once; `own-ai-says.test.ts` once by the builder, and once by the reader, whose mend changed `limits.ts` and added a case. Needless runs: none. Still to run, once, at the joint: the suites of `ui/ai` and `edge/words`.
