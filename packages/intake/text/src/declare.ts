@@ -137,7 +137,7 @@ export const readText: typeof C.readText = look(
 export const linesOf: typeof C.linesOf = look(
   "lines_of",
   PARSE.linesOf,
-  "Lists the lines an OCR engine read of a page or of a picture, with its confidence in each and where each stands.",
+  "Lists the lines of a page or of a picture, each with where it stands and, where an OCR engine read it, with its confidence; none where nobody knows where they stand.",
   {
     ...pageShape,
     of: shapes.either("What the lines were read of.", [

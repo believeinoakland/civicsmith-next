@@ -9,7 +9,7 @@ import type { Credentials } from "./credentials.ts";
 import { DAY } from "./credentials.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
-import { BROWSERS, KEY_APPROVALS, KEYS } from "./tables.ts";
+import { BROWSERS, KEY_APPROVALS, KEYS, SESSIONS } from "./tables.ts";
 
 /** How long each is told, in milliseconds: long enough for somebody who is away some weeks. */
 const TOLD = 30 * DAY;
@@ -46,6 +46,13 @@ function approvals(cr: Credentials, ctx: CallContext, kind: ItemKind<C.KeyItemCo
     });
 }
 
+/** What is said of a new browser, by the kind of thing it is on, where that was told. */
+const NEW_ON: Readonly<Record<C.Device, C.BrowserItemCode>> = {
+  phone: "new_phone",
+  tablet: "new_tablet",
+  computer: "new_computer",
+};
+
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 function browsers(
   cr: Credentials,
@@ -57,8 +64,9 @@ function browsers(
   const { member } = own.value;
   return cr
     .rows(
-      sql`SELECT session, first_at FROM ${BROWSERS} WHERE member = ${member} AND told = 1
-        AND first_at > ${cr.ahead(-TOLD)} ORDER BY first_at DESC, session`,
+      sql`SELECT b.session, b.first_at, s.device FROM ${BROWSERS} b LEFT JOIN ${SESSIONS} s ON s.session = b.session
+        WHERE b.member = ${member} AND b.told = 1 AND b.first_at > ${cr.ahead(-TOLD)}
+        ORDER BY b.first_at DESC, b.session`,
     )
     .map((row) => {
       const about = { kind: "sign_in", id: String(row.session) as Id<string> };
@@ -68,7 +76,7 @@ function browsers(
         subject: { ...about, title: null },
         instances: [],
         case: "installation",
-        summary: { code: "new_browser", values: {} },
+        summary: { code: row.device == null ? "new_browser" : NEW_ON[row.device as C.Device], values: {} },
         detail: { code: "if_not_you", values: {} },
         basis: { rests: [about], derivation: null },
         door: null,

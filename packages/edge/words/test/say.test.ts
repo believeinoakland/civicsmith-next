@@ -436,6 +436,7 @@ test("a sentence of an item asks only for the values its package gives with that
     deleted_still_held: ["on"],
     standing_found: ["things"],
     access_given: ["by", "who"],
+    administrator_ended: ["who", "reason"],
     place_held_now: ["place", "named"],
     signing_key_approved: ["by", "member"],
     check_asked: ["by", "expertise", "from"],

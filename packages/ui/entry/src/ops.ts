@@ -7,6 +7,7 @@ import type * as sources from "@civicsmith/intake-sources";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
+import type * as kernelMembers from "@civicsmith/kernel-members";
 import type * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as publicRead from "@civicsmith/slice-public-read";
@@ -46,6 +47,7 @@ type Owned = Pick<
     | "toldOfCourt"
     | "wantedPlace"
   > &
+  Pick<typeof kernelMembers, "hostingHolder"> &
   Pick<typeof aiAccounts, "chooseAssistant" | "ownersAi"> &
   Pick<typeof aiCatalog, "keepFromAi" | "keptFromAi"> &
   Pick<typeof entities, "createEntity" | "entityDirectory" | "labelsOf"> &
@@ -82,6 +84,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   finishUpload: opRef("finish_upload"),
   heldPlaces: opRef("held_places"),
   holderAt: opRef("holder_at"),
+  hostingHolder: opRef("hosting_holder"),
   identitySettings: opRef("identity_settings"),
   inviteMember: opRef("invite_member"),
   inviteThroughJoinLink: opRef("invite_through_join_link"),

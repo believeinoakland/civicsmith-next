@@ -94,7 +94,7 @@ export const bias = vocabulary<Met>()({
 export const biasPolicySentenceWhy = vocabulary<Codes<At<Bias.PolicySentence, "why">>>()({
   verdict: "because it says that a source is false",
   pattern: "because it claims a pattern with nothing to show it",
-  neither: "because it says nothing of how to read a source",
+  neither: "because none of the words was found that Civicsmith looks for to tell how a source is read",
 });
 
 export const biasAdoptionPins = vocabulary<Codes<At<Bias.Adoption, "pins">>>()({
