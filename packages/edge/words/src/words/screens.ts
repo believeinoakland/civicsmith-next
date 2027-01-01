@@ -28,6 +28,7 @@ import { PROJECT_PAGE_SCREEN_WORDS } from "./project-page-screens.ts";
 import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
+import { SETTINGS_SCREEN_WORDS } from "./settings-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
@@ -14421,6 +14422,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof QUESTION_SCREEN_WORDS
     | keyof typeof RECIPE_GROUP_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
+    | keyof typeof SETTINGS_SCREEN_WORDS
     | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
     | keyof typeof CALCULATION_LIST_SCREEN_WORDS
@@ -14455,6 +14457,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof QUESTION_SCREEN_WORDS &
   typeof RECIPE_GROUP_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
+  typeof SETTINGS_SCREEN_WORDS &
   typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
   typeof CALCULATION_LIST_SCREEN_WORDS &
@@ -14485,6 +14488,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...QUESTION_SCREEN_WORDS,
   ...RECIPE_GROUP_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
+  ...SETTINGS_SCREEN_WORDS,
   ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
   ...CALCULATION_LIST_SCREEN_WORDS,
