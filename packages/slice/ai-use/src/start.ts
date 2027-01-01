@@ -15,7 +15,7 @@ import type { AccountsForWork, AiUseRoot, AiUseStart } from "../contract.ts";
 import { aiAttention, markAttentionSeen } from "./attention.ts";
 import { costOf, count, credential, end, fits, trouble } from "./calls.ts";
 import { choose, estimate, others } from "./choose.ts";
-import { shareCounts, sharesCounts } from "./counts.ts";
+import { setCounts, sharesCounts } from "./counts.ts";
 import { daysFor } from "./days.ts";
 import { OPS } from "./declare.ts";
 import { answerExploring, chooseToExplore, chooseToTest } from "./explore.ts";
@@ -50,7 +50,8 @@ export function startAiUse(start: AiUseStart): Outcome<AiUseRoot, OpNotOwned | O
   const provisions = [
     provide(OPS.answerExploring, answerExploring),
     provide(OPS.markAttentionSeen, markAttentionSeen),
-    provide(OPS.shareCounts, shareCounts),
+    provide(OPS.shareCounts, (given, ctx) => setCounts(given, ctx, true)),
+    provide(OPS.stopSharingCounts, (given, ctx) => setCounts(given, ctx, false)),
     provide(OPS.myAi, myAi),
     provide(OPS.aiUse, aiUse),
     provide(OPS.aiLooksCost, aiLooksCost),
