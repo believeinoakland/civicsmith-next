@@ -221,7 +221,8 @@ export type ReadInRun = {
   readonly answered: JsonValue;
   readonly looked: { readonly level: SearchLevel; readonly found: boolean } | null;
 };
-/** Takes a text, and returns each stretch outside a quotation that says that somebody broke or followed a rule, `null`
+/** Takes a text, and returns each stretch outside a quotation that says that somebody broke or followed a rule,
+ *  or calls them a liar or the like, `null`
  *  where no such words are held for its language, which is then `language_unlisted`: `accusingWords` of
  *  `found/rule-questions`, with the place whose language is read, as the composition root gives it. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
@@ -229,7 +230,7 @@ export type AccusingFinder = (words: string) => readonly Accusing[] | null;
 /** What the check is made against: what the run, or that reading for a standing question, read; what the member asked
  *  or typed, in their own words; the acts that may be offered; what tells of an address why it is only suggested,
  *  `null` for one that is not to be; what finds a telephone number or a street; what finds words that say whether a
- *  rule was followed; and what draws the id of a draft. */
+ *  rule was followed, or accuse somebody; and what draws the id of a draft. */
 export type CheckedAgainst = {
   readonly read: readonly ReadInRun[];
   readonly asked: readonly string[];

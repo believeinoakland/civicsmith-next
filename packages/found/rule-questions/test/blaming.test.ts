@@ -41,6 +41,11 @@ test("what calls a person or an office corrupt, a liar or the like is found", ()
     "The Courier reported that Mayor Dunn took bribes.",
     "The Mayor and the council lied.",
     "There is no doubt the mayor lied.",
+    "There is no doubt that the clerk lied.",
+    "Nobody denies that the mayor took bribes.",
+    "On Monday the mayor lied to the board.",
+    "At the meeting the director of public works lied.",
+    "They are liars.",
     "THE MAYOR IS CORRUPT.",
   ])
     assert.notDeepEqual(found(text), [], text);
@@ -88,6 +93,32 @@ test("the same words said of a file, a unit, a law or a court's act pass, and so
     "The Crook County Board met.",
     "Measure Q is a fraud.",
     "The mayor said on 3 May that no lease existed. The lease is dated 11 April.",
+    // Denials, and what isn't shown.
+    "The clerk has never been corrupt.",
+    "Fenn has not been guilty of anything.",
+    "They are not liars.",
+    "The council members are never crooks.",
+    "The clerk of the board hasn't lied to anybody.",
+    "The clerk of the board wasn’t bribed.",
+    "The director of finance cannot have lied.",
+    "There is no evidence that the clerk was bribed.",
+    "We found no evidence that Mayor Dunn took bribes.",
+    "The record doesn't show that the mayor lied.",
+    "Nothing shows that two officers lied.",
+    // What is asked, with another subject between.
+    "We ask whether the clerk or the mayor lied.",
+    "Tell us whether the minutes show that she lied.",
+    "If the minutes show that Dunn lied, we will say so.",
+    // What a court did, and things.
+    "The clerk pleaded guilty in county court.",
+    "He was convicted of lying to police.",
+    "Attachment B was corrupt and could not be opened.",
+    "SCAN_0042.TIF was corrupt.",
+    "We have the corrupt copy staff sent.",
+    "The city committed three fraud investigators to it.",
+    "The office took bribe complaints by telephone.",
+    "The files of the three largest departments were corrupt.",
+    "The copy sent by former clerk Ann Dunn was corrupt.",
   ])
     assert.deepEqual(found(text), [], text);
 });
@@ -114,6 +145,10 @@ test("a quotation that says it passes only where its words stand in what is give
   const says = "The audit says: “the clerk lied to the board”.";
   assert.deepEqual(found(says, "We found that the clerk lied to the board on 3 May."), []);
   assert.deepEqual(found(says), ["lied"]);
+  // Marks around what is said, and not around of whom.
+  assert.deepEqual(found("Mayor Dunn “lied” to the council."), ["lied"]);
+  assert.deepEqual(found("The clerk “is corrupt”."), ["is corrupt"]);
+  assert.deepEqual(found("The clerk “lied to the board”.", "We found that the clerk lied to the board."), []);
   // Marks around the word alone.
   assert.deepEqual(found("The clerk is a “crook”."), ["is a “crook"]);
 });

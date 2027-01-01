@@ -4417,7 +4417,7 @@ export const OWNERS_REFUSALS = {
     text_malformed: REASON_TEXT_MALFORMED,
     words_accuse: [
       "What is written for this entry says whether somebody followed a rule, or calls somebody a liar, guilty or the like. It would stand on the public docket for good.",
-      "Say what happened and what shows it. Leave a quotation that says it to the document the entry carries. If the words stand in something filed, change them there.",
+      "Say what happened and what shows it. To take back something that said so, say that it was wrong, without repeating the words. Leave a quotation that says it to the document the entry carries. If the words stand in something filed, change them there.",
     ],
   },
   entities: {

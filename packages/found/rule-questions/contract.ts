@@ -1243,7 +1243,7 @@ export const fitsToo: (told: ActNamed, held: ActNamed) => boolean = fitsTooImpl;
  *  covered something up. It goes by three lists of them for each language (`accusing_words`, `followed_words` and
  *  `blaming_words` of `languageWords` of `found/jurisdictions`). Those on a rule are found whoever they are said of, a
  *  denial or a question among them, since such a sentence needn't name the office; those of the third only of a person
- *  or an office named right before them, and a denial or a question isn't found. What stands behind "whether" says
+ *  or an office named right before them, and a plain denial or question isn't found. What stands behind "whether" says
  *  nothing of what happened, and is among none of them. So it misses some, and now and then
  *  stops a harmless one: nobody may say of a text that it accuses nobody because nothing was found. `null` where no
  *  accusing words are held for the language. Whoever approves, signs or concludes refuses by this, or by
@@ -1260,7 +1260,8 @@ export type Accusing = { readonly start: number; readonly end: number; readonly 
  *  those texts. So what a document says is quoted as that document's words, and nobody makes an accusation pass by
  *  setting it in quotation marks. A quotation is given where its words stand whole and together in one of the texts, both
  *  compared as `termStands` compares. Such words that a mark cuts (the mayor "broke" the law), which `accusingWords`
- *  passes over, are returned too, unless each quotation in them is given. A stop or a comma right before the mark that
+ *  passes over, are returned too, unless each quotation in them is given; and so are those that stand whole in a quotation
+ *  while of whom they are said stands before it (the mayor "lied"), unless it is given. A stop or a comma right before the mark that
  *  closes a quotation is the member's, and is left out. `given` is asked once at most, and only where a quotation holds
  *  such words or a part of them. A text that can't be read is not
  *  among what it gives, so a quotation is spared only where its words are shown to stand, and never in doubt. Which texts

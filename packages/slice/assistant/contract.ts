@@ -119,8 +119,8 @@
 //
 // Rule: words that accuse. Any of an AI's words may come into a text that leaves the team. So each text of its own
 // here, in whatever it gives, is looked through as a member's is (`AssistantStart.accuses`), and one that says that
-// somebody broke or followed a rule is withheld as `verdict_given`. What a document read in this run says is quoted as
-// its words. What stands behind "whether" says neither.
+// somebody broke or followed a rule, or accuses them, is withheld as `verdict_given`. What a document read in this run says is quoted as
+// its words. What stands behind "whether" does neither.
 //
 // Rule: what is held of a run's words. They stand in one table, by the answer they led to, and in no other row, item,
 // log, error, position or id.
@@ -395,7 +395,7 @@ export type ExploringAccount = {
  *  the acts it may offer a member (`offers`), none of them attested, beyond undoing, as an expunging is, or with an
  *  effect outside that can't be taken back, and none that begins a determination or lays, leaves out or says anything
  *  before a norm's question; the accounts that may explore a question (`explorers`); what finds a telephone number or a
- *  street (`contacts`), and words that say whether a rule was followed (`accuses`: `accusingWords` of
+ *  street (`contacts`), and words that accuse (`accuses`: `accusingWords` of
  *  `found/rule-questions`, by the team's place, or every place held where none is chosen); the kinds of lawful demand; and, of a thing that a package's request
  *  concerns, a plan among them, the project whose work it is, `null` for none, and every project that it or what it is
  *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for

@@ -646,8 +646,8 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  And one more, `UNMEASURED` too, calls a person or an office corrupt, a crook, a liar, a fraud or guilty, or says that
  *  they lied, committed fraud, bribed or were bribed, or covered something up (`blaming_words`): read by the same reader.
  *  It is found only right behind such a subject, by what they are, by "he", "she", "they" or "you", or by a name, for a
- *  file is corrupt too, and a unit is called "Fraud". A denial, a question, what stands behind "whether" and what a court
- *  did are not matched. Here a pattern's own `flags` count: one of names has none, since capitals alone tell a name, and
+ *  file is corrupt too, and a unit is called "Fraud". A plain denial or question, what stands close behind "whether", "if"
+ *  or "no evidence that", and what a court did are not matched. Here a pattern's own `flags` count: one of names has none, since capitals alone tell a name, and
  *  the others have `i`. That nothing matches says of no text that it accuses nobody. A language may lack this kind and
  *  have the others.
  *

@@ -162,10 +162,17 @@ export function accusingUnlessGiven(
   if (words === null) return null;
   const all = standing(text, words);
   const outer = quotations(text, PAIRS);
-  const [own, within] = [all.filter((one) => holder(outer, one) === null), all.filter((one) => holder(outer, one))];
-  // What a mark cuts, as in: the mayor "broke" the law. It is the writer's too, unless what is quoted of it is given.
+  // The marks left out, what one cuts is found too, as in: the mayor "broke" the law. It is the writer's, unless what is
+  // quoted of it is given. And so is what stands whole in a quotation that leaves out of whom it is said, as in: the
+  // mayor "lied".
+  const unmarked = outer.length === 0 ? [] : standing(text, words, SPACING_AND_MARKS);
+  const seen = new Set(all.map(({ start, end }) => `${start} ${end}`));
+  const own = all.filter((one) => holder(outer, one) === null);
+  const within = [...all, ...unmarked.filter(({ start, end }) => !seen.has(`${start} ${end}`))].filter(
+    (one) => holder(outer, one) !== null,
+  );
   const cut = new Map(
-    (outer.length === 0 ? [] : standing(text, words, SPACING_AND_MARKS)).flatMap((one) => {
+    unmarked.flatMap((one) => {
       const of = holder(outer, one) === null ? crossed(outer, one) : [];
       return of.length > 0 ? [[one, of] as const] : [];
     }),

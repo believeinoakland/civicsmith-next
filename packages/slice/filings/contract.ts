@@ -47,9 +47,9 @@
 // case states it is told neither that it stands nor that it doesn't, nor given the approved file while the text isn't sent. It is the one form built in which a text says that a rule was not followed; a proposed determination
 // that a member agreed to would stand under a word of its own (`OutgoingFile.statements`), held to a case alike.
 //
-// Rule: words that accuse. No version is approved in which the team's own words say that somebody violated, broke or
-// failed to follow a rule, or that they followed one (`accusingUnlessGiven` of `found/rule-questions`, by the team's own
-// place, whatever language the text is said to be in), as fact, opinion or question; or give themselves out as
+// Rule: words that accuse. No version is approved in which the team's own words say that somebody broke or followed a
+// rule, in fact, opinion or question, or call them a liar or the like (`accusingUnlessGiven` of `found/rule-questions`,
+// by the team's own place, whatever language the text is said to be in); or give themselves out as
 // Civicsmith's statement: "Civicsmith", and within three words "states", "says", "shows", "finds", "determines" or
 // "concludes", in any tense, quoted or not. Only the evidence decides whether a rule was followed, and only Civicsmith
 // states what it shows. The words are the team's own but for that statement, in its blank; a sentence of the starter version they were taken from,
@@ -1033,7 +1033,7 @@ export type SentenceContradictedHeld = "sentence_contradicted_held";
 /** A sentence pointed out, by a list, the record or a proposal, is not resolved, or not for a reason that came since;
  *  facts give each (`sentence`). */
 export type SentenceUnresolved = "sentence_unresolved";
-/** The team's own words say whether somebody followed a rule, or give themselves out as Civicsmith's (rule: words that
+/** The team's own words accuse, or give themselves out as Civicsmith's (rule: words that
  *  accuse); facts give each sentence, and each stake printed, whole (`sentence`). The member says what happened and what
  *  shows it instead, or quotes a document that says it. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
