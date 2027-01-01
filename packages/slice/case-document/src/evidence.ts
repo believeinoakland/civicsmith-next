@@ -45,7 +45,7 @@ import {
   strengthWords,
   whenWords,
 } from "./content.ts";
-import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
+import { cureStands, fellShort, officeCalled, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, listsOf, rowsOf } from "./facts.ts";
 import { cameOfWords, partLine } from "./rules.ts";
 
@@ -288,7 +288,7 @@ function determinationTexts(
   const held = texts(
     one.determination,
     act.what,
-    act.office,
+    officeCalled(act),
     whenWords(say, act.when),
     ...thingsUnnamed(act.named),
     ...act.actedBy,
@@ -343,7 +343,7 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
     const by = made.norms[norm];
     return [
       made.act.what,
-      made.act.office,
+      officeCalled(made.act),
       whenWords(say, made.act.when),
       ...(rule === undefined
         ? []

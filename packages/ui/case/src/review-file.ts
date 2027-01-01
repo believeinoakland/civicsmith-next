@@ -3,7 +3,7 @@
 
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
-import { thingsUnnamed } from "@civicsmith/slice-case-facts";
+import { thingCalled, thingsUnnamed } from "@civicsmith/slice-case-facts";
 import { materialTitle } from "@civicsmith/ui-published";
 import { NO_SHEET } from "./case-home.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
@@ -184,7 +184,7 @@ function actsIn(facts: Evidence | null): string {
   const acts = facts.determinations.map(({ act, rules }, at) =>
     rules === undefined
       ? ""
-      : `<h3>${[safe(act.what), safe(act.office), act.when === null ? word("screen.published.no-date") : safe(act.when.value)].join(" · ")}</h3>` +
+      : `<h3>${[safe(act.what), safe(thingCalled({ name: act.office, numbers: act.named.office.numbers })), act.when === null ? word("screen.published.no-date") : safe(act.when.value)].join(" · ")}</h3>` +
         listed([
           ...(thingsUnnamed(act.named).length === 0
             ? []

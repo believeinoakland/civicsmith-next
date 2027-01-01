@@ -12789,6 +12789,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.outcome-over": {
     en: "Nothing changes in public by itself. Say here how things stand now, publish a next edition, or withdraw this one.",
   },
+  "screen.docket.event-over": {
+    en: "If the event did happen, bring it back on its own page, and this goes from here. The page of the act leads to it.",
+  },
   "screen.docket.outcome-needed": { en: "Choose what came of it." },
   "screen.docket.owed-say": { en: "This has to be on the public docket. It stays here until an owner has listed it." },
   "screen.docket.owed-tag": { en: "To be listed" },

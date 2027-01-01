@@ -36,7 +36,10 @@
 //
 // Rule: one breach, one line. Determinations that took one another's place are one line, all of one project. An
 // escalation is of its line: it goes on with the last determination of it until it ends, and from then on keeps the one
-// it ended on. An escalation, a decline or an action of one determination is found by any other of its line.
+// it ended on. An escalation, a decline or an action of one determination is found by any other of its line. To a call
+// that withdrew the act's event the line ends with the last determination that it is told is of that act (`line` of
+// `determinationSight`), which stands as it reads it, and what was opened on, declined for or rests on one made since is
+// of no line that it knows: only who sees a paper that holds the event still can have made that one.
 //
 // Rule: the norms pursued. They are every norm that the determination it was opened on names, or one that took its place
 // since, and that read as not followed when the escalation was opened or at any time since, by what the evidence shows and
@@ -878,8 +881,8 @@ export const takeUpEscalation: Op<
 
 // ---- reading ----
 
-/** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it
- *  ended on; whether that finds a breach now, `none_shown` where no norm of it reads as not followed, which says of none
+/** An escalation as it is listed: its id and project; the determination it pursues, the last of its line (rule: one
+ *  breach, one line), or the one it ended on; whether that finds a breach now, `none_shown` where no norm of it reads as not followed, which says of none
  *  that there was no breach, and `null` where how a norm of the line reads is withheld from the call; the norms
  *  it pursues, without those of which how they read is withheld; its stage and state; each stage and state it came to, with
  *  when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not

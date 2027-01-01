@@ -1,5 +1,5 @@
 // What a case already published would have to disclose were it signed today and does not: of each calculation it rests
-// on, of each finding of another team's, and of each outcome it states. Conflicts in the record the docket asks for itself.
+// on, of each finding of another team's, of each act it states, and of each outcome. Conflicts in the record the docket asks for itself.
 import { canonicalJson, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
@@ -73,7 +73,7 @@ export const lateDisclosuresOf =
           ...(await ofAnother(state, ctx, { finding: key, leg }, one.target as ImportedFindingRef, one.accepted)),
         );
       }
-    if (document.outcomes.length > 0) {
+    if (document.outcomes.length > 0 || (document.determinations ?? []).length > 0) {
       // Who determined what, and what came of it, is the second slot's to tell. Until it is filled nobody can.
       const over = (await state.determinations?.over(ctx, document.project, at)) ?? null;
       if (over === null) found.push(null);
@@ -81,7 +81,9 @@ export const lateDisclosuresOf =
         if (one === null) found.push(null);
         else {
           const { carried, is, says, why, determination, since } = one;
-          found.push(late("outcome_over", { is, says, why, determination }, since, [carried]));
+          found.push(
+            late(is === "act" ? "act_withdrawn" : "outcome_over", { is, says, why, determination }, since, [carried]),
+          );
         }
       }
     }

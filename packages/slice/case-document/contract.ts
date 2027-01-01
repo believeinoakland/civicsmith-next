@@ -454,7 +454,7 @@ export type CaseDetermination = {
 export type JudgedRef = { readonly determination: number; readonly norm: number };
 
 /** One thing that Civicsmith states against an office in a finding, made from the determination that rests on it: which
- *  determination and rule, by their places; the office; the rule's citation, portion and words, as one it had to follow
+ *  determination and rule, by their places; the office, with its published numbers; the rule's citation, portion and words, as one it had to follow
  *  or is only compared with; what was done; the whole of what Civicsmith says; and the cause and the effect, as the
  *  determination has them. */
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked

@@ -33,6 +33,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     issue_flagged: "A problem was flagged in another team's work that the edition rests on.",
     gap_found: "Something was found missing from another team's work that the edition rests on.",
     outcome_over: "The edition states an outcome that your team stands by no longer.",
+    act_withdrawn: "The edition states an act of an office, and the record of that act was withdrawn since.",
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
@@ -149,12 +150,14 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
   ELSEWHERE,
 );
 
-/** An outcome that an edition states and that the team stands by no longer: what the edition says, and why it is over. */
+/** An outcome that an edition states and that the team stands by no longer, or an act whose event was withdrawn: what the
+ *  edition says, and why it is over. */
 export const caseChecksOverIs = vocabulary<Codes<At<CaseChecks.OutcomeOver, "is">>>()({
   success: "It says that something changed for the better.",
   addressed: "It says that a harm was put right.",
   cure: "It says that a later act of the office followed the rule.",
   undone: "It says that the office undid its act.",
+  act: "It says what an office did, and how a rule stood to that.",
 });
 export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "why">>>()({
   link_ended: "A member has ended the link that said so.",
@@ -164,6 +167,7 @@ export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "wh
   later_act_otherwise: "The evidence doesn't show any more that the later act followed the rule.",
   not_the_office: "The record doesn't tell any more that the document is the office's own.",
   order_untold: "The record doesn't tell any more that it came after the act.",
+  event_withdrawn: "A member withdrew the event that it goes by, as recorded by mistake.",
   own_acts_alone: "Nothing but what your team did itself shows it any more.",
   not_told: "Why is withheld from you.",
 });

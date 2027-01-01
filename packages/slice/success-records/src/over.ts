@@ -1,4 +1,5 @@
-// Which outcomes that a published edition states the team stands by no longer, and why. Nothing of it is kept: it is worked
+// Which outcomes that a published edition states the team stands by no longer, and why; and which acts that it states had
+// their event withdrawn since, as recorded by mistake, which goes by what the whole project sees (`withdrawn.ts`). Nothing of it is kept: it is worked
 // out as it is asked, by what the whole record holds but for what would tell the call of something withheld from it, and
 // told only of an outcome that the call sees: for any other, and for one of which it can't be told now, `null` stands.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
@@ -6,13 +7,16 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { DeterminationsForCases, OutcomeOver } from "@civicsmith/slice-case-checks";
 import type { CureShown, DeterminationHeld } from "@civicsmith/slice-determinations";
-import { publishedEdition } from "@civicsmith/slice-publication";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { editionAsSigned, publishedEdition } from "@civicsmith/slice-publication";
+import { eventWithdrawn } from "@civicsmith/substrate-time";
 import { readsProject, Showing } from "./eyes.ts";
 import { heldSeen, heldWhole } from "./once.ts";
 import { type Carried, evidenceOf, outcomeSeen, outcomesGathered, publishedAs, type Subject } from "./outcomes.ts";
-import type { Gathered } from "./own-acts.ts";
+import { type Gathered, ownSight } from "./own-acts.ts";
 import type { State } from "./state.ts";
 import { ownActRefused, replacedBy, successHeld } from "./successes.ts";
+import { actIs, eventOfAct, mayTellGone, mayTellWithdrawn, outcomeGone } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 /** What ended an outcome, and since when, `null` where the record keeps no instant of it. */
@@ -34,22 +38,64 @@ function isKnown(held: DeterminationHeld | null, of: Norm): boolean {
   const reads = held?.norms.find((one) => isOf(one, of))?.reads ?? "undetermined";
   return !isUnsettled(held) && reads !== "undetermined" && reads !== "no_measure";
 }
+/** When an event was last withdrawn, as the whole project could see it, or else the call. */
+function withdrawnSince(state: State, ctx: CallContext, project: Id<string>, event: string): Instant | null {
+  const { time } = state.given;
+  const ofAll = eventWithdrawn(time, ownSight(state, project), event, true);
+  const all = ofAll.length > 0 ? ofAll : eventWithdrawn(time, ctx, event, true);
+  return all.reduce<Instant | null>(
+    (last, { at }) => (last === null || compareInstants(at, last) > 0 ? at : last),
+    null,
+  );
+}
+/** Each determination that an edition states and whose act's event was withdrawn since; `null` in the place of one of
+ *  which the call, that couldn't see what was withdrawn, can't be told. Whether a paper that not every owner sees still
+ *  holds the event is told to nobody. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+function actsOver(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  as: EditionRef,
+): readonly ((Omit<OutcomeOver, "since"> & { readonly since: Instant | null }) | null)[] | null {
+  const signed = editionAsSigned(state.given.publication, as);
+  if (!signed.ok) return null;
+  return (signed.value.document.determinations ?? []).flatMap(({ determination }) => {
+    const event = eventOfAct(state, determination);
+    if (event === null || actIs(state, project, determination) === "counts") return [];
+    if (!mayTellWithdrawn(state, ctx, event)) return [null];
+    const since = withdrawnSince(state, ctx, project, event);
+    return [{ carried: determination, is: "act", says: null, determination, why: "event_withdrawn", since } as const];
+  });
+}
 /** Of a cure, as the call reads it: one may stand for the whole record by what is withheld from the call, and that it
  *  does would tell of this. One that was linked anew, and that the call sees, stands for the one that the edition states: of
  *  an act undone any other such word of the office, and of a later act that same one. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function cureEnded(state: State, ctx: CallContext, id: string): Ended | null {
+function cureEnded(state: State, ctx: CallContext, project: Id<string>, id: string): Ended | "unread" | null {
   const { effects, whole } = state.given;
   const [read, seen] = [cureOf(effects, whole(), id), cureOf(effects, ctx, id)];
-  if (!read.ok || !seen.ok || seen.value.stands) return null;
+  if (!read.ok || !seen.ok) return null;
+  // By what the whole project sees, so alike for each owner, though the cure stands for one by a paper that others don't see.
+  // That the event of the breach's act or of a later one was withdrawn is told of that act, which the edition states too.
+  const gone = outcomeGone(state, project, { kind: "cure", id, statement: null });
+  const isOwnGone = gone?.by?.cure === id && gone.by.document !== null;
+  if (!isOwnGone && seen.value.stands) return null;
   const { breach, by } = read.value;
   const { ended, because } = seen.value;
   const held = heldWhole(state, breach);
-  const standing = (heldSeen(state, ctx, breach)?.curedBy ?? []).flatMap(({ cure, stands }) => (stands ? [cure] : []));
+  const standing = (heldSeen(state, ctx, breach)?.curedBy ?? []).flatMap(({ cure, stands }) =>
+    stands && cure !== id ? [cure] : [],
+  );
   const isAlike = (one: CureShown): boolean =>
     "undone" in by ? "undone" in one.by : "followed" in one.by && one.by.followed === by.followed;
   if (held?.curedBy.some((one) => standing.includes(one.cure) && isOf(one, read.value) && isAlike(one))) return null;
+  if (isOwnGone) {
+    if (!mayTellGone(state, ctx, gone)) return "unread";
+    return { why: "event_withdrawn", since: withdrawnSince(state, ctx, project, gone.event) };
+  }
   if (ended !== null) return { why: "link_ended", since: ended.at };
   if (isUnsettled(held)) return null;
   if (because === "not_the_office" || because === "order_untold") return { why: because, since: null };
@@ -126,7 +172,10 @@ export const outcomesOver =
     );
     const reads = readsProject(state, ctx, project);
     if (reads === null) return null;
-    return stated.flatMap((one): readonly (OutcomeOver | null)[] => {
+    const acts = actsOver(state, ctx, project, as);
+    if (acts === null) return null;
+    const overs = acts.map((one) => one && { ...one, since: one.since ?? edition.value.publishedAt });
+    const outcomes = stated.flatMap((one): readonly (OutcomeOver | null)[] => {
       const showing = new Showing(state, ctx, project, reads);
       // Whether one that the call doesn't see is over or isn't, it is answered alike, and of the others no less is told.
       // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -148,6 +197,7 @@ export const outcomesOver =
         },
       ];
     });
+    return [...overs, ...outcomes];
   };
 function endedOf(
   state: State,
@@ -157,5 +207,5 @@ function endedOf(
   gathered: ReadonlyMap<string, Gathered>,
 ): Ended | "unread" | null {
   if (kind === "success") return successEnded(state, ctx, project, id, gathered.get(id));
-  return kind === "cure" ? cureEnded(state, ctx, id) : harmEnded(state, ctx, id);
+  return kind === "cure" ? cureEnded(state, ctx, project, id) : harmEnded(state, ctx, id);
 }

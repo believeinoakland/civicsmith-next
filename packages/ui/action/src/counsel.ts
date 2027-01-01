@@ -221,7 +221,7 @@ export const briefCounsel: Screen<Reads, Memory> = {
   opens: ["counsel_packet"],
   path,
   memory: EMPTY,
-  asks,
+  asks: (address, memory, _me, _beside, now) => asks(address, memory, now),
   draw: (view) => {
     const { readings, address, me } = view;
     const head = heading(

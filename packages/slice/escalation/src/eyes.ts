@@ -10,7 +10,7 @@ import { gate, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/s
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type Did, EFFECTS } from "./effects.ts";
-import { type Line, lineFrom } from "./line.ts";
+import { endingAsTold, type Line, lineFrom, lineTold } from "./line.ts";
 import { heldSeen } from "./once.ts";
 import { type Stands, standsOf } from "./standing.ts";
 import { idOf, type State, textOrNull } from "./state.ts";
@@ -55,8 +55,13 @@ export type Held = {
   readonly stands: Stands;
   readonly line: Line;
 };
-/** One that a call may see, with each determination of its line as the call has it. */
-export type Seen = Held & { readonly reader: Reader; readonly shown: readonly DeterminationHeld[] };
+/** One that a call may see, its line as the call is told it, with each determination of that as the call has it, and which
+ *  of the breach's whole line it is told are of one act (`lineTold`). */
+export type Seen = Held & {
+  readonly reader: Reader;
+  readonly shown: readonly DeterminationHeld[];
+  readonly told: ReadonlySet<string>;
+};
 
 export function heldOf(state: State, row: Row): Held | null {
   const escalation = String(row.over_bundle) as C.EscalationId;
@@ -84,8 +89,11 @@ export function seenIn(state: State, ctx: CallContext, row: Row): Seen | null {
   const reader = readerOf(state, ctx, String(row.project));
   if (reader === null) return null;
   const held = heldOf(state, row);
-  const shown = held === null ? [] : shownTo(state, ctx, held.line);
-  return held !== null && shown.every((one) => one !== null) ? { ...held, reader, shown } : null;
+  if (held === null) return null;
+  const told = lineTold(state, ctx, held.openedOn);
+  const line = endingAsTold(state, ctx, held.line, told);
+  const shown = shownTo(state, ctx, line);
+  return shown.every((one) => one !== null) ? { ...held, line, reader, shown, told } : null;
 }
 /** The only way to an escalation for a call: one it may not see is not there for it. */
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
@@ -97,8 +105,11 @@ export function escalationSeen(state: State, ctx: CallContext, asked: string): S
 // ---- what is shown of it ----
 
 /** Each determination of a line as the call may see it. */
-export const shownTo = (state: State, ctx: CallContext, line: Line): readonly (DeterminationHeld | null)[] =>
-  line.map(({ determination }) => heldSeen(state, ctx, determination));
+export const shownTo = (
+  state: State,
+  ctx: CallContext,
+  line: readonly DeterminationHeld[],
+): readonly (DeterminationHeld | null)[] => line.map(({ determination }) => heldSeen(state, ctx, determination));
 /** Of the documents that an act here kept, those the record still holds; `null` where one is kept from the call. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function documentsSeen(

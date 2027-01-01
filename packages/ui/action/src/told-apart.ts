@@ -47,3 +47,25 @@ export const askSuggestedApart = (about: string, now: () => number): Ask<Suggest
 /** Says it of the one that stands in this place among them. */
 export const suggestedApart = (reading: Reading<SuggestedApart | undefined> | undefined, nth: number): View | null =>
   apartOffered(reading?.is === "read" ? reading.value?.each[nth] : reading);
+
+/** What a project's determinations are offered with where one is chosen: each office that they judge, once, with what tells
+ *  it from another of its name. */
+export type DeterminedApart = { readonly given: Answer<"determinations">; readonly each: readonly Reading<Chosen>[] };
+const officesOf = ({ items }: Answer<"determinations">): readonly string[] => [
+  ...new Set(items.map(({ act }) => String(act.office))),
+];
+/** How many are offered at once, as `determined` of each of these screens has them. */
+const OFFERED = 200;
+export const askDeterminedApart = (project: string | null, now: () => number): Ask<DeterminedApart> =>
+  each(
+    look(OPS.determinations, {
+      ...{ project, event: null, office: null, norm: null, finding: null, outcome: null },
+      ...{ superseded: false, after: null, limit: OFFERED },
+    }),
+    (found) => officesOf(found).map((office) => askChosen(office, now)),
+  );
+/** Says it of the office that one of them judges. */
+export const determinedApart = (reading: Reading<DeterminedApart> | undefined, office: string): View | null =>
+  reading?.is === "read"
+    ? apartOffered(reading.value.each[officesOf(reading.value.given).indexOf(office)])
+    : apartOffered(reading);

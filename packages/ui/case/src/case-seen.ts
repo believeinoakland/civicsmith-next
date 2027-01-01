@@ -263,7 +263,7 @@ export const wantedRead = ({ readings: { check } }: CaseView): readonly Reading<
 };
 
 type Asks = { readonly [K in keyof Reads]: Ask<Reads[K]> };
-export function asks(address: Address, memory: Memory): Asks {
+export function asks(address: Address, memory: Memory, now: () => number): Asks {
   const project = projectOf(address);
   // Whoever is asked how they would be named may take no part in the project, and is told no more than what is asked.
   if (isAsk(project))
@@ -328,7 +328,7 @@ export function asks(address: Address, memory: Memory): Asks {
           ...{ about: { project }, weights: null, states: null, order: "newest" as const },
           ...{ after: null, limit: MOST },
         }),
-        ruled: askRules(project, draft),
+        ruled: askRules(project, draft, now),
         outcomes: each(whole, ({ stands }) =>
           stands.as === "next_edition" ? [look(OPS.outcomesCarried, { case: stands.case })] : [],
         ),

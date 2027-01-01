@@ -1173,18 +1173,20 @@ export type DeterminationsForCases = {
     within?: CallContext,
   ) => SlotMoved;
 };
-/** An outcome that a published edition states and that the team stands by no longer: by the act that carried it; which it
- *  is; the words in which the edition states it, `null` where the record holds them no more; the determination where it is
+/** An outcome that a published edition states and that the team stands by no longer, or an act that it sets beside a rule
+ *  (`act`) and whose event was withdrawn since, as recorded by mistake: by the act that carried it, or the determination that
+ *  the edition states; which it is; the words in which the edition states an outcome, `null` where the record holds them no more and of an act; the determination where it is
  *  read, `null` for a success; why; and since when, as of the edition's publication where nothing tells. Why is one of these: a member ended the link (`link_ended`); a later record takes its place
  *  (`replaced`); a member says since that the harm isn't put right (`said_otherwise`); the evidence shows no breach any
  *  more (`no_breach`), or not that the later act followed the rule (`later_act_otherwise`); the record doesn't tell any
  *  more that the document is the office's own (`not_the_office`), or that what undid or cured it came after
- *  (`order_untold`); nothing but the team's own acts shows it (`own_acts_alone`); or it is withheld from the call
+ *  (`order_untold`); the event of the act, or the one that told whose the document is, was withdrawn (`event_withdrawn`),
+ *  as all its project could see, or else this call, and whether or not a paper that not every owner sees still holds it; nothing but the team's own acts shows it (`own_acts_alone`); or it is withheld from the call
  *  (`not_told`). `null` stands for one of which the call can't be told whether it is over. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export type OutcomeOver = {
   readonly carried: string;
-  readonly is: "success" | "addressed" | "cure" | "undone";
+  readonly is: "success" | "addressed" | "cure" | "undone" | "act";
   readonly says: string | null;
   readonly determination: Id<string> | null;
   readonly why:
@@ -1195,6 +1197,7 @@ export type OutcomeOver = {
     | "later_act_otherwise"
     | "not_the_office"
     | "order_untold"
+    | "event_withdrawn"
     | "own_acts_alone"
     | "not_told";
   readonly since: Instant;
@@ -1216,7 +1219,8 @@ export const registerDeterminations: (
 
 /** What a case already published would have to disclose were it signed today and does not: a calculation it relies on
  *  comes to something else now, an issue was flagged on another team's work it rests on, a later check found something
- *  missing from that work, or an outcome it states is over (`OutcomeOver`, whose fields come as its values). Conflicts in the record are the docket's own to ask of. */
+ *  missing from that work, or an outcome it states is over, or the event of an act it states was withdrawn (`OutcomeOver`, whose fields come as the values of both). Conflicts in the record are the docket's own to ask of. */
 // canon:s6dgdk — Checks other parts assign to publication run with these
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
-export type LateDisclosureCode = "calculation_differs" | "issue_flagged" | "gap_found" | "outcome_over";
+export type LateDisclosureCode =
+  "calculation_differs" | "issue_flagged" | "gap_found" | "outcome_over" | "act_withdrawn";
