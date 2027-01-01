@@ -1,5 +1,5 @@
 // Whether a norm binds a body on a date, computed from the record at each read and never stored: by the body's issue
-// of it, an adoption, a binding norm that incorporates it, a held law's imposition, its reliance on it, or as a part of a
+// of a law, a policy or a commitment, an adoption, a binding norm that incorporates it, a held law's imposition, its reliance on it, or as a part of a
 // body that issued or adopted it (`src/from-above.ts`), each only while the version is itself in force; otherwise a
 // benchmark where the body is recorded as outside it or a member declared it one, and else undetermined. And whom a norm binds, as its read lists it.
 import type { PortionPath } from "@civicsmith/found-passages";
@@ -79,16 +79,16 @@ type Ask = AskedOf & {
   readonly isBody: (body: string) => boolean;
 };
 
-/** The grounds on which a norm binds the body by itself, in the order of `BindingBasis`: the body's issue of it, its
- *  adoptions, the impositions by laws the call sees, its reliances; and then what holds for it as a part of others. An
- *  adoption or an imposition that says nothing of the portion asked about is none. */
+/** The grounds on which a norm binds the body by itself, in the order of `BindingBasis`: the body's issue of a law, a
+ *  policy or a commitment, never of a standard, an order or a judgment; its adoptions, the impositions by laws the call
+ *  sees, its reliances; and then what holds for it as a part of others. An adoption or an imposition that says nothing of the portion asked about is none. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 function* groundsOf(state: BindingState, ctx: CallContext, norm: Norm, ask: Ask): Iterable<Ground> {
   const { isBody, force, without, path } = ask;
-  if ("entity" in norm.issuer && isBody(norm.issuer.entity))
+  if (isCarried(norm) && "entity" in norm.issuer && isBody(norm.issuer.entity))
     yield { basis: { issued: true }, holds: true, unsure: null };
   const counted = (kind: "adoption" | "imposition" | "reliance") =>
     standing(state, ctx, kind, norm.id, isBody).filter((row) => !without.has(text(row.id)));
@@ -532,7 +532,8 @@ export const daysToAsk: typeof C.daysToAsk = ({ first, last }, turns) =>
   [...new Set([first, last, ...turns.flatMap(({ days }) => days).filter((day) => first < day && day < last)])].sort();
 
 /** Every body by which it is told whether a norm binds one: a benchmark counts of the norm asked about alone, and by it,
- *  as by a record of an office as outside, the norm binds nobody. */
+ *  as by a record of an office as outside, the norm binds nobody. That a body only issued a standard settles neither, but an
+ *  office may be outside all that this body issues; of who made an order or a judgment nothing turns on that. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export function bodiesBound(
   bindings: C.NormBindings,
@@ -542,22 +543,30 @@ export function bodiesBound(
   const state = BindingState.of(bindings).serve();
   if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
   const found = new Set<string>();
+  const issuers = new Set<string>();
   const compared = new Set(standing(state, ctx, "benchmark", norm, null).map((row) => text(row.body)));
   for (const id of leadingTo(state, ctx, norm)) {
     const its = state.norm(ctx, id);
-    const from = fromOf(its, standing(state, ctx, "adoption", id, null));
-    for (const body of from) found.add(body);
+    const adopted = standing(state, ctx, "adoption", id, null);
+    const from = fromOf(its, adopted);
+    if (its !== null && "entity" in its.issuer && !isDecision(its.kind))
+      (isCarried(its) ? found : issuers).add(its.issuer.entity);
+    for (const row of adopted) found.add(text(row.body));
     for (const kind of ["imposition", "reliance"] as const)
       for (const row of standing(state, ctx, kind, id, null)) found.add(text(row.body));
     for (const row of outsideAt(state, ctx, its, from)) compared.add(text(row.body));
   }
-  const told = (bodies: Iterable<string>, binds: boolean) =>
+  const told = (bodies: Iterable<string>, binds: C.BodyBound["binds"]) =>
     [...bodies].map((body) => ({ body: body as EntityId, binds }));
   return accept([
     ...told(found, true),
     ...told(
       [...compared].filter((body) => !found.has(body)),
       false,
+    ),
+    ...told(
+      [...issuers].filter((body) => !found.has(body) && !compared.has(body)),
+      null,
     ),
   ]);
 }

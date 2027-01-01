@@ -544,7 +544,9 @@ function outsideJudged(
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   const isOffice = state.isBody(body);
   if ((norm === null ? (kinds ?? []) : [norm.kind]).some(isDecision)) return outsideRefused("court");
-  if (norm !== null && "entity" in norm.issuer && isOffice(norm.issuer.entity)) return outsideRefused("own_issue");
+  // A standard doesn't bind whoever issued it by that, so its own issuer may be outside it as any other office.
+  const isOwn = norm !== null && "entity" in norm.issuer && isOffice(norm.issuer.entity);
+  if (isOwn && norm.kind !== "standard") return outsideRefused("own_issue");
   if (allOf !== null && isOffice(allOf)) return outsideRefused("one_body");
   return accept({
     cites: [cites],
