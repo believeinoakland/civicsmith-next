@@ -1,4 +1,4 @@
-# An event recorded by mistake is withdrawn, and can be brought back (nb4fhdsha) - draft, commits 1 to 3, built and read; 4 to 6 to come
+# An event recorded by mistake is withdrawn, and can be brought back (nb4fhdsha) - draft, commits 1 to 3 built and read; 4 built, unread, its cases for obligations alone; 5 and 6 to come
 ## Decided, as rulings (sessions, under Bob's delegation of technical questions; none of it his words)
 1. **An event is withdrawn by what the member sees of it, and not as a whole.** *Tradeoff:* a wrong event may live on for those who see another paper, until one of them withdraws it.
 2. **Any member may withdraw it, colleagues' sources too, and any member may bring it back.** *Tradeoff:* two who disagree can undo each other; who brought it back stands only in the history.
@@ -11,3 +11,7 @@
 9. An event no longer lies within one that the call saw and that was withdrawn, by a `within` relation too. Whoever never saw the larger one reads as before.
 10. **An event split off before a withdrawal and joined again after it states no more what was withdrawn from the other**, since the two are one event again and from that one it was withdrawn; whoever could read it and rests on it is told (`event_withdrawn`), and bringing back, or parting, gives it again. *Tradeoff:* a true place or status has to be stated anew where nobody brings the rest back.
 11. **The old number of an act stays with the withdrawn event.** *Tradeoff:* to give it to the right event, the wrong one is brought back and joined into it.
+
+12. **A payment whose day came from a withdrawn event has no day, and isn't dated by its accounting period instead**, where no other dated event stands for it: the duty it met is undetermined. *Tradeoff:* the payment has to be matched or recorded anew where nobody brings the event back.
+13. **A calculation that rests on a withdrawn event stays, and says no more that a duty was met.** *Tradeoff:* it has to be made again, or the event brought back.
+14. **A stage is undetermined where its own item was withdrawn, or where it would be overdue only since one in a stage after it, or the one it was timed from, was.** A withdrawn item doesn't fill a stage, and a member can take it out. The measure of lateness counts no case as late in an instance that holds one, for everybody alike. *Tradeoff:* one withdrawn item leaves every late case of that instance untold until it is taken out.

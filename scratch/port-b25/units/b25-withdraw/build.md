@@ -48,3 +48,14 @@ Gate = `attestationSeen` (substrate/time/src/events.ts): a row with `withdrawn_a
 - over each event linked by a standing link (W1): whoever could see a marked row, AND the link, AND one attestation of that event, marked or not. In the act's own answer only where the caller sees the link and that event.
 ## A joining after a withdrawal (`statedNoMore`, took-part.ts, asked by mergeEventsRun before anything moves)
 Where the one still stated status, place, a concern or a larger event by an attestation that was withdrawn from the other (they were split before), it states it no more once joined. Told by `event_withdrawn` over the ids of that one: `by` the documents of each such attestation, `among` those by which that event is read then. In the act's answer only where the caller could see such an attestation (`asBefore()`). Its statement reads the marked rows without the gate, since it tells of them and counts nothing. A kind alone isn't told of: each attestation states one.
+
+# Commit 4 as built (b99c3425bb, not read yet): who may learn of what
+`eventWithdrawn(time, ctx, id)` answers by the call's own sight, and nothing where the call still sees the event or never saw it. Every new reading asks it alone, so whoever never saw the event reads as before, and whoever sees another paper reads by that.
+| Where | Who is told otherwise |
+|---|---|
+| norms, norm-binding `seesEvent`; organisations `resolveValidity`; analysis, datasets `restSeen` | whoever could see a marked row: what names the event stays, with no day |
+| obligations `matchSeen`, `isSourceWithdrawn`; money `concernsWithdrawn` | the same: `event_withdrawn` |
+| obligations `limitsOnce` (rests, whom, lines, transitions) | nobody by itself: it adds the limits of marked rows, so that their readers are a reading of their own, and no change goes by the limits of what stands alone |
+| obligations `datingSeen` | whoever could see the marked row by which a change was told goes on being told it |
+| calendar `standsAs`, `readStages`, `observe` | the same: `item_withdrawn`; what was placed is still listed to them |
+| calendar `casesOf` | everybody alike: by `TeamTime.withdrawn`, what was open to the team alone |

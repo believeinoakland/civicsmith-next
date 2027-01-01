@@ -76,3 +76,4 @@ claude/br-case-words: slice/case-words, case-document, question-reading, contrad
 claude/br-cover: named with its head (found/redaction, ui/document and what rests on them; br-clean: found/images).
 From b25-measure: substrate/analysis. From b25-csv: ui/published, ui/case, ui/subjects, edge/words. From b25-flag: substrate/time, slice/project-stances, slice/project-journal, slice/projects.
 From br-clean: found/images, edge/words, slice/renditions, ui/case.
+From br-cover: found/redaction, intake/withholding, slice/renditions, edge/words, ui/document, app/plane, and what rests on the changed contracts (slice/case-evidence).
