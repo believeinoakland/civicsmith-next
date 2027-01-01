@@ -72,3 +72,7 @@
 - 11:15 (real clock; my earlier hours run ~15 min fast) ARCH: the 262 notices of changed entries are its workers'; leave alone till named. PORT #47: nothing on main that changes pnpm-lock.yaml until 1394 (claude/br-next) has merged; its units 2, 4, 6 land after ours; two lines of n5m1n1cf0 come for slice/action-dates.
 - 11:17 ARCH: of the 262, ONE is ours: nhxk6k9vk (obligations, event_withdrawn as the reason): given to the drawer of b28-went (more.md).
 - 11:18 ARCH: our landing (1, 3, 5) is ITEM 1395, Port's 2/4/6 after it 1396. pr.md needs a part 'For the folds' (file, line, what the code does NOT do; pattern br-next/body.md on claude/p46-scratch). TELL ARCH as soon as the join stands, before the list runs.
+- 11:25 TIMELINE paper ready, BLIND READER going; Arch asked on fb5vpr (I follow: yes). Raised: time sequence (w4). HELD: b28-raised/HOLD-tellsOwn.md, after 1394 merged + nwxwey0n8 closed.
+- 11:20 ARCH on timeline: arch-answers.md there.
+- 11:22 WENT paper ready (no split; ~410 lines), BLIND READER going; Arch asked (law's page told through time, not norms: I follow yes). Shared functions with JOINED: evidenceFor/countedOf (obligations), occurrenceEvidence (analysis), thenOf + time's bytes: ONE builder for both, or went first.
+- 11:24 TREES event, timeline, went on the joint (tree-joint.sh). Brief b28-build.md. EVENT paper read: READY TO BUILD; builder next, as soon as a place is free (4 at most).
