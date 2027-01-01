@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/slice-action";
 import { kindHeld, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { byKey, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
+import { byKey, citesOutside, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
 import { CLOCK_ID } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksOf, SLOTS } from "./held.ts";
@@ -160,6 +160,8 @@ export function stateIn(
   const judged = judgeStating(eyes, asked);
   if (!judged.ok) return judged;
   const { basis, project, step } = judged.value;
+  const outside = citesOutside(eyes, basis);
+  if (outside !== null) return outside;
   const names = namedIn(basis);
   if (states.proposed !== null && !datesProposed(eyes, id)?.some((one) => one.proposed === states.proposed))
     return refuse("proposal_unknown", inField("proposed"));

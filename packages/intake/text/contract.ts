@@ -33,7 +33,7 @@ import type {
   Unread,
   UnreadFormat,
 } from "@civicsmith/found-formats";
-import type { DocumentFacts, Extent, ExtentBounds, ExtentUnreadable } from "@civicsmith/found-passages";
+import type { DocumentFacts, Extent, ExtentBounds, ExtentOutside, ExtentUnreadable } from "@civicsmith/found-passages";
 import type {
   Completeness,
   Counters,
@@ -91,7 +91,7 @@ import type { CaptureSubject, SubjectAsked } from "@civicsmith/slice-looks";
 import type { TextReader } from "@civicsmith/substrate-ties";
 import { keptFrom as keptFromImpl } from "./src/asking.ts";
 import { besideOf as besideOfImpl } from "./src/beside.ts";
-import { citedFacts as citedFactsImpl } from "./src/cited.ts";
+import { citedFacts as citedFactsImpl, nameOutside as nameOutsideImpl } from "./src/cited.ts";
 import * as clear from "./src/clearing.ts";
 import {
   ACQUISITION_PAGE_MAX as ACQUISITION_PAGE_MAXImpl,
@@ -843,11 +843,8 @@ export type ReadingUnderWay = "reading_under_way";
 
 /** What a citation's place is judged against, and its content's address is taken from: the document's capture; its
  *  current reading; the facts of its container; its chain, `null` for one with no text; and each picture beside its
- *  text whose words were read, by its place, with the chain of those words. A place that is such a picture cited as
- *  text is judged by that chain and by no other, and every other place by the document's, which no picture's reading
- *  moves, since no other place gives a picture's words (`passageText`). A picture cited as text that is not among
- *  `pictures` has no chain, and is refused. The rule that refuses an embedded image cited as text rests on no chain
- *  covering one; here a picture whose words were read has a chain of its own, and is not refused. */
+ *  text whose words were read, by its place, with the chain of those words. Such a picture cited as text is judged by
+ *  that chain alone, and every other place by the document's. One that is not among `pictures` is refused. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
 // canon:2j973e — A container's extents have three states, and are never zero
@@ -861,14 +858,18 @@ export type CitedFacts = {
 };
 
 /** Takes the handle and a document, and returns what a citation of it is judged against, or refuses. Until a document's
- *  first reading has ended it refuses `ReadingUnderWay`, since the chain, and with it the address of every passage, is
- *  not yet the document's; while one is read again the reading held answers, and as pages of it land in place, with the
- *  chain its words then have (`landPiece`). Internal: it applies no sight and does not ask whether the document is in
- *  use, for `slice/content`, which answers the record's passage reader after the record applied both. */
+ *  first reading has ended it refuses `ReadingUnderWay`, since the address of every passage is not yet the document's;
+ *  while one is read again the reading held answers, with the chain its words have as pages of it land (`landPiece`).
+ *  Internal: it applies no sight and does not ask whether the document is in use. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export const citedFacts: (text: TextKeeping, document: Id<string>) => Outcome<CitedFacts, NoText | ReadingUnderWay> =
   citedFactsImpl;
+/** Takes the handle, a document and a place, and returns how a name in it, a part's element or an item's, is none of the
+ *  document's; or `null`, which doesn't say that the place stands. Internal, as `citedFacts` is. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export const nameOutside: (text: TextKeeping, document: Id<string>, place: Extent) => ExtentOutside | null =
+  nameOutsideImpl;
 
 /** The passage holds more text than one answer carries; the detail says how many characters. */
 export type PassageOver = "passage_over";

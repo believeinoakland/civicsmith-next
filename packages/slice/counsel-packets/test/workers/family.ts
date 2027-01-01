@@ -162,7 +162,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
       ...{ record: own.record(), scheduler: own.scheduler, work: own.work([ACTION_WORK]) },
       ...{ items: own.items(ACTION_DATES_ITEMS), actions: actionsOf(w), holds: holdsOf(w), steps: stepsOf(w) },
       ...{ norms: normsOf(w), calendar: calendarOf(w), entities: entitiesOf(w), obligations: obligationsOf(w) },
-      time: timeOf(w),
+      ...{ time: timeOf(w), contents: contentsOf(w) },
     }),
   );
 });

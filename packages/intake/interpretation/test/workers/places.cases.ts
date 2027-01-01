@@ -1,5 +1,5 @@
 // The places in what a machine proposes of a document: kept as they were read, under none of the words they were sent
-// with; and one kept before that was so, sent back unchanged.
+// with; one kept before that was so, sent back unchanged; and one that names what its document doesn't have.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -9,6 +9,7 @@ import {
   proposeReading,
   type ReadingProposal,
 } from "../../contract.ts";
+import { docxOf } from "./files.ts";
 import { world } from "./world.ts";
 
 const TEXT = "CITY COUNCIL\nA letter of the Harbor Trust";
@@ -53,5 +54,26 @@ export const Cases = casesObject({
         answer.reading.holds.names.map(({ place, stands }) => [place, stands]),
         [[trust("¶2").place, { on: "text", grade: "C" }]],
       );
+    },
+
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  "a proposal whose place has an element that the document doesn't is refused with that, and nothing of it is kept":
+    async (state, env) => {
+      const w = await world(state, env, { text: true });
+      const file = docxOf(["A letter of the Harbor Trust"]);
+      const document = await w.bring(file);
+      await w.readFile(document, "docx", file);
+      const place = { kind: "doc-part", ref: "part", part: "word/document.xml", element: WORDS };
+      const proposal: ReadingProposal = {
+        ...{ document, machine: { function: "a-model", version: "4" } },
+        proposes: { of: "names", names: [{ ...trust("¶1"), place }] },
+      };
+      const answer = await w.ask("assistant", proposeReading, { request: null, proposal });
+      assert.ok(!answer.ok && answer.code === "place_outside", JSON.stringify(answer));
+      const { outside } = answer as { readonly outside?: unknown };
+      assert.deepEqual(outside, { code: "extent_outside", field: "element", value: WORDS, figure: null });
+      const { items } = await w.done("ann", openReadingProposals, { request: null, document, after: null, limit: 9 });
+      assert.deepEqual(items, []);
+      assert.equal(w.holdsWords(WORDS), false);
     },
 });

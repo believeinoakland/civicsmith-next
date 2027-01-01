@@ -1,10 +1,11 @@
 // Starting: what is registered with other packages, every op provided, and the handle and the hold made; and the slots,
 // filled after it.
-import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
+import { registerDocumentForgetter, registerPlaceJudge } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type LookNature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { besideRun } from "./beside.ts";
+import { nameOutside, outsideOf, textKnown } from "./cited.ts";
 import { forgetText } from "./clearing.ts";
 import * as D from "./declare.ts";
 import { linesRun, readRun } from "./reading.ts";
@@ -26,6 +27,10 @@ export const startText: typeof C.startText = (start) => {
   );
   if (!registered.ok)
     return refuse("registration_refused", { package: "intake/withholding", packageCode: registered.code });
+  registerPlaceJudge(start.withholding, (document, place) => {
+    const known = textKnown(state, document);
+    return known.ok && (outsideOf(state, known.value, place) !== null || nameOutside(text, document, place) !== null);
+  });
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string>(
     op: Op<A, T, K, LookNature>,

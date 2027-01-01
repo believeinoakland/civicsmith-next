@@ -203,6 +203,7 @@ import type {
 } from "@civicsmith/slice-action";
 import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
 import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-facts";
+import type { Contents } from "@civicsmith/slice-content";
 import type { Determinations, RestsOn } from "@civicsmith/slice-determinations";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
@@ -317,6 +318,7 @@ export type ActionDatesStart = {
   readonly items: ItemHold;
   readonly actions: Actions;
   readonly holds: LitigationHolds;
+  readonly contents: Contents;
   readonly determinations: Determinations;
   readonly steps: Steps;
   readonly norms: Norms;
@@ -412,7 +414,9 @@ export type ClockAsked = {
 };
 
 /** The basis is not of a shape above. A passage of a document that the call may not see is told so too, by the field
- *  `cites`, exactly as one that is no passage. */
+ *  `cites`, exactly as one that is no passage. A place that lies outside a document which the call may see is told so,
+ *  with what it lies outside of (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type BasisMalformed = "basis_malformed";
 
 /** The date rests on a rule, by its key or as a day a law states itself, and names no law, on a records request; or

@@ -25,6 +25,7 @@
 // - A limiting: `fitLinks`, then `limitDocuments`. An opening, or a sharing with more projects: `openDocuments`, then
 // `fitLinks`, once for all the documents that are then limited alike.
 
+import type { Extent } from "@civicsmith/found-passages";
 import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
 import type { Attesting } from "@civicsmith/intake-attestations";
 import type {
@@ -136,11 +137,13 @@ import { WITHHOLDING_READINGS as WITHHOLDING_READINGSImpl } from "./src/readings
 import { FLAG_FREE_WORDS as FLAG_FREE_WORDSImpl } from "./src/redacting.ts";
 import {
   registerDocumentForgetter as registerDocumentForgetterImpl,
+  registerPlaceJudge as registerPlaceJudgeImpl,
   registerPublishedReader as registerPublishedReaderImpl,
   registerRestingReader as registerRestingReaderImpl,
   registerSentLetters as registerSentLettersImpl,
   startWithholding as startWithholdingImpl,
 } from "./src/start.ts";
+import { HIDDEN_FIELDS as HIDDEN_FIELDSImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -824,12 +827,28 @@ export type Redactor = (
   >
 >;
 
+/** The names that the formats themselves give a file's hidden fields: a PDF's, an office file's, an OpenDocument file's
+ *  and a picture's, each as its file has it. */
+// canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+export const HIDDEN_FIELDS: readonly string[] = HIDDEN_FIELDSImpl;
+
+/** Takes a document and a place, and answers whether the place certainly lies outside it, or has a name in it that is
+ *  none of the document's; `false` where that can't be told. It applies no sight: whoever asks has judged that. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type PlaceJudge = (document: Id<string>, place: Extent) => boolean;
+
+/** Takes the handle and that judge, which `intake/text` offers, and registers it, once: a second throws. Until it is, no
+ *  place is held to its document here. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export const registerPlaceJudge: (withholding: WithholdingActs, judge: PlaceJudge) => void = registerPlaceJudgeImpl;
+
 /** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
  *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
  *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
  *  `flagged` counts what is new. A machine may leave a reason empty, and a member never does: another is refused
  *  `words_malformed`. An `extent` is held as `readExtent` of `found/passages` reads it, and what it can't read is
- *  refused. A machine names a hidden field by one of the names that the formats give theirs, as `Author` and `creator`:
+ *  refused; so is, all of it, a flagging with one that lies outside the document (`PlaceJudge`), `arguments_malformed`.
+ *  A machine names a hidden field by one of the names that the formats give theirs (`HIDDEN_FIELDS`):
  *  any other is refused `arguments_malformed`, for it could hold words of the machine's. A member may name any, as an
  *  office file's own. Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
@@ -919,7 +938,7 @@ export type CopyUnchanged = "copy_unchanged";
  *  any file is, and is then seen by whoever sees the original; an upload taken so is spent. A copy over its kind's
  *  limit is refused, however it is made, and an upload that is one is dropped. Nothing happens to the original. An
  *  `extent` of a removal is held as `readExtent` of `found/passages` reads it; of a copy that the member brings, one
- *  that it can't read is refused.
+ *  that it can't read, or that lies outside the document (`PlaceJudge`), is refused.
  *  Admitted to a session of a member who holds contribute. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts

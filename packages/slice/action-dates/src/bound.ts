@@ -1,7 +1,7 @@
 // The contract's functions over the handle they are given.
 import { joinTransaction, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { judgeBasis } from "./basis.ts";
+import { citesOutside, judgeBasis } from "./basis.ts";
 import { Eyes } from "./eyes.ts";
 import { sentIn } from "./letters.ts";
 import { addSource, outwardMoved, readOutward, seesOutward } from "./outward.ts";
@@ -11,8 +11,11 @@ import { isUnfound } from "./stands.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
-export const judgeClockBasis: typeof C.judgeClockBasis = (dates, ctx, basis) =>
-  judgeBasis(new Eyes(State.of(dates), ctx), basis);
+export const judgeClockBasis: typeof C.judgeClockBasis = (dates, ctx, asked) => {
+  const eyes = new Eyes(State.of(dates), ctx);
+  const judged = judgeBasis(eyes, asked);
+  return (judged.ok ? citesOutside(eyes, judged.value) : null) ?? judged;
+};
 export const isDateUnfound: typeof C.isDateUnfound = (dates, ctx, basis, was) =>
   isUnfound(State.of(dates), ctx, basis, was);
 export const actionWhole: typeof C.actionWhole = (dates, ctx, id) => page.actionWhole(State.of(dates), ctx, id);
