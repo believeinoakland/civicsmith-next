@@ -411,7 +411,7 @@ test("a sentence of an item asks only for the values its package gives with that
     owner_objects: ["by", "edition"],
     hold_unsaid: ["by"],
     hold_told: ["by"],
-    action_date_passed: ["day", "from", "citation"],
+    action_date_passed: ["day", "came", "from", "citation"],
     action_dates_left: ["member", "dates"],
     action_source_ended: ["source", "portion", "day", "dates"],
     escalation_stage_proposed: ["office"],
@@ -461,7 +461,7 @@ test("a sentence of an item asks only for the values its package gives with that
     milestone_reminder: ["milestone", "day"],
     project_ownerless: ["project"],
     key_pending: ["member"],
-    noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version"],
+    noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version", "act", "who", "day"],
     hypothesis_offered: ["statement", "false_alarms", "how"],
     identity_claim_withdrawn: ["by", "person", "other", "reason"],
     own_tie_matched: [

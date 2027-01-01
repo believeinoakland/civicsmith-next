@@ -413,14 +413,16 @@ export type ReconcileDimension =
 
 /** How two readings stand to one another, by money's `statesOf`: states of one figure, as a member said, with the one
  *  that is the earlier by their sources' own dates, or `undetermined` where these don't tell, or one of the two is
- *  withdrawn; two figures, as a member said, or as what they state or their one document tells; or undetermined, since
- *  they may state one payment and nobody has said whether they do, or one of them is withdrawn and nobody had said. */
+ *  withdrawn; two figures, as a member said, and never by what the two state; or undetermined, nobody having said what
+ *  they are: `one_or_two_unsaid`, they may state one figure, or one of them is withdrawn; `told_apart`, what is recorded
+ *  of them differs, or they come from one document, so that they aren't taken for one, nor told as two. */
+// canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ReadingsRelated =
   | { readonly figure: "one"; readonly earlier: MoneyFactId | "undetermined" }
   | { readonly figure: "two" }
-  | { readonly figure: "undetermined" };
+  | { readonly figure: "undetermined"; readonly why: "one_or_two_unsaid" | "told_apart" };
 
 /** Two readings set side by side, and how they stand as states of a figure (`related`). They are consistent (equal, or
  *  equal within the coarser one's precision), or each dimension that differs with the value on each side: figures
@@ -596,6 +598,15 @@ export type AmountCheckUndetermined =
   | "unit_mismatch"
   | "figure_invalid";
 
+/** The two sums that a check set side by side: its first side's, and what that was measured against, being the stated share
+ *  of the other side's where the check is measured by one; and how the first stands to it. */
+// canon:183v1s — Committed against paid states what was found and at what level, and concludes nothing
+export type SumsCompared = {
+  readonly first: AsJson<Figure>;
+  readonly against: AsJson<Figure>;
+  readonly relation: "lower" | "higher";
+};
+
 /** An amount check's answer, with what was chosen for its sums, the facts that these counted, each side's that was
  *  summed, and those they left out: noticed, nothing noticed, or undetermined with why (no threshold stated among
  *  them), all that its sums wait for, and, where a side's facts could be added over a longer period, the shortest that
@@ -603,7 +614,16 @@ export type AmountCheckUndetermined =
  *  there only where the share it is measured against reads `sourceGone` (`CheckParameter`), beside `no_threshold_stated`;
  *  and `shareRemoved` is what that share's `removed` tells, empty where the check reads no share. `removed` is told of
  *  the facts of both sides as `Summable` tells it, and of any that went since it was read in the letter, or was found by
- *  an event that did, and so counts on neither side; no detector's result has it, since that is kept. */
+ *  an event that did, and so counts on neither side; no detector's result has it, since that is kept.
+ *
+ *  `untied` is of `committed_against_paid` alone, and there only where there are any: the facts committed on the contract
+ *  that the call may see and that go with no award of it, nor with a change to one, that the call may see either, but for
+ *  those that state the figure of a fact which either side reads. They are in neither sum, whatever the check answers,
+ *  and are never added up here: two of them may state one figure. One that the call may not see is left out of them and
+ *  nothing tells of it; and there are none where the walk to the events was cut, since it can't be told then which go
+ *  with one. */
+// canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -616,8 +636,9 @@ export type AmountCheck = {
   readonly shareSourceGone?: true;
   readonly shareRemoved: readonly RemovedNote[];
   readonly removed: readonly RemovedNote[];
+  readonly untied?: readonly MoneyFactId[];
 } & (
-  | { readonly noticed: Noticed }
+  | { readonly noticed: Noticed; readonly compared: SumsCompared }
   | { readonly noticed: null }
   | {
       readonly undetermined: AmountCheckUndetermined;

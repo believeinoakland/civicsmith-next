@@ -101,7 +101,12 @@ function named({ subject, instances, homes }: Item, refs: readonly Ref[]): View 
   const more = things.length - Math.min(shown.length, NAMED);
   return joined([
     ...shown.slice(0, NAMED),
-    more === 0 ? null : said({ key: "screen.queue.and-more", values: { count: more } }),
+    more === 0
+      ? null
+      : said({
+          key: shown.length === 0 ? "screen.queue.with-no-name" : "screen.queue.and-more",
+          values: { count: more },
+        }),
   ]);
 }
 
@@ -169,6 +174,9 @@ type Move = "ours" | "theirs" | "administrators" | "nobody";
 const MOVES: Readonly<Record<string, Move>> = {
   "action_date_passed.no_reply_by": "theirs",
   "action_date_passed.ours_not_done": "ours",
+  // Whether the reply brought what was due is for a member to say.
+  "action_date_passed.reply_recorded": "ours",
+  "action_date_passed.reply_recorded_undated": "ours",
   check_untaken: "nobody",
   milestone_overdue: "ours",
   // Its members are told too, and only an administrator can act.

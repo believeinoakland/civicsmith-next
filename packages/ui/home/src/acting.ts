@@ -13,6 +13,7 @@ import {
   type ScreenView,
   type SendStep,
   said,
+  taken,
   type View,
 } from "@civicsmith/ui-shell";
 import type { Item } from "./item.ts";
@@ -20,11 +21,25 @@ import { type Answer, OPS } from "./ops.ts";
 
 type Beside<Given, Each> = { readonly given: Given; readonly each: readonly Reading<Each>[] };
 
+/** What was read to be compared: the words cited, or those of a newer copy from where it is most like them. */
+export type Words =
+  | { readonly of: "cited"; readonly cited: Answer<"readContent"> }
+  | { readonly of: "newer"; readonly newer: Answer<"readText"> };
+/** The newer copies noticed for one passage; and beside them the words cited, and then those of each copy that has a place
+ *  like it (`placeIn`), in their order. */
+export type Copies = Beside<Answer<"newerCopiesNoticed">, Words>;
+type Survives = Answer<"newerCopiesNoticed">[number]["survives"];
+type Place = Extract<Survives, { readonly at: unknown }>["at"];
+/** Where a newer copy has the passage or what is most like it, `null` where nowhere, where it stands as it stood, or
+ *  where that can't be told. */
+export const placeIn = ({ survives }: { readonly survives: Survives }): Place | null =>
+  survives !== null && "at" in survives ? survives.at : null;
+
 /** What is read for the acts. All but the first is asked only while a member is at an act that needs it. */
 export type ActsReads = {
   readonly court: Answer<"courtNotice">;
   /** The question whose citation is compared, with what is noticed for each of its passages. */
-  readonly copies?: Beside<Answer<"readQuestion">, Answer<"newerCopiesNoticed">>;
+  readonly copies?: Beside<Answer<"readQuestion">, Copies>;
   /** The escalation whose next stage is being answered. */
   readonly stage?: Answer<"readEscalation">;
   /** What is followed and not being read, by which one tells whether other work relies on it. */
@@ -68,6 +83,8 @@ export const passagesIn = ({ basis }: Answer<"readQuestion">, documents: readonl
       : [],
   );
 
+/** How many pieces of a newer copy's text are read from where it is most like what is cited. */
+const PIECES = 3;
 const HANDLES = 20;
 /** The most follows looked through for the one to be stopped. */
 const FOLLOWS = 100;
@@ -79,8 +96,25 @@ export const asksForActs = ({
   court: look(OPS.courtNotice, {}),
   ...(opened?.is === "compared" && {
     copies: each(look(OPS.readQuestion, { question: opened.question }), (question) =>
-      passagesIn(question, opened.documents).map(({ leg }) =>
-        look(OPS.newerCopiesNoticed, { question: opened.question, version: null, leg }),
+      passagesIn(question, opened.documents).map(({ leg, document, address }) =>
+        each(look(OPS.newerCopiesNoticed, { question: opened.question, version: null, leg }), (all): Ask<Words>[] =>
+          all.length === 0
+            ? []
+            : [
+                taken(look(OPS.readContent, { document, address }), (cited) => ({ of: "cited" as const, cited })),
+                ...all.flatMap((copy) => {
+                  const place = placeIn(copy);
+                  return place === null
+                    ? []
+                    : [
+                        taken(
+                          look(OPS.readText, { document: copy.document, from: { place }, limit: PIECES }),
+                          (newer) => ({ of: "newer" as const, newer }),
+                        ),
+                      ];
+                }),
+              ],
+        ),
       ),
     ),
   }),

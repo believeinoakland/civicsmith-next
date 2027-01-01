@@ -35,6 +35,7 @@ type Met = Codes<
   | Calc.StateLeftOutCode
   | Calc.StatesWaitCode
   | Calc.FigureStanding
+  | At<Calc.DrawTooLarge, "code">
 >;
 
 /** A standing, which a refusal tells of each figure to choose among, has its words in a vocabulary of its own. */
@@ -66,6 +67,7 @@ export const calc = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     identifier_unresolved: "because an identifier could not be matched to anything",
     crosswalk_unmatched: "because a row found no match in the table that joins the two",
     total_undetermined: "because the total can't be told",
+    draw_too_large: "because the sample is larger than what it is drawn from",
     input_undetermined: "because a figure it needs can't be told",
     select: "Choose the rows",
     count: "Count",
@@ -91,7 +93,7 @@ export const calc = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     unit_mismatch: "Two values are counted in different units.",
     sort_not_quantity: "Rows can be put in order only by something that can be counted.",
     sum_mixed_kind: "The sum would mix different kinds of money.",
-    sum_mixed_stage: "The sum would mix money committed with money spent.",
+    sum_mixed_stage: "The sum would mix money at different stages, such as planned, committed or paid.",
     sum_mixed_basis: "The sum would mix figures kept by different accounting rules.",
     sum_mixed_currency: "The sum would mix currencies.",
     sum_mixed_period: "The sum would mix different periods.",

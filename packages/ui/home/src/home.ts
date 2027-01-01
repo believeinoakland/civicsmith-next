@@ -1,17 +1,6 @@
 // The team's home: where a member begins.
 
-import {
-  type Ask,
-  called,
-  heading,
-  layout,
-  said,
-  state,
-  together,
-  type View,
-  type ViewPart,
-  written,
-} from "@civicsmith/ui-shell";
+import { type Ask, called, heading, layout, said, state, together, type View, written } from "@civicsmith/ui-shell";
 import { AT_NO_ACT } from "./acting.ts";
 import { areas } from "./home-areas.ts";
 import { firstSteps, welcome, whatHappened } from "./home-begin.ts";
@@ -20,25 +9,25 @@ import { asks, type HomeScreen, type HomeView, isIn, type Reads, working } from 
 import { before, needsTeam, needsYou, news, told, urgent } from "./home-waiting.ts";
 import { AT, joined } from "./parts.ts";
 
-/** What the team is called, and what it says it is for, or what it looks into. */
+/** What the team is called, what it says it is for, and what it looks into. */
 function headed({ readings: { identity, description } }: HomeView): View {
   const team = identity.is === "read" ? identity.value.shown.team : null;
   const name = team !== null && typeof team === "object" ? (team.displayName ?? team.slug) : null;
   const told = description.is === "read" ? description.value.description : null;
-  const says: ViewPart =
+  const focus =
     told === null
       ? null
-      : told.purpose !== null
-        ? written(told.purpose)
-        : joined(
-            told.focus.map((one) => written(one)),
-            " · ",
-          );
-  return heading(
+      : joined(
+          told.focus.map((one) => written(one)),
+          " · ",
+        );
+  const purpose = told === null || told.purpose === null ? null : written(told.purpose);
+  const head = heading(
     "screen.home.purpose",
     name === null ? "screen.home.title" : { thing: called(name), card: [said("screen.home.purpose")] },
-    says,
+    purpose ?? focus,
   );
+  return purpose === null || focus === null ? head : together(head, layout("small", focus));
 }
 
 type Standing = "new_team" | "new_member" | "between" | "member";
@@ -69,7 +58,7 @@ export const home: HomeScreen = {
   title: "screen.home.title",
   place: "home",
   opensPlace: true,
-  memory: { ...AT_NO_ACT, happened: null },
+  memory: { ...AT_NO_ACT, happened: null, focused: null },
   asks: (address, memory, me, beside, now) =>
     asks(address, memory, me, beside, now) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {

@@ -3,13 +3,12 @@
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { StatedFiscalYear } from "@civicsmith/kernel-instance";
-import type { AmountCheck, SumChosenAsked, WaitsOn } from "@civicsmith/substrate-money-sums";
+import type { AmountCheck, SumChosenAsked, SumsCompared, WaitsOn } from "@civicsmith/substrate-money-sums";
 import {
   called,
   facts,
   field,
   fold,
-  hint,
   identifier,
   layout,
   link,
@@ -31,8 +30,8 @@ import {
 import { overSaid } from "./calculation-figures.ts";
 import { amountOf, type Called, type ChecksAt, type ChecksRead, checkKey, type MoneyView } from "./money-page.ts";
 import { STANDINGS, standingBrief } from "./money-standing.ts";
-import { figureNamed, figureParts, oneOrTwo, orderSaid, sourceOf, TAKEN_MOST } from "./money-states.ts";
-import { atTimes, dateShown, gapless, inLine, menuAtOnce, moneyAt, note, removedSaid } from "./parts.ts";
+import { figureNamed, figureParts, oneOrTwo, orderSaid, periodBrief, sourceOf, TAKEN_MOST } from "./money-states.ts";
+import { atTimes, dateShown, figureText, gapless, inLine, menuAtOnce, moneyAt, note, removedSaid } from "./parts.ts";
 
 /** How far something was looked for. */
 export const LEVELS = {
@@ -277,6 +276,76 @@ function yearOf({ start, namedBy }: StatedFiscalYear, year: number): { readonly 
   return { start: begins(first), end: new Date(Date.parse(begins(first + 1)) - DAY).toISOString().slice(0, 10) };
 }
 
+/** What each check sets side by side, and what is said where the one is more or less than the other. */
+const SUMS = {
+  committed_against_paid: {
+    first: "screen.money.check-paid",
+    against: "screen.money.check-committed",
+    higher: "screen.money.check-paid-more",
+  },
+  signed_against_award: {
+    first: "screen.money.check-signed",
+    against: "screen.money.check-awarded",
+    higher: "screen.money.check-signed-more",
+    lower: "screen.money.check-signed-less",
+  },
+  change_orders_against_award: {
+    first: "screen.money.check-changes",
+    against: "screen.money.check-share",
+    higher: "screen.money.check-changes-more",
+  },
+} as const satisfies Readonly<Record<string, SumsSaid>>;
+type SumsSaid = { readonly first: WordKey; readonly against: WordKey } & {
+  readonly [R in SumsCompared["relation"]]?: WordKey;
+};
+const SAID: Readonly<Record<AmountCheck["check"], SumsSaid>> = {
+  ...SUMS,
+  flow_signed_against_award: SUMS.signed_against_award,
+  flow_amendments_against_award: SUMS.change_orders_against_award,
+};
+/** The two sums of a check, each by what it is of, and how they stand to one another, as far as the team's record goes. */
+// canon:183v1s — Committed against paid states what was found and at what level, and concludes nothing
+// canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
+function comparedSaid(
+  check: AmountCheck["check"],
+  { first, against, relation }: SumsCompared,
+): readonly [View, ViewPart] {
+  const words = SAID[check];
+  const sum = (name: WordKey, figure: SumsCompared["first"]): View =>
+    together(
+      said(name),
+      gapless,
+      ("low" in figure ? figure.approximate === true : figure.precision === "approximate")
+        ? together(said("screen.subject.date-about"), gapless)
+        : null,
+      called(figureText(figure)),
+    );
+  const stands = words[relation];
+  return [inLine(sum(words.first, first), sum(words.against, against)), stands === undefined ? null : said(stands)];
+}
+
+/** The figures committed on the contract that go with no award of it, each by itself: two of them may be one amount, so
+ *  they are never added up. */
+// canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
+function untiedSaid({ labels }: Called, untied: readonly string[]): ViewPart {
+  if (untied.length === 0) return null;
+  return layout(
+    "stack",
+    note(untied.length === 1 ? "screen.money.untied-one" : "screen.money.untied"),
+    list(
+      untied.map((id) => {
+        const label = labels?.find((one) => one.id === id)?.label ?? null;
+        return inLine(
+          link(moneyAt(id), label === null ? said("screen.money.another-figure") : called(label.figure)),
+          said(codeWord("money", "encumbered")),
+          label === null ? null : periodBrief(label.period),
+        );
+      }),
+    ),
+    note("screen.money.untied-to-count"),
+  );
+}
+
 /** One check, its share told as lost where the source of it is no longer held, and beneath it what it waits for, what was chosen for it and which figures it counted. */
 function checkOn(
   one: AmountCheck,
@@ -304,13 +373,10 @@ function checkOn(
             ]
           : one.noticed === null
             ? [said("screen.money.check-nothing"), said(LEVELS.meaning)]
-            : [
-                hint(together(called(one.noticed.derivation), called(" · "), called(one.noticed.denominator))),
-                together(called(one.noticed.derivation), gapless, called(one.noticed.denominator)),
-                said(LEVELS[one.noticed.level]),
-              ],
+            : [...comparedSaid(one.check, one.compared), said(LEVELS[one.noticed.level])],
       }),
     ),
+    untiedSaid(known, one.untied ?? []),
     removedSaid(
       [
         ...one.shareRemoved,

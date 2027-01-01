@@ -31,6 +31,7 @@ import {
   DATE,
   dateShown,
   entityNamed,
+  fromUntil,
   gapless,
   inLine,
   menu,
@@ -68,10 +69,7 @@ const RELIED: readonly NormKind[] = ["policy", "commitment"];
 const daysOf = ({ from, to }: Outside): View =>
   from === null && to === null
     ? said("screen.standard.outside-no-days")
-    : inLine(
-        from === null ? said("screen.subject.no-start") : dateShown(from),
-        to === null ? said("screen.subject.no-end") : dateShown(to),
-      );
+    : fromUntil(from === null ? null : dateShown(from), to === null ? null : dateShown(to));
 /** That an office is outside, as a row: of the rule that the page is about, or, on the office's own page, of what. */
 export function outsideRow(
   is: Outside,

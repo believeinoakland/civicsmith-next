@@ -16,6 +16,13 @@ export const pageOf = (wizard: string | null, version: number | null = null): st
 export const contributes = ({ me }: { readonly me: MemberFacts | null }): boolean =>
   me?.active === true && me.capabilities.includes("contribute");
 
+/** Whether a wizard is offered to the member: one that leads to what administrators alone can do is offered to them alone. */
+// canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+export const offeredTo = (
+  me: MemberFacts | null,
+  { administrators }: { readonly administrators?: boolean | undefined },
+): boolean => administrators !== true || me?.administrator === true;
+
 /** The screens that borrow their title from other words. */
 const BORROWED: Readonly<Record<string, Phrase>> = {
   docket: "screen.docket-public.title",
@@ -47,23 +54,25 @@ export type Step = {
   readonly trip: string | null;
 };
 /** A wizard as it is shown: `starts` is the screen where it is offered, and `begins` the step, from 1, at which the guide
- *  takes it up, each `null` where it has none; `isTeams`, that its words are a member's or another team's, and not
- *  Civicsmith's. */
+ *  takes it up, each `null` where it has none; `administrators`, that it is offered to them alone; `isTeams`, that its
+ *  words are a member's or another team's, and not Civicsmith's. */
 export type Wizard = {
   readonly wizard: string;
   readonly isTeams: boolean;
   readonly name: View;
   readonly starts: string | null;
   readonly begins: number | null;
+  readonly administrators: boolean;
   readonly steps: readonly Step[];
 };
 
-const ofLibrary = ({ wizard, name, starts, begins, steps }: LibraryWizard): Wizard => ({
+const ofLibrary = ({ wizard, name, starts, begins, administrators, steps }: LibraryWizard): Wizard => ({
   wizard,
   isTeams: false,
   name: said(name),
   starts,
   begins,
+  administrators: administrators === true,
   steps: steps.map(({ screen, act, what, why, trip }) => ({
     screen,
     act,
@@ -88,6 +97,7 @@ export const ofTeam = (
   name: written(body.name),
   starts: body.steps[0]?.screen ?? null,
   begins: 1,
+  administrators: false,
   steps: body.steps.map(({ screen, act, what, why, draft, trip }, at) => ({
     screen,
     act,

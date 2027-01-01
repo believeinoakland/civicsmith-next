@@ -21,11 +21,8 @@ function made(cells: Cells) {
 }
 /** The result for a table whose first row is kept where its number is among `keeps`, with what the AI says of what came out. */
 function driven(cells: Cells, keeps: readonly number[], parts: { readonly [id: string]: string }, look: JsonValue) {
-  const [labels, rows] = [
-    (cells[0] ?? []).map((_, n, all) => ["ABC"[n], n === all.length - 1 ? "money" : "category"]),
-    cells.map((_, n) => [`r0${n + 1}`, keeps.includes(n + 1) ? "keep" : "leave"]),
-  ];
-  const first = { ...Object.fromEntries([...labels, ...rows]), group: "none", sort: "none", order: "none", ...parts };
+  const rows = cells.map((_, n) => [`r0${n + 1}`, keeps.includes(n + 1) ? "keep" : "leave"]);
+  const first = { ...Object.fromEntries(rows), group: "none", sort: "none", order: "none", ...parts };
   return drive(made(cells), ({ purpose }) => (purpose === "result" ? look : first));
 }
 const figure = (of: string) => ({ is: "figure", figure: of });

@@ -18,6 +18,7 @@ import {
   section,
   state,
   strong,
+  taken,
   together,
   type View,
   type ViewPart,
@@ -37,6 +38,7 @@ import {
   askListed,
   askListedFact,
   askMoneyOf,
+  askReadThere,
   BEGUN,
   type ChecksAt,
   checkKey,
@@ -353,7 +355,8 @@ export const moneyTrail: Screen<Reads, Memory> = {
       beside,
     } = memory;
     const contract = form === "checks" ? (whom.contract.chosen?.id ?? null) : null;
-    const events = form === "read" && memory.phase === "actual" ? eventsOf(memory) : null;
+    const events = form === "read" && memory.phase === "actual" ? eventsOf(memory) : [];
+    const readIn = form === "bring" ? (memory.broughtFrom.chosen?.passage.document ?? null) : null;
     const isOf = subject !== null && !isTrail(subject) && !isFigure(subject) && !isProject(subject);
     return {
       ...(subject !== null &&
@@ -411,6 +414,12 @@ export const moneyTrail: Screen<Reads, Memory> = {
       }),
       ...(form === "bring" &&
         whom.of.chosen !== null && { brought: askMoneyOf(whom.of.chosen.id, after(turnedBrought)) }),
+      ...(readIn !== null && {
+        "read-there": askReadThere(readIn, after(memory.turnedRead)),
+        "read-there-went": taken(look(OPS.factsRemoved, { document: readIn }), ({ removed }) => removed),
+      }),
+      ...(memory.broughtFrom.words !== "" &&
+        memory.broughtFrom.chosen === null && { "bring-source": lookForSource(memory.broughtFrom.words) }),
       ...(form === "read" && { zone: placeZone(now) }),
       ...((naming?.unit === "fiscal_year" ||
         Object.values(counts).some(
@@ -418,7 +427,7 @@ export const moneyTrail: Screen<Reads, Memory> = {
         )) && {
         "team-year": look(OPS.teamFiscalYear, {}),
       }),
-      ...(events !== null && { events: askEventsOf(events) }),
+      ...Object.fromEntries(events.map((id) => [`events-${id}`, askEventsOf(id)])),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
       ...(settledBy.words !== "" && settledBy.chosen === null && { "settled-by": lookForSource(settledBy.words) }),
       ...Object.fromEntries(

@@ -33,7 +33,7 @@ import {
 import { LIBRARY, type LibraryWizard } from "./library.ts";
 import { records, takingIn } from "./making.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, contributes, OWN, pageOf, small, timesSaid, type Wizard } from "./parts.ts";
+import { AT, contributes, OWN, offeredTo, pageOf, small, timesSaid, type Wizard } from "./parts.ts";
 import { BLANK, type Memory, type Reads, type WizardsView } from "./seen.ts";
 import { stepsShown } from "./steps.ts";
 import { teamsWhole } from "./teams.ts";
@@ -58,8 +58,9 @@ const start = (wizard: string, tone: "primary" | null = null): View =>
 
 // ---- the list ----
 
-const beneath = (required: boolean, times: number | null | undefined): View | null => {
+const beneath = (required: boolean, isOffered: boolean, times: number | null | undefined): View | null => {
   const says: Phrase[] = [
+    ...(isOffered ? [] : (["screen.wizards.administrator-does"] as const)),
     ...(required ? (["screen.wizards.required"] as const) : []),
     ...(typeof times === "number" ? [timesSaid(times)] : []),
   ];
@@ -68,23 +69,24 @@ const beneath = (required: boolean, times: number | null | undefined): View | nu
 
 /** Civicsmith's own stand whether or not anything was answered: only how often each was finished is asked. */
 // canon:6axazg — Two libraries of wizards, and three that are required
-function own({ readings: { times } }: WizardsView): View {
+function own({ me, readings: { times } }: WizardsView): View {
   const counted = times?.is === "read" ? times.value.finished : [];
   return section(
     "screen.wizards.own",
     layout(
       "sheet",
-      ...LIBRARY.map(({ wizard, name, says, required, begins }, at) =>
-        row({
+      ...LIBRARY.map(({ wizard, name, says, required, administrators, begins }, at) => {
+        const isOffered = offeredTo(me, { administrators });
+        return row({
           key: wizard,
           mark: withIcon("wizard"),
           words: strong(link(pageOf(wizard), said(name))),
           says: said(says),
           // Whoever sets a team up is taken through it before there is anybody to count.
-          beneath: beneath(required, begins === null ? null : counted[at]),
-          end: begins === null ? null : start(wizard),
-        }),
-      ),
+          beneath: beneath(required, isOffered, begins === null ? null : counted[at]),
+          end: begins === null || !isOffered ? null : start(wizard),
+        });
+      }),
     ),
     { means: "screen.wizards.own-means" },
   );
@@ -171,9 +173,10 @@ function copies(view: WizardsView, { wizard, begins }: LibraryWizard): View | nu
 function ownWhole(found: LibraryWizard, wizard: Wizard, view: WizardsView): View {
   const { times } = view.readings;
   const count = times?.is === "read" ? times.value.finished[0] : null;
+  const isOffered = offeredTo(view.me, wizard);
   return together(
     heading("screen.wizards.purpose", found.name, said(found.says)),
-    small(beneath(found.required, found.begins === null ? null : count)),
+    small(beneath(found.required, isOffered, found.begins === null ? null : count)),
     found.begins === null
       ? small(
           said("screen.wizards.by-itself"),
@@ -182,7 +185,11 @@ function ownWhole(found: LibraryWizard, wizard: Wizard, view: WizardsView): View
         )
       : together(
           found.begins > 1 ? small(said("screen.wizards.from-home")) : null,
-          layout("acts", start(found.wizard, "primary"), copies(view, found)),
+          isOffered
+            ? layout("acts", start(found.wizard, "primary"), copies(view, found))
+            : contributes(view)
+              ? layout("acts", copies(view, found))
+              : null,
         ),
     stepsShown(wizard.steps),
     toAll(),

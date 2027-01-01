@@ -101,6 +101,23 @@ const RAISES: Readonly<Record<Bound["kind"], Phrase>> = {
   assertion: "screen.question.raise-assertion",
   weaker_end: "screen.question.raise-end",
 };
+/** Of a leg that the record gives no letter on an axis: that it gives none, and what would raise it, where that can be
+ *  told; nothing of a leg that takes the strength of the finding it is on. */
+// canon:vcecev — Question
+export function ungraded(leg: Leg, axis: "capture" | "connection"): readonly Phrase[] {
+  const { letter, bounds } = leg[axis];
+  if (letter !== null || leg.inherits !== null) return [];
+  const none = bounds.find((one) => one.letter === null);
+  const raise =
+    none !== undefined
+      ? RAISES[none.kind]
+      : leg.target.kind !== "content"
+        ? null
+        : axis === "connection"
+          ? "screen.question.raise-edge"
+          : "screen.question.raise-capture";
+  return ["screen.question.no-grade-yet", ...(raise === null ? [] : [raise])];
+}
 /** What holds a leg at its letter on an axis, and how that is raised. */
 function heldBy(
   leg: Leg,
@@ -216,16 +233,12 @@ export function supportShown(
   const { state: stands, legs } = support;
   if (stands === "counts") return null;
   const why = (key: string): readonly View[] =>
-    [
-      ...new Set(
-        (["capture", "connection"] as const).flatMap((axis) => {
-          const one = axes?.[axis].legs.find(({ leg }) => leg === key);
-          return one === undefined || one.state === "counted" || (stands === "undetermined" && one.state === "inert")
-            ? []
-            : [codeWord("basis", one.why) as Phrase];
-        }),
-      ),
-    ].map((one) => said(one));
+    (["capture", "connection"] as const).flatMap((axis) => {
+      const one = axes?.[axis].legs.find(({ leg }) => leg === key);
+      return one === undefined || one.state === "counted" || (stands === "undetermined" && one.state === "inert")
+        ? []
+        : [together(said(codeWord("basis", axis)), called(": "), said(codeWord("basis", one.why)))];
+    });
   const rows = each === null ? [] : legs.map((leg) => ({ leg, name: each(leg) }));
   return layout(
     "note",
@@ -234,7 +247,7 @@ export function supportShown(
       ? together(space, said("screen.question.nothing-supports"))
       : null,
     ...rows.map(({ leg, name }) =>
-      name === null ? null : layout("small", called("· "), name, ...why(leg).map((one) => together(called(": "), one))),
+      name === null ? null : layout("small", called("· "), joined([name, ...why(leg)], ". ")),
     ),
     rows.some(({ name }) => name === null) ? layout("small", said("screen.question.for-it-where")) : null,
   );
