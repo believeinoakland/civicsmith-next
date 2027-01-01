@@ -572,12 +572,15 @@ export const wordsOf: (
 
 // ---- a sentence, and what it cites ----
 
-/** What a sentence rests on, as it is read (`TextCiteAsked` of `slice/filings`). `withheld` stands once for all that a sentence cites and the call may not see, however many:
+/** What a sentence rests on, as it is read (`TextCiteAsked` of `slice/filings`). `movedFrom` is there where a member cited a
+ *  published finding at an edition that isn't the newest, and it was kept at the newest that claims the same (`citedNow`):
+ *  the edition that they gave, which the page names, since no citation goes to another edition unsaid. `withheld` stands once for all that a sentence cites and the call may not see, however many:
  *  the place of that sentence, from zero, in the version read. Given back with a sentence of the next version it keeps
  *  them there as they were, unseen; not given back, they are dropped. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
 export type TextCite =
-  | { readonly finding: RestsOn }
+  | { readonly finding: RestsOn; readonly movedFrom?: number }
   | { readonly determination: DeterminationId }
   | { readonly entry: EntryId }
   | { readonly withheld: number };
@@ -587,21 +590,28 @@ export type TextCite =
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
 /** What the check finds in a sentence, and of which words: of one of fact that is borne out by nothing it cites, or cites
- *  nothing (`sentence_unsupported`), the first figure, day, name or quotation in it that something would have to hold,
- *  `null` for none. */
+ *  nothing (`sentence_unsupported`), the first figure, day, name or quotation in it that something would have to hold
+ *  (`lacks` of `SentenceChecked`), `null` for none. */
 export type FaultShown = {
   readonly code: SentenceFault["code"] | "language_unread" | "document_unread";
   readonly said: string | null;
 };
-/** A sentence to check: its words with the blanks filled, how it is stated, and what it cites. */
+/** A sentence to check: its words with the blanks filled, how it is stated, and what it cites; and words that whoever asks
+ *  takes as shown (`shown`), by which nothing is borne out, and which `lacks` passes over. */
 export type SentenceAsked = {
   readonly words: string;
   readonly as: StatedAs;
   readonly cites: readonly Cited[];
+  readonly shown?: readonly string[];
 };
-/** What the check finds of a sentence, as far as the call may see what it cites; `whole`, whether that is all of it, and
- *  else the check can't be made for this call. */
-export type SentenceChecked = { readonly faults: readonly FaultShown[]; readonly whole: boolean };
+/** What the check finds of a sentence, as far as the call may see what it cites; `lacks`, of one of fact, the first figure,
+ *  day, name or quotation in it that is neither in what it cites nor in what is taken as shown, `null` for none and of any
+ *  other; `whole`, whether the call may see all that it cites, and else the check can't be made for this call. */
+export type SentenceChecked = {
+  readonly faults: readonly FaultShown[];
+  readonly lacks: string | null;
+  readonly whole: boolean;
+};
 /** The one check of sentences against what they cite, by which a case's account is held to its evidence (`checkSentences` of
  *  `slice/case-judging`): a text's and a member's own words go through it alike (rule: what a member asked). It waits, so
  *  whoever writes on it asks in the transaction whether what is cited stands. It reads English alone: `unreadIn` says of

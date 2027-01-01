@@ -321,10 +321,11 @@ export async function checked(
   });
   const asked = sentences.map((one) => stated(one, () => null));
   const again = sentences.map((one) => stated(one, (cite) => ("determination" in cite.on ? NEITHER : null)));
-  // A sentence of fact is also held to nothing, in the place of each cite that there isn't, for what is then missing.
+  // For what nobody has shown, a sentence is also held to nothing in the place of each cite that there isn't, and beside
+  // what it cites to what whoever asks takes as shown.
   const nothing = sentences.map((one) => {
     const mine = stated(one, () => evidence([]));
-    return mine.cites.length > 0 ? mine : { ...mine, cites: [placed(evidence([]))] };
+    return { ...mine, cites: [...mine.cites, placed(evidence(one.shown ?? []))] };
   });
   const against = {
     of: (cite: { readonly to: string }) => ("item" in cite ? (parts[Number(cite.item)] ?? null) : null),
@@ -353,6 +354,7 @@ export async function checked(
       found.push({ code: "document_unread", said: null });
     return {
       faults: found,
+      lacks: one.as === "fact" ? (lacks.get(at) ?? null) : null,
       whole: one.cites.every((cite) => holds.get(keyOf(cite))?.whole === true),
     };
   });
