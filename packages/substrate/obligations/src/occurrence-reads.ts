@@ -185,18 +185,23 @@ async function readArising(
       const { given, arisen } = await triggersBy(state, ctx, held, from, asOf, events);
       const derived = deriveAll(state, ctx, held, { ...given, items: arisen }, asOf);
       whole &&= derived.whole;
+      const dueInText = held.versions.at(-1)?.dueInText;
       out.push({
         obligation: text(held.row.id) as ObligationId,
         matter,
         modality: fields.modality,
         obligor: fields.obligor,
+        ...(dueInText === undefined ? {} : { dueInText }),
         occurrences: derived.occurrences.map((o) => ({
           key: o.key,
           trigger: o.trigger,
           triggerRemoved: o.triggerRemoved,
           matchRemoved: o.matchRemoved,
           due: o.due,
+          ...(o.isDueUnfound === undefined ? {} : { isDueUnfound: o.isDueUnfound }),
           state: o.state,
+          reason: o.reason,
+          sourceInForce: o.derivation.sourceInForce,
           ...(o.derivation.sourceEnded === undefined ? {} : { sourceEnded: o.derivation.sourceEnded }),
         })),
         unread: derived.unread,

@@ -77,7 +77,6 @@ import type {
   ObligationSource,
   Occurrence,
   OccurrenceKey,
-  OccurrenceState,
   Occurrences,
   OccurrenceTrigger,
   SourceEnded,
@@ -1302,22 +1301,20 @@ export const obligationsChangedAfter: (
 ) => { readonly changes: readonly ObligationChanged[]; readonly next: ObligationPosition | null } =
   obligationsChangedAfterImpl;
 
-/** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, where
- *  its source ended before it was due that (`Derivation.sourceEnded`), and what could not be read while they were derived, as `Occurrences` states it. */
+/** One obligation arising in a matter, with `dueInText` of its last version, where that has one (`ObligationVersion`); its
+ *  occurrences as of the instant, as `Occurrence` has each and says what is shown with its state; and what could not be
+ *  read while they were derived. */
 export type Arising = {
   readonly obligation: ObligationId;
   readonly matter: Matter;
   readonly modality: Modality;
   readonly obligor: EntityId;
-  readonly occurrences: readonly {
-    readonly key: OccurrenceKey;
-    readonly trigger: OccurrenceTrigger;
-    readonly triggerRemoved: Occurrence["triggerRemoved"];
-    readonly matchRemoved: Occurrence["matchRemoved"];
-    readonly due: DueRead;
-    readonly state: OccurrenceState;
-    readonly sourceEnded?: SourceEnded;
-  }[];
+  readonly dueInText?: DueInText;
+  readonly occurrences: readonly (Pick<
+    Occurrence,
+    "key" | "trigger" | "triggerRemoved" | "matchRemoved" | "due" | "isDueUnfound" | "state" | "reason"
+  > &
+    Pick<Occurrence["derivation"], "sourceInForce" | "sourceEnded">)[];
   readonly unread: readonly SourceUnread[];
 };
 
@@ -1327,7 +1324,7 @@ export type MattersOver = "matters_over";
 /** Takes up to 200 matters (documents or proceedings) and an instant, and answers the standing obligations arising in
  *  them that the call may see, with their occurrences as of the instant: those whose trigger's day has come or, where
  *  it can come first, whose due date has. One the call may not see is neither answered, counted nor told of, so no
- *  answer here says that all are met (`everyDutyMet`). Read by `slice/plans`. */
+ *  answer here says that all are met (`everyDutyMet`). Read by `ui/subjects`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },

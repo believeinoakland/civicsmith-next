@@ -234,6 +234,7 @@ function mayBeMonth(label: string): boolean {
  *  writes one, and the same, since it could else be either of two. A cell of a table that may as well be a month is
  *  read letter for letter alone. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:hqqbnv — A fiscal year is read as its source prints it, and a label that names no year there is refused
 function placeLabel(
   j: Jurisdiction,
   label: string,
