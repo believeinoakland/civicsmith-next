@@ -27,3 +27,5 @@
 - 11:26 TAKEN from Port B #28: nt4h5t8z2's ui/matter piece (units/br-rest-after/HOLD-matter.md, 40 lines, 2 cases): built ONLY once 1395 is on main and taken into 1396.
 - 11:27 br-goes-out FINAL ade2ca3122 (reader 3's commits read by Port #47); named to br-rest-after. Running: rest-after (join), case reader 2, letter-cure.
 - 11:28 br-case-public FINAL 0f8de93ee7 (nothing of weight 1, 2; last commits read by Port #47); named to br-rest-after.
+- 11:38 AGREED with Port B #28: the screen that joins events (sm-b27-twice) lands in 1396; WE mend six packages for it (units/br-rest-after/joined-rest.md: one call each, knownBy / eventKnownAs of 1395) once 1395 is on main. Its branch comes from Port B, read.
+- 11:46 br-letter-cure WRITTEN dc2e2ce7cc (1 avoidable; n0np4jq45; filings cure-beside.test.ts NOT RUN: the gate wants main in; runs once in the join after 1394). STARTED its reader. ASKED ARCH: the owners' To-do for a letter approved by a blind writer (150 lines, filings split): proposed after 1396.
