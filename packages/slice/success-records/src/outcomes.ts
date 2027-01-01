@@ -75,6 +75,13 @@ const pastFor = (state: State, project: Id<string>, of: string): readonly Carrie
   state
     .rows(sql`SELECT * FROM ${CARRIED} WHERE case_id = ${of} AND state <> 'waits' AND project = ${project} ORDER BY n`)
     .map(carriedIn);
+/** Those that an edition states, the first carried first. */
+export const publishedAs = (state: State, project: Id<string>, as: EditionRef): readonly Carried[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${CARRIED} WHERE case_id = ${as.case} AND edition = ${as.edition} AND state = 'published' AND project = ${project} ORDER BY n`,
+    )
+    .map(carriedIn);
 
 /** Moves an outcome as the table of its states has it, and tells of it; one the table leaves as it is, or doesn't move,
  *  changes nothing. Answers whether it had such a move. */

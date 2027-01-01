@@ -431,7 +431,7 @@ export const REFUSALS = {
     "Ask that member to limit it, or leave it out.",
   ],
   copy_not_fitting: [
-    "This is not a redacted copy that this may rest on. What somebody sent or said is filed as they gave it, and a copy takes a document's place only if it was made from that document and everyone who sees the one may see the other.",
+    "This is not a redacted copy that this may rest on. What somebody sent or said is filed as they gave it, and a copy takes a document's place only if it was made from that document, or from the same original, and everyone who sees the one may see the other.",
     "Choose the document itself, or another copy.",
   ],
   copy_not_in_use: [

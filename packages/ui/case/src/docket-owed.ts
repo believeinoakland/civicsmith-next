@@ -58,6 +58,7 @@ import {
   joined,
   line,
   materialCalled,
+  matterAt,
   missing,
   note,
   orNull,
@@ -90,9 +91,25 @@ const already = (view: DocketView, all: readonly number[], notAll: boolean): Vie
         notAll ? small(said("screen.docket.not-all-named")) : null,
       );
 
-const lateSaid = ({ code }: Late): View => {
-  const words = foreignCodeWord("@civicsmith/slice-case-preparation" as never, String(code));
-  return words == null ? said(codeWord("docket-signing", "late")) : said(words);
+const CHECKS = "@civicsmith/slice-case-checks" as never;
+/** An outcome that the edition states and that the team stands by no longer: what it says, why it is over, the act that it
+ *  is about, and what an owner can do. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+function overSaid({ is, why, determination }: Late["values"]): View {
+  const act = determination == null ? null : link(matterAt(String(determination)), said("screen.case.rule-to-act"));
+  return together(
+    sentences(
+      said(codeWord("case-checks.over-is", String(is) as never)),
+      said(codeWord("case-checks.over-why", String(why) as never)),
+      act,
+    ),
+    small(said("screen.docket.outcome-over")),
+  );
+}
+const lateSaid = ({ code, values }: Late): View => {
+  const words = foreignCodeWord(CHECKS, String(code));
+  const its = words == null ? said(codeWord("docket-signing", "late")) : said({ key: words, values });
+  return String(code) === "outcome_over" ? together(its, overSaid(values)) : its;
 };
 
 /** Saying what the case would have had to disclose, in the owner's own words. */

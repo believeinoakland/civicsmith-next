@@ -375,6 +375,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
         return slots.determined;
       },
       offices: () => [],
+      over: async () => [],
       sees: seen,
       restsOn: (_project, named) => named.map(() => []),
       removed: (_ctx, _project, named) => named.map(() => []),

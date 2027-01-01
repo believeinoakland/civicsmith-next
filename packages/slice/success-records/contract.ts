@@ -623,6 +623,8 @@ export const outcomesPublished: (
  *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
  *  stands, and nothing else that may ask it is asked here.
  *
+ *  `over` goes by the outcomes that a published edition states and that no act here ends (rule: an outcome carried).
+ *
  *  `removed` answers with the documents from which something was removed that bore on when an act was, on whether a norm
  *  of the rules given was in force and binds the office, or on a calculation of what was done: what is said of these is
  *  what is left. Of an outcome it goes by the rule that the outcome is of. It is empty where nothing went, and for one the

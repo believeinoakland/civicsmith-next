@@ -796,6 +796,13 @@ export const ITEMS = {
         "Provision {portion} of {source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
     },
   },
+  handed_agreement_wanted: {
+    name: "A paper that was handed over waits for a second member",
+    says: {
+      handed_unagreed:
+        "{by} said which office handed over a paper, and on what day. It counts only once another member has looked at it and agrees. Look at the paper, and agree if you find it so.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {
@@ -1002,6 +1009,16 @@ export const ITEMS = {
     says: {
       taken_back_unsure:
         "This copy of your team's Civicsmith doesn't have every entry of this docket. One that is missing may have taken an earlier entry back, and what that one listed then has to be listed again. Compare the docket with everything that was published. If an entry that this copy shows was taken back, take it back here too.",
+    },
+  },
+  case_withdrawn: {
+    name: "Another owner withdrew a published case",
+    says: {
+      edition_withdrawn:
+        "{by} withdrew edition {edition} of this case. That is public and final. The edition stays readable, marked as withdrawn.",
+      editions_withdrawn:
+        "{by} withdrew every edition of this case, through edition {edition}. That is public and final. They stay readable, marked as withdrawn.",
+      withdrawal_reason: "The reason published: {reason}",
     },
   },
   docket_placing_stopped: {

@@ -34,6 +34,7 @@ import {
   publishedIn,
   waitingFor,
 } from "./outcomes.ts";
+import { outcomesOver } from "./over.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath, removedUnder } from "./removed.ts";
 import { type Among, determinationRests, outcomeRests } from "./rests.ts";
@@ -1008,6 +1009,7 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
       }
     },
     offices: officesIn(given),
+    over: outcomesOver(given),
     sees(ctx, project, named, had) {
       const state = given.during(ctx);
       return named.map((one) => {

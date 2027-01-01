@@ -150,6 +150,8 @@ import {
   caseChecksEvent,
   caseChecksLeftFrom,
   caseChecksNotice,
+  caseChecksOverIs,
+  caseChecksOverWhy,
   caseChecksWant,
 } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -586,6 +588,8 @@ export const VOCABULARIES = {
   "case-checks.aside": caseChecksAside,
   "case-checks.event": caseChecksEvent,
   "case-checks.notice": caseChecksNotice,
+  "case-checks.over-is": caseChecksOverIs,
+  "case-checks.over-why": caseChecksOverWhy,
   "case-judging.seems": caseJudgingSeems,
   "case-evidence": caseEvidence,
   "case-preparation": casePreparation,

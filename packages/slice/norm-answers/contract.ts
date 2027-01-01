@@ -298,6 +298,7 @@ import { startNormAnswers as startImpl } from "./src/start.ts";
 import { normStatement as statementImpl } from "./src/statement.ts";
 import { actToldApart as actToldApartImpl, ruleToldApart as ruleToldApartImpl } from "./src/told-apart.ts";
 import { isRuleToldOtherwise as isRuleToldOtherwiseImpl } from "./src/told-otherwise.ts";
+import { handedWaiting as handedWaitingImpl } from "./src/waiting.ts";
 
 // ---- binding ----
 
@@ -957,6 +958,20 @@ export const normsRead: (
   of: readonly ActAndNorm[],
   within?: CallContext,
 ) => readonly Outcome<NormRead, PairRefused>[] = above.normsRead;
+/** A paper that waits for the caller's agreement: the act and the norm for which it is laid, as they are read today; the
+ *  word to agree to, which `agreeHanded` takes; who gave that, and when. */
+export type HandedWaiting = {
+  readonly of: ActAndNormRead;
+  readonly document: Id<string>;
+  readonly word: AnswerActId;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+/** Takes the handle and a call's context, and returns each paper that an office handed over and to which the caller may
+ *  agree, as `mayAgree` of `HandedShown` says, in the order the words were given; none to any call but a member's own. It
+ *  answers at once. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export const handedWaiting: (answers: NormAnswers, ctx: CallContext) => readonly HandedWaiting[] = handedWaitingImpl;
 /** Takes the handle, a transaction, and acts with norms, each as `normNamed` took it, and holds each from then on,
  *  though nothing is laid for it: its outcome is noted, compared at each firing and told in the feed. It joins the
  *  transaction, and of one held already changes nothing. `slice/determinations` asks it as a determination is made, and

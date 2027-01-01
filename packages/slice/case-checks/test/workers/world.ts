@@ -219,6 +219,7 @@ export type Slots = {
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
   published: [string, readonly string[], object][];
   isAway: boolean;
+  over: readonly C.OutcomeOver[] | null;
 };
 export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   determinations: [],
@@ -263,6 +264,7 @@ export const slotsOf = starter(
     hides: false,
     published: [],
     isAway: false,
+    over: [],
   }),
 );
 
@@ -360,6 +362,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
         slots.asked.read = rules;
         return slots.stating?.(stated) ?? slots.determined;
       },
+      over: async () => slotsOf(w).over,
       offices: (_ctx, _project, { rules }, states) => {
         slots.asked.offices = rules;
         return slots.offices(states);
