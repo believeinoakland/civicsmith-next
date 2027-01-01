@@ -168,7 +168,7 @@ Every one of the 167 exported items, by the section it stands in today, each in 
 - *acts on facts (whole):* `recordFact`, `withdrawFact`, `attestFigure`, `BoundRow`, `RowRefusal`, `RowWritten`, `RowsOver`, `writeFactsFromTable`
 - *reads of facts (whole):* `readFact`, `moneyOf`, `factsFromPassage`, `SideLabel`, `FactLabel`, `factLabelsOf`, `factOf`, `factsResting`, `factsOutside`, `factsConcerning`, `FactPosition`, `FactChanged`, `factsChangedAfter`, `factsListed`, `factsOfParty`, `flowKind`
 - *what money answers to a search (whole):* `MONEY_FACT_TYPE`, `MONEY_LOOK_MAX`, `MONEY_FIND_FIELDS`
-- *flows, trails and attribution (whole):* `SetPurpose`, `SetAct`, `MoneySet`, `SetUnknown`, `NotAContract`, `ActStanding`, `createSet`, `actInSet`, `readSet`, `setsOf`, `AuthorityHop`, `AuthorityChain`, `authorityChain`, `followFlow`
+- *flows, trails and attribution (whole):* `SetPurpose`, `SetAct`, `MoneySet`, `SetUnknown`, `NotAContract`, `ActStanding`, `createSet`, `actInSet`, `readSet`, `setsOf`, `followFlow` (`authorityChain` with its two types went to `substrate/money-sums` later, for want of room here: it only reads)
 - *funds (whole):* `FundTypeAbsent`, `setFundType`, `FundTypeRead`, `fundTypeOf`
 - *what the assistant proposes (whole):* `MoneyProposal`, `proposeToMoney`, `openMoneyProposals`, `ProposalUnknown`, `acceptMoneyProposal`, `setAsideMoneyProposal`
 - *New:* `FactsGiven`, `standingFactsOn`, `factsAttributed`, `setsIncluding`, `moneyMoved`, `hypothesisNamed`. With the rule: `FactStanding`, `StandingAsked`, `SameSaid`, `NotOneFigure`, `SameStanding`, `sayWhetherSame`, `FigureState`, `StatesHeld`, `statesOf`
