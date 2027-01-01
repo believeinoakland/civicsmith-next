@@ -1,0 +1,51 @@
+# A figure, or its year, that its passage doesn't have is told as the source's no more (builder 1: what is asked, kept and answered; the screens are builder 2's)
+
+Of a figure read from a passage, the text there is asked whether it has the amount, and the year or day, as it is recorded or taken up from a proposal. The answer is kept with the figure and told wherever it is: it has it, it hasn't, or that can't be told. Nothing is refused, no grade changes, and no office is called late by it.
+
+## What changes, by package
+- **`app/plane`**, `src/in-figures.ts` (new, 421 lines with its comments): the reader of the numbers and years of a text, registered in `compose.ts`. `in-text.ts` exports what it shares; no rule of days, words or persons changes. A new dependency, `found/calc`.
+- **`substrate/money`**: `FigureInText`, `FigureReader` and `registerFigureReader`; `inText?` on `MoneyFact`, `FactLabel` and `FigureState`; one column, `in_text` (`FACT`, step 6). A search no longer gives an amount that wasn't found as `as_printed`, and then says by `~` where its digits are approximate.
+- **`substrate/obligations`, `substrate/obligation-forms`**: a duty by an amount, and a payment that meets one. **`slice/contradiction-acts`**: pairs of amounts. **`slice/determinations`**: `FigureRead`. **`slice/export`**: `amount_in_text` and `period_in_text` in the table, `inText` in an item: `yes`, `no`, `undetermined`, nothing for a figure that cites no passage.
+
+## Decided, as rulings (a session, under Bob's delegation of technical questions; none of it his words)
+1. **The grade stays C or B, and the answer stands beside the figure** (gf8az9, qqjv86). Not found doesn't change how a figure was taken in. *Tradeoff:* whoever reads the grade alone isn't told.
+2. **It is asked once and kept.** A worse or a better reading later, an attestation and a hold change nothing; a figure is then read in again. With a document expunged it goes too. *Tradeoff:* a true amount that a broken layer of text hides stays "not found" whoever vouches for it, until it is read in again from a better passage.
+3. **"Not found" is said of an amount only where every number there was read and none may be it.** The text was read whole, by no machine, with nothing hidden, in the language whose words are held; at least one number stands there that could be an amount; and nothing leaves a doubt: another sign or currency; the same digits anywhere in the passage, one after another; a thousand, a hundred thousand, a million and so on times or through; digits that a space, a comma, a line or a glued letter parts, tried as one number; a rounded figure's own range; a word of scale or an amount in words that belongs to no number read; a sign for a half; digits or numerals of another script. A date, a pair of years, a share of a hundred, a bare 1700 to 2199, a length of time, a day beside its month and parts of an identifier are no amounts. *Tradeoff:* some wrong keys read "can't be told", as three zeros too many, or a small figure whose digit stands in another number.
+4. **Of a year, only where the passage names another surely**: two years that follow on, alone in their line or cell, after "FY" or a word for a year, or in a form of the place's papers; never with a slash and a second part up to 12; and not where any pair that doesn't follow on stands there, or either of the figure's two years, in four digits or two. Of a day, as for an event. A band of days shorter than some eleven months, a figure of one calendar year and a label without a year are never "not found". *Tradeoff:* most lines of a budget have their year in a heading, and read "can't be told".
+5. **Of some lines of a page that lack an amount or a day, the page is asked too**; where it has it, it can't be told. Of a year it isn't, since other years stand there as a rule.
+6. **The words cited with no number that could be an amount**, as a row's label, can't be told of. The paper isn't searched for it.
+7. **No duty is set running, and none is cleared, by an amount, or a limit, that wasn't found**: `undetermined`, `amount_unsettled`, in place of within and of outside. A payment on a day that wasn't found is neither late nor in time: `due_day_not_found`, as an event's.
+8. **No machine pairs two amounts for one payment where one wasn't found.** A member still may set them against each other.
+9. **It is told to whoever a source's words are kept from too.** It says something of the amount entered, which they are given, and none of the paper's words.
+10. **A figure that rests on another figure, a table's row and a proposal still open are not asked**, and carry no answer. One recorded before this reads `null` twice.
+
+**Found by chance, and left so** (nothing is then said): the same number in another row or column of a passage that takes in several; a fund's or an account's number with the amount's value. **Doubted though true, and left so:** the cell cited is a label with a number in it ("Fund 1010") and the amount stands in the next one; what is said is then true of "the words cited for it". A wrong key of exactly three zeros reads "can't be told".
+
+**Differs from the paper's table:** "nine thousand pounds" reads "can't be told" wherever the place's words hold no name of its currency, as none does today; "nine thousand dollars" is found.
+
+## Money's contract: 100,910 to 99,869 bytes
+First, as a commit by itself (4ff90855ee): the imports of `declare`, `handle`, `together`, `resting`, `expunged`, `find` and `feed` are taken by file, as `intake/text` has it: 99,004. No comment and no type changed.
+Then, of `recordFact`'s text, one sentence ends earlier, at "as `AccountingPeriod` states." What went, and where it stands, at `AccountingPeriod`:
+- "by the fiscal year of the body it names, whatever the team states, else by the team's own statement or its jurisdiction's": "A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one naming no body by the team's own statement, else by the fiscal year the team's profiles give where they agree."
+- "where no year can be read, the fact is held with its period undetermined, stating why": "Where no year can be read, the fact is held, not refused, with `undetermined` saying why ... and its `period` is `null`".
+No other sentence went.
+
+## What an AI is told
+`read_money_fact`, `money_of` and `money_fact_labels` each say what `inText` means and to say whose word it is (one commit, f0137a6108, so that it can be left out by itself: what an AI is told is held by later.md, and the paper that governs this unit asks for it). The share of a part's looks in its budget (src/tools.ts of `app/plane`) wasn't measured anew.
+
+## Canon texts asked of Arch
+- s9p9w3: of its "(Not built yet for figures, ...)" the words "for figures" go once the screens are in. Add to its last paragraph: "No duty is set running or cleared, and nobody is told to be late or in time, by an amount or a day of a figure that wasn't found either, and no machine sets two sources against each other by it." qqjv86 and gf8az9 stay.
+- For Arch to settle, weight 3: whether a second member's word that the page does print it should lift "not found" (tradeoff of 2).
+
+## Notices met
+nygr4g9e9: the part beneath the screens. It closes with builder 2's.
+
+## To be raised (texts beside this file; none is raised by the builder)
+notice-case-conflict.md (weight 1), notice-case-calculation.md (2), notice-objective-total.md (3), notice-tie-to-event.md (3).
+
+## Old cases changed
+- `substrate/money` test/workers/reads.cases.ts: the two labels told in full have `inText`, `null` twice, since nothing reads the texts there.
+- `slice/breach-effects` test/workers/figures.cases.ts (Port's): the same of the figure told in full. One line and its comment; no code of that package changes.
+- `slice/contradiction-acts` test/workers/world.ts: a case may give a reader (`figures`).
+
+New: `app/plane` test/in-figures.test.ts; `substrate/money` test/in-text.test.ts; `substrate/obligations` and `slice/contradiction-acts` test/figures-in-text.test.ts.

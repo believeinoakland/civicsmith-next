@@ -133,3 +133,11 @@
 - 05:58 told2 SOUND + nem8qtj4x built: 8a50054441 (being read by me)
 - 06:02 told2 READY (8a50054441 read by me): join it after the joint stands. unit 6 DRAWER going (b24-copy/paper.md). Left without notice: empty press in ui/case (Port), ui/settings x4, ui/intake source.ts, ui/matter figure-from.ts
 - 06:08 unit 6 paper ready (30 lines; line said of EVERY copy, by 5871np): one worker reads blind + builds on sm-b24-copy; I read the code
+- 06:16 JOINT STANDS: sm-b24-joint 1964849f74 (twice, anew, files, picture, leads; 71 rulings, 11 folds, 20 ids; types green, no suite). WORKER on it: takes told2 in, reads rulings 19/20/27, builds rest (late2, nsdpk4h9x link, leads2 after Port's yes: asked). STILL TO JOIN: figures, joined, copy, rows; then time, twice-join
+- (CLOCK: the hours written above since 02:47 run ahead; it is 04:01 UTC here, and the order is right)
+- 04:01 PORT: yes to ui/published + ui/case, but LAST, once its joint is on main. Its list: 98 of 124 files, four flaws mended on br-case-holds: merge that branch in before any run
+- 04:04 joined BUILT 6c18280dfd, 0 needless; READER going. NEXT slot: time BUILDER (nzpp, nxs9, n1sw + new2bnqev) on sm-b24-joined's head; then twice-join (joining/parting screens)
+- 04:08 unit 6 BUILT d3f43738c2 (33 lines; read by me now). time BUILDER going on sm-b24-time (from sm-b24-joined 6c18280dfd)
+- 04:10 UNIT 6 SOUND (read by me whole): sm-b24-copy d3f43738c2 READY to join. Running: figures b1, joint worker, joined reader, time builder. Queue: paper-exchange blind reader, figures builder 2, twice-join builder
+- 04:13 figures A BUILT a650361da1, 1 needless (TOTAL #24: 6); READER going; f0137a6108 (what an AI is told) waits for ARCH's yes (asked). builder 2 (words, screens, part B) after the reader: on sm-b24-figures
+- 04:10 ARCH: YES, f0137a6108 lands with the rest. nb4fhdsha: own drawing after this landing. #25's prompt must hold: the one landing, branch heads, what has run; tell Arch its id

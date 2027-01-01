@@ -1,5 +1,5 @@
 # Left of the joint (units 1 to 7)
-Nothing to build here. Not run: any suite or test file. Types of everything that this changes and of what stands on it pass (200 run, 28 kept).
+Nothing to build here. Not run: any suite or test file. Types of everything that this changes and of what stands on it pass (228 tasks, 0 failed, on 1964849f74).
 
 ## To run, each once, when the last units are in and Port's joint is on main
 - substrate: calendar, money, obligations
@@ -14,11 +14,9 @@ Nothing to build here. Not run: any suite or test file. Types of everything that
 - slice/case-checks uses `planImport` and `importRegister`, whose comments alone changed: nothing to run for this.
 Changed old cases that haven't run since: substrate/obligations none; slice/action-dates day-unfound; slice/plans day-unfound; slice/public-read face; slice/filings own-words; found/redaction pdf-compact-names; ui/question evidence; ui/find find; ui/subjects subjects.
 
-## To raise as it lands (written, not found among the open notices of their packages on 1 January)
-- ../b24-told/notice-send_ai_test_results.md, notice-share_ai_counts.md, notice-begin_own_browser_fetch.md
-- ../b24-leads/notice-dates-file.md: the file of an action's dates still says "Due by law" of a day that wasn't found (ruling 69 is of the pages alone)
-- ../b24-twice/notice-joined-duties.md (njtpakgw0 waits for it), if nobody has
-- Needs no raising: ../b24-gone/notice-read-anew.md, which is nfaek133w, met here; ../b24-late/notice-in-force.md, whose fault is met here.
+## Already raised, open, and not met here (nothing to raise)
+nx7a8ac1q (sendTestResults), nkgp6smfv (shareCounts), nsspz0hq3 (beginOwnBrowserFetch), nyxndtn0y (deadlinesFile: "Due by law" of a day that wasn't found; ruling 69 is of the pages alone), np05e9esh (a met duty of joined events; njtpakgw0 waits for it), nx139b0s0 ("csv" in ui/published and ui/case).
+../b24-gone/notice-read-anew.md is nfaek133w, met here.
 
 ## Still nobody's
 - nsdpk4h9x, its second part: `restsOnWhat` in ui/subjects src/due-date.ts names the order with no link, and the case not at all.
