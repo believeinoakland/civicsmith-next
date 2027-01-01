@@ -32,3 +32,14 @@
 - 07:20 notice on review-copies clearGone raised: n9apz4ndn  flaw  reviewCopies  (open) (d2 takes it if small).
 - 07:22 READ 039fc5f83 for Port B: right. breach-effects + filings (withdrawal) asked of Port B.
 - 07:28 f READ 1 + built on, 98e8684c37 (4 commits unread; trial merge a-e + b25 without conflict). STARTED reader 1 of c. Running: reader a2, reader c, d2, e. NEXT: one second reader for b+f's unread commits; then reader d, reader e; then the join.
+- 07:32 e WRITTEN de289b449a. STARTED reader 2 of b+f. Running: a2, c, d2, b+f 2. NEXT: reader e, reader d; join b,a,c,d,e,f + own-placing.patch + lander lines.
+- 07:32 d WRITTEN ac7d979404. STARTED reader 1 of d. Running: a2, c1, b+f 2, d1. NEXT: reader e; join.
+- 07:39 c READ 1, 0e013b42ab (weight 1 mended: a free handle on an old source link). STARTED reader of e + c's last. Running: a2, b+f 2, d1, e1+c2. THEN the JOINER (claude/br-1392): b,a,c,d,e,f, patches, lander lines, types, parse.mjs.
+- 07:39 WALK 2 DONE: 19 findings in walk-case/2; weight 1: 2-9 (in nx139b0s0, which must STAY OPEN after 1390). Gatherer 3 when a slot frees. All four walks done.
+- 07:40 task-g.md written (walk 2's 2-9, 2-14, 2-13, 2-12 on branch b, after b's reader 2).
+- 07:40 ARCH on walk 2: order in task-g.md; item 1393 is being recorded; wants the path of the finished notices.md; 2-18 by reading (nxs9vwebt?).
+- 07:40 Port B: nx139b0s0, ngzzwgsts, n8dcah9sm stay open; people of one name on ui/action, ui/matter: it draws them once ui/apart is on a joined head (yes). sm-b26-cure mends breach-effects, filings.
+- 07:40 ARCH: g = 2-9, 2-10+3-1, 2-14, 2-13, 2-12 only. nv4fx2nt0: yes, in the landing after (text in Arch's message: 'The team filed this as contesting this edition.', as the member's word; kind of file by its bytes; name = entry number + ending): gatherer 3 notes it on the notice.
+- 07:41 a READ 2 at faecdda488 (3 more of weight 1). STARTED reader 3 of a. Running: a3, b+f 2, d1, e1+c2. WAITING for slots: gatherer 3 (walk 2), g (on b).
+- 07:41 d READ 1 at 82c92d9e17 (2 of weight 1 mended). STARTED reader 2 of d. Running: a3, b+f 2, d2nd, e1+c2. WAITING: gatherer 3, g.
+- 07:44 b READ 2 at 52a62ac191, f READ 2 at 99455091e3 (both mended; each last commit unread by another). STARTED g on b (with a mend in kernel/store first). Running: a3, d2nd, e1+c2, g. WAITING: gatherer 3 (walk 2); narrow read of 99455091e3, 52a62ac191, g's commits; join. Context 39%: at 42% draft the handover.

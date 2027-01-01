@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C3); await slow(ann,3000); await cut(ann,"WHAT THIS CASE SAYS |","Add to it",300); await cut(ann,"WHAT IT COVERS |","Add to it",400); await cut(ann,"A sentence states a fact","What the published",500);

@@ -1,8 +1,15 @@
-# br-1392-b: left. Head of the builder a1e14b5113; of the first reader: see right below.
+# br-1392-b: left. Head 52a62ac191, after the second reading (read-2.md)
+**Read by nobody but its writer:** 52a62ac191 alone (the second reader's mends). `once` on it: case-preparation locked-text (two cases more), case-document not-counted.
+**Open after it**
+- A document that was locked and is then destroyed on a COURT'S ORDER or a LISTED DEMAND (`destroyLockedCopy`) isn't told by kernel/store (`removedWhileHeld` tells of unlawful to hold alone): a text locked with ANOTHER document keeps its words until the last hold ends. An owner can destroy the text's own copy by its preparation's id. To mend: kernel/store tells of every `destroyLocked`, some 5 lines, but then every suite above it falls due: for main to say when. Weight 2.
+- Between a destroying and the daily look a void text, or its locked copy, stands up to a day, given to nobody. As before. Weight 4.
+- Where the words of the project alone were locked and something else in the same project was destroyed since the case was prepared, the text is destroyed: which of the two it was can't be told. Weight 4.
+- slice/review-copies `clearGone` (d/left.md): `removedWhileHeld` serves there too, once the documents quoted are remembered.
+
 Built, on 01d38abdf4 (claude/sm-b25-single); main not taken in since
 
 ## The first reading (read-1.md) and what it changed
-The builder's seven commits (61d0231c33 to a1e14b5113) are read. **Nobody but the reader has read these three:**
+The builder's seven commits (61d0231c33 to a1e14b5113) are read. The second reader has read these three:
 - `216962ec4f` mends of the reading: "as things stand, it doesn't settle the question" (signed text and public page); what to ask the office for only while the question isn't known; a held finding of a later edition isn't "first published" with a new case; `check_void` in items.ts (the lander's line 3 below is done).
 - `4864f9335d` finding 4-11 (`n2zjcwr20`): slice/case-checks `src/went.ts` (`whatWent`, new in the contract; `feeds.ts` gives ground and member of a document that went), slice/case-preparation `goAsWent` (voiding.ts), the consumer, the release. moved.ts is untouched.
 - the last one: that case file's second document made ready.
@@ -13,7 +20,7 @@ Still due by 4-11: the suites of slice/case-checks and slice/case-preparation (h
 
 **Left open by the reader**
 - ui/case `isFirstHere`: of two drafts of NEW cases that both hold one finding, the draft's reading doesn't tell which prepared case is its own, so the page may say "first published with this edition" of the other's. Weight 5.
-- 4-11: once a text is locked, words of it that only its project holds (an owner's, a reader's comment) and that are destroyed later don't take the locked copy, since no feed tells their ground; documents and observations do. Of a question's or an import's words, whose ground no feed tells, the store goes by the id, and keeps a locked copy where it knows nothing. Weight 4.
+- 4-11's rest (words of the project alone, questions, imports) is mended by the second reader, as said above.
 - **A notice to file, the like in slice/review-copies** (item `reviewCopies`, kind flaw, weight 3): "The evidence drawn into a draft's review copy is destroyed, with no locked copy, once a document that it quotes was removed by a removal that only locks while a litigation hold stands. `clearGone` (src/drawing.ts) runs in the consumer's plain commit (`dealWith`, src/consumer.ts). By `5qbxm3` what is removed because a document was goes the way that the document went, as `slice/case-evidence` (src/consumer.ts) and `slice/case-preparation` (`goAsWent`) do by `askHoldOf(..., { follows })`. It is drawn by the program and can be drawn anew, but what a reader outside was shown can't be told afterwards. Its feed `gone` counts removals and names no document: `readOn` must give them, and `dealWith` becomes a commit within the asking. Found by reading, not seen on a screen." Not mended here: it turns the consumer round. Branch d has review-copies open.
 - Looked at and clean: slice/case-drafts (earlier versions are never cleared for a document that went), slice/docket-signing (clears nothing for it), slice/norm-answers and slice/case-evidence (follow already).
 

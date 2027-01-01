@@ -1,13 +1,14 @@
 # br-1392-a: left. On commit 0 (61d0231c33) of 01d38abdf4; main not taken in since
-The builder's seven commits (7f56bbc521 to dce089594a) are read by reader 1 (read-1.md). **Reader 1's own commit, the head, nobody else has read.** Each new small file passed once (listed below); no suite ran. Types are green over every package; **app/plane is red until the lander's lines are in.**
+The builder's seven commits (7f56bbc521 to dce089594a) are read by reader 1 (read-1.md). Reader 1's commit 11987869c8 is read by reader 2 (read-2.md). **Reader 2's own commit, the head, nobody else has read.** Each new small file passed once (listed below); no suite ran. Types are green over every package; **app/plane is red until the lander's lines are in.**
 
 ## Lines for the lander: app/plane, `packages/app/plane/src/compose.ts`
-1. In the import from `@civicsmith/intake-sources`: add `giveOffice`, `isSourceUnnamed`, `officeGiven`; take out `restsOf` (its one use goes).
+1. In the import from `@civicsmith/intake-sources`: add `giveOffice`, `isSourceUnnamed`, `mayTellHanded`, `officeGiven`; take out `restsOf` (its one use goes).
 2. In `startNormAnswers` put in the place of `isSourceUnnamed: (document) => { const stands = restsOf(...) ... },`:
    ```
    isSourceUnnamed: (document) => isSourceUnnamed(sources, document),
    offices: {
      given: (ctx, document) => officeGiven(sources, ctx, document),
+     mayTell: (document, from) => mayTellHanded(sources, document, from),
      give: (ctx, document, said) => giveOffice(sources, ctx, document, said),
    },
    ```
@@ -36,23 +37,23 @@ No package is new to compose, so nothing for dist/bundler. No `ops.ts` line, and
 - The paid-service form stands no more on a file cut from an archive: the act refused there, as the giver did.
 
 ## Left open, known
-- A document's title in a case is the name its file had at its first arrival, and so the name of an unnamed person's file where an office, or a fetch, brought the same bytes later (slice/case-checks `nameTold`; intake/capture src/facts.ts:45). It was so for a fetch before. Capture's `Arrived` gives no name by arrival, and its contract is full. No notice is raised: the coordinator decides.
-- In a copy put back, before a part is opened, Matter's words on who handed a paper over go outside though its source may have been stated and unnamed before (`undetermined`, and the receipt says no person). As before this branch.
-- read-1.md, 10: a letter that gave way, brought in again twice.
+- Mended by reader 2: a document's title and address in a case; Matter's words after a copy is put back; the arrival that no receipt states (read-1, 10). The last has no test: a letter that gave way needs a world that intake/sources' doesn't have.
+- **Matter, inside the team:** a member who sees a paper but not the archive it was cut from is told "source_unnamed" there, and so that somebody unnamed gave it, though the document's page tells them nothing. It was so before this branch. The act has to be refused with some reason, and the reason is its contract's: a word of its own for "it can't be said here" would end it (slice/norm-answers `closed`, `handed_source_unnamed`, edge/words). Not mended; the coordinator decides whether a notice is due.
+- After a copy is put back, the members' words on who handed a paper over count for nothing outside until it is stated here who gave it, or a part that says so is opened.
 - The member who sees "Who gave it" is the bringer alone, as before; anybody else reads.
 - What a case prints is the office's name as a member wrote it. Whether it names a person nobody checks but the member; both places say "name no person".
 - Another reader of an arrival that is read as `unstated` with "a person": slice/case-evidence treats it as withheld, as before.
 
 ## Test files to run, lowest package first
-New, each passed by `once`. Passed on reader 1's commit: intake/sources given-by-office, slice/case-checks how-it-came, ui/intake who-gave. The others on the builder's, and what they cover hasn't changed:
+New, each passed by `once`. **Passed on reader 2's commit:** intake/sources given-by-office, slice/case-checks how-it-came. On reader 1's: ui/intake who-gave. The others on the builder's. slice/norm-answers handed-office is due again in the suite: `handedHad` and its world changed after its pass, though none of its cases reads it from outside.
 - kernel/provenance test/gave.test.ts
 - intake/gathering test/given-as.test.ts
 - intake/sources test/given-by-office.test.ts
 - slice/case-checks test/how-it-came.test.ts
 - slice/norm-answers test/handed-office.test.ts
 - ui/document test/arrival-written.test.ts, ui/intake test/who-gave.test.ts, ui/matter test/handed.test.ts (older file, one case added)
-Mended and not run: intake/sources told.cases.ts; slice/success-records whole.cases.ts (the last fault, `custody_incomplete`, is now none); ui/document document.test.ts; the worlds of slice/norm-answers, slice/determinations and tools/world-answers (a new start field).
-Packages due: kernel/provenance, intake/{gathering, sources}, slice/{case-evidence, case-checks, norm-answers, determinations, success-records}, edge/words, ui/{document, intake, matter}, app/plane, and what rests on the contracts of the first three and of slice/norm-answers.
+Mended and not run: intake/sources told.cases.ts (again by reader 2: `handed`, `called`); slice/success-records whole.cases.ts (the last fault, `custody_incomplete`, is now none); ui/document document.test.ts; the worlds of slice/norm-answers, slice/determinations and tools/world-answers (a new start field).
+Packages due: kernel/provenance, intake/{capture, gathering, sources}, slice/{case-evidence, case-checks, norm-answers, determinations, success-records}, edge/words, ui/{document, intake, matter}, app/plane, tools/world-answers, and what rests on the contracts of the first four and of slice/norm-answers.
 
 ## Added by the coordinator (07:30), for the last mender of a
 - ui/document reading.ts:222 (ours): a capital after "Undetermined,", part 7 of n5q042jw6. Part 6 there (two people of one name) by ui/apart once c is joined.

@@ -9,7 +9,7 @@ What a case and Matter say of an outcome, by the first walk of the case (item 13
 - **A case prepared again:** an outcome that rests on one of its findings goes on by the new check, and to the edition when that is published. One whose finding was left out, or whose case was withdrawn, still falls. "Others, which I choose" now lists the findings.
 - **A rule whose finding isn't published yet:** the case's page says when it can go in, and no longer only that nothing is missing.
 - **"It isn't said how a document reached the team"** leads an owner to the document's page.
-- **A prepared text under a litigation hold** goes the way that what it quotes went: into a locked copy with a document that was locked, destroyed with one that was destroyed, and else kept until the hold is released. Before, removing one paper in confidence destroyed it.
+- **A prepared text under a litigation hold** goes the way that what it quotes went: into a locked copy with a document that was locked, destroyed with one that was destroyed, and else kept until the hold is released. Before, removing one paper in confidence destroyed it. A locked text goes for good once anything it quotes is destroyed, or proves unlawful to hold after it was locked itself.
 
 Must act
 - slice/case-checks `whatWent` (new): slice/case-preparation, done here.

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C3); await st(ann,"What this case says","The contract for the decking was signed before the Selectboard approved it.","Fact"); await st(ann,"Why this subject","We chose it since a member asked who had approved the price.","The team's own reason"); 
