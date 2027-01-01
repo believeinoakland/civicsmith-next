@@ -18,13 +18,14 @@ Unit 7 of Port B, with `claude/br-looking` and `claude/br-save-once`. It stands 
 - **Joining.** A handle that the field says can't be had isn't sent: the button says "Choose another handle first.", and why stands at the field alone. A used or withdrawn link says that alone.
 - **Ticks that name a person** (Your notes, Question, Project, Objective, the dashboard, Two documents in tension, Explore connections, an action, a hold, a matter, the queue): beside each name what tells them from another of it, or that this is still being read, or couldn't be. Where more may be named than are listed, that is said.
 - **Document.** Once a match is chosen as wrong, whom it is a match to is told apart beneath the list.
-- **Days told as moments** in the team's zone (UTC, named so, where none is known), and no longer as a day cut in UTC: on setup, the team's page and the public pages.
+- **Days told as moments** in the team's zone (UTC, named so, where none is known), and no longer as a day cut in UTC: on setup, the team's page, and the public pages' dates of an address, a mark and a receipt. What a published case calls a document without a title still tells the day it was taken in "(UTC)" (`nv7hw1rr3` stays open).
 - **Watched addresses.** After a refusal the first field marked is lit and brought into view, the keyboard with it.
-- **Publication.** The reader's own row ("You are asked to agree", "You agree", "You don't agree") gives way after an act of theirs, and "Every owner who is asked agrees." isn't said meanwhile.
+- **Publication.** Its steps give way, all at once, to "You did something here since this was read. It is being read again." The reader's own row ("You are asked to agree", "You agree", "You don't agree") gives way after an act of theirs, and "Every owner who is asked agrees." isn't said meanwhile.
 - **A review copy.** A second link made there stands beside the first. One that has ended goes.
 - **Start an action.** Before anything was judged: "Once you have said who it goes to and named it, this says which dates your places' rules give."
 - **Question and queue.** A question that the assistant raised says "Raised by Civicsmith, while it worked for ann, January 1, 2027 at 12:44 AM" and, in the queue, "The assistant raised it while it worked for ann. No member has taken it up yet."
 - **Queue.** "This has changed at its source." names a document without a title by its address; "Compare the two" names both copies. Work that somebody asked for reads "{member} has it until somebody takes it on."; whoever asked may press "Keep it for myself".
+- **Matter.** A record that is one file is held for the day, in the team's zone, on which it was looked through.
 - **Home.** Inviting the first member isn't among the first steps once somebody else is active in the team.
 - **Calculation.** Help is asked for whether or not the member lets the assistant suggest things, and in a team with no AI.
 - **Explore connections.** A sum is told by its amount, how far it had gone and its period, and leads to its page. A figure or year not found in the words cited says so.
@@ -40,10 +41,10 @@ None of these is Bob's words but item 1404. They are technical, by sessions unde
 **Reading again**
 1. **A reading says that it is asked again since the member's act (`again`),** a whole for as long as any part is, and never for what is merely kept fresh. Tradeoff: each screen with a verdict has to look at the mark.
 2. **The verdict goes while any part of its reading is asked again, a label too.** What is missing or refuses stays listed. Tradeoff: the verdict is away a little longer than the check alone takes.
-3. **Of agreeing, the reader's own row gives way, whatever it says.** They may have agreed or taken it back. Their act can't have changed where another owner stands, so those rows stay.
+3. **Of agreeing, the reader's own row gives way, whatever it says, and so does the line of steps.** Tradeoff: that line goes for a moment after each act. They may have agreed or taken it back. Their act can't have changed where another owner stands, so those rows stay.
 
 **Leaving**
-4. **Leaving is asked about in one place of the shell** (Arch), where a text shown only now was neither copied nor saved, or words of the member's were taken by no act. Nothing is kept behind their back. The question goes by itself once an act under way has taken the words. A text typed in secret is never noted, and a link's secret is out of the address before it is asked. The guard is some 260 lines against the 240 agreed.
+4. **Leaving is asked about in one place of the shell** (Arch), where a text shown only now was neither copied nor saved, or words of the member's were taken by no act. Nothing is kept behind their back. The question goes by itself once an act under way has taken the words. A text typed in secret is never noted, and a link's secret is out of the address before it is asked. The guard is somewhat longer than the 240 lines agreed.
    - *It doesn't cover:* words that a screen moved into its memory by a press; a line not marked as words of their own; numbers, days, choices and files; words in the dock's panels as one page is left for another, which stay there; a page whose member the program couldn't be asked about just then.
    - *A closed tab and a reload* are asked about by the browser in its own words: by some only once the member has touched the page, by those of an iPhone not at all. While that question stands the page's clock stands too, so a lock that falls due comes once it is answered.
    - *A lock, signing out and a session that is over* are never held. After 12 hours locked, or a reload of a locked page, the words are gone, as before.
@@ -54,7 +55,7 @@ None of these is Bob's words but item 1404. They are technical, by sessions unde
 **Weight of an act**
 7. **An act that Civicsmith offers a way back from, or that adds to the record and ends nothing, has no mark; one without a way back is "Terminal"** (Arch). Tradeoff: an unmarked button may be one that nobody takes back (`create_calculation`, `declare_theme`, `accept_ai_warning`, `answer_ai_check`); what it adds ends nothing.
 8. **No mark where an act weighs "reasoned" and its screen asks no reason** (Arch): `group_legs`, `state_objective`, `close_project`, `acknowledge_for_case` and `accept_for_action`, each of which asks why in one use.
-9. **"Terminal" reads** "No act takes it back. What it ends or removes doesn't return." (Arch), since an answer that stands ends nothing.
+9. **"Terminal" reads** "No act takes it back. What it ends or removes doesn't return." (Arch), since an answer that stands ends nothing. "Reversible", which no button shows, is explained as "You can undo this, or it only adds to the record."
 10. **`keep_ai_test_results` has no mark,** since the program sends the results after all when an administrator asks for it. The page itself offers the sending no more.
 11. **`conclude_candidate` and `conclude_question` are taken back by `reopenQuestion` of `slice/inquiry`;** `conclude_for_project` by `withdraw_project_conclusion`.
 12. **The three packages of AIs have no default rung:** each op states its own.
@@ -77,6 +78,7 @@ All 44 were "Reasoned". `redact_document` and `keep_from_ai` ask why, and keep t
 **Who asked for a raised question** (Arch; it narrows item 1274)
 
 14. **At whose request the assistant raised a question is told only while it stands in the AI's own words and nobody has taken it up, and only to a member who may see the run. After that it is told to nobody.** The run itself stays told to nobody.
+    - *Of whom it is told:* a run that its member alone sees, as one over the whole record or an answer to what they asked, tells its member alone. Setting the question aside untaken changes nothing; wording it otherwise ends it, as do taking it up, its publication and its removal. The name of a member who has left is told on, as on their other acts.
     - *Why:* until then there is no such question for whoever may not see all that its run had read, so a name missing tells of no hidden project. Once taken up it is everybody's, and a missing name would tell of one.
     - *Tradeoff:* once it is taken up, whom the run worked for is no longer found by those who could see the run either.
     - *To undo it:* `raisedForTold` answers `null`; nothing is kept.
@@ -111,9 +113,10 @@ The contracts of `ui/shell` (99,973 bytes), `slice/find` and `slice/citing` had 
 
 ## Notices met
 
-- `ui/shell`, `ui/assets`, `ui/apart`, `ui/wizards`: ntqmmjpms, nhnaq1p6t, n3w0kn4bs, ngg1kns3a (all seven packages it names, and `ui/find`), n2nk6rpe5, nnsax4j96.
+- `ui/shell`, `ui/assets`, `ui/apart`, `ui/wizards`: ntqmmjpms, nhnaq1p6t, n3w0kn4bs, n2nk6rpe5, nnsax4j96.
 - `ui/settings`, `ui/entry`, `ui/intake`, `ui/home`: ndb1bk05e, n324bj9j8, n6f0x640p, nmwaccbt5, n6twwn2r3, ncqbyy9yk. The words of nmwaccbt5, and F30 and F31 of n6twwn2r3, came with the landing beneath.
-- From `claude/br-looking`: ncgn9nxaj, nqvhe7y3p, nmyakq5ef, nz0gy96na, nsy79769n, n0nhwsttd, n2j1syav7, nbmn7yyhn. From `claude/br-save-once`: nm2620ms1.
+- From `claude/br-looking`: ncgn9nxaj, nqvhe7y3p, nmyakq5ef, nsy79769n, n0nhwsttd, n2j1syav7, nbmn7yyhn. 
+- Met in part, and open: ngg1kns3a (five choices go by the name alone), nz0gy96na (Explore connections offers no question), nm2620ms1 (a later edition alone).
 
 ## Old cases changed
 
@@ -121,7 +124,7 @@ The contracts of `ui/shell` (99,973 bytes), `slice/find` and `slice/citing` had 
 - `ui/projects` dashboard-objective, `ui/document` document: the made-up persons are `{ given, each }`. `ui/find` find: a chain is kept with its path, and a date is recorded by `ask_for_date`; joined: `sums` among the readings. `ui/intake` keeping: a refusal is counted.
 - `slice/contradiction-acts` declared: the rung of `conclude_candidate`.
 - `edge/words` say: the values of `question_surfaced` have `member`. `ui/question` question, concluding, unexplained: their made-up origin has `askedBy: null`.
-- `substrate/analysis-proposals` asking: the refusal `suggestions_off` is gone from the first case.
+- `substrate/analysis-proposals` asking: the refusal `suggestions_off` is gone from the first case. `app/plane` tools: a case's name says "to whom it may be suggested", where it said "whose suggestions are on"; what it asserts stands.
 
 ## For the folds
 

@@ -36,7 +36,7 @@ Written before the code. Unless said otherwise the run read Dray's own entry (`i
 24. The same sentence in a draft for a field, in an interview's answer, or proposed: no look bears it there.
 
 ## By way of a source, not of a look
-25. "No permit was issued to Finch Holdings", resting on a document that says it of Dray Holdings: both names were read, both are blanked, and what is left reads alike.
+25. "No permit was issued to Finch Holdings, and nothing was found on Dray and Sons", resting on a document that says it of Dray Holdings: both names were read, both are blanked, and what is left reads alike.
 
 ## Not false, and let through
 "Nothing was found on Dray and Sons." "No contract with Dray and Sons was found in the documents." "The documents were searched, and nothing was found on Dray." "So far nothing about Dray and Sons was found in the files."
