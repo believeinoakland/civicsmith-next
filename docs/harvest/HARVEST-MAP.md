@@ -2233,6 +2233,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1370** [Why table questions are answered wrongly, and what the program proves by itself](rulings/1370.md). 1 January 2027, a session, under Bob's delegation
 - **1371** [Of the locked copies only the taking out for a lawyer is built, and a complete copy doesn't carry them](rulings/1371.md). 1 January 2027, Bob
 - **1372** [A reply that is recorded ends the words "no reply", and never the date; what is put off for the team can be brought back](rulings/1372.md). 1 January 2027, a session, under Bob's delegation
+- **1373** [Most teams will have one AI account with one cheap model: an expensive one comes in judiciously, and a choice put to a member is one that a 9th grader can make](rulings/1373.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
