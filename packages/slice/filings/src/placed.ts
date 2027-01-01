@@ -165,18 +165,19 @@ export function placedShown(eyes: Eyes, of: VersionOf): readonly C.StatementPlac
 const WITHHELD: RefusalFact = { name: "reason", code: "withheld" };
 /** What of the statements of a version doesn't stand: none; or the facts of each, as far as a call is told; and `untold`,
  *  whether that anything doesn't stand, or whether it does, is kept from it. A version whose blank stands empty while the action carries a
- *  statement places none of what it must place whole. */
+ *  statement places none of what it must place whole. `ofHeldCase`: one of them turns on a held case of which the call, which
+ *  takes no part in the project, is told nothing either way. */
 export function notCurrent(
   eyes: Eyes,
   of: VersionOf,
-): { readonly facts: readonly RefusalFact[]; readonly untold: boolean } | null {
+): { readonly facts: readonly RefusalFact[]; readonly untold: boolean; readonly ofHeldCase: boolean } | null {
   const { state } = eyes;
   const all = standingOf(state, of);
   if (all.length === 0) {
     const others = isSent(state, of) || !isFilled(state, of.version) ? [] : othersThan(state, of, []);
     if (others.length === 0) return null;
     const untold = !others.every((one) => isCarriedTold(eyes.sight, one));
-    return { facts: [untold ? WITHHELD : { name: "stands", code: "moved" }], untold };
+    return { facts: [untold ? WITHHELD : { name: "stands", code: "moved" }], untold, ofHeldCase: false };
   }
   const seen = toldOf(eyes, all);
   // Of one whose words are removed nothing is told but that: its blank stands open.
@@ -193,12 +194,12 @@ export function notCurrent(
   ]);
   const hidden: readonly RefusalFact[] = told.length < fallen.length ? [WITHHELD] : [];
   const each = [...facts, ...hidden].map((one) => [JSON.stringify(one), one] as const);
-  return { facts: [...new Map(each).values()], untold: told.length === 0 };
+  const ofHeldCase = fallen.some(({ onHeld }) => onHeld && !eyes.takesPart());
+  return { facts: [...new Map(each).values()], untold: told.length === 0, ofHeldCase };
 }
-/** Whether a statement of a version stands otherwise than as it was placed, as far as a call is told; what may not be told
- *  sets `withheld` alone. */
-export function statementsMoved(eyes: Eyes, of: VersionOf): boolean {
-  const found = notCurrent(eyes, of);
-  if (found?.untold === true) eyes.withheld = true;
-  return found !== null && !found.untold;
-}
+/** Whether a statement of a version stands otherwise than as it was placed, as far as a call is told, or the event of its act
+ *  was withdrawn for the call; of what may not be told nothing is said here. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const statementsMoved = (eyes: Eyes, of: VersionOf): boolean =>
+  notCurrent(eyes, of)?.untold === false ||
+  placedIn(eyes.state, of.version).some((one) => isActWithdrawn(eyes.sight, one.determination));

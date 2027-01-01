@@ -6,8 +6,9 @@ import { canonicalJson, type Id, parseId, type Sha256Hex } from "@civicsmith/ker
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
+import type { Reason } from "@civicsmith/slice-action";
 import { recordSentFor } from "@civicsmith/slice-action-dates";
-import { mayPrepare, placeRefused, stakeDeclared, stampFor } from "@civicsmith/slice-filing-facts";
+import { mayPrepare, placeRefused, primaryOf, stakeDeclared, stampFor } from "@civicsmith/slice-filing-facts";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -25,10 +26,23 @@ import { accusesOf, type SentenceRead, sentencesRead, sentencesShown } from "./s
 import { rulesOtherwise } from "./spoken.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
+import { type StayAsked, staysAsked } from "./stays.ts";
+import {
+  accept,
+  asJson,
+  blanksIn,
+  fingerprintOf,
+  isQuoted,
+  must,
+  refuse,
+  sentenceKey,
+  spelled,
+  utf8,
+} from "./values.ts";
 import { LONG, wordingOf } from "./wording.ts";
 import { keepApproval, keepSending, keepSignature, keepTakenBack, knowAgain } from "./write.ts";
 
+type Verdict = { readonly refusals: readonly Refusal[]; readonly stays: readonly StayAsked[] };
 type Refusal = {
   readonly code: C.ApproveRefused;
   readonly sentences: readonly string[];
@@ -42,7 +56,16 @@ type Checked = {
   /** The words of those that the record contradicts, and of those that can't be checked for the call. */
   readonly contradicted: ReadonlySet<string>;
   readonly unchecked: ReadonlySet<string>;
+  /** By the words of each statement of fact with a figure, a day, a name or a quotation that is in nothing it cites, the
+   *  first such; none in a language that the check doesn't read. */
+  readonly lacking: ReadonlyMap<string, string>;
 };
+const lackingIn = ({ words, as, faults }: C.SentenceShown): readonly (readonly [words: string, missing: string])[] =>
+  (as === "fact" ? (faults ?? []) : []).flatMap(({ code, said }) =>
+    said !== null && (code === "sentence_fact_not_cited" || code === "sentence_unsupported")
+      ? [[words, said] as const]
+      : [],
+  );
 async function checkedNow(eyes: Eyes, of: VersionOf): Promise<Checked> {
   const basis = basisNow(eyes.state, upon(eyes, of));
   const sentences = await sentencesShown(eyes, of.version);
@@ -51,13 +74,16 @@ async function checkedNow(eyes: Eyes, of: VersionOf): Promise<Checked> {
     ...{ basis, version: of.version.version },
     contradicted: those((one) => one.faults?.some(({ code }) => code === "sentence_contradicted") === true),
     unchecked: those((one) => one.faults === null),
+    lacking: new Map(
+      primaryOf(of.version.language) === "en" ? sentences.flatMap((one) => [...lackingIn(one)].slice(0, 1)) : [],
+    ),
   };
 }
 
-/** Every code by which approving a version would be refused now, in the order of the contract. At once, so that the
- *  act judges in its own transaction; `null` where what was checked has moved since, and is to be checked again. */
+/** Every code by which approving a version would be refused now, in the order of the contract; and of which sentences it is
+ *  asked why they stay, but for those that have to be written anew. At once, so that the act judges in its own transaction; `null` where what was checked has moved since, and is to be checked again. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] | null {
+function judge(eyes: Eyes, of: VersionOf, checked: Checked): Verdict | null {
   const { state, action } = eyes;
   const { text, version } = of;
   if (action === null) throw new TypeError("filings: a text is approved for an action");
@@ -108,11 +134,16 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   if (fallen !== null) refusals.push({ code: "statement_not_current", sentences: [], blanks: [], facts: fallen.facts });
 
   const filled = new Set<string>(fillsHeld(state, version).flatMap((one) => (one.value === null ? [] : [one.blank])));
-  const open = blanksIn(words ?? "").filter((name) => !filled.has(name));
+  const unfilled = blanksIn(words ?? "").filter((name) => !filled.has(name));
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  if (unfilled.some(isQuoted)) give("passage_removed");
+  const open = unfilled.filter((name) => !isQuoted(name));
   if (open.length > 0) give("blank_open", [], open);
   if (answerAsked(text.purpose) && !answerDayStands(asking, of)) give("answer_day_missing");
   if (!stake.ok) give("stake_unread");
-  return refusals;
+  const rewritten = new Set([...contradicted, ...accusing]);
+  const asked = read.filter((one) => !rewritten.has(one.words));
+  return { refusals, stays: staysAsked(asking, text.text, asked, checked.lacking) };
 }
 
 export async function beforeApprovingRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.beforeApproving>) {
@@ -121,12 +152,17 @@ export async function beforeApprovingRun(state: State, ctx: CallContext, args: A
     if (seen === null || seen.eyes.action === null) return refuse("text_unknown");
     const { eyes, text } = seen;
     const checked = await checkedNow(eyes, latestOf(state, text));
-    const refusals = judge(eyes, latestOf(state, text), checked);
-    if (refusals === null || eyes.action === null) continue;
+    const verdict = judge(eyes, latestOf(state, text), checked);
+    if (verdict === null || eyes.action === null) continue;
+    const { refusals, stays } = verdict;
     const place = placeRefused(state.facts, ctx, eyes.action);
     const first = place === null || place === "not_a_session" ? [] : [{ code: place, sentences: [], blanks: [] }];
     return accept({
       refusedFor: [...first, ...refusals.map(({ code, sentences, blanks }) => ({ code, sentences, blanks }))],
+      stays: stays.map(({ words, missing, said: at }) => ({
+        ...{ sentence: words, missing },
+        said: at === null ? null : eyes.written(at.act, at.slot),
+      })),
       otherwise: rulesOtherwise(state, ctx, latestOf(state, text)),
     });
   }
@@ -159,16 +195,19 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       if (!now.ok) return now;
       const { eyes, latest } = now.value;
       const { text, version } = latest;
-      const refusals = judge(eyes, latest, checked);
-      if (refusals === null) return refuse("judged_otherwise");
-      const [first] = refusals;
+      const verdict = judge(eyes, latest, checked);
+      if (verdict === null) return refuse("judged_otherwise");
+      const [first] = verdict.refusals;
       if (first !== undefined) return refuse(first.code, { facts: factsOf(first) });
+      const stays = staysSaid(verdict.stays, args.stays);
+      if (!stays.ok) return stays;
       const { file, fingerprint } = fileOf(eyes, latest);
       const stamp = stampFor(state.facts, ctx, text.project, utf8(file), args.credit);
       if (!stamp.ok) return stamp;
       const basis = basisNow(state, upon(eyes, latest));
       const kept = { text: text.text, version: version.version, file, stamp: stamp.value, fingerprint, basis };
-      return accept({ ...kept, approval: keepApproval(state, tx, ctx, kept) });
+      const approval = keepApproval(state, tx, ctx, { ...kept, stays: stays.value });
+      return accept({ text: kept.text, version: kept.version, approval });
     });
     if (!approved.ok) {
       if (approved.code === "judged_otherwise") continue;
@@ -183,6 +222,29 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       throw new TypeError("filings: an approval just given is not held");
     return accept({ text, approval: approvalShown(seen.eyes, { text: seen.text, version: of }, held) });
   }
+}
+/** Why each sentence asked about stays: as its approver says it now, or said it before of the very same; or that one named
+ *  isn't asked about, or named twice, or that nothing is said of one. */
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
+function staysSaid(asked: readonly StayAsked[], given: ArgsOf<typeof C.approveText>["stays"]) {
+  const naming = (words: readonly string[]) => ({
+    facts: words.map((value): RefusalFact => ({ name: "sentence", value })),
+  });
+  const keys = given.map(({ sentence }) => sentenceKey(sentence));
+  const wrong = given.filter(
+    (_, at) => keys.indexOf(keys[at] ?? "") !== at || !asked.some(({ sentence }) => sentence === keys[at]),
+  );
+  if (wrong.length > 0) return refuse("sentence_unknown", naming(wrong.map((one) => one.sentence)));
+  const unsaid = asked.filter(({ said: before, sentence }) => before === null && !keys.includes(sentence));
+  if (unsaid.length > 0) return refuse("sentence_stay_unsaid", naming(unsaid.map((one) => one.words)));
+  const stays: (StayAsked & { readonly why: Reason | null })[] = [];
+  for (const one of asked) {
+    const mine = given[keys.indexOf(one.sentence)];
+    const why = mine === undefined ? null : wordingOf(mine.why, "stays", LONG());
+    if (why?.ok === false) return { ...why, facts: [...why.facts, ...naming([one.words]).facts] };
+    stays.push({ ...one, why: why === null ? null : { words: why.value.words, drafted: null } });
+  }
+  return accept(stays);
 }
 /** Each sentence and each blank that a refusal is about, by its words. */
 const factsOf = ({ sentences, blanks, facts = [] }: Refusal): readonly RefusalFact[] => [

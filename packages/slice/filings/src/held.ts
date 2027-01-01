@@ -37,13 +37,23 @@ import {
   SIGNATURE,
   WORDS,
 } from "./tables.ts";
-import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, STATEMENT, textOf } from "./values.ts";
+import {
+  filled,
+  isQuoted,
+  jsonOf,
+  jsonOrNull,
+  keyedFingerprint,
+  type Print,
+  partsFilled,
+  STATEMENT,
+  textOf,
+} from "./values.ts";
 
 // ---- acts and their words ----
 
 /** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
  *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`, and `stays.<blank>.<place>` for a passage of a blank that was
- *  emptied for another's sake, which no page shows. */
+ *  emptied for another's sake, which no page shows; and an approval `stays_why.<place>`, why a sentence stays. */
 export type Did = "text_written" | "approved" | "approval_taken_back" | "sent" | "signed_by_partner";
 export const SLOTS = Object.freeze({
   text_written: ["words"],
@@ -55,6 +65,7 @@ export const SLOTS = Object.freeze({
 export const fillSlot = (blank: string): string => `fill.${blank}`;
 export const staysSlot = (blank: string, place: number): string => `stays.${blank}.${place}`;
 export const whySlot = (mark: number): string => `mark.${mark}.why`;
+export const stayWhySlot = (place: number): string => `stays_why.${place}`;
 export const reasonSlot = (mark: number, reason: number): string => `mark.${mark}.reason.${reason}`;
 
 export type ActHeld = {
@@ -179,7 +190,7 @@ export type PassageHeld = {
   readonly key: string;
 };
 export type FillHeld = {
-  readonly blank: C.BlankName;
+  readonly blank: C.BlankName | C.QuotedName;
   readonly from: Extract<BlankFilled, { readonly value: string }>["from"];
   /** The acts of its action whose words it holds, so that it goes with them. */
   readonly acts: readonly ActionActId[];
@@ -244,7 +255,7 @@ export function fillsKept(state: State, of: Pick<VersionHeld, "text" | "version"
       sql`SELECT f.*, w.words FROM ${FILL} f LEFT JOIN ${WORDS} w ON w.act = ${of.act} AND w.slot = ${fillSlot("")} || f.blank WHERE f.outgoing = ${of.text} AND f.version = ${of.version} ORDER BY f.blank`,
     )
     .map((row) => ({
-      ...{ blank: row.blank as C.BlankName, from: jsonOf(row.source), acts: jsonOf(row.acts) },
+      ...{ blank: row.blank as FillHeld["blank"], from: jsonOf(row.source), acts: jsonOf(row.acts) },
       through: jsonOf(row.through),
       passages: passages.get(String(row.blank)) ?? [],
       value: textOf(row.words),
@@ -273,6 +284,15 @@ export function emptiedAt(state: State, act: string, slot: string): Instant | nu
   );
   return row === undefined ? null : (String(row.at) as Instant);
 }
+/** A version's words as their member gave them, the blanks standing in them: each quotation in its place, and the blank it
+ *  stood in where it is gone; `null` once the words are expunged. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function wordsGiven(state: State, of: VersionHeld): string | null {
+  const words = said(state, of.act, "words")?.words ?? null;
+  if (words === null) return null;
+  const quoted = fillsHeld(state, of).filter((one) => isQuoted(one.blank));
+  return filled(words, new Map(quoted.map(({ blank, value }) => [blank, value])));
+}
 /** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose
  *  they are is `said`'s to say. */
 export const wordsFilled = (state: State, of: VersionHeld): string | null => wordsWith(state, of, () => true);
@@ -288,14 +308,20 @@ export const writtenBy = (
   fills: readonly { readonly blank: string; readonly value: string | null }[],
 ): ReadonlyMap<string, string | null> =>
   new Map([...fills.map(({ blank, value }) => [blank, value] as const), [STATEMENT, ""] as const]);
-/** The same with the blanks standing that hold a passage of a document. */
+/** The same with the blanks standing that hold a passage of a document, and a sign of leaving out in a quotation's place. */
 export const wordsSearched = (state: State, of: VersionHeld): string | null =>
-  wordsWith(state, of, (one) => passagesIn(one).length === 0);
-function wordsWith(state: State, of: VersionHeld, which: (one: FillHeld) => boolean): string | null {
+  wordsWith(state, of, (one) => passagesIn(one).length === 0 || isQuoted(one.blank), "…");
+function wordsWith(
+  state: State,
+  of: VersionHeld,
+  which: (one: FillHeld) => boolean,
+  quoted: string | null = null,
+): string | null {
   const words = said(state, of.act, "words")?.words ?? null;
   if (words === null) return null;
   const fills = fillsHeld(state, of).filter(which);
-  return filled(words, new Map(fills.map(({ blank, value }) => [blank, value])));
+  const valueOf = ({ blank, value }: FillHeld) => (quoted !== null && isQuoted(blank) ? quoted : value);
+  return filled(words, new Map(fills.map((one) => [one.blank, valueOf(one)])));
 }
 
 /** A version's words in their order, with a place wherever a blank's value is gone; `null` once the words are expunged. */

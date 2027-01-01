@@ -362,7 +362,8 @@ export const Cases = casesObject({
         [await read("ann"), await read("bo")],
         [
           ["moved", "statement_moved", true, false],
-          [null, "withheld", false, true],
+          // The file stays as she approved it, since anything else would tell bo that something moved.
+          [null, null, false, true],
         ],
       );
       const given = await w.done("bo", beforePreparing, { action, purpose: OWN });

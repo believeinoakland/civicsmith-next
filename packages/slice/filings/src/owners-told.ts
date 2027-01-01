@@ -3,23 +3,26 @@
 // wrote the letter may not know, and is told nothing by it. It judges nothing anew: it says to an owner what the letter's
 // page says to them (`rulesOtherwise`). Each owner has an item of their own, since two may see two papers on one rule: what one
 // marks done would else take from the other what only they know, and tell them that the first was told something. An item is
-// derived at each reading, and nothing is kept of it.
+// derived at each reading, and nothing is kept of it. Likewise an owner who approved it not themself is told that what it
+// rests on moved, by their own sight: who approved it may not see that, and is then told nothing by it.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { actionOver, type RuleOtherwise } from "@civicsmith/slice-filing-facts";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
+import { basisMoved } from "./basis.ts";
 import { PACKAGE_NAME, TYPE } from "./declare.ts";
 import { type TextSeen, textSeen } from "./eyes.ts";
 import { approvalsHeld, textHeld, textsApproved } from "./held.ts";
-import { latestOf } from "./outgoing.ts";
+import { latestOf, upon } from "./outgoing.ts";
+import { statementsMoved } from "./placed.ts";
 import { rulesOtherwise } from "./spoken.ts";
-import { sentNow } from "./standing.ts";
+import { isApprovalGood, sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 
-const CODES = ["approved_rule_put_right", "approved_rule_otherwise"] as const;
+const CODES = ["approved_rule_put_right", "approved_rule_otherwise", "approved_rests_moved"] as const;
 export const OTHERWISE = must(
   declareItemKind<C.OwnersToldCode>({
     owner: PACKAGE_NAME,
@@ -48,20 +51,24 @@ function owns(state: State, ctx: CallContext, project: Id<string>): boolean {
 }
 /** What an owner is told of one text of their project, by each code apart. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function toldOf(state: State, { text, eyes }: TextSeen): readonly { readonly place: 0 | 1; readonly item: Item }[] {
+function toldOf(state: State, { text, eyes }: TextSeen): readonly { readonly place: 0 | 1 | 2; readonly item: Item }[] {
   const { project } = text;
   const { caller } = eyes.ctx;
   if (project === null || eyes.action === null || actionOver(eyes.action)) return [];
   const of = latestOf(state, text);
-  const [first] = approvalsHeld(state, text.text).filter(
-    (one) => one.version === of.version.version && one.state === "standing",
-  );
+  const good = approvalsHeld(state, text.text).filter((one) => isApprovalGood(state, one, of.version));
+  const [first] = good;
   if (first === undefined) return [];
+  // Whoever approved it has a To-do of their own, by the same judges.
+  const moved =
+    !good.some(({ by }) => by === caller) &&
+    (statementsMoved(eyes, of) || good.some(({ basis }) => basisMoved(eyes, upon(eyes, of), basis)));
   const rules = rulesOtherwise(state, eyes.ctx, of);
-  return ([0, 1] as const).flatMap((place) => {
+  return ([0, 1, 2] as const).flatMap((place) => {
     const code = CODES[place];
-    const its = rules.filter(({ putRight }) => putRight === (code === "approved_rule_put_right"));
-    if (its.length === 0) return [];
+    const ofRules = rules.filter(({ putRight }) => putRight === (code === "approved_rule_put_right"));
+    const its = code === "approved_rests_moved" ? [] : ofRules;
+    if (code === "approved_rests_moved" ? !moved : its.length === 0) return [];
     const says = { code, values: {} } as const;
     const item: Item = {
       ...{ kind: OTHERWISE, key: `${of.version.act} ${code} ${caller}`, summary: says, detail: says },
@@ -87,7 +94,7 @@ export const ownersProducer = (state: State): ItemProducerSpec => ({
   raises: [OTHERWISE],
   async read(ctx, after, limit) {
     state.moved();
-    // A place is that of the text, twice over, and of which of its two items.
+    // A place is that of the text, as often as it may have items, and of which of these.
     const from = orderAfter(state, LIST, after, -1);
     if (!from.ok) return refuse(from.code as string as ForeignCode);
     // That the caller owns the project, and that the text isn't sent, is asked before any sight is judged, since every letter
@@ -101,11 +108,11 @@ export const ownersProducer = (state: State): ItemProducerSpec => ({
       return is && sentNow(state, id) === null;
     };
     const found: { readonly order: number; readonly item: Item }[] = [];
-    for (const { text, order } of textsApproved(state, Math.floor(from.value / 2) - 1)) {
+    for (const { text, order } of textsApproved(state, Math.floor(from.value / CODES.length) - 1)) {
       if (found.length > limit) break;
       const seen = isTheirs(text) ? textSeen(state, ctx, text) : null;
       for (const { place, item } of seen === null ? [] : toldOf(state, seen))
-        if (2 * order + place > from.value) found.push({ order: 2 * order + place, item });
+        if (CODES.length * order + place > from.value) found.push({ order: CODES.length * order + place, item });
     }
     const page = found.slice(0, limit);
     const last = page.at(-1);

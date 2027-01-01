@@ -14,7 +14,16 @@ import {
 } from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import { FILINGS_FREE_WORDS, TEXT_ID } from "./declare.ts";
-import { fillsHeld, type ProposalKept, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
+import {
+  fillsHeld,
+  type ProposalKept,
+  passagesIn,
+  said,
+  type TextHeld,
+  textHeld,
+  type VersionHeld,
+  wordsGiven,
+} from "./held.ts";
 import { type State } from "./state.ts";
 import { accept, asJson, refuse } from "./values.ts";
 
@@ -75,7 +84,8 @@ export class Eyes {
   writtenIn(of: VersionHeld): C.Written {
     const written = this.written(of.act, "words");
     if (written === null) throw new TypeError("filings: a version that gave no words");
-    if (written.words === null || !this.tellsPassages(of)) return written;
+    if (written.words === null) return written;
+    if (!this.tellsPassages(of)) return { ...written, words: wordsGiven(this.state, of) };
     return { ...written, words: null, gone: "source" };
   }
   /** Whether a passage that fills a blank of a version would tell the call of a source. */

@@ -24,6 +24,7 @@ import {
   type ReasonHeld,
   reasonSlot,
   stampKept,
+  stayWhySlot,
   type VersionHeld,
   versionsHeld,
   Writing,
@@ -31,6 +32,7 @@ import {
 } from "./held.ts";
 import type { PlacedHeld } from "./placed.ts";
 import { add, runIn, type State } from "./state.ts";
+import type { StayAsked } from "./stays.ts";
 import {
   APPROVAL,
   CITE,
@@ -45,6 +47,7 @@ import {
   PROPOSED,
   SENDING,
   SIGNATURE,
+  STAY,
 } from "./tables.ts";
 import { jsonOf, printOf } from "./values.ts";
 
@@ -59,7 +62,7 @@ export function followText(state: State, tx: Transaction, ctx: CallContext, text
 /** A blank as a version keeps it: the value with what it was read from, the acts of the action whose words it holds, and
  *  the documents by which what it was read from is known (`through`), which no page names. */
 export type BlankKept = {
-  readonly name: C.BlankName;
+  readonly name: C.BlankName | C.QuotedName;
   readonly value: string;
   readonly from: Extract<BlankFilled, { readonly value: string }>["from"];
   readonly acts: readonly ActionActId[];
@@ -188,9 +191,19 @@ export function keepApproval(
     readonly stamp: InBandStamp;
     readonly fingerprint: Sha256Hex;
     readonly basis: string;
+    readonly stays: readonly (StayAsked & { readonly why: Reason | null })[];
   },
 ): C.FilingsActId {
   const act = new Writing(state, tx, ctx, "approved", of.text);
+  for (const [place, { sentence, missing, as, cites, said, why }] of of.stays.entries()) {
+    const slot = stayWhySlot(place);
+    if (why !== null) act.gives(slot, why.words);
+    const at = why !== null || said === null ? { act: act.act, slot } : said;
+    add(tx, STAY, {
+      ...{ act: act.act, place, outgoing: of.text, version: of.version, sentence, missing, stated: as, cites },
+      ...{ said_act: at.act, said_slot: at.slot },
+    });
+  }
   const { matterStake, ...stamp } = of.stamp;
   act.gives("file", of.file);
   if (matterStake !== null) act.gives("stake", matterStake.says);

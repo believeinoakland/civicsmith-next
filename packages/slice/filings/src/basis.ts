@@ -37,8 +37,9 @@ export type RestsUpon = {
 export type BasisNow = (state: State, of: RestsUpon) => string;
 /** The same of what the call may see alone, for how a text read to it (`TextSeen`). */
 export type BasisSeen = (eyes: Eyes, of: RestsUpon) => string;
-/** Whether what the call may see of a text's basis stands otherwise than it did when `basis` was kept; what moved and
- *  may not be seen sets `withheld` alone. At once. */
+/** Whether what the call may see of a text's basis stands otherwise than it did when `basis` was kept, or the event of an
+ *  act beneath it was withdrawn for the call. Of what moved and may not be seen nothing is said, not even that something
+ *  is withheld, since that would tell of it: the owners who may see it are told (`owners-told.ts`). At once. */
 export type BasisMoved = (eyes: Eyes, of: RestsUpon, basis: string) => boolean;
 
 /** A value with each member's words in it named by the act that wrote them, and by whether they are gone, so that no
@@ -207,6 +208,7 @@ const goneFrom = (action: string, name: string): Rested => ({
   },
 });
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const basisMoved: BasisMoved = (eyes, of, basis) => {
   const was = JSON.parse(basis) as Readonly<Record<string, string>>;
   const now = restedOn(eyes.state, of);
@@ -215,7 +217,5 @@ export const basisMoved: BasisMoved = (eyes, of, basis) => {
     ...now.filter((one) => was[one.name] !== digestOf(one.stands)),
     ...gone.map((name) => goneFrom(of.action, name)),
   ];
-  const told = moved.filter((one) => sees(eyes, one));
-  if (told.length < moved.length || restsOnWithdrawn(eyes, of)) eyes.withheld = true;
-  return told.length > 0;
+  return restsOnWithdrawn(eyes, of) || moved.some((one) => sees(eyes, one));
 };

@@ -34,7 +34,7 @@ export const second: Refuses<typeof approveText> = "second_approval_needed";
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 export const contradicted: Refuses<typeof approveText> = "sentence_contradicted_held";
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-export const through: Exclude<keyof Takes<typeof approveText>, "text" | "seen" | "credit"> extends never
+export const through: Exclude<keyof Takes<typeof approveText>, "text" | "seen" | "credit" | "stays"> extends never
   ? true
   : false = true;
 /** One the record merely doesn't support refuses nothing. */

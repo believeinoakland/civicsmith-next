@@ -10,9 +10,11 @@ import { determinationOf, type FindingAsked, findingStands, judgeFinding } from 
 import {
   type CiteHeld,
   checked,
+  citedNow,
   citeSeen,
   determinationWhole,
   type SentenceChecked,
+  type StatedAs,
   type TextCite,
 } from "@civicsmith/slice-filing-facts";
 import { acceptedWork } from "@civicsmith/slice-import";
@@ -31,6 +33,7 @@ import {
   wordsWritten,
   writtenBy,
 } from "./held.ts";
+import { seemsFact } from "./opinion.ts";
 import { pointedIn, reasonKey } from "./pointing.ts";
 import { sentencesOf } from "./splitting.ts";
 import { sentenceState } from "./stands.ts";
@@ -106,6 +109,11 @@ export const accusesOf = (accused: ReturnType<typeof accusedIn>, sentence: strin
   const found = accused.get(sentenceKey(sentence));
   return found === undefined ? [] : found;
 };
+/** Whether what the check finds is told of a sentence stated so: an opinion and a question need nothing that bears them
+ *  out. */
+// canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+const isAskedOf = (as: StatedAs, code: NonNullable<C.SentenceShown["faults"]>[number]["code"]): boolean =>
+  (as !== "opinion" && as !== "question") || (code !== "sentence_unsupported" && code !== "sentence_fact_not_cited");
 /** The sentences of a version as its page reads them; none where its words are gone. */
 export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> {
   const read = sentencesRead(eyes, of);
@@ -121,7 +129,12 @@ export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<reado
     return {
       ...{ words: one.words, as: one.mark?.as ?? "fact" },
       cites: cites[place] ?? [],
-      faults: whole ? faults : null,
+      faults: whole ? faults.filter(({ code }) => isAskedOf(one.mark?.as ?? "fact", code)) : null,
+      seems: seemsFact(
+        eyes,
+        { words: one.words, as: one.mark?.as ?? "fact", cites: one.mark?.cites ?? [] },
+        of.language,
+      ),
       pointed: one.pointed,
       accuses: accusesOf(accused, one.words),
       resolved: resolvedShown(eyes, of.act, one),
@@ -261,7 +274,8 @@ async function citeJudged(
   const { state, ctx } = eyes;
   const { actions, determinations } = state.given;
   if ("finding" in cite) {
-    const judged = await judgeFinding(determinations, ctx, project, cite.finding as FindingAsked);
+    const { asked } = citedNow(state.facts, cite.finding as FindingAsked);
+    const judged = await judgeFinding(determinations, ctx, project, asked);
     if (!judged.ok) return judged as Told<typeof judged.code>;
     const { rests, pin } = judged.value;
     const thing = rests.from === "accepted" ? rests.finding.imported : rests.finding;
