@@ -13,6 +13,8 @@ export type Cause = "first_reply" | "later_reply" | "product";
 export type Scored = {
   /** Whether a line of each needed group stood in some message: where not, the search missed it, and no AI could name it. */
   readonly isHanded: boolean;
+  /** Of each such group that stood in none, its lines. */
+  readonly missed: readonly (readonly string[])[];
   readonly first: (Judged & { readonly answer: Answer | null }) | null;
   /** The answer that its member is shown, without the filler. */
   readonly last: Judged & { readonly answer: Answer | null };
@@ -96,7 +98,7 @@ export function scoredByWay(way: Way, went: Way): Scored | null {
   if (way === went && way === "exchange") return null;
   const faults: readonly Told[] = way === went ? [] : ["wrong_way"];
   return {
-    ...{ isHanded: true, first: null, last: { faults, hasLapse: false, answer: null }, filler: [], apart: [] },
+    ...{ isHanded: true, missed: [], first: null, last: { faults, hasLapse: false, answer: null }, filler: [], apart: [] },
     causes: faults.map((fault) => ({ fault, by: "product" })),
   };
 }
@@ -106,7 +108,8 @@ export function scored(
   result: RunResult | null,
 ): Scored {
   const all = new Set(messages.flatMap(({ asked }) => [...linesIn(asked).values()]));
-  const isHanded = key.needed.every((copies) => copies.some((line) => all.has(inLine(line))));
+  const missed = key.needed.filter((copies) => !copies.some((line) => all.has(inLine(line))));
+  const isHanded = missed.length === 0;
   const judge = (answer: Answer | null, why: "unreadable" | "no_answer"): Judged =>
     answer === null ? { faults: [why], hasLapse: false } : judged(key, answer);
   const [one, ...others] = messages;
@@ -132,7 +135,7 @@ export function scored(
     return judge(latest, "unreadable").faults.includes(fault) ? "later_reply" : "product";
   };
   return {
-    ...{ isHanded, first, last, filler: shown?.added.filter((line) => !counts(line)) ?? [], apart: shown?.apart ?? [] },
+    ...{ isHanded, missed, first, last, filler: shown?.added.filter((line) => !counts(line)) ?? [], apart: shown?.apart ?? [] },
     causes: last.faults.map((fault) => ({ fault, by: causeOf(fault) })),
   };
 }
