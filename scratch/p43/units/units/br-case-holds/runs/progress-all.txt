@@ -49,3 +49,29 @@
 03:11:06 slice/question-reading sold-section FAILED 1
 03:11:24 slice/renditions renditions passed
 03:11:24 stopped
+03:13:02 slice/question-reading sold-section passed
+03:13:22 slice/understanding locked passed
+03:13:25 slice/case-drafts open-words passed
+03:13:43 slice/docket-documents docket-documents passed
+03:13:44 slice/import-keeping locked passed
+03:14:03 slice/docket-documents on-word passed
+03:14:06 slice/review-copies open-words passed
+03:14:25 slice/standing locked passed
+03:14:39 ui/feed locked passed
+03:16:14 slice/docket docket passed
+03:16:30 slice/docket on-hidden passed
+03:16:46 slice/docket on-word passed
+03:16:57 slice/docket-signing duty-not-owed passed
+03:17:13 slice/docket-signing on-word passed
+03:17:34 slice/docket-signing placing-filings passed
+03:18:02 slice/docket-signing preparing-filings passed
+03:18:27 slice/case-evidence archive-names passed
+03:18:37 slice/norm-answers handed passed
+03:18:39 slice/case-evidence archive-stamps passed
+03:19:07 slice/case-evidence duty-apart passed
+03:19:23 slice/norm-answers misled passed
+03:19:56 slice/case-evidence material passed
+03:20:18 slice/norm-answers moved passed
+03:20:26 slice/case-evidence over-archive FAILED 1
+03:20:46 slice/norm-answers own-policy passed
+03:20:46 stopped

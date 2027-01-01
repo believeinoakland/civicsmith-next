@@ -38,3 +38,26 @@
 - Get there: Pier 7 decking > include a figure > withdraw it on its page > back to the trail.
 - Stands there: "Money trail · figures included: 7", "5 figures to Dray and Sons"; two of the seven rows are marked withdrawn, and "Included".
 - Should: one number for one thing; a withdrawn figure is no part of it, or is told apart ("7, 2 of them withdrawn"). Code: ui/subjects/src/money.ts, `trailOn`. No open notice. Seen twice (both trails' lists). Picture: shots/s1/e16c.png
+
+## 1-7. Calculation. "Quarter", over payments that reach beyond it, is only refused, and not how to go on. Weight 3
+- Get there: a trail of the three payments (4 September, 27 November, 4 December) > Work out a total of these figures > From 2026-10-01, To 2026-12-31, "Over which period are they taken? Quarter", Add up > Look at its figures first, or Work it out.
+- Stands there: "This could not be read. The calculation can't be worked out as it is written. Reason: The sum would mix different periods. Step: total. Look at the step named here." No step named "total" stands on the page, nothing says which figure lies outside, nor that From and To choose nothing. (Look first, and press without "how the figures are made one": "Say how the figures of one period are made one.", clear.)
+- What works, and is told nowhere there: "A period you name", with the same two days: 45,500.00 GBP, the September payment named as left out.
+- Should: the refusal says which way leads on (ktanx7, refusals teach), or the quarter of From and To is offered as that period (55y2x9).
+- Code: edge/words codes/found-calc.ts:99 `sum_mixed_period`; ui/subjects/src/calculation-figures.ts. No open notice. Made twice.
+
+## 1-8. Calculation. What the team worked out is listed nowhere but in Find. Weight 3
+- Get there: work out a total; go back to Pier 7 > Calculations.
+- Stands there: "Count, add up or compare what your team holds", tables, samples, spreadsheets; no calculation, though two were just made and the seed has one more. Neither the trail whose figures were added up nor the project leads to it. In Find, with its name typed, it is there ("… · 45500.00 · GBP · Total · Not checked yet").
+- Should: a member, and the one who is to check it, finds it from where it belongs: the trail or the Calculations page (07x2fv, "a second member may check it").
+- Code: ui/subjects/src/calculation.ts asks `calculationsOf` only on one calculation's own page (line 912). No open notice. To be looked at against what the canon gives the screen.
+
+## 1-9. Calculation. "Go on to the columns" with no name typed does nothing and says nothing. Weight 3
+- Get there: Calculations > Declare the table > choose the document > leave "The names of its columns" empty > Go on to the columns. The member isn't told that Civicsmith doesn't read them from the file's first row, which stands in the passage above.
+- Should: say what is missing, as "The names of its columns" in the assistant's own way does (`screen.calculation.columns-needed` is there). ktanx7.
+- Code: ui/subjects/src/calculation-forms.ts:177-185 takes an empty list. No open notice. Made twice.
+
+## 1-10. Question. "Ask for a check by expertise" is missing where a project's owner opens the question by its name. Weight 3
+- Get there: Pier 7 > draw on the question > press its name in the project's list (two links, both to /app/question/<question>): "Checks asked for: Nobody has asked for a check of this.", and no way to ask. By "Open it" beside it (/app/question/<question>/<project>) the same page has "Ask for a check by expertise".
+- Should: the owner can ask from either; or the page says that it is asked from the project, and leads there (4yschd, v1cqjq).
+- Code: ui/question/src/doing.ts `checking` (`address.within`); the project's page gives its question links without the project. No open notice on ui/question or ui/matter seen. Made once, read in the links.

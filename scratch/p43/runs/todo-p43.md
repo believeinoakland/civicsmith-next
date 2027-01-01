@@ -40,3 +40,5 @@
 - 03:40 STARTED THE LANDER of the case's list (one worker; tally in units/br-case-holds/runs-told.md). Then: PR 1387 with body.md, ids-joint.txt by merge26.sh AFTER Arch has folded (merge first without ids, tell Arch, then notices-done).
 - 03:45 WALK 2 story 3 DONE (27 of 28; units/walk-2/3/findings.md). STARTED the filer of notices (units/walk-2/notices.md); stories 2, 1 to follow by word to it.
 - 03:48 WALK 2 story 2 DONE (24 of 24): filer told. Story 1 runs.
+- 03:30 HANDOVER written (claude/port43-handover 203a8c23fb): fill STATE-RUNS, STATE-1387, STATE-WALK, then PR, merge, start Port #44, delete the trigger. body.md of the joint is WHOLE now (undoing, program's start). Arch on uploads.ts:288: leave it.
+- 03:35 NOTICES of stories 3, 2 and 1-1..1-9 FILED (units/walk-2/notices.md); what story 1 finds after 1-9 isn't yet. Arch and Port B told.

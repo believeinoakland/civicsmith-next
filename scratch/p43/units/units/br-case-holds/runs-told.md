@@ -6,3 +6,4 @@
 | slice/case-document undone | case | a made-up handle the parser refuses | yes |
 | slice/case-judging open-words | case | "a day nothing shows" was the day in the made-up minutes' custody | yes |
 | slice/question-reading sold-section | case (its world) | the made-up world registered no kind "standard" | yes |
+| slice/case-evidence over-archive | case | a public archive needs nobody's look; the case had one wait for it | yes |

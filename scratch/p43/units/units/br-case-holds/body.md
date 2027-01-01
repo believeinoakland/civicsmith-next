@@ -135,7 +135,7 @@ Two events joined by mistake can be parted again, somebody who took no part can 
 
 As the three were joined, the program didn't start at all: `app/plane` bound the package of the litigation holds twice, and every op was refused. That was found as the case's walk was prepared, and is mended. `app/plane`'s own `program.test.ts`, which builds the whole program, would have shown it in `ci`; no check is added.
 
-# After the third reading of a standing question
+# A standing question under a hold, and the day a paper was filed
 
 A member's own standing question that ends on its day leaves a locked copy where they were told of a dispute (`5qbxm3`, `rtryvj`), and is kept out of sight and asked again a day later where the holds can't be read. The day on which a paper was filed is a kind of its own (`gfac3f`, item 1385).
 
