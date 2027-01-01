@@ -14,6 +14,7 @@
     "@civicsmith/intake-review": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
+    "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-action": "workspace:*",
     "@civicsmith/slice-action-dates": "workspace:*",

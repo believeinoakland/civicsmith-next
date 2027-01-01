@@ -52,6 +52,9 @@ export type Reads = {
   readonly action?: Answer<"readAction">;
   readonly prepared?: Prepared;
   readonly releasing?: Bundle<Answer<"beforeReleasing">, Around>;
+  /** What the dispute of one hold is about and who was told of it; and the members who may be. */
+  readonly dispute?: Answer<"holdDispute">;
+  readonly members?: Answer<"membersByHandle">;
   readonly held?: Answer<"search">;
   readonly persons?: Answer<"personsNamed">;
 };
@@ -64,6 +67,8 @@ export type Memory = {
   readonly on: string;
   /** The hold of which it is shown what releasing it lets go; and the form that is open on something recorded. */
   readonly releasing: string | null;
+  /** The hold of which it is shown what its dispute is about, and who was told. */
+  readonly telling: string | null;
   readonly open: string | null;
   readonly asked: { readonly question: string; readonly of: string } | null;
   readonly recorded: boolean;
@@ -72,12 +77,24 @@ export type Memory = {
   readonly naming: Naming;
 };
 export const EMPTY: Memory = {
-  ...{ holdsOn: [], threatsOn: [], pressureOn: [], from: "", on: "", releasing: null, open: null, asked: null },
+  ...{
+    holdsOn: [],
+    threatsOn: [],
+    pressureOn: [],
+    from: "",
+    on: "",
+    releasing: null,
+    telling: null,
+    open: null,
+    asked: null,
+  },
   ...{ recorded: false, holding: { of: "", by: "", document: null }, looking: null, naming: null },
 };
 export type HoldView = ScreenView<Reads, Memory>;
 
 const PAGE = 200;
+/** The most members that one page of them holds. */
+const MEMBERS = 100;
 /** The most published cases that one page of them holds (`PUBLIC_PAGE_MOST` of `slice/public-read`). */
 const CASES = 100;
 const documentsOf = (held: { readonly document: unknown } | { readonly account: unknown }): readonly string[] =>
@@ -117,6 +134,7 @@ export function asks({ subject }: HoldView["address"], memory: Memory): { readon
   // A case is held under its project, which its id doesn't tell, and a hold is found among all: these are looked through.
   const on = is === "action" ? { action: id } : is === "project" ? { project: id } : null;
   const releasing = is === "hold" ? id : memory.releasing;
+  const telling = is === "hold" ? id : memory.telling;
   const held = askHeld(memory.looking, "document", ["documents"]);
   const pressed = (holdUnsaid: boolean, turned: Turned): Ask<Pressures> =>
     bundled<Answer<"pressures">, Around>(
@@ -153,6 +171,8 @@ export function asks({ subject }: HoldView["address"], memory: Memory): { readon
     ...(releasing !== null && {
       releasing: bundled(look(OPS.beforeReleasing, { hold: releasing }), ({ hold }) => holdsAround([hold])),
     }),
+    ...(telling !== null && { dispute: refreshed(look(OPS.holdDispute, { hold: telling })) }),
+    members: look(OPS.membersByHandle, { beginning: null, after: null, limit: MEMBERS }),
     ...(held !== null && { held }),
     ...askPersons(memory.naming),
   };

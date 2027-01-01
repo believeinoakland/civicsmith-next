@@ -7,7 +7,7 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   sql,
@@ -129,7 +129,7 @@ function madeFor(cuts: readonly Cut[]): string | null {
   const [first] = cuts;
   return first !== undefined && cuts.every(({ project }) => project === first.project) ? first.project : null;
 }
-type Hold = Parameters<Parameters<typeof askHold<unknown>>[2]>[0];
+type Hold = Parameters<Parameters<typeof askHoldOf<unknown>>[2]>[0];
 /** Removes words in an open transaction, each leaving a tombstone in the name of the member given, with a line for the
  *  package that keeps the holds where one stood. An answer asked of a project covers rows that name it alone, so words
  *  held under their question are put under the project first. */
@@ -171,7 +171,13 @@ function cut(
 export async function removeAsking<J extends Refused<string, object>>(
   state: State,
   ctx: CallContext | null,
-  as: { readonly ground: ExpungeGround; readonly by: Actor; readonly isWholeTeam: boolean },
+  as: {
+    readonly ground: ExpungeGround;
+    readonly by: Actor;
+    readonly isWholeTeam: boolean;
+    /** The document whose removal this follows, where it follows one. */
+    readonly follows?: Id<string>;
+  },
   judge: () => { readonly ok: true; readonly value: readonly Cut[] } | J,
   then: (tx: Transaction, over: string | null, cuts: readonly Cut[]) => void,
 ) {
@@ -181,7 +187,8 @@ export async function removeAsking<J extends Refused<string, object>>(
     const over = as.isWholeTeam ? null : madeFor(first.value);
     const what =
       over === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: over as Id<string> } as const);
-    const done = await askHold(state.given.store, what, (hold) =>
+    const follows = as.follows === undefined ? {} : { follows: as.follows };
+    const done = await askHoldOf(state.given.store, { over: what, ground: as.ground.ground, ...follows }, (hold) =>
       state.transact(ctx, (tx) => {
         const now = judge();
         if (!now.ok) return now;

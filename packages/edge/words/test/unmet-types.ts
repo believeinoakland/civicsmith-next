@@ -1094,6 +1094,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "HoldCheckRegistered",
       "KeyMissing",
       "KindUndeclared",
+      "LocksRegistered",
       "MigrationsOutOfOrder",
       "NameMismatch",
       "PackageBound",
@@ -1107,6 +1108,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "UploadMalformed",
     ],
     between_packages: [
+      "LockJudged",
       "ActorUnnamed",
       "AlreadyHeld",
       "AppendOnlyTable",

@@ -24,7 +24,10 @@ import { action, holdsOf, placed, release, reply, takeBack, textsStorageOf, word
 const listed = (w: World, who: Who, on: HoldOnAsked | null = null, released = false) =>
   w.done(who, litigationHolds, { on, released, after: null, limit: 50 });
 const refusedToPlace = (w: World, who: Who, on: HoldOnAsked, from: HoldFromAsked | null = null) =>
-  w.refused(who, placeHold, { on, why: words("They threaten to sue."), from });
+  w.refused(who, placeHold, {
+    ...{ on, why: words("They threaten to sue."), from },
+    ...{ dispute: words("The lease."), tell: [] },
+  });
 const why = words("It was settled.");
 
 export const Cases = casesObject({
@@ -254,7 +257,10 @@ export const Cases = casesObject({
     const answers = (drafted: unknown) => {
       const drawn = { words: "It was drafted.", drafted } as never;
       return Promise.all([
-        w.refused("ann", placeHold, { on: { action: "none" }, why: drawn, from: null }),
+        w.refused("ann", placeHold, {
+          ...{ on: { action: "none" }, why: drawn, from: null },
+          ...{ dispute: words("The lease."), tell: [] },
+        }),
         w.refused("ann", releaseLitigationHold, { hold: "none", why: drawn }),
         w.refused("ann", sayNoHoldNeeded, { from: { pressure: "none" }, why: drawn }),
       ]);

@@ -3,6 +3,7 @@
 import type * as review from "@civicsmith/intake-review";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
+import type * as members from "@civicsmith/kernel-members";
 import type * as action from "@civicsmith/slice-action";
 import type * as dates from "@civicsmith/slice-action-dates";
 import type * as keeping from "@civicsmith/slice-action-keeping";
@@ -104,6 +105,7 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     typeof holds,
     | "askFromPressure"
     | "beforeReleasing"
+    | "holdDispute"
     | "litigationHolds"
     | "markRecordedPressure"
     | "placeHold"
@@ -112,8 +114,10 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     | "recordPressure"
     | "releaseLitigationHold"
     | "sayNoHoldNeeded"
+    | "tellOfHold"
   > &
   Pick<typeof inquiry, "personsNamed"> &
+  Pick<typeof members, "membersByHandle"> &
   Pick<typeof keeping, "correspondence" | "projectActions"> &
   Pick<typeof plans, "beforeStartingOption" | "readActionPlan" | "startOption"> &
   Pick<typeof preparation, "preparedCases"> &
@@ -171,6 +175,9 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   labelsOf: opRef("labels_of"),
   layOutReply: opRef("lay_out_reply"),
   listCases: opRef("list_cases"),
+  holdDispute: opRef("hold_dispute"),
+  tellOfHold: opRef("tell_of_hold"),
+  membersByHandle: opRef("members_by_handle"),
   litigationHolds: opRef("litigation_holds"),
   markRecordedPressure: opRef("mark_recorded_pressure"),
   markReplyPressure: opRef("mark_reply_pressure"),

@@ -95,6 +95,16 @@ export const EXPUNGED = table(
   { key: ["act", "thing"] },
 );
 
+/** Who was told what a hold's dispute is about, by which act, and when. */
+export const TOLD = table(
+  "told",
+  (t) => [
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, member TEXT NOT NULL, thing TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (act, member))`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
+  ],
+  { key: ["act", "member"] },
+);
+
 // ---- what is worked out ----
 
 /** The filings marked as pressure, as far as the docket's feed was read. What the mark says, on what and by whom, is
@@ -130,12 +140,22 @@ export const REACHED = table(
   (t) => [sql`CREATE TABLE ${t} (removed INTEGER NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (removed, hold))`],
   kept,
 );
+/** What a member who was told said of something that only they see: whether it bears on each dispute. It is heard for ten
+ *  minutes, shown to nobody, and cleared after a day. */
+export const BEARS = table(
+  "bears",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, member TEXT NOT NULL, thing TEXT NOT NULL, hold TEXT NOT NULL, bears INTEGER NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
+  ],
+  kept,
+);
 /** How far each feed was read, by its name; when what a hold kept of an AI's words was last asked for; and the secret that
  *  positions of a page are sealed under. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], kept);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[HOLD, PRESSURE, DEED, WROTE, WORDS, EXPUNGED],
+  ...[HOLD, PRESSURE, DEED, WROTE, WORDS, EXPUNGED, TOLD],
   FILING_MARKED,
-  ...[CLEARING, REMOVED, REACHED, KEPT],
+  ...[CLEARING, REMOVED, REACHED, BEARS, KEPT],
 ]);

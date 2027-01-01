@@ -8,7 +8,15 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { despiteHold, whenExpunged } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { askHold, type ExpungeGround, expunge, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  askHold,
+  askHoldOf,
+  type ExpungeGround,
+  expunge,
+  type HoldAsking,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type { WorkRequestId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import {
@@ -17,6 +25,8 @@ import {
   ITEM,
   isAskedAlready,
   isNamed,
+  isOnlyAskers,
+  isWithAsker,
   requestOf,
   runOf,
   stillSo,
@@ -274,7 +284,14 @@ export async function expungeAskedRun(
     return refuse("demand_kind_unlisted");
   const { request } = held;
   const run = await runOf(state, ctx, held, asked.says);
-  return askHold(state.given.store, { form: "whole" }, (hold) =>
+  const isOnly = await isOnlyAskers(state, ctx, held);
+  // It may be handed to another while the answer is awaited.
+  const asking = (): HoldAsking => {
+    const now = isOnly ? heldOf(state, item) : null;
+    const own = now !== null && isWithAsker(now) ? { own: { member: now.asker, thing: item } } : {};
+    return { over: { form: "whole" }, ground: ground.ground, ...own };
+  };
+  return askHoldOf(state.given.store, asking, (hold) =>
     state.transact(ctx, (tx) => {
       const gone = expunge(tx, ASKED_WHAT, { request }, ground, ctx.caller, hold);
       if (!gone.ok) {

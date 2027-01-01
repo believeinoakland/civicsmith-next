@@ -79,6 +79,14 @@ export const ground: Check = either(
   shape({ ground: (ground) => ground === "court_order", order: text }),
   shape({ ground: (ground) => ground === "lawful_demand", demandKind: text, demand: text }),
 );
+/** A ground that no hold stops. */
+export const destroying: Check = (value) => ground(value) && (value as { ground: unknown }).ground !== "confidential";
+/** An id as it stands in an act: what could be none is refused, and nothing is looked up. */
+export const shortId: Check = (value) => typeof value === "string" && value.length <= 200 && /^\S+$/.test(value);
+export const shortIds: Check = (value) => Array.isArray(value) && value.length <= 1000 && value.every(shortId);
+/** What a member says of each dispute. */
+export const answers: Check = (value) =>
+  Array.isArray(value) && value.length <= 200 && value.every(shape({ hold: text, bears: flag }));
 export const heldAs: Check = either(shape({ document: text }), shape({ account: wording }));
 export const heldOn: Check = either(
   shape({ action: text }),

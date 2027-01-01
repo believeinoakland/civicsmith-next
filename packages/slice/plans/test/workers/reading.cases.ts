@@ -199,7 +199,10 @@ export const Cases = casesObject({
     await w.done("ann", setScenarioAside, asideArgs);
     const pressing = await deeds.open(w, one.determination);
     await deeds.breathe();
-    const { hold } = await w.done("ann", placeHold, { on: { action }, why: WHY, from: null });
+    const { hold } = await w.done("ann", placeHold, {
+      ...{ on: { action }, why: WHY, from: null },
+      ...{ dispute: WHY, tell: [] },
+    });
     const none = { obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null };
     const { obligation } = await w.done("ann", declareObligation, {
       clause: "By the tenth.",

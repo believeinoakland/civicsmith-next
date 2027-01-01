@@ -1,6 +1,6 @@
 // The one index of who names a file, and why one is out of use.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
-import { joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
+import { fileGoes, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { fileOf, give, Hold, isHeld, letGoNow, runIn, type State } from "./state.ts";
 import { FILE, GIVEN, NAMED, OUTSIDE, WORK } from "./tables.ts";
@@ -55,6 +55,13 @@ export const letFilesGo: typeof C.letFilesGo = (hold, tx, named, captures) => {
   };
   const gone = new Set((captures ?? [null]).flatMap(removeNames));
   for (const capture of gone) {
+    // Work and what waits outside the record name a file by no document whose removal this could be.
+    if (named !== "outside" && "document" in named)
+      fileGoes(own, {
+        digest: capture as Sha256Hex,
+        of: named.document,
+        isWhole: named.as === "document",
+      });
     runIn(
       own,
       sql`DELETE FROM ${GIVEN} WHERE capture = ${capture} AND (document, named_as) NOT IN (SELECT document, named_as FROM ${NAMED} WHERE capture = ${capture})`,

@@ -4,11 +4,12 @@ import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
   type HoldAnswer,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
   sql,
@@ -19,7 +20,7 @@ import type { EntryUnknown, Sources, SourceUnknown } from "../contract.ts";
 import { detailRow, History, removedOf } from "./history.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, runIn, SourcesState } from "./state.ts";
-import { CONSENT, CONSENT_EVIDENCE, DETAIL, GONE, REMOVED } from "./tables.ts";
+import { CONSENT, CONSENT_EVIDENCE, DETAIL, ENTRY, GONE, READER, REMOVED } from "./tables.ts";
 import { documentsOf, tell } from "./telling.ts";
 import { feedLimit, json, written } from "./values.ts";
 import { View } from "./view.ts";
@@ -47,6 +48,20 @@ function remove(
 const stoodOver = (hold: HoldAnswer): "none" | "in_place" | "unknown" =>
   hold.stands === false ? "none" : hold.stands === true ? "in_place" : "unknown";
 
+/** Whether nobody but the caller, who wrote it, could ever read what an entry keeps: no other reader was named, no public
+ *  citation opened it, and its source consented to nothing by which it may have been shown. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+function isWritersAlone(state: SourcesState, ctx: CallContext, entry: string): boolean {
+  const [wrote] = state.rows(sql`SELECT 1 FROM ${ENTRY} WHERE entry = ${entry} AND by_member = ${ctx.caller}`);
+  const [other] = state.rows(sql`SELECT 1 FROM ${READER} WHERE entry = ${entry} AND member <> ${ctx.caller} LIMIT 1`);
+  const [shown] = state.rows(
+    sql`SELECT 1 FROM ${CONSENT} WHERE source = (SELECT source FROM ${ENTRY} WHERE entry = ${entry}) LIMIT 1`,
+  );
+  const detail = detailRow(state, entry);
+  const isOpened = shown !== undefined || detail === null || detail.public_at !== null;
+  return wrote !== undefined && other === undefined && !isOpened;
+}
+
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:97pwfh — The team may record that a detail is known without storing it
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -59,7 +74,11 @@ export async function expungeDetail(
   reason: string,
 ): Promise<Outcome<SourceExpunged, SourceUnknown | EntryUnknown | Refusals>> {
   let stood = false;
-  const done = await askHold(state.given.store, { form: "whole" }, (hold) => {
+  const asking = (): HoldAsking => {
+    const own = isWritersAlone(state, ctx, entry) ? { own: { member: ctx.caller, thing: entry } } : {};
+    return { over: { form: "whole" }, ground: ground.ground, ...own };
+  };
+  const done = await askHoldOf(state.given.store, asking, (hold) => {
     stood = hold.stands !== false;
     const view = new View(state, ctx);
     if (!view.source(source)) return refuse("source_unknown");

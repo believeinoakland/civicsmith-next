@@ -4,7 +4,7 @@ import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** Which field of what was given is at fault, as a refusal tells it. The contract has no type of it. */
-type Told = "why" | "note" | "account" | "on" | "reason";
+type Told = "why" | "note" | "account" | "on" | "reason" | "dispute" | "tell";
 
 /** The codes a person meets in this package's answers. */
 type Met = Codes<At<LitigationHolds.PressureListed, "hold"> | LitigationHolds.KeptByHold>;
@@ -15,6 +15,8 @@ export const litigationHolds = vocabulary<Met | Told>()({
   account: "Your own account",
   on: "The day",
   reason: "The reason",
+  dispute: "What the dispute is about",
+  tell: "Who is told of it",
   stands: "A litigation hold stands for it",
   released: "The hold for it was released",
   not_needed: "A member said that no hold is needed",
@@ -27,5 +29,4 @@ export const litigationHolds = vocabulary<Met | Told>()({
   other: "Anything else limited to the project",
   prompting: "What prompted the hold, with its document",
   notices: "The notices recorded as sent about it",
-  no_project: "What belongs to no project",
 });

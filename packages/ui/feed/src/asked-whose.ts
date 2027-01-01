@@ -150,6 +150,16 @@ async function sharedOf(state: State, ctx: CallContext, one: Held): Promise<read
   return counted;
 }
 
+/** Whether no other than whoever asked has or had a request. */
+export const isWithAsker = ({ asker, last, handedBy }: Held): boolean =>
+  [last?.to ?? asker, ...handedBy].every((member) => member === asker);
+/** Whether nobody but whoever asked, who calls, was ever told of a request: it is of a kind that stays with them, and no
+ *  other has or had it. Where it can't be told now whom it concerns it counts as shared. */
+export const isOnlyAskers = async (state: State, ctx: CallContext, one: Held): Promise<boolean> =>
+  isWithAsker(one) &&
+  (await state.given.sharedWith(ctx, one)) === null &&
+  (await state.given.mayBeAsked(ctx, one.asker, one));
+
 /** What the call is told of a request, or `null` for nothing. The call has to see all it names. Then it is told to whoever
  *  asked and to whoever has it; and, until it is done, to the joined members of a project it is shared with; and one that
  *  is shared with none, on the page of what it is about, to everybody. One that is its asker's alone is told to no other,

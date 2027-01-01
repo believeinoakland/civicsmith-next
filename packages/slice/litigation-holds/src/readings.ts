@@ -7,7 +7,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { holdsHeld } from "./held.ts";
 import { forgetMarks, takeMarks } from "./marked.ts";
 import { skipRemovals } from "./removed.ts";
-import { runIn, State } from "./state.ts";
+import { keep, runIn, State } from "./state.ts";
 import { CLEARING, DEED, FILING_MARKED, HOLD, KEPT, PRESSURE, TABLES } from "./tables.ts";
 import { accept } from "./values.ts";
 
@@ -35,6 +35,10 @@ const clearAnew = (state: State): void =>
     return accept(true);
   });
 
+/** That this is a copy put back, and since when: what was locked for a hold placed before stayed where the copy was taken. */
+const PUT_BACK = "put-back";
+export const putBackAt = (state: State): string | null => state.kept(PUT_BACK);
+
 /** The docket's feed is read again from its start, and each feed of removals passed over to its end. A call does one
  *  batch of one feed, and answers which feed comes next: the docket's, then each source by its place. */
 export const litigationHoldsRebuild: typeof C.litigationHoldsRebuild = (handle) => {
@@ -48,6 +52,10 @@ export const litigationHoldsRebuild: typeof C.litigationHoldsRebuild = (handle) 
       if (after === null) {
         forgetMarks(state);
         clearAnew(state);
+        state.transact(null, (tx) => {
+          keep(tx, PUT_BACK, state.instant());
+          return accept(true);
+        });
         return "docket";
       }
       const at = after === "docket" ? -1 : Number(after);

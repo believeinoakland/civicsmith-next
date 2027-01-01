@@ -1190,7 +1190,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.inbox.its-document": { en: "The document it became" },
   "screen.inbox.kept": {
-    en: "What is discarded stays here for seven days, and you can put it back until then. While a litigation hold is in place, nothing is cleared away.",
+    en: "What is discarded stays here for seven days, and you can put it back until then.",
   },
   "screen.inbox.lede": { en: "Material handed in through your team's page for it." },
   "screen.inbox.move": { en: "Move into the record" },
@@ -10061,6 +10061,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.shell.asked-until": { en: "{member} has it until somebody takes it on." },
   "screen.shell.asked-works": { en: "The assistant is working on it." },
   "screen.shell.asked-yours": { en: "It is in your queue." },
+  "screen.shell.bears": {
+    en: "You were asked to keep what you have about these, or placed the hold for them yourself. Does what you are removing bear on any of them?",
+    protected: true,
+  },
+  "screen.shell.bears-needed": { en: "Answer yes or no to each of these first." },
+  "screen.shell.bears-no": { en: "No" },
+  "screen.shell.bears-yes": { en: "Yes" },
   "screen.shell.no-explanation": { en: "No explanation is shown." },
   "screen.shell.open-assistant": { en: "Open the assistant" },
   "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },

@@ -11,7 +11,7 @@ import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kern
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import { type CascadePosition, cascadesSetOff, originalsOf } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, askHoldOf, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { resultWithout, wordsWithout } from "@civicsmith/slice-answer-check";
 import { type ExpungingWith, forgetWebOf, showDocument } from "@civicsmith/slice-run-web";
 import { leftOver, letGo } from "./answers.ts";
@@ -19,7 +19,7 @@ import { holdOver, type Kept, keepExpunged, removes, removesTurns, removesWeb } 
 import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { aiMayHave, answersOver, type Rests, readingsOf, restsOf, runsOver, webGoneOf } from "./read.ts";
-import { answersOf, type Run, runAt } from "./runs.ts";
+import { answersOf, isShared, type Run, runAt } from "./runs.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { ANSWER, DRAFT, FIND, FIND_WORDS, KEPT, PROPOSAL, RESTS, RUN, WORDS, WORK } from "./tables.ts";
 import { accept, asText, must, orNothing, readBack, written } from "./values.ts";
@@ -72,11 +72,13 @@ async function forgets(state: State, { n, answer }: Due): Promise<void> {
       letGo(state, tx, run, answer, "forgotten");
       return accept(true);
     });
-  // A run belongs to what it is over, so one over no project is under no hold.
-  if (run.project === null) goes();
+  // A run belongs to what it is over, so one over no project is under no hold; but a locked copy stays of one that others
+  // saw, once a judge of locks is registered.
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  if (run.project === null && !isShared(run)) goes();
   else
-    await askHold(state.given.store, { form: "bundle", bundle: run.project }, (hold) =>
-      hold.stands === false
+    await askHoldOf(state.given.store, { over: holdOver(run) }, (hold, isJudged) =>
+      hold.stands === false || (run.project === null && !isJudged)
         ? goes()
         : state.transact(null, (tx) => {
             runIn(tx, sql`UPDATE ${ANSWER} SET held = ${state.instant()} WHERE n = ${n} AND answer = ${answer}`);
@@ -261,9 +263,12 @@ async function removesProposed(state: State, gone: Gone, n: number): Promise<Lef
 /** Removes what one of the holders has of a document, and answers why any of it is left. */
 async function removesOf(state: State, ctx: CallContext, gone: Gone, of: Of): Promise<Left | null> {
   const { document, until, ground, by } = gone;
+  // It goes the way that the document went.
+  const as = { ground: ground.ground, follows: document as Id<string> };
   if (of === "web") {
     const runs = [...readers(state, gone)];
-    const kept = await removesWeb(state, gone, { form: "bundle", bundle: document as Id<string> }, (tx, expunging) =>
+    const over = { form: "bundle", bundle: document as Id<string> } as const;
+    const kept = await removesWeb(state, gone, { over, ...as }, (tx, expunging) =>
       forgetWebOf(state.given.web, tx, document as Id<string>, expunging, runs),
     );
     if (until !== null && kept === null) {
@@ -278,7 +283,7 @@ async function removesOf(state: State, ctx: CallContext, gone: Gone, of: Of): Pr
   const run = "run" in of ? runAt(state, of.run) : null;
   if ("run" in of && run === null) return null;
   const over = run === null ? ({ form: "whole" } as const) : holdOver(run);
-  const removed = await askHold(state.given.store, over, (hold) =>
+  const removed = await askHoldOf(state.given.store, { over, ...as }, (hold) =>
     state.transact(by, (tx): Outcome<true, Kept> => {
       const expunging = { ground, by, hold };
       if ("find" in of) {

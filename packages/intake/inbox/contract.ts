@@ -251,7 +251,7 @@ export type SecretKeyMalformed = "secret_key_malformed";
  *
  *  `inbox-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`), each batch inside `kernel/store`'s `askHold` of the
  *  whole store and only where that answers that no hold stands, so that while one does, or none can be asked about,
- *  nothing discarded is cleared; takes from an item whose document is gone (`documentsGone` of `intake/withholding`)
+ *  nothing discarded is cleared (`DISCARDS_KEPT_DAYS` says what of this locks change); takes from an item whose document is gone (`documentsGone` of `intake/withholding`)
  *  everything its sender gave; drops the fingerprints of senders that no bound still counts; and drops each waiting
  *  file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
  *  it go. A file is named in this package's own rows before it is put, so one put for an item that was then refused, or
@@ -777,7 +777,8 @@ export const pullItem: Op<
 > = pullItemImpl;
 
 /** How many days after it was discarded an item is kept: 7. It is then cleared with its file, its words and its
- *  contact, unless any litigation hold stands in the team or whether one does cannot be told. */
+ *  contact, unless whether a litigation hold stands cannot be told. Where locks are registered (`registerLocks` of
+ *  `kernel/store`) a locked copy stays while one stands, with its file; where none are, a hold keeps the item itself. */
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export const DISCARDS_KEPT_DAYS: 7 = DISCARDS_KEPT_DAYSImpl;

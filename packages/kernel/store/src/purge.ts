@@ -16,6 +16,7 @@ import type {
 } from "../contract.ts";
 import { fullTextOf, holdsOwnRows, makeAgain } from "./fulltext.ts";
 import { onAnswer, targetOf } from "./holds.ts";
+import { clearLocked } from "./locks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Handle, physicalName, prepare, purgesOf, SCOPES, StoreState, tableExists, withPermit } from "./state.ts";
 import { TableDecl } from "./tables.ts";
@@ -78,6 +79,7 @@ function clear(state: StoreState, target: WholeStore | OneBundle): Accepted<Purg
       }
       for (const scope of touched) for (const index of indexes.get(scope) ?? []) makeAgain(state, index);
     }
+    if (whole) clearLocked(state);
     const at = instantAt(state.clock.now(), "millisecond");
     for (const scope of whole ? SCOPES : lost.keys()) {
       state.exec(

@@ -121,9 +121,7 @@ export async function beforeRun(state: State, ctx: CallContext, args: ArgsOf<typ
     if ([idOf(from), ...seen(promptingDocuments(state, held))].some(isFreed)) frees.push("prompting");
   const sent = notices.flatMap(({ document }) => document ?? []);
   if (notices.length > 0 && [held.hold, ...seen(sent)].some(isFreed)) frees.push("notices");
-  const isLast = !holdsHeld(state, { standing: true }).some(isOther);
-  if (isLast) frees.push("no_project");
-  return accept({ hold: holdShown(state, ctx, held), frees, freesInbox: isLast });
+  return accept({ hold: holdShown(state, ctx, held), frees });
 }
 /** The documents an action names to the call: what it rests on, and what holds its letters and receipts. */
 function documentsNamed(state: State, ctx: CallContext, action: string): readonly string[] {
