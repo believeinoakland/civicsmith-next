@@ -57,7 +57,7 @@ const SAID = words(
   "hairline cracks beside the east stairwell, no record of the second delivery, two keys missing from the cabinet, paint still wet on the north wall, boxes stacked against the heater, a label in the wrong color",
 );
 /** What offices write around a matter. None of it names anyone, or has a number. */
-const FILLER: readonly string[] = [
+export const FILLER: readonly string[] = [
   "The minutes of the previous meeting were approved without change.",
   "Staff will report again at the next regular meeting.",
   "Questions about this paper may be sent to the office of the clerk.",
