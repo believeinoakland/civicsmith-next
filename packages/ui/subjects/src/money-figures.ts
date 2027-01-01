@@ -103,23 +103,33 @@ export type Row = Known &
   };
 const TABLE = "figures";
 
+/** Why no event tells when a figure's money moved, as far as the member can see. */
+type NoDay = "moved-untold" | "moved-withdrawn" | "moved-put-off" | "moved-canceled";
+
 /** The day it moved, never its accounting period: of the first event with a day that it is tied to, the one tied last
  *  first, where that isn't put off or canceled. Another never stands in for that one, nor for one that was withdrawn.
- *  `untold` where one before it is still being read, or could not be. */
+ *  Else why there is none; `waiting` where one before it is still being read, or could not be. */
 // canon:cypkr2 — Period, of an amount
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-function dated({ fact, names }: Row): View | "untold" | null {
-  if (fact.dayWithdrawn === true) return null;
+// canon:8ghvb1 — Undetermined is a first-class answer
+function dated({ fact, names }: Row): { readonly day: View } | { readonly none: NoDay } | "waiting" {
+  if (fact.dayWithdrawn === true) return { none: "moved-withdrawn" };
   for (const id of fact.concerns.filter(isEvent)) {
     const event = names.event(id);
-    if (event === "waiting" || event === "unread") return "untold";
+    if (event === "waiting" || event === "unread") return "waiting";
     if (typeof event === "string" || event.when === null) continue;
-    if (event.putOff || event.status === "canceled") return null;
-    return link(timelineOf([id]), eventSaid({ event, names: null }));
+    if (event.status === "canceled") return { none: "moved-canceled" };
+    if (event.putOff) return { none: "moved-put-off" };
+    return { day: link(timelineOf([id]), eventSaid({ event, names: null })) };
   }
-  return null;
+  return { none: "moved-untold" };
 }
+/** Why there is no day, or `null`. */
+const noDay = (row: Row): NoDay | null => {
+  const day = dated(row);
+  return typeof day !== "string" && "none" in day ? day.none : null;
+};
 /** Why the reading of a figure that a member typed from its document has the letter it has, and what would raise it. */
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
 const readingSaid = ({ method, source, attestations }: MoneyFact): ViewPart =>
@@ -164,7 +174,7 @@ const dayHelps = ({ fact }: Row, day: string): View => {
 /** Beneath a figure: what would help with each thing that its source leaves open. A cell says only why, being narrow. */
 function helped(row: Row): ViewPart {
   const { fact } = row;
-  const isOpen = isMoved(row) && dated(row) === null;
+  const isOpen = isMoved(row) && noDay(row) !== null;
   const sides = fact.payer.stated && fact.payee.stated;
   const day = isOpen ? ownDay(row) : null;
   const isToLookFor = !sides || (isOpen && day === null);
@@ -212,12 +222,12 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
       if (!isMoved(row))
         return said(row.fact.phase === "actual" ? "screen.money.no-money-yet" : "screen.money.no-money-moved");
       const day = dated(row);
-      return day === "untold" ? said("screen.subject.name-waiting") : day;
+      return day === "waiting" ? said("screen.subject.name-waiting") : "day" in day ? day.day : null;
     },
-    undetermined: (row) =>
-      !isMoved(row) || dated(row) !== null
-        ? null
-        : said(row.fact.dayWithdrawn === true ? "screen.money.moved-withdrawn" : "screen.money.moved-untold"),
+    undetermined: (row) => {
+      const why = isMoved(row) ? noDay(row) : null;
+      return why === null ? null : said(`screen.money.${why}`);
+    },
   },
   {
     heading: "screen.money.column-stage",

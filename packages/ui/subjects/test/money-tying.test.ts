@@ -62,7 +62,7 @@ const page = (
   };
   return shown(moneyTrail, ONE, { fact, ...readings }, memory);
 };
-const UNTOLD = ["moved-untold", "moved-withdrawn"];
+const UNTOLD = ["moved-untold", "moved-withdrawn", "moved-put-off", "moved-canceled"];
 const untold = (drawn: ReturnType<typeof page>) => UNTOLD.map((key) => drawn.says(`screen.money.${key}`));
 
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
@@ -70,11 +70,21 @@ const untold = (drawn: ReturnType<typeof page>) => UNTOLD.map((key) => drawn.say
 test("the first event with a day says when a figure's money moved, and no later one where that is put off or canceled, or one was withdrawn", () => {
   const concerns = [FIRST, SECOND];
   const later = event(SECOND, "2026-05-01");
-  assert.deepEqual(untold(page({ concerns }, [event(FIRST, "2026-09-04"), later])), [0, 0]);
-  assert.deepEqual(untold(page({ concerns }, [event(FIRST, "2026-09-04", { when: null }), later])), [0, 0]);
-  for (const more of [{ putOff: true }, { status: "canceled" as const }])
-    assert.deepEqual(untold(page({ concerns }, [event(FIRST, "2026-09-04", more), later])), [1, 0]);
-  assert.deepEqual(untold(page({ concerns: [SECOND], dayWithdrawn: true }, [later])), [0, 1]);
+  assert.deepEqual(untold(page({ concerns }, [event(FIRST, "2026-09-04"), later])), [0, 0, 0, 0]);
+  assert.deepEqual(untold(page({ concerns }, [event(FIRST, "2026-09-04", { when: null }), later])), [0, 0, 0, 0]);
+  const off = (more: Partial<EventHeld>) => untold(page({ concerns }, [event(FIRST, "2026-09-04", more), later]));
+  assert.deepEqual(off({ putOff: true }), [0, 0, 1, 0]);
+  assert.deepEqual(off({ status: "canceled" }), [0, 0, 0, 1]);
+  assert.deepEqual(untold(page({ concerns: [SECOND], dayWithdrawn: true }, [later])), [0, 1, 0, 0]);
+  assert.deepEqual(untold(page({})), [1, 0, 0, 0]);
+});
+
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+test("a figure whose event was withdrawn says when it can be parted from it, and to nobody who couldn't see that event", () => {
+  const says = (more: Partial<MoneyFact>) => page(more).says("screen.money.tie-withdrawn");
+  assert.equal(says({ dayWithdrawn: true }), 1);
+  assert.equal(says({}), 0);
+  assert.equal(says({ dayWithdrawn: true, withdrawn: { by: BY, at: AT, reason: "Misread." } }), 0);
 });
 
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant

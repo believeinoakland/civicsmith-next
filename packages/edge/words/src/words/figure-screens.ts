@@ -17,10 +17,12 @@ export const FIGURE_SCREEN_WORDS = {
     en: "because it can't be told from the words cited whether they give this amount",
   },
   "screen.money.count-withdrawn": { en: "figures included: {count}, {withdrawn} of them withdrawn" },
+  "screen.money.moved-canceled": { en: "because an event that this figure is tied to was canceled" },
   "screen.money.moved-day": {
     en: "If the money moved on that day, record that on the Timeline, then tie this figure to it here.",
   },
   "screen.money.moved-day-is": { en: "Its period is one day:" },
+  "screen.money.moved-put-off": { en: "because an event that this figure is tied to was put off" },
   "screen.money.moved-withdrawn": { en: "because an event that this figure was tied to was withdrawn" },
   "screen.money.never-one": {
     en: "These are figures of different kinds, stages, periods, currencies or ways of counting, as shown below, so they are never recorded as one amount. They may still belong to one contract.",
@@ -52,6 +54,9 @@ export const FIGURE_SCREEN_WORDS = {
   "screen.money.tie-whose": { en: "Whose events?" },
   "screen.money.tie-whose-help": {
     en: "This figure names nobody, so choose somebody or something that the event concerned.",
+  },
+  "screen.money.tie-withdrawn": {
+    en: "An event that this figure was tied to was withdrawn. The figure can be parted from it only once that event is brought back, but you can tie it to another event now.",
   },
   "screen.money.tied-by": { en: "Tied by {member}" },
   "screen.money.year-not-found": {

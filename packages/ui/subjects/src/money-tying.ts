@@ -99,6 +99,8 @@ export function tying(view: MoneyView, known: Known, ties: Ties = []): ViewPart 
           ),
           events.length === 0 ? null : note("screen.money.tie-back-says"),
         ),
+    // Told only to whoever could see the event that was withdrawn (`dayWithdrawn`), who may bring it back as well.
+    fact.dayWithdrawn === true ? note("screen.money.tie-withdrawn") : null,
     layout(
       "acts",
       press({
