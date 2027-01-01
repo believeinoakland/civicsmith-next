@@ -3,7 +3,7 @@
 Nothing here is Bob's word. It stands on Port B's `claude/sm-b24-figures` (982aa67789), whose `MoneyFact.inText` it uses, and on the case and the holds.
 
 ## What changed for a member
-- **A contradiction that a member laid between two amounts.** Where the words cited for one of them were found not to have it, the case says beside it that it wasn't found there and is what a member of the team entered. So on the published page, in the signed text, in a review copy and its file, and before an owner acknowledges it. Nothing is refused, and the contradiction is disclosed as before. No sentence of fact in the case can rest on such an amount.
+- **A contradiction between two amounts that a member laid, and that was concluded irreconcilable** (until then it is a lead, and in no case). Where the words cited for one of them were found not to have it, the case says beside it that it wasn't found there and is what a member of the team entered. So on the published page, in the signed text, in a review copy and its file, and before an owner acknowledges it. Nothing is refused, and the contradiction is disclosed as before. No sentence of fact in the case can rest on such an amount; the refusal says to read it in again from a passage that has it. Where a finding cites the very passage that doesn't have the amount, the case gives the amount as that side, and not the passage's words.
 - **A paper that only another project may see moves a day under a finding,** or is put on that finding's question. The case no longer tells its owners that the finding moved, for which they looked and found nothing. Where the project's own papers and the paper differ on something the case states, it says as before that a record not shown disagrees. Where that can't be told at once, the case reads as undetermined until whoever prepared it judges it again.
 - **"Look again" on a finding** tells that a day moved, or that who took part was corrected, only to whoever may see the paper that did it. So it is with what was closed.
 
@@ -23,6 +23,7 @@ Nothing here is Bob's word. It stands on Port B's `claude/sm-b24-figures` (982aa
 `docs/engineering/slices/port/owed/br-case-entered.md`: nobody.
 
 ## Notices closed
+- `npq02qs0z`: `flagOf` asks `eventMovesSeen` of every cause that time sets off.
 - `ngb2rr4r5`. Of `n018fy9zm` the four older reports (the feeds of norms and bindings, and the stale calculation, are mended by the case's own branch beneath; the flag here); its fifth, of a look that is withheld, was raised by this unit and stays open, so the notice stays.
 - By the case's own branch beneath, looked at again here and found met: `nypft64td` (`CarriedInCase.shows`, asked by `settles`), `nts1wwfe5` (`actsStood`, `isActApart`), `n7vvyrxxq` (the timeline goes by the project's own sight; `eventsStood`), `ntk1an5rj` (`ruleToldApart` and `actToldApart` of `slice/norm-answers` took the place of the comparison).
 
