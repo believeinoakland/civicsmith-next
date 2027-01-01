@@ -5,7 +5,7 @@ import { linkCure } from "@civicsmith/slice-breach-effects";
 import { addParticipant, attest, eventsConcerning, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, type Who } from "@civicsmith/world";
-import { paragraph } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome, outcomesCarried } from "../../contract.ts";
@@ -20,7 +20,8 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const its = await breach(w);
-    const { piece: undone } = await canceled(w, { on: "2024-08-04", by: its.office });
+    const letter = await canceled(w, { on: "2024-08-04", by: its.office });
+    const undone = await passage(w, letter.document, 0);
     const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null };
     const { cure } = (await w.done("ann", linkCure, linking)).cure;
     const addressed = await harm(w, its);
@@ -42,10 +43,10 @@ export const Cases = casesObject({
     const by = own.attestations[0]?.by;
     assert.ok(by !== undefined && "datedFact" in by);
     const paper = await piece(w, "The office wrote that letter.", DUES);
-    const passage = { document: paper.document, extent: paragraph(0) };
+    const hidden = { document: paper.document, extent: paragraph(0) };
     const held = await w.done("ann", attest, {
       event: own.id,
-      attestation: { datedFact: by.datedFact, passage },
+      attestation: { datedFact: by.datedFact, passage: hidden },
     } as never);
     const known = new Set<string>(own.attestations.map(({ id }) => id));
     const added = held.attestations.find(({ id }) => !known.has(id))?.id ?? assert.fail("it isn't attested anew");
