@@ -3,6 +3,8 @@
 // clear. None names a place, an office or a person. The phrasings that ask
 // for the team's own benefit are few, so that none of them can be the remedy of a harm.
 
+import { unquoted } from "./values.ts";
+
 const plain = (words: string): string =>
   words.normalize("NFC").toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/gu, " ");
 const LETTER = "[\\p{L}\\p{M}\\p{N}_]";
@@ -11,6 +13,12 @@ export function finderOf(phrase: string): (sentence: string) => boolean {
   const escaped = plain(phrase.trim()).replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&");
   const finds = new RegExp(`(?<!${LETTER})${escaped}(?!${LETTER})`, "u");
   return (sentence) => finds.test(plain(sentence));
+}
+/** The same for a position, which is none of whoever quotes it: what a rule or a letter says in quotation marks is left out. */
+// canon:n32n8k — In testimony prepared as the team's act, a sentence stating a policy position is pointed out for removal
+export function positionFinder(phrase: string): (sentence: string) => boolean {
+  const finds = finderOf(phrase);
+  return (sentence) => finds(unquoted(sentence));
 }
 
 /** What the phrasings of one language read as. Words that a rule was broken are none of them: `accusing.ts` finds those,

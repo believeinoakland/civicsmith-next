@@ -19,7 +19,7 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type Eyes, sayingTo } from "./eyes.ts";
 import { proposalsHeld, type ReasonHeld } from "./held.ts";
-import { finderOf, PHRASINGS } from "./phrasings.ts";
+import { finderOf, PHRASINGS, positionFinder } from "./phrasings.ts";
 import type { State } from "./state.ts";
 import { asJson, sentenceKey } from "./values.ts";
 
@@ -51,7 +51,10 @@ function phrasesFor(state: State, language: string): readonly Finds[] {
         ...(kind === "assertion" ? [] : (PHRASINGS[primary]?.[kind] ?? [])),
         ...added.filter((one) => one.kind === kind).map((one) => one.phrase),
       ]),
-    ].map((phrase): Finds => ({ for: READS_AS[kind], phrase, by: "list", in: finderOf(phrase) })),
+    ].map((phrase): Finds => {
+      const finds = kind === "position" ? positionFinder(phrase) : finderOf(phrase);
+      return { for: READS_AS[kind], phrase, by: "list", in: finds };
+    }),
   );
 }
 
