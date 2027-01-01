@@ -50,3 +50,4 @@
 - 04:00 joint's list 98 of 124. Port B may change ui/published, ui/case (csv) after 1387 is on main.
 - 04:22 JOINT'S LIST GREEN (125). PR 1442 OPEN (head after main in), merge26 WITHOUT ids runs. Tally: 13 failures, 10 avoidable (+2 at 1434).
 - 04:30 HANDOVER PR 1443. 1442 in ci. Flaw raised on slice/case-checks whatMoved (finding_moved tells of a hidden paper; weight 1).
+- 04:24 PORT #44 STARTED = session_01RAN5en73aadQ5FCU5MhwAc; the hourly task is deleted (it makes its own); merge26 of 1442 is #44's to start. PORT #43 STOPS. Worktrees and copies are in this container only; all branches are pushed.
