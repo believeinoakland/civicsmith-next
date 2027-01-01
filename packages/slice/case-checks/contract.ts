@@ -94,7 +94,7 @@ import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { Sources } from "@civicsmith/intake-sources";
 import type { TextKeeping } from "@civicsmith/intake-text";
-import type { WithholdingActs } from "@civicsmith/intake-withholding";
+import type { QuotedGone, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   ContributeReader,
@@ -823,7 +823,8 @@ export type OutwardActsReader = (
 } | null;
 
 /** Whether what a slot gives of a case may have changed after a position of the package that fills it, though it was
- *  changed back; whether anything it gave of the case was removed for good since; the position to ask from next; and
+ *  changed back; whether anything it gave of the case was removed for good since, and in `gone` each such thing, left out
+ *  by a slot that can't name them; the position to ask from next; and
  *  `again` where something happened that the case's owners may not be told of, for which the case is judged again and no
  *  cause is given; of determinations also `rules`, which of what was given moved, left out where nothing more is known
  *  than that something did; `null` where that can't be told, when no case is told as held. */
@@ -833,6 +834,7 @@ export type OutwardActsReader = (
 export type SlotMoved = {
   readonly moved: boolean;
   readonly expunged: boolean;
+  readonly gone?: readonly QuotedGone[];
   readonly next: string;
   readonly again?: true;
   readonly rules?: readonly RuleMovement[];

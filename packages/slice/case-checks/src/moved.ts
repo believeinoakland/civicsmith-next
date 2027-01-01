@@ -3,6 +3,7 @@
 // how what no feed tells stands now. Each movement is found as the check that it voids, with the cause: the table's own
 // (`CHECKED` of `slice/case-check-forms`).
 
+import type { QuotedGone } from "@civicsmith/intake-withholding";
 import { canonicalJson, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -98,6 +99,10 @@ class Looking {
    *  which bears on it only where a level or a word it states lapsed by that. */
   expunged = false;
   isEvidenceExpunged = false;
+  /** Of what a slot gave, each thing that was removed for good and by which act; and whether one told of something that it
+   *  didn't name. */
+  readonly slotGone: QuotedGone[] = [];
+  isOfSlot = false;
   /** Whether it is asked only what was removed for good (`goneSince`), to which a finding that moved is nothing. */
   isOfGone = false;
   #behind: ReadonlySet<string> | null = null;
@@ -569,6 +574,9 @@ function slotsMoved(
     else {
       if (one.moved) onMove(one);
       looking.expunged ||= one.expunged;
+      const { gone = [] } = one;
+      looking.isOfSlot ||= one.expunged && gone.length === 0;
+      looking.slotGone.push(...gone);
       looking.untold ||= one.again === true && !looking.isOfGone;
     }
     return one?.next ?? was;
@@ -593,7 +601,7 @@ function slotsMoved(
 /** The feeds that tell of something removed for good. */
 const REMOVING = ["stances", "questions", "imports", "documents_gone", "observations", "rows"] as const;
 /** Whether something that a copy of a draft states or quotes was removed for good since it was composed; whether any of
- *  that can't be told; and whether a slot tells of it, which says of nothing what it was. */
+ *  that can't be told; and of what a slot tells of, each thing that it names, and whether it named nothing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function goneOf(state: State, of: Pick<Looked, "draft" | "opens" | "evidencePins" | "pins" | "at">) {
   const document = { materials: [] } as unknown as CaseDocument;
@@ -603,11 +611,10 @@ export function goneOf(state: State, of: Pick<Looked, "draft" | "opens" | "evide
   looking.isOfGone = true;
   const { heads } = of.pins;
   slotsMoved(looking, state, looked, heads);
-  const isOfSlot = looking.expunged;
   for (const feed of REMOVING) readFeed(looking, state, looked, feed, heads.feeds[feed]);
   acknowledgedMoved(looking, state, looked, heads.acknowledged);
   looking.expunged ||= looking.ask(() => saidGone(state, of.draft.project, of.pins), false);
-  return { isGone: looking.expunged, isUntold: looking.untold, isOfSlot };
+  return { isGone: looking.expunged, isUntold: looking.untold, isOfSlot: looking.isOfSlot, slotGone: looking.slotGone };
 }
 /** The same in one word, `null` where it can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
