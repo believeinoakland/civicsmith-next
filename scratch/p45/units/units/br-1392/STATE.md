@@ -10,4 +10,4 @@
 Avoidable runs so far: 6 (a: docket-documents, older cases not read against 10213edf4b first; d: made-up data, twice; b: made-up data of a case, twice; e: blaming.test, edited beside the run).
 Lands as one with claude/sm-b25-withdraw behind 1390. Before the PR: write to Arch (v0sc9r's title). The PR's text names file and lines for: office as giver; shorter certificate set aside; cover names locked, giveCover; accusing words (2acn4m, qck0b90w8); ui/apart y247nv.
 
-**JOINED: claude/br-1392 98098932e5** (main 0e89bc206f in it). Final heads: a 75e5c96f73, b 781e0debc8, c 0e013b42ab, d 7c5e52f4db, e 215523ae80, f a5fa2d184b. The join's own lines: reader at work. Avoidable runs: 6.
+**JOINED: claude/br-1392 e7bcc8faab** (main 0e89bc206f in it). Final heads: a 75e5c96f73, b 781e0debc8, c 0e013b42ab, d 7c5e52f4db, e 215523ae80, f a5fa2d184b. The join's own lines: read. Avoidable runs: 6.
