@@ -898,7 +898,7 @@ export type CureShown = {
 export type DeterminationListed = {
   readonly determination: DeterminationId;
   readonly project: Id<string>;
-  readonly act: { readonly event: EventId | null; readonly office: EntityId };
+  readonly act: Pick<ActShown, "event" | "office" | "withdrawn">;
   readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads" | "called" | "outcome" | "determined"> & {
     readonly part: ListPart | null;
   })[];

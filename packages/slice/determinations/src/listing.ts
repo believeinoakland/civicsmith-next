@@ -13,7 +13,7 @@ import { pageOf } from "./pages.ts";
 import { type CausesRead, causesRead } from "./questions.ts";
 import { heldShown, normsListed } from "./reading.ts";
 import { eventTold, isOurs, officeNow } from "./spelling.ts";
-import { isActSeen, isActTold, readTold, standingShown, standingTold } from "./standing.ts";
+import { isActSeen, isActTold, isWithdrawnFor, readTold, standingShown, standingTold } from "./standing.ts";
 import type { State } from "./state.ts";
 import { questionsSeen, stirredShown, underPins } from "./stirred.ts";
 import { DETERMINATION } from "./tables.ts";
@@ -120,6 +120,7 @@ function listed(state: State, ctx: CallContext, id: string, causes: CausesRead):
           ? showing.thing(eventTold(eyes, kept.event))
           : showing.leaveOut(),
       office: officeNow(state, kept.office),
+      ...(isActTold(eyes, kept) && isWithdrawnFor(eyes, kept) && { withdrawn: true as const }),
     },
     norms: normsListed(showing, kept),
     standing: standingShown(showing, kept),
