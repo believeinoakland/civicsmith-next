@@ -2676,6 +2676,13 @@ body {
 .cs-row > .end:has(:is(.cs-reason, .cs-dialog)) .mk-actwrap > .cs-btn {
   justify-self: end;
 }
+/* A question's sentences stand as far from its edges as its buttons do. */
+[role="alertdialog"] p:first-child {
+  margin-top: 0;
+}
+[role="alertdialog"] p:last-child {
+  margin-bottom: 0;
+}
 /* That the page is being read again is said beneath the work, which gives way to it at its foot: nothing in it moves, and
    nothing of it is covered. */
 .cs-frame {
@@ -2704,18 +2711,19 @@ body {
   padding: 0;
   border: 0;
 }
+/* Both ends of its place are named: one that isn't would reach to the frame's own edge, over the dock, the foot and the tabs. */
 .cs-frame.cs-shell > .mk-reread {
-  grid-area: 3 / 2;
+  grid-area: 3 / 2 / 4 / 3;
 }
 .cs-frame[data-frame="published"] > .mk-reread {
-  grid-area: 2 / 1;
+  grid-area: 2 / 1 / 3 / 2;
 }
 .cs-frame > main:has(+ .mk-reread:not(:empty)) {
   margin-bottom: var(--reread);
 }
 @media (min-width: 761px) {
   .cs-frame.cs-shell.dock-left > .mk-reread {
-    grid-column: 3;
+    grid-column: 3 / 4;
   }
 }
 @media (max-width: 760px) {
@@ -2723,7 +2731,7 @@ body {
     --reread: 52px;
   }
   .cs-frame.cs-shell > .mk-reread {
-    grid-column: 1;
+    grid-column: 1 / 2;
     padding: 6px 16px;
   }
 }
