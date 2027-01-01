@@ -107,7 +107,8 @@ export const Cases = casesObject({
       await recorded(w, breach, partOf(its));
       const { piece } = await canceled(w, { on: "2026-08-04", by: office });
       await w.done("ann", linkCure, { breach, norm: its.norm, portion: null, why: null, cure: { undone: piece } });
-      // The certificate that no vote was taken is kept from bo since.
+      // Minutes showed since that it was voted on, and are kept from bo.
+      await judged(w, { ...of, event: act }, "compliant");
       const { answers } = (await seenBy(w, breach)).norms[0] ?? assert.fail("no norm");
       const shown = answers.find(({ question }) => question === "approved_first")?.laid ?? [];
       await limit(w, shown.find(({ is }) => is === "stands")?.documents[0]?.document ?? "", [DUES]);
