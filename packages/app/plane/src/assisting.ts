@@ -399,8 +399,9 @@ export function explorersOf(given: {
 }
 
 /** Whether the assistant may suggest something in analysis to a member, for a request or for none: what nobody asked for
- *  goes by their switch; what they asked for themselves passes it, and is then theirs alone while it is off. What
- *  came of a request that is held no more, as one whose asker removed its words, is nobody's: whose it was can't be told. */
+ *  goes by their switch; what they asked for themselves passes it, and is then theirs alone while it is off. Who asked is
+ *  known of a request whose words were removed too. Of one of which it isn't, as it was removed before that was kept, what
+ *  came goes by each member's switch, as it did then: only a member whose own was on could start the assistant on it. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
 export const suggestionsIn =
@@ -408,7 +409,7 @@ export const suggestionsIn =
   (member, request) => {
     if (request === null) return isOn(member);
     const asker = askedBy(request);
-    return asker === member || (asker !== null && isOn(asker) && isOn(member));
+    return asker === member || (isOn(member) && (asker === null || isOn(asker)));
   };
 
 /** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited

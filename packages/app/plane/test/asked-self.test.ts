@@ -19,7 +19,8 @@ test("a member's own request passes their switch and is theirs alone while it is
   const told = (request: string | null) => ["ann", "bo", "cy"].filter((member) => may(member as never, request));
   assert.deepEqual(told("anns"), ["ann"]);
   assert.deepEqual(told("bos"), ["bo", "cy"]);
-  assert.deepEqual(told("gone"), []);
+  // Whose it was isn't known of one that was removed before that was kept.
+  assert.deepEqual(told("gone"), ["bo", "cy"]);
   assert.deepEqual(told(null), ["bo", "cy"]);
 });
 

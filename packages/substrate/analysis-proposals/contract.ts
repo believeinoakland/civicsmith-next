@@ -188,7 +188,7 @@ export const ANALYSIS_WORK_KINDS: readonly [
 /** Whether the assistant may suggest something in analysis to a member as it stands now, for a request, or for none
  *  (`null`): where they switched its suggestions on for their own account, false for one who never chose; and for a
  *  request that they made themselves whether or not they did. One made by another whose own are off is that other's
- *  alone, and one that is held no more is nobody's, since whose it was can't be told. */
+ *  alone, its words removed since or not. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
 export type SuggestionsReader = (member: Actor, request: string | null) => boolean;

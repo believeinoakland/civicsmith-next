@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import type { WorkRequest } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS, value } from "@civicsmith/world";
-import { askedOfThing, askerOf, FEED_ITEMS, letGoAsked, memberRoute, takeAsked } from "../../contract.ts";
+import {
+  askedOfThing,
+  askerOf,
+  expungeAskedWords,
+  FEED_ITEMS,
+  letGoAsked,
+  memberRoute,
+  takeAsked,
+} from "../../contract.ts";
 import { type FeedWorld, world } from "./world.ts";
 
 const PIER = "INQ-1";
@@ -54,6 +62,13 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, "ann", "workToTake"), []);
     assert.deepEqual(await told(w, "bo", "workAsked"), [[asker, "mine", ["forward_asked", "let_go_asked"]]]);
     await w.done("bo", letGoAsked, { item });
+
+    // Its words removed for good, nobody is told of it, and who asked is known yet for what came of it.
+    const other = { ...request, id: "work-3", ask: { of: [PIER], words: "Look at the lease again" } };
+    value(await route.take(await w.as("bo"), other as never as WorkRequest));
+    await w.done("bo", expungeAskedWords, { item: "feed-10:work-3", ground: { ground: "confidential" } });
+    assert.equal((await told(w, "bo", "workAsked")).length, 1);
+    assert.equal(askerOf(feed, "work-3"), "bo");
 
     // With whoever asked gone it is nobody's, and that is said.
     w.here.members.set("bo", { ...(w.here.members.get("bo") ?? assert.fail()), active: false });

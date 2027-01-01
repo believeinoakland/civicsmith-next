@@ -943,8 +943,8 @@ export type AskedUnknown = "asked_unknown";
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
 export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
 
-/** Takes the handle and a request's id, and answers who asked for it, done or not, or `null` for one that isn't held, as
- *  once it was removed. Internal: it applies no sight, and the composition root asks it, which tells nobody. */
+/** Takes the handle and a request's id, and answers who asked for it, done or not, and once it was removed too, since what
+ *  came of it may be kept; or `null` for one it doesn't know. Internal: it applies no sight, and the composition root asks it, which tells nobody. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const askerOf: (feed: Feed, request: string) => Actor | null = askerOfImpl;
 
@@ -1099,7 +1099,7 @@ export const startAssistantOn: Op<
 
 /** `expunge_asked_words`. Takes a request of the caller's own, by its item, open or marked done however long ago, and a
  *  ground, and removes for good what it asked, a member's words among it, and the request with that, whoever has it; a
- *  tombstone stays. Where the assistant had it from the caller, `run` names the run, which keeps what was asked for a time
+ *  tombstone stays, and that the caller asked for work of that kind, and when. Where the assistant had it from the caller, `run` names the run, which keeps what was asked for a time
  *  of its own: it is removed there by `expunge_from_assistant`. `others` are the members who gave it to the assistant
  *  besides, each of whom alone can remove it from theirs: only those are named who are in a project it concerns together with
  *  the caller. Whoever shows this says every time that there may be more, since to say it only where there are would tell
