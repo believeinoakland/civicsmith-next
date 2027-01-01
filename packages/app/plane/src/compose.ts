@@ -2357,6 +2357,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(PROJECT_STANCES_PACKAGE, PROJECT_STANCES_ITEMS),
       inquiries,
       reading,
+      time,
       citing,
       reevaluating,
       bias,

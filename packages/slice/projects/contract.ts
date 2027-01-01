@@ -1152,8 +1152,8 @@ export const readProject: Op<{ readonly project: string }, ProjectShown, Argumen
 export type FlagShown = { readonly on: "work" | "selection" | "milestones" | AccountId | StanceId } & FlagStands;
 /** Takes a project, a position (or `null`) and a limit, and answers the flags that stand on it, a flag whose every
  *  cause is withheld from the caller left out, and the page saying so (rule: one page of three packages). An act on a
- *  question of which the caller may not be told (`flagEventsSeen` of `slice/project-stances`) is in no flag, and
- *  nothing says that one is left out. */
+ *  question, an event's moved date or a corrected participant of which the caller may not be told (`flagEventsSeen` of
+ *  `slice/project-stances`) is in no flag, and nothing says that one is left out. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const flagsOn: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
