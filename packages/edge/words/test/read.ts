@@ -330,6 +330,8 @@ export const READ_AS: Readonly<
   // What keeps a document off a docket is among what keeps its filing off it, `PlacingBar` of `slice/docket`.
   "slice/docket-documents": {
     docket: ["DocumentBar"],
+    "docket.home-details-printed": ["HomeDetailsPrinted"],
+    "docket.look-told": ["LookTold"],
   },
   "slice/public-docket": {
     refusal: ["CaseUnknown", "EditionUnknown", "EntryUnknown", "PositionUnknown"],
