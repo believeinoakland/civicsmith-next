@@ -1046,7 +1046,8 @@ export const wordsHeld: (
  *  of it: one on which it came to read as followed since, or as asking nothing, is none, whatever part is asked about now; `toldToAll`, whether whoever sees the
  *  project, the assistant too, may be told how it reads, since the norm and each document it turns on are open to every
  *  member or limited to that project alone, so that what a search reads may turn on it (one limited to another too is
- *  kept from the assistant once that other says "no AI"); and `mark`, opaque and shown to
+ *  kept from the assistant once that other says "no AI"), and nothing of it was done for an event that is one with this by now
+ *  and that not all of the project knew; and `mark`, opaque and shown to
  *  nobody, which in one copy changes when anything does by which it was worked out, though it is put back: the list, by
  *  its digest, or why there is none; the digest of the place's profile; what was laid and left out, by the acts that did
  *  it, and whether a reason's words are there; what is unread or removed; the act's days, the office's level and the

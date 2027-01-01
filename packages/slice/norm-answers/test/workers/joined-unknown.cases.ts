@@ -5,8 +5,9 @@ import { mergeEvents, partEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, type Who } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { normsHeld } from "../../contract.ts";
 import { begun, contract, eventOn, laid, laying, questionOf, read } from "./support.ts";
-import { world } from "./world.ts";
+import { answersOf, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -26,12 +27,13 @@ export const Cases = casesObject({
         const norm = await read(w, at, who);
         return [norm.withheld, norm.reads === null, questionOf(norm, "over_limit")?.laid.map(({ laid: one }) => one)];
       };
-      assert.deepEqual(await told("bo"), [false, false, [own]]);
+      const isToldToAll = () => normsHeld(answersOf(w), [of], null)[0]?.toldToAll;
+      assert.deepEqual([await told("bo"), isToldToAll()], [[false, false, [own]], true]);
 
       await w.pass(1000);
       await w.done("ann", mergeEvents, { keep: twin.event, absorb: of.event, reason: "They are one signing." });
       await w.pass(1000);
-      assert.deepEqual(await told("bo"), [true, true, [own]]);
+      assert.deepEqual([await told("bo"), isToldToAll()], [[true, true, [own]], false]);
       assert.deepEqual((await told("ann")).slice(1), [false, [own, theirs]]);
 
       // What bo lays he lays for the event that he knows, and nothing says that the same paper was laid already.

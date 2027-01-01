@@ -31,6 +31,7 @@ import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
 import { eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
 import {
+  isActOfAll,
   isActSeen,
   isActTold,
   isWithdrawnFor,
@@ -454,11 +455,11 @@ export function markOf(
   return state.sealed("mark", canonicalJson(reads as unknown as JsonValue)) as C.DeterminationMark;
 }
 /** The mark of how its norms read by what counts in its project, `null` where not everybody there may be told how each
- *  does. Where the other mark moved and this one didn't, what moved may be what only another project holds. */
+ *  does, or of which act it is. Where the other mark moved and this one didn't, what moved may be what only another project holds. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function toldMarkOf(state: State, kept: DeterminationKept): C.DeterminationMark | null {
   const held = heldFor(state, kept, kept.norms, state.within);
-  if (!held.every((one) => one?.toldToAll === true)) return null;
+  if (!held.every((one) => one?.toldToAll === true) || !isActOfAll(state, kept)) return null;
   return state.sealed("told", JSON.stringify(held.map((one) => one?.mark))) as C.DeterminationMark;
 }
 

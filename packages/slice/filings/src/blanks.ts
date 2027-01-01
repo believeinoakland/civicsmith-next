@@ -14,7 +14,7 @@ import { displayNameOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
-import { EVENT_ID, eventDocuments, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { EVENT_ID, eventDocuments, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actDayTold } from "./act-day.ts";
 import { whoseWords } from "./as-sent.ts";
@@ -123,11 +123,13 @@ class Filling {
   private open(thing: Id<string>): boolean {
     return !this.forAll || openToReaders(this.state, this.action.project, thing);
   }
-  /** The same of an event, which is seen by the documents that state it. */
-  private keptEvent(event: Id<string>): Why | null {
+  /** The same of an event, which is seen by the documents that state it; where something kept at an instant names it, by
+   *  whoever knew it by then, or before it was joined to another. */
+  private keptEvent(event: Id<string>, at: Instant | null = null): Why | null {
     const { time, whole } = this.state.given;
     if (isWithdrawn(this.eyes, event)) return "undetermined";
-    if (!eventOf(time, this.eyes.ctx, event).ok) {
+    const isKnown = at === null || knownBy(time, this.eyes.ctx, event, at).length > 0;
+    if (!isKnown || !eventOf(time, this.eyes.ctx, event).ok) {
       this.eyes.withheld = true;
       return "withheld";
     }
@@ -183,7 +185,7 @@ class Filling {
         const seen = lineSeenBy(organisations, line.id);
         const kept = [
           ...(seen?.documents ?? []).map((one) => this.kept(one)),
-          ...(seen?.events ?? []).map((one) => this.keptEvent(one)),
+          ...(seen?.events ?? []).map((one) => this.keptEvent(one, seen?.at)),
         ];
         const whys = kept.flatMap((why) => why ?? []);
         if (whys.length > 0) return joined(whys);

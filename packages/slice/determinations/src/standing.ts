@@ -1,6 +1,6 @@
 // How a determination stands: worked out at each read, from what is held now and what was pinned at the last look,
 // whoever asks. Nothing here is stored.
-import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -125,6 +125,13 @@ const madeAt = (state: State, act: string): Instant => {
 };
 /** Whether a call sees the event of a determination's act, as that was named when the determination was made. */
 export const isActSeen = (eyes: Eyes, { event, act }: OfAct): boolean => eyes.seesEvent(event, madeAt(eyes.state, act));
+/** Whether whoever sees the project knew that event, by what is open to all of it: what a determination of any other tells
+ *  isn't told to all there, though its papers are open and the event was joined to one that everybody sees. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isActOfAll(state: State, { project, event, act }: OfAct & { readonly project: Id<string> }): boolean {
+  const own = { ...state.given.whole(), sight: { projects: [project], skeleton: [], administers: false } };
+  return knewEvent({ state, ctx: own as unknown as CallContext }, event, madeAt(state, act));
+}
 /** How its norms read to a call, `null` for each where it doesn't see the act, whose day a reading would tell. */
 export const readTold = (
   eyes: Eyes,

@@ -64,6 +64,7 @@ export const determinationSight: typeof C.determinationSight = (handle, ctx, id)
     determination,
     gate: eyes.gate,
     kept: norms.flatMap(({ norm }) => textKept(state, ctx, norm)),
+    seesAct: isActSeen(eyes, kept),
     line: lineTold(eyes, kept).map((one) => one.determination),
     mayTell: ({ norm, portion }, that) => {
       // The whole record's own context is shown everything, and to nobody.

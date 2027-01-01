@@ -1300,7 +1300,7 @@ export type DeterminationMark = Branded<string, "DeterminationMark">;
  *  them, whichever case published it, and whose place none took, with the event and the office as they read today, by
  *  which two of one act are known; and how each stands and its mark, `null` for one on a held finding not yet known to be
  *  published, of which nothing else is asked, since that case may ask this in turn. `told` marks its norms alone, by what
- *  counts in the project, `null` where not all there may be told of one (`NormHeld`). No sight is applied. */
+ *  counts in the project, `null` where not all there may be told of one (`NormHeld`). Internal: no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const determinationsOnFindings: (
   determinations: Determinations,
@@ -1318,10 +1318,8 @@ export const determinationsOnFindings: (
 /** Takes acts, each with a project, an office, a norm and its portion or `null`, and returns at once of each every
  *  determination made in that project that names all four and whose place none took, in the order they were made, with
  *  how it stands, `null` as in `determinationsOnFindings`. Event and office are compared as they read today; the whole
- *  norm and a portion of it are two. Two of one act are both given, and one made in another project is not, nor is it
- *  told of. It works out no outcome. Internal: it applies no sight, and whoever asks shows what it answers to nobody
- *  who may not see the project's work. It is for
- *  `slice/policy-use`. */
+ *  norm and a portion of it are two. Two of one act are both given, and none made in another project. It works out no
+ *  outcome. Internal: no sight; it is shown to nobody who may not see the project's work. For `slice/policy-use`. */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 export const determinationsOfActs: (
   determinations: Determinations,
@@ -1571,10 +1569,10 @@ type Telling<T> = (
   that: "followed" | "not_followed",
 ) => T;
 /** Takes an id from outside, and returns the determination, where the call may see it,
- *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; `mayTell`,
- *  which says of a norm it names whether the call may be told that it reads so for the act, or once did: it is told
- *  that it reads so now, or nothing of how it reads, or once read, is withheld from it; never where the act's event was
- *  withdrawn for it; `toldBefore`, when that was, if it might be told so until then, else `null`; and `line`, those of
+ *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; `seesAct`,
+ *  whether it sees the act's event, and knew it before a joining or by then; `mayTell`, whether it may be told that a
+ *  norm reads so for the act, or once did: it is told that it reads so now, or nothing of how it reads, or once read, is
+ *  withheld from it; never where the act's event was withdrawn for it; `toldBefore`, when that was, if it might be told so until then, else `null`; and `line`, those of
  *  its line told to be of its act. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1586,6 +1584,7 @@ export const determinationSight: (
   readonly determination: DeterminationId;
   readonly gate: ProjectGate;
   readonly kept: readonly string[];
+  readonly seesAct: boolean;
   readonly line: readonly DeterminationId[];
   readonly mayTell: Telling<boolean>;
   readonly toldBefore: Telling<Instant | null>;

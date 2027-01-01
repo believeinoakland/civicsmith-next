@@ -9,6 +9,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { determinationSeen } from "./eyes.ts";
 import { supersededBy } from "./kept.ts";
 import { eventNow, officeNow, sameNorm } from "./spelling.ts";
+import { isActSeen } from "./standing.ts";
 import type { State } from "./state.ts";
 import { DETERMINATION } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -30,18 +31,19 @@ export const HANDED_WAITS = must(
 );
 
 /** The newest determination that the call sees of the act and the norm for which a paper is laid, where the paper is
- *  read and agreed to; `null` for none. */
+ *  read and agreed to; `null` for none. One of which it isn't told that it is of that act is none. */
 function readOn(state: State, ctx: CallContext, { of }: HandedWaiting): C.DeterminationId | null {
   const rows = state.rows(
     sql`SELECT determination FROM ${DETERMINATION} WHERE project = ${of.project} ORDER BY n DESC`,
   );
   for (const row of rows) {
     const determination = String(row.determination) as C.DeterminationId;
-    const kept = determinationSeen(state, ctx, determination)?.kept;
-    if (kept === undefined || supersededBy(state, determination) !== null) continue;
+    const seen = determinationSeen(state, ctx, determination);
+    if (seen === null || supersededBy(state, determination) !== null) continue;
+    const { kept, eyes } = seen;
     const isOfAct =
       eventNow(state, kept.event) === eventNow(state, of.event) && officeNow(state, kept.office) === of.office;
-    if (isOfAct && kept.norms.some((one) => sameNorm(one, of))) return determination;
+    if (isOfAct && kept.norms.some((one) => sameNorm(one, of)) && isActSeen(eyes, kept)) return determination;
   }
   return null;
 }

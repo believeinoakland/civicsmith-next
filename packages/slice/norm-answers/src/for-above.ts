@@ -9,9 +9,10 @@ import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
-import { allCount, isGone, tellsProject } from "./counts.ts";
+import { allCount, isGone, ownSight, tellsProject } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { isKeptFrom } from "./kept.ts";
+import { knowsOf } from "./known.ts";
 import {
   boundOn,
   daysBinding,
@@ -192,7 +193,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
       })),
       rests: rests.map(idOf),
       rested: documentsHad(state, working).map(idOf),
-      toldToAll: tellsProject(state, pair.project, rests),
+      toldToAll: tellsProject(state, pair.project, rests) && knowsOf(state, ownSight(state, pair.project), pair),
       mark: markOf(state, working),
     };
   };
