@@ -9,6 +9,9 @@
 
 **Not in it:** email addresses printed in a document, in a register's row or in a table (later landings of the map); letters and lawyers' packets, item 1405, with landing P2. Until then a letter's file may call a document by a name with an email address in it, as today. One written out ("jane at example dot com") isn't found.
 
+- **A document in a case or on a docket:** a home address or phone number written with signs that show nothing (a soft hyphen, a blank of no width, a direction mark), or by the bytes of a web address, is found and can be covered as any other. Until now it went out without a word. *Tradeoff:* for every draft not yet published, a member looks once more through each document they had looked through and called no list of private persons, since the record can't tell which of them hold such an address; a case prepared with one has to be prepared again. Else the screen would call the new find covered while the copy still showed it.
+- **What is taken in is looked through as before.** More found there would be cut from register rows for good, or refused, and items 1402 and 1411 want it kept. *Tradeoff:* a register row can keep such an address where a plain one is cut, and nothing looks at a row's cells yet when it goes into a case (landing 2 of `contact-details.md`).
+
 **For the folds:**
 
 | Entry | What it gains | Still owed by |
@@ -17,6 +20,6 @@
 | `vdyj3p` | its second paragraph, with email | nobody |
 | `2scjq0` | with email, for a case and its docket | `slice/filings`, `slice/counsel-packets`, `ui/action`: item 1405, in P2 |
 
-**Must act:** nobody. `found/jurisdictions` gains `detailFinder` and `DetailPlace`; `ContactTold.is` of `slice/docket-signing` gains `email`, worded here; `DraftComposer` of `slice/review-copies` gains `ownWords`, which `slice/case-checks` gives here.
+**Must act:** nobody. `found/jurisdictions` gains `detailFinder`, `DetailPlace` and `outgoingContactFinder`, by which `slice/renditions` goes now; `ContactTold.is` of `slice/docket-signing` gains `email`, worded here; `DraftComposer` of `slice/review-copies` gains `ownWords`, which `slice/case-checks` gives here.
 
-**Closes:** notice `n675v3cwq`.
+**Closes:** notice `n675v3cwq`; and `ng976mh7s`, on the way out alone: on the way in it is no fault since item 1402.

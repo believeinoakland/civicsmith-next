@@ -7,3 +7,5 @@
 | `2scjq0` | Title and first paragraph: "in which a street address, a telephone number or an email address stands", for a case and a docket entry. Of a letter and a packet an email address in a name isn't looked for, and what stands there of them goes with item 1405 | `slice/filings`, `slice/counsel-packets`, `ui/action`: item 1405, in P2 |
 
 Retitling `2scjq0` changes the comment that cites it (`packages/slice/case-checks/src/left-out.ts`); the code here cites it as `main` has it. Not touched: `zs1b3b`, which speaks of letters and packets alone; `epffy2`, `k8jkfx`, `6mfsp9` (documents themselves).
+
+**Since the fifth reading:** no entry more. That an address or number in a document is found though signs in it show nothing is how `vkn739` and `vdyj3p` are kept, and changes no word of them. What is taken in is looked through as before.

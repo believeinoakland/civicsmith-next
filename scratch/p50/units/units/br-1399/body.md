@@ -102,7 +102,7 @@ Raised here and open: `nm1svmrq5`, before a first case is published; `ng6mjddhk`
 `pnpm check` refused to run suites "because main has changed what these rest on" though main had changed nothing of theirs: the 40 suites that count `tools/world` whole got another hash in the merged copy, where that folder's own list was missing. Which lists count is now read from what the packages declare (`listsCounted`), there and where `pnpm once` looks a suite up. It makes its own suite due and no other. No canon entry changes.
 
 ### Runs
-Before the one list only files that a unit wrote or changed ran, each by itself. Needless runs so far: seven.
+Before the one list only files that a unit wrote or changed ran, each by itself. Needless runs: nine. Two of them in the one list, both by badly built tests: one took another member's view from a call that hands over the whole draft, the other put an id into a set that the record of that test world doesn't hold.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
