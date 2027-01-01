@@ -768,7 +768,7 @@ export interface Cleaned {
  * links to other files, and the names of its form's fields, layers and places, for which a number stands or to which a link leads
  * without them; nor a page that is no longer among its pages, what a field holds that no page shows, or a small picture of
  * a page; an office or ODF package
- * copied part by part without any of its properties, its title and subject among them, its writers' names, the dates its program recorded, logs of who edited it, signatures,
+ * copied part by part without any of its properties, its title and subject among them, its writers' names, whoever keeps other figures for a sheet among them, the dates its program recorded, logs of who edited it, signatures,
  * the picture of its first page, the numbers of the sittings it was written in, the addresses of files on somebody's computer and
  * printer settings, a date its format requires being written as the first of January 1980 at midnight; every embedded
  * image stripped or refused; a web page's bytes as they are without its comments, the properties an office program left in
