@@ -15,3 +15,9 @@
 **One thing to weigh.** A member who joins the project after the removal could be told of a paper they never saw, since the limits name projects and not people; likewise a member new to the team, of an open paper. I would accept it: they learn an id they already had, a date, a name and a kind of ground, no more than an older member of the same project could tell them. To refuse them would need the day each joined, which the record has only for projects (`LastJoinedReader`).
 
 **Size.** One op with its parser, one reading, a sentence, its words; cases: open, limited in and out, purged, never there. It opens `intake/withholding`'s contract, so its like in `ui/question` should go with it.
+
+## Read
+
+Right in substance. `kernel/record` says itself that `null` of `wholeRestriction` never says that everybody sees the thing, so an open paper can't be told from a purged one without the column, and no op answers a member today. Who is told, what is told, and the same refusal to everybody else are as they should be; the one thing weighed (a later joiner) I would accept too.
+
+Smaller and as true, for now: the page's own sentence on `document_unknown` may add "It may also have been removed for good." It is said to everybody and for every id, so it discloses nothing; it needs no op and no column, and ends the untrue hint that the reference is wrong. It doesn't say by whom, when or on what ground, which d5kpaf asks, so 4-15 stays open until the op is built. Not built by me: it is a word on the design, for whoever takes 4-15.

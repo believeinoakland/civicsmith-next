@@ -2,7 +2,7 @@
 
 ## To run (once, after the reader's mends)
 `pnpm check packages/edge/words packages/ui/document packages/ui/intake packages/ui/feed packages/app/plane`; ui/shell in ci.
-Run already, each once, green: ui/document test/pictured.test.ts, ui/intake test/held-figures.test.ts, ui/feed test/made.test.ts, app/plane test/kept-to.test.ts, ui/shell test/none-done.test.ts. Types: all that stands on the change, green. Needless runs of tests: none. One type error of the writer's own new test, so ui/intake's types ran twice.
+After the reader's mends pictured.test.ts and held-figures.test.ts ran once more, green. Run already, each once, green: ui/document test/pictured.test.ts, ui/intake test/held-figures.test.ts, ui/feed test/made.test.ts, app/plane test/kept-to.test.ts, ui/shell test/none-done.test.ts. Types: all that stands on the change, green. Needless runs of tests: none. One type error of the writer's own new test, so ui/intake's types ran twice.
 
 ## Not met
 - n5q042jw6 1, 1-3, 1-13 and 6: Port #45's, not touched.
