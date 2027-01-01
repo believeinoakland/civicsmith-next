@@ -19,12 +19,15 @@ Branch claude/sm-b29-rest, all pushed. Port's br-joint-1396-c (dc811caca0) is jo
 - Types: ui/action, case, matter, published, home, document with all beneath them: 213 tasks, no error; ui/case and ui/home again with their new cases. The wide run of step 1 (`--filter=...[origin/claude/br-joint-1396-c]`) was STOPPED before its end for lack of time, so what rests on the merge above those six (ui/interface, app/plane, dist, other ui) is not type-checked.
 - pnpm once, each passed at its first run: ui/case test/asked-again.test.ts (3), ui/home test/first-steps.test.ts (1).
 
-## Next, in this order
-1. `pnpm turbo run typecheck --concurrency=2 --continue '--filter=...[origin/claude/br-joint-1396-c]'`.
-2. New cases not written: ui/action (the tick tells two apart; no dates yet is said; "Nothing stands in its way" not said while asked again; the same of approving a letter), ui/matter (the tick), ui/home (the tick; an item without a title called by its address; the names in "Compare the two"), ui/case (the key's sentence, own and shared computer, and none once it is kept). Models: ui/document test/wrong-match-apart.test.ts, ui/find test/tick-apart.test.ts, ui/settings test/key-not-kept.test.ts.
-3. Old cases: searched for persons, step-invite, the verdicts, receipt and key words; none found that becomes untrue. Not searched yet: `dates` of ui/action start and request tests where `judged` isn't given (it now says one sentence more), and days of a stake or website in ui/published (the cases found give none).
-4. `canon package-keys --check --since origin/main`, then `canon merged --dry-run`. Neither was run here. (biome ci --changed passed at 3a918419e7, 1116 files.)
-5. Then the reader, and the suites.
+## Done by Port B #30's worker (1 January 2027), head f9c3dea7e1
+1. Types over `--filter=...[origin/claude/br-joint-1396-c]`: 231 tasks, 17 run, none failed.
+2. New cases, each file passed at its one run: ui/action tick-apart (2), asked-again (3); ui/matter tick-apart (2); ui/case key-once (1); ui/home tick-apart (1), called-by-address (2).
+3. The two searches: no old case becomes untrue. Nothing in ui/action's start and request tests counts sentences or denies the new one; no case of ui/published, or of ui/case where it draws on it, gives a stake or a website.
+4. `canon package-keys --check` and `canon merged --dry-run`: no notice would be raised, none is without who must act. biome ci --changed: no error.
+5. The reader's mends of ui/case (5bf15091a) are merged in; no old case rests on `memory.link`.
+
+## Next
+The suites (below). origin/main is ahead by documents alone and was not merged in.
 
 ## To run
 ui/action, ui/matter, ui/case, ui/published, ui/home, ui/document, edge/words; ui/interface by what it rests on.

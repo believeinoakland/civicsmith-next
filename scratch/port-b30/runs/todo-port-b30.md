@@ -12,3 +12,5 @@
 - 15:30 9a READ BLIND: b29-drive/paper-read.md (ready; 4 questions sent to Arch, I go by its recommendations). Builder 1 (found/ai-jobs, sm-b30-job) going; builder 2 (fleet/agent, slice/find, search: sm-b30-search, tree ready) when a place is free, after 1a is pushed.
 - 15:33 ARCH ANSWERED 9a (arch-answers.md, end). Correction: a paper HAS its own day in substrate/time; no notice.
 - 15:28 Arch: paper days before the offer (arch-answers.md, end): second landing of 9a.
+- 15:30 (real) 1398 PART C WHOLE: sm-b29-rest f9c3dea7e1, its cases read by me; Port told (ui/action head for 1399). WAITS: main with 1396+1397; description worker. 9a BUILDER 2 going (sm-b30-search). Needless in 1398: none.
+- 15:33 ARCH: canon folds need "owes" ({"package","asks"} or []) for each entry changed, added or retired, and each implements link (PR 1470; command on main). Arch folds, so our pr.md gives it. The 69 trial questions of 9a are in the store: NOBODY of ours opens them or claude/arch44-answering.

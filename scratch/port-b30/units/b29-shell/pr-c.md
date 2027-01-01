@@ -21,7 +21,10 @@
 ngg1kns3a: ui/action, ui/matter, ui/home (the rest in A and B). nhnaq1p6t: its six places. ndb1bk05e: ui/case, ui/published. n324bj9j8: the two days of ui/published. n6twwn2r3: F29's name. ncqbyy9yk: F5's first step. nnsax4j96: F17's page.
 
 ## Old cases changed
-None so far.
+None: every one still holds.
+
+## New cases
+ui/action, ui/matter and ui/home `tick-apart`; ui/action and ui/case `asked-again`; ui/case `key-once` and `taken-back`; ui/home `first-steps` and `called-by-address`.
 
 ## Canon texts for Arch
 None of C's own. packages/ui/home now rests on ui/apart (package.json, tsconfig.json, one link in the lock).
