@@ -19,10 +19,14 @@ const parser =
     return args === undefined ? refuse("arguments_malformed") : accept(args);
   };
 
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const REASONED: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: false });
+/** An act that another takes back, or the same one again; or that adds to the record and ends nothing. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+export const REVERSIBLE: Weight = Object.freeze({ rung: "reversible", neverUndone: false, effectOutside: false });
+/** An act that no act takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+export const TERMINAL: Weight = Object.freeze({ rung: "terminal", neverUndone: false, effectOutside: false });
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-export const SENT_OUTSIDE: Weight = Object.freeze({ rung: "reasoned", neverUndone: false, effectOutside: true });
+export const SENT_OUTSIDE: Weight = Object.freeze({ rung: "reversible", neverUndone: false, effectOutside: true });
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 export const OWN_SETTINGS: Weight = Object.freeze({
   rung: null,
@@ -36,7 +40,7 @@ type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : nev
 type CodesOf<O> = O extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
 
 /** Declares an act of a member's in their own session. */
-export function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight = REASONED) {
+export function act<O>(name: string, read: Read<ArgsOf<O>>, weight: Weight) {
   const parse = parser(read);
   const op = must(
     declareOp<ArgsOf<O>, "one", AnswerOf<O>, CodesOf<O>, AuthoredNature>({

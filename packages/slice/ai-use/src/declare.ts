@@ -6,7 +6,7 @@ import type { HeadScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type * as Accounts from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
-import { type ArgsOf, act, look, OWN_SETTINGS, SENT_OUTSIDE } from "./ops.ts";
+import { type ArgsOf, act, look, OWN_SETTINGS, REVERSIBLE, SENT_OUTSIDE, TERMINAL } from "./ops.ts";
 import { day, either, flag, list, monthsBack, oneOf, orNull, type Read, record, text } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 import { account } from "./words.ts";
@@ -35,6 +35,7 @@ export const OPS = {
   answerExploring: act<typeof C.answerExploring>(
     "answer_ai_exploring",
     record({ account, question: text as Read<Id<string>>, day, explore: flag }),
+    TERMINAL,
   ),
   markAttentionSeen: act<typeof C.markAttentionSeen>(
     "mark_ai_attention_seen",
@@ -43,7 +44,7 @@ export const OPS = {
   ),
   shareCounts: act<typeof C.shareCounts>("share_ai_counts", record({}), SENT_OUTSIDE),
   // Nothing leaves by it, so it is an op of its own: a weight is an op's, whatever its arguments.
-  stopSharingCounts: act<typeof C.stopSharingCounts>("stop_sharing_ai_counts", record({})),
+  stopSharingCounts: act<typeof C.stopSharingCounts>("stop_sharing_ai_counts", record({}), REVERSIBLE),
   myAi: look<typeof C.myAi>("my_ai", record({ project: orNull(text as Read<ProjectId>) })),
   aiUse: look<typeof C.aiUse>(
     "ai_use",

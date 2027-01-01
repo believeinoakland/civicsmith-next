@@ -179,7 +179,7 @@ export function keyStorePart({ standing }: KeyStore, lasting: Lasting): View {
         "stack",
         told("flagged", strong(stateSaid(standing)), space, why(standing)),
         settingUp(lasting, true),
-        takingAway(standing.name, lasting.begin),
+        takingAway(standing, lasting.begin),
       );
     case "held":
       return layout(
@@ -202,21 +202,23 @@ export function keyStorePart({ standing }: KeyStore, lasting: Lasting): View {
         lasting.begun === null
           ? fold("lasting-replace", "screen.ai.lasting-replace", settingUp(lasting, true))
           : settingUp(lasting, true),
-        takingAway(standing.name, lasting.begin),
+        takingAway(standing, lasting.begin),
       );
   }
 }
 /** Taking the key away, with what that leaves and that a person deletes it at Cloudflare. */
 // canon:9wkf8f — The member can disconnect at any time
-const takingAway = (name: string, begin: Lasting["begin"]): View =>
+const takingAway = (standing: Extract<Standing, { readonly state: "held" | "ended" }>, begin: Lasting["begin"]): View =>
   layout(
     "stack",
     layout("small", said("screen.ai.lasting-remove-says")),
-    layout("small", said({ key: "screen.ai.lasting-remove-there", values: { name } })),
+    layout("small", said({ key: "screen.ai.lasting-remove-there", values: { name: standing.name } })),
     layout("links", linkBeside(ITS_KEYS, said("screen.ai.lasting-list"))),
     layout(
       "acts",
       act(OPS.removeKeyStore, {
+        // One given after this one was taken away can be taken away too, and every one has the same name.
+        key: standing.state === "held" ? standing.since : standing.state,
         reason: "none",
         args: () => ({}),
         // A form begun for another key went with it.
