@@ -14,8 +14,8 @@ import { breachEffectsOf, world } from "./world.ts";
 const ON = "2026-08-04";
 /** A letter of the office's that undid an act, whose day was first read from the line that says so, and whose second line
  *  alone gives it. */
-async function letterOf(w: World, office: string) {
-  const { document } = await bring(w, "The contract is canceled.\n\n4 August 2026");
+async function letterOf(w: World, office: string, says: string) {
+  const { document } = await bring(w, `${says}\n\n4 August 2026`);
   const date = (line: number) => ({
     ...{ passage: { document, extent: paragraph(line) }, kind: "issued", value: day(ON), method: "read" },
   });
@@ -34,10 +34,10 @@ async function letterOf(w: World, office: string) {
   return { document, event: held.id, piece: await passage(w, document, 0), readAgain, first: first ?? assert.fail() };
 }
 /** A breach, and linking what the letter says as what put it right. */
-async function undone(w: World) {
+async function undone(w: World, canceling = "The contract is canceled.") {
   const { of, its, office } = await begun(w);
   const breach = await judged(w, of, "noncompliant");
-  const letter = await letterOf(w, office);
+  const letter = await letterOf(w, office, canceling);
   const link = async () =>
     (
       await w.done("ann", linkCure, {
@@ -81,5 +81,17 @@ export const Cases = casesObject({
     await w.done("ann", attest, { event: letter.event, attestation } as never);
     await w.done("ann", markDatedFactsStale, { document: letter.document, facts: [letter.first] });
     assert.equal(onOf(), ON);
+  },
+
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  "of two lines that give the day the one that gives no other day is taken, though the other was read first": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    daysReadOf(w).gives = () => true;
+    const { letter, link } = await undone(w, "On 4 August 2026 the contract of 3 March 2026 is canceled.");
+    await letter.readAgain();
+    assert.deepEqual(undoingOf(breachEffectsOf(w), await link())?.dated.extent, paragraph(1));
   },
 });

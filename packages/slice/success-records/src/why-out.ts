@@ -7,7 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { OutcomeOut } from "@civicsmith/slice-case-check-forms";
 import { heldWhole } from "./once.ts";
-import { type Carried, outcomeRefused } from "./outcomes.ts";
+import { type Carried, isShownNoMore, outcomeRefused } from "./outcomes.ts";
 import type { Gathered } from "./own-acts.ts";
 import { statementFor } from "./ruling.ts";
 import type { State } from "./state.ts";
@@ -35,9 +35,13 @@ export function whyOver(
 ): OutcomeOut {
   const { effects, whole } = state.given;
   if (writtenIn(state, carried)("says")?.gone === "expunged") return outFor("words_removed");
+  // What showed it was removed for good (`removed` tells of it), so that nothing is left to read or to link anew.
+  if (isShownNoMore(state, of)) return outFor("over");
   if (of.kind === "success") {
     if (replacedBy(state, of.id) !== null) return outFor("newer_success");
     const refused = outcomeRefused(state, whole(), project, of, gathered);
+    // What shows it can't be told now, which doesn't say that it holds no more.
+    if (refused?.code === "own_acts_unreadable") return outFor("breach_not_stated");
     return outFor(refused?.code === "cause_own_act_only" ? "own_acts_alone" : "over");
   }
   if (of.kind === "cure") {

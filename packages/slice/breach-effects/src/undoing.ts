@@ -7,8 +7,10 @@
 // papers stand there too.
 
 import { compare } from "@civicsmith/found-civil-time";
+import { daysIn } from "@civicsmith/found-rule-questions";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import { cite, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
   type DatedFact,
   type DatedFactId,
@@ -96,16 +98,27 @@ const MADE: ReadonlySet<DatedFactKind> = new Set([
 const isGiven = ({ value, inText }: DatedFact): boolean => inText === true && /^\d{4}-\d{2}-\d{2}$/.test(value.value);
 /** Whether two days may be one, by what each says. */
 const mayBeOne = (one: When, other: When): boolean => !isDayBefore(one, other) && !isDayBefore(other, one);
-/** Of the dates that a document states of itself, the earliest by which it says when it was made or given out. Where
- *  several may be of that same day, one whose words give it goes before one that was only read so, whichever was read first:
- *  a day read from a wrong line is put right by reading it from the line that gives it. */
-export function madeOn(dates: readonly DatedFact[]): DatedFactId | null {
-  const made = dates
-    .filter(({ kind, stale, inText }) => MADE.has(kind) && !stale && inText !== false)
-    .toSorted((one, other) => (isDayBefore(one.value, other.value) ? -1 : isDayBefore(other.value, one.value) ? 1 : 0));
-  const [first] = made;
-  if (first === undefined || isGiven(first)) return first?.id ?? null;
-  return (made.find((one) => isGiven(one) && mayBeOne(first.value, one.value)) ?? first).id;
+/** Of the dates that a document states of itself by when it was made or given out, those that no other is before: of one day,
+ *  as far as they say. Those whose words give it as a whole day go first, each kind in the order read: a day read from a
+ *  wrong line is put right by reading it from the line that gives it. */
+export function earliestOf(dates: readonly DatedFact[]): readonly DatedFact[] {
+  const made = dates.filter(({ kind, stale, inText }) => MADE.has(kind) && !stale && inText !== false);
+  const first = made.filter((one) => !made.some((other) => isDayBefore(other.value, one.value)));
+  return first.toSorted((one, other) => Number(isGiven(other)) - Number(isGiven(one)));
+}
+/** The reading by which a document that is linked now gives its day, `null` for none. Where the words of several give it,
+ *  the first whose words give no other day goes before the rest, since a case can show the day by such words alone. */
+// canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
+export async function madeOn(state: State, ctx: CallContext, dates: readonly DatedFact[]): Promise<DatedFactId | null> {
+  const all = earliestOf(dates);
+  const given = all.filter(isGiven);
+  if (given.length > 1)
+    for (const { id, passage, value } of given) {
+      const read = await cite(state.given.contents, ctx, passage.document, passage.extent as JsonValue);
+      const days = read.ok ? daysIn(read.value.text.words ?? "", state.given.jurisdiction()) : [];
+      if (days.length > 0 && days.every(({ day }) => day === value.value)) return id;
+    }
+  return all[0]?.id ?? null;
 }
 /** How a document stands to a day by every date by which it says when it was made or given out: the day of an act counts
  *  there as that of a thing that states none itself. */
@@ -156,8 +169,7 @@ export function datedBy(state: State, { undone, dated, shownIn }: UndoneKept): D
     return one !== null && one.passage.document === undone.document ? [one] : [];
   });
   const all = stands === null ? others : [stands, ...others.filter(({ value }) => mayBeOne(stands.value, value))];
-  const its = madeOn(all);
-  return all.find(({ id }) => id === its) ?? null;
+  return earliestOf(all)[0] ?? null;
 }
 /** The day that the document gives of itself, as it is written, or `null` where that can't be told now. */
 export const dayOf = (state: State, by: UndoneKept): string | null => datedBy(state, by)?.value.value ?? null;

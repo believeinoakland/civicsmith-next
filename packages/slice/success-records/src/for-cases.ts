@@ -8,12 +8,7 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { ActFits, OutcomeOut, RuleOf } from "@civicsmith/slice-case-check-forms";
-import type {
-  DeterminationsForCases,
-  RulesAsked,
-  RulesHad,
-  StatedInCase,
-} from "@civicsmith/slice-case-checks";
+import type { DeterminationsForCases, RulesAsked, RulesHad, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseOutcome, JudgedRef, MachineDraft, ShownBy } from "@civicsmith/slice-case-document";
 import type { RuleEvidence } from "@civicsmith/slice-case-evidence";
 import type { DeterminationHeld, Evidence } from "@civicsmith/slice-determinations";
@@ -322,6 +317,12 @@ const settling =
   };
 
 // ---- the case ----
+
+/** The causes that the whole record's read of an act tells, whoever asks. */
+const OF_THE_WHOLE: ReadonlySet<OutcomeOut["why"]> = new Set([
+  ...(["act_day_untold", "not_later"] as const),
+  ...(["breach_unstated", "later_unstated", "later_in_part"] as const),
+]);
 
 type Stated = {
   readonly held: DeterminationHeld;
@@ -720,17 +721,20 @@ class Answering {
       else this.#goes(one, showing, isSeen);
     }
   }
-  /** Leaves an outcome out, and tells why. What is said of the act's days, which the whole record tells, is told only to who
-   *  may see all that the case would state of that act. */
+  /** Leaves an outcome out, and tells why. What is said of an act's days or of how a rule comes out, which the whole record
+   *  tells, is told only to who may see all that the case would state of that act. */
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   #isOut({ carried, of }: Carried, out: OutcomeOut, among: string[]): void {
     const { state, ctx } = this;
     const named = subjectOf(state, of);
-    const at = (out.why.startsWith("later_") ? named?.curedBy : null) ?? named?.breach ?? null;
-    const made = named?.breach == null ? null : this.#determining.of(named.breach.determination);
-    const isOfDays = out.why === "act_day_untold" || out.why === "not_later";
-    const isKept = isOfDays && !(made !== null && isMade(made) && !isPartKept(state, ctx, made.held, made.rules));
+    const isOfLater = out.why.startsWith("later_");
+    const at = (isOfLater ? named?.curedBy : null) ?? named?.breach ?? null;
+    const isSeenWhole = [named?.breach, isOfLater ? named?.curedBy : null].every((one) => {
+      const made = one == null ? null : this.#determining.of(one.determination);
+      return made === null || (isMade(made) && !isPartKept(state, ctx, made.held, made.rules));
+    });
+    const isKept = OF_THE_WHOLE.has(out.why) && !isSeenWhole;
     among.push(carried);
     this.#whyOut.push({
       carried,

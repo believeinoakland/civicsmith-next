@@ -975,6 +975,11 @@ export type CaseNotice =
       readonly carried: string;
       readonly determination: Id<string> | null;
     } & OutcomeOut)
+  /** The case says by this document that the office undid an act, and no member has vouched for the team's copy of it, which
+   *  they may (`releaseDocuments` of `intake/review`). It stops nothing: an undoing speaks for the office, and the case
+   *  tells how the copy came in as of any other. */
+  // canon:1h6m8e — Release a captured document: vouch for it
+  | { readonly notice: "undoing_not_vouched"; readonly document: Id<string> }
   /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source; or it has
    *  no list, and the case says that its words are not given, which they may not be. The owners publish with it, or take
    *  the rule out of the draft and publish the facts alone. It is told alike to each of them, and never what is behind it,

@@ -288,6 +288,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out: "The case leaves out an outcome that was carried to it.",
+  undoing_not_vouched:
+    "The case says by this document that the office undid the act, and no member has vouched for your team's copy of it. The case goes out all the same, and says how the copy came in. You can open the document and vouch for it.",
   rule_not_stated:
     "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
