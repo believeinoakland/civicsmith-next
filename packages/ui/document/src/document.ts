@@ -39,6 +39,7 @@ import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
 import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, wentFrom, withProjects } from "./parts.ts";
 import { documentsFound, subjectsFound, themesFound } from "./picking.ts";
+import { pictured } from "./pictured.ts";
 import { isBeside, readFrom, readIt, UNITS } from "./reading.ts";
 import { fingerprint, recordOfCopy } from "./record.ts";
 import {
@@ -89,12 +90,15 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
   // Beside another copy both begin at one place, however far the member read on in this one.
   // canon:02fp31 — See the versions the record holds of one address
   const from = readFrom(memory.view === "copies" ? { page: memory.page, on: [] } : memory);
+  // What a look at the source found settles by itself after the act was answered.
+  // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+  const settling = <T>(ask: Ask<T>): Ask<T> => (memory.lookedNow ? refreshed(ask) : ask);
   return {
-    document: each(look(OPS.heldDocument, { document }), ({ address, addressCut }) =>
+    document: each(settling(look(OPS.heldDocument, { document })), ({ address, addressCut }) =>
       // What was cut back names no one document, so nothing else is a version of it.
       address === null || addressCut
         ? []
-        : [look(OPS.heldAt, { at: { address }, after: pageAt(turnedIn(memory, "versions")), limit: PAGE })],
+        : [settling(look(OPS.heldAt, { at: { address }, after: pageAt(turnedIn(memory, "versions")), limit: PAGE }))],
     ),
     limits: each(look(OPS.heldDocument, { document }), ({ limitedTo }) => (limitedTo ?? []).map(standingOf)),
     confided: each(look(OPS.heldDocument, { document }), ({ limitedTo }) =>
@@ -218,14 +222,16 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
     watches: withProjects(
-      look(OPS.watches, {
-        which: "all",
-        project: null,
-        address: null,
-        document,
-        after: null,
-        limit: ASKED_ABOUT,
-      }),
+      settling(
+        look(OPS.watches, {
+          which: "all",
+          project: null,
+          address: null,
+          document,
+          after: null,
+          limit: ASKED_ABOUT,
+        }),
+      ),
       ({ items }) => items.map(({ project }) => project),
     ),
     saving: look(OPS.archiveSaving, {}),
@@ -372,6 +378,7 @@ export const document: Screen<Reads, Memory> = {
           readingsWent(view),
           senderWrote(held),
           waysFrom(view),
+          pictured(view),
           readIt(view, held),
           versions(view, held),
           citations(view),

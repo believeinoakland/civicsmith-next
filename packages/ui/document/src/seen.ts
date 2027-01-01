@@ -226,6 +226,9 @@ export type Memory = {
   readonly save: ArchiveSaveChoice;
   /** Whether the member asked here for a watch and was told of one they may not see: that the address is watched. */
   readonly watchUnseen: boolean;
+  /** Whether the member had its address looked at here. What is found settles by itself after the act was answered, so how
+   *  the source stands is then asked again while the page is before them. */
+  readonly lookedNow: boolean;
 };
 /** A passage of the page: its key there, its place, and its words, as they are shown and as the document has them. */
 export type Chosen = {
@@ -309,6 +312,7 @@ export const BEGINS: Memory = {
   expunged: null,
   save: "team_setting",
   watchUnseen: false,
+  lookedNow: false,
 };
 
 /** What it takes to set another copy beside this one: the two told apart by when their source served them. */

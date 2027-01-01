@@ -352,7 +352,12 @@ const partOf = (words: Phrase, document: string): RowParts => ({
 function vouching({ readings: { review } }: DocumentView, held: HeldDocument): Pick<RowParts, "says" | "end"> {
   const { document } = held;
   // canon:v00sb1 — A pre-flight that is a good guess is worse than none
-  if (!mayBeVouchedFor(held)) return { says: said("screen.document.vouch-not") };
+  if (!mayBeVouchedFor(held))
+    // What a member made has no publisher whose copy could be captured in its place.
+    // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+    return {
+      says: said(held.grade.rests === "in_person" ? "screen.document.vouch-not-made" : "screen.document.vouch-not"),
+    };
   if (review.is !== "read") return {};
   const { cautions, seen } = review.value;
   return {

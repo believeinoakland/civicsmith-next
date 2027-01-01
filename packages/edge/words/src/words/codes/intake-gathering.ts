@@ -112,7 +112,7 @@ export const gatheringAskedByBy = vocabulary<Codes<At<Gathering.AskedBy, "by">>>
 });
 
 export const gatheringArrivalCame = vocabulary<Codes<At<Gathering.Arrival, "came">>>()({
-  in_person: "Handed over or picked up in person",
+  in_person: "Made or got in person",
   own_browser: "Captured in a member's own browser",
   given: "Given by a person",
 });
