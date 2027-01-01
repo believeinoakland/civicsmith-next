@@ -47,6 +47,8 @@ test("what was only asked bears out what a sentence says that the team asked or 
     "We asked the port whether 12 boats left, and it referred us to the clerk.",
     "We asked whether 12 boats left, and looked for them.",
     "We asked whether the 12 gates were open, and the question is still open.",
+    "We asked whether $90,000 was given.",
+    "We asked whether the county had not given 12 boats.",
   ])
     assert.deepEqual(on(text), [], text);
   for (const text of ["Did 12 boats leave, and was $90,000 paid?", "Did John A. Smith pay it?"])
@@ -83,6 +85,8 @@ test("and nothing that the sentence states, whoever it names and whatever it ask
     ["We asked whether $90,000 was paid, and the clerk confirmed it.", "$90,000"],
     ["We asked whether $90,000 was paid, which the clerk confirmed.", "$90,000"],
     ["We asked whether anybody noticed that 12 boats left.", "12"],
+    ["We asked whether 12 boats left given the $90,000 paid.", "12"],
+    ["We asked whether the mayor should resign or not given the $90,000 theft.", "$90,000"],
     // Nothing counts as asked beside a part that is no report, however it answers.
     ["We asked whether 12 boats left. The clerk agreed.", "12"],
     ["We asked whether $90,000 was paid, and nobody disputes it.", "$90,000"],
