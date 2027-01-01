@@ -27,7 +27,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { basisSaid, dueInLine } from "./clocks.ts";
+import { basisSaid, dueInLine, whoseDay } from "./clocks.ts";
 import type { Answer } from "./ops.ts";
 import { asked, byWhom, joined, kindSaid, line, matterAt, small, space, untold, valueIn, wordsOf } from "./parts.ts";
 import { matterById, matterNamed, pursuitSaid, standsSaid } from "./plan-matters.ts";
@@ -440,13 +440,12 @@ export function standingShown(view: PlanView, known: Known, stands: Stands): Vie
     ),
     part(
       "screen.plan.waits",
-      waits.map(({ action, due }) =>
-        line(
-          actionNamed(view, String(action)),
-          due === null ? gap("withheld") : dueInLine(due),
-          due === null ? null : basisSaid(due),
-        ),
-      ),
+      waits.map((wait) => {
+        const { action, due } = wait;
+        const { whose, unfound } = whoseDay(wait);
+        const waited = line(actionNamed(view, String(action)), due === null ? gap("withheld") : dueInLine(due), whose);
+        return unfound === null ? waited : layout("stack", waited, small(unfound));
+      }),
     ),
     part(
       "screen.plan.checkpoints",

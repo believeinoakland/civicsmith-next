@@ -53,6 +53,20 @@ export const basisSaid = (told: Told): View =>
         : "screen.due-date.set-by-dependency",
   );
 
+/** Whose the day of a date is, and that it isn't in the words cited for it. A stated day that isn't there is told as
+ *  nobody's. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const whoseDay = ({
+  due,
+  isDueUnfound,
+}: {
+  readonly due: Told | null;
+  readonly isDueUnfound?: true;
+}): { readonly whose: View | null; readonly unfound: View | null } => ({
+  whose: due === null || (isDueUnfound === true && "statedBy" in due) ? null : basisSaid(due),
+  unfound: isDueUnfound === true ? said("screen.action.day-not-found") : null,
+});
+
 /** What the last day in force is of: the law, or the one provision of it that ended while the rest went on. */
 export function lastDayOf({
   exact,
@@ -72,6 +86,7 @@ export function clockShown(
   view: MatterView,
   { says, due, isDueUnfound, owedBy, stands, ended, metOn, removed, withheld }: Clock,
 ): View {
+  const { whose, unfound } = whoseDay({ due, ...(isDueUnfound === true && { isDueUnfound }) });
   return layout(
     "stack",
     lineApart(
@@ -83,10 +98,9 @@ export function clockShown(
       said(codeWord("action-dates", owedBy)),
     ),
     small(
-      // A day that isn't in the words cited for it is told as nobody's.
-      due === null || (isDueUnfound === true && "statedBy" in due) ? null : basisSaid(due),
+      whose,
       ended === null ? null : together(lastDayOf(ended), space, day(ended.lastDay)),
-      isDueUnfound === true ? said("screen.action.day-not-found") : null,
+      unfound,
       withheld ? said("screen.projects.some-withheld") : null,
     ),
     wentFrom(view, removed),
