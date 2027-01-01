@@ -4,6 +4,7 @@
 import type { DocumentTold, PassageHit, SearchAnswer } from "@civicsmith/slice-find";
 import type { CitedPassage, Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
 import type { Norm } from "@civicsmith/substrate-norms";
+import { type Apart, apartIn, apartSaid, type Found } from "@civicsmith/ui-apart";
 import {
   type Ask,
   called,
@@ -12,7 +13,6 @@ import {
   layout,
   linkBeside,
   look,
-  moment,
   type Phrase,
   paragraph,
   press,
@@ -22,7 +22,6 @@ import {
   searchBox,
   state,
   strong,
-  taken,
   thing,
   together,
   type View,
@@ -30,22 +29,11 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import {
-  AT,
-  bundled,
-  documentName,
-  entityNamed,
-  entityThing,
-  gapless,
-  inLine,
-  kindWord,
-  labelSaid,
-  type Named,
-  type Names,
-  note,
-  placeSaid,
-} from "./parts.ts";
-import { askWho, type Who, whoSaid } from "./people-rows.ts";
+import { AT, documentName, entityNamed, entityThing, inLine, kindWord, note, placeSaid } from "./parts.ts";
+
+// Looking for somebody by a name, and what tells those of one name apart, are `ui/apart`'s; the pages of this package
+// that look for somebody take both from here beside the chooser that shows them.
+export { type Found, lookForWhom } from "@civicsmith/ui-apart";
 
 /** What is looked for in one place of a screen, what was chosen of it, and that it was pressed with nothing typed. */
 export type Looking<T> = { readonly words: string; readonly chosen: T | null; readonly empty?: boolean };
@@ -133,79 +121,6 @@ function choosing<T, A>(given: {
 
 /** `apart` is what tells one from another that has the same name, where one was offered beside it. */
 export type Whom = Pick<Entity, "id" | "label" | "kind"> & { readonly apart?: Apart };
-/** What the record holds of somebody that tells them from another of their name: their numbers, since when they are
- *  followed, and who they are today, where that can be asked of their kind. */
-type Apart = Pick<Entity, "identifiers" | "registered"> & { readonly who: Reading<Named<Who>> | null };
-/** What was found by a name; and, by their ids, who those are that share a name with another of them. */
-export type Found = Page<Entity> & { readonly who?: Readonly<Record<string, Reading<Named<Who>>>> };
-
-const folded = (name: string): string => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
-/** Those found that share a name with another found, by what they are called or by another name of theirs. */
-// canon:b2hfhj — There is one entity per person across every role and every source
-function alikeIn(items: readonly Entity[]): readonly Entity[] {
-  const names = new Map(items.map(({ id, label, aliases }) => [id, new Set([label, ...aliases].map(folded))]));
-  return items.filter((one) =>
-    items.some(
-      (other) => other.id !== one.id && [...(names.get(one.id) ?? [])].some((name) => names.get(other.id)?.has(name)),
-    ),
-  );
-}
-export const lookForWhom = (words: string, kinds: readonly EntityKind[] | null, now: () => number): Ask<Found> =>
-  taken(
-    bundled<Page<Entity>, Readonly<Record<string, Named<Who>>>>(
-      look(OPS.subjectsNamed, { words, kinds, after: null, limit: OFFERED }),
-      ({ items }) =>
-        Object.fromEntries(
-          alikeIn(items).flatMap((one): readonly (readonly [string, Ask<Named<Who>>])[] => {
-            const who = askWho(one, now);
-            return who === null ? [] : [[one.id, who]];
-          }),
-        ),
-    ),
-    ({ given, more }): Found => ({ ...given, who: more }),
-  );
-/** What tells each of those apart that share a name with another of what was found. */
-export const apartIn = ({ items, who = {} }: Found): ReadonlyMap<string, Apart> =>
-  new Map(
-    alikeIn(items).map(({ id, identifiers, registered }) => [id, { identifiers, registered, who: who[id] ?? null }]),
-  );
-/** That, in words: only what is recorded of each, and never which of them is meant. */
-// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export const apartSaid = (
-  { identifiers, registered, who }: Apart,
-  naming: (names: Names, id: string) => View = labelSaid,
-): View =>
-  inLine(
-    who === null
-      ? null
-      : who.is === "read"
-        ? whoSaid(who.value, naming)
-        : said(who.is === "waiting" ? "screen.subject.who-waiting" : "screen.subject.who-unread"),
-    identifiers.length === 0 ? null : called(identifiers.map(({ value }) => value).join(", ")),
-    together(said("screen.subject.added-on"), gapless, moment(registered)),
-  );
-
-/** What is asked of somebody who is named by themselves, to tell them from another of their name: the record of them, and
- *  who they are today. */
-export type ApartAsked = { readonly entity: Entity } | { readonly who: Named<Who> };
-export const askApart = (id: string, now: () => number): readonly Ask<ApartAsked>[] => {
-  const who = askWho({ id: id as Entity["id"], kind: "person" }, now);
-  return [
-    taken(look(OPS.readEntity, { entity: id }), (entity): ApartAsked => ({ entity })),
-    ...(who === null ? [] : [taken(who, (it): ApartAsked => ({ who: it }))]),
-  ];
-};
-/** The same in words, by what came of each of the two asks; nothing while the record of them is on its way. */
-// canon:b2hfhj — There is one entity per person across every role and every source
-export function apartOf([entity, who]: readonly (Reading<ApartAsked> | undefined)[]): ViewPart {
-  if (entity === undefined || entity.is === "waiting") return null;
-  if (entity.is !== "read" || !("entity" in entity.value)) return said("screen.subject.who-unread");
-  const { identifiers, registered } = entity.value.entity;
-  return apartSaid({ identifiers, registered, who: who === undefined ? null : whoIn(who) }, entityNamed);
-}
-const whoIn = (asked: Reading<ApartAsked>): Reading<Named<Who>> | null =>
-  asked.is !== "read" ? asked : "who" in asked.value ? { is: "read", value: asked.value.who } : null;
-
 // canon:8fbmdz — A statement's subject is a registry entry, never free text
 export const chooseWhom = (given: {
   readonly key: string;

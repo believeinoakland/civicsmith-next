@@ -5,6 +5,7 @@ import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { Line } from "@civicsmith/substrate-organisations";
 import type { ClaimKind, ClaimsOn, IdentityClaim, IdentityCluster } from "@civicsmith/substrate-people";
+import { apartOf } from "@civicsmith/ui-apart";
 import {
   act,
   type Choice,
@@ -33,7 +34,6 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { apartOf } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   atTimes,

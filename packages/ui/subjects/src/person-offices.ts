@@ -2,6 +2,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Line } from "@civicsmith/substrate-organisations";
+import { whoSaid, whoWent } from "@civicsmith/ui-apart";
 import {
   act,
   type Choice,
@@ -36,7 +37,6 @@ import {
   period,
   removedSaid,
 } from "./parts.ts";
-import { whoSaid, whoWent } from "./people-rows.ts";
 import { type Part, turning, unasked } from "./person-page.ts";
 import { addKeeper } from "./person-stating.ts";
 

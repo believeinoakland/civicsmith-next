@@ -111,12 +111,12 @@ export type Credit =
 /** Someone outside the team as the case may show them: a recipient of a review copy, by the name they gave. */
 export type Recipient = { readonly recipient: string };
 
-/** The source is named, with why the case may name them: they published it, they consented, or it is already public,
+/** The source is named, with why the case may name them: they published or gave it, they consented, or it is already public,
  *  with where. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type NamedSource =
-  | { readonly named: string; readonly basis: "published_it" | "consent" }
+  | { readonly named: string; readonly basis: "published_it" | "gave_it" | "consent" }
   | { readonly named: string; readonly basis: "already_public"; readonly citation: string };
 
 /** The source's identity is withheld, with the reason, which says nothing of who they are, a pseudonym included. */
