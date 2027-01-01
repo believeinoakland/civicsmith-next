@@ -46,10 +46,13 @@ import {
 import { onceMore, type Part } from "./person-page.ts";
 import { removedOn } from "./person-removed.ts";
 
+/** Whether a fact is of one day, and never held from one day to another. */
+export const isOneDay = (kind: PersonFact["kind"]): boolean => kind === "birth" || kind === "death";
+
 /** What is said beneath a fact that its passage wasn't found to state, or of which this can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 const statedDoubt = ({ kind, inText }: PersonFact): ViewPart => {
-  if (kind === "birth" || kind === "death") return dayDoubt(inText);
+  if (isOneDay(kind)) return dayDoubt(inText);
   return inText === false
     ? said("screen.subject.words-not-found")
     : inText === null
@@ -63,7 +66,8 @@ const factRow = (names: Names, fact: PersonFact): View =>
     words: [said(codeWord("people.person-fact-kind", fact.kind)), called(": "), strong(called(fact.value))],
     end: gradeOf(fact.grade),
     beneath: [
-      period(fact.valid),
+      // A birth and a death are a day, which the fact itself gives: they are not held from one day to another.
+      isOneDay(fact.kind) ? null : period(fact.valid),
       inLine(passageNamed(names, fact.cites), statedDoubt(fact)),
       together(said({ key: "screen.person.recorded-by", values: { member: fact.by } }), gapless, moment(fact.at)),
       fact.withdrawn === null
@@ -135,7 +139,7 @@ const removable = (part: Part): readonly Choice[] => {
             value: `fact ${one.id}`,
             words: inLine(
               together(said(codeWord("people.person-fact-kind", one.kind)), called(": "), strong(called(one.value))),
-              ...recorded(one, documentSaid(facts.value.names, one.cites.document)),
+              ...recorded(one, documentSaid(facts.value.names, one.cites.document), !isOneDay(one.kind)),
             ),
           }),
         )),
@@ -156,8 +160,9 @@ const removable = (part: Part): readonly Choice[] => {
 const recorded = (
   { valid, by, at, withdrawn }: Pick<Line | PersonFact, "valid" | "by" | "at" | "withdrawn">,
   source: ViewPart,
+  isHeld = true,
 ): readonly ViewPart[] => [
-  periodSaid(valid),
+  isHeld ? periodSaid(valid) : null,
   source,
   together(said({ key: "screen.person.recorded-by", values: { member: by } }), gapless, moment(at)),
   withdrawn === null ? null : said("screen.person.is-withdrawn"),
