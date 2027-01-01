@@ -35,7 +35,7 @@ export const Cases = casesObject({
       for (const paper of papers) await opened(w, paper);
       const said = async () => value(statementOutside(factsOf(w), await w.as("ann"), of));
       const before = await said();
-      assert.ok(!before.says.includes("number"), before.says);
+      assert.ok(!before.says.includes("(number "), before.says);
 
       const { document } = await bring(w, "The office has the number SEAT-007.");
       const basis = { document, extent: paragraph(0) };

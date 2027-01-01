@@ -1,0 +1,25 @@
+# The split of `slice/filings`, and what owners are told of an approved letter
+
+`slice/filings` was full (528). What the record gives for a letter is a package of its own beneath, `slice/filing-facts`: no table, no op, no slot, no transaction. No row moved, and no answer changed by the move. The line is where the code had it already: nothing there needs a row of a letter. Two things that only the letters know are handed in: whose words a passage is, and the documents that a version's statements rest on.
+
+## Must act
+
+- `slice/filings` `Exhibit`, `BlankFilled`, `TextCite`, `StatedAs`, `FaultShown`, `FaceDisclosure`, `RuleOtherwise`, `TextNotice`, `AccountPoint`, `VenueStandard`, `PassageRemoved`, `ActionOver`, `RiskUnstated`, `CounselDrafts`, `NothingToDocument`, `TextPrepareRefused`, `exhibitsFor`, `disclosuresFor`, `stampFor`, `statementOutside`, `rulesToldOtherwise` -> none: they stand in `slice/filing-facts`; `slice/counsel-packets` and `edge/words` take them from there here.
+- `slice/filings` `FilingsStart` -> none: it takes `facts`, and eight handles fewer; `app/plane` and the worlds of the tests give it here.
+- `slice/filings` `FILINGS_ITEMS` -> none: a second kind, `approved_told_otherwise`, whose words, area and way in stand here.
+- `slice/filings` * -> none: comments of what moved point to `slice/filing-facts`.
+- `slice/counsel-packets` `CounselPacketsStart` -> none: it takes `facts`, which `app/plane` gives here; the rest is comments.
+- `slice/filing-facts` * -> none: new.
+
+## What stays open by the owners' To-do, known and not mended
+
+- If an owner then stops the letter, its writer learns that there is a reason. The item says so.
+- A letter may be sent before an owner reads the item: it holds nothing up, since that would tell (`8vc2p7`).
+- Where no owner sees what put the breach right, nobody is told.
+- An approved earlier version, with a newer one not approved, raises none.
+- No call can ask what another member sees, so it goes for every such letter, and says "may not know".
+- An owner who marks it done ends it for every owner who has it, by the feed's own rule.
+
+## The office in a statement
+
+Civicsmith's statement for a letter or a packet names the office by its name and its published numbers (`thingCalled` of `slice/case-facts`). The statement in a case (`stateRule` of `slice/case-facts`, held again by `tool/case-checker`) and on a determination's page (`slice/determinations` `src/saying.ts`) names it by its name alone; a case gives the numbers beside, where it names the act.
