@@ -74,3 +74,4 @@
 - G1 BUILT + READ BY ME (5bc2cc7bc2, d5faa7116b sound), 0 needless; jobs + G1 JOINED into sm-b23-unfound too: ONE landing of unfound, tie-item, subjects-1, subjects-2, both AI jobs, G1 (b770311b3e). land-unfound.sh runs (types, suites of ai-jobs + edge/words, PR, landing). b23-gate: G2a to G5 stay for #24, after notices. AT LANDING raise: b23-unfound/notice-plans-day.md, notice-world-stances.md; ask Arch the folds b7szx9, fahg3b
 - handover page + PROMPT-PORT-B24.md written (fills: hour, PR number). NEXT: landing merged -> tell Port #43 + Arch, raise 2 notices, merge handover PR, save scratch, create_session Port B #24 with the prompt, tell Arch its id, stop
 - LANDING = 1437 (ci). Handover = 1438. Then create_session #24
+- 02:35 PORT B #24 STARTED: session_01RAN5ejp1rBEpHxM1LwXvZH. 1438 merged. #23 only waits for 1437 (lands by itself from #23's machine), then tells Port #43 + Arch, last save, stops
