@@ -365,7 +365,8 @@ export type PlansStart = {
  *  date stated (`datesChangedAfter` of `slice/action-dates`), and once a day for all still here, since an event or a
  *  rule corrected can make two dates one. Once a day too it asks `everyDutyMet` of `substrate/obligations` for the open
  *  plans under whose actions a reply holds a document, and notes of each matter since when every promise it rests on
- *  has been met, for `planReader`.
+ *  has been met, for `planReader`; and of each plan not closed whether the passages that its options' dates cite give
+ *  their days, which holds where that can't be told later.
  *
  *  It marks, notes, moves those reminders, removes what an expunging left (`expungeFromPlan`), and changes nothing else; asks no AI and no outside host; takes a bounded
  *  batch a firing; writes what it found before it moves its position; marks nothing twice on a second run; and wants no
