@@ -114,7 +114,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(withheld, []);
     assert.deepEqual(searched, {
-      ...{ answers: "all", notAnswered: [], differ: [[0, 2]], notes: HELD },
+      ...{ answers: "all", notAnswered: [], differ: [[0, 2]], apart: [], notes: HELD },
       ...{ counted: null, mayBeMore: false, words: [], read: { pages: 2, papers: 2 } },
       ...{ days: [], withoutDay: null, also: [] },
       notRead: {

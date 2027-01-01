@@ -36,7 +36,8 @@ const isOnOnePage = (one: At, other: At): boolean => one.paper === other.paper &
  *  next beside it, and the word on why, never whether it is shown; but a place that has the words no more, in what the run read as its
  *  AI may have that now, is left out, and a sentence with no place left. What stands around the same words may take them back in one
  *  paper and not in another, so each place is judged by itself: those of a sentence of which the same is to be said stand with it as
- *  one, and the others as another beside it. `placesOf` gives those of a sentence that was named, and `isAll` says that each has one. */
+ *  one, and the others as another beside it. `placesOf` gives those of a sentence that was named, and `isAll` says that each has one.
+ *  `apartOf` gives those of the sentences that an AI set apart, without each that may change what another says. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, judges: Judges) {
   const all = named.flatMap(({ copies, ...one }, of) => [one, ...copies].map((place) => ({ ...place, of })));
@@ -72,22 +73,27 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     );
     return found === -1 ? null : found;
   };
+  const notes = sentences.flatMap((one, at): AnswerSearched["notes"] => {
+    const { text, isHeld, both } = one;
+    // What the next line may take back isn't shown as one answer with it: this says where the one ends. Of one held back that
+    // stands alone there is one word on why, and that it asks something or is a row says that already.
+    const own = noteOf(text) ?? (isHeld && both === null ? "around" : null);
+    const word: AnswerSearched["notes"] = own === null ? [] : [{ at, why: own }];
+    if (both === null) return word;
+    // Where the next line stands here itself, in whatever place, it isn't set beneath this one too, and this one says which it is.
+    const next = nextAt(one, at);
+    return [...word, next === null ? { at, why: "with_next", ends: text.length } : { at, why: "next_shown", next }];
+  });
+  const placesOf = (of: number): readonly number[] => sentences.flatMap((one, at) => (one.of === of ? [at] : []));
+  const isNext = (at: number): boolean => notes.some((note) => note.why === "next_shown" && note.next === at);
   return {
     sentences: sentences.map((one, at) =>
       quoting(one.places, nextAt(one, at) === null ? (one.both ?? one.text) : one.text),
     ),
-    notes: sentences.flatMap((one, at): AnswerSearched["notes"] => {
-      const { text, isHeld, both } = one;
-      // What the next line may take back isn't shown as one answer with it: this says where the one ends. Of one held back that
-      // stands alone there is one word on why, and that it asks something or is a row says that already.
-      const own = noteOf(text) ?? (isHeld && both === null ? "around" : null);
-      const notes: AnswerSearched["notes"] = own === null ? [] : [{ at, why: own }];
-      if (both === null) return notes;
-      // Where the next line stands here itself, in whatever place, it isn't set beneath this one too, and this one says which it is.
-      const next = nextAt(one, at);
-      return [...notes, next === null ? { at, why: "with_next", ends: text.length } : { at, why: "next_shown", next }];
-    }),
-    placesOf: (of: number): readonly number[] => sentences.flatMap((one, at) => (one.of === of ? [at] : [])),
+    notes,
+    placesOf,
+    apartOf: (set: readonly number[]): readonly number[] =>
+      set.map(placesOf).flatMap((places) => (places.some(isNext) ? [] : places)),
     isAll: named.every((_, of) => sentences.some((one) => one.of === of)),
   };
 }
