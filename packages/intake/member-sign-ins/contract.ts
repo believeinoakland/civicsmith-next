@@ -50,6 +50,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import { cutHandOvers as cutHandOversImpl } from "./src/cut.ts";
 import {
+  beginHeldCopy as beginHeldCopyImpl,
   beginOwnBrowserFetch as beginOwnBrowserFetchImpl,
   beginSourceSignIn as beginSourceSignInImpl,
   forgetSavedPassword as forgetSavedPasswordImpl,
@@ -383,10 +384,9 @@ export const judgeOwnBrowserAddress: Op<
 
 /** Takes an address and the costs the member was shown, and begins one fetch of it in their own browser, answering its
  *  ticket, when that ends, an hour on, and whether the address is unprotected, as `judgeOwnBrowserAddress` does. The interface then opens the address on the member's device, over their own
- *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked. Where a
- *  tool installed in the browser already holds the copy, the page was open and the source asked before this: nothing is
- *  opened, and this begins as the member files the copy. Admitted to a member's session alone, so that none is ever
- *  begun by the assistant or unattended. */
+ *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked, and its
+ *  weight says so. A copy that the browser holds already is `beginHeldCopy`'s. Admitted to a member's session alone, so
+ *  that none is ever begun by the assistant or unattended. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
@@ -396,6 +396,14 @@ export const beginOwnBrowserFetch: Op<
   ArgumentsMalformed | NotASession | AddressCode | OwnHost | CostsUnshown,
   "authored"
 > = beginOwnBrowserFetchImpl;
+
+/** Takes the address of a copy that a tool installed in the member's browser holds already, and the costs the member was
+ *  shown, and answers a ticket as `beginOwnBrowserFetch` does, as the member files the copy. The page was open and the
+ *  source asked before this: nothing is opened, nobody is asked, and its weight says that nothing leaves. Admitted to a
+ *  member's session alone. */
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export const beginHeldCopy: typeof beginOwnBrowserFetch = beginHeldCopyImpl;
 
 /** How the bytes came from the member's browser into their session: read by Civicsmith's own page, where the source
  *  lets other sites read it; a file the member saved and gave; or read by a tool installed in the browser, which gives

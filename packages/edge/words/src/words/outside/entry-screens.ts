@@ -9,6 +9,11 @@
 import type { ScreenWord } from "./screens.ts";
 
 export const ENTRY_SCREEN_WORDS = {
+  // What a member is told before they file a copy that their browser holds already: the site was asked before.
+  // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+  "screen.give.record-names-you": { en: "The record will say that you captured this.", protected: true },
+  "screen.give.site-saw-address": { en: "The site saw your own internet address.", protected: true },
+  "screen.give.site-saw-sign-in": { en: "The site saw who you were signed in as.", protected: true },
   "screen.join.handle-malformed": {
     en: "A handle is 2 to 41 lower-case letters, digits and hyphens, and begins with a letter or a digit. Choose another.",
   },

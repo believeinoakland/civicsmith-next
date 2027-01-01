@@ -1,5 +1,5 @@
-// The words of the acts by which no site is asked and nothing is shown outside, each of which has a counterpart by which
-// it is: what they are refused by, and what a screen says of them and where the one that stays inside can't be taken.
+// The words of the acts by which no site is asked and nothing is sent or shown outside, each of which has a counterpart by
+// which it is: what they are refused by, and what a screen says of them and where the one that stays inside can't be taken.
 // "No site is asked" is of the register's site; the rows kept are stamped as every document is, as no act that keeps one
 // says.
 
@@ -15,6 +15,12 @@ export const STAYING_ACTS = {
     "The rows become the whole team's. They are read here, from the document, and no site is asked.",
   ],
   read_held_register_again: ["Read it again", "The document is read here. No site is asked."],
+  begin_held_copy: [
+    "I captured this in my browser",
+    "The site saw your own internet address and who you were signed in as. The record will say that you captured this.",
+  ],
+  stop_sharing_ai_counts: ["Stop sharing counts", "No more counts are sent. What was sent before can't be taken back."],
+  keep_ai_test_results: ["Don't send the results", "The results stay with your team."],
 } as const satisfies Readonly<Record<string, ActPair>>;
 
 export const STAYING_REFUSALS = {

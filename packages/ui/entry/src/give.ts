@@ -42,8 +42,14 @@ import { signInForm } from "./sign-in.ts";
 
 /** The size of each part of an upload but its last, as capture takes them. */
 const PART: typeof UPLOAD_PART_BYTES = 8_388_608;
-/** What fetching in one's own browser costs, each said before the member files. */
-const COSTS: readonly OwnBrowserCost[] = ["source_sees_your_address", "source_sees_your_sign_in", "record_names_you"];
+/** What fetching in one's own browser costs, each said before the member files. The browser holds the copy by then, so
+ *  what the site saw is told as what has happened. */
+const COSTS: Readonly<Record<OwnBrowserCost, Phrase>> = {
+  source_sees_your_address: "screen.give.site-saw-address",
+  source_sees_your_sign_in: "screen.give.site-saw-sign-in",
+  record_names_you: "screen.give.record-names-you",
+};
+const COSTS_SHOWN = Object.keys(COSTS) as OwnBrowserCost[];
 
 /** Whose account the member's browser was signed in under. */
 const SIGNED_IN_AS = {
@@ -191,7 +197,7 @@ function received({ offered, address }: CopyReceived): View {
     section(
       "screen.give.costs",
       list([
-        ...COSTS.map((cost) => said(codeWord("fetch", cost))),
+        ...COSTS_SHOWN.map((cost) => said(COSTS[cost])),
         ...(address.unprotected ? [said("screen.give.unprotected")] : []),
       ]),
     ),
@@ -264,17 +270,17 @@ function statedIn({ typed, chosen }: Given, { evidence, classification, critical
 }
 
 /** Filing takes two presses, since the first tells the record that the source was asked from the member's browser, which
- *  is an act of its own: it is felt outside. Its ticket ends, and an upload may be dropped: the first press is then made
+ *  is an act of its own. Nothing leaves by it: the browser holds the copy already. Its ticket ends, and an upload may be dropped: the first press is then made
  *  again, which is also how what was stated is changed once an upload holds it. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 function filing({ memory }: Give, copy: CopyReceived): View {
   const { work, keeps } = memory;
   const { ticket, upload: begun } = work;
   const begin = (label: "screen.give.mine" | "screen.give.again", tone: "primary" | "quiet") =>
-    act(OPS.beginOwnBrowserFetch, {
+    act(OPS.beginHeldCopy, {
       args: (given) => {
         const now = begun?.stated ?? statedIn(given, memory);
-        return "missing" in now ? now : { address: copy.address.address, costsShown: COSTS };
+        return "missing" in now ? now : { address: copy.address.address, costsShown: COSTS_SHOWN };
       },
       label,
       tone,
