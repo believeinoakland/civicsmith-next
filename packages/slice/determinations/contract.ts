@@ -1561,12 +1561,19 @@ type Telling<T> = (
   norm: { readonly norm: string; readonly portion: string | null },
   that: "followed" | "not_followed",
 ) => T;
+/** What became for one call of the event that a determination names, by the id that it names it by and by what the call
+ *  sees, or saw, alone: nothing tells of a paper out of its sight that holds the event, or did, or by which it was joined
+ *  to another since. `seen`, still; `unknown`, it never knew it so, or only by a paper that was limited since; `withdrawn`,
+ *  the last of what it saw of it then; or `gone`: each paper by which it knew it was removed for good, or the file that
+ *  the event was read in. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type ActToCall = "seen" | "unknown" | "gone" | { readonly withdrawn: Instant };
 /** Takes an id from outside, and returns the determination, where the call may see it, with what `gate` answers of its
  *  project; the documents of its norms' text kept from the call; `seesAct`, whether it sees the act's event, and knew it
- *  before a joining or by then; `knewAct`, whether it knew it so, seen still or not; `mayTell`, whether it may be told
- *  that a norm reads so for the act, or once did: it is told that it reads so now, or nothing of how it reads, or once
- *  read, is withheld from it; never where the act's event was withdrawn for it; `toldBefore`, when that was, if it might
- *  be told so until then, else `null`; and `line`, those of its line told to be of its act. */
+ *  before a joining or by then; `act`, what became of that event for it (`ActToCall`); `mayTell`, whether it may be told that
+ *  a norm reads so for the act, or once did: it is told that it reads so now, or nothing of how it reads, or once read, is
+ *  withheld from it; never where the act's event was withdrawn for it; `toldBefore`, when that was, if it might be told so
+ *  until then, else `null`; and `line`, those of its line told to be of its act. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
@@ -1578,7 +1585,7 @@ export const determinationSight: (
   readonly gate: ProjectGate;
   readonly kept: readonly string[];
   readonly seesAct: boolean;
-  readonly knewAct: boolean;
+  readonly act: ActToCall;
   readonly line: readonly DeterminationId[];
   readonly mayTell: Telling<boolean>;
   readonly toldBefore: Telling<Instant | null>;

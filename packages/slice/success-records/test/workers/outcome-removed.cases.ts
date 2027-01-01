@@ -2,7 +2,7 @@
 // document was removed, to whoever could see it, and to any other only that the outcome can't be told any more.
 import assert from "node:assert/strict";
 import { lay } from "@civicsmith/slice-norm-answers";
-import { askForDate, attest, holdEvent, holdEventFound, mergeEvents } from "@civicsmith/substrate-time";
+import { askForDate, attest, holdEvent, holdEventFound, mergeEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -54,9 +54,8 @@ async function ruleStated(w: World, its: Its, determination: string) {
     (await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one && [one.is, one.why, one.determination]);
 }
 
-/** An edition that states a breach by an act that one paper alone attests, which is laid before the rule's questions too. */
-async function byOnePaper(w: World) {
-  const its = await breach(w);
+/** A determination of an act that one paper alone attests, which is laid before the rule's questions too. */
+async function onePaper(w: World, its: Its, outcome: "compliant" | "noncompliant") {
   const { document } = await bring(
     w,
     "Signed on 3 July 2024.\n\nThe total price is £72,000.\n\nThe Supplier is a private company.",
@@ -73,8 +72,23 @@ async function byOnePaper(w: World) {
     const lays = { lays: "passage", of: laid, shows: await passage(w, document, para), day: null, votes: null };
     await w.done("ann", lay, { ...of, question, lays } as never);
   }
-  const determination = await its.determined("noncompliant", act);
-  return { act, document, determination, told: await ruleStated(w, its, determination) };
+  return { act, document, determination: await its.determined(outcome, act) };
+}
+/** An edition that states a breach by such an act. */
+async function byOnePaper(w: World) {
+  const its = await breach(w);
+  const made = await onePaper(w, its, "noncompliant");
+  return { ...made, told: await ruleStated(w, its, made.determination) };
+}
+/** What dates an event by a paper that says when it was signed, one that bo doesn't see where it is hidden. */
+async function signedOn(w: World, isHidden: boolean) {
+  // Two papers of the same words would be one.
+  const words = isHidden ? "It was signed on 3 July 2024." : "The contract was signed on 3 July 2024.";
+  const { document } = await bring(w, words, isHidden ? { limitedTo: [DUES] } : {});
+  const by = { document, extent: paragraph(0) };
+  const dated = { passage: by, kind: "meeting", value: day("2024-07-03"), method: "read" };
+  const { id: datedFact } = await w.done("ann", askForDate, dated as never);
+  return { datedFact, passage: by };
 }
 
 export const Cases = casesObject({
@@ -112,11 +126,7 @@ export const Cases = casesObject({
   "and no otherwise to an owner who can't see that another paper attests the act still": async (state, env) => {
     const w = world(state, env);
     const { act, document, determination, told } = await byOnePaper(w);
-    const { document: hidden } = await bring(w, "It was signed on 3 July 2024.", { limitedTo: [DUES] });
-    const by = { document: hidden, extent: paragraph(0) };
-    const dated = { passage: by, kind: "meeting", value: day("2024-07-03"), method: "read" };
-    const { id: datedFact } = await w.done("ann", askForDate, dated as never);
-    await w.done("ann", attest, { event: act, attestation: { datedFact, passage: by } } as never);
+    await w.done("ann", attest, { event: act, attestation: await signedOn(w, true) } as never);
     await w.pass(DAY + SECOND);
     assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
     await purge(w, document);
@@ -125,15 +135,17 @@ export const Cases = casesObject({
     await w.pass(DAY + SECOND);
     assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
     assert.deepEqual(await told("ann"), [["breach", "document_removed", determination]]);
+    // Nor once what the other paper holds of it was withdrawn, which is told to whoever could see that alone.
+    await w.done("ann", withdrawEvent, { event: act, reason: "It was entered by mistake." });
+    assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
+    assert.deepEqual(await told("ann"), [["act", "event_withdrawn", determination]]);
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "nor where the act was found since to be one with another that this owner may not see": async (state, env) => {
     const w = world(state, env);
     const { act, document, determination, told } = await byOnePaper(w);
-    const { document: hidden } = await bring(w, "It was signed on 3 July 2024.", { limitedTo: [DUES] });
-    const dated = { passage: { document: hidden, extent: paragraph(0) }, kind: "meeting", value: day("2024-07-03") };
-    const { id: datedFact } = await w.done("ann", askForDate, { ...dated, method: "read" } as never);
+    const { datedFact } = await signedOn(w, true);
     const { id: other } = await w.done("ann", holdEvent, {
       ...{ kind: "award", status: "scheduled", where: null, concerns: [], within: null },
       attestation: { datedFact, passage: null },
@@ -144,6 +156,25 @@ export const Cases = casesObject({
     await purge(w, document);
     assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
   },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "nor where that other was withdrawn for this owner, who can't see that it is held still and the act is one with it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { act, document, determination, told } = await byOnePaper(w);
+      const { id: other } = await w.done("ann", holdEvent, {
+        ...{ kind: "award", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { datedFact: (await signedOn(w, false)).datedFact, passage: null },
+      } as never);
+      await w.done("ann", attest, { event: other, attestation: await signedOn(w, true) } as never);
+      await w.pass(SECOND);
+      await w.done("bo", withdrawEvent, { event: other, reason: "It was entered by mistake." });
+      await w.pass(SECOND);
+      await w.done("ann", mergeEvents, { keep: other, absorb: act, reason: "They are one signing." });
+      await w.pass(SECOND);
+      await purge(w, document);
+      assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
+    },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "and not to an owner from whom that paper was limited as it went, who reads before and after that it can't be told":
@@ -210,5 +241,18 @@ export const Cases = casesObject({
     await purge(w, laidAs(w, later, "confirmed_minutes"));
     await w.pass(DAY + SECOND);
     assert.deepEqual(await told("bo"), over("document_removed"));
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  "and as undetermined once the one paper that attested its later act is removed for good": async (state, env) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { document, determination } = await onePaper(w, its, "compliant");
+    const { carried, told } = await carriedOut(w, its, [{ cure: await cured(w, its, determination) }]);
+    assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
+    await purge(w, document);
+    const gone = [[carried[0], "cure", "undetermined", null]];
+    assert.deepEqual([await told("ann"), await told("bo")], [gone, gone]);
   },
 });

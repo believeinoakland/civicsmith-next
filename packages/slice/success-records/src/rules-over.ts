@@ -3,8 +3,8 @@
 //
 // | How it is now | Told |
 // |---|---|
-// | the act's event was withdrawn | nothing here: `over.ts` tells it of the act |
-// | every paper by which the call knew the act's event when the determination was made was removed for good, and it sees the event no more (`isEventGoneFor`) | `undetermined`, whether or not a paper that it may not see attests the event still |
+// | the act's event was withdrawn, and the call could see what was (`actFor`) | nothing here: `over.ts` tells it of the act |
+// | every paper by which the call knew the act's event when the determination was made was removed for good, and it sees the event no more (`actFor`) | `undetermined`, whether or not a paper that it may not see attests the event still, or did until that was withdrawn |
 // | the call doesn't see the determination, or the one in its place, or something of how the rule reads there is withheld from it, or not every cause is told to it by which the determination reads undetermined | that it can't be told, over or not |
 // | the newest determination of its line is undetermined by a finding that fell, and not only by one that can't be read | `undetermined` |
 // | the rule reads as it is stated, on that part or on more that holds of it | nothing |
@@ -23,7 +23,7 @@ import { editionAsSigned } from "@civicsmith/slice-publication";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { heldSeen, heldWhole } from "./once.ts";
 import type { State } from "./state.ts";
-import { actIs, inLine, isEventGone, isEventGoneFor } from "./withdrawn.ts";
+import { actFor, inLine } from "./withdrawn.ts";
 
 export type Norm = { readonly norm: string | null; readonly portion: string | null };
 export const isOf = (one: Norm, { norm, portion }: Norm): boolean => one.norm === norm && one.portion === portion;
@@ -94,7 +94,7 @@ function unsettled({ standing, fell }: DeterminationHeld): Ended | null {
   return { why: "undetermined", since: last?.until === null ? last.from : null };
 }
 /** That nothing attests an act any more: it is told as undetermined alone, to whoever knew the act. */
-const EVENT_GONE: Ended = { why: "undetermined", since: null };
+export const EVENT_GONE: Ended = { why: "undetermined", since: null };
 type Stated = Norm & { readonly reads: Settled; readonly part: ListPart | null };
 /** Why the evidence leaves open what was stated of a norm of a determination's act in a project; `null` where that is only
  *  for what may come back by itself, which tells nobody, or isn't noted yet. */
@@ -111,15 +111,8 @@ function leftOpen(state: State, project: Id<string>, determination: string, stat
 /** Why the record leaves open that a later act followed a rule, where nothing shows that it didn't; by the part that it
  *  was last shown followed on. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-export function laterOpen(
-  state: State,
-  ctx: CallContext,
-  later: DeterminationHeld,
-  { norm, portion }: Norm,
-): Ended | null {
-  const { determination } = later;
-  const isGone = isEventGone(state, determination) || isEventGoneFor(state, ctx, determination);
-  const fell = isGone ? EVENT_GONE : unsettled(later);
+export function laterOpen(state: State, later: DeterminationHeld, { norm, portion }: Norm): Ended | null {
+  const fell = unsettled(later);
   if (fell !== null) return fell;
   const now = inLine(state, later.determination)?.norms.find((one) => isOf(one, { norm, portion }));
   const had = later.norms.find((one) => isOf(one, { norm, portion }))?.had.find((one) => one.outcome === "followed");
@@ -139,9 +132,9 @@ function ruleEnded(state: State, ctx: CallContext, project: Id<string>, stated: 
   if (now === undefined || newest === null || its === null) return "untold";
   if (told === undefined || told.withheld || told.reads !== now.reads) {
     // How a rule stood to an act is withheld from everybody once nobody sees the act. Who knew it is told all the same, and
-    // no otherwise, and no later, where a paper that they may not see attests it still; who never knew it reads as before.
-    // Such a paper counts for nothing in a project of theirs, so the rule doesn't read as stated by it there.
-    return isEventGoneFor(state, ctx, determination) ? EVENT_GONE : "untold";
+    // no otherwise, and no later, where a paper that they may not see attests it still, or did; who never knew it reads as
+    // before. Such a paper counts for nothing in a project of theirs, so the rule doesn't read as stated by it there.
+    return actFor(state, ctx, project, determination) === "gone" ? EVENT_GONE : "untold";
   }
   if (newest.standing.is === "undetermined") {
     const { because } = newest.standing;
@@ -173,7 +166,7 @@ export function rulesOver(
   if (!signed.ok) return null;
   return rulesSettled(signed.value.document).flatMap((one) => {
     const { determination, norm, portion, part, reads, says } = one;
-    if (actIs(state, project, determination) !== "counts") return [];
+    if (typeof actFor(state, ctx, project, determination) === "object") return [];
     const ended = ruleEnded(state, ctx, project, one);
     if (ended === "untold") return [null];
     if (ended === null) return [];

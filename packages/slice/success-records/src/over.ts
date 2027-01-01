@@ -11,6 +11,7 @@
 // |---|---|---|---|---|
 // | `breach`, `followed`, `asked_nothing`, of a rule | a paper that it waits for was removed for good | `document_removed` | `null`, over or not | `null`, over or not |
 // | `cure`, by a later act | the same of that act | `document_removed` | `undetermined` | `null` |
+// | the same | every paper by which the owner knew that act was removed for good (`actFor`) | `undetermined` | `undetermined` | `undetermined` |
 // | `undone`, by the office's own document | that document was removed for good | `document_removed` | `undetermined` | `null` |
 // | `addressed`, `success` | all that showed it was removed for good | `document_removed` | `undetermined` | `null` |
 // | any of these | a paper that can't be read, or is limited or out of use | nothing | nothing, or `null` as above | `null` |
@@ -26,7 +27,6 @@ import type { DeterminationsForCases, OutcomeOver } from "@civicsmith/slice-case
 import type { CureShown, DeterminationHeld, Evidence } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, publishedEdition } from "@civicsmith/slice-publication";
-import { eventWithdrawn } from "@civicsmith/substrate-time";
 import { readsProject, Showing, thingOf } from "./eyes.ts";
 import { stillHeld } from "./held.ts";
 import { heldSeen, heldWhole } from "./once.ts";
@@ -39,11 +39,11 @@ import {
   publishedAs,
   type Subject,
 } from "./outcomes.ts";
-import { type Gathered, ownSight } from "./own-acts.ts";
-import { type Ended, isOf, laterOpen, type Norm, readsSince, rulesOver } from "./rules-over.ts";
+import type { Gathered } from "./own-acts.ts";
+import { type Ended, EVENT_GONE, isOf, laterOpen, type Norm, readsSince, rulesOver } from "./rules-over.ts";
 import type { State } from "./state.ts";
 import { ownActRefused, replacedBy, successHeld } from "./successes.ts";
-import { actIs, cureGone, eventOfAct, mayTellGone, mayTellWithdrawn } from "./withdrawn.ts";
+import { actFor, cureGone, isLaterGone, mayTellGone, withdrawnSince } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 /** What leaves an outcome open, by which nothing is known of it any more, and shows nothing otherwise. */
@@ -67,19 +67,9 @@ function isKnown(held: DeterminationHeld | null, of: Norm): boolean {
   const reads = held?.norms.find((one) => isOf(one, of))?.reads ?? "undetermined";
   return !isUnsettled(held) && reads !== "undetermined" && reads !== "no_measure";
 }
-/** When an event was last withdrawn, as the whole project could see it, or else the call. */
-function withdrawnSince(state: State, ctx: CallContext, project: Id<string>, event: string): Instant | null {
-  const { time } = state.given;
-  const ofAll = eventWithdrawn(time, ownSight(state, project), event, true);
-  const all = ofAll.length > 0 ? ofAll : eventWithdrawn(time, ctx, event, true);
-  return all.reduce<Instant | null>(
-    (last, { at }) => (last === null || compareInstants(at, last) > 0 ? at : last),
-    null,
-  );
-}
-/** Each determination that an edition states and whose act's event was withdrawn since; `null` in the place of one of
- *  which the call, that couldn't see what was withdrawn, can't be told. Whether a paper that not every owner sees still
- *  holds the event is told to nobody. */
+/** Each determination that an edition states and whose act's event was withdrawn since. A call that couldn't see what was
+ *  withdrawn is told of its rules as if nothing had been (`rulesOver`), since anything else would tell that something was.
+ *  Whether a paper that not every owner sees still holds the event is told to nobody. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 function actsOver(
@@ -87,14 +77,13 @@ function actsOver(
   ctx: CallContext,
   project: Id<string>,
   as: EditionRef,
-): readonly ((Omit<OutcomeOver, "since"> & { readonly since: Instant | null }) | null)[] | null {
+): readonly (Omit<OutcomeOver, "since"> & { readonly since: Instant | null })[] | null {
   const signed = editionAsSigned(state.given.publication, as);
   if (!signed.ok) return null;
   return (signed.value.document.determinations ?? []).flatMap(({ determination }) => {
-    const event = eventOfAct(state, determination);
-    if (event === null || actIs(state, project, determination) === "counts") return [];
-    if (!mayTellWithdrawn(state, ctx, event)) return [null];
-    const since = withdrawnSince(state, ctx, project, event);
+    const act = actFor(state, ctx, project, determination);
+    if (typeof act === "string") return [];
+    const since = act.withdrawn;
     return [{ carried: determination, is: "act", says: null, determination, why: "event_withdrawn", since } as const];
   });
 }
@@ -135,7 +124,7 @@ function cureEnded(state: State, ctx: CallContext, project: Id<string>, of: Subj
   if (because === "act_reads_otherwise") {
     const later = "followed" in by ? heldWhole(state, by.followed) : null;
     if (isKnown(later, read.value)) return { why: "later_act_otherwise", since: readsSince(later, read.value) };
-    return later === null ? null : laterOpen(state, ctx, later, read.value);
+    return later === null ? null : laterOpen(state, later, read.value);
   }
   // Its paper can't be read for now, or the act's event was withdrawn for the call: neither says whether the act was put
   // right.
@@ -222,8 +211,10 @@ export const outcomesOver =
       const showing = new Showing(state, ctx, project, reads);
       // Whether one that the call doesn't see is over or isn't, it is answered alike, and of the others no less is told.
       // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-      if (outcomeSeen(state, showing, one) === null) return [null];
-      const ended = endedOf(state, ctx, project, one, gathered);
+      const isSeen = outcomeSeen(state, showing, one) !== null;
+      // A cure is withheld from everybody once nobody sees its later act. Who knew that act is told of it as of a rule of it.
+      if (!isSeen && !(one.of.kind === "cure" && isLaterGone(state, ctx, project, one.of.id))) return [null];
+      const ended = isSeen ? endedOf(state, ctx, project, one, gathered) : EVENT_GONE;
       if (ended === "unread") return [null];
       if (ended === null) return [];
       const { is, determination } = kindOf(state, ctx, one.of);

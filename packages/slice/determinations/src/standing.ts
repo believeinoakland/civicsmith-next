@@ -26,7 +26,7 @@ import {
 import { type Mark, mark } from "./moves.ts";
 import { actDay, type Bound, boundBy } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
-import { isActWithdrawn, isOurs, knewEvent, normKey, tellsOfAct } from "./spelling.ts";
+import { isActWithdrawn, isOurs, knewEvent, normKey, tellsOfAct, withdrawnAt } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { actKept } from "./words.ts";
 
@@ -126,8 +126,7 @@ const madeAt = (state: State, act: string): Instant => {
 /** Whether a call sees the event of a determination's act, as that was named when the determination was made. */
 export const isActSeen = (eyes: Eyes, { event, act }: OfAct): boolean => eyes.seesEvent(event, madeAt(eyes.state, act));
 /** Whether a call knew it so, whether or not it sees the event now. */
-export const isActKnown = (eyes: Eyes, { event, act }: OfAct): boolean =>
-  knewEvent(eyes, event, madeAt(eyes.state, act));
+const isActKnown = (eyes: Eyes, { event, act }: OfAct): boolean => knewEvent(eyes, event, madeAt(eyes.state, act));
 /** Whether that is kept from a call: it doesn't see the event, and the whole record does, or the call never knew it. One
  *  whose every paper is gone, as after a purge, nobody sees, and it is kept from nobody who knew it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -150,6 +149,14 @@ export const readTold = (
 /** Whether the event of a determination's act, which the call knew, was withdrawn for it (`isActWithdrawn`). */
 export const isWithdrawnFor = (eyes: Eyes, { event, act }: OfAct): boolean =>
   isActWithdrawn(eyes.state, eyes.ctx, event) && knewEvent(eyes, event, madeAt(eyes.state, act));
+/** What became of it for a call (`ActToCall`). */
+export function actToCall(eyes: Eyes, { event, act }: OfAct): C.ActToCall {
+  if (!isActKnown(eyes, { event, act })) return "unknown";
+  // The event is among what the record lets the call see still, where it was withdrawn for it.
+  const withdrawn = withdrawnAt(eyes.state, eyes.ctx, event);
+  if (withdrawn !== null) return { withdrawn };
+  return isActSeen(eyes, { event, act }) ? "seen" : "gone";
+}
 /** Whether a call is told of which act a determination is, and so in whose place it was made (`tellsOfAct`). */
 export const isActTold = (eyes: Eyes, { event, act }: OfAct): boolean =>
   !isWithdrawnFor(eyes, { event, act }) || tellsOfAct(eyes, event, madeAt(eyes.state, act));

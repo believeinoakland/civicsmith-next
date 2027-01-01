@@ -157,7 +157,7 @@
 //
 // | How it is now | Told (`OutcomeOver`) |
 // |---|---|
-// | the act's event was withdrawn | that alone, of the act |
+// | the act's event was withdrawn, and the owner could see what was | that alone, of the act |
 // | every paper by which the owner knew that event when the determination was made was removed for good, or the file that it was read in | that it is undetermined |
 // | the call doesn't see the determination or the one in its place, or something of how the rule reads there is withheld from it | that it can't be told, whether or not anything changed |
 // | a finding that the newest determination rests on fell, by something else than that it can't be read now | that it is undetermined |
@@ -168,12 +168,14 @@
 //
 // An owner knew the act by a paper that attested it by then and that they could see as it went, whoever became an owner
 // since among them. Of the second row one who didn't reads the third, before and after alike; and one who did reads no
-// otherwise, and no later, where a paper that they may not see attests the act still. So where none of the case's owners
-// knew it, as where its paper was limited to another project before it was removed, nobody is told. Telling all of them
-// then would tell each that something out of their sight moved, and, as owners come and go, which of them knew the act.
+// otherwise, and no later, where a paper that they may not see attests the act still, or did until that was withdrawn, or
+// had it joined with another. So where none of the case's owners knew it, as where its paper was limited to another project
+// before it was removed, nobody is told. Telling all of them then would tell each that something out of their sight moved,
+// and, as owners come and go, which of them knew the act.
 //
-// So is a cure told whose later act reads undetermined, and an act undone, a harm put right or a success once every paper that
-// showed it was removed for good; to an owner from whom something of it is withheld, only as undetermined.
+// So is a cure told whose later act reads undetermined, or was known to the owner by papers that are gone so; and an act
+// undone, a harm put right or a success once every paper that showed it was removed for good. An owner from whom something
+// of it is withheld is told of each of these only as undetermined.
 //
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.
