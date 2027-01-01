@@ -2226,6 +2226,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1364** [The wizard "Set up and claim" names the choice as its page does: "Somewhere else"](rulings/1364.md). 1 January 2027, Bob
 - **1365** [Who stops being an administrator is told so, and so are the administrators who are left](rulings/1365.md). 1 January 2027, Bob
 - **1366** [What tells who a protected source is stays out of a lawyer's file, as in a newsroom](rulings/1366.md). 1 January 2027, Bob
+- **1367** [The jobs on tables and on two editions are built in the words of the second round, and the program tells which column was taken](rulings/1367.md). 1 January 2027, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
