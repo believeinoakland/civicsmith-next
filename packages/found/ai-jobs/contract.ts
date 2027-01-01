@@ -572,8 +572,9 @@ export type AnswerFromRecord = Part & {
   readonly differ: readonly number[];
   /** With "some", the question's own words that nothing answers. Empty where the AI gave words that don't stand in it. */
   readonly notAnswered: readonly string[];
-  /** The days from one day to another, counted by the program: only where the question asks about time and is answered, nothing
-   *  differs, the sentences have exactly these two days, and none stands under the number of another contract or case. */
+  /** The days from one day to another, counted by the program: only where the question asks about time and is answered, whole or in
+   *  part, nothing differs, the sentences have exactly these two days, and none stands under the number of another contract or case.
+   *  With "some" it says nothing of what is left open, which may be this count or another thing. */
   readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
   /** Whether the question asks for what no number of pages settles, as "which", "every" and "the latest" do. */
   readonly mayBeMore: boolean;

@@ -158,7 +158,7 @@ That no line answers is as good an answer as any other.
 ‹the same again, without the papers›
 
 Answer with one JSON object and nothing else, with exactly these fields:
-- "answers": "all" if every part of the question is answered by the lines you name, also where they differ, where two days only have to be compared, or where a line shows that what the question takes for granted isn't so; "some" if a part isn't, or if a sum or a count of things would still have to be made; "none" if no line answers any of it. Go by the pages that are shown.
+- "answers": "all" if every part of the question is answered by the lines you name, also where they differ, where the answer lies in comparing two days or in the time between two days that the lines give, or where a line shows that what the question takes for granted isn't so; "some" if a part isn't, or if a sum, or a count of anything but the time between two days, would still have to be made; "none" if no line answers any of it. Go by the pages that are shown.
 - "sentences": a list of the numbers of the lines you name, each in quotation marks and as it stands before its line; [] with "none"
 - "differ": a list of the numbers of those among them that give the same thing differently, so that they can't all be right; one number, if both stand in one line; [] if there are none. Where a paper says that it changes or takes back what an earlier one set, those two don't differ. Nor do lines on two different contracts, persons or things.
 - "not_answered": with "some", the words of the question that no line answers, or for which the sum or count is missing, copied from the question, with " ... " between two places; otherwise ""
