@@ -34,7 +34,7 @@ import {
   type TextMalformed,
   type Withdrawal,
 } from "@civicsmith/substrate-norms";
-import { type EventId, eventDocuments, eventOf } from "@civicsmith/substrate-time";
+import { eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import {
   BINDING_FACT_ID,
@@ -104,6 +104,10 @@ function withdrawalOf(state: BindingState, fact: string): Withdrawal | null {
 
 // ---- adoptions, impositions and benchmarks ----
 
+/** An adopting act, or what an adoption starts from, an event by the id by which the call knows it. */
+const eventKnown = <One extends object>(state: BindingState, ctx: CallContext, one: One): One =>
+  "event" in one ? { ...one, event: state.knownAs(ctx, String(one.event)) } : one;
+
 /** An adoption as held, with its withdrawal, and the proposal it takes up where the call may see it. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C.Adoption {
@@ -113,9 +117,9 @@ export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C
     id: id as C.BindingFactId,
     norm: text(row.norm) as NormId,
     body: text(row.body) as C.Adoption["body"],
-    act: json(row.act),
+    act: eventKnown(state, ctx, json<C.Adoption["act"]>(row.act)),
     cites: json(row.cites),
-    from: json(row.start),
+    from: eventKnown(state, ctx, json<C.Adoption["from"]>(row.start)),
     takes: takesOf(row),
     detail: json(row.detail),
     proposal: proposal !== null && proposalRow(state, ctx, proposal) !== null ? (proposal as ProposalId) : null,
@@ -225,17 +229,18 @@ function adoptionJudged(
   const norm = row.id;
   const detail = judgeAdoptionDetail(state.given.norms, ctx, { norm, act: judgedAct, detail: a.detail });
   if (!detail.ok) return detail;
-  const start = fromDate ? { date: from.date as string } : { event: from.event as EventId };
+  const start = fromDate ? { date: from.date as string } : { event: state.knownAs(ctx, String(from.event)) };
   const heldAct =
     "norm" in judgedAct
       ? { norm: judgedAct.norm, ...(section !== null && { path: section.path }) }
-      : { event: judgedAct.event };
+      : { event: state.knownAs(ctx, String(act.event)) };
   const actNorm = "norm" in judgedAct ? judgedAct.norm : null;
   return accept({
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.nowOf([cites.document]);
+        const events = [heldAct, start].flatMap((one) => ("event" in one ? [one.event] : []));
+        const at = state.nowOf([cites.document], ctx, events);
         const id = newFact(
           state,
           tx,
@@ -353,7 +358,7 @@ function impositionJudged(
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.nowOf([cites.document]);
+        const at = state.nowOf([cites.document], ctx, []);
         const id = newFact(state, tx, "imposition", [norm, law.id], at);
         appendRow(tx, IMPOSITION, {
           id,
@@ -385,7 +390,7 @@ export function relianceFrom(state: BindingState, ctx: CallContext, row: Row): C
     id: id as C.BindingFactId,
     norm: text(row.norm) as NormId,
     body: text(row.body) as C.Reliance["body"],
-    decision: text(row.decision) as EventId,
+    decision: state.knownAs(ctx, text(row.decision)),
     cites: json(row.cites),
     by: text(row.by) as C.Reliance["by"],
     at: text(row.at) as C.Reliance["at"],
@@ -443,12 +448,12 @@ function relianceJudged(
   const documents = eventDocuments(state.given.time, ctx, a.decision);
   if (!documents.ok || !documents.value.includes(cites.document)) return relianceRefused("passage");
   const norm = row.id;
-  const decision = event.value.id;
+  const decision = state.knownAs(ctx, a.decision);
   return accept({
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.nowOf([cites.document]);
+        const at = state.nowOf([cites.document], ctx, [decision]);
         const id = newFact(state, tx, "reliance", [norm], at);
         appendRow(tx, RELIANCE, { id, norm, body, decision, cites: canonical(cites), by: ctx.caller, at, reason });
         holdUndetermined(tx, id, undetermined);
@@ -552,7 +557,7 @@ function outsideJudged(
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.nowOf([cites.document]);
+        const at = state.nowOf([cites.document], ctx, []);
         const id = newFact(state, tx, "outside", norm === null ? [] : [norm.id], at);
         appendRow(tx, OUTSIDE, {
           id,
@@ -694,13 +699,13 @@ export function rowSeen(
 ): boolean {
   const named = namedBy(kind, row);
   const { norms, passages, events } = named;
-  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) };
+  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one, at) => state.seesEvent(ctx, one, at) };
   const sees = once ?? now;
   return (
     norms.every((norm) => state.sees(ctx, norm)) &&
     passages.every((one) => sees.document(one.document)) &&
     (once !== null || passagesStand(state, named)) &&
-    events.every(sees.event)
+    events.every((one) => sees.event(one, named.at))
   );
 }
 

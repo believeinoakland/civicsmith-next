@@ -553,7 +553,7 @@ export function writeNorm<K extends string>(
   const written = state.transact<string, C.SupersessionRefused | C.RestrictionRefused | K>(ctx, (tx: Transaction) => {
     if (d.supersedes !== null && runIn(tx, sql`SELECT id FROM ${NORM} WHERE supersedes = ${d.supersedes}`).length > 0)
       return refuse("supersession_refused");
-    const at = state.readAt(documentsNamed(d));
+    const at = state.readAt(documentsNamed(d), ctx, [...eventsNamed(d.period, d.basis), ...namedEvents(d.names)]);
     const body = {
       citation: d.citation,
       kind: d.kind,

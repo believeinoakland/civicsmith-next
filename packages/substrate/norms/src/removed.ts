@@ -299,7 +299,8 @@ function eventsRemoved(state: NormsState, ctx: CallContext, rests: readonly Rest
   const couldSee = (id: string) =>
     state.sees(ctx, id) || expungedSeen(state.given.record, ctx, id as Id<string>) !== null;
   const seen = rests.filter(({ on, events, seenBy }) => events.length > 0 && [...on, ...seenBy].every(couldSee));
-  return [...new Set(seen.flatMap(({ events }) => events))].flatMap((event) => {
+  const told = seen.flatMap(({ events, at }) => events.filter((event) => state.seesEvent(ctx, event, at)));
+  return [...new Set(told)].flatMap((event) => {
     const read = eventRead(state.given.time, ctx, event);
     return read.ok ? (read.value.removed ?? []) : [];
   });

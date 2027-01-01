@@ -18,7 +18,8 @@ import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
 import { ROLES } from "./declare.ts";
-import { attestedOnce, isOpen, kindSeen, standing } from "./events.ts";
+import { attestedOnce, isOpen, kindSeen, namedIn, standing } from "./events.ts";
+import { idsSeenBy } from "./ids-seen.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CONCERN, DATED_FACT, EVENT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
@@ -170,7 +171,11 @@ function concerningRead(
   kinds: readonly EventKind[] | null,
   roles: readonly (string | null)[] | null,
   gaveWay: ReadonlySet<Id<string>>,
+  named: string | null = null,
 ): readonly ReadThen[] {
+  const isNamed = ({ event, id }: Row): boolean =>
+    named === null ||
+    namedIn(state, ctx, text(event) as EventId, concerning, { what: "concern", by: text(id) }).includes(named);
   const letters = canonicalJson([...gaveWay]);
   return state
     .rows(
@@ -178,6 +183,7 @@ function concerningRead(
     )
     .filter(({ role }) => roles === null || roles.includes(textOrNull(role)))
     .filter((row) => kinds === null || kinds.includes(kindSeen(state, ctx, text(row.event) as EventId)))
+    .filter(isNamed)
     .map(readBy);
 }
 
@@ -209,7 +215,8 @@ const goneOf = (
 };
 
 /** What the call is told went from the list of an entity's events, of the kinds asked, or of those it had one of some
- *  roles in; on whatever days, since an event that nobody is answered any more gives none. */
+ *  roles in; on whatever days, since an event that nobody is answered any more gives none. Of an event, only what named it
+ *  by an id, where one is given. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function listRemoved(
@@ -218,10 +225,12 @@ export function listRemoved(
   entity: string,
   kinds: readonly EventKind[] | null,
   roles: readonly (string | null)[] | null,
+  named: string | null = null,
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.record, ctx);
   if (gaveWay.size === 0) return [];
-  return goneOf(state, ctx, entity, "party", gaveWay, concerningRead(state, ctx, entity, kinds, roles, gaveWay));
+  const read = concerningRead(state, ctx, entity, kinds, roles, gaveWay, named);
+  return goneOf(state, ctx, entity, "party", gaveWay, read);
 }
 
 /** What the call is told went of what stands at an event or an entity, given its id, as a list or a walk reads it: of an
@@ -232,6 +241,10 @@ export function atRemoved(state: TimeState, ctx: CallContext, id: string): reado
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const event = standing(state, id);
   if (event === null) return listRemoved(state, ctx, id, null, null);
+  // One that the call never saw is told of by what concerns it alone, where that named it by the id asked, and not by one
+  // that was joined to it.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  if (idsSeenBy(state, ctx, event).length === 0) return listRemoved(state, ctx, event, null, null, id);
   const { removed, participantsRemoved: parts } = eventRemoved(state, ctx, event);
   const inside = state
     .rows(

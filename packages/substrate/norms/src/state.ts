@@ -16,6 +16,7 @@ import {
   eventKnownAs,
   eventOf,
   eventWithdrawn,
+  keptAt,
   knownBy,
 } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -106,11 +107,13 @@ export class NormsState {
   }
 
   /** When something read now of documents is held as made: the present, or just after the present file of one took its
-   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before; and, where it names
+   *  events, when it is the member's own by them (`keptAt`). */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  readAt(documents: readonly string[]): Instant {
+  readAt(documents: readonly string[], ctx: CallContext, events: readonly string[]): Instant {
     const since = documents.flatMap((one) => originalsGone(this.given.record, one as Id<string>).at(-1)?.at ?? []);
-    return instantAt(Math.max(this.given.clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
+    const at = instantAt(Math.max(this.given.clock.now(), ...since.map((gone) => Date.parse(gone) + 1)), "millisecond");
+    return keptAt(this.given.time, ctx, events as readonly Id<string>[], at);
   }
 
   /** The present's year in UTC, which a new id carries. Ids are hints; nothing reads the year back out of one. */

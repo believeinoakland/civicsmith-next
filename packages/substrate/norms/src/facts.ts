@@ -18,7 +18,7 @@ import {
 } from "./declare.ts";
 import { normRestriction, restrictionCovers } from "./declare-norm.ts";
 import { tell } from "./feed.ts";
-import { answered, forceDetailSeen, holdNames, namedEvents, namedPassages, namesOf } from "./named.ts";
+import { answered, eventsKnown, forceDetailSeen, holdNames, namedEvents, namedPassages, namesOf } from "./named.ts";
 import {
   factIndex,
   heldText,
@@ -161,7 +161,11 @@ function portionJudged(
           !portionsWithdrawn(state, norm, path.path, tx).every(isSame)
         )
           return refuse("portion_held");
-        const instant = state.readAt([at, ...requires].map(({ document }) => document));
+        const instant = state.readAt(
+          [at, ...requires].map(({ document }) => document),
+          ctx,
+          [],
+        );
         const id = newFact(state, tx, "portion", [norm], instant);
         appendRow(tx, PORTION, {
           id,
@@ -275,7 +279,7 @@ function forceJudged<K extends string>(
     args.value.detail,
   );
   if (!judged.ok) return judged;
-  const detail = answered(judged.value, false);
+  const detail = eventsKnown(state, ctx, answered(judged.value, false));
   // A passage the force's detail names is the norm's own: seen by the caller, and covered by its restriction.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const named = namedPassages(detail.names);
@@ -291,7 +295,11 @@ function forceJudged<K extends string>(
           sql`SELECT f.* FROM ${FORCE} f WHERE f.norm = ${norm} AND f.path = ${path.path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = f.id)`,
         );
         if (standing.some((one) => isKept(state, [json(one.cites)], one))) return refuse("force_held");
-        const at = state.readAt([cites, ...named].map(({ document }) => document));
+        const at = state.readAt(
+          [cites, ...named].map(({ document }) => document),
+          ctx,
+          namedEvents(detail.names),
+        );
         const id = newFact(state, tx, "force", [norm], at);
         appendRow(tx, FORCE, {
           id,
@@ -394,7 +402,7 @@ function knownThroughJudged(
     cites: [source],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.readAt([source.document]);
+        const at = state.readAt([source.document], ctx, []);
         const id = newFact(state, tx, "known_through", [norm], at);
         const as = retrieved === null ? "stated" : "retrieved";
         appendRow(tx, KNOWN, { id, norm, through, source: canonical(source), as_kind: as, by: ctx.caller, at, reason });
