@@ -117,7 +117,7 @@ test("of several ways to see a table, one stands for the rest only where it is o
 });
 
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-test("work in analysis is handed over only by a member whose suggestions are on, and none of it looks for more than it is handed", async () => {
+test("work in analysis is handed over only by a member to whom it may be suggested, and none of it looks for more than it is handed", async () => {
   const kinds = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_analysis");
   assert.equal(kinds.length, 3);
   const judge = handOverJudge(
