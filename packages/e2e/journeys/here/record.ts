@@ -3,7 +3,9 @@
 // A walker makes their own beside these: what the journeys ask for is left to be done.
 import type { Person } from "../test/copy.ts";
 import type { Things } from "./begun.ts";
+import type { Act } from "./case.ts";
 import { heldFinding } from "./held.ts";
+import { CONTRACT_FILE } from "./papers.ts";
 
 type Said = Readonly<Record<string, unknown>>;
 /** What the program refused of the seed: a seed with any of these isn't whole. */
@@ -31,7 +33,7 @@ export async function recorded(
   { fay, ann, ben, stranger }: Readonly<Record<"fay" | "ann" | "ben" | "stranger", Person>>,
   project: string,
   papers: Readonly<Record<string, string>>,
-): Promise<{ on: Record<string, readonly string[]>; things: Omit<Things, "board" | "clerk"> }> {
+): Promise<{ on: Record<string, readonly string[]>; things: Omit<Things, "board" | "clerk">; act: Act }> {
   const on: Record<string, readonly string[]> = {};
   const page = (name: string, at = 0) => ({
     document: papers[name],
@@ -52,7 +54,11 @@ export async function recorded(
     "lease-pier-7-amendment.docx",
     "bylaw-1231.docx",
     "bylaw-1241.docx",
+    "register-of-bylaws.docx",
     "clerks-certificate.pdf",
+    "certificate-2026-09-02.docx",
+    CONTRACT_FILE.archive,
+    CONTRACT_FILE.contract,
     "contract-2026-14.pdf",
     "payments-2026.csv",
     "complaint-MC-26-0142.pdf",
@@ -84,8 +90,13 @@ export async function recorded(
     reason: "The complaint names the court and the number.",
   });
   on.proceeding = [suit];
-  // The day is the one that the contract gives, so what the evidence shows can go by it.
-  const signed = page("contract-2026-14.pdf");
+  const paragraph = (name: string, at: number) => ({
+    document: papers[name],
+    extent: { kind: "doc-para", ref: `¶${at + 1}`, para: at },
+  });
+  // The day is the one that the contract gives, so what the evidence shows can go by it. It is the contract from the
+  // clerk's archive, whose lines can be cited each by itself.
+  const signed = paragraph(CONTRACT_FILE.contract, 1);
   const signing = await done(
     ann,
     "hold_event_found",
@@ -101,6 +112,14 @@ export async function recorded(
     ...{ kind: "part_of", from: master, to: town, role: null, capacity: null, title: null },
     valid: { valid: { from: "2019-05-01", to: null, precision: "day", zone: "America/Halifax" } },
     basis: { passage: whole("bylaw-1241.docx") },
+  });
+  // The list of a later day says so too, so that the record shows it for the days between.
+  const register = (at: number) => paragraph("register-of-bylaws.docx", at);
+  await done(ann, "ask_for_date", { passage: register(1), kind: "issued", value: day("2026-12-14"), method: "read" });
+  await done(ann, "record_line", {
+    ...{ kind: "part_of", from: master, to: town, role: null, capacity: null, title: null },
+    valid: { valid: { from: null, to: null, precision: "day", zone: "America/Halifax" } },
+    basis: { passage: register(3) },
   });
   on.timeline = [town];
 
@@ -120,10 +139,6 @@ export async function recorded(
       },
       ({ id }) => id,
     );
-  const paragraph = (name: string, at: number) => ({
-    document: papers[name],
-    extent: { kind: "doc-para", ref: `¶${at + 1}`, para: at },
-  });
   const bylaw = await rule("Bylaw No. 1241", whole("bylaw-1241.docx"), UNSTATED, "It binds the Harbour Master.");
   // The one section that the made-up place has a list of questions for, so that Civicsmith can state what is shown.
   const contracts = await rule(
@@ -133,6 +148,26 @@ export async function recorded(
     "It says who approves a contract first.",
   );
   on.standard = [bylaw];
+  // That it binds the Harbour Master, and was in force as the contract was signed, each by a paper that says so.
+  const adopted = paragraph("bylaw-1231.docx", 3);
+  const adoption = await done(
+    ann,
+    "hold_event_found",
+    {
+      ...{ kind: "adoption", status: "scheduled", passage: adopted, directness: "direct", where: null, within: null },
+      concerns: [town],
+      date: { passage: adopted, kind: "adopted", value: day("2019-05-01"), method: "read" },
+    },
+    ({ id }) => id,
+  );
+  await done(ann, "record_norm_adoption", {
+    ...{ norm: contracts, body: town, act: { event: adoption }, cites: adopted, from: { date: "2019-05-01" } },
+    ...{ takes: { whole: true }, detail: null, reason: "The bylaw says who adopted it, and when." },
+  });
+  await done(ann, "record_norm_known_through", {
+    ...{ norm: contracts, through: "2026-12-14", source: register(2) },
+    reason: "The clerk's register has it in force on that day.",
+  });
   /** A duty or a power of the Harbour Master's under the bylaw. */
   const duty = (modality: "duty" | "power", clause: string, act: string): Promise<string> =>
     done(
@@ -215,6 +250,10 @@ export async function recorded(
     document: papers["contract-2026-14.pdf"],
     address: await cited("contract-2026-14.pdf", page("contract-2026-14.pdf").extent),
   };
+  const shown = {
+    document: papers[CONTRACT_FILE.contract],
+    address: await cited(CONTRACT_FILE.contract, signed.extent),
+  };
   const candidate = await done(
     ann,
     "flag_candidate",
@@ -288,8 +327,11 @@ export async function recorded(
   const finding = await heldFinding(ann, apart, papers["the minutes' page"] ?? "");
   // With no finding of a case, the screen opens on the making of a determination.
   on.matter = ["new"];
-  if (finding !== null) await determined(finding);
-  else
+  const { draft, ...held } = finding ?? { draft: null };
+  if (draft !== null) {
+    for (const id of ["case", "publish", "review-copy"]) on[id] = [apart, draft];
+    await determined(held);
+  } else
     REFUSED.push(
       "no case could be prepared, so there is no held finding, and no act can be held beside its rules (group G)",
     );
@@ -299,7 +341,7 @@ export async function recorded(
       "begin_determination",
       {
         project: apart,
-        act: { event: signing, office: master, shownBy: [contract] },
+        act: { event: signing, office: master, shownBy: [shown] },
         findings: [finding],
         norms: [{ norm: contracts, portion: null, rows: [] }],
         ...{ cause: null, comparison: null },
@@ -324,14 +366,8 @@ export async function recorded(
   on.action = [action];
   on.request = [action];
   on.send = [action];
-  const hold = await done(
-    ann,
-    "place_hold",
-    { on: { project }, why: worded("The town may sue over what we ask."), from: null },
-    (said) => (said.hold as Said).hold,
-  );
-  on.hold = [hold];
-  on["hold-notice"] = [hold];
+  // No hold stands: the walk of the hold places the first, on the project of the case.
+  on.hold = [apart];
   const packet = await done(
     ann,
     "assemble_packet",
@@ -389,5 +425,6 @@ export async function recorded(
   return {
     on: Object.fromEntries(Object.entries(on).filter(([, [first]]) => first !== "")),
     things: { town, dray, fenn, master, trail, plan },
+    act: { project: apart, event: signing, office: master, norm: contracts },
   };
 }

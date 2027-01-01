@@ -6,8 +6,9 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Person, until } from "../test/copy.ts";
 import { begun } from "./begun.ts";
+import { ofTheCase } from "./case.ts";
 import { started } from "./copy.ts";
-import { TYPES } from "./papers.ts";
+import { APART, CONTRACT_FILE, TYPES } from "./papers.ts";
 import { ADDRESS, CLAIM, PAPERS, PASSWORD, SEED } from "./places.ts";
 import { REFUSED, recorded } from "./record.ts";
 import { TURNED } from "./web.ts";
@@ -53,8 +54,8 @@ const sol = await letIn("sol");
 await fay.does("endorse_administrator", { candidate: { member: "sol" } });
 const ann = await letIn("ann");
 const ben = await letIn("ben");
-await letIn("gil");
-await letIn("cleo");
+const gil = await letIn("gil");
+const cleo = await letIn("cleo");
 await letIn("dan", ["accounting"]);
 
 // ---- the project and its papers ----
@@ -108,16 +109,19 @@ const CLOSINGS = "www.port-ellery.example/harbour/closings";
 documents["the closings' page"] = await fetched(`https://${CLOSINGS}`);
 documents["the minutes' page"] = await fetched("https://minutes.port-ellery.example/entry/914");
 documents["the potholes' page"] = await fetched("https://www.port-ellery.example/roads/potholes");
-for (const name of readdirSync(PAPERS).sort())
+for (const name of readdirSync(PAPERS)
+  .sort()
+  .filter((one) => !APART.includes(one)))
   documents[name] = await handed(
     name.startsWith("reply") ? ben : ann,
     name,
     name.startsWith("minutes") ? posted(name) : clerk,
     name.startsWith("told") ? [project] : null,
   );
-for (const [name, document] of Object.entries(documents)) {
+/** Waits until a paper was read, and says how far. */
+async function readBy(by: Person, name: string, document: string): Promise<void> {
   const state = await until(`the reading of ${name}`, async () => {
-    const said = await ann.asks({ op: "text_of", args: { document } });
+    const said = await by.asks({ op: "text_of", args: { document } });
     const now = said.ok ? (said.value as { readonly state: State }).state : { text: said.code };
     if ((now as { why?: unknown }).why === "awaiting_scan") return null;
     return now.text === "waiting" ||
@@ -131,7 +135,16 @@ for (const [name, document] of Object.entries(documents)) {
   });
   console.log(name, document, JSON.stringify(state));
 }
-const { on, things } = await recorded({ fay, ann, ben, stranger: someone() }, project, documents);
+for (const [name, document] of Object.entries(documents)) await readBy(ann, name, document);
+// The contract is a document of its own once it was cut from the archive that the clerk handed over.
+type Entry = { readonly name: string; readonly state: { readonly entry: string; readonly document?: string | null } };
+documents[CONTRACT_FILE.contract] = await until("the contract cut from its archive", async () => {
+  const asked = { document: documents[CONTRACT_FILE.archive], state: null, after: null, limit: 50 };
+  const { entries } = await ann.does<{ entries: { items: readonly Entry[] } }>("archive_entries", asked);
+  return entries.items.find(({ name }) => name === CONTRACT_FILE.contract)?.state.document ?? null;
+});
+await readBy(ann, CONTRACT_FILE.contract, documents[CONTRACT_FILE.contract] ?? "");
+const { on, things, act } = await recorded({ fay, ann, ben, stranger: someone() }, project, documents);
 await begun(
   { ann, ben, stranger: someone() },
   project,
@@ -143,9 +156,18 @@ await begun(
     return documents["the closings' page, as changed"];
   },
 );
+Object.assign(
+  documents,
+  await ofTheCase({ ann, ben, sol, gil, cleo }, act, documents[CONTRACT_FILE.contract] ?? "", async (by, ...paper) => {
+    const document = await handed(by, ...paper);
+    await readBy(by, paper[0], document);
+    return document;
+  }),
+);
+// What Civicsmith now states of the signing: only the two questions that a certificate answers may stand open.
+console.log(JSON.stringify(await ann.does("read_norm_answers", { ...act, portion: null })));
 writeFileSync(join(SEED, "subjects.json"), JSON.stringify(on, null, 2));
-writeFileSync(join(SEED, "documents.json"), JSON.stringify({ project, ...documents }, null, 2));
-void sol;
+writeFileSync(join(SEED, "documents.json"), JSON.stringify({ project, act, ...documents }, null, 2));
 await copy.stop();
 // Said last, where it isn't overlooked: each is something that a walker won't find.
 for (const one of REFUSED) console.log(`NOT IN THE SEED: ${one}`);

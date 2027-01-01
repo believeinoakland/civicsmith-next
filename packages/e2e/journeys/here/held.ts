@@ -8,7 +8,7 @@ type Want = { readonly want: string; readonly shown?: string; readonly for?: obj
 type Checked = { readonly ready: boolean; readonly over: string | null; readonly wants: readonly Want[] };
 
 /** Asks, answers and concludes a question over a page of minutes that the program fetched, for the team and for the project; writes the draft of a
- *  case on it; and has it checked and prepared. Answers the prepared case and the finding. */
+ *  case on it; and has it checked and prepared. Answers the draft, the prepared case and the finding. */
 export async function heldFinding(ann: Person, project: string, document: string) {
   const does = <T = { readonly [key: string]: never }>(op: string, args: object) => ann.does<T>(op, args);
   const none = { drafted: null };
@@ -95,7 +95,7 @@ export async function heldFinding(ann: Person, project: string, document: string
       const said = await ann.asks({ op: "prepare_case", args: prepared });
       if (said.ok) {
         const { written } = said.value as { readonly written: { readonly preparation: string } };
-        return { from: "held" as const, preparation: written.preparation, finding: question };
+        return { draft, from: "held" as const, preparation: written.preparation, finding: question };
       }
       // What it was checked over may have moved since: it is checked again, and given up the third time.
       console.log(`prepare_case was refused: ${said.code}`);
