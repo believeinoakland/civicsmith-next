@@ -12,3 +12,5 @@
 - 08:43 OLD-UI 436b1be40 (edge/words, 3 sure failures mended) read by me: right. claude/sm-b27-old-rest = joint + old-slice + old-ui + owed line: a fresh worker searches the REST there (file-names, match in ui, new cases not walked); then ff/merge into the joint.
 - 08:43 CURE built 9b0aad798c, its reader going at #26's (don't join before its line); 1 needless run more: 6 ours so far. n8myk6ymt TAKEN from Port for the next landing: DRAWER b27-typed; n52y6r719 + the payment match: DRAWER b27-unpaid. Worker on old-rest going.
 - 08:46 ARCH: nw0abr6yk stays open (rest Port's, landing after); n2mq7rpm8, nx139b0s0 are met and close: ids.txt + pr.md to follow (with cure's part). Wants ONE number of needless runs when the list is through: ours 6 so far (3 #25, 1 withdrawal, 1 names, 1 cure), Port 6 + 1 file-names.
+- 08:47 TYPES over filings' + words' users on c1af71ab4d: see output; joint ff to 41c8738008 (old-slice, old-ui, owed line).
+- 08:48 OLD-REST done: nothing to mend (41c8738008 stays). Last leftovers (10 new cases, limitsOnce) to a worker, with port-<x>-left.md.
