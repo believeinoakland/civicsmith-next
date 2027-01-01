@@ -42,11 +42,9 @@ Port B #25 lands it, on `claude/sm-b24-joint`; our three branches stand on its s
 
 ### 2. The case's walk: `claude/walk-case` b5c490602a, never merged
 
-**Where it stands:** STATE-WALK-CASE
+**Where it stands:** walk 1, from a clerk's certificate to a published case, is done (17 of 18 steps): a case was published twice, and the release's checker worked out the same outcome from its file alone. 18 findings, the heaviest: no paper that a member was handed can go into a case, and no screen says why or how (1-14 with 1-12: `nwaka3m63` on `slice/case-checks`; ours, for item 1392). **Walks 2 and 3 run in Port #44's container,** from its snapshot, until about 07:30 UTC on 1 January: it pushes their `steps.md` and `findings.md` to `claude/p44-scratch` and says so in one line.
 
-Four walks, by `units/walk-case/plan.md` and `how.md`, two walkers at most. **Left:** walk 2 (the case undone), walk 3 (the docket and its signing), walk 4 (a hold set, tried, lifted), some 3½ hours of walking; then **one gatherer** files what all found, walk 1's too (`units/walk-case/1/findings.md`), as notices, and writes what works, as in `units/walk-2/`. Weight 1 is raised within minutes.
-
-**The copies and walk 1's snapshot are in Port #44's container alone.** Port #45 makes release, papers and seed anew from the branch (5 minutes, how.md). Walk 4 begins from the seed. Walks 2 and 3 begin from the snapshot, a published case: walk 1's steps are made again first (`units/walk-case/1/steps.md` and `scripts/`), unless the state above says that Port #44's container walks them.
+**Left for Port #45:** walk 4 (a hold set, tried, lifted; 1¼ hours), from a fresh seed (5 minutes, `units/walk-case/how.md`); then **one gatherer** files what all four found as notices, walk 1's first (`units/walk-case/1/findings.md`, but 1-14), and writes what works, as in `units/walk-2/`. Weight 1 is raised within minutes. To settle against the canon, or else in the viewer: whether a first edition may state a rule that rests on its own finding (1-7), and whether a clerk's "before <the day of the act>" is to count (1-2).
 
 ### 3. The notices of item 1387
 
