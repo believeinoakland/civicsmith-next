@@ -29,6 +29,7 @@ test("a remark beside a condition or a limit is dropped, and anything else there
     { why: "not the zoo" },
     { Reason: "as asked" },
     { _comment: null },
+    { unless: null },
     { not: false },
     { Not: " False" },
   ];
@@ -41,7 +42,7 @@ test("a remark beside a condition or a limit is dropped, and anything else there
     ...[true, "true", "yes", "", null, 0, [], { value: "Zoo" }].map((not) => ({ not })),
     ...[{ Not: "true" }, { " NOT": "True" }, { negate: "true" }, { negated: false }, { exclude: "Zoo" }],
     ...[{ vlaue: "Zoo" }, { operator: "is not" }, { or: "Zoo" }, { of: "C" }, { description: "only large ones" }],
-    ...[{ unless: null }, { why: true }],
+    ...[{ unless: "" }, { why: true }],
   ];
   for (const beside of turning) {
     const [condition, limit] = [
