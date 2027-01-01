@@ -7,6 +7,7 @@ import {
   type Ask,
   called,
   layout,
+  link,
   look,
   row,
   said,
@@ -37,9 +38,12 @@ import {
   removedSaid,
   sortOf,
   type Turned,
+  timelineOf,
+  today,
   wentIn,
 } from "./parts.ts";
 import { type Part, turning } from "./person-page.ts";
+import { becameOf } from "./timeline-page.ts";
 
 const PAGE = 25;
 
@@ -147,7 +151,7 @@ export const eventsOn = ({ entity, more, view }: Part): View =>
                   key: event.id,
                   mark: withIcon("timeline"),
                   words: [
-                    strong(said(codeWord("time", event.kind))),
+                    strong(link(timelineOf([event.id]), said(codeWord("time", event.kind)))),
                     ...roles.flatMap(({ role, vote }) => [
                       called(" · "),
                       said(codeWord("time.role", role)),
@@ -167,7 +171,7 @@ export const eventsOn = ({ entity, more, view }: Part): View =>
                     event.putOff && event.when !== null
                       ? together(said("screen.person.event-was-to-be"), gapless, dayOf(event.when))
                       : null,
-                    event.status === null || event.status === "scheduled" ? null : said(codeWord("time", event.status)),
+                    becameOf(event, today(view.now).value),
                     event.where === null
                       ? null
                       : "entity" in event.where

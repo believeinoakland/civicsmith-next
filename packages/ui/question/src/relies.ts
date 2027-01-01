@@ -115,7 +115,9 @@ function placing(view: QuestionView, question: Naming<Question>): View | null {
               name: of("theme"),
               label: "screen.document.which-theme",
               ...(next !== null && { help: "screen.question.themes-newest" as const }),
-              takes: { one: items.map(({ id, name }) => ({ value: id, words: called(name) })) },
+              takes: {
+                one: items.map(({ id, name, test }) => ({ value: id, words: line(called(name), called(test)) })),
+              },
               choices: "menu",
             }),
             field({

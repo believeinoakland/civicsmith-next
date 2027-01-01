@@ -19,6 +19,8 @@
 
 import type { CodeName, Job, Outcome } from "@civicsmith/found-ai-exchange";
 import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
+import { carriedOut as carriedOutImpl } from "./src/carried-again.ts";
+import { daysToGoBy as daysToGoByImpl } from "./src/days-gone-by.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
 import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
@@ -39,16 +41,13 @@ export type JobName =
 // canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
 export const JOBS_OFFERED: readonly JobName[] = JOBS_OFFEREDImpl;
 
-/** The rules that an AI is told, whole, with the lines that say what kind of step this is. `short` is for a question on what
- *  came out of an answer, which needs few of them. Which rules a step tells is their holder's. */
-export type RulesTold = { readonly work: string; readonly short: string };
-/** What every job is handed: the rules, and the caller's SHA-256 of a text, in hex. */
+/** The rules that an AI is told, whole, with the lines that say what kind of step this is. Which rules a step tells is their
+ *  holder's. */
+export type RulesTold = { readonly work: string };
+/** What every job is handed: the rules, and the caller's SHA-256 of a text, in hex. No message hangs on it. */
 export type Handed = {
   readonly rules: RulesTold;
   readonly digest: (text: string) => string;
-  /** Whether an AI is shown once what came out of its recipe. A setting of the model that is asked: on where it isn't there, and
-   *  `false` only for a model that a test has shown to gain nothing by it. */
-  readonly showsWhatCameOut?: false;
 };
 /** A document by the caller's own id, which an AI is never told. No two of a job have the same. The AI is given all of `text`:
  *  one that was cut short isn't handed in. Documents are handed in in an order of the record's own, and not in that in which an
@@ -61,13 +60,14 @@ export type Quote = { readonly document: string; readonly from: number; readonly
 /** Words that an AI wrote itself. They are `slice/answer-check`'s to judge before anybody sees them. */
 export type AiWords = { readonly byAi: string };
 /** What a result itself says of an answer, beside the exchange's codes. `not_reached`: no reply came to the message that asked it.
- *  `not_compared`: a sentence isn't said to be gone or new, since some of the other edition (`other`) weren't set beside it, or
- *  have no sure answer. `not_shown`: the AI named no sentence that shows it, of the rule or of the document that is `other`.
+ *  `not_compared`: a sentence isn't said to be gone or new, since not every one of the other edition (`other`) that could stand for
+ *  it is settled. `not_shown`: the AI named no sentence that shows it, of the rule or of the document that is `other`.
  *  `not_its_to_say`: the AI says that this isn't for it to answer. Each has no `ways` and no `quotes`. */
 export type ResultFault = "not_reached" | "not_compared" | "not_shown" | "not_its_to_say";
 /** What is said of an answer that stands, or of one that isn't there: a flaw of it, or that the AI holds to it or leaves
- *  something open. `ways` are the two answers that it could be read as, but for sentences, which are among `quotes`, `other` is
- *  the caller's id of what it doesn't go with, or the name of a part, and `quotes` are the sentences that show it. */
+ *  something open. `ways` are the two answers that it could be read as, but for sentences, which are among `quotes`, and for an
+ *  AI's own line, which isn't told here. `other` is the caller's id of what it doesn't go with, or the name of a part, and
+ *  `quotes` are the sentences that show it. */
 export type Fault = {
   readonly code: Exclude<CodeName, "says_it_directly" | "read_as_meant" | "no_check"> | ResultFault;
   readonly ways: readonly [string, string] | null;
@@ -90,7 +90,8 @@ export type JobTooLarge = {
   /** The most that a job takes. */
   readonly most: number;
   /** How many there are of what is counted: of documents, rows, columns and characters a member can take `many - most` less.
-   *  Of `parts` it is the least that there would be. */
+   *  Of `parts` it is the least that there would be; of two editions, those into which they would be cut, though some of them may
+   *  have nothing to ask. */
   readonly many: number;
 };
 /** What came of a job's exchange so far; `null` where no reply was taken. */
@@ -260,10 +261,14 @@ export const anotherAccount: (
 
 // ---- what changed between two editions of a text ----
 
-/** What was done to a sentence. `same`: the second edition has it word for word, among the same sentences. `moved`: word for
- *  word, at another place. `reworded`: a reader learns the same from other words. `changed`: something else is said in its
- *  place. `gone`: nothing stands for it. `new`: a sentence of the second edition that stands for none of the first. */
-export type WhatWasDone = "same" | "moved" | "reworded" | "changed" | "gone" | "new";
+/** What was done to a sentence. `same`: the second edition has it word for word, among the same sentences. Of equal sentences the
+ *  program chooses by their place which is which. `moved`: word for word, at another place; of two that changed places with each
+ *  other both. `worded`: another sentence stands for it, in other words. `gone`: nothing stands for it. `new`: a sentence of the
+ *  second edition that stands for none of the first. */
+export type WhatWasDone = "same" | "moved" | "worded" | "gone" | "new";
+/** What the program marks where two sentences differ, whatever an AI says of them: a number, also one in words; a day, also a
+ *  month or a day of the week by its name; "not" and its like; "may", "shall" or "must"; "and" or "or". */
+export type WordMark = "number" | "day" | "not" | "may_or_must" | "and_or";
 /** Every sentence of both editions, in its own order. A fault's `other` is the edition of the sentence that an answer doesn't go
  *  with, and that sentence is among its quotes. */
 export type TwoEditions = {
@@ -272,35 +277,47 @@ export type TwoEditions = {
   readonly unread: readonly string[];
   readonly first: readonly ({
     readonly quote: Quote;
-    /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. "gone" is said only
-     *  where every part came back (item 1344), and every sentence of the second edition that has no answer was shown beside this
-     *  one; else it is `null`, with the fault `not_compared`. Where the second edition has the same words more often than the
-     *  first, as "Reserved.", nobody is asked about those copies: one that stands for none of the first, and between the same
-     *  unchanged sentences as this one, was shown beside it too, and of those elsewhere the likest. So was every sentence with
-     *  the very words of this one that stands for no other. */
+    /** `null` where no usable answer came: its faults say so. "gone" is said only where every part came back (item 1344) and, where
+     *  it was to be asked about once more, that was answered; else it is `null`, with the fault `not_compared`. Of a matter in
+     *  parts it was then set beside the sentences of its part and the four likest of those that nobody named, and not beside all
+     *  of the second edition. Nor is it said where the sentence gave up, asked once more, the line that it had named, and one that
+     *  was shown to it with that line stands for none: nobody asked again about that one. Where the second edition has the same
+     *  words more often than the first, as "Reserved.", one of them too many may be what stands for it. */
     readonly label: Exclude<WhatWasDone, "new"> | null;
-    /** The sentence of the second edition that stands for it. */
+    /** The sentence of the second edition that stands for it. Two of the first may have become one. */
     readonly as: Quote | null;
-    /** Every place at which its words and those of `as` differ, to the letter, in their order and on one line: found by the
-     *  program in the two sentences, whatever the AI says. So a sentence that is said to be only reworded has them too. One of
-     *  the two is `""` where words were only put in or left out. Empty where only spaces beside a stop differ. Of a piece of a
-     *  very long sentence: the places of the whole sentence that touch it. Empty where none does, though the pieces were cut at
-     *  other words. Of two very long sentences with little in common, one place may stand for all between their ends, and hold
-     *  words that both have. `null` only where there are no two sentences with other words. */
-    readonly differ: readonly { readonly was: string; readonly now: string }[] | null;
+    /** Of a sentence that is `worded`: what a reader would now do or believe otherwise, in the AI's words, for a member only beside
+     *  both sentences. "nothing", by the AI's word; or `null`, where it didn't say it usably. It is a proposal: in a list those with
+     *  a line go first, then those with a mark. */
+    readonly otherwise: AiWords | "nothing" | null;
+    /** Where there is no label: the sentence of the second edition that shares the most of its words, half of them or more, and
+     *  stands for none. The program found it by the words alone. */
+    readonly near: Quote | null;
+    /** Every place at which its words and those of `as`, or of `near`, differ, to the letter, in their order and on one line: found
+     *  by the program in the two sentences, whatever the AI says, with what it marks there. One of the two is `""` where words
+     *  were only put in or left out. Empty where only spaces beside a stop differ. Of a piece of a very long sentence: the places
+     *  of the whole sentence that touch it. Empty where none does, though the pieces were cut at other words. Of two very long
+     *  sentences with little in common, one place may stand for all between their ends, and hold words that both have. `null` only
+     *  where there are no two sentences with other words. */
+    readonly differ:
+      | readonly { readonly was: string; readonly now: string; readonly marks: readonly WordMark[] }[]
+      | null;
   } & Part)[];
   readonly second: readonly ({
     readonly quote: Quote;
-    /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. "new" is said
-     *  only where every part came back, and every sentence of the first edition that has no answer was shown beside this one;
-     *  else it has the fault `not_compared`. */
+    /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. Nobody is asked
+     *  about a sentence of the second edition: "new" is said only where every part came back, every sentence of the first that was
+     *  asked about has an answer, also where it was to be asked about once more, and none names this one, nor did an answer that
+     *  another took the place of. Else it has the fault
+     *  `not_compared`. */
     readonly label: Extract<WhatWasDone, "new"> | null;
-    /** The sentence of the first edition that it stands for. */
+    /** The sentence of the first edition that it stands for: the earlier, where two became one. */
     readonly of: Quote | null;
   } & Part)[];
 };
-/** Asks what was done to each sentence between two editions of one text. Every sentence that stands word for word in both the
- *  program finds itself, and its own label holds whatever the AI says. Where the words settle all, nobody is asked. */
+/** Asks of each sentence of the first edition that the second hasn't word for word which one stands for it, and what a reader would
+ *  now do or believe otherwise. Every sentence that stands in both the program finds itself. Where the words settle all, nobody is
+ *  asked. One for which none is said to stand is asked about once more beside the likest that nobody named, 20 such at most. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const twoEditions: (
   handed: Handed,
@@ -314,74 +331,137 @@ export type TableRow = { readonly id: string; readonly cells: readonly string[] 
 /** What is taken of each group, or of all rows kept: the numbers of a column added up, how many rows there are, the row with the
  *  earliest or the latest day in a column, every row as it stands, or each different cell of a column once. */
 export type Take = "sum" | "count" | "first" | "last" | "list" | "names";
-/** What the program did for a recipe besides `found/calc`'s calculations, so that no recipe of `found/calc` says it. A caller that
- *  proposes one says what is missing, and proposes none that comes out otherwise than `came`. `rows_unnamed`: no column has a
- *  cell of its own for each row, by which a recipe could keep the same rows. `first_or_last`: the row of the first or last day.
- *  `order_by_letters`: an order by a column of words. `names_once`: each different cell of a column once. */
-export type DoneApart = "rows_unnamed" | "first_or_last" | "order_by_letters" | "names_once";
-/** The five parts of a recipe, beside its rows. */
-export type RecipePart = "group" | "take" | "of" | "sort" | "order";
-/** A recipe but for its rows. Columns are told by their place, from 0. `group`, `of`, `sort` and `order` are `null` where there
- *  is none. `sort`: a column, or what was worked out. */
+export type ConditionTest = "is" | "is_not" | "one_of" | "less" | "at_most" | "more" | "at_least" | "between";
+/** A condition on a row's cell in a column, told by its place from 0. `one_of` has one value or more, `between` two, both included
+ *  and the smaller first, every other test one. A day is YYYY-MM-DD, a number has no sign but its minus and its point, and a word is
+ *  the cell's own. A word that no cell of the column has is the AI's. An empty cell meets `is_empty` and no other. */
+export type RowCondition = { readonly column: number } & (
+  | { readonly test: ConditionTest; readonly values: readonly (string | AiWords)[] }
+  | { readonly test: "is_empty" | "is_filled" }
+  /** An AI reads each different cell in question and keeps or leaves it, by what these words look for (`TableRecipe.read`). */
+  | { readonly test: "read"; readonly looksFor: AiWords }
+);
+/** A limit on a sum or a count itself, once it is worked out. */
+export type ResultLimit = {
+  readonly test: Exclude<ConditionTest, "is_not" | "one_of">;
+  readonly values: readonly string[];
+};
+/** The parts of a recipe that an AI answers. `cant`: what no column tells. */
+export type RecipePart = "cant" | "always" | "any" | "group" | "of" | "take" | "limit" | "sort" | "order" | "most";
+/** A recipe. Columns are told by their place, from 0. `group`, `of`, `limit`, `sort`, `order` and `most` are `null` where there is
+ *  none. `sort`: a column, or what was worked out. */
 export type ProposedRecipe = {
+  /** A kept row meets all of `always` and, where there is an "or", all of at least one list of `any`. */
+  readonly always: readonly RowCondition[];
+  readonly any: readonly (readonly RowCondition[])[];
   readonly group: number | null;
   readonly take: Take;
   readonly of: number | null;
+  readonly limit: ResultLimit | null;
   readonly sort: number | "result" | null;
   readonly order: "up" | "down" | null;
+  /** How many are given at most, from the top, with all that share the last place. */
+  readonly most: number | null;
 };
+/** What the program did for a recipe besides `found/calc`'s calculations, so that no recipe of `found/calc` says it. A caller that
+ *  proposes one says what is missing, and proposes none that comes out otherwise than `came`. `first_or_last`: the row of the first
+ *  or last day. `order_by_letters`: an order by a column of words. `names_once`: each different cell of a column once.
+ *  `rows_joined`: conditions joined by "or". `cells_empty`: whether a cell is empty. `first_few`: only so many from the top. */
+export type DoneApart =
+  "first_or_last" | "order_by_letters" | "names_once" | "rows_joined" | "cells_empty" | "first_few";
 /** What came out of a recipe, all of it calculated by the program from the table's cells: a figure as "$1,250.50", one for each
  *  group with the group's own cell, rows by the caller's ids, or each different cell of a column. Rows of the same first or last
- *  day are all there. All are in the table's order where the recipe has none. */
-export type CameOut =
+ *  day are all there. All are in the table's order where the recipe has none, and those without a cell to go by stand last.
+ *
+ *  `isWhole`: `false` where a cell that it hangs on isn't there or isn't read (`TableRecipe.passed`, but for an empty cell in a
+ *  condition, which surely doesn't meet it), or where a name is written in two ways (`TableRecipe.alike`). A figure is then not
+ *  shown as the whole, nor a list as all there is. */
+export type CameOut = { readonly isWhole: boolean } & (
   | { readonly is: "figure"; readonly figure: string }
   | { readonly is: "groups"; readonly groups: readonly { readonly cell: string; readonly figure: string }[] }
   | { readonly is: "rows"; readonly rows: readonly string[] }
   /** Each as the first row kept that has it writes it, with how many rows kept have it. One day written in two ways is one. An
-   *  empty cell is none. "Acme" and "ACME" are two, and nothing here says that they may be one. */
-  | { readonly is: "names"; readonly names: readonly { readonly cell: string; readonly rows: number }[] };
-/** Why nothing came out of a recipe. `not_answered`: a part of it or a row has no usable answer, or the table has no row.
- *  `at_fault`: code finds a fault in it. `amount_unread`, `day_unread`: a cell of the column that is taken isn't written as a
- *  number, or as a day. `order_unread`: the cells that the order goes by can't be put in one. `order_not_of_groups`: groups are to
- *  be in the order of a column that isn't their own. `not_calculated`: `found/calc` made no exact figure of it. */
+   *  empty cell is none. "Acme" and "ACME" are two. */
+  | { readonly is: "names"; readonly names: readonly { readonly cell: string; readonly rows: number }[] }
+);
+/** Why nothing came out of a recipe. `not_answered`: a part of it has no usable answer, or the table has no row that counts.
+ *  `no_column_tells`: the AI says that the table can't answer (`TableRecipe.cant`). `at_fault`: code finds a fault in it.
+ *  `names_unread`: a name that had to be read has no answer. `too_much_to_read`: there are too many of them, and nobody was asked
+ *  about one. `amount_unread`, `day_unread`: no cell of the column that is taken is read as a number, or as a day, in the whole
+ *  table or in the rows kept. `units_mixed`: some of the amounts to be added or put in
+ *  order have "$" and others don't. `order_unread`: the cells that the order goes by can't be put in one. `order_not_of_groups`:
+ *  groups are to be in the order of a column that isn't their own. `not_calculated`: `found/calc` made no exact figure of it. */
 export type NotCarried =
   | "not_answered"
+  | "no_column_tells"
   | "at_fault"
+  | "names_unread"
+  | "too_much_to_read"
   | "amount_unread"
   | "day_unread"
+  | "units_mixed"
   | "order_unread"
   | "order_not_of_groups"
   | "not_calculated";
+/** A row that isn't in what came out though it may belong there, with the first column on which that hangs: of a condition, of
+ *  what is taken, or of the order where only the first few are given. Its cell there is empty, or isn't read as what is needed. */
+export type PassedOver = { readonly row: string; readonly column: number; readonly why: "empty" | "unread" };
+/** A column of days that a recipe goes by, in its conditions, its groups, its first or last or its order. Most of its cells are
+ *  days, or the recipe went by those that are. */
+export type DaysGoneBy = {
+  readonly column: number;
+  /** Its earliest and its latest cell, of all rows that count, as they are written. */
+  readonly span: readonly [string, string];
+  /** Its cell in each row that what came out is made of, in the table's order, so that it can be shown beside that row. */
+  readonly cells: readonly { readonly row: string; readonly cell: string }[];
+};
 /** A recipe that an AI proposes for a member's question, and what the program made by it. */
 export type TableRecipe = {
-  /** Every row, in the table's order, and whether the recipe keeps it. */
-  readonly rows: readonly ({ readonly row: string; readonly keeps: boolean | null } & Part)[];
-  /** `null` where one of its parts has no usable answer. */
+  /** What no column of the table tells, in the AI's words: then there is no recipe, and nothing was worked out. */
+  readonly cant: AiWords | null;
+  /** Every row, in the table's order, and what the program made of it by the recipe's conditions: no AI saw the rows. `null` where
+   *  there is no recipe, for a line that only adds up others, and where it can't be told. */
+  readonly rows: readonly { readonly row: string; readonly keeps: boolean | null }[];
+  /** `null` where one of its parts has no usable answer. A part that changes nothing beside the others is `null` in it, as an
+   *  order of one figure is. */
   readonly recipe: ProposedRecipe | null;
   readonly parts: { readonly [part in RecipePart]: Part };
-  /** `null` where the recipe has a fault, or where the program can't carry it out, as where a cell to be added isn't written as a
-   *  plain number or an amount in dollars. Such a recipe isn't one to propose. Where it keeps no row, that is what came out:
-   *  no rows, no groups, no names, or a count or a sum of nothing. */
+  /** `null` where the recipe has a fault, or where the program can't carry it out. Such a recipe isn't one to propose. Where it
+   *  keeps no row, that is what came out: no rows, no groups, no names, or a count or a sum of nothing. */
   readonly came: CameOut | null;
   /** Why `came` is `null`, and `null` where it isn't. */
   readonly notCarried: NotCarried | null;
   readonly apart: readonly DoneApart[];
-  /** What the AI, shown what came out, said of whether it answers the question. `false`: it said no, and gave no change that can
-   *  be read and carried out whole, so that `came` is what it said no to. `null` where it wasn't shown (as with
-   *  `Handed.showsWhatCameOut` off) or didn't say, and where it changed the recipe, for what came out then it isn't shown. */
-  readonly stands: boolean | null;
-  /** Rows counted in `came` whose number in `column` is the sum of the numbers of the rows `of`, every one of them counted too, as
-   *  a line "Total" kept with all that it sums up is. A fact of the table: it says nothing of whether the recipe is right. A sum of
-   *  rows that don't stand right above it isn't seen, unless it is as much as all the others counted. */
+  /** Rows counted in `came` whose number in `column` is the sum of the numbers of others, as that of a row "All" beside its parts
+   *  is. `of`: those of them that are counted too, one or more. A fact of the table: it says nothing of whether the recipe is
+   *  right. Seen is only a sum of the rows since the last that added up, of those right above that share a cell with it, or of
+   *  such sums, and in a sum one that is as much as all the others counted, or as all the others of the table. */
   readonly twice: readonly { readonly row: string; readonly column: number; readonly of: readonly string[] }[];
-  /** Rows, kept or not, whose cell in the column that is taken may be a number or a day and is written in a form that the program
-   *  doesn't read, as "€5" and "(500)" are. Where one isn't kept, a member is told that `came` is without it. */
-  readonly unread: readonly string[];
+  /** In the table's order. Also told where nothing came out since no cell of the rows kept is read. */
+  readonly passed: readonly PassedOver[];
+  /** Lines that only add up others, left out before anything else. */
+  readonly sums: readonly string[];
+  /** Each column that was read, for each thing looked for: every cell asked about, whether it was kept (`null`: no usable answer),
+   *  and how many of the rows that count have it. Asked about is only a cell on which the other conditions leave a row to hang. */
+  readonly read: readonly {
+    readonly column: number;
+    readonly looksFor: AiWords;
+    readonly cells: readonly { readonly cell: string; readonly keeps: boolean | null; readonly rows: number }[];
+  }[];
+  /** Words of a condition that no cell of the column has. */
+  readonly absent: readonly { readonly column: number; readonly words: AiWords }[];
+  /** Cells that differ only by capitals, spaces, accents, periods, commas or apostrophes and were taken for different ones: of a
+   *  condition one that it names and others that it doesn't, or those of the column of groups or of names. */
+  readonly alike: readonly { readonly column: number; readonly cells: readonly string[] }[];
+  /** How many are given of how many, where only the first few are. */
+  readonly cut: { readonly shown: number; readonly of: number } | null;
+  /** Each column of days that it goes by, where something came out. */
+  readonly days: readonly DaysGoneBy[];
 };
 /** Asks for the recipe by which a program answers a member's question from a table: which rows are kept and what is done with
- *  them. The program carries it out and, unless `Handed.showsWhatCameOut` is off, shows the AI once what came out, beside the
- *  question; it then keeps its recipe or changes it. A row with fewer cells than there are headings has empty ones. Without a question, with two
- *  rows of one id, or with a row of more cells than headings it throws. */
+ *  them. The AI is told the title and what each column holds, and not the rows; the program carries the recipe out. A row with
+ *  fewer cells than there are headings has empty ones. Without a question, with two rows of one id, or with a row of more cells than
+ *  headings it throws. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export const tableRecipe: (
@@ -394,3 +474,53 @@ export const tableRecipe: (
     readonly question: string;
   },
 ) => Made<TableRecipe> = tableRecipeImpl;
+
+/** Where a recipe names a column: in one of its conditions, by its place, or as the column that it groups by, takes from or puts
+ *  in order by. What is said of the recipe names the column there. */
+export type DaysSaid =
+  | { readonly part: "always"; readonly condition: number }
+  | { readonly part: "any"; readonly group: number; readonly condition: number }
+  | { readonly part: "group" | "of" | "sort" };
+/** A column of days as one to go by: its earliest and its latest cell, and for an example its cell in the first row of what comes
+ *  out by it, each as it is written. */
+export type DaysShown = {
+  readonly column: number;
+  readonly span: readonly [string, string];
+  readonly example: string;
+};
+/** A column of days that a recipe goes by, and what comes out by every other one. */
+export type DaysToGoBy = DaysShown & {
+  /** Where it stands in the result, beside its heading: the rows with its cells, as in `TableRecipe.days`, and the places in the
+   *  recipe. */
+  readonly stands: { readonly rows: readonly string[]; readonly said: readonly DaysSaid[] };
+  /** Every other column of which most cells are days, in the table's order: what the same recipe gives if it goes by that one
+   *  wherever it went by this. It may be one that the recipe goes by elsewhere. */
+  readonly others: readonly (DaysShown & {
+    readonly came: CameOut | null;
+    /** Why `came` is `null`, and `null` where it isn't. `names_unread`: names would have to be read that weren't. */
+    readonly notCarried: NotCarried | null;
+    /** Whether that is the same figure, groups, names or rows, in the same order. `null` where nothing comes out. */
+    readonly isSame: boolean | null;
+    /** Whether a figure is another one: that of the whole, or of any group that either outcome gives, also where the other leaves
+     *  it out. `null` where nothing comes out, or no figure. */
+    readonly isOtherFigure: boolean | null;
+  })[];
+};
+/** For each column of days that a recipe goes by, what would come out by every other. It takes the recipe's result and the table
+ *  that it was made from. It asks no AI and keeps nothing. Where nothing came out, or the recipe goes by no day, the list is
+ *  empty; where the table has no other column of days, `others` is. */
+// canon:3sjajj — What was decided for a member in an AI's work is changed where it stands in the data, by pressing it
+export const daysToGoBy: (
+  made: Pick<TableRecipe, "recipe" | "came" | "days" | "read">,
+  table: { readonly headings: readonly string[]; readonly rows: readonly TableRow[] },
+) => readonly DaysToGoBy[] = daysToGoByImpl;
+
+/** Carries out a result's recipe on any table with its columns, such as another one with the same headings. It asks no AI.
+ *  `keeps`: whether a cell, on one line, is what a condition "read" on that column looks for. `null`: nobody said, and if a row
+ *  hangs on it nothing comes out (`names_unread`). A recipe that names a column that the table hasn't is a fault of the caller's
+ *  code. */
+export const carriedOut: (
+  table: { readonly headings: readonly string[]; readonly rows: readonly TableRow[] },
+  recipe: ProposedRecipe,
+  keeps: (column: number, looksFor: string, cell: string) => boolean | null,
+) => { readonly came: CameOut | null; readonly notCarried: NotCarried | null } = carriedOutImpl;

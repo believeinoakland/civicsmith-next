@@ -68,15 +68,13 @@ test("a word put in where a long sentence is cut is among the words that differ,
   }));
   assert.ok(first !== undefined && second !== undefined);
   const { sent, result } = drive(twoEditions(HANDED, { first, second }), () => ({
-    E1: { label: "changed", as: "F1", was: null, now: null },
-    E2: { label: "same", as: "F2", was: null, now: null },
-    F1: "E1",
+    E1: { stands: "F1", otherwise: "nothing" },
   }));
   assert.equal(sent.length, 1);
   assert.deepEqual(
     result.first.map(({ label, differ, faults }) => [label, differ, faults]),
     [
-      ["changed", [{ was: "", now: "new" }], []],
+      ["worded", [{ was: "", now: "new", marks: [] }], []],
       ["same", null, []],
     ],
   );

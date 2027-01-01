@@ -30,7 +30,7 @@ import {
   remindMeOfOption,
   takeUpItem,
 } from "./declare.ts";
-import { certainDay, dateNow, dateOf, reminderStands } from "./option-dates.ts";
+import { certainDay, dateNow, dateOf, isByUnfound, reminderStands } from "./option-dates.ts";
 import { normBehind, phasesOf } from "./phases.ts";
 import type { ScenarioHeld } from "./rows.ts";
 import { type Door, doorOf, inSession } from "./sight.ts";
@@ -174,7 +174,9 @@ function* reminded(state: State, ctx: CallContext, after: number): Generator<Pla
     if (over !== null || (clock !== null && clock.reminder !== null)) continue;
     const day = String(row.on_day);
     const on = planRef(door);
-    const its = { option: option.option, date: held.date.date, act: held.date.says.act, due: certainDay(due) };
+    // A day that isn't in the words cited for it stands in nobody's queue as one that is due.
+    const falls = isByUnfound(door, held.date) ? null : certainDay(due);
+    const its = { option: option.option, date: held.date.date, act: held.date.says.act, due: falls };
     const says = { code: "reminder", values: { day, ...its } } as const;
     const item = (): Item<C.OptionReminderCode> => ({
       kind: REMINDED,

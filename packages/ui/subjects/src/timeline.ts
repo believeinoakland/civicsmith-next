@@ -24,8 +24,11 @@ import { OPS } from "./ops.ts";
 import { AT, after, atTimes, bundled, entityThing, inLine, named, note, placeZone, timelineOf } from "./parts.ts";
 import { recordingOn } from "./timeline-forms.ts";
 import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf, wentKey } from "./timeline-lanes.ts";
+import { askLinks } from "./timeline-links.ts";
 import { flowKey, flowsOn, matterOn } from "./timeline-matter.ts";
+import { ownOn } from "./timeline-own.ts";
 import {
+  aloneIn,
   askEventsOf,
   type DatedRead,
   eventSaid,
@@ -33,6 +36,7 @@ import {
   type FactAsked,
   type FlowAsked,
   isEvent,
+  isTurnedRound,
   knownIn,
   type LineAsked,
   type Memory,
@@ -46,6 +50,8 @@ import { opensFlow, writing } from "./timeline-steps.ts";
 
 /** The flows on a page of them, and the most documents looked in for dates, over all that the timeline is of. */
 const FLOWS = 25;
+/** As many of the progressions declared as the op gives at once. */
+const PROGRESSIONS = 200;
 const DOCUMENTS = 10;
 
 const askHeld = (document: string): Ask<{ readonly held: HeldDocument }> =>
@@ -123,16 +129,16 @@ function absentOf({ readings }: TimelineView, things: readonly string[]): readon
 // canon:ncvm6t — The member opens the timeline for a project, person, proceeding or contract
 const choosing = ({ memory, remember, readings, go }: TimelineView, things: readonly string[]): View =>
   chooseWhom({
-    key: "whom",
+    key: "another",
     label: things.length === 0 ? "screen.timeline.whose" : "screen.timeline.and-whose",
     help: "screen.timeline.whose-help",
-    stands: memory.whom,
-    change: (whom) => {
-      if (whom.chosen === null) return remember({ whom });
-      remember({ whom: NOWHERE });
-      go(timelineOf([...things, whom.chosen.id]));
+    stands: memory.another,
+    change: (another) => {
+      if (another.chosen === null) return remember({ another });
+      remember({ another: NOWHERE });
+      go(timelineOf([...things, another.chosen.id]));
     },
-    found: atTimes(readings.whom),
+    found: atTimes(readings.another),
     kinds: null,
     but: null,
   });
@@ -155,6 +161,10 @@ export const timeline: Screen<Reads, Memory> = {
     role: "",
     source: NOWHERE,
     whom: NOWHERE,
+    kinds: null,
+    another: NOWHERE,
+    participant: "",
+    unmarked: false,
     from: "",
     until: "",
     most: MOST,
@@ -165,20 +175,32 @@ export const timeline: Screen<Reads, Memory> = {
   },
   asks: ({ subject, within }, memory, _me, _beside, now) => {
     const { things, flow } = shownBy(subject, within);
-    const { source, whom, form, event, says } = memory;
+    const { source, whom, another, form, event, says } = memory;
+    const alone = aloneIn({ things, flow });
+    // Days written the wrong way round are told of, and nothing is asked for them.
+    const isLined = things.length > 0 && flow === null && !isTurnedRound(memory);
     const entities = things.filter((id) => !isEvent(id));
     const [first] = entities;
     return {
       ...(entities.length > 0 && { subjects: look(OPS.labelsOf, { ids: entities }) }),
       ...Object.fromEntries(things.map((id) => [`about-${id}`, askEventsOf(id)])),
-      ...(things.length > 0 && flow === null && { line: askLine(things, memory) }),
+      ...(isLined && {
+        line: askLine(things, memory),
+        links: askLinks(lineOf(things, memory), things.filter(isEvent), alone !== null),
+      }),
+      ...(alone !== null && {
+        own: named(look(OPS.readEvent, { event: alone }), (one) => ({
+          entities: one.participants.map(({ entity }) => entity),
+          documents: restsOnDocuments(one),
+        })),
+      }),
       ...(things.some(isEvent) &&
-        flow === null && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),
+        isLined && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),
       ...(form === "who" &&
         event !== "" && {
           behind: named(look(OPS.readEvent, { event }), (one) => ({ documents: restsOnDocuments(one) })),
         }),
-      ...(says === "word" && { zone: placeZone(now) }),
+      ...((says === "word" || says === "document") && { zone: placeZone(now) }),
       ...(entities.length > 0 &&
         flow === null && {
           flows: bundled(
@@ -191,6 +213,7 @@ export const timeline: Screen<Reads, Memory> = {
                 ]),
               ),
           ),
+          progressions: look(OPS.progressions, { kind: null, after: null, limit: PROGRESSIONS }),
         }),
       ...(flow === null &&
         Object.fromEntries(
@@ -209,7 +232,9 @@ export const timeline: Screen<Reads, Memory> = {
         dates: look(OPS.datedFactsFor, { document: source.chosen.passage.document }),
         datesWent: look(OPS.datesRemoved, { document: source.chosen.passage.document }),
       }),
-      ...(whom.words !== "" && whom.chosen === null && { whom: lookForWhom(whom.words, null) }),
+      ...(whom.words !== "" &&
+        whom.chosen === null && { whom: lookForWhom(whom.words, things.length === 0 ? memory.kinds : null, now) }),
+      ...(another.words !== "" && another.chosen === null && { another: lookForWhom(another.words, null, now) }),
     } as ReturnType<Screen<Reads, Memory>["asks"]>;
   },
   draw: (view) => {
@@ -247,6 +272,7 @@ export const timeline: Screen<Reads, Memory> = {
       subjects !== undefined && subjects.is !== "read" ? state(subjects, () => null) : null,
       absent.length === 0 ? null : note("screen.timeline.absent-some"),
       lanesOn(view),
+      ownOn(view),
       recordingOn(view, things),
       flowsOn(view),
       layout("acts", opensFlow(view, null)),

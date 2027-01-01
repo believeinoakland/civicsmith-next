@@ -1307,8 +1307,11 @@ export const ITEMS = {
     name: "A member's tie to something a project concerns",
     says: {
       own_tie_matched: "{member} declared a tie to {entity}, which this project concerns.",
-      tie_and_project:
-        "Declared ties to {entity}: {ties}. The project has been told of {told}. By kind: positions {holds}, memberships {belongs_to}, schools {educated_at}, credentials {credentialed_by}, interests owned {owns_interest_in}, acting for it {acts_for}, relatives {related_to}, associates {associate_of}.",
+      tie_told: "The project has been told of this tie.",
+      tie_untold: "The project hasn't been told of this tie.",
+      ties_told: "{member} declared {ties} ties to it. The project has been told of all of them.",
+      ties_some_told: "{member} declared {ties} ties to it. The project has been told of {told}.",
+      ties_untold: "{member} declared {ties} ties to it. The project hasn't been told of any.",
       matched_subject:
         "The project concerns it by name, and in {paid} of its figures money goes to it, be it planned, committed or paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
       matched_vendor:
