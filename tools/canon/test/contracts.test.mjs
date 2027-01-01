@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { folderIn, itemsIn, outline, searchItems } from "../cli/contracts.mjs";
+import { owing } from "./owes.mjs";
 
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
 const held = (files) => ({ list: () => Object.keys(files).sort(), read: (p) => files[p] });
@@ -323,12 +324,12 @@ test("uses narrows to one item, counts a use of the whole contract with it, and 
   const run = checkout(t, { CANON_DB: join(outside, "canon.db") }, { "packages/slice/cases/src/go.ts": using.replaceAll("@c/", "@civicsmith/"),
     "packages/found/signing/package.json": manifest("@civicsmith/found-signing"), "packages/kernel/store/package.json": manifest("@civicsmith/kernel-store") });
   const seed = join(outside, "seed.json");
-  writeFileSync(seed, JSON.stringify({ reason: "seed", ops: [
+  writeFileSync(seed, JSON.stringify(owing({ reason: "seed", ops: [
     { op: "add", ref: "p", kind: "group", title: "Packages" },
     { op: "add", ref: "a", parent: "@p", kind: "package", title: "`found/signing`: signing" },
     { op: "add", ref: "b", parent: "@p", kind: "package", title: "`slice/cases`: cases" },
     { op: "add", ref: "c", parent: "@p", kind: "package", title: "`kernel/store`: storage" },
-  ] }));
+  ] })));
   assert.equal(run("fold", seed, "--as", "architect").status, 0);
   assert.equal(run("sync-cites").status, 0);
   assert.match(run("uses", "found/signing", "signEdition").out, /^signEdition {2}← \w{6} `slice\/cases`: cases {2}packages\/slice\/cases\/src\/go\.ts \(go\)$/);
