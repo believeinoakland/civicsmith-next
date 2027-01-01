@@ -824,6 +824,13 @@ export const eventWithdrawn: (
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventsBefore: (time: Time, ctx: CallContext, entity: Id<string>) => readonly EventBefore[] =
   reads.eventsBefore;
+/** Takes an event, and answers each that had reversed or amended it and of which the call sees only what was withdrawn, as
+ *  `EventPutRight.undone` has them, by the ids that it knew them by; none of an event that it doesn't see. For a package
+ *  that goes by what reversed an event, to say that one counts no more; the words of whoever withdrew it are for members
+ *  alone. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventsUndone: (time: Time, ctx: CallContext, event: Id<string>) => readonly EventBefore[] =
+  reads.eventsUndone;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by

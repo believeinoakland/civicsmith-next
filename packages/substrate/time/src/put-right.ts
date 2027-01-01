@@ -23,6 +23,7 @@ import {
   eventView,
   type LinkCounts,
   participantOf,
+  seenStanding,
   standing,
   withdrawnSeen,
   withinSeen,
@@ -201,6 +202,17 @@ function undoneOf(state: TimeState, ctx: CallContext, event: EventId): readonly 
     ),
   );
 }
+/** An event before its withdrawal, as it is told outside. */
+const toldOf = (state: TimeState, ctx: CallContext, before: EventBefore): EventBefore => ({
+  ...before,
+  was: asTold(state, ctx, before.was),
+});
+/** What had undone an event that the call sees, as `eventPutRight` tells it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function undoneTold(state: TimeState, ctx: CallContext, id: Id<string>): readonly EventBefore[] {
+  const event = seenStanding(state, ctx, id);
+  return event === null ? [] : undoneOf(state, ctx, event).map((one) => toldOf(state, ctx, one));
+}
 /** Each event that concerned an entity, or that it took part in, before something that the call could see of the event was
  *  withdrawn. Of most events nothing was, and those are passed over before anything is read of them. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -233,7 +245,6 @@ export async function eventPutRightRun(
   const marked = then?.rows ?? seenOnce;
   if (then !== null && marked.length === 0) return refuse("event_unknown");
   const last = seenOnce.length === 0 ? null : beforeOf(state, ctx, event, asked, seenOnce, then);
-  const toldOf = (before: EventBefore): EventBefore => ({ ...before, was: asTold(state, ctx, before.was) });
   const seen = new Set(attested.map(({ id }) => text(id)));
   const parts = state
     .rows(sql`SELECT * FROM ${PARTICIPANT} WHERE event = ${event} ORDER BY seq`)
@@ -284,7 +295,7 @@ export async function eventPutRightRun(
     joined,
     parted,
     recorded: attested.map(madeBy),
-    withdrawn: last === null ? null : toldOf(last),
-    undone: then === null ? undoneOf(state, ctx, event).map(toldOf) : [],
+    withdrawn: last === null ? null : toldOf(state, ctx, last),
+    undone: then === null ? undoneOf(state, ctx, event).map((one) => toldOf(state, ctx, one)) : [],
   });
 }
