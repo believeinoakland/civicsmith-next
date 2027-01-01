@@ -1295,7 +1295,7 @@ export type DeterminationMark = Branded<string, "DeterminationMark">;
  *  them, whichever case published it, and whose place none took, with the event and the office as they read today, by
  *  which two of one act are known; and how each stands and its mark, `null` for one on a held finding not yet known to be
  *  published, of which nothing else is asked, since that case may ask this in turn. `told` marks its norms alone, by what
- *  counts in the project, and is `null` where not all there may be told of one (`NormHeld`). No sight is applied. */
+ *  counts in the project, `null` where not all there may be told of one (`NormHeld`). No sight is applied. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const determinationsOnFindings: (
   determinations: Determinations,
