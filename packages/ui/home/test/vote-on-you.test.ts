@@ -47,6 +47,9 @@ test("where an item leads to several pages, each link says to which", () => {
   const both = seenBy("ann", { options: [document, project] });
   assert.ok(both.includes("screen.queue.see-document") && both.includes("screen.queue.see-project"));
   assert.ok(!both.includes("screen.queue.see-to-it"));
+  const watched = { op: { name: "looks_for" }, on: { kind: "act", id: "ACT-1" } };
+  const changed = seenBy("ann", { options: [document, watched] });
+  assert.ok(changed.includes("screen.queue.see-document") && changed.includes("screen.queue.see-watched"));
   const one = seenBy("ann", { options: [document] });
   assert.ok(one.includes("screen.queue.see-to-it") && !one.includes("screen.queue.see-document"));
 });

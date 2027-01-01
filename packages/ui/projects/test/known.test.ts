@@ -1,7 +1,7 @@
 // What an objective is about, chosen among several of one name: what tells each from the others stands beside it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { keysIn, type Reading } from "@civicsmith/ui-shell";
+import { keysIn, type Reading, together } from "@civicsmith/ui-shell";
 import { askKnown, type Known, knownSaid } from "../src/known.ts";
 import { choosing, type Found, lookedFor } from "../src/looking.ts";
 import { OPS } from "../src/ops.ts";
@@ -73,5 +73,7 @@ test("those found that share a name are each asked after and told by their posts
     [1, 1, 2],
   );
   assert.equal(count("screen.find.kind-subject"), 1);
+  const unnamed = known(ALL[0], yes({ posts: [{ title: null, of: null }], more: false }));
+  assert.ok((keysIn(together(knownSaid(unnamed))) as readonly string[]).includes("screen.subject.posts-unread"));
   assert.equal(knownSaid({ is: "waiting" }), null);
 });

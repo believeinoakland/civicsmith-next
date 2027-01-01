@@ -66,13 +66,16 @@ export function knownSaid(known: Reading<Known>): View | null {
     together(said("screen.subject.added-on"), space, moment(registered)),
   );
 }
+/** Nothing where none is recorded; of some whose names all couldn't be read, that. */
 const postsSaid = ({ posts, more }: Posts): View | null => {
   const named = posts.flatMap(({ title, of }) => {
     const words = [title, of].filter((one) => one !== null).join(", ");
     return words === "" ? [] : [called(words)];
   });
   return named.length === 0
-    ? null
+    ? posts.length === 0
+      ? null
+      : said("screen.subject.posts-unread")
     : together(
         said("screen.subject.posts-recorded"),
         space,

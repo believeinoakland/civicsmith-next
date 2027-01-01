@@ -123,8 +123,12 @@ function takenBack(observations: Found["observations"], id: string): View | null
 }
 
 type Subject = Extract<Searched, { readonly of: "subjects" }>["hits"][number]["subject"];
-const isOfOneName = (one: Subject, other: Subject): boolean =>
-  one.id !== other.id && one.label.trim().toLowerCase() === other.label.trim().toLowerCase();
+const folded = (name: string): string => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+/** Whether two share a name, by what they are called or by another name of theirs. */
+const isOfOneName = (one: Subject, other: Subject): boolean => {
+  const names = new Set([other.label, ...other.aliases].map(folded));
+  return one.id !== other.id && [one.label, ...one.aliases].some((name) => names.has(folded(name)));
+};
 /** What the answer holds of somebody that tells them from another of their name: their numbers, and since when they are
  *  followed. */
 // canon:b2hfhj — There is one entity per person across every role and every source

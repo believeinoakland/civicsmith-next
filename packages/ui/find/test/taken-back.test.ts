@@ -69,10 +69,10 @@ test("what a member took back is told as taken back wherever its words are found
 
 // canon:b2hfhj — There is one entity per person across every role and every source
 test("two subjects of one name are each told by their number and when they were added, and nobody else is", () => {
-  const subject = (id: string, label: string, value?: string) => ({
+  const subject = (id: string, label: string, value?: string, aliases: readonly string[] = []) => ({
     ...{ key: id, by: label, undetermined: [] },
     subject: {
-      ...{ id, label, kind: "person", aliases: [], registered: AT, removed: [] },
+      ...{ id, label, kind: "person", aliases, registered: AT, removed: [] },
       identifiers: value === undefined ? [] : [{ space: "person", value }],
     },
   });
@@ -80,6 +80,8 @@ test("two subjects of one name are each told by their number and when they were 
   const [one, two] = [subject("ENT-1", "Tobias Fenn", "P-77"), subject("ENT-2", "tobias fenn")];
   const alike = saidOf(lane(one, two), []);
   assert.ok(alike.keys.includes("screen.subject.added-on") && alike.text.includes("P-77"));
+  const aliased = saidOf(lane(one, subject("ENT-2", "T. Fenn", undefined, ["Tobias  Fenn"])), []);
+  assert.ok(aliased.keys.includes("screen.subject.added-on"));
   const alone = saidOf(lane(one, subject("ENT-2", "Ana Rao")), []);
   assert.ok(!alone.keys.includes("screen.subject.added-on") && !alone.text.includes("P-77"));
 });

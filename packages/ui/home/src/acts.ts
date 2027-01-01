@@ -516,6 +516,7 @@ const LEADS_TO: Readonly<Record<string, Phrase>> = {
   project: "screen.queue.see-project",
   question: "screen.queue.see-question",
   standard: "screen.queue.see-standard",
+  watched: "screen.queue.see-watched",
 };
 const leadsWhere = (to: string): Phrase => LEADS_TO[to.split("/")[2] ?? ""] ?? "screen.queue.see-to-it";
 
