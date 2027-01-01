@@ -1,0 +1,18 @@
+02:57:53 kernel/store locks passed
+02:58:04 intake/captured-files locked passed
+02:58:10 kernel/authority workers passed
+02:58:17 slice/looks locked passed
+02:58:25 substrate/time event-links passed
+02:58:32 intake/inbox locked passed
+02:58:40 substrate/time put-right passed
+02:58:45 intake/sources given passed
+02:58:50 substrate/time filed passed
+02:58:58 intake/sources locked passed
+02:59:44 substrate/time workers passed
+02:59:54 substrate/norm-binding kept-adoptions passed
+03:00:07 substrate/judgments entered-twice passed
+03:00:13 substrate/analysis stale-now passed
+03:00:42 substrate/judgments workers passed
+03:00:42 ended
+03:02:20 found/rule-questions bounded FAILED 1
+03:02:20 stopped

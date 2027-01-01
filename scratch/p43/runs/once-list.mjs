@@ -40,7 +40,7 @@ const go = ([p, f]) => new Promise((ok) => {
 });
 while (left.length || running.length) {
   if (!failed) for (const one of [...left]) {
-    if (running.length >= 3) break;
+    if (running.length >= (Number(process.env.AT_ONCE) || 3)) break;
     const [p] = one;
     // none of its own package beside it, nor one it rests on that is still to pass
     if (running.some((r) => r.one[0] === p)) continue;

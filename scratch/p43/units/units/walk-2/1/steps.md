@@ -1,0 +1,3 @@
+# Story 1, steps (copy s1, main at c8aa3b89c5). Pictures: /home/user/walk-2-data/shots/s1/
+1. Ann, Add in Pier 7, "A file or photo": budget-2026-27.xlsx and press-release-potholes.pdf. **Works**: "Add this file" before how she got it: "Say how you got it first."; then "Captured. Capture B. It waits among the held captures until a member vouches"; once each, every word read, filed for Pier 7 (a0ngsg, 1sxerg). a8-*.png, a9-doc.png
+2. Ann, the guide "Follow the money" by Home > "A payment or contract". Starts and goes through its steps; "Show me where" rings Capture on "From an address" **works**; on "A file or photo" it says that the button isn't there: **fails**, 1-1

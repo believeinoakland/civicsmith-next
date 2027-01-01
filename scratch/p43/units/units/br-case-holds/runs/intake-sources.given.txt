@@ -1,0 +1,18 @@
+(node:27712) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/given.test.ts
+
+▶ given.cases.ts
+  ✔ a document that a person gave is told as given once it is gone too, and so is a copy made from it, and no other is (964.401337ms)
+✔ given.cases.ts (2040.178795ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2421.829054
+ran and passed: packages/intake/sources/test/given.test.ts

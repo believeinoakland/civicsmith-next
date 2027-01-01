@@ -1,0 +1,11 @@
+03:03:46 found/rule-questions bounded passed
+03:03:56 found/rule-questions brought passed
+03:04:06 found/rule-questions handed passed
+03:04:17 found/rule-questions questions passed
+03:04:26 slice/case-facts brought passed
+03:04:36 slice/case-facts calculation-shape passed
+03:04:45 slice/case-facts handed passed
+03:04:55 slice/case-facts money-words passed
+03:05:05 slice/case-document edition FAILED 1
+03:05:06 slice/public-docket original passed
+03:05:06 stopped

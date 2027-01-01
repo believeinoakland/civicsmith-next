@@ -37,9 +37,21 @@ Read as somebody new: cb424b1a2f with c0666e0e7b, e0a492b3a1, 1c900ec802, 718bef
 2. **docket-signing (798969a42f).** e0a492b3a1 made an act over a project the caller sees and one they don't `unseen`, so that an open hold on the seen one no longer refused it. Now it does; the hidden one's published case is named in its place. No case of its own. docket was right as it was; its case is test/on-hidden.test.ts.
 3. success-records' second run lacked tools/world-answers in turbo.json (967312cf29).
 
-**Nobody but their writer has read:** a5c5598172 (above all) and 798969a42f.
+(Both read since: the next section.)
 
-**Known and left:** a span whose first day has no year ("between January 1 and March 10, 2026") and a month cut short with a dot ("by Mar. 10, 2026") give no reading, with a true reason (the day can't be told; words not known). Whoever placed a hold on a project or document that the caller doesn't see isn't told by the feed where the removal went out of sight together with others; the copy is kept locked. docket does so since e0a492b3a1.
+**Known and left:** Whoever placed a hold on a project or document that the caller doesn't see isn't told by the feed where the removal went out of sight together with others; the copy is kept locked. docket does so since e0a492b3a1.
+
+## Read and mended by a fourth worker of Port #43 (1 January 2027). NO TEST WAS RUN
+1. **found/rule-questions (a5dbcfcfe2): what a5c5598172 had was open, and is rebuilt closed.** Days, weekdays, hours, "between" and any number like "2025-26" or "01-2026" were known words wherever they stood, and three later looks barred some of them again. Now `src/kept-days.ts` holds one list of five forms (a span; "since"; a bound, "as of" among them; the writing's own day at a line's end; any other day, weekday or hour alone). A word of time is known only as a part of a form; else `words_unknown`, or `day_unsettled` where it is a day that can't be told or the forms stand together otherwise than one bound, or joined spans, with "as of" beside. `boundOf`, `spansOf`, `ofOneDay`, `coversAll` are gone.
+   Sentences that counted for all days and no longer do: "the contract year 2026", "in 01-2026", "on 03-10", a bound in a sentence that doesn't say itself that it wasn't done.
+   Read now: "between January 1 and March 11, 2026", "from 1 January to ...", "by Mar. 10, 2026" (a month's short form ends no sentence; that holds for every reading of this package). "Between ... and March 10" doesn't take the 10th in, as before.
+   The 31 cases stand unchanged; 24 sentences were added in two cases of test/bounded.test.ts. Traced by hand, never run.
+2. Read, nothing to mend: 798969a42f, 967312cf29, d113952dd8, 7816ffea78, the merge with main in compose.ts.
+3. claude/br-undo is merged in (d221b05e59).
+
+**Nobody but its writer has read:** a5dbcfcfe2.
+**Costs a question now:** two bounds in one sentence ("By 1 April 2026 ... before 11 March 2026"); a day right before "contract", "vote" or the like with no comma; an act's number such as "24-12" or "2026-03" with no word like "contract" right before it.
+**Left as an older case of questions.test.ts has it:** the letter's own day after a comma at the end of the sentence ("took no vote on the contract, 2 April 2026.") is taken for the letter's date, and so for all days before.
 
 ## The case's new tables and removals, judged by the design's table of cases
 | What | Goes by | Comes out as |
