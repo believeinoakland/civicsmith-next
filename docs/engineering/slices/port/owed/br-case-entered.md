@@ -5,7 +5,7 @@
 ## Met
 
 - `slice/contradiction` (`ngb2rr4r5`): a side on an amount that its passage was found not to have says so, in a case as well.
-- `slice/case-checks` (`n018fy9zm`): that a finding moved is told to an owner only where the project's own sight sees what moved it. The two other parts of that notice, the feeds of norms and bindings and the stale calculation, are met by the case itself.
+- `slice/case-checks` (`n018fy9zm`, its four older reports; the fifth, a look withheld from others, stays open): that a finding moved is told to an owner only where the project's own sight sees what moved it. The two other parts of that notice, the feeds of norms and bindings and the stale calculation, are met by the case itself.
 - `slice/question-reading`, `slice/reevaluation`: that a paper moved a day under a finding is told, as it stands and once it is closed, only to whoever may see that paper.
 
 ## For the canon
