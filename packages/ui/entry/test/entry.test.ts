@@ -8,6 +8,7 @@ import * as sources from "@civicsmith/intake-sources";
 import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
+import * as kernelMembers from "@civicsmith/kernel-members";
 import * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as publicRead from "@civicsmith/slice-public-read";
@@ -68,6 +69,7 @@ test("each op is asked for by its own name", () => {
   const ops = {
     ...gathering,
     ...inbox,
+    ...kernelMembers,
     ...memberSignIns,
     ...sources,
     ...authority,

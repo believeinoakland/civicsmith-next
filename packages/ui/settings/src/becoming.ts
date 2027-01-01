@@ -162,6 +162,7 @@ function hunch(view: NotesView, { note, text }: Note): View {
           wordsField(view, name, "screen.notes.hunch-words", onOneLine(text), true),
           personsField(view, name),
           act(OPS.holdHypothesis, {
+            label: "screen.notes.hunch-keep",
             tone: "primary",
             args: (given) => {
               const [question, words] = [given.chosen(`${name}-question`), given.typed(name).trim()];

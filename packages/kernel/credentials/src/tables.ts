@@ -63,13 +63,20 @@ export const PASSWORDS = table("passwords", "never", ["member"], (t) => [
     at TEXT NOT NULL)`,
 ]);
 
-/** Sessions by the digest of their secret, each with whose computer it is on, its member's own or a shared one; an ended
- *  session keeps its row, so presenting it again says so. */
-export const SESSIONS = table("sessions", "never", ["session"], (t) => [
-  sql`CREATE TABLE ${t} (session TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, member TEXT NOT NULL,
+/** Sessions by the digest of their secret, each with whose computer it is on, its member's own or a shared one, and, since
+ *  the second step, whether it began on a phone, a tablet or a computer, `NULL` where that wasn't told; an ended session
+ *  keeps its row, so presenting it again says so. */
+export const SESSIONS = table(
+  "sessions",
+  "never",
+  ["session"],
+  (t) => [
+    sql`CREATE TABLE ${t} (session TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, member TEXT NOT NULL,
     computer TEXT NOT NULL, issued_at TEXT NOT NULL, used_at TEXT NOT NULL, ends_at TEXT NOT NULL, ended_at TEXT)`,
-  sql`CREATE INDEX ${t}_by_member ON ${t} (member, ended_at)`,
-]);
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member, ended_at)`,
+  ],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN device TEXT`] }],
+);
 
 /** The browsers each member signed in from, by the digest of what the browser holds: the session begun there first and
  *  when, whether the member is told of it, when they last signed in there, and whether it counts as theirs for a reset

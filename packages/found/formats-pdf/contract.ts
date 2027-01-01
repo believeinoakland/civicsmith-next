@@ -775,12 +775,35 @@ export interface PageRange {
   readonly maxBytes?: number;
 }
 
-/** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
+/** Where the lines of a page's text stand: for each, as the text's line feeds part it, its rectangle in the page's own
+ *  space, to a thousandth of a point, whatever the page is turned by; `null` for a line of white space. A rectangle goes
+ *  from a quarter of the letters' size under the baseline to three quarters above it, and from the first letter to the
+ *  last, not by their outlines; of a turned line it is the box around that. It may reach past the page's box. `null` in
+ *  place of them all where that of any line isn't known, as in a font that states no widths, or there are over 2,000. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+export type LinesPlaced = readonly (Rect | null)[] | null;
+
+/** Where the one picture that a page paints stands, for whoever brings a place on it into the page's space: `matrix`, which
+ *  takes the unit square to the page, the picture's upper left corner at (0, 1); and `seen`, the rectangle of the page in
+ *  which it shows, inside its clip and the page's crop box. Its edges stay upright or are turned by quarters. Told of no
+ *  page that paints several pictures, or one that leans or is clipped to another shape; nor where the picture may be
+ *  hidden or covered: on a layer, under a mask, seen through, painted over, or under an annotation that shows something of
+ *  its own. A page cut out of its file without its pictures (`pageSource`) tells it only where it had no annotation. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+export interface PicturePlaced {
+  readonly page: number;
+  readonly matrix: readonly number[];
+  readonly seen: Rect;
+}
+
+/** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers, with
+ *  where the lines of each of these pages stand (`lines`, in the order of `pages`),
  *  the open's notes then the range's own, what the document says of itself and its page boxes, the links its pages make,
  *  with the files that no page's annotation attaches in the range that reads its first page (so the links of all ranges
  *  are the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
  *  null in every other, the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
- *  those of every other page), who made the document's text layer as the whole reading's `text.producer` states it, and
+ *  those of every other page), where the one picture of a page stands, of each page of which it can be told
+ *  (`picturesPlaced`, left out for none), who made the document's text layer as the whole reading's `text.producer` states it, and
  *  its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here, and `links` is empty
  *  because none was looked for. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
@@ -791,6 +814,7 @@ export interface PdfRangeReading {
   readonly count: number;
   readonly text: {
     readonly pages: readonly PageText[];
+    readonly lines?: readonly LinesPlaced[];
     readonly undetermined: readonly Marker[];
     readonly counts: { readonly chars: number; readonly undetermined: number };
   };
@@ -802,6 +826,7 @@ export interface PdfRangeReading {
   readonly images: readonly PdfImage[] | null;
   readonly imagesWhy?: ImagesUnread;
   readonly imagesListed?: readonly PdfImage[];
+  readonly picturesPlaced?: readonly PicturePlaced[];
   readonly producer: Producer;
   readonly textGlyphs: number;
   readonly wordsTotal: number;

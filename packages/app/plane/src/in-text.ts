@@ -45,10 +45,13 @@ function textAt(text: TextKeeping, ctx: CallContext, passages: readonly CitedPas
     }
     const all = [...parts.value];
     const own = all.filter(({ says }) => says === "document");
-    for (const { text: words, hidden, machineRead } of own.length > 0 ? own : all) {
-      if (!hidden) pieces.push(words);
-      isWhole &&= !hidden && !machineRead;
-    }
+    const given = own.length > 0 ? own : all;
+    const shown = given.flatMap(({ text: words, hidden }) => (hidden ? [] : [words]));
+    // The lines of a page follow each other in its text, and are no pieces of it that something may part.
+    if (given.every((one) => one.place.kind === "pdf-page" && one.place.rect !== undefined))
+      pieces.push(...(shown.length === 0 ? [] : [shown.join("\n")]));
+    else pieces.push(...shown);
+    isWhole &&= given.every(({ hidden, machineRead }) => !hidden && !machineRead);
     isWhole &&= parts.value.read === "whole" && !showsRead(text, document, place);
   }
   return { pieces, isWhole };
@@ -373,8 +376,15 @@ export const statedReader =
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const dayGiven =
   (text: TextKeeping, view: () => View): DayGiven =>
-  (ctx, passage, date) =>
-    givesDay(textAt(text, ctx, [passage]), date, view());
+  (ctx, passage, date) => {
+    const has = (one: CitedPassage) => givesDay(textAt(text, ctx, [one]), date, view());
+    const found = has(passage);
+    const { document, extent } = passage;
+    if (found !== false || extent.kind !== "pdf-page" || extent.rect === undefined) return found;
+    // Of some lines of a page: a day that the page gives may begin in them and go on in the next.
+    const page = { kind: extent.kind, ref: extent.ref, page: extent.page };
+    return has({ document, extent: page as never }) === true ? null : false;
+  };
 /** The same, for those who ask it once, as a day is entered. */
 export const dayReader = (text: TextKeeping, view: () => View): DayReader => {
   const given = dayGiven(text, view);

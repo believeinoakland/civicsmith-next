@@ -360,6 +360,18 @@ export const ITEMS = {
       if_not_meant: "If this wasn't meant, ask who did it, and take the access back.",
     },
   },
+  administrator_ended: {
+    name: "Somebody is no longer an administrator",
+    says: {
+      voted_out: "{who} is no longer an administrator. Your team's administrators voted for it.",
+      stepped_down: "{who} stepped down as an administrator.",
+      you_voted_out: "You are no longer an administrator. Your team's administrators voted for it.",
+      you_stepped_down: "You stepped down as an administrator.",
+      only_administrator: "You are now your team's only administrator.",
+      vote_reason: "The reason the vote began with: {reason}",
+      vote_reason_expunged: "The reason the vote began with was removed for good.",
+    },
+  },
   place_held_now: {
     name: "Civicsmith now holds your place",
     says: {
@@ -379,6 +391,10 @@ export const ITEMS = {
     name: "Your account was used from a new browser",
     says: {
       new_browser: "Somebody signed in to your account from a browser it had not been used from before.",
+      new_phone: "Somebody signed in to your account on a phone, from a browser it had not been used from before.",
+      new_tablet: "Somebody signed in to your account on a tablet, from a browser it had not been used from before.",
+      new_computer:
+        "Somebody signed in to your account on a computer, from a browser it had not been used from before.",
       if_not_you:
         "If it wasn't you, end that sign-in and change your password. A browser that was cleared counts as new.",
     },

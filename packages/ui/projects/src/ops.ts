@@ -180,7 +180,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
   Pick<typeof norms, "proposals"> &
   Pick<typeof obligations, "openObligationsProposals"> &
   Pick<typeof officeActs, "openOfficeActsProposals"> &
-  Pick<typeof organisations, "openOrganisationsProposals"> &
+  Pick<typeof organisations, "disclosedTies" | "openOrganisationsProposals"> &
   Pick<
     typeof ties,
     | "acceptThemeProposal"
@@ -220,6 +220,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareTheme: opRef("declare_theme"),
   departFromAspiration: opRef("depart_from_aspiration"),
   directory: opRef("directory"),
+  disclosedTies: opRef("disclosed_ties"),
   dismissedSuggestions: opRef("dismissed_suggestions"),
   docketOwes: opRef("docket_owes"),
   draftReport: opRef("draft_report"),

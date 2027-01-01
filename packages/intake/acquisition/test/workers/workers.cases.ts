@@ -75,7 +75,12 @@ export const Cases = casesObject({
         after: null,
         limit: 10,
       });
-      assert.equal(lines.length, 1);
+      // The engine gave it on a picture of 1,700 by 2,200 that covers the page.
+      const at = { kind: "pdf-page", page: 2, rect: [3.6, 781.2, 72, 788.4], space: "user" };
+      assert.deepEqual(
+        lines.map(({ source }) => source),
+        [at],
+      );
     },
   // canon:pwc60v — A Worker has a 128 MB memory ceiling
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable

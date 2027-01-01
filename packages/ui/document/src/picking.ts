@@ -54,8 +54,8 @@ export const subjectsFound = (words: string) =>
   look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: OFFERED });
 export const themesFound = (words: string) => look(OPS.themes, { words, after: null, limit: OFFERED });
 
-/** One thing offered: its id and what it is called. */
-type Offered = { readonly id: string; readonly name: string };
+/** One thing offered: its id, what it is called, and what else tells it from another, as the test of a theme. */
+type Offered = { readonly id: string; readonly name: string; readonly says?: string };
 export const asDocuments = ({ documents }: Answer<"search">) =>
   documents.map((held): Offered => ({ id: held.document, name: namedAs(held) }));
 
@@ -100,7 +100,12 @@ export function finder<T>(
             : field({
                 name: `pick-${name}`,
                 label: "screen.document.choose-one",
-                takes: { one: all.map((one) => ({ value: one.id, words: called(one.name) })) },
+                takes: {
+                  one: all.map((one) => ({
+                    value: one.id,
+                    words: called(one.says === undefined ? one.name : `${one.name}: ${one.says}`),
+                  })),
+                },
                 choices: "menu",
                 atOnce: {
                   stands: mine.chosen?.id ?? "",
