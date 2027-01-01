@@ -2264,6 +2264,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1408** [Whoever lands a change names the packages that it asks something of, and only those get a notice](rulings/1408.md). 1 January 2027, Bob
 - **1410** [Until the weekly quota resets, what is begun is finished, nothing new is begun, and the rest goes into the code/AI interface](rulings/1410.md). 1 January 2027, Bob
 - **1411** [With people's addresses, phone numbers and email addresses Civicsmith does what most newsrooms do](rulings/1411.md). 1 January 2027, Bob
+- **1412** [The new way of asking an AI lands as soon as it is built and read; then Opus is tried through it](rulings/1412.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
