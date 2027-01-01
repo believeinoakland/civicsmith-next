@@ -22,7 +22,7 @@ Today a package hears "a hold stands", "none" or "can't be told", and refuses, k
 
 The ten packages of `substrate`, whose followers blank rows by plain statements, aren't touched.
 
-**The ground.** Only what is removed as confidential, or cleared on a schedule, is locked. The ground is that given with the asking, else that of the first `expunge` in the commit. The copies are settled as the commit ends: on another ground they are dropped, after section 5's use of them. With no ground at all they are kept.
+**The ground.** Only what is removed as confidential, or cleared on a schedule, is locked. The ground is that given with the asking and that of each `expunge`; where a commit has two (`slice/plans`), each row has its own. The copies are settled as the commit ends: on another ground they are dropped, after section 5's use of them. With no ground at all they are kept.
 
 | New item of `kernel/store` | What it does |
 |---|---|

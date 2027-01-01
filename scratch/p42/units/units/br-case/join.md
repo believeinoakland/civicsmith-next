@@ -21,3 +21,17 @@ edge/words `screen.document.photo-anybody-say`, `photo-anybody-area`, `photo-pub
 
 ## For the runs
 The packages of br-15, br-1300 and provision-out, each once; ui/document and edge/words also for the mend. Nobody but the writer has read the resolution and the mend.
+
+# The second join (1 January 2027): origin/claude/br-rest-joint (main, the walk's joint, three screen units) into claude/br-case. NO test run
+| Where | The case | The other | Now |
+|---|---|---|---|
+| slice/case-checks src/cited.ts, a duty's due day | the project's own papers give it (`stated`, in the pin too) | none where no paper was found to give it (`isDueUnfound`, `isDayUnshown`) | both: the event is asked by the project's own sight, else the call's; the day is then `null`, in the pin as well |
+| there, `eventSaid`, `derivedMark` | by the project's papers (`ofProject`) | a day not found isn't known, and marks | both; the mark of a duty's event has it too |
+| slice/case-checks src/event-apart.ts, ended.ts; slice/case-evidence src/duties.ts (no conflict shown by git) | another day in a paper not shown: "a record not shown disagrees" | a day not found is no paper's | a day that no paper gives, on either side, is no conflict; `asOwn` takes the project's own `isDueUnfound`. For a reader |
+| src/timeline.ts, ended.ts `endFound`, norm-answers act.ts, success-records | | | joined by git, read: right (`actToldApart` goes by `ends`, none of a day not found) |
+| substrate/norm-binding | `adoptionsBy`, `MayEnd` | a standard binds no longer whoever issued it | joined by git; no new case of the branch has a standard issued by the body it asks of |
+| app/plane package.json | found/rule-questions | found/recognisers too | both |
+| ui/document CLAUDE.md | photo-docket test | keeping test | both |
+nq8hwq8z2 is whole: `readExtent` gives a place's name by `readable` (found/passages src/ref.ts), and `asRead` keeps that; the case of material.cases marks "¶2", which its place bears out.
+Type-checked each alone, clean: norm-binding, norm-answers, success-records, case-facts, case-judging, case-evidence, case-checks, case-preparation, case-signing, filings, docket-documents, renditions, question-reading, app/plane, edge/words, ui/case, document, matter, published, tool/case-checker.
+For the runs besides: slice/case-checks day-unfound, slice/success-records day-unfound (both come with the joint), case-evidence duty-apart.
