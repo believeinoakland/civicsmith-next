@@ -258,7 +258,7 @@ export function asks(address: Address, memory: Memory, now: () => number) {
     naming(look(OPS.explore, { from, to: end, kinds, at, depth, inquiry }));
   const looked = lookedFor(looking, looking?.for === "passage" ? ["passages"] : ["subjects", "documents", "team"]);
   return {
-    ...(start !== null && { start: firstOf(start) }),
+    ...(start !== null && { start: firstOf(start, dayOf(memory, now)) }),
     ...(walks &&
       center !== undefined && {
         around: walk(center, null, to === null ? (settings.depth ?? FROM_ONE) : FROM_ONE),
@@ -280,9 +280,17 @@ export function asks(address: Address, memory: Memory, now: () => number) {
       }),
   };
 }
-/** What one thing alone is called. */
-const firstOf = (id: string): Ask<readonly Passed[]> =>
-  namesOf([id])[0] ?? taken(look(OPS.labelsOf, { ids: [id] }), () => [unnamed(id)]);
+/** What one thing alone is called. One of a kind that is called by its kind alone is read at its keeper, who refuses one
+ *  that isn't there, or is hidden; `day` is the one that a duty is read on. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function firstOf(id: string, day: string): Ask<readonly Passed[]> {
+  const itself = (): readonly Passed[] => [unnamed(id)];
+  if (id.startsWith("MNY-")) return taken(look(OPS.readFact, { fact: id }), itself);
+  if (id.startsWith("STD-")) return taken(look(OPS.readNorm, { norm: id }), itself);
+  if (id.startsWith("DUT-")) return taken(look(OPS.readObligation, { obligation: id, at: day }), itself);
+  if (isQuestion(id)) return taken(look(OPS.readQuestion, { question: id }), itself);
+  return namesOf([id])[0] ?? taken(look(OPS.labelsOf, { ids: [id] }), itself);
+}
 
 /** What things are called, among all that was read here. */
 export function passedIn({ readings, memory }: ExploreView): (id: string) => Passed {

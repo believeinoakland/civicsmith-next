@@ -241,15 +241,27 @@ export const besideTold = ({ data }: Told, documents: readonly Told[]): View | n
 
 // ---- a place in a document ----
 
-/** A place as the ops answer one: its kind, how a person reads it, and its page where it has one, counted from zero. */
-export type Placed = { readonly kind: string; readonly ref: string; readonly page?: number };
-/** A place as it is said: a page by its number, any other as its reader names it. */
-export const placeOf = ({ kind, ref, page }: Placed): View =>
-  kind === "document"
-    ? said("screen.document.whole")
-    : page === undefined
-      ? called(ref)
-      : said({ key: "screen.document.page", values: { page: page + 1 } });
+/** A place as the ops answer one: its kind, how a person reads it, its page where it has one, counted from zero, and of
+ *  cells their sheet and which they are. */
+export type Placed = {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+  readonly sheet?: string;
+  readonly cell?: string;
+  readonly range?: string;
+};
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
+/** A place as it is said: a page by its number, cells of a file of one table by theirs, any other as its reader names
+ *  it. */
+export function placeOf({ kind, ref, page, sheet, cell, range }: Placed): View {
+  if (kind === "document") return said("screen.document.whole");
+  if (sheet === NO_SHEET && range !== undefined)
+    return said({ key: "screen.document.cells", values: { cells: range } });
+  if (sheet === NO_SHEET && cell !== undefined) return said({ key: "screen.document.cell", values: { cell } });
+  return page === undefined ? called(ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+}
 
 /** What is said of words that are not simply the document's own text: that they stand beside it, that the file hides
  *  them, and that a machine read them. */
