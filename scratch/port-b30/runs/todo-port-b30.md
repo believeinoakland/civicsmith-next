@@ -34,3 +34,4 @@
 - 16:25 UNIT 9 (4)-(6) READ SOUND with e449c266a1 (claude/sm-b30-read-told); driver builder merges it. Notice raised on slice/assistant RunReads (published case, weight 4, after the trial). PROMPT-PORT-B31.md drafted; page on claude/sm-b30-handover.
 - 16:20 BOB, as Arch #45 passed it on: "let Port B #30 start Port B #31 itself". Nothing new from 42%; I stop once the driver builder 1 returns (or at 50%), then create_session, tell Arch the id. main takes no documents until 1396+1397 are in.
 - 16:28 DRIVER 1-3 BUILT 09f8864093 (sm-b30-ai), unread; left: 4, 5, 7 (b30-drive/left.md). Arch asked for the canon entry of slice/run-states. #30 STOPS; #31 is started by me (Bob's word by way of Arch #45).
+- 16:35 #31 = session_01RAN5ejsA6k53E7uCmnZkFE, started; Arch and Port told. #30 has stopped.
