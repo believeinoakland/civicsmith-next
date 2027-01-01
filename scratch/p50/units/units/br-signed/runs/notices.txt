@@ -1,0 +1,396 @@
+#### ui/case
+n8kzxc041  flaw  theCase  (open)
+  from: report by vm:6326 2027-01-01T06:35:01.498Z; report by vm:22666 2027-01-01T08:02:05.454Z
+      On ui/case `theCase`, kind flaw. **1-7. Weight 2, of words alone.**
+      
+      A rule can't go into the edition that first publishes its finding, and no page says so, nor what to do. An owner puts a rule in, "Recorded by ann". Then the page says of the same rule, at once: "This rests on a finding that isn't published yet, so the case leaves it out.", "In this case", and "The draft as it was last drawn states nothing of this rule." "Draw the evidence again" changes nothing, and "What it still needs" says "Every check was made, and nothing is missing." The finding it waits for is Finding 1 of this very case.
+      
+      Way: a determination on a finding that is checked and not published; a first case with that finding; Case, "Put it in".
+      
+      That it is left out is right, and stays: a held finding isn't stated as published (pqeqn9). Arch settled it; whether a first edition can state such a rule one day wants a design of its own, which Arch holds.
+      
+      Should: beside the rule, that its finding is first published with this edition, and that the rule can go into the next one; not "In this case" beside "leaves it out"; and "What it still needs" doesn't say that nothing is missing without saying that.
+      
+      Cause: the notice `waits_for_publication` has one sentence for every case (edge/words codes/slice-case-checks.ts:261), whether the finding is one of this case or of another; `needs` (src/case-needs.ts) looks at wants and faults alone and never at the notices. ui/matter's "As a case would publish it" lacks it too: on `matter`.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+      
+      On ui/case `theCase`, kind flaw. Walk 2, what a member reads on the draft's page of a later edition.
+      
+      **2-4, this page's part. Weight 2.** An outcome carried to the case was left out, and the page doesn't say so: under "What it still needs" stands only that a sentence "cites nothing that shows it". The notice `outcome_left_out` is drawn on the page of publishing alone (src/ceremony-notices.ts:233), with the outcome named by its id. Should: the draft's page says which outcome is left out, in the words it was carried with, why, and where that is mended. That the cause isn't answered one by one is on slice/success-records `OutcomeCarried`.
+      
+      **2-5, this page's part. Weight 2.** "A quotation, date, figure or name in a sentence is in nothing it cites." is said of an outcome's words with nothing to tell that it is of them; every other such line names its sentence, with a link. Cause: src/case-needs.ts, `placeSaid`: a fault's place may be an `outcome` or a `determination` (`Place` of slice/case-judging), and it says neither. Should: the outcome in its words, and that it is changed on Matter.
+      
+      **2-6. Weight 3.** That an outcome waits for this edition is told nowhere on the draft, under "What it still needs" or in an owner's queue, though Matter says "where an owner decides". A sentence that cites one reads "Rests on An outcome · 39f1901b060a...". Cause: src/case-seen.ts asks `outcomesCarried` only while a sentence is being written (`isCiting`), so at all other times `outcomesIn` is empty and src/case-citing.ts:130 falls back to the id. Should: asked always for a later edition, and those that wait are listed, with the way to Matter.
+      
+      **2-6 and 2-8. Weight 3.** Papers stand without a name. Among "Documents it carries" the office's page is "a document", over a button to look through it for homes; "Somebody has to be asked again how the case names them. A member's word for a document" stands five times alike. Cause: src/case-documents.ts goes by `title` alone, which a fetched page lacks, though the evidence has its address; and src/case-credits.ts, `contribution`, looks among `documentsHeld`, the papers of the questions' own legs, so that one that only a rule or an undoing brings is never found there. Should: title, or else address and day, at each.
+      
+      **2-8. Weight 3.** Under "How members are named" a row reads "Yours · As the team · As in edition 2, until they choose for this one", as if nothing were wanted, while the check waits for that very choice. Cause: `standsNow` (src/case-credits.ts) has one sentence for a level that is kept, whether or not it is asked for. Should: to its own member, that they are asked again and which paper it is of; to the others no more than now.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+
+n7eg2jjah  flaw  docket  (open)
+  from: report by vm:9606 2027-01-01T07:11:36.754Z; report by vm:21942 2027-01-01T08:01:30.210Z
+      On ui/case `docket`, kind flaw. Walk 3 of the case, weight 3, 3 and 4.
+      
+      **3-2. Weight 3.** "Edition 1" and "Edition 2" lead to "This address leads nowhere, or to something you can't see."
+      Cause: src/parts.ts:67, `publicCase`, makes `/public/cases/<case>/2`; the page stands at `/public/cases/<case>/editions/2` (`AT.edition` of ui/published, `publicPath` of slice/public-read). Every other use with an edition is wrong alike: after signing ("Open the public page", src/ceremony-sign.ts:468), src/ceremony.ts, src/ceremony-notices.ts, src/review.ts, src/case.ts, src/case-drafts.ts, src/rules-told.ts, src/left-out-stated.ts, src/imported-seen.ts.
+      
+      **3-14. Weight 3.** An entry that was listed and then taken back is owed again, in the queue and under "What the public docket still owes", and its page offers nothing by which to list it or to say why it isn't: "On the public docket · Entry 4 · Taken back. See Entry 7 | This has to be on the public docket. It stays here until an owner has listed it."
+      Should: it can be listed anew, declined, changed or taken back, as slice/docket allows (`rowOf`, src/stands.ts: one whose entry was taken back stands as one to place).
+      Cause: src/docket-filing.ts: `publishing`, `isOpen` and `mayDecline` ask `stands.is === "to_place"`, and it still says `placed`, with `takenBackBy`.
+      
+      **3-5. Weight 4.** "The entry, whole" is shown to the signer as the program's own text, `{"body":{"captured":{...`. It is exact, and nothing beside it reads the same in plain words, as the public page does afterward (`entryOf` of ui/published). On that page "Check this entry" has two pairs of "Copy" and "Save as a file" that don't say what each copies, the text or the signature (`signedAs`, ui/published src/docket.ts).
+      
+      **3-15. Weight 4.** A filing of what the case would have had to disclose is headed "Something the case would have had to disclose · Something the case would have had to disclose": `filingNamed` (src/docket-filed.ts:86) gives the kind where nobody is named, and the kind stands beside it. And two documents fetched from one address are offered under the same words: `documentAmong` (src/parts.ts) gives the name or the address alone; the day it was fetched would tell them apart.
+      
+      Found by walking on 1 January 2027, walk 3 of the case (the docket), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+      
+      On ui/case `docket`, kind flaw. Walk 2.
+      
+      **2-3. Weight 2: the same fault as 3-2 above, seen in Case too, so that it weighs 2 and not 3.** In Case, "Drafts and cases", "Edition 1" and "Edition 2" lead to "Can't open this. This address leads nowhere, or to something you can't see." No page of the team leads to an edition of its own case.
+      Should, by Arch: the address of an edition (`/editions/<n>`) is made in one place. Cause as above, src/parts.ts:67, `publicCase`. By Arch it goes into the landing after item 1392.
+      
+      **2-17. Weight 4.** As 3-5 above, for a withdrawal: "The entry, whole: {"body":{"kind":"withdrawal","reason":...". And on the same form two sentences about the signer's name say the opposite of each other: "The public docket gives your key and not your name.", then "Your key signs it, under your name." The first is so: the docket says "signed by an owner".
+      Cause: src/docket-sign.ts says `screen.docket.sign-public`, and the shell's own dialog says `screen.shell.signs` (edge/words outside/screens.ts:633) of every signing alike. Should: what the shell says of a signing is true where the name isn't given.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+#### slice/case-checks
+nv691neya  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion
+  cited at: packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/src/notices.ts (NOTICES.cause_not_shown)
+
+n56bnm5wb  requirement  wg6dga  Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change c3g7949x3: Harvest map §6 item 1185 (Bob, 29 December 2026, 16:55:20 UTC, "option 3", in the viewer, on q5yg5ktfk): where a private person's race is material to the case, the case may name that person beside it, where the case's owners say why. It governs as the later over item 973 for a person so named.
+  change c8b4hse5n: Harvest map §6 item 1207 (Bob, 29 December 2026, 18:59:54 UTC, his own words in the viewer, on q94ddrd3g): where the original document was public, nothing justifies hiding what it says of people in a published case. It governs as the later over item 984, and over the readings of items 1180 and 1185 on what is covered in a list, for a document that was public. That home addresses and telephone numbers stay covered (item 756), what counts as public, and that a list that wasn't public doesn't leave until it can surely be covered, are the session's readings, for him to overturn.
+  change ctrmgyjc0: Harvest map §6 item 1218 (Bob, 29 December 2026, about 19:29 UTC, his own words in chat): "a home address that a public document itself prints may be left in sight in the case's copy of the document." It governs as the later over item 756 for the copy of a document that was public, and replaces reading 1 of item 1216 and reading 2 of item 1207. That telephone numbers go the same way is the session's reading, for him to overturn.
+  new entry:
+    title:
+      Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too. The one exception is a private person whom a published case names beside such a fact, where it is material to the case and the case's owners say why.
+      
+      A document that was public, and that the comparison rests on, isn't covered for this: a published case carries it as it is.
+  cited at: packages/slice/case-checks/src/calculations.ts (calculationStated), packages/slice/case-checks/test/workers/beneath.cases.ts (Cases.a count over a frozen table of acts is stated in no case, which says so and brings no file of it, and one over another table is)
+
+nf8zpwcbh  requirement  rh116q  Outside the team, a group of fewer than ten people is given as "fewer than ten"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  change cn3rfsxc0: Harvest map §6 item 1057, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what substrate/like-cases gives, by its contract on paper for unit 4, and that how often like cases ended alike isn't told outside the team by a column of people. The latter is a reading of his items 973 and 1109, for him to overturn.
+  change c0a1crxze: Harvest map §6 items 1057 and 1058, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), asked by Port B #14: what of like cases and repeated reasons is told outside the team, a reading of items 1109 and 1214; and which acts a count's period holds. Both are for him to overturn.
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+  new entry:
+    title:
+      Outside the team, a group of fewer than ten people is given as "fewer than ten"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.
+      
+      People alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.
+      
+      Where this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.
+      
+      How often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.
+  cited at: (nowhere in this package)
+
+nsfajy57q  requirement  8g2s0y  Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more  (open)
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change chzbpmer1: Harvest map §6 item 1109 (Bob, 28 December 2026, "option 2" on qcg4d7rms): other numbers by race or the like over the same acts are given only where nobody can be singled out.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  new entry:
+    title:
+      Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number less another that shares its acts is a small one, and could tell who a person is.
+    body:
+      Once a published edition of the team, whichever project's, has given numbers by race, ethnicity, sex, age or the like, a later one gives other numbers that share an act or a person with them only where nobody can be singled out by setting them side by side. Over the same acts, every number told of a group is the same as before or differs by ten people or more. So the number of a group's people may stay the same while what came of them changed. The ten holds of each part by itself: of the people who came, of those who dropped out and of those put right in one way, each group has none, or ten or more, and they are of two groups at least. Numbers by another such column, or with other groups told together over the same acts, aren't given beside the earlier ones.
+      
+      The same numbers of the same acts may be given again; the later edition says so and leads there. Where the earlier numbers were wrong, the new edition says so, whatever the right ones come to, and takes them out of what the case rests on. Where it gives no new ones, it says why, with one reason, whichever part of this rule stood in the way.
+      
+      Every edition that is public is compared, those that hang together only through another among them, and so is what the same edition tells already. One that says it gives no numbers is compared as if it had given them, since that too tells of people. Nothing else is looked at. Where nothing of the kind is public before it, an edition doesn't mention numbers that it can't give; only the team sees that they were kept back. That another project has such numbers in a draft or in a review copy is told to nobody.
+  cited at: (nowhere in this package)
+
+n018fy9zm  flaw  whatMoved  (open)
+  from: report by vm:25506 2026-12-31T17:47:26.716Z; report by vm:29055 2026-12-31T17:49:57.811Z; report by vm:17175 2026-12-31T18:11:21.855Z; report by vm:24830 2027-01-01T04:20:40.807Z; report by vm:17199 2027-01-01T04:49:18.258Z
+      **A prepared case is void, and its owners are told that a rule in it is held otherwise now, by a fact that only another project's paper shows.**
+      
+      `TOLD.norms` and `TOLD.bindings` (`src/moved.ts`) take every entry of the feeds of `substrate/norms` and `substrate/norm-binding` that names a norm of the case, or one by which a standard was measured, and move `standard_misstated` by `standard_changed`. Neither asks whether the project's own sight sees the fact.
+      
+      Example: a case of one project speaks of a policy that everybody may see. A member of another project records that an order overrides it, cites a paper limited to that project, or withdraws such a record again. The case is void, and each owner reads "A standard is held otherwise now". They look at the rule and find nothing: so they learn that something which they may not see bears on it. Where the fact changes nothing on the days of the case's acts, there is nothing to be told at all. Where it does, the case, judged again, says that a record not shown is in conflict (item 1304), which `ruleMark` already notices, and only as untold.
+      
+      The mark of a measured body goes by the project's own sight for the days of events since `claude/sm-b19-versions` ("that a paper it may not see gives another day is told to nobody as a change", `measuredMark`); the two feeds don't.
+#### slice/case-judging
+n8razm03h  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion
+  cited at: packages/slice/case-judging/contract.ts (DocumentCheck), packages/slice/case-judging/contract.ts (DocumentCheck), packages/slice/case-judging/contract.ts (DocumentCheck), packages/slice/case-judging/src/checks.ts (officeSaid), packages/slice/case-judging/src/determined.ts (unsupportedDeterminations), packages/slice/case-judging/src/determined.ts ((file)), packages/slice/case-judging/test/checks.test.ts (each part of a finding against an office is in words and taken from legs of that finding), packages/slice/case-judging/test/checks.test.ts (a determination rests on a finding, says all it must, and shows what was asked, what was done and why), packages/slice/case-judging/test/checks.test.ts (a cause is given only where an act was found to fall short of a norm)
+
+nathpbgj4  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change cepypnhx7: Harvest map §6 item 1046 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): a counsel packet is held to the same rule on whether a rule was followed as a letter, a filing or a case, by his items 990 and 995. Asked for by Port B #8 for slice/counsel-packets.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  change c9vhetyp2: Harvest map §6 item 1318 (Bob, 31 December 2026, 16:51:35 UTC, in the canon viewer, on qv5na3bvp: "As recommended."): a letter says nothing of a record not shown that tells otherwise how a rule stood, and only the approving member who may see it is warned.
+    title before:
+      That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing or a case says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+      
+      Where a record that only some members may see tells otherwise how the rule stood, a letter or a filing doesn't say so. Before a member approves it, they are warned if they may see that record themselves, and they decide whether the statement stays. A member who may not see it isn't told that there is one.
+  cited at: packages/slice/case-judging/contract.ts (StatedCheck)
+
+n58qrh78v  flaw  checkStated  (open)
+  from: report by vm:6452 2027-01-01T06:35:04.787Z
+      On slice/case-judging `checkStated`, kind flaw. **1-8. Weight 3.**
+      
+      Words that don't stand in a rule are taken as its open words. "promptly" was saved as open words of a bylaw that has no such word. The field's label asks "Copy each piece as it stands in the rule"; nothing told the owner at the field, and the walker saw nothing of it under "What it still needs" either. Only in the ceremony, at preparing, came "words said to be open don't stand in the rule", without saying which of two pieces.
+      
+      Way: Case, a rule put in, "Name the open words", a word that the rule doesn't have; go on to Publish.
+      
+      Should: told at the field as it is saved, or under "What it still needs" at once, and by the piece (k69p2v: the checks run in full before the first step of signing; 1g7jyk).
+      
+      Cause: src/rules.ts:215 makes one fault `rule_words_differ` of all pieces together and leaves `words` of `StatedFault` `null`, though the field is there. slice/case-drafts holds the words unjudged on purpose (src/judge.ts, `openOf`), and while a case doesn't state the rule yet nothing judges them. Not known: why the draft's page said nothing once the case did state it, since `judgeCase` makes the same check.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+
+nyjexs2q5  flaw  checkCaseDocument  (open)
+  from: report by vm:21903 2027-01-01T08:01:28.113Z
+      On slice/case-judging `checkCaseDocument`, kind flaw. **2-5. Weight 2.** The words that go with an act undone can't say on what day it was undone, though the case itself gives the words of the office's document that say so.
+      
+      Seen: a member carried the undoing with "The Harbour Master canceled the contract on 14 December 2026, by a notice on the Harbour Office's page." The draft is refused: "A quotation, date, figure or name in a sentence is in nothing it cites." It went only with words of no day and no name, found by trying; and to change them the member has to go back to Matter, take it back, carry it anew and cite the new one in the draft. All of it is true, and Matter itself says "Its own document is dated December 14, 2026".
+      
+      Should: the words of an outcome that is an act undone are held against all that the case gives for it, the words that show it and those that give its day.
+      
+      Cause: src/determined.ts, `wordedIn`, holds the words of every outcome against `shownBy` alone; of one that `is` "undone", `shows` and `dated` stand beside it in the same outcome and aren't counted. The rule is part of what a checker outside goes by (tool/case-checker), so before a team publishes its first case. That the refusal doesn't say that it is of this outcome is on ui/case `theCase`.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+#### slice/docket-documents
+nhkqm33dv  flaw  HomeDetailsPrinted  (open)
+  from: report by vm:9255 2027-01-01T07:11:30.014Z
+      On slice/docket-documents `HomeDetailsPrinted`, kind flaw against vkn739 and item 756. **3-7. WEIGHT 1, by Arch: a person's telephone number or home address can go out on a docket on one member's word.**
+      
+      A member covered the address alone in a letter; the sender's telephone number stood readable in the redacted copy. They said "It is a redacted copy ..., and each of these is covered in it". Nothing held the entry any more, and the page on which the owner signs said only "Look through that document for a person's home address or phone number." The same with a response typed on the public form, with a street address and a telephone number in its words: said to hold nobody's address, it stood ready to sign with no more than that sentence. Neither was signed, and no number went out. Of the owner's own published reason the same page does say "These words read as a phone number or an address", with each one; and a case looks through each paper by machine. The docket does neither for the document it carries.
+      
+      Should, by Arch: the machine look that a case has goes over the text of each document that an entry carries, the redacted copy as it now stands and a response typed on the public form among them. What it finds is shown to whoever files it and to whoever signs, and the entry is held until each find is covered or a member says why it is no home address or telephone number of a person. Where no machine can read the text, that is said, as the case does. An office's own stays (756), by the same rule as the case's. One judge, not a second.
+      
+      Cause: the contract says it itself, "Nothing here looks for these: a member does." `printedBar` (src/bars.ts) takes `covered` for so of any redacted copy; of a response slice/docket takes `HomeDetails` the same way; and `contactsIn` of slice/docket-signing (src/prepare.ts) looks through the entry's own words alone, never through the file it carries.
+      
+      A mend stands on claude/br-1392-f (27745a2e8c), not merged when this was written. Found by walking on 1 January 2027, walk 3 of the case (the docket), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+
+n2nhj11xe  flaw  documentBars  (open)
+  from: report by vm:9346 2027-01-01T07:11:32.187Z
+      On slice/docket-documents `documentBars`, kind flaw. **3-4. Weight 2: a response sent to the docket by its own form can't be listed, and nothing says how to mend it.**
+      
+      A member files what somebody sent by the docket's form and leaves "Where it came from (optional)" empty; its help says "If you leave it empty, it is the address your team took the document from." The owner can't list it then: "It can't be listed as it stands", "Nothing says where it came from." For something sent to the docket there is never such an address, and Civicsmith itself received it: the same page says "Somebody sent it to the case's docket." Nothing beside the line tells the way, which is "Change what is said of it", written by hand.
+      
+      Should: of what came by the docket's own form the origin is known, and is said without anybody writing it. Of anything else with no address the field isn't called optional, or is asked for as it is filed; and beside the bar stands what to do.
+      
+      Cause: src/bars.ts, `documentBars`: `if (said.origin === null && address === null) bars.add("origin_missing")`. It is told neither that the filing rests on an inbox item nor how it came (`item`, `found: "sent"` of slice/docket; `DocumentAsked` has no place for it). The words are `screen.docket.origin`, `screen.docket.origin-help` and `origin_missing` in edge/words; the form is ui/case src/docket-stating.ts.
+      
+      Found by walking on 1 January 2027, walk 3 of the case (the docket), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+#### slice/public-docket
+nv4fx2nt0  flaw  EntryCapture  (open)
+  from: report by vm:9548 2027-01-01T07:11:35.475Z; report by vm:22011 2027-01-01T08:01:33.940Z
+      On slice/public-docket `EntryCapture`, kind flaw. **3-6. Weight 3: nobody outside can read what a response says without guessing what its file is.**
+      
+      The public entry of a response has a fingerprint, an origin and a grade. Its file comes down named by 64 characters, with no ending, and as unnamed bytes. Whoever wants to read the other side's answer, for which the docket is there, gets something that their computer won't open. Nor does anything in public say that the response contests the finding, which the member had to say as they filed it (`contests`); the case's own page says only "Entries on its docket: 1".
+      
+      Should: the reader learns what kind of file it is and gets it under a name that opens: the entry's number and the ending of its kind, and not the sender's own name of the file, which may name somebody. Whether the entry also says that it contests the finding is for Arch to settle: it would be the filing member's word, under the owner's signature.
+      
+      Cause: `EntryCapture` holds neither kind nor ending; `savedAs` of slice/public-read (src/files.ts:89) names every file but an archive by its digest, and `published` there serves it as bytes, on purpose where a kind is claimed by somebody: the kind is to be what Civicsmith itself read in the bytes. The form of the entry is signed and fixed: before a team signs its first, or else told beside it. The page's half is on ui/published `publicDocket`.
+      
+      Found by walking on 1 January 2027, walk 3 of the case (the docket), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+      
+      On slice/public-docket `EntryCapture`, kind flaw: the answer to what 3-6 above left open. **By Arch, 1 January 2027. It is a session's decision, and not Bob's word.**
+      
+      Whether an entry also says that the response contests the finding: yes, the public entry says it, since an office's answer that contests a case is what the docket is for. In plain words, as the filing member's word, and of the edition, as `contests` is: "The team filed this as contesting this edition." Where it isn't so filed, the entry says nothing of it, and never that it doesn't contest.
+      
+      With it goes the kind of file, as Civicsmith itself read it in the bytes, and a name made of the entry's number and that kind's ending, never the sender's own name of the file. Both belong to the signed entry, whose form is free until a team signs its first. That the bytes are served unnamed where a kind is only claimed stays.
+      
+      When: in the landing after item 1392, before the trial installation.
+#### slice/case-facts
+nb76wtw12  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion
+  cited at: packages/slice/case-facts/contract.ts (AgainstOffice)
+
+nmnshfj79  flaw  FigureTold  (open)
+  from: report by vm:25201 2027-01-01T04:14:15.019Z
+      On `slice/case-facts` `FigureTold`, kind flaw. Weight 2. A case that rests on a calculation lists the figures that counted, and says nothing of one whose amount or year wasn't found in the words cited for it.
+      Way: Money trail > Read a figure > "£90,000" typed from a line that prints 9000, or "2031-32" from a page headed "Year 2026-27" > Calculation > a sum over it and others, accepted > a finding that rests on the calculation > a case.
+      Said: the sum, and beneath it one line for each figure, "Money fact MNY-... of the team's record. Its period: 2031-32. Its standing: ..." (`label.figure_told` of `slice/case-words`, filled by `toldWords` in slice/case-document src/content.ts). The period is told flatly, though the words cited name another year.
+      Should: beside such a figure, that its amount, or its year or day, wasn't found in the words cited for it, as they were read, and is what a member entered (s9p9w3). The line names no source as printing it, which is why this is less than the conflict's.
+      Cause: `FigureTold` has `of`, `period` and `standing` alone, in `substrate/analysis` (contract at 99,994 bytes) and, as it travels, in `slice/case-facts` (99,975): in both something is shortened first. `MoneyFact.inText` of `substrate/money` has the answer, on the fact that src/states.ts of `substrate/analysis` already reads (`factOf(..., "all")`).
+      Steps: an optional mark for what is `false` on both types; the shape in slice/case-facts src/calculation-shape.ts; the sentence. What is kept of a calculation already made has no such mark and is read as it is. The result key and the fingerprint don't change: they are made of the rows (`moneyInput`, src/inputs.ts), not of the fact.
+#### substrate/analysis
+nk11dd1v5  flaw  CalculationKind  (open)
+  from: report by vm:12116 2026-12-29T20:49:28.692Z
+      What is missing: the tables of what offices did are whole since item 1221 (`freezeUses`, `freezeOccurrences`, `frozenStands` and `actsOfTable` of `substrate/datasets`), but nobody can measure like cases by them yet.
+      
+      - No recipe: `consistency`, `outcome_share`, `before_after`, `reasons_missing`, `reasons_repeated` and `waiver_share` of `substrate/analysis` are names of calculations without a recipe of their own.
+      - No screen: none freezes the uses of a power or a duty's acts, says what makes two cases alike, or shows those that ended otherwise; and `edge/words` has no words for the tables' columns and the codes in their cells (`covered`, `reason_said`, `decision_said`, `decision`, `state`).
+      
+      What it breaks: `9pqt3j`. A member can't learn from the record whether like cases were treated alike, nor what those treated otherwise have in common.
+      
+      What to do: units 4 (`substrate/like-cases`, its contract is on paper) and 5 (the screens, `ui/subjects`, with the words) of docs/engineering/slices/port/owed/like-cases.md. Before unit 4 is built, its contract is brought in line with the tables, as docs/engineering/slices/contracts/like-cases-units-3-4.md says.
+      
+      It takes the place of notice n33c4cax9, whose columns are filled.
+
+nbzz8je6z  flaw  EvidenceOf  (open)
+  from: report by vm:3828 2027-01-01T03:49:10.384Z
+      On substrate/analysis `EvidenceOf`, kind flaw. Weight 3, of a government. Nobody meets it until a screen both joins two events and names a duty's time as what a calculation measures; today none does either.
+      A duty that an event set running, and that a calculation measures as met, reads as overdue once that event is joined into another (`mergeEvents` of substrate/time).
+      Cause, twice. The duty's time is asked for under the key made of the id of the event that stands, and the calculation is kept under the joined one's (`occurrenceEvidence`, src/calculations.ts:883, `e.occurrence = ask.occurrence`). And `startedSeen` (src/evidence.ts, last line) compares the id kept with the ids that `eventsConcerning` answers, which are those of standing events alone; so the calculation is withheld from everybody as of something they can't see, on its own page too. After `partEvents` both are right again.
+      Should: what measures the time of a joined event goes on counting for the one that stands, for whoever sees something of the joined one, and the calculation stays to be read.
+      To do: obligations asks the sources for each key whose id is all the call's (`eventIdsSeen` of substrate/time, `since` null, which comes with np05e9esh); `startedSeen` takes the id kept where it is such an id of the event found. No contract text changes.
+      To mind: whoever sees nothing of the joined event isn't told of the calculation by this. A calculation that joins neither stays as it is.
+      Found by reading the code; nothing was run.
+
+nc19ynjy1  flaw  FiguresWait  (open)
+  from: report by vm:11205 2027-01-01T04:36:33.843Z
+      On `substrate/analysis`, the refusal `figures_wait`, kind flaw. Weight 3. Where the sources of one payment differ and a calculation waits for a choice, a figure that wasn't found in the words cited for it stands beside the others with no mark.
+      Way: two figures said to be one amount, one of them typed as £90,000 from a line that prints 9000 > Calculation > work out a sum over both > "The sources differ".
+      Said: "All their figures are here", each with how settled its source calls it and links to its page and its source; nothing of the amount not being in the words cited. Its own page says it.
+      Should: the same sentence as elsewhere (s9p9w3), before one is chosen.
+      Cause: `differing` of `ui/subjects` src/calculation-figures.ts draws what the refusal tells (`fact`, `figure`, `period`, `standing`, `source`), and a page can ask nothing further by a refusal, only by an answer.
+      Steps: the refusal tells `in_text` of an amount that is `false` beside `figure`, with its name's word in `edge/words`; the page says it. The contract stands near its bound.
+
+n8myk6ymt  flaw  InputRef  (open)
+  from: report by vm:11257 2027-01-01T04:36:34.381Z
+      On `substrate/analysis` `InputRef`, kind flaw. Weight 2. A figure that a member types into a calculation with the passage that prints it is never held against that passage, and a case gives it as written there.
+      Way: Calculation > a spreadsheet of their own > tie a cell to "a figure" > "90,000", with "The passage that prints it" a line that prints 9000 > a finding that rests on it > a case.
+      Said: on the page the figure beside its passage (`inputSaid`, `ui/subjects` src/calculation-page.ts); in the case "As it was written where it was read: 90,000" (`label.input_as_read` of `slice/case-words`, filled in `calculations` of `slice/case-document` src/content.ts), and "Read from: ..." the document.
+      Should: as a figure of money has it since the unit "figures" (s9p9w3): asked once of the passage and kept with the input, and what wasn't found told as what a member entered, on the page and in the case.
+      Cause: the input `{ figure, cites }` is taken with no reader of the text. `app/plane` src/in-figures.ts has the reader of numbers; it answers `FigureReader` of `substrate/money`, and no figure without a currency yet.
+      To mind: the contract stands at 99,994 bytes of 100,000.
+#### ui/published
+n3en6n9g3  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion
+  cited at: packages/ui/published/src/findings.ts ((file)), packages/ui/published/src/rules.ts (causeAndEffect), packages/ui/published/src/rules.ts ((file)), packages/ui/published/test/published.test.ts (a finding gives its role, the bar, its own grades, and those another case gives it under that case), packages/ui/published/test/published.test.ts (a determination that an act fell short of nothing says nothing of a cause), packages/ui/published/test/published.test.ts (a rule stands with Civicsmith's statement, what each question rests on and the team's word, and leads there from its finding)
+
+nx139b0s0  flaw  publishedCase  (open)
+  from: report by vm:7293 2027-01-01T03:04:06.556Z; report by vm:29606 2027-01-01T07:39:21.842Z
+      On ui/published `publishedCase`, kind flaw. Weight 3.
+      Cells of a table that was read from a CSV file are told with "csv" as the name of their sheet: "csv" is no sheet of the file but the name that `found/formats` gives its one table (src/rows/delimited.ts), and tells a reader nothing.
+      Where: ui/published src/rules.ts, `placeIn`, its cases `sheet-cell` and `sheet-range` (lines 120 to 126), and the `label: extent.ref` of `readAt`; ui/case src/case-home.ts `placedAt`, and src/review-file.ts `thingNamed`, which say the place's `ref` as it is.
+      Found by reading the code on 1 January 2027; nothing was run.
+      Should: where the extent's `sheet` is "csv", tell the cells alone ("Cells A1:C3", "Cell B2"). ui/question, ui/projects, ui/matter and ui/action do so since nefa6r4ma (`placeOf`), as ui/document, ui/find and ui/subjects did before.
+      
+      **Weight 1. Found by walking a case whose act was undone, on main with 1442 (walk 2 of the case, 2-9).**
+      
+      ## 2-9. Public page, edition 3: at the act it says "What came of it is not stated.", though the case states that the office undid it. WEIGHT 1 (untrue, of an office, in public)
+      Somebody, `/public/cases/CASE-2027-jdqtyohoqrnl0k3m`. Where the Harbour Master stands accused, twice: in Finding 1, "On the vote before the contract was signed: the rule was not followed. … Effect: not stated", and under "The acts set beside rules": "What came of it is not stated." (picture `undo-2/6-what-came.png`). The signed text of the same edition has under the heading "What came of it": "The office undid the act: …", "The office's own document of 2026-12-14, by the team's word, says: … I cancel contract No. 2026-14 with Dray and Sons." On the page this stands only inside a fold far below, "More of what the case states", "Outcomes", with no link from the act to it. As the page opens, the words "undid" and "undone" are nowhere on it; the cancellation is told by the one sentence that Ann happened to write under what has changed. A team that writes none there tells the publ
+
+nafw5bzyr  flaw  publishedEdition  (open)
+  from: report by vm:6251 2027-01-01T06:34:54.406Z; report by vm:22543 2027-01-01T08:01:58.503Z
+      On ui/published `publishedEdition`, kind flaw. **Two things untrue in public, weight 2 each; they go before every other finding of weight 2.** Both show on `publishedCase` alike. They are raised here because the notice open there, nx139b0s0, closes with the landing of item 1390, and these don't.
+      
+      **1-16. A record not shown is told to disagree about the rule, when it disagrees about the act's day.** The page says: "A record not shown here disagrees with how this case says that a rule stood. The record, and who holds it, are not named." What disagrees is a paper that has the contract signed on another day; nothing held says anything else of the bylaw. The review copy says it in the same words. The signed text has it right: "disagrees with what this case says of when this act was, or of how a rule stood that it is judged by".
+      Way: an act judged by a rule; a paper limited to another project that gives the act another day; publish; the case's page, and a review copy by its link.
+      Should: the page says both halves, as the signed text does. It doesn't say which of the two it is, since that would tell something of the record (w6sevv).
+      Cause: edge/words words/outside/screens.ts, `screen.published.side-hidden-rule`, drops the first half; drawn by src/about.ts:314. Look at `screen.published.contradictions-rule` beside it too.
+      
+      **1-15, this screen's half.** "Nothing that answers the question was read there." stands beneath a clerk's sentence that does answer it, of a paper that wasn't counted for another reason.
+      Should: that it wasn't counted, and why, in the same words as the signed text.
+      Cause: src/rules.ts, `countedAs`, says `screen.published.rule-gave_nothing` of every paper in `gave` and never looks at its `why`. The signed text's half is a notice on slice/case-document `CaseRule`; one mend for both, so that they can't part.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+      
+      On ui/published `publishedEdition`, kind flaw. Two things more, on the page of an edition.
+      
+      **2-13. Weight 2, public.** The complete edition, downloaded after the withdrawal, doesn't say that it was withdrawn. `/public/cases/<case>/editions/<n>/complete` is a whole page of its own, made for handing on. It names neither the withdrawal nor the docket, and the link to it doesn't say that the file doesn't.
+      Should, by Arch: the file is fixed by its fingerprint, so the word goes beside the link to it and not into the file: that the edition was withdrawn, when, where its docket is, and that the file itself doesn't say so (66req8).
+      Cause: the manifest holds the digest of the file (`completeEdition` of slice/public-read, src/files.ts:136 serves those very bytes); src/checking.ts draws the link without the edition's standing. A mend stands on claude/br-1392-b (7e053b66a0), not read by a second reader nor tested when this was written.
+      
+      **2-11. Weight 4.** The office's own document on which an undoing rests is called "A document with no title" wherever the page names it, and so are the minutes. Its address stands only further below, at the document itself. A page fetched from a site has no name of its own, and that is most of what a case carries.
+      Should: where there is no title, its address, if the case gives one, and its day stand in the title's place.
+      Cause: src/cites.ts:52, src/rules.ts:90 and src/evidence.ts:287 go by `title` alone, though `origin` is beside it. ui/case does the same (on `theCase`).
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+
+n3njz16vz  flaw  publicDocket  (open)
+  from: report by vm:9321 2027-01-01T07:11:31.475Z; report by vm:21830 2027-01-01T08:01:26.006Z
+      On ui/published `publicDocket`, kind flaw. Walk 3 of the case: **3-10 (weight 2, untrue in public), 3-1 and 3-6 (weight 3).**
+      
+      **3-10. Weight 2.** An entry with a photo says "Faces, plates and camera details removed for publication; the team holds the original." of a photo in which no face and no plate was removed: a photo that anybody can get goes as it is, with everybody in it, but for a marked home address or telephone number. Here nobody stood in the picture. Of one with a passer-by the public would read that the face was removed while looking at it.
+      Should: the sentence says only what was covered in that photo; on a docket of a photo that anybody can get, home addresses and telephone numbers, and the camera's details.
+      Cause: edge/words src/words/outside/screens.ts:915, `screen.published.photo-covered`, one sentence for every copy in which an area is covered; `capturedAs` (src/docket.ts) says it by `covered` alone, though `original` beside it tells that it was public. A mend stands on claude/br-1392-f (27745a2e8c), not merged when this was written. The sentence to the signer is on slice/docket-signing `CarriedCopyTold`.
+      
+      **3-1. Weight 3.** "Nothing has been added since it was published." stands on the docket of a case with two public editions, under "Everything that happened to this case after it was published: each new edition, response and withdrawal, dated and signed." The second edition isn't there until an owner lists it. The owner is told; the reader isn't.
+      Should: where a newer edition is public that no entry lists yet, the page says so and leads to it, and never that nothing was added (8p0q9n).
+      Cause: `draw` says `noEntry` (src/parts.ts) by `entries.length === 0` alone; `DocketPage` of slice/public-read doesn't tell it the editions.
+      
+      **3-6, the page's half. Weight 3.** A response is shown as a name and "Open the file". The file comes down under its 64 characters of fingerprint, with no ending, as unnamed bytes, so that a reader's computer can't tell that it is a document for a word processor; and the page doesn't say so.
+      Should: what kind of file it is, its size, and a name by which it opens. Cause: `capturedAs`; what the entry itself holds is on slice/public-docket `EntryCapture`.
+      
+      Found by walking on 1 January 2027, walk 3 of the case (the docket), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+      
+      On ui/published `publicDocket`, kind flaw. **2-10. Weight 2, untrue in public. The same fault as 3-1 above, which so weighs 2, and not 3.**
+      
+      Seen again after edition 2 and after edition 3: "Everything that happened to this case after it was published: each new edition, response and withdrawal, dated and signed.", and below it "Nothing has been added since it was published." An owner's queue says "Edition 2 was published, and the docket doesn't say yet what changed"; the public is told that there is nothing. The page of edition 1 says the same under "Corrections and withdrawals", right below "There is a newer edition: Edition 3".
+      
+      Should, by Arch: with newer editions standing, the docket never says "Nothing has been added". Until an owner lists them it says that there are newer editions, with links. So at both places.
+      
+      Cause: as in 3-1, `noEntry` (src/parts.ts:97) goes by the entries alone; src/case.ts:251 says it on an edition's page too. A mend stands on claude/br-1392-b (e06c98aa9a), not read by a second reader nor tested when this was written.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.

@@ -1,0 +1,1 @@
+const ann=await who("ann"); const t0=Date.now(); await vis(ann,/^Keep this as the next version/); await ann.page.getByText("Change the letter").first().waitFor({timeout:60000}); await sents(ann); await slow(ann,3000); say(Date.now()-t0); await sentlist(ann); await appr(ann,1500);

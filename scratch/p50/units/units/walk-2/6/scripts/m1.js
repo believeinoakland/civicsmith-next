@@ -1,0 +1,1 @@
+const h=await who("ann"); await h.go("/app/find"); await h.go("/app/ask"); await typ(h,"What to look for","pothole"); await btn(h,"Search"); await main(h,"What to look for",2500); await act(h,"Keep asking this",null,{peek:1,n:1800}); await fields(h,"Keep asking",1500); await h.shot("m1-keep");

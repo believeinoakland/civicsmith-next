@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(PUB); await slow(ann,3000); await vis(ann,/^Prepare it again/); await cut(ann,"FACTS AND OPINIONS","WHAT WOULD TELL OF A SOURCE",3500); await cut(ann,"AS A STRANGER WILL SEE IT","YOUR SIGNING",900); await fields(ann,"Declare a tie",900);

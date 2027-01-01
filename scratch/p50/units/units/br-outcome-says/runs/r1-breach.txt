@@ -1,0 +1,34 @@
+(node:14815) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-outcome-says
+> node --no-warnings tools/build-cache/src/cli.ts once test/line-told.test.ts
+
+▶ line-told.cases.ts
+  ✖ a harm and a cure stay where a member who withdrew the act's event knew them, though another set the act out anew (12828.896193ms)
+✖ line-told.cases.ts (18003.617612ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18520.591164
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a harm and a cure stay where a member who withdrew the act's event knew them, though another set the act out anew (12828.896193ms)
+  Error: the evidence shows undetermined and not noncompliant ({"by":{"list":"port-ellery-contracts-over-50000","version":1,"sha256":"abd22d75ef21872b9d588ff790c8cbf988034665e119623dee93b7d411a57344"},"part":{"key":"approval","speaksOf":"the vote before the contr; over_limit: yes ; approved_first: not_known act_undated; named_in_order: not_known act_undated; with_public_body: no )
+      at ../../../tools/world-determinations/src/evidence.ts:173:9
+      at ../../../tools/world-determinations/src/cases.ts:151:5
+      at ../../../tools/world-determinations/src/cases.ts:163:17
+      at test/workers/line-told.cases.ts:48:22
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/breach-effects/test/line-told.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

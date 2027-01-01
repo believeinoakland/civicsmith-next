@@ -1,0 +1,11 @@
+19:18:43 ui/assets once scrolls passed
+19:18:49 substrate/norms once withdrawn-portions passed
+19:19:03 substrate/norms once uncounted-versions passed
+19:19:15 substrate/norm-binding once withdrawn-sections passed
+19:19:28 substrate/norm-binding once uncounted-ends passed
+19:19:42 substrate/obligations once withdrawn-provision passed
+19:19:42 slice/inquiry once withdrawn-provision passed
+19:19:55 substrate/obligations once asked-anew passed
+19:19:58 slice/following once withdrawn-provision passed
+19:20:07 substrate/datasets once withdrawn-paper FAILED 1
+19:20:07 stopped

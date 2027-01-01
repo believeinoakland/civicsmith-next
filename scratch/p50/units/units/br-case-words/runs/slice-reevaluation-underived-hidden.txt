@@ -1,0 +1,18 @@
+(node:31827) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/underived-hidden.test.ts
+
+▶ underived-hidden.cases.ts
+  ✔ that a hidden paper undid a connection is a cause, and closed, to whoever may see it, and an open one is a cause anew (5729.83135ms)
+✔ underived-hidden.cases.ts (7877.060612ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8270.451605
+ran and passed: packages/slice/reevaluation/test/underived-hidden.test.ts

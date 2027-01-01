@@ -1,0 +1,13 @@
+(node:12368) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ turbo /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck --filter=@civicsmith/slice-contradiction --filter=@civicsmith/slice-question-reading --filter=@civicsmith/slice-reevaluation --filter=@civicsmith/slice-case-words --filter=@civicsmith/slice-case-document --filter=@civicsmith/slice-case-checks --filter=@civicsmith/edge-words --filter=@civicsmith/ui-published --filter=@civicsmith/ui-case
+
+Passed: 206 tasks in 2.0 minutes
+  158 had passed before (0 from the shared cache, 158 from this machine's)
+  48 ran, 0 failed
+  slowest: @civicsmith/ui-case#typecheck 15 s, @civicsmith/ui-published#typecheck 13 s, @civicsmith/slice-determinations#typecheck 12 s, @civicsmith/slice-filing-templates#typecheck 12 s, @civicsmith/slice-action-dates#typecheck 11 s, @civicsmith/slice-counsel-packets#typecheck 11 s, @civicsmith/slice-project-journal#typecheck 10 s
+  44 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798778800411.log
+exit 0

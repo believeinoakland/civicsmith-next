@@ -1,0 +1,1 @@
+const b=await who("ben"); await approve(b,"INFO-2027-8jizt3tzlvaoveuy","Both are covered."); await slow(b,2000); await chg(b,"DFIL-2027-yrln77ijuo52hu6w",async()=>{ const ids=globalThis.cp; await vals(b); });

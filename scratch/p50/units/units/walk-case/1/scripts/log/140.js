@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C2); await slow(ann,4000); await cut(ann,"vote before the contract was signed: the rule","WHAT THIS CASE SAYS",900); await vis(ann,/^Say what this rule leaves open/).catch(()=>say("no fold")); await ann.quiet(); await cut(ann,"vote before the contract was signed: the rule","WHAT THIS CASE SAYS",1200);

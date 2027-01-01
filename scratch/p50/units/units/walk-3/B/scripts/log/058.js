@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(SEND); await sents(ann).catch(()=>say("no sentences")); await appr(ann,1800); await cut(ann,"WHAT IT RESTS ON","Sentence by",2600); await grep(ann,/Capstan|Corin|lied/g,80,100); await sentlist(ann);

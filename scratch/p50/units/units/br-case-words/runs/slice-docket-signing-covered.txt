@@ -1,0 +1,19 @@
+(node:30417) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/covered.test.ts
+
+✔ a disclosure is of the conflict whose passage, amount or rule it couldn't give as the record has it (4.373725ms)
+✔ the same is so of a side that the finding holds itself, by the amount read from its passage (0.6316ms)
+✔ of a list that isn't given no side has its words in the edition, a passage neither (3.194308ms)
+✔ words are held to where the edition could give them, and where they are another side's own (1.123798ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1183.772778
+ran and passed: packages/slice/docket-signing/test/covered.test.ts

@@ -1,0 +1,3 @@
+# br-clean, the runs of 1 January
+- clean-unseen.test.ts, run 1: 1 of 7 cases failed, "a field that draws a property goes on showing it, and a linked file is named by a number wherever it is named": `not-a-cleanable-format`, `odf-mimetype-not-stored`. Cause: the case itself (the second reader's) packed the OpenDocument file's `mimetype` anew and compressed, while the format wants it stored. The code was right. Reading would have found it: `makeZip` compresses unless told `method: 0`, and `odf` tells it so. Avoidable. Run 2, after the case was changed: passed.
+- clean.test.ts: passed, 60 cases. heavy.test.ts: passed, 2 cases.

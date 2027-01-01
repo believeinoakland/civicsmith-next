@@ -1,0 +1,1 @@
+const ann=await who("ann"); await unlock(ann); await ann.go("/app/project/"+P); await links(ann,/action/i); await ann.go("/app/start-action/"+P); await slow(ann,1500); await main(ann,"",2500); await links(ann,/^(button|summary|input|select|textarea)/);

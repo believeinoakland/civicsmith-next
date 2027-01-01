@@ -1,0 +1,69 @@
+(node:21574) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check --behind-main packages/slice/filings packages/ui/action
+
+▶ bears-out.cases.ts
+  ✖ the question of a finding and of a calculation bears out no statement of fact, and a letter may ask it again (6571.715144ms)
+  ✔ a question that a determination waits on bears out no statement of fact (7257.553203ms)
+  ✔ a harm is given without its amount where that wasn't found, or rests on one that wasn't, and no sentence may state it (9062.928508ms)
+✖ bears-out.cases.ts (26727.91921ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27190.297941
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ the question of a finding and of a calculation bears out no statement of fact, and a letter may ask it again (6571.715144ms)
+  Error [AssertionError]: refused with {"ok":false,"code":"sentence_unknown","facts":[{"name":"sentence","value":"We state that 90,000 permits were given."}]}
+      at ../../../tools/world/src/world.ts:98:27
+      at test/workers/cited.ts:151:21
+      at test/workers/cited.ts:212:16
+      at test/workers/bears-out.cases.ts:69:21
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/filings/test/bears-out.test.ts
+ran and passed: packages/slice/filings/test/called-outside.test.ts
+ran and passed: packages/slice/filings/test/cover-apart.test.ts
+ran and passed: packages/slice/filings/test/cutting.test.ts
+ran and passed: packages/slice/filings/test/date-unfound.test.ts
+ran and passed: packages/slice/filings/test/day-unfound.test.ts
+ran and passed: packages/slice/filings/test/accusing.test.ts
+ran and passed: packages/slice/filings/test/free-words.test.ts
+ran and passed: packages/slice/filings/test/given.test.ts
+ran and passed: packages/slice/filings/test/harm-read-on.test.ts
+ran and passed: packages/slice/filings/test/imported.test.ts
+ran and passed: packages/slice/filings/test/left-words.test.ts
+ran and passed: packages/slice/filings/test/name-left-out.test.ts
+ran and passed: packages/slice/filings/test/open-points.test.ts
+ran and passed: packages/slice/filings/test/own-words.test.ts
+ran and passed: packages/slice/filings/test/expunging.test.ts
+ran and passed: packages/slice/filings/test/readers.test.ts
+ran and passed: packages/slice/filings/test/stands.test.ts
+ran and passed: packages/slice/filings/test/sentences.test.ts
+ran and passed: packages/slice/filings/test/templates.test.ts
+ran and passed: packages/slice/filings/test/texts.test.ts
+ran and passed: packages/slice/filings/test/told-otherwise.test.ts
+ran and passed: packages/slice/filings/test/withdrawn-alike.test.ts
+ran and passed: packages/slice/filings/test/stating.test.ts
+FAILED: 208 tasks in 0.1 minutes
+  207 had passed before (0 from the shared cache, 207 from this machine's)
+  1 ran, 0 failed
+  50 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/slice-filings#test
+  the whole output: .turbo/check-1798826659156.log
+ ELIFECYCLE  Command failed with exit code 1.

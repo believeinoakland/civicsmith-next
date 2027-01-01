@@ -1,0 +1,20 @@
+(node:14785) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/provisions.test.ts
+
+▶ provisions.cases.ts
+  ✔ a rule judged whole isn't known to have stood once a part of it was repealed or displaced; nor is a section of which a part was displaced (4290.360366ms)
+  ✔ that the section by which a law imposed a rule was repealed frees an office outside it only where a paper that counts here says from when (3770.1962ms)
+  ✔ that the act by which an office adopted a rule was repealed, or a later version of a law had begun, isn't settled by a paper that doesn't count here (3908.560582ms)
+✔ provisions.cases.ts (15063.476052ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15512.453846
+ran and passed: packages/slice/norm-answers/test/provisions.test.ts

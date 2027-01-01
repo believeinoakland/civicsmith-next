@@ -1,0 +1,21 @@
+(node:2679) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/free-words.test.ts
+
+▶ free-words.cases.ts
+  ✔ a question that stands in an AI's words is there only for whoever may see all that its run had read, until a member takes it up (506.427351ms)
+  ✔ of a question that a member worded otherwise, what it was, why it was raised and that this went are told as the AI's words are (251.670229ms)
+  ✔ once something a run had read is expunged, a question nobody took up goes whole, and of any other the AI's words (269.615629ms)
+  ✔ by an answer for the question alone what is confidential of a member's goes, and an AI's words stay, untold (260.667919ms)
+✔ free-words.cases.ts (2801.666448ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3260.873757
+ran and passed: packages/slice/question-keeping/test/free-words.test.ts

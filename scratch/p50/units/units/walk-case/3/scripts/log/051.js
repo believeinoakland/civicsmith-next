@@ -1,0 +1,1 @@
+const b=await who("ben"); await typ(b,/^Or the office that gives/,"the Town Clerk's office"); await vis(b,/^Save your look at it/); await slow(b,2500); await cut(b,"What a published photo","Remove it for good",3000); await fields(b,"What a published photo",900);

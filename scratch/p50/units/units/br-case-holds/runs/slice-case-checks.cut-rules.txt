@@ -1,0 +1,18 @@
+(node:31661) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/cut-rules.test.ts
+
+✔ a number read where nobody looked is in no passage, no word on a sum and nothing Civicsmith says, and others stay (1.828544ms)
+✔ an act is told by its office alone where a number of it was read in a document that nobody looked through (1.994245ms)
+✔ a cause is cut where nothing tells whether what shows it was looked through: the chain is unread, or the case doesn't carry it (95.261593ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3180.696068
+ran and passed: packages/slice/case-checks/test/cut-rules.test.ts

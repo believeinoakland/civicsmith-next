@@ -1,0 +1,27 @@
+(node:18162) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-6b2
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-checks packages/slice/case-preparation packages/slice/case-signing
+
+--- @civicsmith/slice-success-records#typecheck
+
+> @civicsmith/slice-success-records@ typecheck /home/user/br-6b2/packages/slice/success-records
+> tsc -b test test/workers
+
+src/for-cases.ts(242,5): error TS2740: Type '{ determinations: CaseDetermination[]; outcomes: CaseOutcome[]; undetermined: Id<string>[]; ended: string[]; waiting: Waiting[]; carried: string[]; drafted: ...; unseen: boolean; }' is missing the following properties from type '{ readonly determinations: readonly CaseDetermination[]; readonly outcomes: readonly CaseOutcome[]; readonly undetermined: readonly Id<string>[]; readonly ended: readonly string[]; readonly waiting: ...; ... 8 more ...; readonly shownNoMore: ...; }': otherwise, unstated, unmentioned, unbroken, and 2 more.
+src/for-cases.ts(315,14): error TS2322: Type '(successes: Successes) => { read(ctx: CallContext, project: Id<string>, of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[]; }, stated: StatedInCase): Promise<...>; ... 5 more ...; movedAfter: ...; }' is not assignable to type '(successes: Successes) => DeterminationsForCases & RemovedForCases'.
+  Type '{ read(ctx: CallContext, project: Id<string>, of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[]; }, stated: StatedInCase): Promise<...>; ... 5 more ...; movedAfter: ...; }' is not assignable to type 'DeterminationsForCases & RemovedForCases'.
+    Type '{ read(ctx: CallContext, project: Id<string>, of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[]; }, stated: StatedInCase): Promise<...>; ... 5 more ...; movedAfter: ...; }' is missing the following properties from type 'DeterminationsForCases': couldBring, settles
+test/workers/given.ts(24,9): error TS2322: Type '{ shownBy: (all: readonly RecordEvidence[]) => ({ to: "material"; material: Sha256Hex; finding?: never; notCarried?: never; } | { material?: never; to: "finding"; finding: string; notCarried?: never; } | ...)[]; finding: ...; accepted: ...; credit: ...; moment: ...; }' is not assignable to type 'StatedInCase'.
+  Type '{ shownBy: (all: readonly RecordEvidence[]) => ({ to: "material"; material: Sha256Hex; finding?: never; notCarried?: never; } | { material?: never; to: "finding"; finding: string; notCarried?: never; } | ...)[]; finding: ...; accepted: ...; credit: ...; moment: ...; }' is missing the following properties from type 'CarriedInCase': mayGo, listed, asCarried, ruleWords
+ ELIFECYCLE  Command failed with exit code 2.
+
+FAILED: 169 tasks in 7.2 minutes
+  142 had passed before (0 from the shared cache, 142 from this machine's)
+  21 ran, 1 failed, 6 not reached or not finished
+  failed: @civicsmith/slice-success-records#typecheck
+  slowest: @civicsmith/slice-case-signing#test:publishing 272 s, @civicsmith/slice-case-checks#test 220 s, @civicsmith/slice-case-signing#test:beside 209 s, @civicsmith/slice-case-signing#test 190 s, @civicsmith/slice-case-checks#test:judging 147 s, @civicsmith/slice-case-preparation#test 136 s, @civicsmith/slice-case-checks#test:moved 134 s, @civicsmith/slice-case-checks#typecheck 16 s
+  16 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798511813388.log
+ ELIFECYCLE  Command failed with exit code 2.

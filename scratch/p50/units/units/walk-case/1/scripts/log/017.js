@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.page.waitForTimeout(2000); await ann.quiet(); const t=flat(await ann.words()); say(t.slice(t.indexOf("¶1 | How your team got this paper"),t.indexOf("¶1 | How your team got this paper")+1100)); await fields(ann,"Say who gave it",600);

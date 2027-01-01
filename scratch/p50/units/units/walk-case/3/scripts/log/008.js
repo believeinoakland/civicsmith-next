@@ -1,0 +1,1 @@
+const q=await who("ann"); await q.go("/app/queue"); const t=flat(await q.words()); for(const w of ["Harbour Master","isted","ocket"]){const i=t.indexOf(w); say(w,i<0?"-":t.slice(Math.max(0,i-150),i+300));} await q.go(AD); await cut(q,"FILED BY YOUR TEAM","FILE SOMETHING",1500); await fields(q,"What was sent",900); await fields(q,"response-harbour",900)

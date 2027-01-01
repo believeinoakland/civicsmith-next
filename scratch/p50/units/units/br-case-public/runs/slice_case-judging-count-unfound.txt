@@ -1,0 +1,18 @@
+(node:24825) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/count-unfound.test.ts
+
+✔ a claim states no count that only a calculation over a figure not found has, however it says it (114.421322ms)
+✔ nor one that such a calculation beneath another finding has, nor does a figure that it was given (10.703012ms)
+✔ the title and what the publisher says of a contradiction are held to the same (12.649417ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 910.252345
+ran and passed: packages/slice/case-judging/test/count-unfound.test.ts

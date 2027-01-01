@@ -1,0 +1,7 @@
+# Left by unit 14a
+1. Read by the first reader (findings.md); their two commits by somebody new. Then once br-joint-34 is on main: merge main, `pnpm check` of slice/case-checks, slice/case-preparation, slice/case-signing, edge/words, and of the packages whose test world changed (slice/plans, filings, escalation, counsel-packets, action-dates, litigation-holds, success-records), or ci for these.
+2. **br-joint-34 fails edge/words test/bound.test.ts by itself** (seen on 8656b0d072, and test/read.ts and test/unmet-types.ts still lack them in 9ea62cd957): the types `PhotoStands` (slice/case-check-forms) and `PhotoPublic` (slice/renditions) have no words nor a listing, and `address_malformed` and `lists_unsaid`, each in slice/case-evidence and slice/renditions, aren't in test/read.ts. Not mended here. `canon merged --dry-run` also says of slice/case-facts that who must act isn't stated.
+3. n75yfta4w (zsh6r9 on slice/case-preparation) is NOT in ids.txt: since items 1239 and 1244 its text also asks for what 12a builds. It closes with 12a, or now if the coordinator holds that "(not built yet)" asks nothing.
+   Waiting for 12, 13 and act-named, as the design says: n1xykp2kn, n0p9zqa7s, n65asyv7n, nmvnje1z7, nt3m7c9rt.
+4. ui/case until 14b: where only agreements are awaited, "Sign" says that the case can't be signed now and names no reason. It compiles, so it was left alone.
+5. The handoff's table of holds: with this on main, a project with several active owners can publish nothing until 14b.

@@ -1,0 +1,5 @@
+import { browser, say, can, end, doing, flat, main, bring, readIn, bringFrom, inOut } from "./lib.ts";
+const ann=await browser.as("ann"); const p=ann.page as any;
+await ann.go("/app/money/MSR-2027-0003"); const t=p.locator("main a[href*='MNY-']"); await bringFrom(ann,"45.00",/fee-quote/); const a=await t.evaluateAll((x:any)=>x.map((y:any)=>y.getAttribute("href").split("/").pop())); console.log("FIG",a); await inOut(ann,a[0],"Include","The fee.");
+await ann.go("/app/calculation/MSR-2027-0003"); await ann.fill("What is worked out","All of it, 2026"); await p.getByLabel("From",{exact:true}).fill("2026-01-01"); await p.getByLabel("To",{exact:true}).fill("2026-12-31"); await ann.fill("What counts","All that was paid."); await p.getByLabel("Over which period are they taken?").selectOption({label:"Year"}); await ann.quiet(); await p.getByLabel(/made one/).first().selectOption({label:"Add up"}); await ann.fill("How you worked it out","Added."); await p.getByRole("button",{name:/^Work it out/}).first().click(); await ann.quiet(); console.log("CALC",p.url()); await say(ann,"calc","",500);
+await end();

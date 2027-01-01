@@ -1,0 +1,2 @@
+const ann=await who("ann"); await ann.go("/app/held"); const id=(await ann.pressable()).match(/price-over-limit.xlsx \| \/app\/document\/INFO-2027-(\w+)/)[1]; say(id); for(const d of [DOC.res,DOC.fee,id]) await vouchAt(ann,d);
+await ann.go(Q2); await btn(ann,"Find one the team has"); await ann.fill("What to look for","mooring fee"); await btn(ann,"Look for it"); await slow(ann,1500); await pickby(ann,"“Resolution 14"); await main(ann,"Cite",1800); await fields(ann,"What to look",900);

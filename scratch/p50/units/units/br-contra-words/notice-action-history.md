@@ -1,0 +1,5 @@
+An action's history tells everybody who sees the action that a proposal's words were expunged, and why, also whoever isn't told of that proposal.
+
+`removeIn` (src/expunging.ts) writes a line "expunged" with the member's reason for each proposal named, with `project` only where the machine's run was over a project; `datesDone` (src/page.ts) tells every line whose project the call sees. Since item 1261 a proposed citation or date is told only to whoever may see all that the run had read, and why something was suggested likewise. Bo, who may not, asks `expungeFromAction` for such a proposal and is answered "nothing_there"; but once Ann removed it he reads in the history that she did, and her reason, which may quote it. Found by reading, 30 December 2026.
+
+What would do: the line keeps which proposal it is of, and is told only to whoever may be told the words that went, and to who did it, as `actsTold` of slice/contradiction does. The row of the proposal stays when its words go, so by whom and when it was made can still be asked of `kernel/work`.

@@ -1,0 +1,17 @@
+(node:14322) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/photo-docket.test.ts
+
+✔ a home address can be marked for a docket on a photo that a member called public, and on that alone (2.502791ms)
+✔ what is marked for a docket is one area of home details, with nothing else said (0.247505ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 373.659391
+ran and passed: packages/ui/document/test/photo-docket.test.ts

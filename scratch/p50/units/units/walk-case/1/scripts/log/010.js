@@ -1,0 +1,1 @@
+const ann=await who("ann"); const p=ann.page.locator("main"); await p.getByRole("button",{name:"Choose this"}).first().click(); await ann.quiet(); await main(ann,"Such a document holds",900); await btn(ann,"Bring this to the question"); await yes(ann); await ann.page.waitForTimeout(1500); await ann.quiet(); await main(ann,"Outcome |",3800); say(await ann.shot("04-pdf-brought"));

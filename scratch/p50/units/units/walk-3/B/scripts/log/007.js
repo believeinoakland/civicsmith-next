@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,/^What this action sends/); await btn(ann,"Show the templates"); await slow(ann,1500); await cut(ann,"TEMPLATES",null,3000); await fields(ann,"What this action sends",3000);

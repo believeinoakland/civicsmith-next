@@ -1,0 +1,1 @@
+const ann=await who("ann"); await btn(ann,"Prepare a withdrawal"); await slow(ann,1500); await cut(ann,"WITHDRAW THIS CASE","DELETE A DOCUMENT",3500); await fields(ann,"Give somebody the right",2000);

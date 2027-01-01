@@ -1,0 +1,13 @@
+(node:5713) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ typecheck /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck --filter=@civicsmith/slice-docket-signing --filter=@civicsmith/slice-case-preparation --filter=@civicsmith/slice-success-records
+
+Passed: 158 tasks in 1.4 minutes
+  111 had passed before (0 from the shared cache, 111 from this machine's)
+  47 ran, 0 failed
+  slowest: @civicsmith/slice-steps#typecheck 10 s
+  44 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-case-checks is never kept, since it reads what it doesn't declare: packages/slice/case-checks/turbo.json: "test" leaves out test/workers/moved.cases.ts, on which it rests
+  the whole output: .turbo/check-1798801537824.log

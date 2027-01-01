@@ -1,0 +1,1 @@
+const q=await who("ann"); await q.go(AD); await cut(q,"ON THE PUBLIC DOCKET","SENT TO",1500); await fields(q,"The docket as",1500); await vis(q,/^Take (it|this|an|Entry).*back|^Take back/).catch(()=>say("none")); await slow(q,1000); await cut(q,"ON THE PUBLIC DOCKET","SENT TO",3000);

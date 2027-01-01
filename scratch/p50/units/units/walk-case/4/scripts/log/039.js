@@ -1,0 +1,2 @@
+const f=await who("fay"); say((await f.pressable()).split("\n").filter(x=>/hold\/|hold-notice/.test(x)).join("\n")); await f.page.locator("main a[href*='litigation-hold']:visible").first().click().catch(e=>say("no link")); await slow(f,900); await main(f,null,900); say(f.page.url());
+const s=await who("sol"); await s.go("/app/queue"); await s.page.locator("main a[href*='litigation-hold']:visible").first().click().catch(e=>say("no link")); await slow(s,900); await main(s,null,1900); await fields(s,null,1200);
