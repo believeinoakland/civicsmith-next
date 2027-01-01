@@ -39,7 +39,7 @@ export const SUBJECT_SCREEN_WORDS = {
   },
   "screen.person.sector-record": { en: "Record what kind it is" },
   "screen.timeline.cause-by-document": {
-    en: "A cause is recorded only where a document states it, never from what somebody knows.",
+    en: "A cause is recorded only where a document states it, never on a member's own word.",
   },
   "screen.timeline.read-day": { en: "Read the day from this passage" },
   "screen.timeline.read-day-act": { en: "Record this date" },
