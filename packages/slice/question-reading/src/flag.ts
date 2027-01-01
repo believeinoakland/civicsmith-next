@@ -84,15 +84,27 @@ export const movesSeen: typeof C.movesSeen = (reading, ctx, question, instants) 
 export const movesOn: typeof C.movesOn = (reading, question, instants) =>
   heldMovesOn(State.of(reading).given.held, question, instants);
 
+/** Which causes of an event are told to whoever sees what it happened to, but for an act on a question; of any other
+ *  `substrate/time`, which set it off, says who is told. One that stands in no row is asked of it too, and so told to
+ *  nobody that it doesn't name. */
+const TOLD_BY_SOURCE: Readonly<Record<HeldFlagEvent["cause"], boolean>> = {
+  gated_deletion: true,
+  source_status: true,
+  upstream_retraction: true,
+  substantive_annotation: true,
+  date_moved: false,
+  participant_corrected: false,
+};
 /** Whether the call may not be told of an event though it sees what that happened to: an act on another question, where
- *  what that was on is withheld from it; or a day that moved, or a participant corrected, by a paper that it may not see. */
+ *  what that was on is withheld from it; or what time set off, as a day that moved or a participant corrected, by a
+ *  paper that it may not see. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isUntoldMove(
   reading: C.QuestionReading,
   ctx: CallContext,
   { cause, source, at }: Pick<HeldFlagEvent, "cause" | "source" | "at">,
 ): boolean {
-  if (cause === "date_moved" || cause === "participant_corrected")
+  if (TOLD_BY_SOURCE[cause] !== true)
     return eventMovesSeen(State.of(reading).given.time, ctx, [{ source, at, cause }])[0] !== "seen";
   const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
   return isAct && movesSeen(reading, ctx, source, [at])[0] !== "seen";
