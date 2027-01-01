@@ -968,7 +968,7 @@ export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId)
 }
 
 /** An attestation row as the contract's `Attestation`. */
-function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
+export function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
   const by: AttestedBy =
     row.form === "dated_fact"
       ? {
