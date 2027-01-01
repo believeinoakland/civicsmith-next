@@ -1,4 +1,4 @@
-# Port B: where it stands (1 January 2027, 16:30 UTC)
+# Port B: where it stands (1 January 2027, 16:45 UTC)
 
 For a session that starts with nothing but this repository. Port B #30 (`session_01RAN5enP5jFdVedtms9pbW8`) followed Port B #29, beside the main chain ([`HANDOFF.md`](HANDOFF.md)). Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model, money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -30,7 +30,8 @@ Item 1402: addresses, phone numbers and email addresses that an investigation ne
 **B. Items 1406 and 1407 as ONE pull request, after 1398:** claude/sm-b30-ai, where all of it is joined.
 
 1. **Built and read:** unit 9 part A (1406; `b29-told/pr-a.md`, `code-read-a.md`, `code-read-b.md`); the job `answer_from_record` (`b30-job`); fleet/agent's way, `tally` of slice/find and the program's search (`b30-search`).
-2. **Being built: the driver,** 1407's second landing, by `b30-drive/build.md`, its seven commits; what stands is in `b30-drive/left.md`. Somebody new reads it whole, above all for who may learn of what.
+2. **The driver,** 1407's second landing, by `b30-drive/build.md`: commits 1 to 3 stand, pushed and types green, head 09f8864093, **read by nobody yet**: `slice/run-states`, `searched`, and the driver with one message, from `startRun` to the answer. Left: 4 (the second look), 5 (the lines under the answer), 7 (the proof; `b30-drive/left.md` names the cases that lack, and a reading through `runProgress` and `answerTaken`). What a reader should weigh of 1 to 3: `resultOf` and `noteOf` of as/exchange.ts; record-looks.ts, where a second loss may meet the bound of looks; a reply to another release's message, dropped and paid again. First a builder for 4, 5 and 7 and, beside them in a tree of their own, a reader of 1 to 3; then somebody new reads the whole, above all for who may learn of what.
+   - **`canon package-keys --check` can't pass** until Arch has made the entry of `slice/run-states` (its text: `b30-drive/pr.md`). Arch was asked; the key then goes into the package's key list.
 3. **Then:** the search of old cases against the joined head (`b27-old/brief.md` is the pattern), types, the one list from every "To run" (each `left*.md`) and the diff, the description joined from `b29-told/pr-a.md`, `b30-job/pr.md`, `b30-search/pr.md` and `b30-drive/pr.md`, the landing.
 4. **Arch is told** which call its trial's sender has to make (`b30-drive/pr.md`), the folds, the ids, and the needless run of 1406 (one: a case of `still-had`, whose made-up world gives a run every project of its member).
 5. **Not built, after the trial, and said so in the description:** requests that aren't questions, follow-ups, the line on another amount, papers' own days (the record has them: `datedFactsFor` of substrate/time; `b29-drive/arch-answers.md`, end). Then 9b (the stronger model, the member), each model's own protocol, the gate.
