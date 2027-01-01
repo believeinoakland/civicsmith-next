@@ -31,6 +31,8 @@ class Account {
   private readonly eyes: Eyes;
   private readonly held: DeterminationShown;
   private readonly claims: ReadonlyMap<string, string>;
+  /** Whom a harm reached of which it isn't known how large it is, once `consequences` is read. */
+  readonly reached: string[] = [];
   constructor(eyes: Eyes, held: DeterminationShown, claims: ReadonlyMap<string, string>) {
     this.eyes = eyes;
     this.held = held;
@@ -122,8 +124,10 @@ class Account {
     const reached = "says" in affected ? affected.says.words : null;
     const who = reached ?? (affected.entity === null ? null : this.labelOf(affected.entity));
     if (who === null) return null;
-    if (extent.state === "undetermined")
+    if (extent.state === "undetermined") {
+      this.reached.push(who);
       return this.point("uncertain", extent.why.words === null ? who : `${who}: ${extent.why.words}`);
+    }
     if (extent.state === "computed" && isAmountUnfound(extent)) return this.point("consequence", who);
     const each = "each" in measure ? (measure.each.words ?? "") : measure.in === "money" ? measure.currency : "";
     const amount = extent.state === "assessed" ? ends(extent.least, extent.most) : figureIn(extent.value);
@@ -137,11 +141,8 @@ class Account {
       return held.ok ? [held.value.words] : [];
     });
   }
-  /** The questions that a norm's outcome waits on, in the words of whoever asked them. */
-  asked(): readonly string[] {
-    return this.held.norms.flatMap((one) => this.askedBy(one));
-  }
-  /** What is still uncertain: those questions, and what the record doesn't show. */
+  /** What is still uncertain: the questions that a norm's outcome waits on, in the words of whoever asked them, and what
+   *  the record doesn't show. */
   uncertain(): readonly Point[] {
     return this.held.norms.flatMap(({ reads, questions, rows }) => [
       ...this.askedBy({ questions }).map((words) => this.point("uncertain", words)),
@@ -174,8 +175,8 @@ function figureIn(value: Computed["value"]): string | null {
   return "low" in figure ? ends(figure.low, figure.high) : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
 }
 
-/** A determination that the call may see, with its points, as far as it may see them, and which of those say what a
- *  member `asked`. */
+/** A determination that the call may see, with its points, as far as it may see them, and whom its harms of an unknown
+ *  size `reached`. */
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
@@ -185,7 +186,7 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
-  return { held: held.value, points, asked: account.asked() };
+  return { held: held.value, points, reached: account.reached };
 }
 /** The points of an account of what an action rests on, as far as the call may see. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it

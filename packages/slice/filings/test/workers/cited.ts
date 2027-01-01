@@ -25,7 +25,7 @@ import { type Marked, marksJudged, sentencesShown } from "../../src/sentences.ts
 import { Eyes, textSeen } from "../../src/sight.ts";
 import { type BlankKept, keepVersion, makeText } from "../../src/write.ts";
 import { stateOf, writing } from "./kept.ts";
-import { words, wrote } from "./world.ts";
+import { opened, words, wrote } from "./world.ts";
 
 /** A paper that nobody gave. */
 export async function nobodys(w: World, text: string) {
@@ -200,3 +200,16 @@ export const carrying = (
   ...{ tier: "file_freely" as const, rests: [{ on: { determination }, as: "rests_on" }] as never },
   states: [{ determination, norm, portion: null, gave, part: PART }] as never,
 });
+
+/** What is found of each sentence that a letter to an office states so, by all that it cites. */
+export async function foundOf(
+  w: World,
+  office: string,
+  cites: SentenceMark["cites"],
+  said: readonly (readonly [string, SentenceMark["as"]])[],
+) {
+  const marks = said.map(([one, as]) => mark(one, { as, cites }));
+  const text = await stating(w, await opened(w, office), said.map(([one]) => one).join("\n\n"), { marks });
+  return (await readBy(w, text)).sentences.map((one) => codes(one));
+}
+export const UNBORNE = ["sentence_fact_not_cited"];

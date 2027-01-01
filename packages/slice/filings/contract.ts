@@ -132,7 +132,7 @@
 // | contradicted | its words rewritten, or that cite taken away; no way of stating or resolving it | as it then reads |
 //
 // What a member asked bears out no statement of fact: the question of a finding or a calculation, a calculation's terms,
-// one that a determination waits on (`membersWords` of `Evidence`). No point of an account gives a harm's amount that
+// what a determination leaves open (`membersWords` of `Evidence`). No point of an account gives a harm's amount that
 // wasn't found in the words cited for it, or rests on such a one.
 //
 // Rule: how a blank is filled. By the member's own words, else from the record, the profile or the team, in one pass: a

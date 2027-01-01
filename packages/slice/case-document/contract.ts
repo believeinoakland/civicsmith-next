@@ -146,8 +146,9 @@ export type Sentence = {
  *  whether it is adopted; for a leg, its role; and for a determination alone, what it is called by each rule:
  *  compliant, noncompliant or unclear, and nothing by one that reads otherwise or of which no outcome is stated. A text
  *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
- *  `edition 2`. `membersWords`, where there are any, are what a member wrote there: they show only a sentence that says
- *  what the team says, sought or left out, and never one about what happened. What a finding against an office recommends
+ *  `edition 2`. `membersWords`, where there are any, are what a member wrote there, or what is asked there, as by a
+ *  question that a determination leaves open: they show only a sentence that says what the team says, sought or left
+ *  out, or that asks it again, and never one about what happened. What a finding against an office recommends
  *  is an opinion, and isn't among them. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {

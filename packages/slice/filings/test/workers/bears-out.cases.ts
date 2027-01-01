@@ -13,8 +13,8 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
-import { beforePreparing, type SentenceMark } from "../../contract.ts";
-import { codes, findingOf, mark, readBy, stating } from "./cited.ts";
+import { beforePreparing } from "../../contract.ts";
+import { findingOf, foundOf, UNBORNE } from "./cited.ts";
 import { opened, words, world } from "./world.ts";
 
 const day = (on: string) => ({ value: on, precision: "day", zone: "America/Halifax" });
@@ -39,18 +39,6 @@ async function total(w: World, question: string, facts: readonly string[]): Prom
   } as never);
   return id;
 }
-/** What is found of each sentence that a letter to an office states so, by all that it cites. */
-async function foundOf(
-  w: World,
-  office: string,
-  cites: SentenceMark["cites"],
-  said: readonly (readonly [string, SentenceMark["as"]])[],
-) {
-  const marks = said.map(([one, as]) => mark(one, { as, cites }));
-  const text = await stating(w, await opened(w, office), said.map(([one]) => one).join("\n\n"), { marks });
-  return (await readBy(w, text)).sentences.map((one) => codes(one));
-}
-const UNBORNE = ["sentence_fact_not_cited"];
 
 export const Cases = casesObject({
   // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets

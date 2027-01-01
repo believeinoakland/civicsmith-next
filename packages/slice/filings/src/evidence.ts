@@ -144,7 +144,7 @@ class Reading {
   }
 
   /** What a determination says of its act: its points, as an account gives them, who took part and when, and what it
-   *  found by each norm. The questions that it still waits on are what members asked. */
+   *  found by each norm. What is still uncertain of it, the questions that it waits on among that, shows nothing. */
   async determination(id: string): Promise<readonly Evidence[]> {
     const { eyes, state } = this;
     const whole = determinationWhole(state, id);
@@ -152,19 +152,20 @@ class Reading {
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
     if (account === null) return [];
     const { act, norms, cause } = account.held;
-    const asked = new Set(account.asked);
+    const isOpen = ({ point }: (typeof account.points)[number]): boolean => point === "uncertain";
     const event = act.event === null ? null : this.given((ctx) => eventOf(state.given.time, ctx, act.event));
     const office = this.entity(act.office);
     return [
       besideTheirs(
         [
-          ...account.points.filter((one) => !(one.point === "uncertain" && asked.has(one.says))).map((one) => one.says),
+          ...account.points.filter((one) => !isOpen(one)).map((one) => one.says),
+          ...account.reached,
           whole === null || event === null ? null : dayOf(actDayTold(state, whole, event)?.when ?? null),
           ...(office === null ? [] : [office.label, ...office.aliases]),
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
           cause?.says.words,
         ],
-        account.asked,
+        account.points.filter(isOpen).map((one) => one.says),
         // One that reads undetermined found neither, so a sentence that says either departs from it.
         { determined: norms.map(({ outcome }) => (outcome === "undetermined" ? "unclear" : outcome)) },
       ),

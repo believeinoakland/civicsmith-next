@@ -275,7 +275,7 @@ const ownIn = (own: string): Own => ({
 type Reading = {
   readonly evidence: Evidence;
   readonly held: Held;
-  /** What a member wrote there, which shows only a sentence of what the team says. */
+  /** What a member wrote there, which shows only a sentence of what the team says or asks. */
   readonly theirs: Held | null;
   readonly role: Evidence["role"];
   readonly claim: InBoth<Claim> | "not_adopted" | null;
@@ -339,6 +339,8 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     const cited: Evidence[] = [];
     // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
     const isTheirs = isOfTheTeam(stated.own);
+    // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+    const isAsking = sentence.as === "question" && stated.own.trimEnd().endsWith("?");
     for (const cite of sentence.cites) {
       const found = reading(cite);
       if (found === null) {
@@ -346,7 +348,7 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
         continue;
       }
       held.push(found.held);
-      if (found.theirs !== null && (isTheirs || (cite.to === "look" && cameToNothing(stated.own))))
+      if (found.theirs !== null && (isTheirs || isAsking || (cite.to === "look" && cameToNothing(stated.own))))
         theirs.push(found.theirs);
       cited.push(found.evidence);
       if (contradicts(own, found)) faults.push(fault("sentence_contradicted", cite, null));
