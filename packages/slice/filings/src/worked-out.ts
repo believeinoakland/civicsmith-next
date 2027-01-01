@@ -52,8 +52,11 @@ function calculationTold({ calculation, inputs, workbook }: CalculationForCase):
     ...[counted(apart.undetermined, "rows set aside"), counted(apart.withdrawn, "withdrawn")],
   ];
 }
-/** What a calculation says, `null` where the call may not see it whole; and of one that goes by a frozen table of acts, or
- *  of which that can't be told, since nothing of it leaves the team yet. */
+/** What a calculation says, `null` where the call may not see it whole; of one that goes by a frozen table of acts, or
+ *  of which that can't be told, since nothing of it leaves the team yet; and of one that counts a figure that wasn't found
+ *  as entered in the words cited for it, since what it comes to is no fact that the record shows, and its question could
+ *  say the same number. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
@@ -61,7 +64,7 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
   const { analysis, likeCases, whole } = eyes.state.given;
   const read = (ctx: Eyes["ctx"]) => calculationForCase(analysis, ctx, id);
   const held = given(eyes, read(eyes.ctx), () => read(whole()));
-  if (held === null) return null;
+  if (held === null || held.calculation.countsUnfound === true) return null;
   const goesBy = whatItTells(likeCases, eyes.ctx, id);
   return !goesBy.ok || goesBy.value.ofActs ? null : calculationTold(held);
 }
