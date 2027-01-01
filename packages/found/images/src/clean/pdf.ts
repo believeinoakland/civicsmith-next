@@ -2,7 +2,8 @@
 // `/Root` are read through the PDF reader the caller gives, walked from the catalog with the document's own metadata
 // taken out on the way, every image stripped or refused, and written afresh: one object per number from 1 in the
 // order of their old numbers, generation 0, object streams expanded, a classic cross-reference table and a trailer of
-// `/Size` and `/Root` alone. An object the walk no longer reaches (an earlier revision's, `/Info`, an XMP stream) is
+// `/Size` and `/Root` alone. What no page shows goes with that metadata (`pdf-unseen.ts`), and the copy written is read
+// once more for both. An object the walk no longer reaches (an earlier revision's, `/Info`, an XMP stream) is
 // not written.
 //
 // No object is held but the one in hand, since a small file may hold more of them than a Worker's memory. The walk
@@ -11,10 +12,12 @@
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { PdfOpener, PdfRevision, PdfStream, PdfValue } from "../../contract.ts";
-import { latin1 } from "../bytes.ts";
+import { compress, latin1 } from "../bytes.ts";
+import { bareProfile } from "../cover/profile.ts";
 import { utf8 } from "../platform.ts";
 import { type Refused, refusedAt } from "../refusal.ts";
 import { cleanImage, imageKind, jbig2WithoutComments } from "./images.ts";
+import { type Aims, type At, aimsOf, seenOf, withoutUnseen } from "./pdf-unseen.ts";
 
 /** The most a copy may come to: twice the largest document cleaned, a fourth of a Worker's memory. One whose objects
  *  were packed tighter than any program packs them comes to more. */
@@ -25,7 +28,7 @@ type Dict = Readonly<Record<string, PdfValue>>;
 
 /** Keys removed from every dictionary: document and object metadata, applications' private data, edit dates. */
 const DROP_EVERYWHERE = new Set(["Metadata", "PieceInfo", "LastModified"]);
-/** Keys removed from an annotation: who made it and when; a widget's `/T` names its form field and stays. */
+/** Keys removed from an annotation: when it was made. Who made it, and what it is called by, is `seenOf`'s. */
 const DROP_FROM_ANNOT = ["M", "CreationDate"];
 /** Keys removed from a signature dictionary: the signer, the signature and its certificates, where, why and when. A
  *  signature field loses its `/V`, so it stays unsigned; the catalog loses `/Perms` and `/DSS`, which hold
@@ -63,11 +66,10 @@ const isDict = (v: PdfValue | PdfStream | undefined): v is { t: "dict"; map: Dic
 const refNum = (v: PdfValue | undefined): number | null =>
   v !== null && typeof v === "object" && v.t === "ref" ? v.n : null;
 
-/** What the walk knows of an object by its number: an annotation, a content whose inline images are read, a page's
- *  thumbnail, a JBIG2 picture's globals; one that the copy keeps, and one whose stream is not kept as it is. */
+/** What the walk knows of an object by its number: an annotation, a content whose inline images are read, a
+ *  JBIG2 picture's globals; one that the copy keeps, and one whose stream is not kept as it is. */
 const ANNOT = 1;
 const CONTENT = 2;
-const THUMB = 4;
 const GLOBALS = 8;
 const KEPT = 16;
 const REMADE = 32;
@@ -80,6 +82,11 @@ const PARMS = 512;
 const PROCS = 1024;
 const LOOKS = 2048;
 const STATES = 4096;
+/** A page, or a part of the tree of pages, that is among the pages; and a page that no longer is. */
+const LISTED = 8192;
+const GONE = 16384;
+/** A comment or a field's box that a page among them lists and doesn't hide. */
+const SHOWN = 32768;
 
 /** Marks on the objects of a file, two bytes each. */
 class Marks {
@@ -159,7 +166,14 @@ export async function cleanPdf(
   if (rootNum === null || !isDict(objectOf(file, rootNum)))
     throw refusedAt("document-unreadable", "pdf-root-not-catalog");
 
-  const marks = marked(file, reached.numbers);
+  const marks = marked(file, reached.numbers, rootNum);
+  const at = atOf(file);
+  const root = (objectOf(file, rootNum) as { map: Dict }).map;
+  const form = at(root.AcroForm);
+  // Its pages say only that another program is to draw it, from what the copy would leave out.
+  if (at(root.NeedsRendering) === true && isDict(form) && form.map.XFA)
+    throw refusedAt("document-unreadable", "pdf-form-drawn-elsewhere");
+  const aims = aimsOf(root, at);
   const images = { stripped: 0, unchanged: 0 };
   let removed = Boolean(trailer.Info || trailer.ID);
   const queue = [rootNum];
@@ -173,7 +187,17 @@ export async function cleanPdf(
   for (let next = 0; next < queue.length; next++) {
     const num = queue[next]!;
     const value = objectOf(file, num);
-    const ed: Edit = { removed: false, refs: enqueue, num };
+    const ed: Edit = {
+      removed: false,
+      marks,
+      isWhole: true,
+      refs: enqueue,
+      num,
+      at,
+      aims,
+      isRoot: num === rootNum,
+      names: 0,
+    };
     if (isStream(value)) {
       const dict = rewriteDict(value.dict, ed, false);
       const type = nameOf(value.dict.Type);
@@ -181,9 +205,11 @@ export async function cleanPdf(
         throw refusedAt("document-unreadable", "pdf-structural-stream-reached", { num, type });
       if (type === "EmbeddedFile") throw refusedAt("embedded-file", "pdf-embedded-file", { num });
       const raw = rawOf(file, value, num);
-      if (marks.has(num, CONTENT) || nameOf(value.dict.Subtype) === "Form" || value.dict.PatternType === 1)
-        await inlineImages(file, value, num);
-      const made = await strippedStream(file, value, raw, num, marks, maxInflated);
+      const plain = isContent(marks, num, value) ? await contentOf(file, value, num) : null;
+      if (plain) noInlineJpeg(plain, num);
+      const made = plain
+        ? await seenContent(plain, raw)
+        : await strippedStream(file, value, raw, num, marks, maxInflated);
       if (made.image) images[made.image]++;
       if (made.bytes !== raw) marks.add(num, REMADE);
       if (ed.removed || made.bytes !== raw) removed = true;
@@ -200,7 +226,59 @@ export async function cleanPdf(
   if (!removed && (await isSingleRevision(file, d, marks))) return null;
   file.release();
   const room = measure.at + ENTRY * queue.length + FRAME;
-  return { bytes: await write(d, file, marks, rootNum, room, maxInflated), images };
+  const bytes = await write(d, file, marks, rootNum, aims, room, maxInflated);
+  file.release();
+  await provePdf(bytes, openPdf);
+  return { bytes, images };
+}
+
+/** Whether a stream is what a page paints, or a drawing in one. */
+const isContent = (marks: Marks, num: number, { dict }: PdfStream): boolean =>
+  marks.has(num, CONTENT) || nameOf(dict.Subtype) === "Form" || dict.PatternType === 1;
+
+const atOf =
+  (file: PdfRevision): At =>
+  (v) => {
+    const n = refNum(v);
+    return n === null ? v : objectOf(file, n);
+  };
+
+/** Refuses a copy in which anything can still be read that it is to be without: the bytes written are opened as any
+ *  file's are, and every object of theirs asked again. What its pictures hold was taken out by their own bytes. */
+async function provePdf(bytes: Uint8Array, openPdf: PdfOpener): Promise<void> {
+  const unclean = (): Refused => refusedAt("document-unreadable", "pdf-copy-not-clean");
+  const file = (await openPdf(bytes))?.revision();
+  const reached = file?.reached({ t: "dict", map: file.trailer });
+  const rootNum = refNum(file?.trailer.Root);
+  if (!file || !reached || reached.lost || rootNum === null) throw unclean();
+  const root = objectOf(file, rootNum);
+  if (!isDict(root) || file.trailer.Info || file.trailer.ID) throw unclean();
+  const marks = marked(file, reached.numbers, rootNum);
+  const at = atOf(file);
+  const aims = aimsOf(root.map, at);
+  for (const num of reached.numbers) {
+    const value = objectOf(file, num);
+    const ed: Edit = {
+      removed: false,
+      marks,
+      isWhole: true,
+      refs: () => {},
+      num,
+      at,
+      aims,
+      isRoot: num === rootNum,
+      names: 0,
+    };
+    if (isStream(value)) {
+      rewriteDict(value.dict, ed, false);
+      if (isContent(marks, num, value)) {
+        const plain = await file.streamDecoded(value);
+        if (!plain || withoutUnseen(plain)) throw unclean();
+      }
+    } else rewrite(value, ed, marks.has(num, ANNOT));
+    if (ed.removed) throw unclean();
+  }
+  file.release();
 }
 
 function rawOf(file: PdfRevision, value: PdfStream, num: number): Uint8Array {
@@ -213,8 +291,15 @@ function rawOf(file: PdfRevision, value: PdfStream, num: number): Uint8Array {
 interface Made {
   readonly bytes: Uint8Array;
   readonly isPlain: boolean;
+  /** Whether it is packed here, under that filter alone. */
+  readonly isPacked?: true;
   readonly image: "stripped" | "unchanged" | null;
 }
+
+/** Whether a stream is a colour profile: nothing else states a number of colours and no kind of its own. */
+const isProfile = (dict: Dict): boolean =>
+  typeof dict.N === "number" && !dict.Type && !dict.Subtype && dict.FunctionType === undefined;
+const isSame = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((c, i) => c === b[i]);
 
 // A stream with its picture's own metadata taken out, or a picture's globals without their comments; the bytes `raw`
 // themselves where nothing of them goes. The same each time it is asked.
@@ -229,7 +314,6 @@ async function strippedStream(
   const filters = filtersOf(value.dict);
   const isImage =
     nameOf(value.dict.Subtype) === "Image" ||
-    marks.has(num, THUMB) ||
     filters.includes("DCTDecode") ||
     filters.includes("DCT") ||
     filters.includes("JPXDecode");
@@ -258,6 +342,13 @@ async function strippedStream(
     }
     image = changed ? "stripped" : "unchanged";
   }
+  if (isProfile(value.dict)) {
+    // A screen's own profile often bears its owner's name.
+    const plain = filters.length ? await file.streamDecoded(value) : raw;
+    const bare = plain === null ? null : bareProfile(plain);
+    if (plain !== null && bare !== null && !isSame(bare, plain))
+      return { bytes: await compress(bare, "deflate"), isPlain: true, isPacked: true, image };
+  }
   if (marks.has(num, GLOBALS)) {
     const plain = filters.length ? await file.streamDecoded(value) : raw;
     if (!plain) throw undecoded(file, refusedAt("image-not-cleanable", "pdf-jbig2-globals-undecodable", { num }));
@@ -268,8 +359,8 @@ async function strippedStream(
 }
 
 // What the walk needs to know of an object before it reaches it: which numbers are annotations, content streams
-// (whose inline images are read), page thumbnails and JBIG2 globals.
-function marked(file: PdfRevision, numbers: readonly number[]): Marks {
+// (whose inline images are read) and JBIG2 globals; which pages are among the pages, and which fields they show.
+function marked(file: PdfRevision, numbers: readonly number[], rootNum: number): Marks {
   const marks = new Marks(numbers);
   const refsIn = (v: PdfValue | PdfStream | undefined, mark: number): void => {
     if (v === null || v === undefined || typeof v !== "object") return;
@@ -285,10 +376,31 @@ function marked(file: PdfRevision, numbers: readonly number[]): Marks {
     const n = refNum(v);
     return n === null ? Boolean(v) : marks.add(n, mark);
   };
+  const root = objectOf(file, rootNum);
+  const waiting: (PdfValue | undefined)[] = [isDict(root) ? root.map.Pages : undefined];
+  let pages = 0;
+  while (waiting.length > 0) {
+    const next = waiting.pop();
+    const n = refNum(next);
+    if (n !== null && !marks.add(n, LISTED)) continue;
+    const node = deref(next);
+    if (!isDict(node)) continue;
+    const kids = deref(node.map.Kids);
+    if (kids !== null && typeof kids === "object" && kids.t === "arr") for (const kid of kids.items) waiting.push(kid);
+    else pages++;
+    const listed = deref(node.map.Annots);
+    if (listed !== null && typeof listed === "object" && listed.t === "arr")
+      for (const one of listed.items) {
+        const box = refNum(one) === null ? null : deref(one);
+        if (isDict(box) && !isHiddenBy(box.map)) marks.add(refNum(one)!, SHOWN);
+      }
+  }
   for (const num of numbers) {
     const v = objectOf(file, num);
     const map = isDict(v) ? v.map : isStream(v) ? v.dict : null;
     if (!map) continue;
+    // A page that was taken out of the file is often still in it, whole, where something else names it.
+    if (pages > 0 && nameOf(map.Type) === "Page" && !marks.has(num, LISTED)) marks.add(num, GONE);
     if (isNew(map.Annots, ANNOTS)) refsIn(deref(map.Annots), ANNOT);
     if (nameOf(map.Type) === "Page" && isNew(map.Contents, CONTENTS)) {
       const c = deref(map.Contents);
@@ -297,7 +409,6 @@ function marked(file: PdfRevision, numbers: readonly number[]): Marks {
     // An answer to a comment, and the window it opens in, need stand in no page's list.
     refsIn(map.IRT, ANNOT);
     refsIn(map.Popup, ANNOT);
-    if (map.Thumb) refsIn(map.Thumb, THUMB);
     const parms = isNew(map.DecodeParms, PARMS) ? deref(map.DecodeParms) : null;
     const list = parms !== null && typeof parms === "object" && parms.t === "arr" ? parms.items : [parms];
     for (const x of list) {
@@ -320,10 +431,39 @@ function marked(file: PdfRevision, numbers: readonly number[]): Marks {
   return marks;
 }
 
+/** Whether an annotation's own flags hide it, on paper too. */
+const isHiddenBy = ({ F }: Dict): boolean =>
+  typeof F === "number" && ((F & 2) !== 0 || ((F & 32) !== 0 && (F & 4) === 0));
+/** The deepest that a field's parts are gone through. */
+const PARTS_DEEP = 16;
+/** Whether any page shows a box of a field, whose own number is `num` where it is an object itself. */
+function isFieldShown(map: Dict, num: number | null, marks: Marks, at: At, deep = 0): boolean {
+  const kids = at(map.Kids);
+  if (kids !== null && typeof kids === "object" && kids.t === "arr" && kids.items.length > 0)
+    return (
+      deep >= PARTS_DEEP ||
+      kids.items.some((kid) => {
+        const part = at(kid);
+        return isDict(part) && isFieldShown(part.map, refNum(kid), marks, at, deep + 1);
+      })
+    );
+  // One that stands in a page's list itself has no number.
+  return num === null ? !isHiddenBy(map) : marks.has(num, SHOWN);
+}
+
 interface Edit {
   removed: boolean;
+  readonly marks: Marks;
+  /** Whether nothing of the object was rewritten yet, so that what comes is the object itself. */
+  isWhole: boolean;
   readonly refs: (n: number) => void;
   readonly num: number;
+  readonly at: At;
+  readonly aims: Aims;
+  /** Whether it is the catalog, and nothing of it was rewritten yet. */
+  isRoot: boolean;
+  /** How many names in the object have a number in their place. */
+  names: number;
 }
 
 function rewriteDict(map: Dict, ed: Edit, annot: boolean): Dict {
@@ -338,6 +478,10 @@ function rewrite(v: PdfValue, ed: Edit, annot = false): PdfValue {
   if (v === null || typeof v !== "object") return v;
   switch (v.t) {
     case "ref":
+      if (ed.marks.has(v.n, GONE)) {
+        ed.removed = true;
+        return null;
+      }
       ed.refs(v.n);
       return v;
     case "name":
@@ -363,25 +507,45 @@ function rewrite(v: PdfValue, ed: Edit, annot = false): PdfValue {
       if (v.map.EF) throw refusedAt("embedded-file", "pdf-file-specification", { num: ed.num });
       const isAnnot = annot || type === "Annot" || sub === "Widget";
       const isSig = type === "Sig" || type === "DocTimeStamp";
+      // What stands in the catalog is none itself.
+      const { isRoot, isWhole } = ed;
+      ed.isRoot = false;
+      ed.isWhole = false;
+      const isField = sub === "Widget" || v.map.FT !== undefined;
+      const number = isWhole ? ed.num : null;
+      let hidden: boolean | null = null;
+      const holder = {
+        map: v.map,
+        isRoot,
+        isAnnot,
+        isHidden: () =>
+          (hidden ??= isField ? !isFieldShown(v.map, number, ed.marks, ed.at) : isAnnot && isHiddenBy(v.map)),
+        at: ed.at,
+        aims: ed.aims,
+        number: () => `${ed.num}-${++ed.names}`,
+      };
       const keys = Object.keys(v.map);
       let map: Record<string, PdfValue> | null = null;
       keys.forEach((k, i) => {
         const x = v.map[k] ?? null;
         const drop =
           DROP_EVERYWHERE.has(k) ||
+          ed.marks.has(refNum(x) ?? -1, GONE) ||
           (isSig && DROP_FROM_SIG.has(k)) ||
           (k === "V" && nameOf(v.map.FT) === "Sig") ||
           (type === "Catalog" && (k === "Perms" || k === "DSS")) ||
-          (isAnnot && (DROP_FROM_ANNOT.includes(k) || (k === "T" && sub !== "Widget")));
-        const y = drop
-          ? undefined
-          : rewrite(x, ed, k === "Annots" && x !== null && typeof x === "object" && x.t === "arr");
-        if ((drop || y !== x) && !map) {
+          (isAnnot && DROP_FROM_ANNOT.includes(k));
+        const seen = drop ? undefined : seenOf(holder, k, x);
+        if (seen !== x) ed.removed = true;
+        const y =
+          seen === undefined
+            ? undefined
+            : rewrite(seen, ed, k === "Annots" && seen !== null && typeof seen === "object" && seen.t === "arr");
+        if (y !== x && !map) {
           map = {};
           for (const p of keys.slice(0, i)) map[p] = v.map[p] ?? null;
         }
-        if (drop) ed.removed = true;
-        else if (map) map[k] = y ?? null;
+        if (map && y !== undefined) map[k] = y;
       });
       return map ? { t: "dict", map } : v;
     }
@@ -432,10 +596,23 @@ function namesJpeg(d: Uint8Array, from: number, to: number): boolean {
   return false;
 }
 
-// A content stream that paints a JPEG inline is refused, as is one that cannot be decoded and so read for them.
-async function inlineImages(file: PdfRevision, stream: PdfStream, num: number): Promise<void> {
+/** A content as it reads; one that can't be decoded is refused. */
+async function contentOf(file: PdfRevision, stream: PdfStream, num: number): Promise<Uint8Array> {
   const d = await file.streamDecoded(stream);
   if (!d) throw undecoded(file, refusedAt("document-unreadable", "pdf-content-undecodable", { num }));
+  return d;
+}
+
+/** A content without what it states and doesn't paint, or as the file has it where it states nothing so. */
+async function seenContent(plain: Uint8Array, raw: Uint8Array): Promise<Made> {
+  const seen = withoutUnseen(plain);
+  return seen === null
+    ? { bytes: raw, isPlain: false, image: null }
+    : { bytes: await compress(seen, "deflate"), isPlain: true, isPacked: true, image: null };
+}
+
+// Refuses a content that paints a JPEG inline.
+function noInlineJpeg(d: Uint8Array, num: number): void {
   const ws = (c: number | undefined): boolean =>
     c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0;
   const delim = (c: number | undefined): boolean => ws(c) || c === 0x5d || c === 0x29 || c === 0x3e || c === 0x7d;
@@ -610,6 +787,7 @@ function putDict(to: Sink, map: Dict, renumber: Renumber, stream: Made | null): 
     if (stream && (k === "Length" || (stream.isPlain && (k === "Filter" || k === "DecodeParms")))) continue;
     entry(k, map[k]);
   }
+  if (stream?.isPacked) entry("Filter", { t: "name", v: "FlateDecode" });
   if (stream) entry("Length", stream.bytes.length);
   to.text(">>");
 }
@@ -635,6 +813,7 @@ async function write(
   file: PdfRevision,
   marks: Marks,
   rootNum: number,
+  aims: Aims,
   room: number,
   maxInflated: number,
 ): Promise<Uint8Array> {
@@ -647,16 +826,29 @@ async function write(
   const to = new Sink(new Uint8Array(room));
   to.text(`%PDF-${version}\n%\xe2\xe3\xcf\xd3\n`);
   const offsets = new Uint32Array(count);
+  const at = atOf(file);
   for (const [i, n] of numbers.entries()) {
     if (!marks.isAt(i, KEPT)) continue;
     offsets[renumbered[i]! - 1] = to.at;
     const value = objectOf(file, n);
-    const ed: Edit = { removed: false, refs: () => {}, num: n };
+    const ed: Edit = {
+      removed: false,
+      marks,
+      isWhole: true,
+      refs: () => {},
+      num: n,
+      at,
+      aims,
+      isRoot: n === rootNum,
+      names: 0,
+    };
     if (isStream(value)) {
       const raw = rawOf(file, value, n);
-      const made = marks.isAt(i, REMADE)
-        ? await strippedStream(file, value, raw, n, marks, maxInflated)
-        : { bytes: raw, isPlain: false, image: null };
+      const made = !marks.isAt(i, REMADE)
+        ? { bytes: raw, isPlain: false, image: null }
+        : isContent(marks, n, value)
+          ? await seenContent(await contentOf(file, value, n), raw)
+          : await strippedStream(file, value, raw, n, marks, maxInflated);
       writeStream(to, n, rewriteDict(value.dict, ed, false), made, renumber);
     } else writeValue(to, n, rewrite(value, ed, marks.isAt(i, ANNOT)), renumber);
   }

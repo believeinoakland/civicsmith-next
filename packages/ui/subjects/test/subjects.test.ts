@@ -1192,6 +1192,7 @@ test("a day that a body states and the team's own are neither of them said to be
       source: { kind: "norm", norm: "STD-1", path: null },
       trigger: { kind: "date", date: day("2026-10-30") },
       due: { basis: "commitment", date: null, cites: FROM },
+      matter: null,
       reported: [{ status: "implemented", cites: { ...FROM, extent: { ...FROM.extent, ref: "page 9" } } }],
     },
     adoption: { clause: "section 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: true },
@@ -1283,7 +1284,7 @@ const covering = (trigger: object) => ({
   passagesRemoved: [],
   fields: {
     ...{ obligor: "ENT-2", performance: { act: "Post the contract" }, trigger, due: { basis: "rule", date: null } },
-    ...{ source: { kind: "practice", statement: "posts them", cites: [] }, reported: [] },
+    ...{ source: { kind: "practice", statement: "posts them", cites: [] }, matter: null, reported: [] },
   },
   adoption: { clause: "section 4", by: "ana", at: "2026-10-05T10:00:00.000Z", inText: true },
   versions: [{ version: 1 }],
@@ -1505,6 +1506,7 @@ test("an answer that comes after a duty is held is quoted beside those quoted be
       performance: { act: "Answer the recommendation" },
       source: { kind: "recommendation", cites: FROM, by: null },
       trigger: { kind: "date", date: day("2026-10-30") },
+      matter: null,
       reported: [quote("finding_agreed")],
     },
     versions: [{ version: 1 }],
@@ -1550,6 +1552,7 @@ test("a quotation is taken back alone: one that another member added stays, and 
       performance: { act: "Answer the recommendation" },
       source: { kind: "recommendation", cites: FROM, by: null },
       trigger: { kind: "date", date: day("2026-10-30") },
+      matter: null,
       reported: [elsewhere, agreed, agreed],
     },
     versions: [{ version: 1 }],
@@ -1698,13 +1701,18 @@ test("a duty still to fall due has its day, and what beside it could not be read
   const once = { triggerRemoved: [], matchRemoved: [], derivation: { sourceInForce: { heldAs: "practice" } } };
   const next = orders(
     yes({
-      ahead: { occurrences: [{ ...once, key: "OCC-1", due, state: "pending" }], undated: [], notOwed: [], removed: [] },
+      ahead: {
+        occurrences: [{ ...once, key: "OCC-1", due, state: "pending", reason: null }],
+        undated: [],
+        notOwed: [],
+        removed: [],
+      },
     }),
   );
   assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
   const sourceEnded = { lastDay: "2026-10-09", exact: true };
-  const come = { ...once, key: "OCC-0", due, state: "discharged", sourceEnded };
+  const come = { ...once, ...once.derivation, key: "OCC-0", due, state: "discharged", reason: null, sourceEnded };
   const over = matter(
     registered,
     {},
@@ -1777,7 +1785,7 @@ test("a register's new entries are told, and one that was followed already is sa
 });
 
 // canon:ss9p66 — Proceeding
-test("a proceeding entered by its name alone is on the list, and said to have no court yet", () => {
+test("a proceeding entered by its name alone is on the list, where no court and number are listed for it", () => {
   const list = yes(page(CASE));
   const { keys, text } = drawn(proceeding, { readings: { list, facets: yes(page()) } });
   assert.ok(text.includes(CASE.label) && keys.includes("screen.proceeding.no-court"));

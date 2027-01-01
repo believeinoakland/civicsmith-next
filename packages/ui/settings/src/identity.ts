@@ -221,17 +221,15 @@ function publicly(page: Reading<Reads["page"]>, held: TeamDescription | null): V
           says === null || isSame(says, account)
             ? null
             : act(OPS.showAccount, {
-                key: "show",
                 label: "screen.identity.public-show",
                 args: () => ({ account: says, warned: true }),
               }),
           account === null
             ? null
-            : act(OPS.showAccount, {
-                key: "take-off",
+            : act(OPS.takeAccountOff, {
                 label: "screen.identity.public-take-off",
                 warns: ["screen.identity.public-take-off-says"],
-                args: () => ({ account: null, warned: true }),
+                args: () => ({}),
               }),
         ),
       );

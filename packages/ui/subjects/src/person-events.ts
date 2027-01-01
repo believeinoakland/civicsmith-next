@@ -25,10 +25,10 @@ import { OPS } from "./ops.ts";
 import {
   after,
   dateShown,
-  doubtsOf,
+  doubtsByDay,
   entityNamed,
   gapless,
-  gradeOf,
+  gradeByDay,
   type Named,
   type Names,
   named,
@@ -92,10 +92,10 @@ function attested(names: Names, one: Attested): View {
           ? said("screen.person.event-by-date")
           : passageNamed(names, by.passage);
   return together(
-    gradeOf(one.grade),
+    gradeByDay(one),
     gapless,
     rests,
-    ...doubtsOf(one)
+    ...doubtsByDay(one)
       .filter((doubt) => doubt !== null)
       .flatMap((doubt) => [called(", "), doubt]),
   );

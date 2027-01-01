@@ -847,7 +847,10 @@ const lens: Shape<BiasManifest> = object({
     }),
   ),
 });
-const side: Shape<CarriedSide> = object({ at: cite, says: text });
+const sideAlone = { at: cite, says: text };
+const side: Shape<CarriedSide> = chosen<CarriedSide>((row) =>
+  has(row, "notInText") ? object({ ...sideAlone, notInText: yes }) : object<Omit<CarriedSide, "notInText">>(sideAlone),
+);
 type BothSides = Exclude<DisclosedContradiction, { readonly standing: "not_shown" }>["sides"];
 const bothSides: Shape<BothSides> = (value, at) => {
   if (!Array.isArray(value) || value.length !== 2) return at;

@@ -69,6 +69,7 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   giver_words: "Words that members may read and that may name who gave something are left out.",
   waiting_files: "Files still waiting in the inbox are left out.",
   earlier_parts: "The locked parts of an earlier copy that was put back here are left out, opened or not.",
+  held_copies: "Where a locked copy of something removed stays for a litigation hold, it is left out.",
   waits: "Waiting to be begun",
   lapsed: "Not begun in time",
   begun: "Being taken",

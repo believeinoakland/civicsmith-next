@@ -61,6 +61,7 @@ import {
 } from "@civicsmith/slice-case-facts";
 import { gradingMethodText, type Say } from "@civicsmith/slice-case-words";
 import type {
+  CarriedSide,
   CaseDetermination,
   CaseDocument,
   CaseFinding,
@@ -614,6 +615,8 @@ const editionLines = (say: Say, edition: CitedEdition): readonly string[] => [
   say("label.its_strength", { strength: strengthWords(say, edition.strength) }),
 ];
 
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
 /** The place an extent addresses, from the fields its address is made of and a checker looks in, each counted as a
  *  reader counts. Its label, which another wrote, stands beside this and never in its place. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
@@ -630,9 +633,18 @@ function placeWords(say: Say, extent: Extent): string {
       case "pdf-page":
         return [page(extent.page), ...area(extent.rect), ...run(extent.run)];
       case "sheet-cell":
-        return [say("label.place_cell", { cell: extent.cell, sheet: extent.sheet })];
+        return [
+          extent.sheet === NO_SHEET
+            ? say("label.place_cell_alone", { cell: extent.cell })
+            : say("label.place_cell", { cell: extent.cell, sheet: extent.sheet }),
+        ];
       case "sheet-range":
-        return [say("label.place_range", { range: extent.range, sheet: extent.sheet }), ...run(extent.run)];
+        return [
+          extent.sheet === NO_SHEET
+            ? say("label.place_cells_alone", { range: extent.range })
+            : say("label.place_range", { range: extent.range, sheet: extent.sheet }),
+          ...run(extent.run),
+        ];
       case "slide-shape":
         return [
           say("label.place_slide", { number: extent.slide }),
@@ -2155,6 +2167,10 @@ export const standingWord = (standing: DisclosedContradiction["standing"], at: C
     : standing === "not_shown" && at.to === "timeline"
       ? ("contradiction.event_not_shown" as const)
       : (`contradiction.${standing}` as const);
+/** What is said beside an amount that the words cited for it were found not to have. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const notInText = (say: Say, { notInText: isNot }: CarriedSide): readonly string[] =>
+  isNot === true ? [say("contradiction.not_in_text")] : [];
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed
@@ -2173,12 +2189,16 @@ function contradictions(teller: Teller): readonly Block[] {
           list([
             say(standingWord(standing, one.at)),
             say("label.side", { at: teller.cite(one.at), says: one.says }),
+            ...notInText(say, one),
             ...(other === null
               ? []
               : [
-                  "notCarried" in other
-                    ? say("contradiction.not_carried")
-                    : say("label.other_side", { at: teller.cite(other.at), says: other.says }),
+                  ...("notCarried" in other
+                    ? [say("contradiction.not_carried")]
+                    : [
+                        say("label.other_side", { at: teller.cite(other.at), says: other.says }),
+                        ...notInText(say, other),
+                      ]),
                 ]),
             say("label.acknowledged", {
               credit: creditWords(say, acknowledged.by),

@@ -27,6 +27,8 @@ export type HeldClock = {
   readonly act: string;
   readonly entry: EntryId | null;
   readonly basis: C.ClockBasis;
+  /** Whether the passage its basis cites was found, as it was stated, not to give its day. */
+  readonly dayMissing: boolean;
   /** The entry that states the day for the other side, or `null`. */
   readonly said: EntryId | null;
   readonly document: Id<string> | null;
@@ -54,6 +56,7 @@ function heldClock(state: State, row: Row): HeldClock {
     ...{ document: row.document, event: row.event, owedBy: row.owed_by, law: row.law, proposed: row.proposed },
     ...{ takesUp: row.takes_up, by: stated?.by_actor, at: stated?.at },
     basis: jsonOf<C.ClockBasis>(row.basis),
+    dayMissing: Number(row.day_missing) === 1,
     settled:
       last === undefined || last.as_what === "open"
         ? null

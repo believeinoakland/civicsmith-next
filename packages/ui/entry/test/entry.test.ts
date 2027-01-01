@@ -266,7 +266,7 @@ test("a copy is shown to nobody once its member's session ended, and one refused
   };
   const work = { ticket: "t", upload: { id: "u", parts: 0, stated }, tried: true, filed: null };
   const { acts, keys } = drawn(give, { me: MEMBER, memory: { shown, work } });
-  assert.ok(acts.includes(OPS.beginOwnBrowserFetch.name));
+  assert.ok(acts.includes(OPS.beginHeldCopy.name));
   // What the upload holds is no longer a field that would change nothing.
   assert.ok(!keys.includes("screen.give.letter-help"));
 });

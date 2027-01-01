@@ -19,6 +19,7 @@ import { documentsInUse } from "./citations.ts";
 import { parseFactArgs, parseRecordFact, parseWithdrawFact, parseWriteFromTable } from "./declare.ts";
 import { factRow, factSight, gradeOf, seenRow, withdrawnOf } from "./facts.ts";
 import { nextPosition } from "./feed.ts";
+import { foundInText } from "./in-text.ts";
 import {
   holdFact,
   hypothesisFence,
@@ -59,9 +60,10 @@ export async function recordFactRun(
   const judged = await judgeFact(state, ctx, args.value);
   if (!judged.ok) return judged;
   const matched = await matchedSides(state, ctx, judged.value);
+  const inText = await foundInText(state, ctx, judged.value);
   if (!judged.value.isOfNow()) return recordFactRun(state, ctx, given);
   const held = inTransaction(state, ctx, (tx) =>
-    holdFact(state, ctx, tx, judged.value, ctx.caller, false, null, matched),
+    holdFact(state, ctx, tx, judged.value, ctx.caller, false, null, matched, inText),
   );
   return held.ok ? accept({ fact: held.value }) : held;
 }

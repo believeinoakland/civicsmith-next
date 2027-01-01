@@ -20,7 +20,8 @@ import {
 import { type Answer, OPS } from "./ops.ts";
 import { namedAs, space } from "./parts.ts";
 
-/** What the member looks for now, one thing at a time: which field it is for, the words, and what they chose. */
+/** What the member looks for now, one thing at a time: which field it is for, the words, and what they chose. Where
+ *  nothing was typed the words are empty, and nothing is asked. */
 export type Finds = {
   readonly for: string;
   readonly words: string;
@@ -85,37 +86,38 @@ export function finder<T>(
         label: "screen.document.find",
         means: "screen.document.find-means",
         icon: "search",
-        does: ({ typed }) => {
-          const words = typed(`find-${name}`).trim();
-          remember({ finds: words === "" ? null : { for: name, words, chosen: null } });
-        },
+        does: ({ typed }) => remember({ finds: { for: name, words: typed(`find-${name}`).trim(), chosen: null } }),
       }),
     ),
     mine === null
       ? null
-      : state(found, (answer) => {
-          const all = offers(answer).filter(({ name: called }) => called !== "");
-          return all.length === 0
-            ? empty("screen.document.none-found")
-            : field({
-                name: `pick-${name}`,
-                label: "screen.document.choose-one",
-                takes: {
-                  one: all.map((one) => ({
-                    value: one.id,
-                    words: called(one.says === undefined ? one.name : `${one.name}: ${one.says}`),
-                  })),
-                },
-                choices: "menu",
-                atOnce: {
-                  stands: mine.chosen?.id ?? "",
-                  choose: (id) => {
-                    const one = all.find((each) => each.id === id);
-                    remember({ finds: { ...mine, chosen: one === undefined ? null : { id: one.id, name: one.name } } });
+      : mine.words === ""
+        ? layout("note", said("screen.find.look-words-needed"))
+        : state(found, (answer) => {
+            const all = offers(answer).filter(({ name: called }) => called !== "");
+            return all.length === 0
+              ? empty("screen.document.none-found")
+              : field({
+                  name: `pick-${name}`,
+                  label: "screen.document.choose-one",
+                  takes: {
+                    one: all.map((one) => ({
+                      value: one.id,
+                      words: called(one.says === undefined ? one.name : `${one.name}: ${one.says}`),
+                    })),
                   },
-                },
-              });
-        }),
+                  choices: "menu",
+                  atOnce: {
+                    stands: mine.chosen?.id ?? "",
+                    choose: (id) => {
+                      const one = all.find((each) => each.id === id);
+                      remember({
+                        finds: { ...mine, chosen: one === undefined ? null : { id: one.id, name: one.name } },
+                      });
+                    },
+                  },
+                });
+          }),
     mine?.chosen == null
       ? null
       : layout("small", together(said("screen.document.chosen"), space, called(mine.chosen.name))),

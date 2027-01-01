@@ -1,0 +1,53 @@
+// The sentences of Timeline, Proceeding and Money trail (`ui/subjects`) by which a member puts right who is said to have
+// taken part in an event, or a case entered twice, and finds the next steps of a figure they aren't sure of; and the one by
+// which How this date was worked out leads to the case of a duty. They are no package's code; `screens.ts` takes them in.
+//
+// canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
+// canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
+
+import type { ScreenWord } from "./outside/screens.ts";
+
+// canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
+export const TWICE_SCREEN_WORDS = {
+  "screen.due-date.case": { en: "The case it arises in" },
+  "screen.money.in-question": { en: "Go to the project's questions" },
+  "screen.money.in-question-says": {
+    en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who is familiar with budgets, and you can keep your reading as a hunch.",
+  },
+  "screen.money.own-copy": { en: "Get the office's own copy" },
+  "screen.money.own-copy-says": {
+    en: "If this document isn't the copy of the office that made it, bring that one in, from its address or as a file. Then read the figure from it too, and say that the two are one amount.",
+  },
+  "screen.money.sure": { en: "If you aren't sure of this figure" },
+  "screen.money.to-document": { en: "Open its document, to cite the passage" },
+  "screen.proceeding.also": { en: "Also entered as:" },
+  "screen.proceeding.put-right-unread": {
+    en: "Whether it was withdrawn as entered twice could not be read just now.",
+  },
+  "screen.proceeding.stands-again": { en: "Correct this one to have it stand again." },
+  "screen.proceeding.stands-instead": { en: "Withdrawn in favor of:" },
+  "screen.proceeding.twice": { en: "This case was entered twice" },
+  "screen.proceeding.twice-help": { en: "A case that your team has entered, with its court and number." },
+  "screen.proceeding.twice-needed": { en: "Choose the one that stays first." },
+  "screen.proceeding.twice-says": {
+    en: "Choose the one that stays. This one is kept with its parties, orders and decisions, and none of them moves to the other. What an order in it requires goes on being counted until you withdraw that duty itself, and a register followed for it goes on being read. It is left out where a court's cases are listed, and says at its top which one stays. Any member can read your reason there. Correct this one to have it stand again.",
+    protected: true,
+  },
+  "screen.proceeding.twice-which": { en: "The one that stays" },
+  "screen.proceeding.withdrawn-by": { en: "Withdrawn as entered twice by {member} on" },
+  "screen.timeline.right": { en: "What was put right" },
+  "screen.timeline.right-by": { en: "Put right by {member} on" },
+  "screen.timeline.right-by-source": { en: "By this source:" },
+  "screen.timeline.right-instead": { en: "It was instead:" },
+  "screen.timeline.right-none": { en: "They were said to have had no such part." },
+  "screen.timeline.right-row": { en: "A later row of its source changed it." },
+  "screen.timeline.right-unread": { en: "What was put right could not be read just now." },
+  "screen.timeline.who-no-part": { en: "They took no part" },
+  "screen.timeline.who-none-says": {
+    en: 'By this source, they no longer count as having had this part. Their name and your reason stay under "What was put right", for whoever can see this source. What rests on it is marked to be looked at.',
+    protected: true,
+  },
+  "screen.timeline.who-twice": {
+    en: "Another source says so too. That one stays until it is put right as well.",
+  },
+} as const satisfies Record<string, ScreenWord>;

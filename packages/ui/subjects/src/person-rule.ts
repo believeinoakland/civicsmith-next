@@ -4,10 +4,21 @@
 import type { Page } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Norm } from "@civicsmith/substrate-norms";
-import type { ObligationSource } from "@civicsmith/substrate-obligations";
-import { field, type Missing, type Phrase, type Reading, state, together, type ViewPart } from "@civicsmith/ui-shell";
+import type { InForceRead, ObligationSource } from "@civicsmith/substrate-obligations";
+import {
+  field,
+  type Missing,
+  type Phrase,
+  type Reading,
+  said,
+  state,
+  together,
+  type View,
+  type ViewPart,
+} from "@civicsmith/ui-shell";
 import { chooseLaw, type Law, type Looking } from "./choosing.ts";
-import { menu } from "./parts.ts";
+import { forceSaid } from "./due-working.ts";
+import { gapless, menu } from "./parts.ts";
 import { provision } from "./standard-page.ts";
 
 /** What the member typed, and what they chose in a field. */
@@ -23,6 +34,14 @@ export type ByRule = {
 const portionsOf = ({ portions }: NormRead): readonly string[] => [
   ...new Set(portions.map(({ path }) => String(path))),
 ];
+
+/** In a row that names a duty or a power, whether what it rests on is in force: where that can't be told, it is said that
+ *  this is what can't be, since it else reads as said of the duty or the power itself. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const inForceSaid = (read: InForceRead, named: Parameters<typeof forceSaid>[1]): View =>
+  "answer" in read && read.answer.answer === "undetermined"
+    ? together(said("screen.person.rule-in-force"), gapless, forceSaid(read, named))
+    : forceSaid(read, named);
 
 /** The fields, and what they come to. `key` begins the name of each, so that two forms of a page are told apart. */
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause

@@ -345,11 +345,13 @@ export const CHOOSING_DAYS_MOST: 10 = CHOOSING_DAYS_MOSTImpl;
 /** What a copy leaves out by its kind: who a source is and all that is held of them (`sources`); the words that
  *  members may read and that may name who gave something (`giver_words`); of a complete copy, instead of these two,
  *  whatever of either nobody who may see it locked in time (`sources_unlocked`), which is said of every one, whether or
- *  not anything did stay out; files still waiting in the inbox (`waiting_files`); and the parts of an earlier copy that
- *  was put back here, opened or not (`earlier_parts`). */
+ *  not anything did stay out; files still waiting in the inbox (`waiting_files`); the parts of an earlier copy that
+ *  was put back here, opened or not (`earlier_parts`); and the copies that a litigation hold keeps locked
+ *  (`held_copies`), which is said of every copy, hold or none, so that none tells whether one stands. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export type LacksCode = "sources" | "sources_unlocked" | "giver_words" | "waiting_files" | "earlier_parts";
+export type LacksCode =
+  "sources" | "sources_unlocked" | "giver_words" | "waiting_files" | "earlier_parts" | "held_copies";
 
 /** What a copy of each kind leaves out when it is taken here, the one list of it. Whoever asks for a copy, and whoever
  *  signs for one, is told it before they do; a copy's manifest states it as it was then (`lacksOf`). */

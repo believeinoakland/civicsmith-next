@@ -48,7 +48,9 @@ export async function chainRead(
         target: read.held.target,
         by: read.held.by,
         seen: seen.get(id)?.[place] === true,
-        dutyGone: read.held.target.kind === "occurrence" && isNone(read.earns.occurrence),
+        dutyGone:
+          (read.held.target.kind === "occurrence" && isNone(read.earns.occurrence)) ||
+          (read.earns.now.kind === "derived_connection" && read.earns.now.derived === null),
         conditions: await conditionsTold(state, ctx, read),
       });
     all &&= known !== null && !isWithheld(state, ctx, known, one.legs, seen.get(id) ?? []);

@@ -6,7 +6,7 @@ import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DefinitionRead, Instance, ProgressionNamed } from "@civicsmith/substrate-calendar";
 import type { EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
-import type { DatedFact, Event, RelationRead, Sequence, Timeline } from "@civicsmith/substrate-time";
+import type { DatedFact, Event, EventPutRight, RelationRead, Sequence, Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,
   called,
@@ -66,7 +66,7 @@ export const aloneIn = ({ things, flow }: Shown): string | null => {
 
 /** The forms of the page. One stands open at a time. */
 export type FormName =
-  "" | "event" | "who" | "link" | "attest" | "became" | "instead" | "thread" | "skip" | "aside" | "flow";
+  "" | "event" | "who" | "link" | "attest" | "became" | "instead" | "no-part" | "thread" | "skip" | "aside" | "flow";
 /** A step as it is being written. What is typed of it stands in its fields. */
 export type StepDraft = {
   readonly key: string;
@@ -206,6 +206,8 @@ export type Reads = {
   readonly links?: LinksRead;
   /** The one event that the address names and nothing else, with the names of what it rests on. */
   readonly own?: Named<Event>;
+  /** What members put right of that event, with the names of whom it names. */
+  readonly right?: Named<EventPutRight>;
   /** The progressions declared, whatever kind each follows. */
   readonly progressions?: Page<ProgressionNamed>;
   readonly flows?: Bundle<Page<Instance>, Readonly<Record<string, FlowAsked>>>;
@@ -393,11 +395,13 @@ export const chooseHappened = ({
     pager("done", turned, next, turn),
   );
 
-/** The documents an event's records rest on. */
-export const restsOnDocuments = ({ attestations }: Pick<Event, "attestations">): readonly string[] =>
-  attestations.flatMap(({ by }) => ("datedFact" in by && by.passage !== null ? [by.passage.document] : []));
-/** What a record behind an event rests on, in plain words, for a list to choose from. */
-export function restsOn({ by }: Event["attestations"][number], names: Names): View {
+/** What a record behind an event or a link rests on. */
+type Resting = Pick<RelationRead["attestation"], "by">;
+/** The documents that records behind an event or a link rest on. */
+export const restsOnDocuments = ({ attestations }: { readonly attestations: readonly Resting[] }): readonly string[] =>
+  attestations.flatMap(({ by }) => ("passage" in by && by.passage !== null ? [by.passage.document] : []));
+/** What a record behind an event or a link rests on, in plain words, for a list to choose from. */
+export function restsOn({ by }: Resting, names: Names): View {
   if ("sourceRow" in by) return said({ key: "screen.subject.from-system", values: { system: by.sourceRow.system } });
   if ("testimony" in by)
     return together(

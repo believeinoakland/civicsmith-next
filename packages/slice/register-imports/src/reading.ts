@@ -836,7 +836,7 @@ export const saidOf = (
   });
 };
 /** Whether a register has its headings at an address of their own. */
-const hasHeadingsApart = ({ form }: Pick<RegisterRead, "form">): boolean =>
+export const hasHeadingsApart = ({ form }: Pick<RegisterRead, "form">): boolean =>
   form.as === "delimited" && form.headings.stand === "at_address";
 /** The headings of a register that has them at an address of their own, and every address they came by. */
 export async function headingsOf(state: State, ctx: CallContext, run: Pick<Run, "owner"> | null, read: RegisterRead) {

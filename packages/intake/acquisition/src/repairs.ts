@@ -50,7 +50,7 @@ export function repairsOf(
   if ([...pagesStand(landing, document)].some(canRead)) repairs.push("pages_now_readable");
   if ([...picturesStand(landing, document)].some(({ askable, owed, read }) => !read && owed && askable === true))
     repairs.push("pictures_now_readable");
-  const [isNewer = false] = kindReadersNewer(kinds, ctx, [document]);
+  const [isNewer = false] = kindReadersNewer(kinds, ctx, [document], [held]);
   if (isNewer || (held.why?.why === "encrypted" && isReaderNew(state, ctx, document, "encrypted")))
     repairs.push("readers_newer");
   if (hasWorse(state, document, held.reading.reading)) repairs.push("calibration_worse");

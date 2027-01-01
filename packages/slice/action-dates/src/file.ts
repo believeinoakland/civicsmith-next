@@ -35,14 +35,22 @@ function folded(line: string): string {
 const plain = (day: string): string => day.replaceAll("-", "");
 const said = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value : null);
 
-/** What sets a date, in words: the law with its citation, and whoever else's day never as the law's. */
+/** What sets a date, in words: the law with its citation, and whoever else's day never as the law's. Of a day that wasn't
+ *  found in the words cited for it (`isUnfound`), a rule is named as what it is counted by, and a law that was to state the
+ *  day itself as what it was entered by; any other that its passage was to give is nobody's, `null`. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<string, unknown>>): string {
+function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<string, unknown>>): string | null {
+  const isUnfound = shown.isDueUnfound === true;
+  if (isUnfound && "cites" in kind && kind.basis !== "rule") return null;
   if (kind.basis === "rule") {
     const cited = [said(trace.citation), said(shown.law?.citation.words)].filter((one) => one !== null);
-    return `Due by law: ${cited.length === 0 ? "its citation can't be shown" : [...new Set(cited)].join("; ")}.`;
+    const law = cited.length === 0 ? null : [...new Set(cited)].join("; ");
+    if (!isUnfound) return `Due by law: ${law ?? "its citation can't be shown"}.`;
+    return "cites" in kind
+      ? `Entered as a day that a law or an order states itself: ${law ?? "its citation can't be shown"}.`
+      : `Counted by ${law ?? "a rule whose citation can't be shown"}.`;
   }
   if (kind.basis === "commitment") {
     if (!("statedBy" in kind)) return "Due by the body's own commitment. No law sets this day.";
@@ -59,7 +67,8 @@ function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<st
     : "The other side stated this day. No law sets it.";
 }
 /** Of a date whose day was found missing, which says so whosever day it is. */
-const UNFOUND = "A day that it goes by wasn't found in the words cited for it, as they were read.";
+const UNFOUND =
+  "A day that it goes by can't be found in the words cited for it: they don't give it, as they were read, or they were removed.";
 /** Whether a member confirmed the calendar that business days were counted on. */
 function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
   const confirmed = isConfirmed(trace);
@@ -110,11 +119,9 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
   const days = due && "due" in due ? daysOf(due.due) : null;
   if (shown === null || !due || days === null) return null;
   const trace = traceOf(due);
-  const isUnfound = shown.isDueUnfound === true;
   const about = [
-    // A day that isn't in the words cited for it is told as nobody's.
-    isUnfound && "cites" in date.basis ? null : dueBy(date.basis, shown, trace),
-    isUnfound ? UNFOUND : null,
+    dueBy(date.basis, shown, trace),
+    shown.isDueUnfound === true ? UNFOUND : null,
     countedOn(trace),
     uncertain(days, trace),
     shown.owedBy === "us" ? "The team owes this." : null,

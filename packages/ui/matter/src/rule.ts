@@ -13,6 +13,7 @@ import {
   layout,
   list,
   moment,
+  type Phrase,
   paragraph,
   row,
   said,
@@ -32,6 +33,7 @@ import { dateShown, fromUntil } from "./dates.ts";
 import { figureText } from "./figures.ts";
 import { missingPlace, questionPlace } from "./laying-seen.ts";
 import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
+import type { Answer } from "./ops.ts";
 import {
   asText,
   byWhom,
@@ -113,6 +115,27 @@ function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
     ? undetermined(because)
     : line(said(codeWord("norms.in-force-answer.answer", answer)), because);
 }
+type InForce = Extract<
+  Answer<"occurrencesOf">["occurrences"][number]["derivation"]["sourceInForce"],
+  { readonly answer: unknown }
+>["answer"];
+/** Why it can't be told whether what a duty rests on was in force, in a few words: `forceOf` says it longer and draws
+ *  links, which can't stand in a list to choose from. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const whyUntold = (reason: InForce["reason"]): Phrase =>
+  "boundNotStated" in reason
+    ? reason.boundNotStated === "start"
+      ? "screen.standard.start-untold"
+      : "screen.standard.end-untold"
+    : "movedBy" in reason
+      ? "screen.due-date.source-moved"
+      : "partChanged" in reason
+        ? "screen.due-date.source-changed-in-part"
+        : "overriddenBy" in reason
+          ? "screen.due-date.source-displaced"
+          : "takenBackBy" in reason
+            ? "screen.due-date.source-taken-back"
+            : "screen.due-date.force-untold";
 /** Whether it binds the office. One that it is recorded as outside of doesn't. One that is only compared with says that a member's declaration alone makes it so, which
  *  doesn't settle whether it binds. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on

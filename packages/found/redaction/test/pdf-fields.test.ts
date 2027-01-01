@@ -84,12 +84,12 @@ test("whatever a program draws itself is given such a font, wherever the value, 
     "the font went whole": [ZEBRA, { left: "" }],
     "no blank is left": [ZEBRA, { left: "Zebra) Tj 0 -20 Td (puck" }],
     "stated by the field above": [
-      widget("/Parent 102 0 R /TU (Zebra)"),
+      widget("/Parent 102 0 R /Lang (Zebra)"),
       { more: above("/V (Zebra) /DA (/TF 8 Tf 1 g)") },
       "/Fn1 8 Tf 1 g",
     ],
     "in a font that only the field above has": [
-      widget("/Parent 102 0 R /TU (Zebra)"),
+      widget("/Parent 102 0 R /Lang (Zebra)"),
       { more: { ...above("/V (bra) /DA (/Own 8 Tf) /DR <</Font <</Own 110 0 R>>>>"), ...carried(110) } },
       "/Fn1 8 Tf",
     ],
@@ -148,7 +148,7 @@ test("what a program doesn't draw by the font that was cut stays as it is", asyn
     }),
   );
   assert.deepEqual(
-    [two.look("/V Zebra"), two.look("/V bra"), two.look("/T group")],
+    [two.look("/V Zebra"), two.look("/V bra"), two.look("/FT /Tx /T ")],
     ["/Fn1 10 Tf", undefined, "/TF 10 Tf"],
   );
 });

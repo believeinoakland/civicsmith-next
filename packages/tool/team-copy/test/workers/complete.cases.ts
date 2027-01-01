@@ -27,7 +27,7 @@ import {
 const GIVER = "Dana gave it";
 const KEPT = [...TABLES, GIVEN_BY];
 const COMPLETE = [...TAKE, "--complete"];
-const LACKS = ["lacks.sources_unlocked", "lacks.waiting_files", "lacks.earlier_parts"];
+const LACKS = ["lacks.sources_unlocked", "lacks.waiting_files", "lacks.earlier_parts", "lacks.held_copies"];
 
 /** Takes the first run of a complete copy, and has the administrator choose for it, until the day has ended. */
 async function chosenFor(w: World, folder: MemoryFolder): Promise<{ readonly key: string; readonly id: string }> {

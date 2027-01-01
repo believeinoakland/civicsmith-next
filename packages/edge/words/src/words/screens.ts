@@ -6,14 +6,21 @@
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
+import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
+import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
+import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
+import { TIME_SCREEN_WORDS } from "./time-screens.ts";
+import { TWICE_SCREEN_WORDS } from "./twice-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -206,7 +213,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.payer-hidden": { en: "paid by an account you can't see" },
   "screen.assistant.proposed": { en: "What it proposed." },
   "screen.assistant.proposed-none": { en: "It proposed nothing." },
-  "screen.assistant.proposed-says": { en: "Each waits where it is kept, until a member takes it up there or not." },
+  "screen.assistant.proposed-says": { en: "What becomes of each is for a member to decide." },
   "screen.assistant.read": { en: "Find what is worth citing" },
   "screen.assistant.read-means": {
     en: "The assistant reads this document, and proposes passages worth citing and what they connect to.",
@@ -2969,7 +2976,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
-    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
+    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own, and stays when the original is removed.",
     protected: true,
   },
   "screen.document.copy-made-by": { en: "{member} asked for this copy on" },
@@ -3522,7 +3529,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.record-means": { en: "When this copy came in, how, and who gave it." },
   "screen.document.redact": { en: "Make a copy with parts covered" },
   "screen.document.redact-says": {
-    en: "The copy leaves out what you name, and says of each place why. The original stays as it is, for whoever may see it.",
+    en: "The copy leaves out what you name, and says of each place why. It also leaves out what the file says about itself, such as its author and title. The original stays as it is, for whoever may see it.",
   },
   "screen.document.redacted": { en: "This is a copy with parts covered." },
   "screen.document.refused-place": { en: "It is about number {number} of what you asked to cover." },
@@ -3619,9 +3626,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.share-yours": { en: "You hold it in confidence. Only you can share it or open it." },
   "screen.document.shell": { en: "Only the frame of the page was captured, without its text." },
   "screen.document.show": { en: "Show" },
-  "screen.document.shown-elsewhere": { en: "If the same words stand elsewhere in the document" },
-  "screen.document.shown-elsewhere-allow": {
-    en: "Leave them readable there. Otherwise no copy is made until they are covered too.",
+  "screen.document.shown-elsewhere": {
+    en: "No copy is made while something you covered can still be read elsewhere in the document. You are then asked of each: cover it there too, or say that it stays. A street address, a number or a name among the words counts by itself. In a document that wasn't public, what you cover as a home address or a way to reach somebody can't stay, unless you cover a whole page. Words in a picture aren't found.",
   },
   "screen.document.sign-account": { en: "Sign how you captured it" },
   "screen.document.sign-account-not": {
@@ -3640,14 +3646,29 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.stalled": { en: "Something keeps it from going on." },
   "screen.document.stand-beside": { en: "The two stand beside each other under Read it, further up this page." },
+  "screen.document.stands-places": { en: "Where it can still be read, in this many places: {count}" },
+  "screen.document.stands-untold": { en: "Something you covered that isn't words, such as a picture" },
+  "screen.document.stands-what": { en: "What can still be read there:" },
   "screen.document.stay": { en: "Stay here" },
   "screen.document.stay-means": { en: "Closes this, and opens nothing." },
+  "screen.document.stays": { en: "It stays readable" },
+  "screen.document.stays-all": { en: "All the words listed here stay readable" },
+  "screen.document.stays-all-means": {
+    en: "Says it of each of them, in every place. Nothing is made yet.",
+  },
+  "screen.document.stays-drop": { en: "Take that back" },
+  "screen.document.stays-drop-means": { en: "You are asked about it again. Nothing is made yet." },
+  "screen.document.stays-means": {
+    en: "Says it of these words in every place, however they are written there. Nothing is made yet.",
+  },
+  "screen.document.stays-not": { en: "This can't stay readable. Cover it in each place." },
+  "screen.document.stays-said": { en: "You said that these stay readable elsewhere in the copy:" },
   "screen.document.still-reading": { en: "The rest is still being read. It appears here as it comes." },
   "screen.document.still-shown": {
-    en: "Words you covered can still be read elsewhere in the copy, in this many places: {count}",
+    en: "Words you covered, or a name or a number among them, can still be read elsewhere in the copy, in this many places: {count}",
   },
   "screen.document.still-stands": {
-    en: "The words can still be read in these places. Cover each of them too, or say above that they may stay readable. What you say there of what is covered, and why, counts for each you add.",
+    en: "Something you covered can still be read in these places. Cover each of them too, or say further down of the words themselves that they stay readable. Where a page is named, covering it takes the whole page: to cover less, choose the words on the page instead. What you say there of what is covered, and why, counts for each you add.",
   },
   "screen.document.stop-using": { en: "Stop using this copy" },
   "screen.document.stop-using-says": {
@@ -5246,7 +5267,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "To sign for a complete copy you need a signing key of your own that an administrator has approved. You make and register one on your account.",
   },
   "screen.team.copy-lacks": {
-    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something. Like a complete one, it leaves out leads that their authors haven't shared.",
+    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something. Like a complete one, it leaves out leads that their authors haven't shared. Where a locked copy of something removed stays for a litigation hold, both kinds leave it out. Until such a hold ends, keep every Civicsmith that it stood in, even once your team's record is in another. This is said here hold or none.",
+    protected: true,
   },
   "screen.team.copy-lacks-leads": {
     en: "Leads that their authors haven't shared. Each author is told, so that they can keep their own.",
@@ -8212,9 +8234,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "because by then the decision that enacted the rule, or the one that ended it, was reversed or amended by a later one, or may have been, so it isn't known whether the rule still stood",
   },
   "screen.due-date.started-by": { en: "What started it" },
-  "screen.due-date.starts-received": { en: "Received by the office on" },
-  "screen.due-date.starts-sent": { en: "Sent on" },
-  "screen.due-date.starts-service": { en: "Served on" },
+  "screen.due-date.starts-received": { en: "Counted from the day given for when the office received it:" },
+  "screen.due-date.starts-sent": { en: "Counted from the day given for when it was sent:" },
+  "screen.due-date.starts-service": { en: "Counted from the day given for when it was served:" },
   "screen.due-date.stated-day": { en: "The day it states" },
   "screen.due-date.stated-in": { en: "Stated in" },
   "screen.due-date.take-back": { en: "Take back" },
@@ -8503,7 +8525,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.proceeding.new-name-needed": { en: "Write what it is called first." },
   "screen.proceeding.new-says": { en: "Look at the list above first, so that no proceeding is entered twice." },
-  "screen.proceeding.no-court": { en: "Its court and number aren't entered yet. Open it to enter them." },
+  "screen.proceeding.no-court": {
+    en: "No court and number are listed for it. Either none are entered yet, or it was withdrawn as entered twice. Open it to see.",
+  },
   "screen.proceeding.no-day": { en: "No day it is due was found, up to ten years from now" },
   "screen.proceeding.no-decisions": { en: "No decision or order made in it is held yet." },
   "screen.proceeding.not-one": { en: "This is no proceeding." },
@@ -8522,9 +8546,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.proceeding.order-act-needed": { en: "Write what has to be done." },
   "screen.proceeding.order-by": { en: "By which day" },
   "screen.proceeding.order-by-needed": { en: "Give the day that the order or report states." },
-  "screen.proceeding.order-clause": { en: "The paragraph that says so" },
-  "screen.proceeding.order-clause-help": { en: "Such as paragraph 4 of the order." },
-  "screen.proceeding.order-clause-needed": { en: "Name the paragraph that says so." },
+  "screen.proceeding.order-clause": { en: "The words that say so" },
+  "screen.proceeding.order-clause-help": {
+    en: "Copy them from the document, as they stand there. They are looked for in its text, so a paragraph's number alone won't do.",
+  },
+  "screen.proceeding.order-clause-needed": { en: "Copy the words that say so." },
   "screen.proceeding.order-from": { en: "Where it comes from" },
   "screen.proceeding.order-from-decision": { en: "A decision or an order made in this proceeding" },
   "screen.proceeding.order-from-needed": { en: "Say where it comes from first." },
@@ -11510,6 +11536,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.unconfirmed": {
     en: "This was written before the last edition was published. Confirm it for this one, or change it.",
   },
+  "screen.case.cleaned-without": {
+    en: "The copy leaves out the file's properties, such as its title, its author and its dates, and any digital signature. If it is a PDF, its bookmarks and the descriptions for people who can't see the page are gone too. The team holds the original.",
+  },
   "screen.case.confirm": { en: "Confirm it for this edition" },
   "screen.case.again-last": { en: "What the last edition said" },
   "screen.case.again-say": { en: "Where all of it is still true of this edition, you can say the same again." },
@@ -14357,12 +14386,19 @@ const INSIDE_SCREEN_WORDS = {
 } as const satisfies Record<string, ScreenWord> & {
   readonly [K in
     | keyof typeof ACTION_SCREEN_WORDS
+    | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
+    | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof RECIPE_GROUP_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
+    | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
+    | keyof typeof FIGURE_SCREEN_WORDS
+    | keyof typeof TIME_SCREEN_WORDS
+    | keyof typeof TWICE_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
@@ -14371,22 +14407,36 @@ const INSIDE_SCREEN_WORDS = {
  *  than the compiler writes down. */
 export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ACTION_SCREEN_WORDS &
+  typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
+  typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof RECIPE_GROUP_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
+  typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
+  typeof FIGURE_SCREEN_WORDS &
+  typeof TIME_SCREEN_WORDS &
+  typeof TWICE_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
   ...ACTION_SCREEN_WORDS,
+  ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
+  ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...RECIPE_GROUP_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
+  ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
+  ...FIGURE_SCREEN_WORDS,
+  ...TIME_SCREEN_WORDS,
+  ...TWICE_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

@@ -157,7 +157,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
     typeof understanding,
     "askOfNoticed" | "decideNoticed" | "notes" | "noticedFindings" | "openHypothesisProposals"
   > &
-  Pick<typeof entities, "labelsOf"> &
+  Pick<typeof entities, "labelsOf" | "readEntity"> &
   Pick<typeof citing, "adoptNewerCopy" | "keepCited" | "newerCopiesNoticed" | "openSuggestedVersions"> &
   Pick<typeof content, "readContent"> &
   Pick<typeof calendar, "readProgression"> &
@@ -180,7 +180,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
   Pick<typeof norms, "proposals"> &
   Pick<typeof obligations, "openObligationsProposals"> &
   Pick<typeof officeActs, "openOfficeActsProposals"> &
-  Pick<typeof organisations, "disclosedTies" | "openOrganisationsProposals"> &
+  Pick<typeof organisations, "disclosedTies" | "linesOf" | "openOrganisationsProposals"> &
   Pick<
     typeof ties,
     | "acceptThemeProposal"
@@ -246,10 +246,12 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   keepInterview: opRef("keep_interview"),
   keepReport: opRef("keep_report"),
   labelsOf: opRef("labels_of"),
+  readEntity: opRef("read_entity"),
   leaveAsOwner: opRef("leave_as_owner"),
   linkObjective: opRef("link_objective"),
   limitedDocuments: opRef("limited_documents"),
   listCases: opRef("list_cases"),
+  linesOf: opRef("lines_of_entity"),
   lookedAtFlag: opRef("looked_at_flag"),
   memberFacts: opRef("member_facts"),
   membersByHandle: opRef("members_by_handle"),

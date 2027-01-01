@@ -3,6 +3,7 @@
 import { bounds, type DateTime, type Due, isCalendarDate, localDay, type When } from "@civicsmith/found-civil-time";
 import { instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseWorkOutDeadline } from "./declare.ts";
 import { dueAskOf, dueDateRun, eventGone, eventWhen } from "./due.ts";
@@ -100,6 +101,13 @@ function counted(state: CalendarState, ctx: CallContext, { from, rule, office }:
   return accept({ answer: answer.value, removed });
 }
 
+/** Whether something is counted from an event, or due on its day, whose cited passage was found not to give that day. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isFromUnfound(state: CalendarState, ctx: CallContext, from: string): boolean {
+  const event = eventIdOf(from) === null ? null : eventOf(state.time, ctx, from);
+  return event?.ok === true && isDayUnfound(state.time, ctx, event.value);
+}
+
 /** Answers when something falls due and how that stands to a day: the one asked of, or today where the date falls. */
 // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
@@ -110,14 +118,22 @@ export async function workOutDeadlineRun(state: CalendarState, ctx: CallContext,
   const read = counted(state, ctx, args.value);
   if (!read.ok) return read;
   const { answer, removed } = read.value;
-  const due = "due" in answer ? answer.due : null;
+  // By a day that no paper gives nobody is told that a deadline is over.
+  const isUnfound = "due" in answer && isFromUnfound(state, ctx, args.value.from);
+  const due = "due" in answer && !isUnfound ? answer.due : null;
   const zone = due === null ? zoneGoverned(state) : (candidatesOf(due)[0]?.zone ?? null);
   const today = zone === null ? localToday(state) : localDay(instantAt(state.nowMs(), "second"), zone);
   const on = args.value.on ?? (typeof today === "string" ? today : null);
   const common = { on, removed };
   if (due === null) {
     const isOwed = !("nothingOwed" in answer);
-    const why = "undetermined" in answer ? answer.why.code : "refused" in answer ? answer.refused : null;
+    const why = isUnfound
+      ? ("anchor_undated" satisfies C.StageUndetermined)
+      : "undetermined" in answer
+        ? answer.why.code
+        : "refused" in answer
+          ? answer.refused
+          : null;
     const none = { due: null, hour: null, countedFrom: null, counted: null, longer: null, calendar: [], notes: [] };
     return accept(asJson({ ...none, ...common, stands: isOwed ? "undetermined" : "nothing_owed", why }));
   }

@@ -2,7 +2,6 @@
 import type { Detection } from "@civicsmith/found-formats";
 import { flattenText, profileRecord } from "@civicsmith/found-recognisers";
 import { ACQUISITION_PAGE_MAX, type DocumentProfile, textsHeld } from "@civicsmith/intake-text";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { Contacts, LEAVES } from "./contacts.ts";
@@ -72,12 +71,12 @@ export const judgeKind: typeof C.judgeKind = async (kinds, ctx, document, known,
   return { at, stack: page, format, kind: await kindOf() };
 };
 
-export const kindReadersNewer: typeof C.kindReadersNewer = (kinds, ctx, documents) => {
+export const kindReadersNewer: typeof C.kindReadersNewer = (kinds, ctx, documents, known) => {
   const state = Landing.of(kinds);
   if (documents.length > ACQUISITION_PAGE_MAX)
     throw new RangeError("interpretation: too many documents were asked for");
   const now = judgesNow();
-  return textsHeld(state.given.text, ctx, documents as readonly Id<string>[]).map((held, n) => {
+  return (known ?? textsHeld(state.given.text, ctx, documents)).map((held, n) => {
     if (held === null || typeof held === "string" || held.stands === "refused") return false;
     const { type, version } = held.reading.profile.kind;
     const [found] = state.rows(sql`SELECT type, version, judges FROM ${FOUND} WHERE document = ${documents[n] ?? ""}`);

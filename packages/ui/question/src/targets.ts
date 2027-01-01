@@ -258,20 +258,28 @@ export function toldOf<Of extends Told["of"]>(known: Known, key: string, of: Of)
 
 // ---- how each is said ----
 
-export const placeOf = ({
-  kind,
-  ref,
-  page,
-}: {
+/** A place as the ops answer one: its kind, how a person reads it, its page where it has one, counted from zero, and of
+ *  cells their sheet and which they are. */
+type Placed = {
   readonly kind: string;
   readonly ref: string;
   readonly page?: number;
-}): View =>
-  kind === "document"
-    ? said("screen.document.whole")
-    : page === undefined
-      ? called(ref)
-      : said({ key: "screen.document.page", values: { page: page + 1 } });
+  readonly sheet?: string;
+  readonly cell?: string;
+  readonly range?: string;
+};
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
+/** A place as it is said: a page by its number, cells of a file of one table by theirs, any other as its reader names
+ *  it. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export const placeOf = ({ kind, ref, page, sheet, cell, range }: Placed): View => {
+  if (kind === "document") return said("screen.document.whole");
+  if (sheet === NO_SHEET && range !== undefined)
+    return said({ key: "screen.document.cells", values: { cells: range } });
+  if (sheet === NO_SHEET && cell !== undefined) return said({ key: "screen.document.cell", values: { cell } });
+  return page === undefined ? called(ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+};
 
 /** The most characters of a passage that a row shows; the rest is read where the passage stands. */
 const QUOTED = 400;

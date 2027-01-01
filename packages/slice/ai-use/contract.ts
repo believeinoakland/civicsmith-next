@@ -464,15 +464,27 @@ export const AI_USE_ITEMS: readonly [
 
 // ---- counts sent to Civicsmith ----
 
-/** Takes on or off, and records whether the team sends Civicsmith the counts of `SendToService` of `slice/ai-catalog`,
- *  never content; off until an administrator turns it on. An administrator's act. */
+/** Takes nothing, and has the team send Civicsmith the counts of `SendToService` of `slice/ai-catalog` from then on,
+ *  never content; none are sent until an administrator does this. Its weight says that something leaves. An
+ *  administrator's act. Its undo is `stopSharingCounts`. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export const shareCounts: Op<
-  { readonly on: boolean },
-  { readonly on: boolean },
+  Record<never, never>,
+  { readonly on: true },
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "authored"
 > = OPS.shareCounts.op;
+
+/** Takes nothing, and sends no more counts, those of days that ended and weren't sent yet included. Nothing leaves by it,
+ *  and its weight says so; what was sent before can't be taken back. An administrator's act. */
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export const stopSharingCounts: Op<
+  Record<never, never>,
+  { readonly on: false },
+  ArgumentsMalformed | NotASession | NotAnAdministrator,
+  "authored"
+> = OPS.stopSharingCounts.op;
 
 // ---- what the assistant's seam asks ----
 

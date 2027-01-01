@@ -101,7 +101,11 @@ function aboutWhat(view: TimelineView, things: readonly string[]): ViewPart {
   const labels = subjects?.is === "read" ? subjects.value : [];
   return inLine(
     ...things.map((id): ViewPart => {
-      const event = known.get(id);
+      // An event that was joined into another is read by its old id too, and has the id of the one that stands.
+      const about = isEvent(id) ? atTimes(view.readings[`about-${id}`]) : undefined;
+      const [read] = about?.is === "read" ? about.value.given.items : [];
+      const event =
+        about?.is === "read" && read !== undefined ? { event: read, names: about.value.names } : known.get(id);
       if (event !== undefined) return eventSaid(event);
       const label = labels.find((one) => one.id === id);
       return label === undefined || label.label === null || label.kind === null
@@ -192,6 +196,9 @@ export const timeline: Screen<Reads, Memory> = {
         own: named(look(OPS.readEvent, { event: alone }), (one) => ({
           entities: one.participants.map(({ entity }) => entity),
           documents: restsOnDocuments(one),
+        })),
+        right: named(look(OPS.eventPutRight, { event: alone }), ({ participants }) => ({
+          entities: participants.flatMap(({ was, now }) => [was.entity, ...(now === null ? [] : [now.entity])]),
         })),
       }),
       ...(things.some(isEvent) &&

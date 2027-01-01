@@ -48,6 +48,7 @@ import {
   itemNamed,
   joined,
   kindNamed,
+  LEADS,
   laneLooks,
   laneNamed,
   line,
@@ -101,6 +102,40 @@ const fromDocument = (key: string, id: string): View =>
       [exploring(id), "subject", "screen.find.explore"],
     ),
   );
+
+/** That a member took back what they had said they saw, when and why, which stands wherever their words do; or that this
+ *  isn't read, since the words alone would pass for what they still say. */
+// canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function takenBack(observations: Found["observations"], id: string): View | null {
+  const account = observations.find(({ observation }) => asText(observation) === id);
+  if (account === undefined) return said("screen.find.account-unread");
+  const { by, withdrawn } = account;
+  return withdrawn === null
+    ? null
+    : together(
+        strong(said({ key: "screen.find.account-back", values: { member: asText(by) } })),
+        space,
+        moment(asText(withdrawn.at)),
+        called(": "),
+        written(asText(withdrawn.reason)),
+      );
+}
+
+type Subject = Extract<Searched, { readonly of: "subjects" }>["hits"][number]["subject"];
+const folded = (name: string): string => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+/** Whether two share a name, by what they are called or by another name of theirs. */
+const isOfOneName = (one: Subject, other: Subject): boolean => {
+  const names = new Set([other.label, ...other.aliases].map(folded));
+  return one.id !== other.id && [one.label, ...one.aliases].some((name) => names.has(folded(name)));
+};
+/** What the answer holds of somebody that tells them from another of their name: their numbers, and since when they are
+ *  followed. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+const toldApart = ({ identifiers, registered }: Subject): readonly View[] => [
+  ...(identifiers.length === 0 ? [] : [called(identifiers.map(({ value }) => value).join(", "))]),
+  together(said("screen.subject.added-on"), space, moment(registered)),
+];
 
 /** What is found in a part, a row for each, in the order the answer has them. */
 export function hitsOf(answer: Found, lane: Searched, names: Called): readonly Hit[] {
@@ -165,6 +200,7 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
           beneath: line(
             said(kindNamed(type)),
             stateOf(type, stands),
+            asText(type) === "observation" ? takenBack(observations, asText(item)) : null,
             together(said("screen.find.changed"), space, moment(asText(changed))),
             untold(fields),
           ),
@@ -191,6 +227,7 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
               held === undefined ? null : gradeOf(held.grade),
               seen === undefined ? documentOf(documents, id) : said("screen.find.kind-observation"),
               seen === undefined ? null : called(asText(seen.by)),
+              seen === undefined ? null : takenBack(observations, id),
               excerpt === null ? null : placeOf(place),
               ...saidOver({ says: "document", hidden: piece.hidden, machineRead: piece.machineRead }),
               ...(held === undefined ? [] : standsSo(held)),
@@ -223,6 +260,7 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
           beneath: line(
             said(codeWord("entities", subject.kind)),
             by === subject.label ? null : said({ key: "screen.find.known-as", values: { name: by } }),
+            ...(lane.hits.some((other) => isOfOneName(subject, other.subject)) ? toldApart(subject) : []),
             untold(fields),
           ),
           end: followed(
@@ -635,6 +673,7 @@ export function covered(answer: Found, counting: { readonly on: boolean; readonl
           ),
           notSearched.length === 0 ? null : said("screen.find.kinds-not-searched"),
           unread ? said("screen.find.unread") : null,
+          together(said("screen.find.leads-apart"), space, link(LEADS, said("screen.find.leads-open")), called(".")),
           said("screen.find.counted-apart"),
           together(said("screen.find.answered"), space, moment(asText(answer.at)), called(".")),
         ),

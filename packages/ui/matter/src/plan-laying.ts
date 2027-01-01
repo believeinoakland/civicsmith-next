@@ -21,7 +21,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { chosenRow, offeredRows } from "./choosing.ts";
-import { OPS, type Taken } from "./ops.ts";
+import { type Answer, OPS, type Taken } from "./ops.ts";
 import { asked, choosingAtOnce, courtBefore, line, small, space, valueIn, whenOf, wordsOf } from "./parts.ts";
 import { lookedFor } from "./plan-looking.ts";
 import { matterPlain } from "./plan-matters.ts";
@@ -39,6 +39,7 @@ import {
   type Starts,
   scenarioStated,
 } from "./plan-seen.ts";
+import { whyUntold } from "./rule.ts";
 
 type PhaseAsked = Taken<"layOutScenario">["phases"][number];
 const MOST = 50;
@@ -138,6 +139,27 @@ const hanging = (
 
 // ---- a duty that a phase waits for ----
 
+type Time = Answer<"occurrencesOf">["occurrences"][number];
+/** One time that a duty falls due, in a list to choose from: the day, what it is counted from, and how it stands, with why
+ *  where that can't be told; that a day it goes by isn't in the words cited for it, where the reason doesn't say so; and
+ *  beside one that is late, that it isn't known whether what the duty rests on was in force on the day that counts. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function timeSaid({ state: stands, reason, isDueUnfound, trigger: { when }, derivation }: Time): View {
+  const { dueDate, sourceInForce } = derivation;
+  const state = said(codeWord("obligations", stands));
+  const isLate = stands === "overdue" || stands === "met_late";
+  return line(
+    // Two may fall due on one day, and one begun already may be over.
+    dueDate === null ? said("screen.plan.duty-time-undated") : day(dueDate.value.slice(0, 10)),
+    when === null ? null : together(said("screen.action.counted-from"), space, whenOf(when)),
+    reason === null ? state : together(state, called(", "), said(codeWord("obligations", reason))),
+    isDueUnfound === true && reason !== "due_day_not_found" ? said("screen.due-date.day-not-found") : null,
+    isLate && "answer" in sourceInForce && sourceInForce.answer.answer === "undetermined"
+      ? together(said("screen.due-date.force-beside"), space, said(whyUntold(sourceInForce.answer.reason)))
+      : null,
+  );
+}
+
 /** The offices whose duties are likely meant: those the options address, and those whose acts the plan is about. */
 function officesNear(
   view: PlanView,
@@ -212,15 +234,7 @@ function dutyChosen(
                 [...occurrences, ...undated]
                   // A phase that waited for one that is owed no more would never start.
                   .filter(({ key, state: stands }) => String(key) !== String(time) && stands !== "discharged")
-                  .map(({ key, state: stands, trigger: { when }, derivation: { dueDate } }) => ({
-                    value: String(key),
-                    // Two may fall due on one day, and one begun already may be over.
-                    words: line(
-                      dueDate === null ? said("screen.plan.duty-time-undated") : day(dueDate.value.slice(0, 10)),
-                      when === null ? null : together(said("screen.action.counted-from"), space, whenOf(when)),
-                      said(codeWord("obligations", stands)),
-                    ),
-                  })),
+                  .map((time) => ({ value: String(time.key), words: timeSaid(time) })),
               ),
               unread.length === 0 ? null : small(said("screen.plan.duty-times-unread")),
             ),

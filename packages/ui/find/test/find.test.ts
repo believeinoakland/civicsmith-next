@@ -7,12 +7,14 @@ import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as citing from "@civicsmith/slice-citing";
+import * as content from "@civicsmith/slice-content";
 import * as finding from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as looks from "@civicsmith/slice-looks";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as registerImports from "@civicsmith/slice-register-imports";
+import * as registerList from "@civicsmith/slice-register-list";
 import * as registering from "@civicsmith/slice-registers";
 import * as standing from "@civicsmith/slice-standing";
 import * as watches from "@civicsmith/slice-watches";
@@ -98,8 +100,10 @@ test("each op is asked for by its own name", () => {
     ...review,
     ...watches,
     ...citing,
+    ...content,
     ...questionReading,
     ...registerImports,
+    ...registerList,
     ...datasets,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);

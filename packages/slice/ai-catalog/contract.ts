@@ -1123,16 +1123,27 @@ export const stopTest: Op<
   "authored"
 > = OPS.stopTest.op;
 
-/** Takes a finished test and whether its sealed results are sent. The team uses its own result either way. An
- *  administrator's act. */
+/** Takes a finished test and sends its sealed results, once. Its weight says that something leaves. The team uses its own
+ *  result whether they are sent or not. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 export const sendTestResults: Op<
-  { readonly test: AiTestId; readonly send: boolean },
+  { readonly test: AiTestId },
   AiTest,
   ArgumentsMalformed | NotASession | NotAnAdministrator | TestAbsent | ResultsUnsealed | ServiceUnavailable,
   "authored"
 > = OPS.sendTestResults.op;
+
+/** Takes a finished test whose results weren't sent, and records that they stay with the team, which goes on using its own
+ *  result. Nothing leaves by it, and its weight says so. An administrator's act. */
+// canon:jg6v82 — Test an AI that isn't listed
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export const keepTestResults: Op<
+  { readonly test: AiTestId },
+  AiTest,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | TestAbsent,
+  "authored"
+> = OPS.keepTestResults.op;
 
 /** Takes on or off, and switches regular re-testing in this copy. While it is off, administrators are reminded. An
  *  administrator's act. */

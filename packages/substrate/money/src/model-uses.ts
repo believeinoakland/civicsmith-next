@@ -46,12 +46,12 @@ export type Lists = {
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_money_fact: {
     purpose:
-      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a document from which something was removed that stood beside the fact or said how settled it is, and the day: say so.",
+      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a document from which something was removed that stood beside the fact or said how settled it is, and the day: say so. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
     args: oneFact,
   },
   money_of: {
     purpose:
-      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them.",
+      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
     args: record("Whose facts.", {
       entity: text("The entity's id."),
       period: orNull(period("The period they fall in; null for every one.")),
@@ -73,7 +73,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   money_fact_labels: {
     purpose:
-      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them.",
+      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
     args: record("The facts.", {
       ids: list("Ids of any kind; one that names no fact is answered null.", fact, { most: 500 }),
     }),
@@ -108,11 +108,11 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   follow_flow: {
     purpose:
-      "Follow money from one entity to others, payment by payment, each hop cited. `removed` names a document from which something this rests on was removed, and the day: say so, since a payment may be missing.",
+      "Follow money from one entity to others, each hop cited. A hop is a figure of money that may only be planned or committed, so never call it a payment by this alone: read its `phase`, `stage` and `period` by `read_money_fact`, with the hop's `id`. `undetermined` stands on a hop whose period lies before the moment asked, or isn't known. `removed` names a document from which something this rests on was removed, and the day: say so, since a hop may be missing.",
     args: record("The flow.", {
       from: text("The entity id it starts from."),
       to: orNull(text("The entity id it must reach; null for every flow within the depth.")),
-      at: text("A moment in the accounting period followed, as YYYY-MM-DDTHH:MM:SSZ."),
+      at: text("The moment asked, as YYYY-MM-DDTHH:MM:SSZ."),
       depth: orNull(whole("The most hops; null for the usual depth.", { least: 1, most: 10 })),
     }),
   },

@@ -31,7 +31,8 @@ const table = (
  *  of `words`; the entry that states it for the other side, the document it cites and the event it goes by, each out of
  *  the basis; whose it is; the law of the action it cites; who proposed it; which date of a rule it takes up (`proposed.ts`);
  *  and the step its action was started for, which never changes, so that a step finds its dates. Who stated it, and
- *  when, is its act's. */
+ *  when, is its act's. `day_missing` is 1 where the passage it cites was found, as the date or one like it on its action
+ *  was stated, not to give its day, and `NULL` for every other. */
 export const CLOCK = table(
   "clock",
   (t) => [
@@ -41,7 +42,10 @@ export const CLOCK = table(
     sql`CREATE INDEX ${t}_by_project ON ${t} (project)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
-  { key: ["clock"] },
+  {
+    key: ["clock"],
+    migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN day_missing INTEGER`] }],
+  },
 );
 /** What was done to a date, in the order done: that it was stated; that it was settled (`as_what`: `met`, with its day,
  *  `waived` or `open`), of which the last says how it is kept; that its passing was told, by nobody, with the latest day
@@ -49,7 +53,9 @@ export const CLOCK = table(
  *  words the history shows for it. `project` is the one that alone is told of the act, where it removed what a run over
  *  that project proposed; `NULL` for every other act. `proposal` is the one of a machine's whose words it removed, by
  *  which it is judged who is told of the act (`removalTo`), and `aside_by` who had written why it was set aside, which they
- *  read no more; `NULL` for every other act, and for one from before this was kept. */
+ *  read no more; `NULL` for every other act, and for one from before this was kept. `day_by` is, as JSON, the papers by
+ *  which the event gave its day as a date was told as passed, which say who is told of that line (`isPassingTold`);
+ *  `NULL` where it goes by no event, and for one from before this was kept. */
 export const DEED = table(
   "deed",
   (t) => [
@@ -68,6 +74,7 @@ export const DEED = table(
           sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`,
         ],
       },
+      { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN day_by TEXT`] },
     ],
   },
 );

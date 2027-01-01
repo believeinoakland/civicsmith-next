@@ -89,6 +89,9 @@ importers:
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
@@ -4215,6 +4218,9 @@ importers:
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../content
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../determinations
@@ -4315,9 +4321,6 @@ importers:
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing
-      '@civicsmith/slice-content':
-        specifier: workspace:*
-        version: link:../content
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction
@@ -12040,6 +12043,9 @@ importers:
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
     devDependencies:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
@@ -12152,9 +12158,6 @@ importers:
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
-      '@civicsmith/substrate-time':
-        specifier: workspace:*
-        version: link:../../substrate/time
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
@@ -18733,6 +18736,9 @@ importers:
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../slice/content
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find

@@ -21,8 +21,9 @@ import {
   together,
   undetermined,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
-import type { FactLabels } from "./money-page.ts";
+import { doubtsOf, type FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
   dateShown,
@@ -30,6 +31,7 @@ import {
   type Ids,
   inLine,
   kindWord,
+  moneyAt,
   type Named,
   type Names,
   namedWith,
@@ -82,10 +84,10 @@ export const centerOf = ({ trail }: Memory, entity: string): string => trail.at(
 /** Asks what is joined to the center as things stand, and what each of it is called, the trail's things among it. */
 export type GraphRead = Named<Walked> & {
   /** What each figure of money that a step is of is called, and the passages attached to what was declared, where there
-   *  is any of either. */
+   *  is any of either; and where nothing is joined, whether money is recorded on the center all the same. */
   readonly beside?: readonly Reading<Beside>[];
 };
-type Beside = { readonly labels: FactLabels } | { readonly stated: Stated };
+type Beside = { readonly labels: FactLabels } | { readonly stated: Stated } | { readonly moneyOn: boolean };
 export function askGraph(entity: string, memory: Memory, now: () => number): Ask<GraphRead> {
   const center = centerOf(memory, entity);
   return namedWith(
@@ -100,7 +102,11 @@ export function askGraph(entity: string, memory: Memory, now: () => number): Ask
       return { entities: all.filter(isEntity), documents: all.filter(isDocument), events: all.filter(isEvent) };
     },
     (walked): readonly Ask<Beside>[] => {
-      const { steps } = stepsShown(center, walked);
+      const { steps, cut } = stepsShown(center, walked);
+      if (steps.length === 0)
+        return !isEntity(center) || isMissed(center, walked, cut)
+          ? []
+          : [taken(askMoneyOn(center), (moneyOn) => ({ moneyOn }))];
       const [money, declared] = [steps.filter(isMoney).map(({ id }) => id as string), statedIds(steps)];
       return [
         ...(money.length === 0
@@ -111,6 +117,18 @@ export function askGraph(entity: string, memory: Memory, now: () => number): Ask
     },
   );
 }
+/** Whether money is recorded that somebody paid or received, or that is about them. Money is walked from who paid to who
+ *  was paid alone, so that what a figure is about, a contract above all, is joined to nothing by it. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const askMoneyOn = (entity: string): Ask<boolean> =>
+  taken(
+    look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: false, after: null, limit: 1 }),
+    ({ items }) => items.length > 0,
+  );
+/** Whether the walk may have left something out: a center too common to walk, or a look that was cut, says nothing of
+ *  what is there. */
+const isMissed = (center: string, { truncated, hubs }: Walked, cut: boolean): boolean =>
+  cut || truncated !== null || hubs.some(({ node }) => node === center);
 const HOUR = 60 * 60 * 1_000;
 const hourBegun = (now: number): string => new Date(now - (now % HOUR)).toISOString();
 
@@ -272,6 +290,9 @@ function connection(told: Told, labels: Reading<FactLabels>): Connection {
             ? presented.letter
             : null,
     card: [
+      ...(isMoney(hop) && labels.is === "read"
+        ? doubtsOf(labels.value.find((one) => one.id === hop.id)?.label ?? {})
+        : []),
       more === null ? null : said(more),
       source === undefined ? null : said("screen.explore.stated"),
       alone ? said("screen.explore.stated-alone") : null,
@@ -291,6 +312,19 @@ function connection(told: Told, labels: Reading<FactLabels>): Connection {
   };
 }
 
+/** That nothing is joined to whom the page is about; or that only money is recorded on them, with the way to it. */
+function noneOn(entity: string, asked: Reading<Beside> | undefined): View {
+  if (asked === undefined) return note("screen.person.connections-none");
+  if (asked.is === "waiting") return note("screen.shell.loading");
+  if (asked.is !== "read") return note("screen.person.connections-money-unread");
+  return "moneyOn" in asked.value && asked.value.moneyOn
+    ? together(
+        note("screen.person.connections-money"),
+        layout("links", link(moneyAt(entity), withIcon("money", said("screen.subject.money-of")))),
+      )
+    : note("screen.person.connections-none");
+}
+
 /** The picture, and the way to look further. */
 // canon:27322k — Person
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
@@ -307,10 +341,9 @@ export function connectionsOn({ entity, more, view: { memory, remember, liking }
         const [money, declared] = steps.some(isMoney) ? beside : [undefined, beside[0]];
         const labels = only(money, (one) => ("labels" in one ? one.labels : null));
         const stated = only(declared, (one) => ("stated" in one ? one.stated : null));
-        // A center too common to walk, or a look that was cut, says nothing of what is there.
-        const missed = cut || given.truncated !== null || given.hubs.some(({ node }) => node === center);
+        const missed = isMissed(center, given, cut);
         if (steps.length === 0 && memory.trail.length === 0)
-          return note(missed ? "screen.person.connections-cut" : "screen.person.connections-none");
+          return missed ? note("screen.person.connections-cut") : noneOn(entity.id, beside[0]);
         const stopped = new Set<string>([...given.atDepth, ...given.hubs.map(({ node }) => node)]);
         const things = new Set([
           center,

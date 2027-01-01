@@ -187,7 +187,7 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
       : (making.places.get(JSON.stringify(["leg", pin.question, held.leg])) ?? null);
   const says = wordsCarried(making, held.side) ?? unquoted(making, held.side);
   if (at === null || says === null) return null;
-  const own: CarriedSide = { at, says };
+  const own: CarriedSide = { at, says, ...enteredOnly(held.side, says) };
   const alike = {
     findings: [pin.key],
     acknowledged: act === null ? null : { by: making.creditOf(act.by), at: making.moment(act.at) },
@@ -243,8 +243,12 @@ function wordsCarried(making: Making, { side, words, wordsAbsent, document }: Si
 function otherStated(making: Making, shown: SideShown): CarriedSide | { readonly notCarried: true } {
   const at = placeOf(making, shown);
   const says = at === null ? null : wordsCarried(making, shown);
-  return at === null || says === null ? { notCarried: true } : { at, says };
+  return at === null || says === null ? { notCarried: true } : { at, says, ...enteredOnly(shown, says) };
 }
+/** That a side's words are an amount that its passage was found not to have, where the case gives them. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+const enteredOnly = ({ words, notInText }: SideShown, says: string): Pick<CarriedSide, "notInText"> =>
+  notInText === true && says === words ? { notInText } : {};
 /** The document of a case that travels with its words, so that any passage of it may be quoted. */
 const WITH_WORDS: ReadonlySet<string> = new Set(["whole", "covered_copy"]);
 function placeOf(making: Making, { side, document }: SideShown): Cite | null {

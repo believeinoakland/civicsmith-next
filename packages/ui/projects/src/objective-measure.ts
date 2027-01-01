@@ -31,6 +31,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { knownSaid } from "./known.ts";
 import { choosing } from "./looking.ts";
 import { nowNaming, whomIn } from "./naming.ts";
 import { removingText } from "./objective-removing.ts";
@@ -87,6 +88,12 @@ function aboutWhom(view: ObjectiveView, held: readonly string[], statement: stri
   const { memory, readings, remember } = view;
   const now = memory.about ?? held;
   const names = labelsIn(readings.named);
+  // One that isn't read isn't told of by itself: the page says of its name alone what it knows.
+  const known = readings.known?.is === "read" ? (readings.known.value?.each ?? []) : [];
+  const apart = (id: string): View | null => {
+    const one = known.find((other) => other.is === "read" && other.value.is.id === id);
+    return one === undefined ? null : knownSaid(one);
+  };
   const typed = memory.naming?.of === OBJECTIVE ? memory.naming.each.statement : undefined;
   const change = (about: readonly string[]): void =>
     remember({ about, naming: { of: OBJECTIVE, each: { statement: typed ?? statement }, about } });
@@ -101,6 +108,7 @@ function aboutWhom(view: ObjectiveView, held: readonly string[], statement: stri
             row({
               key: `about-${id}`,
               words: subjectAmong(names, id),
+              beneath: apart(id),
               end: press({
                 key: id,
                 label: "screen.objective.about-off",

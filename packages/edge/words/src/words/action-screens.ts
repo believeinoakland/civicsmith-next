@@ -87,7 +87,7 @@ export const ACTION_SCREEN_WORDS = {
     en: "Your places' rules would give these dates. None counts until a member puts it on the action.",
   },
   "screen.action.day-not-found": {
-    en: "A day that it goes by wasn't found in the words cited for it, as they were read.",
+    en: "A day that it goes by can't be found in the words cited for it: they don't give it, as they were read, or they were removed. So this date isn't called overdue. If another paper gives the day, the date can be added again from that paper.",
   },
   "screen.action.decided": { en: "What kind of reply it is, and what it decided" },
   "screen.action.decided-says": { en: "Leave out what the reply doesn't say." },
@@ -580,6 +580,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.actions.column-to": { en: "To" },
   "screen.actions.confidential": { en: "Kept inside the team" },
   "screen.actions.confidential-means": { en: "It is in nothing your team publishes from now on.", protected: true },
+  "screen.actions.day-not-found": { en: "A day that it goes by can't be found in the words cited for it." },
   "screen.actions.every": { en: "Every action" },
   "screen.actions.every-means": {
     en: "Every action you can see, with whose move it is, and its next date as a sentence that says where the date comes from.",

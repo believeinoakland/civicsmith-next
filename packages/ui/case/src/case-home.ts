@@ -51,7 +51,16 @@ type Shown = Answer<"homeDetails">;
 type Place = ToCover["place"];
 type Unit = Answer<"readText">["items"][number];
 /** A place in a document, which another package answers as plain data. */
-type Placed = { readonly kind: string; readonly ref?: string; readonly page?: number };
+type Placed = {
+  readonly kind: string;
+  readonly ref?: string;
+  readonly page?: number;
+  readonly sheet?: string;
+  readonly cell?: string;
+  readonly range?: string;
+};
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+export const NO_SHEET = "csv";
 
 const DETAILS = ["home_address", "phone_number"] as const satisfies readonly HomeDetail[];
 const SIDES = ["left", "top", "right", "bottom"] as const;
@@ -64,9 +73,12 @@ const AREA: Readonly<Record<(typeof SIDES)[number], Phrase>> = {
 
 const pageSaid = (page: number): View => said({ key: "screen.document.page", values: { page: page + 1 } });
 const placed = (extent: unknown): Placed => extent as Placed;
-/** Where something stands: its page, or what the document calls the place. */
+/** Where something stands: cells of a file of one table by theirs, its page, or what the document calls the place. */
 export function placedAt(extent: unknown): View {
-  const { page, ref } = placed(extent);
+  const { page, ref, sheet, cell, range } = placed(extent);
+  if (sheet === NO_SHEET && range !== undefined)
+    return said({ key: "screen.document.cells", values: { cells: range } });
+  if (sheet === NO_SHEET && cell !== undefined) return said({ key: "screen.document.cell", values: { cell } });
   return typeof page === "number" ? pageSaid(page) : ref === undefined ? said("screen.document.whole") : called(ref);
 }
 const markedAt = (place: Place): View => {

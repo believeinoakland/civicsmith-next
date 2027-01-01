@@ -11,7 +11,7 @@
 // | How a date is kept: open, met or waived | the last settling in `deed`, read by `held.ts` |
 // | When a date is due | `dueOf` (`stands.ts`), at each read, by `substrate/calendar` |
 // | What a call is told of when a date is due | `dueSeen` (`stands.ts`) |
-// | Whether the day of a date is missing from the words cited for it | `isUnfound` (`stands.ts`), asked by `Eyes` once for each date |
+// | Whether the day of a date is missing from the words cited for it, by the text now, else by `day_missing` of `clock` | `isUnfound` (`stands.ts`), asked by `Eyes` once for each date |
 // | How a date stands | the table of `stands.ts` |
 // | Which adopted duty tells of a date | `teller` (`teller.ts`) |
 // | How a reminder stands | the table of `reminders.ts` |
@@ -19,6 +19,7 @@
 // | Which dates a place's rules give | `ruleDates` (`proposed.ts`) |
 // | Whether what somebody proposes could be done, and names nothing kept from the call | `judged` (`proposals.ts`) |
 // | When a date is to be told as passed, and whether it was | `passing` (`consumer.ts`), by the last `date_passed` in `deed` |
+// | Who is told of that line, in the history and by a mark on the action, and by which day its item is known | `isPassingTold`, `raisedBy` (`passed.ts`) |
 // | What a case's record of actions holds of this family | `ofFamily` (`outward.ts`) |
 // | What that record takes from the profile, and how often it has changed | `profile.ts` |
 // | How a date was worked out, for whoever is told of it | `worked-out.ts` |

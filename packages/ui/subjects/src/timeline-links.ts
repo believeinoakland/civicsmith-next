@@ -13,7 +13,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { bundled, gapless, gradeOf, type Named, type Names, named, note, UNTOLD, wordFor } from "./parts.ts";
+import { bundled, gapless, gradeByDay, type Named, type Names, named, note, UNTOLD, wordFor } from "./parts.ts";
 import {
   eventSaid,
   eventsOn,
@@ -73,7 +73,7 @@ export const linksBeneath = (
   if (links?.is !== "read") return [];
   const { given, names } = links.value;
   return linksAt(given, event).map((link) =>
-    together(linkTold(known, names, link, event), gapless, gradeOf(link.assertion)),
+    together(linkTold(known, names, link, event), gapless, gradeByDay(link.attestation)),
   );
 };
 

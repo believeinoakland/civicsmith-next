@@ -118,6 +118,7 @@ import type {
   SupportShown,
 } from "@civicsmith/slice-question-reading";
 import type { Cause, Reevaluating, Unread } from "@civicsmith/slice-reevaluation";
+import type { Time } from "@civicsmith/substrate-time";
 import {
   applyInProject as applyInProjectImpl,
   conclude as concludeImpl,
@@ -254,6 +255,7 @@ export type ProjectStancesStart = {
   readonly items: ItemHold;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
+  readonly time: Time;
   readonly citing: Citing;
   readonly reevaluating: Reevaluating;
   readonly bias: Bias;
@@ -1187,8 +1189,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  instant among those and the untold; whether it has a cause that `thingsSeen` answers as `untold`, which every reader
  *  is told alike, without what it was, and which keeps nobody from clearing the flag; and whether it has one that is
  *  `withheld` from the caller, which does; and the stamp of all they are told of, opaque, which a member gives back as
- *  they look, since something may come to be told to them later that moved before the last they saw. An act on a
- *  question that `flagEventsSeen` answers as `withheld` or `nobody`'s is in none of these. */
+ *  they look, since something may come to be told to them later that moved before the last they saw. What
+ *  `flagEventsSeen` answers as `withheld` or `nobody`'s is in none of these. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:tnxf4b — The removal of cited material is never silent
 export type FlagStands = {
@@ -1204,10 +1206,10 @@ export type FlagStands = {
 };
 /** One event under the record's flag on something a project keeps: its name, opaque, by which a look settles it, and
  *  which another event never has; the event and when it came under the flag; and whether the call may be told of it. An
- *  act on a question (cause `source_status`) is judged by the cascade it set off (`movesSeen` of
- *  `slice/question-reading`): `seen`; `withheld`, of which the call is told neither that the question moved nor when,
- *  nor that anything is withheld, and which keeps the flag for whoever sees it; or `nobody`, where no call can be told
- *  any more, which holds no flag back. Anything else is `not_asked`: whether its source may be named is the
+ *  act on a question, an event's moved date and a corrected participant are judged by the cascade set off
+ *  (`isFlagEventTold` of `slice/question-reading`): `seen`; `withheld`, of which the call is told neither that it moved
+ *  nor when, nor that anything is withheld, and which keeps the flag for whoever sees it; or `nobody`, where no call can
+ *  be told any more, which holds no flag back. Anything else is `not_asked`: whether its source may be named is the
  *  asker's to judge (`thingsSeen`). */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
@@ -1233,7 +1235,7 @@ export const flagEventsSeen: (
   flag: ReevaluationFlag,
 ) => readonly FlagEventSeen[] = flagEventsSeenImpl;
 /** Whether a call may be told that a member looked at a flag: `seen`, as it may of one of the events that the look
- *  settled; `withheld`, as it may of none, and others may; or `nobody`, as no call can any more. */
+ *  settled and of what that was of; `withheld`, as it may of none, and others may; or `nobody`, as no call can any more. */
 export type FlagLookSeen = "seen" | "withheld" | "nobody";
 /** Takes the handle, the call's context, a project the caller may read, a bundle of that project's and the names of
  *  what one look at its flag settled (`FlagEventSeen`), and answers whether the call may be told of that look, whether
@@ -1251,8 +1253,8 @@ export const flagLookSeen: (
 ) => FlagLookSeen = flagLookSeenImpl;
 /** Takes the handle, a project, a bundle of that project's, the names of what one look at its flag settled and the id of a
  *  thing, and answers whether the words of that look are withheld from every member since the thing was purged: nobody can
- *  be told of the look any more, and an event it settled was of an act on a question, where the thing is that question or
- *  something that the act was on. Once the question itself was purged, its own id alone finds them. It is for a removal
+ *  be told of the look any more, and the thing is what an event it settled happened to, or a paper or other thing that who
+ *  was told of it turned on. Once the question itself was purged, its own id alone finds them. It is for a removal
  *  alone, by which each package of a project's own work finds the words of its looks (`WordsNamed`). */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const flagLookPurged: (
@@ -1272,7 +1274,7 @@ export type CauseWithheld = "cause_withheld";
  *  the flags on what this package keeps: on each stance that does not stand concluded, one that does being
  *  `LookAgain`'s; and of each, what nobody looked at yet. One on a question withheld from the caller is left out, and
  *  `withheld` says so, or `sourceWithheld` where it would tell of a source, as on a `ProjectsPage`. One under which
- *  only acts stand that the caller may not be told of (`flagEventsSeen`) is left out unsaid. */
+ *  nothing stands that the caller may be told of (`flagEventsSeen`) is left out unsaid. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const stanceFlags: (
   joining: StancesForProjects,
@@ -1346,8 +1348,7 @@ export const stanceWords: (
 } = stanceWordsImpl;
 
 /** Which words are to be expunged: those that acts wrote; or those that are withheld from every member since something
- *  they are on was purged, by that thing's id. A look at a flag is on the questions whose acts it settled, and on what
- *  those acts were on; once such a question was purged too, what its acts were on is known no longer, and the question's
+ *  they are on was purged, by that thing's id. A look at a flag is on what it settled, as `flagLookPurged` says; once a question among that was purged too, what its acts were on is known no longer, and the question's
  *  id alone finds the words. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type WordsNamed = { readonly acts: readonly string[] } | { readonly purged: string };

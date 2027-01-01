@@ -22,8 +22,8 @@ import { type Doing, type FindInView, type Match, tableAt, tableKey } from "./fi
 import { OPS } from "./ops.ts";
 import { asked, cited, isProject, orNull, questionField, roleField, type Told } from "./parts.ts";
 
-/** What is called once a match is recorded; of a date, with whether the passage was found to give that day, `null` where
- *  that can't be told. */
+/** What is called once a match is recorded; of a date or a fact about a person, with whether the passage was found to
+ *  state it as it was entered, `null` where that can't be told. */
 type Done = (inText?: boolean | null) => void;
 /** An act that records a match: its op, by which it is offered at all, and the form for it. */
 type Recording = {
@@ -78,6 +78,7 @@ const person: Recording = {
     const { key, read } = match;
     if (read.as !== "people") return together();
     const of = (name: string): string => `person-${name}-${key}`;
+    let inText: boolean | null = null;
     return inZone(view, (zone) =>
       form(
         chooseOf(of("kind"), "screen.find-in.fact-kind", PERSON_FACTS, (kind) =>
@@ -110,7 +111,13 @@ const person: Recording = {
                 cites: passageOf(match),
               };
             },
-            then: () => done(),
+            // The act answers the fact's id alone. Where the fact can't be read then, it stays untold.
+            next: async ({ written: { fact } }, _given, send) => {
+              inText = null;
+              const facts = await send(OPS.personFactsOf, { person: read.entity });
+              inText = facts.find(({ id }) => id === fact)?.inText ?? null;
+            },
+            then: () => done(inText),
           }),
         ),
       ),

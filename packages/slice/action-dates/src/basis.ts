@@ -1,8 +1,9 @@
 // Why a date is due: the one judge of a basis that comes from outside, and what a basis names.
-import { readExtent } from "@civicsmith/found-passages";
+import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
 import { ACTION_TEXT_MAX, type EntryId } from "@civicsmith/slice-action";
+import { placeBounds } from "@civicsmith/slice-content";
 import { type DueAsk, dueDate } from "@civicsmith/substrate-calendar";
 import { ENTITY_ID } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -109,4 +110,14 @@ export function judgeBasis(eyes: Eyes, asked: unknown): Judged {
   // That an event's day can't be rebuilt just now is told where the date is read, and is no fault of the basis.
   if (!counted.ok) return counted.code === "when_stale" ? accept(basis) : refuse(counted.code, inField("basis"));
   return "refused" in counted.value ? wrong : accept(basis);
+}
+
+/** Why a basis that was judged can't come in, or `null`: the place it cites lies outside the document, as that is read
+ *  now. Asked as one is given and never of one that is kept, whose document may have been read anew since. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export function citesOutside({ state }: Eyes, basis: C.ClockBasis) {
+  if (!("cites" in basis)) return null;
+  const { document, extent } = basis.cites;
+  const bounds = placeBounds(state.given.contents, document, extent as unknown as Extent);
+  return bounds === null || bounds.ok ? null : refuse("basis_malformed", { ...inField("cites"), outside: bounds });
 }

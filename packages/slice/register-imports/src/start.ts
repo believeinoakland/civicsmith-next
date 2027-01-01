@@ -18,10 +18,19 @@ import { acceptRun, askForRun, declineRun, forgetProposedWords, openProposalsRun
 import { importsConsumer, upkeepConsumer } from "./consumers.ts";
 import * as D from "./declare.ts";
 import { forgetter } from "./forgetting.ts";
-import { againRun, importRun, setEndRun, setWatchedRun, stopRun, takeOverRun } from "./imports.ts";
+import {
+  againHeldRun,
+  againRun,
+  importHeldRun,
+  importRun,
+  setEndRun,
+  setWatchedRun,
+  stopRun,
+  takeOverRun,
+} from "./imports.ts";
 import { producers } from "./items.ts";
 import { identifierRun } from "./numbers.ts";
-import { planRun, prefillRun, readPlanRun, stopCountingRun } from "./plans.ts";
+import { planHeldRun, planRun, prefillRun, readPlanRun, stopCountingRun } from "./plans.ts";
 import { isUnderWay, lastRunOf, readsAt, runOf } from "./runs.ts";
 import { importSeen, isMaker, State, sees, standingFrom } from "./state.ts";
 import { ALERT, ASKED, IMPORT, READING } from "./tables.ts";
@@ -144,12 +153,15 @@ export const startRegisterImports: typeof C.startRegisterImports = (start) => {
   const provided = [
     provide(D.prefillFilter, PARSE.prefillFilter, prefillRun),
     provide(D.planImport, PARSE.planImport, planRun),
+    provide(D.planHeldImport, PARSE.planHeldImport, planHeldRun),
     provide(D.readPlan, PARSE.readPlan, readPlanRun),
     provide(D.stopCounting, PARSE.stopCounting, stopCountingRun),
     provide(D.importRegister, PARSE.importRegister, importRun),
+    provide(D.importHeldRegister, PARSE.importHeldRegister, importHeldRun),
     provide(D.imports, PARSE.imports, importsRun),
     provide(D.importReadings, PARSE.importReadings, readingsRun),
     provide(D.readImportAgain, PARSE.readImportAgain, againRun),
+    provide(D.readHeldImportAgain, PARSE.readHeldImportAgain, againHeldRun),
     provide(D.stopReading, PARSE.stopReading, stopRun),
     provide(D.setWatched, PARSE.setWatched, setWatchedRun),
     provide(D.setStandingEnd, PARSE.setStandingEnd, setEndRun),

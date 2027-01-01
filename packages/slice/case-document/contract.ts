@@ -665,9 +665,11 @@ export type DisclosedContradiction = {
  *  what is said is of whether that was in force, or bound the office, or whether another law of its list was in force; or
  *  how the act is told, when what is said is of its day, or of whether it took place; and so it is where the leg says that an
  *  event met a duty or used a power, by how it tells the event, and at an item of the timeline, by what that says. What the publisher says of it stands in
- *  `publisherSays`. */
+ *  `publisherSays`. `notInText`, as the record has it: `says` is an amount that the words cited for it were found not to
+ *  have, which each form of the page tells as what a member entered. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
-export type CarriedSide = { readonly at: Cite; readonly says: string };
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export type CarriedSide = { readonly at: Cite; readonly says: string; readonly notInText?: true };
 
 /** A person the case tells of: by name, by title or by both, as its owners chose, `name` being `null` where the case
  *  keeps it inside; and the recorded basis: a documented act, position, tie or interest that bears on a finding; consent;

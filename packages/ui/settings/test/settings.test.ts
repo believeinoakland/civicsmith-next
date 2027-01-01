@@ -1080,7 +1080,7 @@ const SIGNED = {
   key: "K",
   signature: "S",
 };
-const LACKS = { complete: ["sources_unlocked", "waiting_files", "earlier_parts"], reduced: ["sources"] };
+const LACKS = { complete: ["sources_unlocked", "waiting_files", "earlier_parts", "held_copies"], reduced: ["sources"] };
 const lastAs = (stands: string, more: object = {}) => ({
   signed: SIGNED,
   accepted: true,
@@ -1112,7 +1112,7 @@ test("before an administrator signs for a complete copy they read what it leaves
     asksCopy(null, { memory: { draftedDay, draftedReason } });
   const ready = typed("2026-10-12", "We move");
   assert.equal(ready.acts.filter((name) => name === signs).length, 1);
-  for (const key of ["export.sources_unlocked", "export.waiting_files", "export.earlier_parts"])
+  for (const key of ["export.sources_unlocked", "export.waiting_files", "export.earlier_parts", "export.held_copies"])
     assert.ok(
       ready.keys.some((one) => one.endsWith(key)),
       key,

@@ -1,6 +1,6 @@
-// What a member records of a proceeding: entering it from its caption, or correcting that; a party in its role; following
-// its register, or giving a copy of one that needs an account; what an order or a report requires, of whom and by when,
-// with what an office reported of it; and what a decision makes of a law or rule.
+// What a member records of a proceeding: entering it from its caption, or correcting that; that it was entered twice; a
+// party in its role; following its register, or giving a copy of one that needs an account; what an order or a report
+// requires, of whom and by when, with what an office reported of it; and what a decision makes of a law or rule.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { FollowSettings } from "@civicsmith/slice-follow-readings";
@@ -16,7 +16,7 @@ import {
   type Given,
   identifier,
   layout,
-  link,
+  linkBeside,
   type Phrase,
   press,
   row,
@@ -61,14 +61,21 @@ const sourceIn = ({ memory, remember, readings }: ProceedingView, label: Phrase)
 /** What may be looked for in each place, by what a duty comes of. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 export const kindsOf = (key: WhomKey, from: Memory["from"]): readonly EntityKind[] | null =>
-  key === "party" ? null : key === "obligor" && from === "court" ? [...FORUMS, "person"] : FORUMS;
-/** `clears` are the choices that no longer hold once this one is another. */
+  key === "party"
+    ? null
+    : key === "stands"
+      ? ["proceeding"]
+      : key === "obligor" && from === "court"
+        ? [...FORUMS, "person"]
+        : FORUMS;
+/** `clears` are the choices that no longer hold once this one is another; `but` is the one that is never offered. */
 const whomIn = (
   { memory, remember, readings }: ProceedingView,
   key: WhomKey,
   label: Phrase,
   help: Phrase,
   clears: readonly WhomKey[] = [],
+  but: string | null = null,
 ): View =>
   chooseWhom({
     key: `whom-${key}`,
@@ -81,7 +88,7 @@ const whomIn = (
       }),
     found: atTimes(readings[`whom-${key}`]),
     kinds: kindsOf(key, memory.from),
-    but: null,
+    but,
   });
 
 // ---- entering it ----
@@ -102,7 +109,7 @@ export const newProceeding = ({ memory, remember, readings, go }: ProceedingView
       near: "screen.proceeding.near",
       none: "screen.proceeding.near-none",
       unread: "screen.proceeding.near-unread",
-      named: ({ id, label }) => link(proceedingAt(id), called(label)),
+      named: ({ id, label }) => linkBeside(proceedingAt(id), called(label)),
     }),
     layout(
       "acts",
@@ -152,7 +159,7 @@ function sameNumber({ memory, readings }: ProceedingView, proceeding: string, fa
               row({
                 key: one.proceeding,
                 mark: withIcon("case"),
-                words: link(proceedingAt(one.proceeding), labelSaid(names, one.proceeding)),
+                words: linkBeside(proceedingAt(one.proceeding), labelSaid(names, one.proceeding)),
                 end: identifier(one.number),
               }),
             ),
@@ -228,6 +235,28 @@ export function registering(view: ProceedingView, proceeding: string, facet: Pro
   );
 }
 
+/** Saying that the case is entered twice, and which of the two stays: this one is withdrawn in favor of that one. */
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+export function enteredTwice(view: ProceedingView, proceeding: string): View {
+  const { memory, remember } = view;
+  return form(
+    note("screen.proceeding.twice-says"),
+    whomIn(view, "stands", "screen.proceeding.twice-which", "screen.proceeding.twice-help", [], proceeding),
+    layout(
+      "acts",
+      act(OPS.withdrawProceeding, {
+        key: "stands",
+        tone: "primary",
+        args: ({ reason }) =>
+          memory.whom.stands.chosen === null
+            ? { missing: "screen.proceeding.twice-needed" }
+            : { proceeding, stands: memory.whom.stands.chosen.id, reason },
+        then: () => remember({ ...recorded(memory), form: "" }),
+      }),
+    ),
+  );
+}
+
 // ---- its parties ----
 
 /** The roles a party takes, as `record_line` has them. Their words are those of a line. */
@@ -255,7 +284,7 @@ export function aParty(view: ProceedingView, proceeding: string): View {
   const { memory, remember } = view;
   const role = `role-${memory.made}`;
   return form(
-    whomIn(view, "party", "screen.proceeding.party", "screen.proceeding.party-help"),
+    whomIn(view, "party", "screen.proceeding.party", "screen.proceeding.party-help", [], proceeding),
     menu(
       role,
       "screen.proceeding.role",
@@ -366,7 +395,7 @@ export const aCopy = (view: ProceedingView, followed: readonly Follow[]): View =
   const { memory, remember } = view;
   return form(
     note("screen.proceeding.copy-says"),
-    layout("links", link(ELSEWHERE.add, withIcon("add", said("screen.proceeding.copy-capture")))),
+    layout("links", linkBeside(ELSEWHERE.add, withIcon("add", said("screen.proceeding.copy-capture")))),
     sourceIn(view, "screen.proceeding.copy-which"),
     // Each register by its address, so that it can be told which one the copy is given to.
     layout(
@@ -471,7 +500,7 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
       name: clauseIn,
       label: "screen.proceeding.order-clause",
       help: "screen.proceeding.order-clause-help",
-      takes: "line",
+      takes: "lines",
     }),
     field({ name: byIn, label: "screen.proceeding.order-by", takes: "day" }),
     sourceIn(view, "screen.proceeding.order-source"),
@@ -569,7 +598,8 @@ function chooseLaw({ memory, remember, readings }: ProceedingView): View {
               note("screen.proceeding.law-no-parts"),
               layout(
                 "links",
-                link(standardAt(held.id), withIcon("standard", said("screen.proceeding.link-part-there"))),
+                // Beside this page, where what was filled in waits.
+                linkBeside(standardAt(held.id), withIcon("standard", said("screen.proceeding.link-part-there"))),
               ),
             )
           : menu(
@@ -602,9 +632,13 @@ function chooseLaw({ memory, remember, readings }: ProceedingView): View {
         means: "screen.subject.look-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => remember({ law: { words: typed("law-words").trim(), chosen: null } }),
+        does: ({ typed }) => {
+          const words = typed("law-words").trim();
+          remember({ law: { words, chosen: null, empty: words === "" } });
+        },
       }),
     ),
+    law.empty === true ? note("screen.find.look-words-needed") : null,
     laws === undefined
       ? null
       : state(laws, ({ items, next }) =>

@@ -273,9 +273,13 @@ const findingElsewhere = (finding: string, of: string, edition: number, address:
   );
 
 function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): View {
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
   const side = (one: (typeof held.sides)[number] | { readonly notCarried: true }): View =>
     "says" in one
-      ? together(written(one.says), called(" ("), citeCalled(facts, one.at), called(")"))
+      ? sentences(
+          together(written(one.says), called(" ("), citeCalled(facts, one.at), called(")")),
+          one.notInText === true ? said("screen.published.side-amount-entered") : null,
+        )
       : said("screen.published.side-not-carried");
   const [first, second] = held.sides;
   const hidden = held.standing === "not_shown";

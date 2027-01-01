@@ -164,11 +164,9 @@ export const OPS = {
     record({ ai: aiId, parts, withKey: flag, ceiling: money, named: orNull(text), limitsTold, password }),
   ),
   stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: testId })),
-  sendTestResults: act<typeof C.sendTestResults>(
-    "send_ai_test_results",
-    record({ test: testId, send: flag }),
-    SENT_OUTSIDE,
-  ),
+  sendTestResults: act<typeof C.sendTestResults>("send_ai_test_results", record({ test: testId }), SENT_OUTSIDE),
+  // Nothing leaves by it, so it is an op of its own: a weight is an op's, whatever its arguments.
+  keepTestResults: act<typeof C.keepTestResults>("keep_ai_test_results", record({ test: testId })),
   switchRetests: act<typeof C.switchRetests>("switch_ai_retests", onOff),
   keptFromAi: look<typeof C.keptFromAi>("kept_from_ai", ofProject),
   aiCatalog: look<typeof C.aiCatalog>("ai_catalog", ofProject),

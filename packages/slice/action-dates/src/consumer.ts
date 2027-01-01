@@ -2,17 +2,17 @@
 // decides nothing: how a date stands is worked out at each read. The first note is
 // a line of the action's history, and is itself the mark that it was made, so that it may be stopped at any instant and
 // run twice; it keeps no position.
-import { bounds } from "@civicsmith/found-civil-time";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type { ActionDatesConsumer } from "../contract.ts";
 import { goesOn } from "./dates.ts";
-import type { Days } from "./days.ts";
+import { type Days, overAt } from "./days.ts";
 import { endedOf } from "./ended.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksOpen, type HeldClock } from "./held.ts";
+import { papersOf } from "./passed.ts";
 import { isToNote, noteProfile } from "./profile.ts";
 import { readingOf, seenOf } from "./shown.ts";
 import { daysDue } from "./stands.ts";
@@ -24,17 +24,11 @@ import { did } from "./write.ts";
 const BATCH = 50;
 
 /** The latest day of a date whose passing was told last, with when, or `null` where none was. */
-export function toldOf(state: State, clock: string): { readonly day: string; readonly at: Instant } | null {
+function toldOf(state: State, clock: string): { readonly day: string; readonly at: Instant } | null {
   const [row] = state.rows(
     sql`SELECT day, at FROM ${DEED} WHERE clock = ${clock} AND did = 'date_passed' ORDER BY write_order DESC LIMIT 1`,
   );
   return row === undefined ? null : { day: String(row.day), at: row.at as Instant };
-}
-/** The first instant after the last day a date may fall on, in its own zone. */
-function overAt({ last, zone }: Days): Instant {
-  const day = bounds({ value: last, precision: "day", zone });
-  if ("refused" in day || day.latest === null) throw new TypeError("action-dates: a day of a calendar has no end");
-  return instantAt(Date.parse(day.latest), "millisecond");
 }
 
 type Passing = { readonly date: HeldClock; readonly days: Days; readonly over: Instant };
@@ -131,7 +125,9 @@ export const datesConsumer = (state: State): ConsumerSpec => ({
     }
     for (const { date, days } of passed)
       state.transact(null, (tx) => {
-        did(state, tx, null, date, { did: "date_passed", day: days.last });
+        // Kept with the line, since the event may lose the paper, or be parted from it, and the line stays.
+        const papers = date.event === null ? null : papersOf(state, date.event);
+        did(state, tx, null, date, { did: "date_passed", day: days.last, papers });
         return accept(true);
       });
     return { endedRows: isNoted || passed.length > 0 };

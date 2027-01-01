@@ -5,6 +5,7 @@ import type * as review from "@civicsmith/intake-review";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as citing from "@civicsmith/slice-citing";
+import type * as content from "@civicsmith/slice-content";
 import type * as finding from "@civicsmith/slice-find";
 import type * as following from "@civicsmith/slice-following";
 import type * as inquiry from "@civicsmith/slice-inquiry";
@@ -47,6 +48,7 @@ type Owned = Pick<
   Pick<typeof watches, "clearSecondLook" | "flagSecondLook" | "markWatched"> &
   Pick<typeof following, "followSubject" | "follows" | "stopFollow"> &
   Pick<typeof citing, "citeLeg"> &
+  Pick<typeof content, "readObservation"> &
   Pick<typeof inquiry, "openQuestion"> &
   Pick<typeof questionReading, "questions" | "readQuestion"> &
   Pick<typeof looks, "readFrontier"> &
@@ -63,10 +65,13 @@ type Owned = Pick<
     | "disconnectAlerts"
     | "expungeRegisterWords"
     | "identifierSubject"
+    | "importHeldRegister"
     | "importRegister"
     | "imports"
+    | "planHeldImport"
     | "planImport"
     | "prefillFilter"
+    | "readHeldImportAgain"
     | "readImportAgain"
     | "readPlan"
     | "setWatched"
@@ -75,7 +80,10 @@ type Owned = Pick<
     | "stopReading"
     | "takeOverStanding"
   > &
-  Pick<typeof registerList, "correctRegister" | "lookAtRegister" | "measureRegister" | "nameRegister" | "registers"> &
+  Pick<
+    typeof registerList,
+    "correctRegister" | "lookAtHeldRegister" | "lookAtRegister" | "measureRegister" | "nameRegister" | "registers"
+  > &
   Pick<
     typeof registering,
     | "citeDifference"
@@ -90,11 +98,11 @@ type Owned = Pick<
   > &
   Pick<typeof datasets, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
-  Pick<typeof money, "readFact" | "recordFact"> &
+  Pick<typeof money, "moneyOf" | "readFact" | "recordFact"> &
   Pick<typeof normBinding, "readNorm"> &
   Pick<typeof norms, "declareNorm"> &
   Pick<typeof obligations, "readObligation"> &
-  Pick<typeof people, "recordPersonFact"> &
+  Pick<typeof people, "personFactsOf" | "recordPersonFact"> &
   Pick<typeof ties, "attachStepSource" | "readTheme" | "stepSources" | "themes" | "withdrawStepSource"> &
   Pick<typeof time, "readEvent" | "recordDatedFacts"> &
   Pick<typeof traverse, "explore" | "verifyChain">;
@@ -131,17 +139,22 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   heldDocument: opRef("held_document"),
   holdSelection: opRef("hold_selection"),
   identifierSubject: opRef("register_number_subject"),
+  importHeldRegister: opRef("import_held_register"),
   importRegister: opRef("import_register"),
   imports: opRef("register_imports"),
   interpretPart: opRef("interpret_part"),
   labelsOf: opRef("labels_of"),
+  lookAtHeldRegister: opRef("look_at_held_register"),
   lookAtRegister: opRef("look_at_register"),
   markWatched: opRef("mark_watched"),
   matchRow: opRef("match_row"),
   measureRegister: opRef("measure_register"),
+  moneyOf: opRef("money_of"),
   mySelections: opRef("my_selections"),
   nameRegister: opRef("name_register"),
   openQuestion: opRef("open_question"),
+  personFactsOf: opRef("person_facts_of"),
+  planHeldImport: opRef("plan_held_register_import"),
   planImport: opRef("plan_register_import"),
   prefillFilter: opRef("prefill_register_filter"),
   projectStanding: opRef("project_standing"),
@@ -149,9 +162,11 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readEvent: opRef("read_event"),
   readFact: opRef("read_money_fact"),
   readFrontier: opRef("read_frontier"),
+  readHeldImportAgain: opRef("read_held_register_again"),
   readImportAgain: opRef("read_register_import_again"),
   readNorm: opRef("read_norm"),
   readObligation: opRef("read_obligation"),
+  readObservation: opRef("read_observation"),
   readPlan: opRef("read_register_plan"),
   readQuestion: opRef("read_question"),
   readRow: opRef("read_row"),

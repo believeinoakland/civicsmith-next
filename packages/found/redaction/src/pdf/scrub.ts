@@ -4,7 +4,7 @@
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { bytesOf, concat, inflatedTo, latin1 } from "../platform.ts";
 import { Room, unproven } from "../refusal.ts";
-import type { Passages } from "../words.ts";
+import type { LeftOuts, Passages } from "../words.ts";
 import { copyOf, type Dict, dict, list, name, nameOf, text, valueText } from "./graph.ts";
 import type { Names } from "./names.ts";
 import { saidIn, tellsPacked } from "./said.ts";
@@ -27,8 +27,15 @@ const GATHERED = 64;
 /** The keys under which a file states a text for those who cannot see it. */
 export const DESCRIBES: readonly string[] = ["ActualText", "Alt", "E"];
 
-/** A content without what it holds unseen of the passages removed, or `null` where it holds nothing of them. */
-export async function scrubbed(plain: Uint8Array, passages: Passages, names: Names): Promise<Uint8Array | null> {
+/** A content without what it holds unseen of the passages removed, and without any text that it states for those who
+ *  cannot see it, which no reader of ours gives and nobody could mark; or `null` where it holds none of them. What it lost
+ *  is told to `leftOut`. */
+export async function scrubbed(
+  plain: Uint8Array,
+  passages: Passages,
+  names: Names,
+  leftOut: LeftOuts = new Set(),
+): Promise<Uint8Array | null> {
   // One that is packed once more paints nothing.
   if (await tellsPacked(plain, passages)) throw unproven("still_hidden");
   const remarks: Span[] = [];
@@ -68,13 +75,16 @@ export async function scrubbed(plain: Uint8Array, passages: Passages, names: Nam
       continue;
     }
     const args = o.args.map((v, i) =>
-      Object.hasOwn(SHOWN, o.op) && SHOWN[o.op] === i ? unshown(v, o.op, passages, names) : unseen(v, passages, names),
+      Object.hasOwn(SHOWN, o.op) && SHOWN[o.op] === i
+        ? unshown(v, o.op, passages, names, leftOut)
+        : unseen(v, passages, names, leftOut),
     );
     if ((within && remarked) || args.some((v, i) => v !== o.args[i]))
       edit(o.from, o.to, `${args.map((v) => valueText(v, () => null)).join(" ")} ${o.op}`);
   }
   if (remarked) for (; next < remarks.length; next++) edit(remarks[next]!.from, remarks[next]!.to, "");
   if (!edits.length) return null;
+  if (remarked || stray) leftOut.add("hidden_words");
   const out: Uint8Array[] = [];
   let at = 0;
   for (const e of edits) {
@@ -113,36 +123,45 @@ function fromHex(data: Uint8Array): Uint8Array {
 }
 
 // The operand that an operator shows: what it shows is not looked at, and all else in it is.
-function unshown(v: PdfValue, op: string, passages: Passages, names: Names): PdfValue {
+function unshown(v: PdfValue, op: string, passages: Passages, names: Names, leftOut: LeftOuts): PdfValue {
   const isText = (x: PdfValue): boolean => x !== null && typeof x === "object" && x.t === "str";
-  if (op !== "TJ") return isText(v) ? v : unseen(v, passages, names);
-  if (v === null || typeof v !== "object" || v.t !== "arr") return unseen(v, passages, names);
-  const items = v.items.map((x) => (isText(x) ? x : unseen(x, passages, names)));
+  if (op !== "TJ") return isText(v) ? v : unseen(v, passages, names, leftOut);
+  if (v === null || typeof v !== "object" || v.t !== "arr") return unseen(v, passages, names, leftOut);
+  const items = v.items.map((x) => (isText(x) ? x : unseen(x, passages, names, leftOut)));
   return items.some((x, i) => x !== v.items[i]) ? list(items) : v;
 }
 
-// An operand without what it repeats, itself where it repeats nothing.
-function unseen(v: PdfValue, passages: Passages, names: Names): PdfValue {
+// An operand without what it repeats and what describes the page, itself where it has neither.
+function unseen(v: PdfValue, passages: Passages, names: Names, leftOut: LeftOuts): PdfValue {
   if (v === null || typeof v !== "object") return v;
   switch (v.t) {
     case "name": {
       const to = names.of(v.v);
+      if (to !== v.v) leftOut.add("hidden_words");
       return to === v.v ? v : name(to);
     }
     case "str":
-      return passages.inHidden(saidIn(v, "")) ? text(new Uint8Array(0)) : v;
+      if (!passages.inHidden(saidIn(v, ""))) return v;
+      leftOut.add("hidden_words");
+      return text(new Uint8Array(0));
     case "arr": {
-      const items = v.items.map((x) => unseen(x, passages, names));
+      const items = v.items.map((x) => unseen(x, passages, names, leftOut));
       return items.some((x, i) => x !== v.items[i]) ? list(items) : v;
     }
     case "dict": {
       const out: Dict = copyOf({});
       let changed = false;
       for (const [k, x] of Object.entries(v.map)) {
-        const [key, left] = [names.of(k), unseen(x, passages, names)];
-        changed ||= key !== k || left !== x;
         // An empty text for those who cannot see the page would say that it holds nothing there.
-        if (left === x || !DESCRIBES.includes(k)) out[key] = left;
+        if (DESCRIBES.includes(k)) {
+          leftOut.add("text_descriptions");
+          changed = true;
+          continue;
+        }
+        const [key, left] = [names.of(k), unseen(x, passages, names, leftOut)];
+        if (key !== k) leftOut.add("hidden_words");
+        changed ||= key !== k || left !== x;
+        out[key] = left;
       }
       return changed ? dict(out) : v;
     }

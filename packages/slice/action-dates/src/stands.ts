@@ -2,6 +2,7 @@
 import { type Due, due, setBy, type Undetermined } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -33,22 +34,31 @@ export function goneOf(state: State, ctx: CallContext, event: string | null): re
   const held = event === null ? null : eventOf(state.given.time, ctx, event);
   return held?.ok ? held.value.removed : [];
 }
+/** Whether the passage that a basis cites gives its day, as its text is read now, whoever may see it; `null` where that
+ *  can't be told, and for a basis that cites none. */
+export function givenIn(state: State, basis: C.ClockBasis): boolean | null {
+  if (!("cites" in basis)) return null;
+  const at = basis.basis === "rule" ? basis.anchor.at : basis.date;
+  const date = typeof at === "string" ? ({ value: at, precision: "second", zone: "UTC" } as const) : at;
+  return state.days?.(state.given.whole(), basis.cites, date) ?? null;
+}
 /** The contract's `isDateUnfound`. Every reader goes by one finding of a passage; an event's day, and so what is found of
- *  it, is by the papers that the call sees. */
+ *  it, is by the papers that the call sees. `was`: whether the passage was found not to give it as the date was stated,
+ *  which holds where it can't be told now. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function isUnfound(state: State, ctx: CallContext, basis: C.ClockBasis): boolean {
+export function isUnfound(state: State, ctx: CallContext, basis: C.ClockBasis, was = false): boolean {
   if ("cites" in basis) {
-    const at = basis.basis === "rule" ? basis.anchor.at : basis.date;
-    const date = typeof at === "string" ? ({ value: at, precision: "second", zone: "UTC" } as const) : at;
-    return state.days?.(state.given.whole(), basis.cites, date) === false;
+    const given = givenIn(state, basis);
+    // What the text says now goes first. What nobody can look up any more is held against nobody.
+    return given === false || (given === null && (was || !bundleHeld(state.given.record, basis.cites.document)));
   }
   const { event } = namedIn(basis);
   const held = event === null ? null : eventOf(state.given.time, ctx, event);
   return held?.ok === true && isDayUnfound(state.given.time, ctx, held.value);
 }
 /** When a date is due, to this call, and whether that day was found missing, which is asked only where it is called for.
- *  Where the call may not see the passage and that gives no such day, it is told what it is of an event it may not see,
- *  whatever the day: else it would learn what the passage says. */
+ *  Where the call may not see the passage and that gives no such day, or is gone, it is told what it is of an event
+ *  it may not see, whatever the day: else it would learn what the passage says. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type DueSeen = { readonly due: DueDate | null; readonly unfound: () => boolean };
 export function dueSeen(eyes: Eyes, date: HeldClock, basis: C.ClockBasis): DueSeen {

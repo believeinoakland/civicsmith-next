@@ -279,6 +279,8 @@ export type FixedLabel =
   | "person_facts"
   | "place_area"
   | "place_cell"
+  | "place_cell_alone"
+  | "place_cells_alone"
   | "place_document"
   | "place_element"
   | "place_image"
@@ -685,6 +687,7 @@ export type FixedWordKey =
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   | `contradiction.${"in_tension" | "explained" | "held_irreconcilable" | "not_shown" | "rule_not_shown" | "event_not_shown"}`
   | "contradiction.not_carried"
+  | "contradiction.not_in_text"
   // canon:g2hjvc — The disclosure reaches one level, and says so
   | "contradiction.one_level"
   /** Said beside it wherever a finding stands beneath the case's own, in the chain or named by a leg: which those are,

@@ -457,6 +457,12 @@ export type TableRecipe = {
   readonly cut: { readonly shown: number; readonly of: number } | null;
   /** Each column of days that it goes by, where something came out. */
   readonly days: readonly DaysGoneBy[];
+  /** What the cells show against its groups, where something came out of them all the same: how many rows the conditions keep, two
+   *  or more, and how many groups these make, before any limit. Either that is one, or nearly every cell of the column differs in
+   *  the whole table. The AI gave the grouping again when asked, or gave no better one, or wasn't asked, since names had to be read
+   *  first. The question may ask for just that. `null` where nothing is to be said, without groups, and for a list, which they
+   *  don't change. */
+  readonly grouping: { readonly rows: number; readonly groups: number } | null;
 };
 /** Asks for the recipe by which a program answers a member's question from a table: which rows are kept and what is done with
  *  them. The AI is told the title and what each column holds, and not the rows; the program carries the recipe out. A row with

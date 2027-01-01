@@ -13,6 +13,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksCiting, clocksForStep, clocksOf, datedActions, type HeldClock } from "./held.ts";
 import { everyAction } from "./page.ts";
+import { isLineTold } from "./passed.ts";
 import { askReminder, reminderOf } from "./reminders.ts";
 import { basisOf, clockHeld, readingOf, takenBack } from "./shown.ts";
 import { DAY_UNTOLD } from "./stands.ts";
@@ -152,11 +153,13 @@ export const markableActions = (state: State): ReturnType<typeof C.markableActio
       before = { at: last.at, act: last.act };
     }
     // What was removed of a proposal changed nothing that a member marked.
-    for (const { at, did, clock } of state.rows(
-      sql`SELECT at, did, clock FROM ${DEED} WHERE action = ${id} AND at > ${since}`,
-    ))
-      if (clock !== null)
+    for (const line of state.rows(
+      sql`SELECT at, did, clock, day, day_by FROM ${DEED} WHERE action = ${id} AND at > ${since}`,
+    )) {
+      const { at, did, clock } = line;
+      if (clock !== null && isLineTold(eyes, line))
         found.push({ at: at as Instant, what: did === "expunged" ? "words_changed" : "parts_changed" });
+    }
     return found.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   },
 });

@@ -127,6 +127,7 @@ import {
   OUTSIDE_OWNERS_REFUSALS,
   OUTSIDE_REFUSALS,
 } from "./outside/refusals.ts";
+import { STAYING_REFUSALS } from "./staying-in.ts";
 
 /** What the ops of each package refuse with. */
 type OfOps =
@@ -557,8 +558,8 @@ export const REFUSALS = {
     "Make the redacted copy yourself, check it, and bring it in.",
   ],
   still_shown: [
-    "Words that were to be covered can still be found in the copy.",
-    "Mark every place where they stand, or make the redacted copy yourself and bring it in.",
+    "Words that were to be covered, or an address, a number or a name among them, also stand elsewhere in the document, so no copy was made.",
+    "Cover each place listed below too, or say of the words there that they stay readable. In a document that wasn't public, a home address or a way to reach somebody can't stay.",
   ],
   request_standing: [
     "This request has already moved past the point where that can be done.",
@@ -3405,7 +3406,7 @@ export const REFUSALS = {
   ],
   not_one_figure: [
     "These figures can't be recorded as one amount: what their sources say of them differs.",
-    "Compare what is named here. If they are separate amounts, say that instead.",
+    "Compare what is named here. Nothing more need be said of them, unless one was entered wrongly.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [
@@ -4243,6 +4244,7 @@ export const REFUSALS = {
     "Ask for the page to be read.",
   ],
   ...OUTSIDE_REFUSALS,
+  ...STAYING_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
 /** A text about a norm, refused by the norms' core, by a package that passes the core's refusal on, or by such a package

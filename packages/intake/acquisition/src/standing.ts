@@ -1,5 +1,6 @@
 // Where a document's text stands, worked out as it is asked from three things: whether its file is in use, what is held
 // of its text, and its row of work. Nothing of it is kept.
+import { documentFacts } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { heldDocuments } from "@civicsmith/intake-review";
 import { landingReady, type ReadingAsked, type TextHeld, textsHeld } from "@civicsmith/intake-text";
@@ -59,21 +60,24 @@ function readState(held: TextHeld, row: Row | null, state: State): C.TextState {
   return { text: "read", complete, picturesUnread, onlyPictures, overLimit };
 }
 
-/** Where the text of each of at most 200 documents stands, in the order asked, `null` for one the call may not see. */
+/** What is said of a document's text, but for its file. */
+type Stands = Omit<C.TextShown, "document" | "capture" | "bytes">;
+
+/** Where the text of each of at most 200 documents stands, in the order asked, `null` for one the call may not see and
+ *  for one that is no document: of these `held`, what capture or the review holds of each in that order, is `null`. */
 // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
-export function standingOf(
+function standsOf(
   state: State,
   ctx: CallContext,
   documents: readonly Id<string>[],
-): readonly (C.TextShown | null)[] {
-  const files = heldDocuments(state.given.reviewing, ctx, documents);
+  held: readonly (object | null)[],
+): readonly (Stands | null)[] {
   const texts = textsHeld(state.given.text, ctx, documents);
-  return documents.map((document, n): C.TextShown | null => {
-    const [file, held] = [files[n] ?? null, texts[n] ?? null];
-    if (file === null || held === null) return null;
-    const { bytes, capture } = file;
-    const shown = { document: file.document, capture, bytes, releases: [], better: [], again: null, reading: null };
-    if (held === "no_capture") return { ...shown, state: { text: held } };
+  return documents.map((document, n): Stands | null => {
+    const text = texts[n] ?? null;
+    if ((held[n] ?? null) === null || text === null) return null;
+    const shown = { releases: [], better: [], again: null, reading: null };
+    if (text === "no_capture") return { ...shown, state: { text } };
     const use = useOf(state.given.safety, ctx, document, null);
     if (!use.ok) return null;
     const [row = null] = state.rows(sql`SELECT * FROM ${WORK} WHERE document = ${document}`);
@@ -85,13 +89,28 @@ export function standingOf(
       return { ...shown, again: kept, state: { text: "held", why, since, limit, next } };
     }
     const released = { ...shown, again, releases: use.value.releases };
-    if (held === "register_rows") return { ...released, state: { text: held } };
-    if (typeof held === "string") {
+    if (text === "register_rows") return { ...released, state: { text } };
+    if (typeof text === "string") {
       const since = row === null ? use.value.since : (String(row.since) as Instant);
       return { ...released, state: { text: "waiting", since, stalled: stalledOf(state, row) } };
     }
-    const better = repairsOf(state, ctx, document, held);
-    return { ...released, better, reading: held.reading, state: readState(held, row, state) };
+    const better = repairsOf(state, ctx, document, text);
+    return { ...released, better, reading: text.reading, state: readState(text, row, state) };
+  });
+}
+
+/** The same of each with its file, as the record shows that to the call. */
+export function standingOf(
+  state: State,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+): readonly (C.TextShown | null)[] {
+  const files = heldDocuments(state.given.reviewing, ctx, documents);
+  return standsOf(state, ctx, documents, files).map((stands, n) => {
+    const file = files[n] ?? null;
+    if (stands === null || file === null) return null;
+    const { document, capture, bytes } = file;
+    return { document, capture, bytes, ...stands };
   });
 }
 
@@ -99,9 +118,11 @@ export async function textOfRun(state: State, ctx: CallContext, { document }: { 
   const [shown = null] = standingOf(state, ctx, [document as Id<string>]);
   return shown === null ? refuse("document_unknown") : accept(shown);
 }
-export const textStatesOf: typeof C.textStatesOf = (acquiring, ctx, documents) =>
-  standingOf(State.of(acquiring), ctx, documents).map((shown) => {
-    if (shown === null) return null;
-    const { better, releases, state } = shown;
-    return { state, releases, better };
+export const textStatesOf: typeof C.textStatesOf = (acquiring, ctx, documents) => {
+  const state = State.of(acquiring);
+  return standsOf(state, ctx, documents, documentFacts(state.given.capturing, documents)).map((stands) => {
+    if (stands === null) return null;
+    const { again: _, ...told } = stands;
+    return told;
   });
+};

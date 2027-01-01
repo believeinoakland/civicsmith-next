@@ -1,6 +1,6 @@
 // What the renderings of money share: a figure as its digits, who paid and was paid, where a fact stands, and how
 // settled its source says it is.
-import type { MoneyFact, Party } from "@civicsmith/substrate-money";
+import type { FigureInText, MoneyFact, Party } from "@civicsmith/substrate-money";
 import { datesOf, held, type Json, passageOf, type Source } from "./render-source.ts";
 
 /** The figure's digits with their sign, or `null` for a range, which is no one amount. */
@@ -54,6 +54,13 @@ export function standingOf(source: Source, { id, standing: told }: MoneyFact) {
   return { standing: told.standing, why: null, words: isWithheld ? null : told.words, passage };
 }
 
+const foundAs = (has: boolean | null) => (has === null ? "undetermined" : has ? "yes" : "no");
+/** Whether the words cited for a fact have its amount, and its year or day; nothing of one that cites no passage. What is
+ *  `no` there is its recorder's word, and not its source's. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const inTextOf = ({ inText }: { readonly inText?: FigureInText }) =>
+  inText === undefined ? null : { amount: foundAs(inText.amount), period: foundAs(inText.period) };
+
 /** A fact as an item states it beside its standard's fields: every axis, the figure as held, how settled it
  *  is, and its sides. */
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
@@ -68,6 +75,7 @@ export function factTold(
   const { period, fiscal } = fact.period;
   return held({
     figure,
+    inText: inTextOf(fact),
     standing: held(standingOf(source, fact)),
     kind: fact.kind,
     phase: fact.phase,

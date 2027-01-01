@@ -43,7 +43,7 @@ function limitStates(
   state: ObligationsState,
   ctx: CallContext,
   limit: ConditionLimit | null,
-): readonly Pick<FigureState, "fact" | "figure">[] | null {
+): readonly Pick<FigureState, "fact" | "figure" | "inText">[] | null {
   if (limit === null) return null;
   const read = factOf(state.money, ctx, limit.limit);
   if (!read.ok || read.value.withdrawn !== null) return null;
@@ -87,12 +87,18 @@ export function liesTo(
   const [from, upTo] = [limitStates(state, ctx, condition.from), limitStates(state, ctx, condition.upTo)];
   const figuresOf = (all: readonly Pick<FigureState, "figure">[] | null): readonly AsJson<Figure>[] | null =>
     all === null ? null : all.map(({ figure }) => figure);
-  const lies = conditionStands(condition, {
+  const stands = conditionStands(condition, {
     ...(condition.from === null ? {} : { from: figuresOf(from) }),
     ...(condition.upTo === null ? {} : { upTo: figuresOf(upTo) }),
     figures: figures.map((one) => one.map(({ figure }) => figure)),
     adjusted: adjusting.length > 0,
   });
+  // An amount that its own passage wasn't found to have settles nothing of what an office owed.
+  const isUnfound = [...figures.flat(), ...(from ?? []), ...(upTo ?? [])].some(
+    ({ inText }) => inText?.amount === false,
+  );
+  const lies: typeof stands =
+    stands.lies !== "undetermined" && isUnfound ? { lies: "undetermined", why: "amount_unsettled" } : stands;
   const facts = [...new Set([...counted, ...adjusting.map(({ id }) => id)])].sort() as MoneyFactId[];
   const limits = [...(from ?? []), ...(upTo ?? [])].map(({ fact }) => fact);
   return { ...lies, facts, by: [...new Set([...facts, ...limits])].sort() };

@@ -12,12 +12,13 @@ import {
   type Reading,
   said,
   strong,
+  taken,
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
 import type { Found, FoundNamed, Searched } from "./find-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { laneNamed, valueShown } from "./parts.ts";
+import { asText, laneNamed, valueShown } from "./parts.ts";
 
 export type FoundRecord = Extract<Searched, { readonly of: "records" }>["hits"][number]["found"];
 /** What the ids that found records name are called. */
@@ -63,12 +64,44 @@ export const calledIn = (each: readonly Reading<Answer<"labelsOf">>[]): Called =
     ),
   );
 
-/** A search, with what those are called whom the records it finds name. */
+/** What members saw that was found among the team's things, of which a search tells its words and no more. */
+const accountsIn = (lanes: readonly Answer<"search">["lanes"][number][]): readonly string[] => [
+  ...new Set(
+    lanes.flatMap((lane) =>
+      lane.searched && lane.of === "team"
+        ? lane.hits.flatMap(({ type, item }) => (asText(type) === "observation" ? [asText(item)] : []))
+        : [],
+    ),
+  ),
+];
+type Beside = { readonly labels: Answer<"labelsOf"> } | { readonly account: Answer<"readObservation"> };
+/** A search, with what those are called whom the records it finds name; and with each account of a member's that it finds
+ *  read at its owner, who tells whether it was taken back, among the accounts that the answer names. */
+// canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
 export const withNames = (search: Ask<Found>): Ask<FoundNamed> =>
-  each(search, ({ lanes }) => {
-    const ids = namedIn(lanes);
-    return ids.length === 0 ? [] : [look(OPS.labelsOf, { ids: ids.slice(0, ASKED) })];
-  });
+  taken(
+    each<Found, Beside>(search, ({ lanes }) => {
+      const ids = namedIn(lanes);
+      return [
+        ...(ids.length === 0
+          ? []
+          : [taken(look(OPS.labelsOf, { ids: ids.slice(0, ASKED) }), (labels): Beside => ({ labels }))]),
+        ...accountsIn(lanes).map((observation) =>
+          taken(look(OPS.readObservation, { observation }), (account): Beside => ({ account })),
+        ),
+      ];
+    }),
+    ({ given, each: all }): FoundNamed => {
+      const read = all.flatMap((one) => (one.is === "read" ? [one.value] : []));
+      return {
+        given: {
+          ...given,
+          observations: [...given.observations, ...read.flatMap((one) => ("account" in one ? [one.account] : []))],
+        },
+        each: read.flatMap((one) => ("labels" in one ? [{ is: "read" as const, value: one.labels }] : [])),
+      };
+    },
+  );
 
 /** What a member needs of a record, each by itself, in the order its owner has them; then whom it concerns. */
 export function recordSaid(lane: string, found: FoundRecord, names: Called): readonly View[] {

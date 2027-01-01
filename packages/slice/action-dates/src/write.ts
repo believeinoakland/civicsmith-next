@@ -1,5 +1,5 @@
 // Writing: what is added of a date, by an act of a member's. Each joins an open transaction and waits for nothing.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -12,20 +12,22 @@ import {
 } from "@civicsmith/slice-action";
 import { kindHeld, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { byKey, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
+import { byKey, citesOutside, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
 import { CLOCK_ID } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
-import { SLOTS } from "./held.ts";
+import { clocksOf, SLOTS } from "./held.ts";
 import { datesProposed } from "./proposed.ts";
+import { givenIn } from "./stands.ts";
 import { actRefused, keep, runIn, type State } from "./state.ts";
 import { CLOCK, DEED, FEED, WORDS } from "./tables.ts";
-import { accept, type Field, inField, must, refuse } from "./values.ts";
+import { accept, asJson, type Field, inField, must, refuse } from "./values.ts";
 
 // ---- one act ----
 
 /** An act's id: its package, its place among the acts on the action's dates, so that acts of one instant are told in the
  *  order done, and what makes it the only one. Whoever sees one sees the action, and all its acts with it but those told
- *  to one project alone, or by what a run had read, which are not counted, so that no gap tells of them. */
+ *  to one project alone, or by what a run had read, and that a date passed (`isPassingTold`), which are not counted, so
+ *  that no gap tells of them. */
 function newAct(state: State, before: number): string {
   const bytes = new Uint8Array(16);
   state.given.randomness.fill(bytes);
@@ -49,11 +51,12 @@ export function did(
     readonly as?: "met" | "waived" | "open";
     readonly day?: string | null;
     readonly wrote?: string | null;
+    readonly papers?: readonly string[] | null;
   },
 ): string {
   const [{ before = 0 } = {}] = runIn(
     tx,
-    sql`SELECT count(*) AS before FROM ${DEED} WHERE action = ${at.action} AND project IS NULL AND proposal IS NULL`,
+    sql`SELECT count(*) AS before FROM ${DEED} WHERE action = ${at.action} AND project IS NULL AND proposal IS NULL AND did <> 'date_passed'`,
   );
   const act = newAct(state, Number(before));
   must(
@@ -61,6 +64,7 @@ export function did(
       ...{ act, action: at.action, clock: at.clock, did: deed.did, as_what: deed.as ?? null, day: deed.day ?? null },
       ...{ by_actor: by?.caller ?? null, at: state.instant(), wrote: deed.wrote ?? null },
       ...{ project: at.project ?? null, proposal: at.proposal ?? null, aside_by: at.asideBy ?? null },
+      day_by: deed.papers == null ? null : canonicalJson([...new Set(deed.papers)].sort()),
     }),
     "a line of the history",
   );
@@ -133,6 +137,16 @@ export function judgeStating(
   if (ofLawItself(basis) && !isLaw(eyes, law?.norm ?? null)) return refuse("day_not_of_law", inField("law"));
   return accept({ basis, project: action.project, step: action.step });
 }
+/** Whether the passage that a basis cites was found not to give its day. Where that can't be told now, it goes by what was
+ *  found of the same passage and day on the same action, since a date is corrected by stating it again. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isDayMissing(state: State, action: string, basis: C.ClockBasis): boolean {
+  const given = givenIn(state, basis);
+  if (given !== null || !("cites" in basis)) return given === false;
+  const keyOf = (one: C.ClockBasis): string | null =>
+    "cites" in one ? canonicalJson(asJson([one.cites, one.basis === "rule" ? one.anchor.at : one.date])) : null;
+  return clocksOf(state, action).some((one) => one.dayMissing && keyOf(one.basis) === keyOf(basis));
+}
 /** Puts a date on an action's clock within an open transaction, as `stateClock` promises: it judges all of it there, the
  *  action's laws as they read in that transaction among it, and writes all or nothing. `from` says who proposed it, where
  *  a proposal held apart is taken up; else it is a rule's date, or a member's own statement. */
@@ -149,6 +163,8 @@ export function stateIn(
   const judged = judgeStating(eyes, asked);
   if (!judged.ok) return judged;
   const { basis, project, step } = judged.value;
+  const outside = citesOutside(eyes, basis);
+  if (outside !== null) return outside;
   const names = namedIn(basis);
   if (states.proposed !== null && !datesProposed(eyes, id)?.some((one) => one.proposed === states.proposed))
     return refuse("proposal_unknown", inField("proposed"));
@@ -163,6 +179,7 @@ export function stateIn(
       ...{ clock, action: id, project, act, entry, basis: JSON.stringify(kept) },
       ...{ said: names.said, document: names.document, event: names.event, owed_by: states.owedBy, law: states.law },
       ...{ proposed: from ?? (states.proposed === null ? null : "rule"), takes_up: states.proposed, step },
+      day_missing: isDayMissing(state, id, basis) ? 1 : null,
     }),
     "a date's row",
   );

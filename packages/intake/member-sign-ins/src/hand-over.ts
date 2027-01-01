@@ -48,6 +48,8 @@ export function judgeOwnBrowser(
   return accept({ address: address.value, unprotected: isUnprotected(address.value) });
 }
 
+/** Writes the ticket of one hand-over and asks nobody, whether the interface opens the address after it or the browser
+ *  holds the copy already. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 export function beginOwnBrowser(
   state: MemberSignInsState,

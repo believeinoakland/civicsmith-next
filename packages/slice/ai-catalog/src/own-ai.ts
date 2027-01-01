@@ -7,6 +7,7 @@ import { type AiPart, drawSet, FULL_SET, readMeasure, sizeOf } from "@civicsmith
 import type { NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
 import {
+  type Accepted,
   canonicalJson,
   type Instant,
   type JsonValue,
@@ -518,37 +519,54 @@ export async function stopTest(
   return row === null ? refuse("test_absent") : accept(testOf(row));
 }
 
-// canon:jg6v82 — Test an AI that isn't listed
-// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
-export async function sendTestResults(
+/** What an administrator does with the results of a test that found something and sent none yet: `does` is given what
+ *  records whether they were sent. While one is at it nobody else is, so that they go once. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+async function settling<Code extends string>(
   state: AiState,
   ctx: CallContext,
-  { test, send }: { readonly test: C.AiTestId; readonly send: boolean },
-): Answer<C.AiTest, Admin | C.TestAbsent | C.ResultsUnsealed | C.ServiceUnavailable> {
+  test: C.AiTestId,
+  does: (say: (sent: boolean) => Accepted<C.AiTest>) => Accepted<C.AiTest> | Answer<C.AiTest, Code>,
+): Answer<C.AiTest, Admin | C.TestAbsent | Code> {
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
   const row = testRow(state, test);
   // Results already sent can be neither sent again nor taken back.
   if (row === null || row.state !== "found" || Number(row.sent) === 1) return refuse("test_absent");
-  const said = (sent: boolean) => {
-    state.write(ctx.caller, (put) => put(sql`UPDATE ${OWN_AI_TEST} SET sent = ${sent ? 1 : 0} WHERE test = ${test}`));
-    return accept(testOf(testRow(state, test) as Row));
-  };
-  // While they are on their way they are taken to be sent, so that they go once.
-  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
   const claim = acquireClaim(state.store, `send ${test}`, ctx.caller, SEND_TERM);
   if (!claim.ok) return refuse("test_absent");
   try {
-    if (!send) return said(false);
-    const sealed = textHeld(state, test, "sealed");
-    if (sealed === null) return refuse("results_unsealed");
-    return ((await state.given.reach.send?.({ what: "test_results", sealed })) ?? false)
-      ? said(true)
-      : refuse("service_unavailable");
+    return await does((sent) => {
+      state.write(ctx.caller, (put) => put(sql`UPDATE ${OWN_AI_TEST} SET sent = ${sent ? 1 : 0} WHERE test = ${test}`));
+      return accept(testOf(testRow(state, test) as Row));
+    });
   } finally {
     releaseClaim(state.store, claim.value);
   }
 }
+
+// canon:jg6v82 — Test an AI that isn't listed
+// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+export const sendTestResults = (
+  state: AiState,
+  ctx: CallContext,
+  { test }: { readonly test: C.AiTestId },
+): Answer<C.AiTest, Admin | C.TestAbsent | C.ResultsUnsealed | C.ServiceUnavailable> =>
+  settling<C.ResultsUnsealed | C.ServiceUnavailable>(state, ctx, test, async (say) => {
+    const sealed = textHeld(state, test, "sealed");
+    if (sealed === null) return refuse("results_unsealed");
+    return ((await state.given.reach.send?.({ what: "test_results", sealed })) ?? false)
+      ? say(true)
+      : refuse("service_unavailable");
+  });
+
+/** Records that the results stay here. It reads none of them and asks nobody. */
+// canon:jg6v82 — Test an AI that isn't listed
+export const keepTestResults = (
+  state: AiState,
+  ctx: CallContext,
+  { test }: { readonly test: C.AiTestId },
+): Answer<C.AiTest, Admin | C.TestAbsent> => settling<never>(state, ctx, test, (say) => say(false));
 
 /** Longer than sending one test's results takes. */
 const SEND_TERM = 5 * 60_000;

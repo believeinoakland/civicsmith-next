@@ -45,7 +45,7 @@ import {
 import { periodSaid, STANDINGS, UNITS } from "./calculation-data.ts";
 import { at, line } from "./calculation-fields.ts";
 import { type CalculationView, inputSaid, type Period, type Tried } from "./calculation-page.ts";
-import { type FactLabels, LABELS_MOST } from "./money-page.ts";
+import { countedDoubt, doubtsOf, type FactLabels, LABELS_MOST } from "./money-page.ts";
 import { oneOrTwo, TAKEN_MOST } from "./money-states.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -484,17 +484,54 @@ export function triedOn(
   const trial = (readings.trial ?? { is: "waiting" }) as Reading<Tried>;
   if (trial.is === "refused" && trial.refusal.code === "figures_wait")
     return differing(view, held ?? UNCHOSEN, waitingIn(trial.refusal), inputs, names);
+  const instead = daysInstead(view, asked, trial);
   // Of one that was sent, the act itself says all else.
-  if (memory.tried.sent === true) return null;
-  return state(trial, ({ given: { results, targetRemoved = [], figuresRemoved = [] }, more }) =>
-    together(
-      note("screen.calculation.looked-says"),
-      heldToSaid({ ...asked, inputs, results }),
-      removedSaid([...targetRemoved, ...figuresRemoved], view.liking.language),
-      ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
+  if (memory.tried.sent === true) return instead;
+  return together(
+    instead,
+    state(trial, ({ given: { results, targetRemoved = [], figuresRemoved = [] }, more }) =>
+      together(
+        note("screen.calculation.looked-says"),
+        heldToSaid({ ...asked, inputs, results }),
+        removedSaid([...targetRemoved, ...figuresRemoved], view.liking.language),
+        ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
+      ),
     ),
   );
 }
+
+/** Where a sum is refused since its figures aren't all of one of the periods chosen, such as one quarter: that, and the
+ *  way on, which is to take them over the very days that it is worked out for. It holds once the member takes it, and the
+ *  result then names what lies outside. Nothing where they are taken over those days already, or the days aren't known. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+function daysInstead(
+  { remember }: CalculationView,
+  { period: { value }, terms: { figures } }: Pick<Calculation, "period" | "terms">,
+  trial: Reading<Tried>,
+): ViewPart {
+  const isMixed =
+    trial.is === "refused" && (trial.refusal.facts ?? []).some(({ name, code }) => name === "reason" && code === MIXED);
+  const { start, end } = wholeDaysOf(value) ?? { start: null, end: null };
+  if (!isMixed || figures === null || start === null || end === null || isHeldToIts(figures, { value })) return null;
+  return layout(
+    "box",
+    paragraph(said("screen.calculation.periods-mixed")),
+    paragraph(said("screen.calculation.days-instead"), gapless, strong(daysSaid(start, end))),
+    layout(
+      "acts",
+      press({
+        key: "days-instead",
+        label: "screen.calculation.days-instead-take",
+        means: "screen.calculation.days-instead-means",
+        does: () => remember({ over: TAKEN, taken: { unit: NAMED, start, end }, tried: null }),
+      }),
+    ),
+  );
+}
+/** The evaluator's word for a sum over figures of different periods. */
+const MIXED = "sum_mixed_period";
 
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 function differing(
@@ -592,17 +629,27 @@ function periodOf(period: FigurePeriod | null): View {
   if ("written" in period) return called(period.written);
   return "start" in period ? daysSaid(period.start, period.end) : dateShown(period.value);
 }
-/** What the money facts behind a result are called: the figure as its source printed it, where that is known. */
-type Name = (fact: string) => View;
-const NO_NAMES: Name = () => said("screen.calculation.a-money-figure");
-export const nameIn =
-  (labels: Reading<FactLabels> | undefined): Name =>
-  (fact) => {
-    const label = labels?.is === "read" ? (labels.value.find(({ id }) => id === fact)?.label ?? null) : null;
-    return label === null
-      ? NO_NAMES(fact)
-      : inLine(called(`${label.figure} ${label.currency}`), said(codeWord("money", label.kind)));
+/** What the money facts behind a result are called: the figure as it was read, where that is known; with what is said of
+ *  one that the words cited for it weren't found to give, and of a result that counts such. */
+type Name = {
+  readonly of: (fact: string) => View;
+  readonly doubts: (fact: string) => readonly ViewPart[];
+  readonly counted: (facts: readonly string[]) => ViewPart;
+};
+export const nameIn = (labels: Reading<FactLabels> | undefined): Name => {
+  const known = labels?.is === "read" ? labels.value : [];
+  const labelOf = (fact: string) => known.find(({ id }) => id === fact)?.label ?? null;
+  return {
+    of: (fact) => {
+      const label = labelOf(fact);
+      return label === null
+        ? said("screen.calculation.a-money-figure")
+        : inLine(called(`${label.figure} ${label.currency}`), said(codeWord("money", label.kind)));
+    },
+    doubts: (fact) => doubtsOf(labelOf(fact) ?? {}),
+    counted: (facts) => countedDoubt(facts, known),
   };
+};
 /** Asks what the money facts that a result lists are called, on either side. */
 export function askLabels({ figures }: Calculation["results"]): Ask<FactLabels> | null {
   const ids = new Set(
@@ -618,7 +665,7 @@ const whichOf = ({ of }: FigureTold, input: View, name: Name): View =>
   of === null
     ? input
     : "fact" in of
-      ? link(moneyAt(of.fact), name(of.fact))
+      ? link(moneyAt(of.fact), name.of(of.fact))
       : said({ key: "screen.calculation.row-number", values: { row: of.row } });
 
 const countingSaid = (states: FiguresChosen["states"]): View =>
@@ -691,7 +738,7 @@ function figuresOf(
       key: `${nth}`,
       words: whichOf(one, what, name),
       end: standingWord(one.standing),
-      beneath: periodOf(one.period),
+      beneath: [periodOf(one.period), ...(one.of !== null && "fact" in one.of ? name.doubts(one.of.fact) : [])],
       says,
     });
   const first = (all: number, shown: number): ViewPart =>
@@ -712,6 +759,7 @@ function figuresOf(
         unplaced === 0 ? null : said({ key: "screen.calculation.figures-unplaced", values: { count: unplaced } }),
       ),
     ),
+    name.counted(listed.flatMap(({ of }) => (of !== null && "fact" in of ? [of.fact as string] : []))),
     listed.length === 0
       ? null
       : fold(
@@ -833,7 +881,16 @@ export const isUntold = ({ engine, terms, results }: Pick<Calculation, "engine" 
  *  left out. What lies between their periods is not remarked on. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export function figuresShown(
-  { engine, terms, results, inputs }: Calculation,
+  {
+    engine,
+    terms,
+    results,
+    inputs,
+  }: Pick<Calculation, "engine"> & {
+    readonly terms: Pick<Calculation["terms"], "figures">;
+    readonly results: Pick<Calculation["results"], "figures">;
+    readonly inputs: readonly Pick<Input, "name" | "ref">[];
+  },
   names: Names,
   labels: Reading<FactLabels> | undefined,
 ): ViewPart {

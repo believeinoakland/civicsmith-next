@@ -4,6 +4,7 @@
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
 import { thingsUnnamed } from "@civicsmith/slice-case-facts";
+import { NO_SHEET } from "./case-home.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { numberIn } from "./left-out-stated.ts";
 import { inTelling, isReadingTold, type Open, piecesOf } from "./open-said.ts";
@@ -69,6 +70,10 @@ function stampOf({ stamp }: Exported): string {
 /** A finding of the evidence by what it claims. */
 const findingNamed = (facts: Pick<Evidence, "chain"> | null, key: string): string =>
   safe(facts?.chain?.find((one) => one.key === key)?.claim ?? word("screen.case.a-finding"));
+/** What one side says, and, of an amount that the words cited for it were found not to have, whose word it is. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+const sideSaid = ({ says, notInText }: { readonly says: string; readonly notInText?: boolean }): string =>
+  notInText === true ? `${safe(says)} ${word("screen.published.side-amount-entered")}` : safe(says);
 /** Each contradiction the case would disclose, with both sides as the evidence states them. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 const tensionsIn = (facts: Evidence | null): string =>
@@ -77,12 +82,12 @@ const tensionsIn = (facts: Evidence | null): string =>
       [
         findings.map((key) => findingNamed(facts, key)).join(", "),
         word(codeWord("case-document", standing)),
-        `${word("screen.published.side-one")}: ${safe(first.says)}`,
+        `${word("screen.published.side-one")}: ${sideSaid(first)}`,
         ...(second === undefined
           ? []
           : [
               `${word("screen.published.side-other")}: ${
-                "says" in second ? safe(second.says) : word("screen.published.side-not-carried")
+                "says" in second ? sideSaid(second) : word("screen.published.side-not-carried")
               }`,
             ]),
         ...(publisherSays === null ? [] : [`${word("screen.published.publisher-says")}: ${safe(publisherSays)}`]),
@@ -229,12 +234,19 @@ const openIn = (open: Open): readonly string[] => [
   ...(open.unsettledOn === null ? [] : [word("screen.published.rule-open-unsettled", { day: open.unsettledOn })]),
 ];
 
+/** A place in a document: cells of a file of one table by theirs, and any other as its reader names it. */
+const placeNamed = (place: NonNullable<Extract<LeftOutThing, { readonly is: "document" }>["place"]>): string =>
+  "sheet" in place && place.sheet === NO_SHEET
+    ? place.kind === "sheet-range"
+      ? word("screen.document.cells", { cells: place.range })
+      : word("screen.document.cell", { cell: place.cell })
+    : safe(place.ref);
 /** What a thing that the case doesn't hold is called. */
 function thingNamed(thing: LeftOutThing): string {
   if (thing.is === "published_finding")
     return word("screen.published.left_out-published", { case: thing.case, edition: thing.edition });
   if (thing.is === "document")
-    return [safe(thing.title), ...(thing.place === null ? [] : [safe(thing.place.ref)])].join(" · ");
+    return [safe(thing.title), ...(thing.place === null ? [] : [placeNamed(thing.place)])].join(" · ");
   const { citedAs, portion } = thing;
   return [safe(citedAs), ...(portion === null ? [] : [word("screen.published.left_out-portion", { portion })])].join(
     " · ",

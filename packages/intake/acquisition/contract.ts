@@ -472,10 +472,10 @@ export const textOf: Op<{ readonly document: string }, TextShown, ArgumentsMalfo
   textOfImpl;
 
 /** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns where
- *  each one's text stands, with the releases of its file's holds and why it could be read better, in the order asked,
- *  or `null` for one the call may not see or that is not held; more than that is a defect and throws. It is for a
- *  search, whose answer says of each document how far it was searched, for whoever shows a passage, and for whoever
- *  waits for a text to compare. A document that is `waiting` or `reading` ends as `read` or `not_read` by itself,
+ *  each one's text stands, with the releases of its file's holds, why it could be read better and its reading, each as
+ *  `textOf` says it, in the order asked, or `null` for one the call may not see or that is not held; more than that is
+ *  a defect and throws. It is for a search, whose answer says of each document how far it was searched, for whoever
+ *  shows a passage, and for whoever waits for a text to compare. A document that is `waiting` or `reading` ends as `read` or `not_read` by itself,
  *  however often a step fails, but where `stalled` says that this copy reads nothing (`next` is `null`). No text will
  *  ever come by itself of one that is `not_read`, `register_rows` or `no_capture`, nor of one `held` as `encrypted`,
  *  `unscannable` or `too_large`: whoever waits for it takes it as one that cannot be read. */
@@ -486,7 +486,7 @@ export const textStatesOf: (
   acquiring: Acquiring,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (Pick<TextShown, "state" | "releases" | "better"> | null)[] = textStatesOfImpl;
+) => readonly (Pick<TextShown, "state" | "releases" | "better" | "reading"> | null)[] = textStatesOfImpl;
 
 // ---- reading again ----
 

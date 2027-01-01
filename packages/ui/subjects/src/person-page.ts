@@ -23,7 +23,7 @@ import type { Candidate, ClaimsOn, IdentityCluster, PersonFact } from "@civicsmi
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
-import type { Found, Law, Looking, Source, Whom } from "./choosing.ts";
+import type { ApartAsked, Found, Law, Looking, Source, Whom } from "./choosing.ts";
 import type { RulesRead } from "./due-rules.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
@@ -116,6 +116,11 @@ export type Offices = Bundle<LinesRead, Readonly<Record<string, OfficeAsked>>>;
 /** What an office is standing recorded as outside of, with what went of it. */
 export type OutsideRead = { readonly outside: readonly Outside[] } & Removed;
 
+/** The claims that name this record, with what tells each of the others they name from another of that name. */
+export type ClaimsRead = Named<ClaimsOn> & { readonly beside?: readonly Reading<ApartAsked>[] };
+/** The same of the records that claims join to it. */
+export type IdentityRead = Named<IdentityCluster> & { readonly beside?: readonly Reading<ApartAsked>[] };
+
 /** What is asked about whom the page is about, once it is known what they are. */
 export type More = {
   readonly lines: Named<LinesRead>;
@@ -129,9 +134,9 @@ export type More = {
   readonly graph: GraphRead;
   readonly who?: Named<Who>;
   readonly facts?: Named<readonly PersonFact[]>;
-  readonly identity?: Named<IdentityCluster>;
+  readonly identity?: IdentityRead;
   /** Every claim that names this record, of whichever kind, with those withdrawn. */
-  readonly claims?: Named<ClaimsOn>;
+  readonly claims?: ClaimsRead;
   /** That some of the facts went with a passage of a letter. */
   readonly factsWent?: Removed["removed"];
   readonly candidates?: Named<readonly Candidate[]>;

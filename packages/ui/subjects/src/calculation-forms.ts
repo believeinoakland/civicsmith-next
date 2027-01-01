@@ -167,7 +167,7 @@ export function aTable(view: CalculationView): View {
     field({
       name: names,
       label: "screen.calculation.columns",
-      help: "screen.calculation.columns-help",
+      help: "screen.calculation.columns-own-help",
       takes: "lines",
     }),
     layout(
@@ -176,15 +176,17 @@ export function aTable(view: CalculationView): View {
         key: "columns",
         label: "screen.calculation.columns-go",
         means: "screen.calculation.columns-go-means",
-        does: ({ typed }) =>
-          remember({
-            columns: typed(names)
-              .split("\n")
-              .map((one) => one.trim())
-              .filter(Boolean),
-          }),
+        does: ({ typed }) => {
+          const named = typed(names)
+            .split("\n")
+            .map((one) => one.trim())
+            .filter(Boolean);
+          remember({ columns: named, columnsLack: named.length === 0 });
+        },
       }),
     ),
+    // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+    memory.columnsLack === true ? note("screen.calculation.columns-needed") : null,
     ...columns.map((name, nth) =>
       subsection(
         { key: "screen.calculation.column", values: { name } },

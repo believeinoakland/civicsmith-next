@@ -107,9 +107,11 @@ import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
   type BindingResolver,
+  type FigureReader,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   registerBindingResolver,
+  registerFigureReader,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -287,6 +289,8 @@ const viewOf = () => {
 export type Options = {
   readonly start?: Partial<ContradictionActsStart>;
   readonly bindings?: BindingResolver;
+  /** Whether the words cited for a figure have it; nothing tells it where none is given. */
+  readonly figures?: FigureReader;
 };
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
@@ -792,6 +796,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** No amount here is read from a table's row, but as a case has it. */
   const tableBindings: BindingResolver = options.bindings ?? (() => ({ ok: true, value: null }));
   value(registerBindingResolver(money, tableBindings));
+  if (options.figures !== undefined) value(registerFigureReader(money, options.figures));
   value(
     startMoneySums({
       store: bound(MONEY_SUMS_PACKAGE),

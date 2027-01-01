@@ -467,14 +467,6 @@ function foundShown(test: AiTest, own: OwnAi | null, language: string): View {
 function sending(test: AiTest, [holds]: Reads["tests"]["each"]): View | null {
   if (test.parts === null) return null;
   const { test: id, sent, unsealed, named } = test;
-  const settle = (send: boolean): View =>
-    act(OPS.sendTestResults, {
-      key: String(send),
-      label: send ? "screen.test-ai.send" : "screen.test-ai.send-not",
-      ...(send ? { tone: "primary" as const, phone: "larger" as const } : {}),
-      reason: "none",
-      args: () => ({ test: id, send }),
-    });
   const settled =
     unsealed !== null
       ? layout("note", said("screen.test-ai.unsealed"), space, said(codeWord("ai-tester", unsealed)))
@@ -503,7 +495,21 @@ function sending(test: AiTest, [holds]: Reads["tests"]["each"]): View | null {
                 all === null
                   ? layout("note", undetermined(said("screen.test-ai.sending-too-long")))
                   : toKeep({ text: JSON.stringify(all, null, 2), file: `${id}.json` }),
-                layout("acts", settle(true), settle(false)),
+                layout(
+                  "acts",
+                  act(OPS.sendTestResults, {
+                    label: "screen.test-ai.send",
+                    tone: "primary",
+                    phone: "larger",
+                    reason: "none",
+                    args: () => ({ test: id }),
+                  }),
+                  act(OPS.keepTestResults, {
+                    label: "screen.test-ai.send-not",
+                    reason: "none",
+                    args: () => ({ test: id }),
+                  }),
+                ),
               ),
             ),
       ),

@@ -244,7 +244,7 @@ test("words found to be cited say before and after they are picked that they are
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 test("of a time that a duty falls due no more, the list of its times says that what it rests on ended, and on what day", () => {
   const time = (key: string, derivation: object) => ({
-    ...{ key, trigger: { label: key, ref: key }, state: "discharged", derivation },
+    ...{ key, trigger: { label: key, ref: key }, state: "discharged", reason: null, derivation },
     ...{ triggerRemoved: [], matchRemoved: [] },
   });
   const listed = (derivation: object) =>
