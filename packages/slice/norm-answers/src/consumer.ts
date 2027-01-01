@@ -18,6 +18,7 @@ import { bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normDocuments, normsChangedAfter } from "@civicsmith/substrate-norms";
 import { eventRelationsChangedAfter } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { clearGone } from "./clearing.ts";
 import { keepGone } from "./gone.ts";
 import { eventDocuments } from "./list.ts";
 import { note } from "./noted.ts";
@@ -211,14 +212,17 @@ function begin(state: State): Round | null {
 /** Works out the next ones, each within the transaction that notes it, so that whatever a member did meanwhile wins. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
-function goRound(state: State, round: Round): void {
+async function goRound(state: State, round: Round): Promise<void> {
   const batch = state.rows(sql`SELECT n, pair FROM ${PAIR} WHERE n > ${round.after} ORDER BY n LIMIT ${BATCH}`);
-  for (const { n, pair } of batch)
+  for (const { n, pair } of batch) {
+    const named = pairNamed(state, String(pair));
+    if (named !== null) await clearGone(state, pairNow(state, named));
     state.transact(null, (tx) => {
       const held = pairNamed(state, String(pair));
       if (held !== null) note(state, tx, pairNow(state, held), { by: null, did: false });
       return accept(keep(tx, ROUND, written({ ...round, after: Number(n) })));
     });
+  }
   if (batch.length === BATCH) return;
   state.transact(null, (tx) => {
     keep(tx, ENDED, state.instant());
@@ -250,7 +254,7 @@ export const consumer = (state: State): ConsumerSpec => ({
     if (!hasAny(state)) return { endedRows: false };
     const hasRead = hear(state);
     const round = roundNow(state) ?? begin(state);
-    if (round !== null) goRound(state, round);
+    if (round !== null) await goRound(state, round);
     return { endedRows: hasRead || round !== null };
   },
 });
