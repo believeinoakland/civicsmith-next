@@ -49,7 +49,7 @@ type Owned = Pick<
   | "withdrawInvitation"
   | "withdrawWebsiteKey"
 > &
-  Pick<typeof kernelMembers, "membership"> &
+  Pick<typeof kernelMembers, "hostingHolder" | "membership"> &
   Pick<
     typeof credentials,
     | "administratorLinksUsed"
@@ -66,6 +66,7 @@ type Owned = Pick<
     | "signIns"
     | "signOut"
     | "signOutEverywhere"
+    | "twoHoldRecoveryCodes"
     | "withdrawResetLink"
   > &
   Pick<
@@ -193,6 +194,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldPlaces: opRef("held_places"),
   holderAt: opRef("holder_at"),
   holdHypothesis: opRef("hold_hypothesis"),
+  hostingHolder: opRef("hosting_holder"),
   identitySettings: opRef("identity_settings"),
   instanceReport: opRef("instance_report"),
   invitations: opRef("invitations"),
@@ -274,6 +276,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   tiesOf: opRef("ties_of"),
   toldOfCourt: opRef("told_of_court"),
   toolCatalog: opRef("tool_catalog"),
+  twoHoldRecoveryCodes: opRef("two_hold_recovery_codes"),
   voteAdministratorRemoval: opRef("vote_administrator_removal"),
   wantedPlace: opRef("wanted_place"),
   withdrawBiasAdoption: opRef("withdraw_bias_adoption"),

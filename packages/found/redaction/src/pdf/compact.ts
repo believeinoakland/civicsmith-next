@@ -9,7 +9,7 @@ import { STANDARD_NAMES, standardName } from "./compact-names.ts";
 import { bytes16, bytes32, s16, u16, u32 } from "./font-file.ts";
 
 /** An operator of a compact program's dictionary with its operands, as numbers and as they are written. */
-interface Entry {
+export interface Entry {
   readonly op: number;
   readonly args: readonly number[];
   readonly raw: Uint8Array;
@@ -29,6 +29,22 @@ const KIND = 1206;
 
 /** What each half of a byte of a number with a point stands for. */
 const IN_REAL = [..."0123456789.", "e", "e-", "", "-", ""];
+
+/** An operator of a dictionary with these operands, each written as a number with a point. */
+export const entryOf = (op: number, args: readonly number[]): Entry => ({
+  ...{ op, args },
+  raw: Uint8Array.from(
+    args.flatMap((n) => {
+      const signs = (
+        String(n)
+          .replace("e+", "e")
+          .match(/e-|[\d.e-]/g) ?? []
+      ).map((one) => IN_REAL.indexOf(one));
+      signs.push(...(signs.length % 2 === 0 ? [15, 15] : [15]));
+      return [30, ...signs.flatMap((one, i) => (i % 2 === 0 ? [one * 16 + signs[i + 1]!] : []))];
+    }),
+  ),
+});
 
 /** The most bytes read of one dictionary: a font's own has some hundred. */
 const DICTIONARY_MOST = 65_536;
@@ -125,7 +141,7 @@ interface Operand {
   readonly value: number;
   readonly raw: readonly number[];
 }
-const operand = (value: number): Operand => ({
+export const operand = (value: number): Operand => ({
   value,
   raw:
     Number.isInteger(value) && Math.abs(value) < 32_768 ? [28, ...bytes16(value)] : [255, ...bytes32(value * 65_536)],
@@ -424,9 +440,23 @@ export interface NamedGlyph {
   readonly isBlank: boolean;
 }
 /** The most letters of a glyph's name; no font asks for a longer one. */
-const NAME_MOST = 127;
+export const NAME_MOST = 127;
 /** The names of two letters that a program holds under another's, as an encoding everybody knows has them. */
 const ALSO: Readonly<Record<string, string>> = { nbspace: "space", sfthyphen: "hyphen" };
+/** What a program holds of its glyphs under this name, or under the other that it may have. */
+export const calledIn = <T>(by: ReadonlyMap<string, T>, called: string): T | undefined =>
+  by.get(called) ?? by.get(ALSO[called] ?? "");
+
+/** The glyphs of a simple font's program, of whichever kind it is: how all are drawn, and the outline of each written out
+ *  as a compact program has it, null where it isn't understood. */
+export interface NamedGlyphs {
+  readonly says: readonly Entry[];
+  /** The one for what is missing. */
+  readonly missing: Uint8Array | null;
+  /** The one of this name, or, where the font gives none, of this code by the program's own encoding; undefined where the
+   *  program has no such glyph. */
+  readonly drawn: (called: string | null, code: number) => Uint8Array | null | undefined;
+}
 
 /** The number of each glyph's name, or null where they have none here: by codes, or by one of the two lists of names that
  *  only fonts of small capitals and the like have. */
@@ -462,10 +492,8 @@ function glyphsByCode(
   return (code) => by.get(code);
 }
 
-/** A compact program of a simple font written anew with the glyphs of `kept` alone, one for each, in the order of their
- *  codes, by the names and the codes that they have now. It is called as the file calls the font. Null where it isn't
- *  understood, or lacks the glyph of a letter that shows. */
-export function packNamedGlyphs(file: Uint8Array, kept: readonly NamedGlyph[], base: string): Uint8Array | null {
+/** The glyphs of a simple font's compact program, or null where it isn't understood. */
+export function compactGlyphs(file: Uint8Array): NamedGlyphs | null {
   const program = opened(file);
   const numbered = program && namesOf(program);
   if (!program || !numbered) return null;
@@ -478,18 +506,33 @@ export function packNamedGlyphs(file: Uint8Array, kept: readonly NamedGlyph[], b
   });
   const byCode = glyphsByCode(program, byName, numbered);
   const part = partOf(top);
+  const drawn = (called: string | null, code: number): Uint8Array | null | undefined => {
+    const g = called === null ? byCode(code) : calledIn(byName, called);
+    if (g === undefined) return undefined;
+    const glyph = glyphs.item(g);
+    return glyph ? writtenOut(glyph, part) : null;
+  };
+  return { says: top, missing: writtenOut(glyphs.item(0)!, part), drawn };
+}
+
+/** A compact program of a simple font made of the glyphs of `kept` alone, one for each, in the order of their codes, by
+ *  the names and the codes that they have now. It is called as the file calls the font. Null where one of them isn't
+ *  understood, or the font's own program lacks the glyph of a letter that shows. */
+export function packNamedGlyphs(
+  { says, missing, drawn }: NamedGlyphs,
+  kept: readonly NamedGlyph[],
+  base: string,
+): Uint8Array | null {
+  if (!missing) return null;
   const left: { readonly to: number; readonly name: string }[] = [];
-  const outlines = [writtenOut(glyphs.item(0)!, part)];
+  const outlines = [missing];
   for (const { from, called, to, name, isBlank } of [...kept].sort((a, b) => a.to - b.to)) {
-    const g = called === null ? byCode(from) : (byName.get(called) ?? byName.get(ALSO[called] ?? ""));
-    if (g === undefined && isBlank) continue;
-    const glyph = g === undefined ? undefined : glyphs.item(g);
-    if (!glyph) return null;
+    const outline = drawn(called, from);
+    if (outline === undefined && isBlank) continue;
+    if (!outline) return null;
     left.push({ to, name });
-    outlines.push(writtenOut(glyph, part));
+    outlines.push(outline);
   }
-  const drawn = outlines.filter((one) => one !== null);
-  if (drawn.length < outlines.length) return null;
 
   const said: Uint8Array[] = [];
   const numbers = left.map(({ name }) => {
@@ -500,9 +543,9 @@ export function packNamedGlyphs(file: Uint8Array, kept: readonly NamedGlyph[], b
   // As many as one byte counts; the font names all of them itself.
   const codes = left.slice(0, 255).map(({ to }) => to);
   const encoding = Uint8Array.from([0, codes.length, ...codes]);
-  const strings = writeIndex(drawn);
+  const strings = writeIndex(outlines);
   const topWith = ([charsetAt = 0, encodingAt = 0, stringsAt = 0, ownAt = 0]: readonly number[]): Uint8Array =>
-    topOf(top, [
+    topOf(says, [
       [CHARSET, [charsetAt]],
       [ENCODING, [encodingAt]],
       [STRINGS, [stringsAt]],

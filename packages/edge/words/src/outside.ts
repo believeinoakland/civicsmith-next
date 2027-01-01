@@ -3,6 +3,7 @@
 
 import type { Data } from "./list.ts";
 import { OUTSIDE_ACTS } from "./words/outside/acts.ts";
+import { ENTRY_SCREEN_WORDS } from "./words/outside/entry-screens.ts";
 import { OUTSIDE_OWNERS_REFUSALS, OUTSIDE_REFUSALS } from "./words/outside/refusals.ts";
 import { OUTSIDE_SCREEN_WORDS } from "./words/outside/screens.ts";
 import { OUTSIDE_VOCABULARIES } from "./words/outside/vocabularies.ts";
@@ -16,5 +17,5 @@ export const DATA: Data = {
   warnedActs: {},
   items: {},
   programs: {},
-  screens: OUTSIDE_SCREEN_WORDS,
+  screens: { ...OUTSIDE_SCREEN_WORDS, ...ENTRY_SCREEN_WORDS },
 };

@@ -6,7 +6,7 @@ import { originalsOf } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { PieceGiven } from "../contract.ts";
 import { dropUnits } from "./clearing.ts";
-import { type Missed, type PageStated, say, says, type UnitKept, writePage, writeUnits } from "./held.ts";
+import { keptLines, type Missed, type PageStated, say, says, type UnitKept, writePage, writeUnits } from "./held.ts";
 import type { Body, Writing } from "./state.ts";
 import { NUMBERED, UNIT } from "./tables.ts";
 import { packed, promised } from "./values.ts";
@@ -105,7 +105,11 @@ const heldToDigest = (record: PageRecord, digestChecked: boolean): boolean | nul
   record.producers.some(({ program }) => program === "ocr-worker") ? digestChecked : null;
 const statedOf = (piece: ReadingPiece, record: PageRecord, digestChecked: boolean): PageStated => ({
   kept: { record, half: false, digestChecked: heldToDigest(record, digestChecked) },
-  lines: piece.lines.filter(({ source }) => source.page === record.page),
+  lines: keptLines(
+    record,
+    piece.units.filter(({ place }) => pageOfUnit(place) === record.page),
+    piece.lines.filter(({ source }) => source.page === record.page),
+  ),
 });
 /** The accounts of the pages a piece speaks of without a word of them. */
 export function pagesWithout({ piece, digestChecked }: PieceGiven): readonly PageStated[] {

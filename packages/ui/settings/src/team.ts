@@ -42,7 +42,7 @@ import { type CopiesMemory, type CopiesReads, copies, NO_COPIES } from "./copies
 import { keptHere } from "./keys.ts";
 import { languageChoices, languageName } from "./languages.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, asked, done, line, memberNamed, pageAt, space, waysTo } from "./parts.ts";
+import { AT, asked, line, memberNamed, pageAt, space, waysTo } from "./parts.ts";
 import { type PartMemory, type PartReads, yourPart } from "./your-part.ts";
 import { type Zones, zoneName, zoneNames } from "./zones.ts";
 
@@ -54,13 +54,12 @@ type Reads = {
   readonly bar: Answer<"teamDefaultBar">;
   /** An administrator's alone. */
   readonly court?: Answer<"courtNotice">;
+  readonly holder?: Answer<"hostingHolder">;
 } & CopiesReads &
   PartReads;
 type Memory = {
   /** Why the website could not be asked just now. */
   readonly unasked: DomainAsked<DomainClaim>["unasked"];
-  /** Who was recorded on this visit as holding the hosting account. */
-  readonly holder: string | null;
   readonly named: "calendar_start" | "calendar_end" | null;
   /** What names the time zones to choose from; `null` until the screen has begun. */
   readonly zones: ((language: string) => Zones) | null;
@@ -404,7 +403,8 @@ const court = ({ tell }: Answer<"courtNotice">): View =>
   );
 
 // canon:yxpsw8 — Setup asks who holds the hosting account and records it
-const hosting = ({ memory, remember }: Team): View =>
+// canon:2hqff5 — Administrator settings carry a card: who controls this copy
+const hosting = ({ readings }: Team): View =>
   together(
     layout("note", said("screen.team.hosting-says")),
     fold(
@@ -412,7 +412,22 @@ const hosting = ({ memory, remember }: Team): View =>
       "screen.setup.controls",
       together(layout("note", said("screen.setup.controls-says")), layout("note", said("screen.setup.controls-do"))),
     ),
-    memory.holder === null ? null : done("screen.setup.saved", written(memory.holder)),
+    state(asked(readings.holder), (held) =>
+      held === null
+        ? empty("screen.team.hosting-none")
+        : layout(
+            "box",
+            strong(written(held.holder)),
+            layout(
+              "small",
+              said("screen.members.invited-by"),
+              space,
+              memberNamed(held.by),
+              called(", "),
+              moment(held.at),
+            ),
+          ),
+    ),
     field({
       name: "holder",
       label: "screen.setup.holder",
@@ -424,7 +439,6 @@ const hosting = ({ memory, remember }: Team): View =>
       label: "screen.team.hosting-save",
       args: ({ typed }) =>
         typed("holder").trim() === "" ? { missing: "screen.setup.holder-needed" } : { holder: typed("holder").trim() },
-      then: ({ written: { holder } }) => remember({ holder }),
     }),
   );
 
@@ -617,7 +631,7 @@ export const team: Screen<Reads, Memory> = {
   title: "screen.team.title",
   place: "settings",
   landmark: "team",
-  memory: { unasked: null, holder: null, named: null, zones: null, ...NO_COPIES, came: {} },
+  memory: { unasked: null, named: null, zones: null, ...NO_COPIES, came: {} },
   opens: ["team_copy"],
   begins: ({ window, me, remember }) => {
     remember({ zones: zoneNames(), ...(me !== null && { kept: keptHere(window, me.member) }) });
@@ -633,6 +647,7 @@ export const team: Screen<Reads, Memory> = {
     parts: look(OPS.sourcePartStanding, {}),
     ...(me?.administrator === true && {
       court: look(OPS.courtNotice, {}),
+      holder: look(OPS.hostingHolder, {}),
       copies: look(OPS.exportLog, { after: pageAt(turned) }),
       complete: look(OPS.completeCopyAsked, {}),
       keys: look(OPS.keyRoster, { member: me.member }),

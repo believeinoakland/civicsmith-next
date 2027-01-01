@@ -86,3 +86,11 @@ export function dateShown(date: string): View {
     );
   return together(edgeSaid(from), called(" – "), edgeSaid(to));
 }
+/** Two bounds within a sentence: from the one until the other; `null` for one that isn't stated, which is said. */
+export function fromUntil(from: View | null, to: View | null): View {
+  const start = from === null ? null : together(said("screen.subject.from"), gapless, from);
+  const end = to === null ? null : together(said("screen.subject.until"), gapless, to);
+  if (start !== null && end !== null) return together(start, gapless, end);
+  const [noStart, noEnd] = [said("screen.subject.no-start"), said("screen.subject.no-end")];
+  return end === null ? together(start ?? noStart, called(", "), noEnd) : together(end, called(", "), noStart);
+}

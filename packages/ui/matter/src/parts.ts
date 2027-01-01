@@ -8,6 +8,7 @@ import {
   gap,
   type Liking,
   layout,
+  link,
   loading,
   moment,
   type Phrase,
@@ -123,6 +124,12 @@ export const wentFrom = (
 export type Said = { readonly words: string | null; readonly gone: string | null };
 export const wordsOf = ({ words, gone }: Said): View =>
   words !== null ? written(words) : gone === "expunged" ? expunged : gap("withheld");
+
+// ---- where nothing can be shown ----
+
+/** The way on where an address names nothing that the reader may see: the projects, where their work is. */
+export const toProjects = (...before: readonly View[]): View =>
+  layout("links", ...before, link("/app/projects", said("screen.case.to-projects")));
 
 // ---- choices ----
 

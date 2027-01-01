@@ -389,6 +389,16 @@ const sweepFields = ({ fields }: Pick<Sweep, "fields">): Parameters<typeof facts
   ],
 ];
 
+const ratifiedBy = (by: string, at: string): View =>
+  together(said({ key: "screen.watched.ratified-by", values: { member: by } }), called(", "), moment(at));
+/** Who last put a sweep in force that was stopped since: the sweep itself has that no longer, and its history has. */
+// canon:0fbxqg — Anyone, the instance included, may take a sweep out of force, and stopping breadth is never refused
+const wasRatified = ({ readings }: Watching): View =>
+  state(readings.history, ({ items }) => {
+    const put = items.find(({ did }) => did === "ratified");
+    return put === undefined || put.by === null ? null : paragraph(ratifiedBy(put.by, put.at));
+  });
+
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): View {
   const { readings, memory, remember } = view;
@@ -416,11 +426,11 @@ export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): 
         ["screen.add.save", savedToo(readings.saving, fields.archiveSave)],
       ]),
       ratified === null
-        ? null
+        ? stands === "out_of_force"
+          ? wasRatified(view)
+          : null
         : paragraph(
-            said({ key: "screen.watched.ratified-by", values: { member: ratified.by } }),
-            called(", "),
-            moment(ratified.at),
+            ratifiedBy(ratified.by, ratified.at),
             ratified.stillOwner ? null : [called(". "), said("screen.watched.not-owner-now")],
           ),
       takenOut === null
