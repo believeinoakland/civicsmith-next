@@ -11,8 +11,8 @@ import type { Eyes } from "./sight.ts";
 
 type Texts = readonly (string | null)[];
 /** What something bears out a sentence by, and apart from that what a member wrote of it, which shows nothing that
- *  happened (`membersWords` of `Evidence`). */
-export type Borne = { readonly texts: Texts; readonly membersWords: Texts };
+ *  happened (`membersWords` of `Evidence`), what is only asked there among it by itself (`asked`). */
+export type Borne = { readonly texts: Texts; readonly membersWords: Texts; readonly asked: Texts };
 type Read<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 /** What a read gives a call. Of what it refuses the call and not the context that sees everything, something is
  *  withheld; what it refuses both holds nothing. */
@@ -54,7 +54,7 @@ function calculationTold({ calculation, inputs, workbook }: CalculationForCase):
     ]),
     ...[counted(apart.undetermined, "rows set aside"), counted(apart.withdrawn, "withdrawn")],
   ];
-  return { texts, membersWords: [question, terms.counts, terms.population, terms.definition] };
+  return { texts, membersWords: [terms.counts, terms.population, terms.definition], asked: [question] };
 }
 /** What a calculation says, and apart its question and its terms, which are what a member asked; `null` where the call
  *  may not see it whole; of one that goes by a frozen table of acts, or of which that can't be told, since nothing of it

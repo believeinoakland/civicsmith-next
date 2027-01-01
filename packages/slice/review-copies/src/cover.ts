@@ -48,7 +48,7 @@ function fieldsIn({ parts }: DraftHeld): readonly Field[] {
   // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
   parts.rules.words?.forEach(({ open }, entry) => {
     const place = { entry, field: "open" };
-    // That a piece is the rule's own is held only of the case composed.
+    // That a piece is the rule's own is held by the draft's page as it is entered, and by the checks of the case.
     for (const piece of open?.words ?? []) add("rules", place, piece);
     for (const { says, cites } of open?.says ?? []) add("rules", place, says, cites.map(cited));
   });

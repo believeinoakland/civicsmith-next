@@ -83,10 +83,10 @@ const STATEMENTS: readonly StatementKind[] = [
   "what_changed",
 ];
 
-/** Of what each statement of the case is about itself: what a member wrote there is what it tells of. */
+/** Of what each statement of the case is about itself: what a member wrote there is what it tells of. What a search asked
+ *  shows no more in the statement on what was searched than anywhere else. */
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 const TELLS_OF: Readonly<Partial<Record<StatementKind, Cite["to"]>>> = {
-  scope: "look",
   left_out: "exclusion",
   acknowledgment: "lens",
   what_changed: "previous_edition",

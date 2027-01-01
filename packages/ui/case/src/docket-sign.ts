@@ -235,7 +235,7 @@ const materialNamed = (view: DocketView, sha256: string): View => {
 
 /** What a deletion would do, and what it doesn't reach. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-const ofDeletion = (view: DocketView, { document, goes, stays, held, underHold }: Deletion): View =>
+const ofDeletion = (view: DocketView, { document, goes, stays, held }: Deletion): View =>
   layout(
     "stack",
     paragraph(said({ key: "screen.docket.delete-goes", values: { count: goes } })),
@@ -306,9 +306,8 @@ const ofDeletion = (view: DocketView, { document, goes, stays, held, underHold }
           ),
         ),
     paragraph(said("screen.docket.delete-held-more")),
-    underHold === false
-      ? null
-      : paragraph(said(underHold ? "screen.docket.delete-under-hold" : "screen.docket.delete-hold-untold")),
+    // Said whether or not a litigation hold stands, so that nobody learns of one here.
+    paragraph(said("screen.docket.delete-locked")),
     paragraph(said("screen.docket.delete-elsewhere")),
     paragraph(said("screen.docket.delete-host")),
   );

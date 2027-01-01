@@ -12630,10 +12630,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.delete-held-more": {
     en: "What your team's record holds is not removed by this. It is removed on the document's own page. There may be other copies there that you can't see, and whoever can is told.",
   },
-  "screen.docket.delete-hold-untold": {
-    en: "Whether a litigation hold stands couldn't be told. The deletion doesn't wait for one.",
-  },
   "screen.docket.delete-host": { en: "The hosting provider may be able to restore the files for a time." },
+  "screen.docket.delete-locked": {
+    en: "If a team has to keep things for a legal dispute, a locked copy that nobody can open in Civicsmith may stay until that is over. This is said at every such deletion, whether or not there is such a dispute.",
+  },
   "screen.docket.delete-means": {
     en: "Takes one document out of a published edition for good, with a public note of what was done and why.",
   },
@@ -12649,9 +12649,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.delete-stays": { en: "These files stay public elsewhere, until they are deleted there too:" },
   "screen.docket.delete-told": { en: "What this deletion does" },
-  "screen.docket.delete-under-hold": {
-    en: "A litigation hold stands in your team. The deletion doesn't wait for it, and whoever placed the hold is told.",
-  },
   "screen.docket.destroyed": { en: "Its files were destroyed" },
   "screen.docket.digest-help": { en: "64 letters and digits, as the public page shows them." },
   "screen.docket.disclose": { en: "Disclose it on the docket" },

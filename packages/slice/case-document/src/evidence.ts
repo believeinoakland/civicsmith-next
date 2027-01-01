@@ -60,6 +60,9 @@ const wordsOf = (theirs: readonly (string | null)[], ...all: readonly (string | 
   ...texts(...all),
   membersWords: theirs.filter((one) => one !== null),
 });
+/** What only asks, so that it shows a sentence that says that it was asked, and no other (`asked` of `Evidence`). */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+const asking = (asked: readonly string[]): Pick<Evidence, "asked"> => (asked.length === 0 ? {} : { asked });
 
 /** A figure as it is printed and, where that says more than its amount, the amount by itself, so that a share rounded to
  *  its last place is still read as a share. */
@@ -330,6 +333,7 @@ function determinationTexts(
     ...held,
     determined: rules === undefined ? norms.map(({ outcome }) => outcome) : called,
     ...(asks.length + unsettled.length === 0 ? {} : { membersWords: [...asks, ...unsettled] }),
+    ...asking(asks),
   };
 }
 
@@ -456,6 +460,9 @@ function reading(document: CaseDocument) {
       return isFirst;
     });
     const captures = new Set(legs.flatMap((leg) => capturesOf(lists, leg)));
+    const unfound = legs.flatMap(({ target }) =>
+      target.kind === "calculation" && isUnfound(target.calculation) ? (calculationSaid(target.calculation) ?? []) : [],
+    );
     const made: Evidence = {
       texts: [
         ...legs.flatMap(legTexts),
@@ -474,12 +481,9 @@ function reading(document: CaseDocument) {
         ...officeTexts(
           finding.againstOffice === null ? null : { ...finding.againstOffice, recommendation: null },
         ).filter((one) => one !== null),
-        ...legs.flatMap(({ target }) =>
-          target.kind === "calculation" && isUnfound(target.calculation)
-            ? (calculationSaid(target.calculation)?.membersWords ?? [])
-            : [],
-        ),
+        ...unfound.flatMap(({ membersWords }) => membersWords),
       ],
+      ...asking(unfound.flatMap(({ asked }) => asked)),
     };
     ofFindings.set(finding, made);
     return made;
@@ -496,7 +500,7 @@ function reading(document: CaseDocument) {
   };
   /** Whether a calculation counts a figure that wasn't found as entered in the words cited for it. */
   const isUnfound = (id: Id<"CALC">): boolean => lists.calculations.get(id)?.countsUnfound === true;
-  type Said = Pick<Evidence, "texts" | "unfound"> & { readonly membersWords: readonly string[] };
+  type Said = Pick<Evidence, "texts" | "unfound"> & Required<Pick<Evidence, "membersWords" | "asked">>;
   const ofCalculations = new Map<string, Said>();
   /** What a calculation holds: what it was given and came to, and apart from that what a member wrote of it: what it works
    *  out, what it counts, out of what, and how that is defined. Where it counts a figure that wasn't found as entered,
@@ -516,8 +520,8 @@ function reading(document: CaseDocument) {
       ...(calculation.recipe === null ? [] : asideTexts(say, calculation)),
     ];
     const made: Said = isUnfound(id)
-      ? { texts: [], membersWords: [...written, ...worked], unfound: figures }
-      : { texts: worked, membersWords: written };
+      ? { texts: [], membersWords: [...written, ...worked], asked: [question], unfound: figures }
+      : { texts: worked, membersWords: written, asked: [question] };
     ofCalculations.set(id, made);
     return made;
   };
@@ -675,8 +679,8 @@ function reading(document: CaseDocument) {
           const unfound = beneath === undefined ? [] : unfoundBeneath([beneath.key]);
           return { ...said, ...(unfound.length > 0 && { unfound }) };
         }
-        const { membersWords = [], unfound } = calculationSaid(leg.target.calculation) ?? {};
-        return { ...said, membersWords, ...(unfound !== undefined && { unfound }) };
+        const { membersWords = [], asked = [], unfound } = calculationSaid(leg.target.calculation) ?? {};
+        return { ...said, membersWords, ...asking(asked), ...(unfound !== undefined && { unfound }) };
       }
       case "material": {
         const material = lists.materials.get(cite.material);
@@ -721,7 +725,9 @@ function reading(document: CaseDocument) {
       }
       case "look": {
         const look = document.searched.looks[cite.item];
-        return look === undefined ? null : wordsOf([look.asked], say(`level.${look.level}`), look.outcome, look.at);
+        return look === undefined
+          ? null
+          : { ...wordsOf([look.asked], say(`level.${look.level}`), look.outcome, look.at), ...asking([look.asked]) };
       }
       case "exclusion": {
         const exclusion = document.exclusions[cite.item];

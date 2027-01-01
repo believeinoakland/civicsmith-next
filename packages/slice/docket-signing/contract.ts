@@ -964,11 +964,11 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *    so marked and is published only beside something else cut from it, are found, here and for `stays`, where the
  *    caller may see that document or that archive. That there may be others is told to everyone alike, since whoever
  *    may act on one is told by an item (`DOCKET_SIGNING_ITEMS`), whatever the caller could see;
- *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. A deletion doesn't wait for
- *    one, and each removal is recorded with it: whoever placed any hold in the team is told
- *    (`publishedRemovedUnderHold` of `slice/publication`);
  *  - `elsewhere`, always `true`: what others copied, brought in or refer to is not reached;
- *  - `host`, always `true`: the hosting provider may be able, for a time, to restore what was deleted. */
+ *  - `host`, always `true`: the hosting provider may be able, for a time, to restore what was deleted.
+ *
+ *  A deletion waits for no litigation hold, and nothing here tells of one: each removal is recorded with it, and whoever
+ *  placed any is told (`publishedRemovedUnderHold` of `slice/publication`). */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -994,7 +994,6 @@ export type DeletionTold = {
     readonly cause: boolean;
   }[];
   readonly held: readonly InformationId[];
-  readonly underHold: boolean | null;
   readonly elsewhere: true;
   readonly host: true;
   readonly seen: DeletionSeen;

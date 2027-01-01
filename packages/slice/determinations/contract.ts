@@ -1170,7 +1170,7 @@ export const expungeFromDeterminations: Op<
 
 /** What an item about a paper that an office handed over says: that a member said so (`by`) and nobody agreed yet. It is
  *  the third kind: a To-do by name to each member who may agree (`handedWaiting` of `slice/norm-answers`), on the
- *  determination where the paper is laid. It leaves by `agreeHanded`, or once the word or the paper stands no more. */
+ *  determination where the paper is laid. It leaves by `agreeHanded`, or once its day can't be or the word or paper is over. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 export type HandedUnagreedCode = "handed_unagreed";

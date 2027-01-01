@@ -63,7 +63,8 @@ import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 /** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence; or it
  *  cites nothing but what members wrote (`Evidence.membersWords`), and doesn't say that it is of what the team says,
- *  sought or left out, or that a member entered the amount it gives. The member ties it to evidence or removes it. */
+ *  sought or left out, or that a member entered the amount it gives; and where these only ask (`Evidence.asked`), that
+ *  the team asked or looked for it. The member ties it to evidence or removes it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type SentenceUnsupported = "sentence_unsupported";
@@ -98,7 +99,11 @@ export type SentenceFault = {
 /** Takes sentences and what they are checked against, and returns every fault. An opinion, a question or the team's
  *  own reason need cite nothing. It is still held to every figure, date and quotation it states, to every name, and
  *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. But a question
- *  that ends in its mark may ask again what was asked in a thing it cites (`Evidence.membersWords`). A sentence
+ *  that ends in its mark may ask again what was asked in a thing it cites (`Evidence.membersWords`). What is only asked
+ *  there (`Evidence.asked`) bears out besides what a sentence says that the team asked or looked for, to the end of that
+ *  clause: "We asked whether 12 boats left", and not "We state that 12 boats left", nor "We asked whether 12 boats left, and
+ *  they did"; what a search asked, also what it says that a search didn't find: "We found no payment of $90,000", and not
+ *  "Acme never paid $90,000". Nor does a question ask what it states beside. A sentence
  *  with no fault states nothing the cited evidence lacks; it is not thereby shown to be true or well argued. It
  *  reads English. Never throws. */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium

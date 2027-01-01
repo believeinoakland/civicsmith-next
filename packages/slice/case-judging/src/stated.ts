@@ -30,7 +30,8 @@ const TOKEN = /[\p{Lu}\p{Ll}\p{Nd}]+|\S/gu;
 
 /** A text with each dash that breaks off a phrase set apart from the words beside it, so that none is read as the hyphen
  *  of a word or the minus of a figure. */
-const dashesApart = (text: string): string => text.replace(/(?<!\p{Nd})(?:[—―]|--+)|(?:[—―]|--+)(?!\p{Nd})/gu, " $& ");
+export const dashesApart = (text: string): string =>
+  text.replace(/(?<!\p{Nd})(?:[—―]|--+)|(?:[—―]|--+)(?!\p{Nd})/gu, " $& ");
 
 /** An instant with its time set apart from its date, as a sentence would write it. */
 const timeApart = (text: string): string => text.replace(/(\d)T(?=\d{2}:\d{2})/g, "$1 ");
@@ -130,7 +131,7 @@ export class Phrases {
 
 // Curved single marks are read before they are made straight. A straight one opens a quotation only after a space and
 // before a letter, and one between letters is an apostrophe. A quotation never closed runs to the end.
-const QUOTATION =
+export const QUOTATION =
   /“([^”]*)(?:”|$)|«([^»]*)(?:»|$)|(?<!\d)"([^"]*)(?:"|$)|‘((?:[^‘’]|’(?=\p{L}))*)’(?!\p{L})|(?<=^|[\s([])'(?=\p{L})((?:[^']|(?<=\p{L})'(?=\p{L}))*)'(?!\p{L})/gu;
 
 /** The quotations a text makes, each without the stop a sentence puts inside the closing mark. */

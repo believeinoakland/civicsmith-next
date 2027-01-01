@@ -416,7 +416,8 @@ export type RuleChosen = {
   readonly portion: string | null;
 };
 /** What the owners say of words that the rule leaves open, as `OpenWords` of `slice/case-document` states it: the words, one
- *  piece at least, each on one line as the rule has it, which nobody holds to the rule before the case is composed; statements
+ *  piece at least, each on one line as the rule has it, which isn't held to the rule here: the draft's page refuses one that doesn't stand in
+ *  it as it is entered, where the draft's copy gives the rule's whole words, and the checks of the case do; statements
  *  of fact, each once and with one cite at least, of a finding, a leg, a material, a calculation or the timeline; and the
  *  day, none still to come, on which the team's record held nothing binding that settles the words, by the writer's own
  *  word, or `null`. No machine drafts it, a motive stands in it only as a document's words, quoted, and it has no place

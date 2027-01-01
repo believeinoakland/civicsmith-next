@@ -44,7 +44,7 @@ export const Cases = casesObject({
       };
       for (const gives of [true, null]) {
         const held = await texts(gives);
-        assert.deepEqual([held?.membersWords.includes(question), held?.texts.includes(question)], [true, false]);
+        assert.deepEqual([held?.asked.includes(question), held?.texts.includes(question)], [true, false]);
       }
       assert.equal(await texts(false), null);
     },
