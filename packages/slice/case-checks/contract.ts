@@ -55,13 +55,18 @@
 // `determinations` is unread, and the case waits.
 //
 // Whether a standard that a leg names, or the portion of it that the leg is on, binds the body is told by the same: read by
-// what counts in the project, and told
-// only where what may go leads to the same. Its papers are judged in the rounds. Where the finding's determinations are of
+// what counts in the project, and told only where what may go leads to the same. An event behind it goes by the papers by
+// which it was known as it was named there (`eventBehind` of `slice/norm-answers`), so that neither an event joined into
+// it since nor a later paper of another project takes away what this one had. Its papers are judged in the rounds. Where the finding's determinations are of
 // that office alone, and what may go gives the day of each act (`acted` of `DeterminationsForCases`), it is read on every
 // day on which it may turn for one of these acts, and told as of them alone: where it isn't the same on each, or can't be
 // told, it is undetermined, whatever holds today. Else it is read on the day the case is prepared, which it names, and on
 // which hardly any record shows still what an office is part of. Of the grounds looked at only those that make the answer
 // are given.
+//
+// An event that the draft leaves out of the timeline, or that a sentence cites, is the one that it is now, though it was
+// joined to another since; but of one of which the project has no paper of its own any more the draft says nothing, and
+// what it was joined to is told as if nothing had been kept of it.
 //
 // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
 // public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since
