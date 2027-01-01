@@ -1,0 +1,1 @@
+const ann=await who("ann"); await unlock(ann); await ann.go("/app/person/ENT-2027-0008"); await open(ann,"Follow from here"); await vis(ann,/imeline/); await slow(ann,1000); say(ann.page.url()); await main(ann,"",900); await fields(ann,"Record an event",1500);

@@ -15,7 +15,7 @@ Ann's letter to the Selectboard. "Nobody asked the Selectboard to approve it.", 
 Right by the rule (only accusing words and what the record contradicts stop a letter). But the page's own sentence says more: "One stops the letter where it says something other than what it cites". "The contract was for £50,000." cites the determination, which says £72,000, and it stopped nothing. The line at "Approve it" doesn't count the sentences that nothing shows.
 
 ## B-5. Start and send: each opening and each change takes 15 to 35 seconds. Weight 3
-"ms to sentences 15595, ms to approve part 23494" for a letter of eleven sentences; keeping a version 34 s. Two copies on the machine; the other screens take 1 to 3 s beside it. "APPROVE IT … Still loading" stands meanwhile. (Like 2-7 of the case's draft.)
+Ann, 13:55 UTC: 15.6 s until the sentences of a letter of eleven stand there, 23.5 s until "Approve it" does; keeping a version 34 s. The machine bore two copies and other work, and once, with nothing else asked, the letter stood after 5.8 s while Home took 32 s, behind work that a removal had set off. So what costs is partly the one store.  "APPROVE IT … Still loading" stands meanwhile. (Like 2-7 of the case's draft.)
 
 ## B-6. Start and send, small things. Weight 4
 - "Write the letter first." stands under "Begin this letter" while the letter's words, put together from the record, stand in the field above; what it waits for is "Keep these words".
@@ -36,3 +36,11 @@ Ben, who withdrew it, and Ann alike (that they read alike is 1396's no. 3, and w
 
 ## B-10. Event's page: "Bring it back" fails on every press (known, mended in 1395). 
 Ben, then Ann, with a reason: "Refused. Your team's Civicsmith failed partway, so whether this was done isn't certain. Look at what this page shows now before you try again." Nothing was done; the event stays withdrawn. The console: "an act asked for a reason and dropped it".
+
+## B-11. Docket, filing and its entry, small things. Weight 4
+- Ben, who isn't an owner, files what the Harbour Master's office sent: "Refused. The edition names nobody in those words. … Choose one of the names it uses, or file it as from somebody else." Edition 1 uses no name, and his form offers no "somebody else" that he may take ("an owner decides", said further up). He isn't told that an owner has to do it.
+- "Change what is said of it" comes filled in but for "Why you file it so" and "Why do you change it?"; with one of the two empty nothing happens but "Say why you file it so.", far below (3-15's first point stands).
+- A refused public reason (accusing words, named) is gone with the refusal: "Leave this entry", and it is typed anew.
+- After an entry was taken back by a later one, "What was done with it" lists the filing, the listing and the change, and not the taking back.
+- Once listed, the page still says "Ask them, or say who it was on the document's page, before you list it."
+- A response listed as "contesting this edition", taken back and listed again with "No" stands there without a word on that; nothing tells the owner that the second entry differs from the first in it.

@@ -1,0 +1,19 @@
+(node:7733) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-after-1395
+> node --no-warnings tools/build-cache/src/cli.ts once test/joined-tied.test.ts
+
+▶ joined-tied.cases.ts
+  ✔ it is named as unread to who knew that event, and to anybody else the norm is withheld (5372.68275ms)
+  ✔ what was laid there and counts here by itself, as what says that the office took the rule on, keeps nothing back (4016.708573ms)
+✔ joined-tied.cases.ts (12518.133523ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12964.546163
+ran and passed: packages/slice/norm-answers/test/joined-tied.test.ts

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await grep(ann,/Begin this letter/g,500,700,1); await slow(ann,2000); await ann.go("/app/start-and-send/"+ACT); await slow(ann,3000); await cut(ann,"WHAT IT RESTS ON",null,3500); await links(ann,/^(button|summary)/); say(await ann.shot("07-letter"));

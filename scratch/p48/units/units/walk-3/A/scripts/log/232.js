@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,/^What this action sends/); await slow(ann,1200); await vis(ann,/^Show the templates/).catch(()=>0); await slow(ann,1500); await cut(ann,"PREPARE A LETTER",null,2200); await fields(ann,"A chance to put it right",1500);
