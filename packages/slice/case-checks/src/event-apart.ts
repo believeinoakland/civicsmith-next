@@ -5,10 +5,10 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { RuleUnshown } from "@civicsmith/slice-case-check-forms";
 import { actToldApart } from "@civicsmith/slice-norm-answers";
 import { datedFactOf, dateGiven, type Event, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import { isAnotherDay } from "./ended.ts";
+import { connectionKey } from "./event-keys.ts";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import { ownSightOfRules } from "./seen.ts";
@@ -90,12 +90,14 @@ export function eventApartKept(
   const { state, project, ctx, reach, rests, endsApart } = making;
   const { question, leg } = at;
   if (!reach.findings.some((one) => one.question === question && one.entry !== null)) return;
-  if (rests.eventsStood.some((one) => one.finding === question && one.event === event)) return;
+  // Two that were joined since are one.
+  const now = making.eventNow(event);
+  if (rests.eventsStood.some((one) => one.finding === question && making.eventNow(one.event) === now)) return;
   const carried = making.carried();
   const apart = isEventApart(state, state.given.whole(), project, event, carried);
   rests.eventsStood.push({ finding: question, event, apart });
   if (!apart) return;
-  const key = `${obligation} ${event}` as RuleUnshown;
+  const key = connectionKey(obligation, event);
   const unseen = !isEventApart(state, ctx, project, event, carried);
   endsApart.push({ question, leg, key, duty: says, unseen, end: { rule: null, at: { leg } } });
 }

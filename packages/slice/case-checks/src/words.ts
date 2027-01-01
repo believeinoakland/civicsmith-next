@@ -45,7 +45,7 @@ export function sentencesStated(making: Making, part: StatementKind | "account")
       making.want({ want: "factual_only" });
       return [];
     }
-    return [{ text, as, cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])) }];
+    return [{ text, as, cites: making.placesOf(cites) }];
   });
 }
 /** What the draft leaves out, put where its sentences may cite each. */
