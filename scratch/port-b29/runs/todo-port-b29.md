@@ -191,3 +191,6 @@
 - 15:02 BOB (in chat here): refresh by a prompt that HE uses; I am at depth 6 of 8. Workers told to stop cleanly, pushed, by ~15:20. PROMPT-PORT-B30.md brought up to date. #30 is started BY BOB, not by me.
 - 15:04 ITEM 1400 READ BLIND (b29-known-id/paper-read.md): the door holds with mends (w6 ownIdsOf, w5 office-acts asking.ts, table after parting IS the leak: withheld). ~138+215 lines. IN WITH 1398 before its suites run (adds only slice... substrate/office-acts). Not read to the end: letters, a lawyer's file, other AI requests, ui/feed's keys, calculations over a withheld table. TO RAISE to Port: a case's draft keeps ids raw (w4); two RuleUnshown keys name B (w3).
 - 9a DRAWER going (b29-drive/paper.md), 15 minutes.
+- 15:04 RAISED case-check-forms RuleUnshown, case-drafts DraftEvent (w3 each): before the joining screen (1400), Port's.
+- 15:06 ARCH on 9a: b29-drive/arch-answers.md (ai-answering-faults.md comes to main with its next record).
+- 15:06 ASKED BUILT 4a1b896344 (pr-asked.md, left-asked.md), NARROW READER going; then join into 1398 (on claude/sm-b29-rest).
