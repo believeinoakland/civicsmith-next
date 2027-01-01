@@ -1,18 +1,22 @@
 # Left of item 1415
-Everything, (a) to (g), is built and pushed: claude/sm-b31-after at 53cda23bb0. Nothing is left to build. To come: a reader, the suites once, and Arch's word on four clashes of words (pr-f.md, "For Arch").
+Everything is built and pushed on claude/sm-b31-after, the wider message and the words before the first search too (paper-wider.md). To come: a reader for that last commit, the suites once.
 
-## For the reader
-- If Arch changes a word of (f) before the landing, `VERSION` of `found/ai-jobs` src/from-record.ts stays "2" (no "2" has gone out). Set the pins in test/follow-up.test.ts again, and §3 of docs/engineering/slices/port/owed/ai-answering-faults.md.
-- To weigh: src/searching.ts `nearestOf` and `mostOf`, src/record-looks.ts `left`, src/expunging.ts `removesTurns`, src/jobs.ts `goesOn` (all slice/assistant).
+## For Arch
+- The line told before any search: "A search will now be made for the member's question." (`AHEAD`, found/ai-jobs src/other-words.ts). Its text stands in test/words-ahead.test.ts there and in ai-answering-faults.md, section 3.
+- Proposed, not built: usual looks 100 -> 140 and usual pages 150 -> 200 of `EXCHANGE_BOUNDS` (paper-wider.md, "At the worst").
+- Open: whether the second asking should name the words that were searched already. It doesn't.
+
+## To weigh, for the reader
+- src/searching.ts `nearestOf`: three fillings of one message; the reader of pages keeps its 50 reads for all three.
+- src/exchange.ts `prepares`: the first half, `wholeFor`, is gone through again from what is held once the words are there, so that a follow-up shares out its looks rightly.
+- `fills`: the first ten of an AI's pages come with their neighbours too, so that 32,000 characters may hold few of them where pages are long.
+- src/desk.ts `told`: only a declined asking goes on.
 
 ## To run, once, when it has been read
 pnpm check packages/substrate/time packages/found/ai-jobs packages/slice/answer-check packages/slice/run-kinds packages/slice/assistant packages/edge/words packages/ui/ai
 app/plane changed in src/compose.ts alone (d): its types have passed, and ci runs its suite.
-Types have passed on 53cda23bb0 in all of these, and in app/plane, slice/restore, slice/run-web, ui/case, ui/projects, ui/question, ui/shell and what these rest on. `biome ci` against origin/main: no errors.
-New files passed already by `pnpm once`, and a file runs again only if its package's code changed since: found/ai-jobs asks-how-long, paper-day, also-beside, follow-up; slice/answer-check notes-left; slice/assistant held-back, paper-days, also-beside, requests, follow-up, follow-up-search; ui/ai next-line, page-and-day, also-beside, ask-to-write, quotes-along; substrate/time own-day.
+Changed old files of slice/assistant not run yet: follow-up, second-look, and all that use test/workers/on-record.ts (also-beside, follow-up-lines, held-back, paper-days, second-answer).
+Passed by `pnpm once` on the last commit: found/ai-jobs words-ahead; slice/assistant words-ahead, words-ahead-search, whole-run. Types of both packages have passed there; no other package's types rest on what changed but by `otherWords`, which only allows more.
 
-## Not ours
-`canon package-keys --check --since origin/main` names packages/slice/filings, which item 1415 doesn't touch. Look again once origin/main is taken in.
-
-## For Arch, and for Bob
+## For Bob
 pr-a.md, pr-b.md, pr-f.md, and paper-a.md "For Bob, not built".
