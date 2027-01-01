@@ -105,3 +105,5 @@
 - raised: money moneyMoved (w3)
 - 12:15 SECOND READING done: all sound, its mend 75bece61f6 in money JOINED. F1 BUILDER going: tree sm-b28-figures on went's 96c3864cd3 + joint.
 - 12:16 F2 SOUND cb010ee1b8 (reader's two commits read by me: right), JOINED. Raised: determinations DeterminationListed (w4), PORT asked to take it in 1396. slice/projects takes substrate/time as a dependency (lock).
+- 12:37 J2b BUILT 664891725b (no needless run). TWO CODE READERS going: R-A (obligations, forms, analysis, datasets, ui pages; tree sm-b28-went), R-B (norms, norm-binding, time keptAt/atRemoved, calendar; tree + branch sm-b28-normsread). THEN join both, J3, F1 + its reader, revert the screen, old-case search, list.
+- 12:39 J3 BUILT f70a2dd85b (no needless run), its CODE READER going (+ plan-replies sight.ts:159). Owed page: understanding + organisation-forms by left-j3.md. Running: F1, R-A, R-B, J3's reader.

@@ -1,0 +1,820 @@
+diff --git a/packages/substrate/obligation-forms/contract.ts b/packages/substrate/obligation-forms/contract.ts
+index 2d690f18d2..1e3c3e4d75 100644
+--- a/packages/substrate/obligation-forms/contract.ts
++++ b/packages/substrate/obligation-forms/contract.ts
+@@ -90,8 +90,10 @@ export type OccurrenceTrigger = {
+  *  with `meets`, which is never `false`, leaves what was measured as it is, and only whether a rule stands not known, or
+  *  whether its payments count as they did, an event that told two apart having been withdrawn: to
+  *  whom no other makes it stale it is current, and its own `meets` is `null`, that of the cause being what it said before.
+- *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These are
+- *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. Only an
++ *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These, the stalings, are
++ *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. `withdrawn`, absent
++ *  where there are none: the events of which what the call saw was withdrawn (`eventWithdrawn` of `substrate/time`), and by
++ *  which it says no more that the rule was met, each by the id that the call knew; of a withdrawn portion it has none. Only an
+  *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. */
+ // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+ export type MeasuredEvidence = {
+@@ -105,6 +107,7 @@ export type MeasuredEvidence = {
+     readonly stands: boolean;
+     readonly meets?: true | null;
+   }[];
++  readonly withdrawn?: readonly EventId[];
+ };
+ 
+ // ---- what an obligation holds ----
+@@ -391,8 +394,9 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
+  *  ended, that this was before it was due; the order of the
+  *  match and the due date is not settled; a trigger or evidence source could not be read; it was due, and a
+  *  calculation made for it doesn't say whether that was enough; or it was due, and what the call saw was withdrawn
+- *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, or by which its
+- *  law, or what stood in that law's place, was in force or not. So no duty is called late since something behind it was
++ *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, by which its
++ *  law, or what stood in that law's place, was in force or not, or that a calculation made for it goes by, which would
++ *  else say that it was enough. So no duty is called late since something behind it was
+  *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that. */
+ // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+ export type UndeterminedReason =
+@@ -639,7 +643,14 @@ export type EventOutside = Omit<NotOwed, "sourceInForce"> & {
+  *  (`Occurrence.triggerRemoved`, `matchRemoved`), wherever it is answered. Of a payment, which joins two parties, what
+  *  went as confidential is told only to whoever could see the document that was removed too, and nothing to whoever
+  *  can't see each of its facts. `notOwed` keeps what was recorded of what is no occurrence of the window (`NotOwed`); an event
+- *  of a day on which the source is known not to have been in force, and of which nothing was recorded, is in no list. */
++ *  of a day on which the source is known not to have been in force, and of which nothing was recorded, is in no list.
++ *  `withdrawn`, absent where there is none, has what is no occurrence of the window any more since what the call saw of its
++ *  event was withdrawn, as recorded by mistake, all of it or what made the event one that the trigger gives: the key, the
++ *  event and when that was last done. It goes by what the call itself could see, and by the duty as it stands now: an event
++ *  that lay outside the condition for it, or on whose day the source wasn't in force, is not in it. One that others were
++ *  joined into has an entry for each id by which the call knew it. Who withdrew it and why is told by the event alone. */
++// canon:c8rw4e — The member corrects a wrong match going forward, with notice
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:tnxf4b — The removal of cited material is never silent
+ // canon:8ghvb1 — Undetermined is a first-class answer
+ export type Occurrences = {
+@@ -654,6 +665,11 @@ export type Occurrences = {
+   readonly notOwed: readonly NotOwed[];
+   readonly unread: readonly SourceUnread[];
+   readonly removed: Event["removed"];
++  readonly withdrawn?: readonly {
++    readonly key: OccurrenceKey;
++    readonly event: EventId;
++    readonly at: Instant;
++  }[];
+ };
+ 
+ // ---- what is said of both by their text alone ----
+diff --git a/packages/substrate/obligations/contract.ts b/packages/substrate/obligations/contract.ts
+index 1ca731e301..938b81c16c 100644
+--- a/packages/substrate/obligations/contract.ts
++++ b/packages/substrate/obligations/contract.ts
+@@ -342,7 +342,7 @@ export type EvidenceAgain = (ctx: CallContext, calculation: Id<string>) => void;
+ /** Takes the handle, a source's name and the source, and adds it to what an occurrence reads as measured evidence;
+  *  one per name; the root gives `substrate/analysis`' `occurrenceEvidence`, as `analysis`. It counts only where no
+  *  member's match governs: as a match where it meets the duty's own rule; where that can't be told, what would be overdue
+- *  is undetermined (`measure_not_judged`). `again` is asked of stale evidence before a change is kept. */
++ *  is undetermined (`measure_not_judged`, or `event_withdrawn`). `again` is asked of stale evidence before a change is kept. */
+ // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+ // canon:dhg5qm — What each dimension supplies to an obligation
+ export const registerOccurrenceEvidence: (
+@@ -916,12 +916,12 @@ export const occurrenceAt: (
+  *  those days and that occurrence's state, or why that event sets none running: the norms, documents and events that
+  *  the answer, or that the source has ended, turned on; the event, with the documents its day and status come from;
+  *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
+- *  matched to it, with what dates that, and a paper that each event had as it was matched; the documents and events of the lines that its due date was counted by; and the
+- *  calculation that counted as its evidence. A money fact whose document
++ *  matched to it, with what dates that, and a paper that each event had as it was matched; of an event of which the
++ *  call sees only what was withdrawn, those papers too; the documents and events of the lines that its due date was
++ *  counted by; and each calculation that counted, or would have but for such an event. A money fact whose document
+  *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
+- *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes the source's
+- *  answer for those days (`sourceInForce`). Of an obligation that the call may not see its own id is answered, and
+- *  `null`. Read by `substrate/datasets`, whose tables are shown to others later. */
++ *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes that answer
++ *  (`sourceInForce`). Of an obligation that the call may not see its own id is answered, and `null`. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+ export const standsOn: (
+diff --git a/packages/substrate/obligations/src/came.ts b/packages/substrate/obligations/src/came.ts
+index e7f0523d8a..4f55a09548 100644
+--- a/packages/substrate/obligations/src/came.ts
++++ b/packages/substrate/obligations/src/came.ts
+@@ -78,7 +78,7 @@ export function matchCame(
+ }
+ 
+ /** The measured evidence as it bears on a duty at the instant: without what measures something still to come, so that it
+- *  hides none that counts; and, of what measures days that are running, as not judged yet. */
++ *  hides none that counts; and, of what measures days that are running, as not judged yet, whatever was withdrawn. */
+ // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+ export const evidenceAsOf = <E extends MeasuredEvidence>(
+   state: ObligationsState,
+@@ -87,5 +87,6 @@ export const evidenceAsOf = <E extends MeasuredEvidence>(
+ ): readonly E[] =>
+   evidence.flatMap((one) => {
+     const came = cameBy(state, one.when, asOf);
+-    return came === "no" ? [] : [came === "unsure" && one.meets === true ? { ...one, meets: null } : one];
++    if (came === "no") return [];
++    return [came === "unsure" && one.meets !== false ? { ...one, meets: null, withdrawn: [] } : one];
+   });
+diff --git a/packages/substrate/obligations/src/event-keys.ts b/packages/substrate/obligations/src/event-keys.ts
+index 00fdb846f1..593ff7136e 100644
+--- a/packages/substrate/obligations/src/event-keys.ts
++++ b/packages/substrate/obligations/src/event-keys.ts
+@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+-import { type Event, type EventId, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
++import { type Event, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
+ import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
+ import type { Corrects } from "./matches.ts";
+ import type { EventRests } from "./occurrences.ts";
+@@ -160,10 +160,3 @@ export function keyWritten(state: ObligationsState, ctx: CallContext, of: Occurr
+   const [own] = joinedInto(of).length === 0 ? [] : ownIds(state, ctx, of.trigger.ref);
+   return keyOf(of, own);
+ }
+-
+-/** The id that a match of the call's names its event by: the one given, or, where the call saw nothing of that before
+- *  another was joined into it, that other's, so that it has its match still once the two are parted again. */
+-export function eventWritten(state: ObligationsState, ctx: CallContext, event: string): EventId {
+-  const own = ownIds(state, ctx, event);
+-  return (own.includes(event) ? event : (own[0] ?? event)) as EventId;
+-}
+diff --git a/packages/substrate/obligations/src/held.ts b/packages/substrate/obligations/src/held.ts
+index b717606984..d87ea08135 100644
+--- a/packages/substrate/obligations/src/held.ts
++++ b/packages/substrate/obligations/src/held.ts
+@@ -14,7 +14,15 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
+ import { factOf } from "@civicsmith/substrate-money";
+ import { type InForceAnswer, inForceTurns, type NormId, normOf } from "@civicsmith/substrate-norms";
+ import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
+-import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
++import {
++  type Event,
++  type EventId,
++  eventOf,
++  knownBy,
++  type LimitedTo,
++  limitedTo,
++  seenOrGone,
++} from "@civicsmith/substrate-time";
+ import type {
+   InForceRead,
+   Matter,
+@@ -28,7 +36,6 @@ import type {
+ } from "../contract.ts";
+ import { type Behind, clauseKey, dueInTextOf } from "./behind.ts";
+ import { answerFor, type Owed } from "./displaced.ts";
+-import { ownIds, wasSeen } from "./event-keys.ts";
+ import { judgeMatter, obligorBinding } from "./fields.ts";
+ import { usesRemoved } from "./matched.ts";
+ import { passagesRemoved, whyRemoved } from "./removed.ts";
+@@ -335,7 +342,7 @@ export function usesSeen(
+     const isLinked = Number(row.linked) === 1;
+     // Of two that were joined, what was done of one before that is told to whoever knew that one.
+     const isJoined = event.aliases.some((one) => one.startsWith("EVT-"));
+-    const isTold = () => ownIds(state, ctx, named).includes(named) || wasSeen(state, ctx, named, text(row.made_at));
++    const isTold = () => knownBy(state.time, ctx, named as Id<string>, text(row.made_at) as Instant).length > 0;
+     if (isJoined && !((isLinked || out.has(event.id)) && isTold())) continue;
+     const act = {
+       linked: isLinked,
+diff --git a/packages/substrate/obligations/src/matched.ts b/packages/substrate/obligations/src/matched.ts
+index 46e3a54532..cb54e10242 100644
+--- a/packages/substrate/obligations/src/matched.ts
++++ b/packages/substrate/obligations/src/matched.ts
+@@ -1,12 +1,12 @@
+ // What a call is told went of what was matched to an occurrence: the event, or the money facts of a payment, read in a
+ // letter whose file gave way since, or in a document that is gone. A match keeps their ids, so each is asked of its own package by them.
+-import type { Id } from "@civicsmith/kernel-grammar";
++import type { Id, Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import type { RemovedNote } from "@civicsmith/kernel-passages";
+ import { bundlesGaveWay } from "@civicsmith/kernel-record";
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import { factsWent } from "@civicsmith/substrate-money";
+-import { eventsRemoved } from "@civicsmith/substrate-time";
++import { eventIdsSeen, eventsRemoved, knownBy } from "@civicsmith/substrate-time";
+ import { wasSeen } from "./event-keys.ts";
+ import { json, text, textOrNull } from "./shapes.ts";
+ import type { ObligationsState } from "./state.ts";
+@@ -35,15 +35,23 @@ export function matchedRemoved(
+   return payment === null ? [] : factsWent(state.money, ctx, { together: json<readonly Id<string>[]>(payment) });
+ }
+ 
+-/** What the call is told went of the events linked to a power as uses of it, by the latest act on each. A link keeps the
+- *  event's id, whatever became of the event. */
++/** What the call is told went of the events linked to a power as uses of it, by the latest act that it is told of on each,
++ *  by whichever id of it. A link keeps the event's id, whatever became of the event. */
+ // canon:tnxf4b — The removal of cited material is never silent
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function usesRemoved(state: ObligationsState, ctx: CallContext, power: string): readonly RemovedNote[] {
+   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+-  const linked = state.rows(
+-    sql`SELECT event FROM ${USE_LINK} a WHERE obligation = ${power} AND linked = 1 AND seq = (SELECT max(b.seq) FROM ${USE_LINK} b WHERE b.obligation = a.obligation AND b.event = a.event)`,
+-  );
+-  return oneEach(linked.flatMap((one) => matchedRemoved(state, ctx, one)));
++  const latest = new Map<string, Row>();
++  for (const row of state.rows(
++    sql`SELECT event, linked, made_at FROM ${USE_LINK} WHERE obligation = ${power} ORDER BY seq`,
++  )) {
++    const named = text(row.event) as Id<string>;
++    const [stands] = eventIdsSeen(state.time, ctx, named);
++    const isTold = knownBy(state.time, ctx, named, text(row.made_at) as Instant).length > 0;
++    if (stands !== undefined && isTold) latest.set(stands.id, row);
++  }
++  const linked = [...latest.values()].filter((row) => Number(row.linked) === 1);
++  return oneEach(linked.flatMap((row) => matchedRemoved(state, ctx, { event: text(row.event) })));
+ }
+ 
+ /** What the call is told went of what an occurrence was matched to, given the match that governs for it and each later
+diff --git a/packages/substrate/obligations/src/matching.ts b/packages/substrate/obligations/src/matching.ts
+index a185434b44..87f1f9a015 100644
+--- a/packages/substrate/obligations/src/matching.ts
++++ b/packages/substrate/obligations/src/matching.ts
+@@ -1,14 +1,14 @@
+ // A member's match of an occurrence, recorded beside the obligation and never in its place.
+-import type { Outcome } from "@civicsmith/kernel-grammar";
++import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import { append, sql } from "@civicsmith/kernel-store";
+ import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
+ import { isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+-import { type EventId, eventOf } from "@civicsmith/substrate-time";
++import { type EventId, eventKnownAs, eventOf, keptAt } from "@civicsmith/substrate-time";
+ import type { Match, MatchTakenBack, ObligationId } from "../contract.ts";
+ import { markDue } from "./acts.ts";
+ import { parseMatch } from "./declare.ts";
+-import { asStands, eventWritten, keptUnder, keyWritten } from "./event-keys.ts";
++import { asStands, keptUnder, keyWritten } from "./event-keys.ts";
+ import { hypothesisFence } from "./fields.ts";
+ import { forceReader } from "./force.ts";
+ import { fieldsOf, seenHeld } from "./held.ts";
+@@ -86,7 +86,13 @@ export async function matchRun(
+   }
+   const { trigger, resting } = found;
+   const of = { obligation: id, trigger, resting };
+-  const at = state.now();
++  const events = [...(trigger.kind === "event" ? [trigger.ref] : []), ...(a.event === null ? [] : [a.event])];
++  const at = keptAt(
++    state.time,
++    ctx,
++    events.map((one) => one as Id<string>),
++    state.now(),
++  );
+   return inTransaction<Match | MatchTakenBack, "nothing_matched">(state, ctx, (tx) => {
+     // Asked as it is written: of two who take back at once, the second finds nothing.
+     const governs = named === 0 ? governingMatch(state, ctx, of, at) : null;
+@@ -99,7 +105,7 @@ export async function matchRun(
+         seq,
+         occurrence: governs?.row ? keptUnder(governs.row) : keyWritten(state, ctx, of),
+         version: Number(held.row.version),
+-        event: a.event === null ? null : eventWritten(state, ctx, a.event),
++        event: a.event === null ? null : eventKnownAs(state.time, ctx, a.event as Id<string>),
+         exception: a.exception,
+         payment: a.payment === null ? null : JSON.stringify([...new Set(a.payment)]),
+         reason,
+diff --git a/packages/substrate/obligations/src/named.ts b/packages/substrate/obligations/src/named.ts
+index 99708c4921..ff248d9554 100644
+--- a/packages/substrate/obligations/src/named.ts
++++ b/packages/substrate/obligations/src/named.ts
+@@ -2,13 +2,14 @@
+ // it is looked for: by the reference recorded with the occurrence, or else among those the trigger gives.
+ import type { Id } from "@civicsmith/kernel-grammar";
+ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+-import { sql } from "@civicsmith/kernel-store";
++import { type Row, sql } from "@civicsmith/kernel-store";
+ import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+-import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
++import { eventIdsConcerning, eventIdsSeen, eventOf } from "@civicsmith/substrate-time";
+ import type { ObligationId, OccurrenceTrigger, SourceUnread, TriggerItem } from "../contract.ts";
+-import { keysKnown, ownIds } from "./event-keys.ts";
++import { keysKnown, matchRows, type Occurring, ownIds, rowsFor } from "./event-keys.ts";
+ import { fieldsOf, type Held } from "./held.ts";
+ import { lastNamed } from "./how-far.ts";
++import type { Corrects } from "./matches.ts";
+ import {
+   afterWithdrawal,
+   dayOf,
+@@ -23,7 +24,7 @@ import {
+ import { entityIds, namesEntity } from "./rests.ts";
+ import { addDays, json, text, textOrNull } from "./shapes.ts";
+ import type { ObligationsState } from "./state.ts";
+-import { TRANSITION } from "./tables.ts";
++import { MATCH, TRANSITION } from "./tables.ts";
+ 
+ /** Every day there is: what a source is asked over for one item by its reference. */
+ export const EVERY_DAY = { from: "0001-01-01", to: "9999-12-31" } as const;
+@@ -223,3 +224,64 @@ function unlessAfter(state: ObligationsState, ctx: CallContext, held: Held, foun
+     afterWithdrawal(state, ctx, fieldsOf(held), trigger, resting, textOrNull(held.row.withdrawn_at));
+   return isAfter ? NONE : found;
+ }
++
++/** What was matched to one occurrence by an instant, as the call may hear of it, the latest first (`rowsFor`). */
++type MatchedTo = { readonly rows: readonly Row[]; readonly corrects: Corrects };
++
++/** What was matched to each occurrence of an obligation that the call reads, each once, though it was kept under several
++ *  keys: of an event, by any id that it went by, and of an item, only where the trigger gives it to this call, since
++ *  whoever doesn't see what set the occurrence off isn't told that there was one. A date and a recurrence are hidden from
++ *  nobody who sees the obligation, so what was matched under one goes by its key. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
++export function matchedTo(
++  state: ObligationsState,
++  ctx: CallContext,
++  held: Held,
++  asOf: string = state.now(),
++): readonly MatchedTo[] {
++  const obligation = text(held.row.id);
++  const all = state.rows(
++    sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND made_at <= ${asOf} ORDER BY seq DESC`,
++  );
++  if (all.length === 0) return [];
++  const kept = new Set(all.map(({ occurrence }) => text(occurrence)));
++  const isKept = (kind: OccurrenceTrigger["kind"]) => (ref: string) =>
++    kept.has(occurrenceKeyOf(obligation as ObligationId, kind, ref));
++  const of = (one: Occurring): MatchedTo => rowsFor(state, ctx, one, matchRows(state, one, asOf));
++  const gives = fieldsOf(held).trigger;
++  if (gives.kind === "event") {
++    const ids = eventIdsConcerning(state.time, ctx, gives.entity, gives.eventKind);
++    const isIts = isKept("event");
++    // Most are kept under the id that stands; the others' are asked for only where something is left.
++    const standing = ids.ok ? ids.value.filter(isIts) : [];
++    const joined =
++      !ids.ok || standing.length === kept.size
++        ? []
++        : ids.value.filter((id) => !isIts(id) && eventIdsSeen(state.time, ctx, id).some((one) => isIts(one.id)));
++    return [...standing, ...joined].flatMap((id) => {
++      const { trigger, resting } = ofEvent(state, ctx, held, id);
++      return trigger === null ? [] : [of({ obligation, trigger, resting })];
++    });
++  }
++  if (gives.kind === "source") {
++    const read = state.slots.triggers.get(gives.source)?.(ctx, {
++      ...{ obligation: obligation as ObligationId, ...EVERY_DAY, ref: null },
++    });
++    const refs = read?.ok ? [...new Set(read.value.map(({ ref }) => ref as string))] : [];
++    return refs
++      .filter(isKept("source"))
++      .map((ref) => of({ obligation, trigger: { kind: "source", ref }, resting: null }));
++  }
++  // What was matched while an event or an item set it off names one that the call may not see.
++  const isByDay = ({ version }: Row): boolean => {
++    const kind = held.versions.find((one) => one.version === Number(version))?.fields.trigger.kind;
++    return kind === "date" || kind === "recurrence";
++  };
++  const byKey = new Map<string, Row[]>();
++  for (const row of all.filter(isByDay)) {
++    const key = text(row.occurrence);
++    byKey.set(key, [...(byKey.get(key) ?? []), row]);
++  }
++  return [...byKey.values()].map((rows) => ({ rows, corrects: () => true }));
++}
+diff --git a/packages/substrate/obligations/src/neighbours.ts b/packages/substrate/obligations/src/neighbours.ts
+index 04c0d68a21..a02affb1a7 100644
+--- a/packages/substrate/obligations/src/neighbours.ts
++++ b/packages/substrate/obligations/src/neighbours.ts
+@@ -16,13 +16,14 @@ import {
+ } from "@civicsmith/kernel-dimension";
+ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
++import { type Actor, sql } from "@civicsmith/kernel-store";
+ import { namedIn } from "@civicsmith/substrate-obligation-forms";
+ import { eventOf } from "@civicsmith/substrate-time";
+ import { matchCame } from "./came.ts";
+ import { PACKAGE_NAME } from "./declare.ts";
+ import { fieldsOf, goneNow, type Held, seenHeld, usesSeen } from "./held.ts";
+ import { governingOf } from "./matches.ts";
++import { matchedTo } from "./named.ts";
+ import { matchSeen } from "./occurrences.ts";
+ import { accept } from "./outcome.ts";
+ import { canonical, secondOf, text } from "./shapes.ts";
+@@ -130,17 +131,14 @@ function derived(
+   };
+ }
+ 
+-/** The events a member's governing matches meet an obligation's occurrences with, as known at the instant, each by the
+- *  id it stands under, with who made the match: one that has surely happened by then, or that has no day. */
+-function metBy(state: ObligationsState, ctx: CallContext, obligation: string, asOf: string): Map<string, string> {
+-  const byOccurrence = new Map<string, Row[]>();
+-  for (const row of state.rows(
+-    sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND made_at <= ${asOf} ORDER BY seq`,
+-  ))
+-    byOccurrence.set(text(row.occurrence), [row, ...(byOccurrence.get(text(row.occurrence)) ?? [])]);
++/** The events a member's governing matches meet the occurrences with that the call reads of an obligation, as known at the
++ *  instant, each by the id it stands under, with who made the match: one that has surely happened by then, or that has no
++ *  day. Whoever sees such an event, and not what set its occurrence off, is told of no line. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++function metBy(state: ObligationsState, ctx: CallContext, held: Held, asOf: string): Map<string, string> {
+   const out = new Map<string, string>();
+-  for (const rows of byOccurrence.values()) {
+-    const { match } = governingOf(rows, (one) => matchSeen(state, ctx, one));
++  for (const { rows, corrects } of matchedTo(state, ctx, held, asOf)) {
++    const { match } = governingOf(rows, (one) => matchSeen(state, ctx, one), corrects);
+     const isMet = match !== null && match.event !== null && matchCame(state, ctx, match, asOf) === "yes";
+     const event = isMet ? eventOf(state.time, ctx, match.event) : null;
+     if (event?.ok === true && match !== null) out.set(event.value.id, match.by);
+@@ -174,7 +172,7 @@ function relationshipsAt(
+     const kind = fields.modality === "power" ? "holdsPower" : "owes";
+     out.push(adopted(state, kind, held, fields.obligor, id, stands.undetermined));
+     if (fields.obligee !== null) out.push(adopted(state, "owedTo", held, id, fields.obligee, stands.undetermined));
+-    for (const [event, by] of metBy(state, ctx, id, asOf)) out.push(derived(state, "metBy", id, event, asOf, by));
++    for (const [event, by] of metBy(state, ctx, held, asOf)) out.push(derived(state, "metBy", id, event, asOf, by));
+     if (fields.modality === "power")
+       for (const [event, by] of usedIn(state, ctx, id, asOf)) out.push(derived(state, "usedIn", id, event, asOf, by));
+   };
+@@ -236,8 +234,7 @@ export function rederiveOf(
+   if (kind === null || ask.derivation.method !== (kind === "metBy" ? MET_BY : USED_IN)) return accept(null);
+   const held = seenHeld(state, ctx, ask.from);
+   if (held === null) return accept(null);
+-  const events =
+-    kind === "metBy" ? metBy(state, ctx, text(held.row.id), asOf) : usedIn(state, ctx, text(held.row.id), asOf);
++  const events = kind === "metBy" ? metBy(state, ctx, held, asOf) : usedIn(state, ctx, text(held.row.id), asOf);
+   // One that names an event since merged into another is derived again by the id that one stands under.
+   const event = eventOf(state.time, ctx, ask.to);
+   const by = event.ok ? events.get(event.value.id) : undefined;
+diff --git a/packages/substrate/obligations/src/occurrence-reads.ts b/packages/substrate/obligations/src/occurrence-reads.ts
+index 01ce30f522..bb8b6b9d18 100644
+--- a/packages/substrate/obligations/src/occurrence-reads.ts
++++ b/packages/substrate/obligations/src/occurrence-reads.ts
+@@ -1,16 +1,31 @@
+ // The reads of an obligation's occurrences over days: those of one obligation, and those of all that arise in a matter.
+ import { isCalendarDate } from "@civicsmith/found-civil-time";
+-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
++import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+ import { sql } from "@civicsmith/kernel-store";
++import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
++import { type Event, eventOf, eventsBefore } from "@civicsmith/substrate-time";
+ import type { Arising, Matter, ObligationId, Occurrence, Occurrences, SourceUnread } from "../contract.ts";
+ import { parseArising, parseOccurrences } from "./declare.ts";
+ import { judgeMatter } from "./fields.ts";
+-import { fieldsOf, matterKey, seenHeld } from "./held.ts";
++import { fieldsOf, type Held, matterKey, seenHeld } from "./held.ts";
+ import { triggersBy } from "./how-far.ts";
+-import { dayOf, deriveAll, type EventsRead, instantOf, isOwed, triggersOf, windowStart } from "./occurrences.ts";
++import {
++  type Days,
++  dayOf,
++  deriveAll,
++  type EventsRead,
++  eventRests,
++  eventTrigger,
++  instantOf,
++  isOwed,
++  isWithin,
++  triggersOf,
++  windowStart,
++} from "./occurrences.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { occurrencesRemoved } from "./removed.ts";
++import { entityIds, namesEntity } from "./rests.ts";
+ import { idText, isObject, text } from "./shapes.ts";
+ import type { ObligationsState } from "./state.ts";
+ import { EVENTS_UNREAD, OBLIGATION } from "./tables.ts";
+@@ -50,6 +65,7 @@ export async function occurrencesRun(
+   if (from > to) return refuse("date_malformed");
+   const derived = deriveAll(state, ctx, held, given, asOf);
+   const undated = (one: Occurrence) => one.trigger.kind === "event" && one.trigger.when === null;
++  const withdrawn = withdrawnFrom(state, ctx, held, { from, to }, asOf);
+   return accept({
+     obligation: text(held.row.id) as ObligationId,
+     version: Number(held.row.version),
+@@ -62,9 +78,53 @@ export async function occurrencesRun(
+     notOwed: derived.notOwed,
+     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
+     removed: occurrencesRemoved(state, ctx, held),
++    ...(withdrawn.length === 0 ? {} : { withdrawn }),
+   });
+ }
+ 
++/** What is no occurrence of the days any more since something that the call saw of its event was withdrawn. It goes by the
++ *  event as the call itself read it till then, held against the duty as it stands now, and never by what was recorded for
++ *  others: an event that lay outside the condition for this call, or that it read to fall on a day on which the source
++ *  wasn't in force, was no date of the duty to it. One whose day is being worked out again isn't said to be gone. */
++// canon:c8rw4e — The member corrects a wrong match going forward, with notice
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++function withdrawnFrom(
++  state: ObligationsState,
++  ctx: CallContext,
++  held: Held,
++  days: Days,
++  asOf: Instant,
++): NonNullable<Occurrences["withdrawn"]> {
++  const fields = fieldsOf(held);
++  const gives = fields.trigger;
++  if (gives.kind !== "event" || !isOwed(fields)) return [];
++  const ids = entityIds(state, ctx, gives.entity);
++  const isGiven = (event: Event) => event.kind === gives.eventKind && namesEntity(event, ids);
++  const isGone = ({ id }: Event): boolean => {
++    const now = eventOf(state.time, ctx, id);
++    return now.ok ? !isGiven(now.value) : now.code === "event_unknown";
++  };
++  const before = new Map(
++    [...ids].flatMap((id) => eventsBefore(state.time, ctx, id as Id<string>)).map((o) => [o.was.id, o]),
++  );
++  const went = [...before.values()].filter(
++    ({ was }) => isGiven(was) && isWithin(eventTrigger(was), days) && isGone(was),
++  );
++  if (went.length === 0) return [];
++  const resting = new Map(went.map(({ was }) => [was.id as string, eventRests(state, ctx, was)]));
++  const read = { items: went.map(({ was }) => eventTrigger(was)), unread: [], resting };
++  const counted = new Set<string>(
++    deriveAll(state, ctx, held, read, asOf).occurrences.map(({ trigger }) => trigger.ref),
++  );
++  const key = (id: string) => occurrenceKeyOf(text(held.row.id) as ObligationId, "event", id);
++  return went.flatMap(({ was: { id, aliases }, at }) =>
++    counted.has(id)
++      ? [id, ...aliases.filter((one) => one.startsWith("EVT-"))].map((one) => ({ key: key(one), event: id, at }))
++      : [],
++  );
++}
++
+ /** What the transitions' consumer has not read of the obligation's events, as `transitions`, stated where its pass has
+  *  gone through a part of them so far or could not read one, and the call derives an occurrence of an event with no
+  *  recorded change it may see: that occurrence's changes may be missing, so it gets no "Noticed" and no live deadline
+diff --git a/packages/substrate/obligations/src/occurrences.ts b/packages/substrate/obligations/src/occurrences.ts
+index dbb53d3e4f..60755a5f15 100644
+--- a/packages/substrate/obligations/src/occurrences.ts
++++ b/packages/substrate/obligations/src/occurrences.ts
+@@ -537,14 +537,17 @@ const datedOn = (state: ObligationsState, ctx: CallContext, event: Event): Dated
+ /** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
+  *  it is canceled, else its own period; but nowhere where what was recorded of an event that it concerns was withdrawn
+  *  that comes before that one, or where there is none, since neither its period nor a later event says the day that it was
+- *  paid on. The fact itself may be read by another sight (`by`) than its events. */
++ *  paid on. The fact itself may be read by another sight (`by`) than its events; an event that the fact was kept by under
++ *  an id that the call didn't know, and that it sees as one with another since, dates it for that sight alone. */
+ // canon:0sqc31 — Nothing is owed for a meeting that did not happen
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId, by = ctx): DatedRead {
+   const read = factOf(state.money, by, fact);
+   if (!read.ok) return UNDATED;
+   const withdrawn = concernsWithdrawn(state.money, ctx, fact);
++  const own = by === ctx ? read : factOf(state.money, ctx, fact);
+   for (const target of read.value.concerns) {
+-    if (!target.startsWith("EVT-")) continue;
++    if (!target.startsWith("EVT-") || (own.ok && !own.value.concerns.includes(target))) continue;
+     const event = eventOf(state.time, ctx, target);
+     if (!event.ok || event.value.when === null) continue;
+     return withdrawn.every(({ before }) => before.includes(target)) ? datedOn(state, ctx, event.value) : WITHDRAWN;
+@@ -698,14 +701,19 @@ export function evidenceFor(
+   return { evidence: inTurn.map(([, one]) => one), removed, read, unread };
+ }
+ 
++/** Whether a calculation would say that the duty's own rule was met, but for an event of which what the call saw was
++ *  withdrawn. */
++export const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => withdrawn.length > 0;
++
+ /** The measured evidence that counts, where no match governs: of what is current and dated, the first by which the duty's
+- *  own rule is met; else the first of which it can't be told whether it is enough. One that says that the rule isn't met
+- *  leaves the duty as it is without it. */
++ *  own rule is met; else the first that would say so but for an event that was withdrawn, since a figure that was never
++ *  judged by the rule mustn't hide the one that met the duty; else the first of which it can't be told whether it is enough.
++ *  One that says that the rule isn't met leaves the duty as it is without it. */
+ // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+ // canon:8ghvb1 — Undetermined is a first-class answer
+ export function countedOf<E extends MeasuredEvidence>(evidence: readonly E[]): E | undefined {
+   const told = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
+-  return told.find((one) => one.meets === true) ?? told[0];
++  return told.find((one) => one.meets === true) ?? told.find(isByWithdrawn) ?? told[0];
+ }
+ 
+ /** The rule by which alone a calculation meets the duty: that of its source, where it is a law or an order, for the body
+@@ -798,7 +806,8 @@ export type Standing = {
+  *  not to give (`DueInText`), be it that of the event it is counted from or that met it, nothing is overdue, met or met
+  *  late: once it comes to that, it can't be told; nor can it, by the first two, once its source has ended, whether that
+  *  was before it was due. Nor is it called late where what was recorded was withdrawn of an event that says when it was
+- *  met, or, where its source isn't surely in force, of one behind that: that too can't be told (`event_withdrawn`). */
++ *  met, or by which a calculation would say that it was, or, where its source isn't surely in force, of one behind that:
++ *  that too can't be told (`event_withdrawn`). */
+ // canon:xpbt1b — What would fall due after its source ended is no longer owed
+ // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+ // canon:8ghvb1 — Undetermined is a first-class answer
+@@ -916,7 +925,8 @@ export function deriveOccurrence(
+     // it is pending with it or without it.
+     if (over === "overdue" && counted !== undefined && measured === undefined) {
+       const evidence = { ...restOn(counted), bare: true as const };
+-      return { ...its, evidence, state: "undetermined", reason: "measure_not_judged" } as const;
++      const reason = isByWithdrawn(counted) ? "event_withdrawn" : "measure_not_judged";
++      return { ...its, evidence, state: "undetermined", reason } as const;
+     }
+     // An evidence source that could not be read might hold what meets it, so it is not said to be overdue.
+     if (over === "overdue" && unread.length === 0) return { ...its, state: "overdue", reason: null } as const;
+diff --git a/packages/substrate/obligations/src/powers.ts b/packages/substrate/obligations/src/powers.ts
+index 4348d60f33..076eaefa5b 100644
+--- a/packages/substrate/obligations/src/powers.ts
++++ b/packages/substrate/obligations/src/powers.ts
+@@ -1,12 +1,12 @@
+ // Powers, read as the instruments that grant them as of a date, never whether an act was within one; and the events
+ // that use them, linked by members' acts alone, the latest act on an event governing and every earlier kept.
+ import { bounds, type DateTime } from "@civicsmith/found-civil-time";
+-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
++import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import type { RemovedNote } from "@civicsmith/kernel-passages";
+ import { type Actor, append, sql } from "@civicsmith/kernel-store";
+ import { type AsJson, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
+-import { type Event, eventOf } from "@civicsmith/substrate-time";
++import { type Event, eventKnownAs, eventOf, keptAt } from "@civicsmith/substrate-time";
+ import type { HeldUse, ObligationId, PowerRead, PowerUse } from "../contract.ts";
+ import { parseLink, parsePowers, parseUses } from "./declare.ts";
+ import { hypothesisFence } from "./fields.ts";
+@@ -199,7 +199,7 @@ export async function linkRun(
+   const power = text(held.row.id);
+   const latest = usesSeen(state, ctx, power).get(event.value.id);
+   if ((latest?.act.linked ?? false) === a.linked) return refuse("act_standing");
+-  const at = state.now();
++  const at = keptAt(state.time, ctx, [a.event as Id<string>], state.now());
+   const written = inTransaction(state, ctx, (tx) => {
+     const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${USE_LINK} WHERE obligation = ${power}`);
+     const seq = last === undefined || last.seq === null ? 1 : Number(last.seq) + 1;
+@@ -207,7 +207,8 @@ export async function linkRun(
+       append(tx, USE_LINK, {
+         obligation: power,
+         seq,
+-        event: event.value.id,
++        // By the id that its member knew it by, so that they have it still once two events that were joined are parted.
++        event: eventKnownAs(state.time, ctx, a.event as Id<string>),
+         linked: a.linked ? 1 : 0,
+         reason,
+         author: ctx.caller,
+diff --git a/packages/substrate/obligations/src/removed.ts b/packages/substrate/obligations/src/removed.ts
+index 21a7b0f853..4355ff4b03 100644
+--- a/packages/substrate/obligations/src/removed.ts
++++ b/packages/substrate/obligations/src/removed.ts
+@@ -20,17 +20,19 @@ import { type Row, type Statement, sql, type Transaction } from "@civicsmith/ker
+ import { factOf, factsWent } from "@civicsmith/substrate-money";
+ import { type NormId, normOf } from "@civicsmith/substrate-norms";
+ import { namedIn } from "@civicsmith/substrate-obligation-forms";
+-import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
++import { eventOf, eventsRemoved, knownBy } from "@civicsmith/substrate-time";
+ import type { ObligationFields, ObligationId, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
+ import type { Behind } from "./behind.ts";
+ import { judgeMatter } from "./fields.ts";
+ import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone, whyOfMachine } from "./held.ts";
+ import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
+-import { itemOf } from "./named.ts";
++import { governingOf } from "./matches.ts";
++import { itemOf, matchedTo } from "./named.ts";
++import { matchSeen } from "./occurrences.ts";
+ import { datedBeside, type EventBeside, entityIds, eventSeen, forceOf, idsIn, type Rests } from "./rests.ts";
+ import { canonical, json, text, textOrNull } from "./shapes.ts";
+ import { type ObligationsState, seesProject } from "./state.ts";
+-import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, SOURCE_SAID, TRANSITION, VERSION } from "./tables.ts";
++import { EXPUNGED, OBLIGATION, PROPOSAL, SOURCE_SAID, TRANSITION, VERSION } from "./tables.ts";
+ import { toldIn } from "./whom.ts";
+ 
+ /** The letters of which a file ever gave way and the documents expunged whole, as JSON, by which only what rests on them
+@@ -46,10 +48,14 @@ const asIds = (ids: readonly string[]): readonly Id<string>[] => [...new Set(ids
+ const sawDocument = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
+   state.sees(ctx, id) || expungedSeen(state.record, ctx, id) !== null;
+ /** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
+- *  attestation of it still, or could as they went: it may have gone with the very file or document that is told of. */
++ *  attestation of it still, or could as they went: it may have gone with the very file or document that is told of. One
++ *  that was joined into another counts for whoever knew it by that id before: what was read of it is no part of the other.
++ *  A word that rests on no document counts while the event stands by it. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ const sawEvent = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
+-  eventOf(state.time, ctx, id).ok ||
+-  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => sawDocument(state, ctx, one)));
++  knownBy(state.time, ctx, id, null).some((on) =>
++    on.length === 0 ? eventOf(state.time, ctx, id).ok : on.every((one) => sawDocument(state, ctx, one)),
++  );
+ 
+ /** Whether the call sees what an id names: an event, a norm, a money fact or a matter's proceeding as its own package
+  *  answers it, and all else by the record. */
+@@ -74,7 +80,7 @@ function seesNeeded(state: ObligationsState, ctx: CallContext, id: Id<string>):
+   if (!id.startsWith("{")) return seesNamed(state, ctx, id);
+   const one = json<Needed>(id);
+   return "event" in one
+-    ? eventSeen(state, ctx, one.event, one)
++    ? eventSeen(state, ctx, one.event, one) && knownBy(state.time, ctx, one.event as Id<string>, null).length > 0
+     : itemOf(state, ctx, one.obligation, one.source, one.item).item !== null;
+ }
+ 
+@@ -218,8 +224,8 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
+       : [...entityIds(state, ctx, trigger.entity)].flatMap((id) =>
+           eventsRemoved(state.time, ctx, { concerning: id as Id<string>, kind: trigger.eventKind }, "other"),
+         );
+-  const meeting = state
+-    .rows(sql`SELECT DISTINCT event, payment, made_at FROM ${MATCH} WHERE obligation = ${text(row.id)}`)
++  const meeting = matchedTo(state, ctx, held)
++    .flatMap(({ rows }) => rows)
+     .flatMap((match) => matchedRemoved(state, ctx, match));
+   const measuring = [...state.slots.evidence.values()].flatMap((source) => {
+     const read = source(ctx, { obligation: text(row.id) as ObligationId, occurrence: null });
+@@ -350,14 +356,18 @@ export function relationshipsRemoved(
+   const isAsked = (...names: readonly RelationshipKindName[]) =>
+     kinds === null || names.some((one) => kinds.includes(one));
+   if (node.startsWith("DUT-")) {
+-    if (seenHeld(state, ctx, node) === null) return [];
++    const held = seenHeld(state, ctx, node);
++    if (held === null) return [];
+     const met = isAsked(metBy)
+-      ? state.rows(
+-          sql`SELECT event, made_at FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence AND n.taken_back IS NULL) AND NOT EXISTS (SELECT 1 FROM ${MATCH} t WHERE t.obligation = m.obligation AND t.taken_back = m.seq)`,
+-        )
++      ? matchedTo(state, ctx, held).flatMap(({ rows, corrects }) => {
++          const governs = governingOf(rows, (one) => matchSeen(state, ctx, one), corrects);
++          // One taken back met it no more, so nothing of it is missed.
++          const back = new Set(rows.flatMap((row) => (row.taken_back === null ? [] : [Number(row.taken_back)])));
++          return governs.takenBack === null ? governs.read.filter(({ seq }) => !back.has(Number(seq))) : [];
++        })
+       : [];
+     return [
+-      ...met.flatMap((row) => matchedRemoved(state, ctx, row)),
++      ...met.flatMap((row) => (row.event === null ? [] : matchedRemoved(state, ctx, row))),
+       ...(isAsked(usedIn) ? usesRemoved(state, ctx, node) : []),
+     ];
+   }
+diff --git a/packages/substrate/obligations/src/stands-on.ts b/packages/substrate/obligations/src/stands-on.ts
+index 4ece59a507..9f7d533ce0 100644
+--- a/packages/substrate/obligations/src/stands-on.ts
++++ b/packages/substrate/obligations/src/stands-on.ts
+@@ -3,7 +3,8 @@
+ import type { Id } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import type { DueDate } from "@civicsmith/substrate-calendar";
+-import { type EventId, eventOf, isDayUnfound } from "@civicsmith/substrate-time";
++import { concernsWithdrawn } from "@civicsmith/substrate-money";
++import { type EventId, eventOf, eventWithdrawn, isDayUnfound } from "@civicsmith/substrate-time";
+ import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
+ import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
+ import { matchCame } from "./came.ts";
+@@ -18,7 +19,9 @@ import {
+   dueOf,
+   eventRests,
+   eventTrigger,
++  factDate,
+   governingMatch,
++  isByWithdrawn,
+   matchDate,
+   setOffOn,
+   timedFromTrigger,
+@@ -55,10 +58,18 @@ export function standsOnRead(
+   const take = (ids: readonly string[]): void => {
+     for (const id of ids) on.add(id);
+   };
++  // Of an event of which the call sees only what was withdrawn, the papers by which it saw it too: whoever sees that event
++  // by another paper reads otherwise, and would learn here that one that they can't see was withdrawn.
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  const takeEvents = (ids: readonly string[]): void => {
++    take(ids);
++    for (const id of ids) take(eventWithdrawn(state.time, ctx, id).flatMap(({ documents }) => documents));
++  };
+   const takeAnswer = (read: InForceRead, asked: Days, withEnd: boolean): void => {
+     if (source.kind !== "norm" && source.kind !== "court") return;
+     const behind = forceBehind(state, ctx, { source, obligor }, read, asked, withEnd);
+-    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event), ...behind.withdrawn]);
++    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)]);
++    takeEvents(behind.withdrawn);
+     take(portionsIn(state, ctx, behind.portions));
+   };
+   const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {
+@@ -83,6 +94,13 @@ export function standsOnRead(
+       take(documents.length === 0 ? [fact] : documents);
+     }
+   };
++  // What a payment was made by has no day where an event that says it was withdrawn.
++  const takePayment = (facts: NonNullable<NonNullable<Occurrence["match"]>["payment"]>): void => {
++    takeFacts(facts);
++    for (const fact of facts)
++      if (factDate(state, ctx, fact).isWithdrawn === true)
++        takeEvents(concernsWithdrawn(state.money, ctx, fact).map(({ event }) => event));
++  };
+   // Whoever doesn't see a line by which a due date was counted, or the day by which one was passed over, may read another.
+   const takeLines = (trigger: Occurrence["trigger"]): void => {
+     const found = linesFound(state, ctx, fields, trigger);
+@@ -138,16 +156,16 @@ export function standsOnRead(
+     const of = { obligation, trigger, resting };
+     const over = matchTakenBack === undefined ? [] : governingMatch(state, ctx, of, matchTakenBack.at).over;
+     for (const { event, payment } of over) {
+-      if (event !== null) take([event]);
+-      takeFacts(payment ?? []);
++      if (event !== null) takeEvents([event]);
++      takePayment(payment ?? []);
+     }
+     if (match !== null) {
+       for (const one of matchDate(state, ctx, match).from) {
+         takeDated(one);
+         takeGiving(one.event);
+       }
+-      if (match.event !== null) take([match.event]);
+-      takeFacts(match.payment ?? []);
++      if (match.event !== null) takeEvents([match.event]);
++      takePayment(match.payment ?? []);
+     }
+     // What an exception excuses is so whenever it was due.
+     if (!("nothingOwed" in due) && match?.exception == null) takeLines(trigger);
+@@ -166,6 +184,11 @@ export function standsOnRead(
+               ? [first]
+               : [];
+       take(counted.map(({ calculation }) => calculation));
++      // One that would say that the duty was met, but for an event withdrawn, says so to whoever sees that event still.
++      for (const { calculation, withdrawn = [] } of mayCount.filter(isByWithdrawn)) {
++        take([calculation]);
++        takeEvents(withdrawn);
++      }
+     }
+     // Of what was matched before an event had a paper, or was one with another, whoever sees that alone is told nothing.
+     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
