@@ -51,3 +51,4 @@
 - 17:43 WORDS READ (6f48320ce6): one clash in the 'some' clause, former words proposed to ARCH; waits for its yes. With it: 'Calendar days from ...' in edge/words; new pin; pnpm once from-record + counted-in-part. Then settled head to Arch.
 - 17:43 SETTLED HEAD 740624df0a; no word changes before the trial. Arch told. Port reckons main about 19:30 UTC at the earliest.
 - 17:48 Arch runs its trial NOW on 740624df0a (Bob's word to it, as Arch passed it on: "Don't hold back the Opus trial."). Before my list begins: a line from Arch if the trial shows a fault to mend; ask it when Port's landing is in.
+- 17:57 ARCH'S TRIAL DONE on 740624df0a: Opus 69/69, none misleading; nothing holds up the list. Two idle things named in pr.md (Known): added idle line 10/69; days counted unasked 5/10; for after the landing.

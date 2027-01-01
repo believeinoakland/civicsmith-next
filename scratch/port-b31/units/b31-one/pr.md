@@ -298,6 +298,13 @@ Technical, a session's. Each has its tradeoff where it has one.
 
 The first four and these last three come before the offer, after Arch's trial (item 1412).
 
+### Known, and left for after the landing
+
+Arch's trial on this head (1 January 2027; its figures, and run by Arch alone): all 69 first replies were without a fault, and the right lines were shown in all 69 questions, none of them misleading. It showed two idle things.
+
+- **An idle line behind a right one,** in 10 of 69 questions. The program adds it, not the AI, where the check takes the next line for one that bears on the line before (ruling 38). It happens with more kinds of line than those that begin with "No" or point back by "this item".
+- **The count of days stands also where the question asks for no length of time,** in 5 of 10 (ruling 21). The count is right; nobody asked for it.
+
 ### For Arch: the call that the trial's sender makes
 
 As far as the code stands:
