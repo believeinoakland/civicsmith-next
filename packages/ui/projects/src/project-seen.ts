@@ -42,6 +42,10 @@ export type Reads = {
   readonly drafts: Answer<"drafts">;
   readonly actions: Answer<"actions">;
   readonly plans: Beside<Answer<"plans">, PlanRead>;
+  /** The acts that the project set beside rules, with the names of those rules and of the offices. */
+  readonly besideRules: Beside<Answer<"determinations">, OfActs>;
+  /** What was worked out for the project. */
+  readonly worked: Answer<"calculationsOf">;
   readonly published: Answer<"listCases">;
   readonly selection: Beside<Answer<"selection">, Answer<"heldDocument"> | Answer<"labelsOf">>;
   readonly marks: Answer<"projectMarks">;
@@ -95,6 +99,8 @@ export type Memory = {
   readonly stepsOn: Turned;
   readonly casesOn: Turned;
   readonly actionsOn: Turned;
+  readonly besideOn: Turned;
+  readonly workedOn: Turned;
   readonly selectedOn: Turned;
   readonly flagsOnPage: Turned;
   readonly milestonesOn: Turned;
@@ -135,6 +141,8 @@ export const NOTHING: Memory = {
   stepsOn: [],
   casesOn: [],
   actionsOn: [],
+  besideOn: [],
+  workedOn: [],
   selectedOn: [],
   flagsOnPage: [],
   milestonesOn: [],
@@ -208,6 +216,21 @@ const askPlan = (plan: string): Ask<PlanRead> =>
       ),
     ];
   });
+/** What names the rules and the offices of some acts. */
+type OfActs =
+  | { readonly of: "rules"; readonly is: Answer<"namesOfNorms"> }
+  | { readonly of: "offices"; readonly is: Answer<"labelsOf"> };
+function askActs({ items }: Answer<"determinations">): readonly Ask<OfActs>[] {
+  if (items.length === 0) return [];
+  const rules = [...new Set(items.flatMap(({ norms }) => norms.map(({ norm }) => String(norm))))].slice(0, NAMED);
+  const offices = [...new Set(items.map(({ act }) => String(act.office)))];
+  return [
+    ...(rules.length === 0
+      ? []
+      : [taken(look(OPS.namesOfNorms, { ids: rules }), (is) => ({ of: "rules", is }) as const)]),
+    taken(look(OPS.labelsOf, { ids: offices }), (is) => ({ of: "offices", is }) as const),
+  ];
+}
 /** How many of its plans a project names; their own page has them all. */
 const PLANS = 5;
 export function asks(
@@ -258,6 +281,16 @@ export function asks(
       refreshed(look(OPS.plans, { project, about: null, state: null, after: null, limit: PLANS })),
       ({ items }) => items.map(({ plan }) => askPlan(String(plan))),
     ),
+    besideRules: each(
+      refreshed(
+        look(OPS.determinations, {
+          ...{ project, event: null, office: null, norm: null, finding: null, outcome: null, reads: null },
+          ...{ superseded: false, after: pageAt(memory.besideOn), limit: PAGE },
+        }),
+      ),
+      askActs,
+    ),
+    worked: look(OPS.calculationsOf, { focus: project, input: null, after: pageAt(memory.workedOn), limit: PAGE }),
     published: look(OPS.listCases, { project, after: null, limit: PAGE }),
     selection: each(look(OPS.selection, page(memory.selectedOn)), ({ items }) =>
       namesOf(items.map(({ selected }) => String("piece" in selected ? selected.piece.document : selected.record))),

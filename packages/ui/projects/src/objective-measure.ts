@@ -628,6 +628,7 @@ function instanceRow(view: ObjectiveView, progression: string, one: Instance): V
   const { of, state: how, lacks, noneExists, discharged, letter, amount, removed } = one;
   const flow = flowNamed(view, progression);
   const stage = (key: string): View => called(flow?.stages.find((each) => each.key === key)?.name ?? key);
+  const unfound = amount === null || amount.total === null ? 0 : (amount.unfound?.length ?? 0);
   const stages = (all: Instance["lacks"]): View =>
     joined(
       all.map((each) =>
@@ -649,6 +650,16 @@ function instanceRow(view: ObjectiveView, progression: string, one: Instance): V
           : together(said("screen.objective.comes-to"), space, called(amount.total)),
     ),
     says: together(
+      unfound === 0
+        ? null
+        : layout(
+            "small",
+            said(
+              unfound === 1
+                ? "screen.money.sum-not-found-one"
+                : { key: "screen.money.sum-not-found", values: { count: unfound } },
+            ),
+          ),
       lacks.length === 0 ? null : layout("small", said("screen.objective.lacks"), space, stages(lacks)),
       discharged.length === 0 ? null : layout("small", said("screen.objective.discharged"), space, stages(discharged)),
       ...noneExists.map((none) =>
