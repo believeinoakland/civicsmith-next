@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { findIn } from "@civicsmith/kernel-dimension";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { freezeSet, readTable } from "@civicsmith/substrate-datasets";
+import { type EvidenceAsk, type ObligationId, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   ANALYSIS_PACKAGE,
@@ -30,7 +31,6 @@ import {
   issued,
   later,
   looked,
-  occurrenceOf,
   PROJECT_A,
   refusedWith,
   spreadsheet,
@@ -72,6 +72,15 @@ const pass = async (w: World) => {
   await fireOnce(w);
 };
 
+/** What a duty's one occurrence asks of what measured it, under no rule of its own. */
+async function askOf(w: World, obligation: string): Promise<EvidenceAsk> {
+  const at = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
+  const [one = assert.fail("the duty derives one occurrence")] = (await looked(w, occurrencesOf, { obligation, ...at }))
+    .occurrences;
+  const { key: occurrence, trigger, due } = one;
+  return { obligation: obligation as ObligationId, version: 1, occurrence, trigger, due, rule: null };
+}
+
 export const Cases = casesObject({
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -81,21 +90,14 @@ export const Cases = casesObject({
       const w = await world(s);
       const t = value(await table(w, CSV, COLUMNS)).written;
       const { obligation } = await heldDuty(w);
-      const occurrence = await occurrenceOf(w, obligation);
+      const ask = await askOf(w, obligation);
+      const { occurrence } = ask;
       const made = value(
         await count(w, { table: t.key }, { focus: PROJECT_A, evidenceOf: [{ obligation, occurrence }] }),
       ).written;
       await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
       const evidence = (ctx = w.ctx.ann) =>
-        value(
-          occurrenceEvidence(w.analysis)(ctx, {
-            obligation,
-            version: 1,
-            occurrence,
-            trigger: {} as never,
-            due: {} as never,
-          } as never),
-        ).evidence.map((one) => one.calculation as string);
+        value(occurrenceEvidence(w.analysis)(ctx, ask)).evidence.map((one) => one.calculation as string);
       const byInput = async (ctx = w.ctx.ann) =>
         (await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 10 }, ctx)).items.map(
           (one) => one.id as string,
@@ -170,7 +172,8 @@ export const Cases = casesObject({
     const { bo, ann } = w.ctx;
     const vintage = { key: "closed", valid: VALID };
     const { obligation } = await heldDuty(w);
-    const occurrence = await occurrenceOf(w, obligation);
+    const ask = await askOf(w, obligation);
+    const { occurrence } = ask;
     const t = value(await table(w, CSV, COLUMNS, { vintage, capture: await issued(w, CSV, "2025-02-03") }, bo)).written;
     const made = value(await count(w, { table: t.key }, { evidenceOf: [{ obligation, occurrence }] }, bo)).written;
     await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." }, bo);
@@ -200,15 +203,7 @@ export const Cases = casesObject({
         }),
       ).items.length,
       feed: value(staleSince(w.analysis, ctx, null, 10)),
-      evidence: value(
-        occurrenceEvidence(w.analysis)(ctx, {
-          obligation,
-          version: 1,
-          occurrence,
-          trigger: {} as never,
-          due: {} as never,
-        } as never),
-      ).evidence,
+      evidence: value(occurrenceEvidence(w.analysis)(ctx, ask)).evidence,
       table: (await looked(w, readTable, { table: t.key, after: null, limit: 1 }, ctx)).table,
     });
     const before = await standing();
@@ -221,9 +216,9 @@ export const Cases = casesObject({
     const theirs = await standing(ann);
     /** What makes it stale to anybody, as the one call that sees everything is told: whether each does so to everybody. */
     const causes = () =>
-      value(
-        occurrenceEvidence(w.analysis)(w.ctx.scheduler, { obligation, occurrence, rule: null } as never),
-      ).evidence.map(({ stalings }) => stalings?.map(({ by }) => by === null).sort());
+      value(occurrenceEvidence(w.analysis)(w.ctx.scheduler, ask)).evidence.map(({ stalings }) =>
+        stalings?.map(({ by }) => by === null).sort(),
+      );
     assert.deepEqual(causes(), [[false]]);
     /** Whether it counts as evidence, and which of the causes told of its being stale stand. */
     const counts = ({ evidence }: Awaited<ReturnType<typeof standing>>) =>
