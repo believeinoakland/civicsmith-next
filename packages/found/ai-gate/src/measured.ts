@@ -77,8 +77,20 @@ function setsAt(value: unknown, at: string): PartMeasure["sets"] {
   return sets;
 }
 
+/** `asked`: how many askings the part had. */
+function throughAt(value: unknown, at: string, asked: number): NonNullable<PartMeasure["throughExchange"]> {
+  const { of, form, source } = fieldsAt(value, at, ["of", "form", "source"]);
+  const all = countAt(of, `${at}.of`, asked);
+  return { of: all, form: countAt(form, `${at}.form`, all), source: countAt(source, `${at}.source`, all) };
+}
+
 function partAt(value: unknown, at: string): PartMeasure {
-  const part = fieldsAt(value, at, ["sets", "figures", "asked", "unfinished", "otherModel", "handedBack", "took"]);
+  const isThrough = Object.hasOwn(objectAt(value, at), "throughExchange");
+  const part = fieldsAt(value, at, [
+    ...(["sets", "figures", "asked", "unfinished", "otherModel", "handedBack", "took"] as const),
+    ...(isThrough ? (["throughExchange"] as const) : []),
+  ]);
+  const asked = countAt(part.asked, `${at}.asked`);
   const took = fieldsAt(part.took, `${at}.took`, ["over", "calls", "tokens", "ms"]);
   return {
     sets: setsAt(part.sets, `${at}.sets`),
@@ -92,7 +104,7 @@ function partAt(value: unknown, at: string): PartMeasure {
         return figure(countAt(met, `${place}.met`, tried), tried);
       },
     ),
-    asked: countAt(part.asked, `${at}.asked`),
+    asked,
     unfinished: countAt(part.unfinished, `${at}.unfinished`),
     otherModel: countAt(part.otherModel, `${at}.otherModel`),
     handedBack: countAt(part.handedBack, `${at}.handedBack`),
@@ -102,6 +114,7 @@ function partAt(value: unknown, at: string): PartMeasure {
       tokens: spanAt(took.tokens, `${at}.took.tokens`),
       ms: spanAt(took.ms, `${at}.took.ms`),
     },
+    ...(isThrough ? { throughExchange: throughAt(part.throughExchange, `${at}.throughExchange`, asked) } : {}),
   };
 }
 

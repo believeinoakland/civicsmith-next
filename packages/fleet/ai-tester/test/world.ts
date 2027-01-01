@@ -2,7 +2,7 @@
 // container's test, with a stand-in for storage, for the container's process, for the clock and for everything outside.
 
 import { createHash, randomBytes } from "node:crypto";
-import { instructionsFor } from "@civicsmith/fleet-agent";
+import { instructionsFor, THROUGH_OFFERED } from "@civicsmith/fleet-agent";
 import { type AiPart, drawSet } from "@civicsmith/found-ai-gate";
 import type { Sender } from "../container/caller.ts";
 import { type Running, runTest } from "../container/run.ts";
@@ -19,7 +19,7 @@ export const SECRET = "a secret of the tests' own, never one in use";
 
 /** How many forms the part has that is asked where no other is named: a small test asks one item of each. */
 export const ACCOUNTS = ((made) => (made.ok ? made.set.items.filter(({ part }) => part === "case_account").length : 0))(
-  drawSet(SECRET, 1, (text) => createHash("sha256").update(text).digest("hex"), instructionsFor),
+  drawSet(SECRET, 1, (text) => createHash("sha256").update(text).digest("hex"), instructionsFor, THROUGH_OFFERED),
 );
 /** The calls it then takes of an AI that answers nothing the gate can take, each answer being put right once. */
 export const CALLS = 2 * ACCOUNTS;

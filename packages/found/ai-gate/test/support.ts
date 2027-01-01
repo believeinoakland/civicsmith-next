@@ -7,11 +7,13 @@ import {
   type AiPart,
   drawSet,
   type Expect,
+  type HandedToJob,
   type Item,
   type ItemSet,
   type JsonValue,
   type Mark,
   type Measure,
+  type Message,
   measure,
   nextTurn,
   PART_NEEDS,
@@ -19,6 +21,7 @@ import {
   type Reply,
   type Run,
   type SetAnswers,
+  type Through,
   type WordsTold,
 } from "../contract.ts";
 import { hasWord, holds } from "../src/text.ts";
@@ -29,8 +32,20 @@ export const SECRET = "a secret of the tests' own, never one in use";
 /** Stands in for the words members' runs use, which are another package's. */
 export const words: WordsTold = (part, step) => `The words of ${part}, to ${step}.`;
 
+/** Stands in for what a job is handed there, which is another package's too. */
+export const handed: Through["handed"] = (part, job): HandedToJob => ({
+  rules: { work: `The rules of ${part}, for ${job}.`, short: "The short rules." },
+});
+/** Nothing is asked through the exchange, as long as no team is offered a job so. */
+export const NO_JOB: Through = { jobs: [], handed };
+/** What goes on with an asking's one conversation, as that of every item does that no job asks. */
+export function messagesOf(next: ReturnType<typeof nextTurn>): readonly Message[] | null {
+  assert.ok(next === null || !("kind" in next));
+  return next;
+}
+
 export function drawn(each: number, secret = SECRET): { readonly set: ItemSet; readonly answers: SetAnswers } {
-  const made = drawSet(secret, each, sha256, words);
+  const made = drawSet(secret, each, sha256, words, NO_JOB);
   assert.ok(made.ok);
   return made;
 }

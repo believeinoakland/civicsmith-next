@@ -236,8 +236,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "found/ai-gate": {
     between_packages: [
+      "Anew",
       "AnswerField",
       "AnswersOfAnotherSet",
+      "AsksThrough",
       "Checked",
       "ClockSet",
       "Counted",

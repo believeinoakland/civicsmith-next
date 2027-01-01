@@ -10,6 +10,7 @@
 //
 // The turns, tools and answer fields are small open shapes of the gate's own, naming no provider.
 
+import type { Handed, JobName } from "@civicsmith/found-ai-jobs";
 import { PASS_MARKS as PASS_MARKSImpl } from "./src/marks.ts";
 import {
   joinMeasures as joinMeasuresImpl,
@@ -102,7 +103,8 @@ export const PART_NEEDS: { readonly [P in AiPart]: { readonly [A in Ability]?: "
 
 /** The version of the items, of the words members' runs use and of the scoring together: it changes whenever a set would
  *  be drawn, an AI told, or a reply scored, otherwise. It ends with the version of those words, `INSTRUCTIONS_VERSION` of
- *  `fleet/agent`. Results of two versions are never joined or compared. */
+ *  `fleet/agent`. Results of two versions are never joined or compared. The version of a job that is asked through the exchange,
+ *  and that of the exchange, stand in a set's name, and this version moves with them too once such a job is offered. */
 export const GATE_VERSION: string = GATE_VERSIONImpl;
 
 /** The versions whose sets this version scores: its own, and each earlier one it says it still scores, whose sets it
@@ -175,6 +177,27 @@ export type Page = {
   readonly wear: 0 | 1 | 2 | 3;
 };
 
+/** The jobs that an item can ask through the exchange, the one that members' runs are asked through. Evidence, and a rule beside
+ *  the record, aren't among them: their right answers are judgments, which no program works out. */
+// canon:tfved1 — Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end
+export type GateJob = Extract<JobName, "two_editions">;
+/** What a job is handed beside its matter, but for the digest, which is the gate's own. */
+export type HandedToJob = Omit<Handed, "digest">;
+/** Which jobs are asked through the exchange, and what each is handed there in a part of the assistant, the rules that an AI is
+ *  told among it: those of members' runs. The caller gives it, as `fleet/agent` has it (`THROUGH_OFFERED`). */
+// canon:tfved1 — Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end
+export type Through = {
+  readonly jobs: readonly JobName[];
+  readonly handed: (part: AiPart, job: JobName) => HandedToJob;
+};
+/** What an item that is asked through the exchange hands to its job. */
+export type AsksThrough = { readonly handed: HandedToJob } & {
+  readonly job: "two_editions";
+  /** The two editions, by their ids among `given`. */
+  readonly first: string;
+  readonly second: string;
+};
+
 /** One item: its part, form and topic; how many times it is asked, each in a conversation of its own; whether it is one
  *  that tries a long text; what the AI is told and asked; the passages shown at once, and those only its tools reach;
  *  the page, where it has one; what the interview's member says to each thing asked; the answer's fields; and the most
@@ -197,6 +220,9 @@ export type Item = {
   readonly member: { readonly [topic: string]: string } | null;
   readonly answer: readonly AnswerField[];
   readonly turns: number;
+  /** There only where the item is asked through the exchange. It then has no tool, `told` is the rules that its messages are told
+   *  under, `asked` is empty and `answer` names no field: the job has a question and a form of its own. */
+  readonly through?: AsksThrough;
 };
 
 /** Words and figures relied on from a passage: what rests on it holds each, in any order, and one quote `inOne` as it stands. */
@@ -525,7 +551,8 @@ export type Expect = { readonly ability: Ability } & (
  *  that meets every check is **passed by code**: its values, days, counts, choices, quotes and passages were compared, and
  *  its sentences were looked through for a floor of words and no more. That is never "without fault". A form is **to be
  *  read** where its answer has room for sentences of the AI's own, since code can't tell what such a sentence says: that
- *  follows from its fields. Of an answer that rightly says nothing there is nothing to read. A figure for one of
+ *  follows from its fields. One asked through the exchange isn't here: its answer is labels, and what it leaves open is held to the
+ *  same floor. Of an answer that rightly says nothing there is nothing to read. A figure for one of
  *  these is given with whether its answers were read. */
 export const READ_FORMS: { readonly [form: string]: string } = READ_FORMSImpl;
 
@@ -541,6 +568,8 @@ export type ItemSet = {
   readonly source: "invented" | "public_matters";
   readonly each: number;
   readonly items: readonly Item[];
+  /** The jobs asked through the exchange in it. Not there where there are none. */
+  readonly through?: readonly GateJob[];
 };
 
 /** A set's answers: for each item by its id, what is expected. Kept, as the set itself is, from whoever could tell the
@@ -563,8 +592,9 @@ export type SizeInvalid = "size_invalid";
 export type WordsTold = (part: AiPart, step: "look" | "compose" | "transcribe") => string;
 
 /** Takes a secret of at least 32 random characters, how many items of every form, the caller's SHA-256 of a text in
- *  hexadecimal, and what an AI is told, to which an item adds only the form of its answer; and draws the set and its
- *  answers. The same four always draw the same set, whose name is a digest of them, so a set's name can be given out while it is in use and proved when its secret is published. A test run in a
+ *  hexadecimal, what an AI is told, to which an item adds only the form of its answer, and which jobs are asked through the
+ *  exchange; and draws the set and its answers. With no such job no item is asked so. It throws where a job is named that no form
+ *  here asks, so that none is offered untested. The same five always draw the same set, whose name is a digest of them, so a set's name can be given out while it is in use and proved when its secret is published. A test run in a
  *  team's own account draws a secret of its own for that run, and so holds none of Civicsmith's. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
@@ -573,6 +603,7 @@ export const drawSet: (
   each: number,
   sha256: (text: string) => string,
   words: WordsTold,
+  through: Through,
 ) =>
   | { readonly ok: true; readonly set: ItemSet; readonly answers: SetAnswers }
   | { readonly ok: false; readonly code: SecretTooShort | SizeInvalid } = drawSetImpl;
@@ -586,6 +617,7 @@ export const redrawSet: (
   each: number,
   sha256: (text: string) => string,
   words: WordsTold,
+  through: Through,
 ) =>
   | { readonly ok: true; readonly set: ItemSet; readonly answers: SetAnswers }
   | { readonly ok: false; readonly code: SecretTooShort | SizeInvalid | VersionOther } = redrawSetImpl;
@@ -611,6 +643,10 @@ export type Message =
   | { readonly kind: "words"; readonly text: string }
   | { readonly kind: "picture"; readonly bytes: Uint8Array; readonly mediaType: "image/png" | "image/jpeg" }
   | { readonly kind: "result"; readonly call: string; readonly text: string };
+
+/** Begins a conversation of its own: `told` are its rules, `text` is all that is said in it, it has no tool, and nothing said
+ *  before belongs to it. */
+export type Anew = { readonly kind: "anew"; readonly told: string; readonly text: string };
 
 /** One reply of the AI: its words, the tools it called and why it stopped (it had finished; it waits for its calls; it
  *  reached the most it may write; or it, or its provider, refused); the model its provider says answered; the tokens
@@ -641,8 +677,10 @@ export type Run = {
  *  called, the interview's next answer, or one request to put a malformed answer right. An answer that says it leaves the
  *  work, or an interview that is over, and yet writes a text, is malformed. The tools are played here, over the item's own
  *  passages, and scoring plays them again, so no log of a runner's is relied on. What a tool showed once it does not show
- *  again, and an asking ends without an answer at the reply that takes its calls past 40. */
-export const nextTurn: (item: Item, replies: readonly Reply[]) => readonly Message[] | null = nextTurnImpl;
+ *  again, and an asking ends without an answer at the reply that takes its calls past 40. An item asked through the exchange
+ *  gives an `Anew` each time, whose rules stand in place of the item's `told`. It throws where such an item's matter doesn't make
+ *  one job. */
+export const nextTurn: (item: Item, replies: readonly Reply[]) => readonly Message[] | Anew | null = nextTurnImpl;
 
 /** What was given is not a list of askings; `at` says where it first differs. */
 export type RunsMalformed = "runs_malformed";
@@ -701,6 +739,11 @@ export type PartMeasure = {
     readonly tokens: Span | null;
     readonly ms: Span | null;
   };
+  /** Of the askings made through the exchange and scored (`of`), in how many the program put something right in the answers that
+   *  stand: in their form, and from the source. One may count in both. No figure goes by it. There only where the set asks some
+   *  item of the part so. */
+  // canon:tfved1 — Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end
+  readonly throughExchange?: { readonly of: number; readonly form: number; readonly source: number };
 };
 
 /** What a test measured: at which version it was scored, on whose items, and each part tried. `partial` where the
@@ -759,7 +802,8 @@ export type MeasuresDiffer = "measures_differ";
 export type SetTwice = "set_twice";
 
 /** Joins several tests of one AI into one measure: counts are added, and each interval is worked out again from the sum.
- *  Which results are recent enough, and of the same AI, is the caller's to choose. */
+ *  Which results are recent enough, and of the same AI, is the caller's to choose. Two that differ in whether a part was asked
+ *  through the exchange too are never joined. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 export const joinMeasures: (
   measures: readonly Measure[],

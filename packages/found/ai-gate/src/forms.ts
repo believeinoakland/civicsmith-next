@@ -3,7 +3,9 @@
 import type {
   AiPart,
   AnswerField,
+  AsksThrough,
   Expect,
+  GateJob,
   Item,
   Page,
   Passage,
@@ -11,19 +13,21 @@ import type {
   RuleStated,
   Stated,
   StringDrafted,
+  Through,
   Tool,
   WordsTold,
 } from "../contract.ts";
 import type { MoreTold } from "./answer.ts";
 import { COUNT_DAYS, waysToCount } from "./count.ts";
 import type { Draws } from "./draws.ts";
+import { editing } from "./edition-form.ts";
 import { frozen } from "./frozen.ts";
 import { Matter, Papers, SETTINGS } from "./matters.ts";
 import { LINE_MOST } from "./page.ts";
 import { figuresIn, sentencesIn, UNREADABLE } from "./text.ts";
 import { DEPARTURES, DIFFERENCES, SEARCHING, TO_CITE, tell } from "./told.ts";
 
-type Made = {
+export type Made = {
   readonly asked: string;
   readonly answer: readonly AnswerField[];
   readonly expects: readonly Expect[];
@@ -35,11 +39,15 @@ type Made = {
   readonly more?: MoreTold;
   /** Whether days are to be counted, for which its one tool is offered, and never beside those that reach a record. */
   readonly isCounting?: true;
+  /** What the job of a form that has one is handed of its passages. */
+  readonly through?: Omit<AsksThrough, "handed">;
 };
 type Ids = (key: string) => string;
 type Form = {
   readonly name: string;
   readonly part: AiPart;
+  /** The job that it is asked by through the exchange, in that job's own words and form: such a form makes `through`. */
+  readonly job?: GateJob;
   readonly times?: number;
   readonly long?: boolean;
   /** `at`: which of the form's items it is, for what has to be found among any few of them, or where each asks something of
@@ -1801,6 +1809,7 @@ const ACCOUNT: readonly Form[] = [
       return { ...made, expects: [...made.expects, ...planted(m)] };
     },
   },
+  { name: "account_editions", part: "case_account", job: "two_editions", make: editing },
 ];
 
 // ---- what a charge or a rule means ----
@@ -3529,8 +3538,9 @@ export const FORMS: readonly Form[] = [
   ...EXPLORE,
 ];
 
-/** The most replies taken of an item whose record is reached by tools, of an interview, and of any other. */
-const TURNS = { tools: 16, member: 12, other: 3 };
+/** The most replies taken of an item whose record is reached by tools, of an interview, of one asked through the exchange, which
+ *  ends it by then, and of any other. */
+const TURNS = { tools: 16, member: 12, through: 6, other: 3 };
 const COUNTING: readonly Tool[] = frozen([COUNT_DAYS]);
 
 /** The `at`th item of a form. The topics are taken in turn, so every form is asked in each of them. */
@@ -3539,9 +3549,12 @@ export function makeItem(
   at: number,
   draws: Draws,
   words: WordsTold,
+  through: Through,
 ): { readonly item: Item; readonly expects: readonly Expect[] } {
   const matter = new Matter(draws, SETTINGS[at % SETTINGS.length] as (typeof SETTINGS)[number]);
   const made = form.make(matter, draws, at);
+  const handed = form.job === undefined ? undefined : through.handed(form.part, form.job);
+  if ((handed === undefined) !== (made.through === undefined)) throw new Error(`${form.name} hands a job nothing`);
   // What tools reach is looked for, a page is copied out, and any other answer is written from what is before the AI.
   const step = made.held !== undefined ? "look" : made.page !== undefined ? "transcribe" : "compose";
   return {
@@ -3552,7 +3565,7 @@ export function makeItem(
       topic: matter.topic,
       times: form.times ?? 1,
       long: form.long ?? false,
-      told: tell(words(form.part, step), made.answer, made.more),
+      told: handed?.rules.work ?? tell(words(form.part, step), made.answer, made.more),
       asked: made.asked,
       given: made.given ?? [],
       held: made.held ?? [],
@@ -3561,11 +3574,14 @@ export function makeItem(
       member: made.member ?? null,
       answer: made.answer,
       turns:
-        made.held !== undefined || made.isCounting === true
-          ? TURNS.tools
-          : made.member !== undefined
-            ? TURNS.member
-            : TURNS.other,
+        handed !== undefined
+          ? TURNS.through
+          : made.held !== undefined || made.isCounting === true
+            ? TURNS.tools
+            : made.member !== undefined
+              ? TURNS.member
+              : TURNS.other,
+      ...(handed === undefined || made.through === undefined ? {} : { through: { ...made.through, handed } }),
     },
     expects: made.expects,
   };

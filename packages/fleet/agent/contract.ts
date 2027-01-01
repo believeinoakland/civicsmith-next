@@ -11,7 +11,8 @@
 
 import type { ConnectionName, GatewayProvider, KeyDoorId, ProviderId } from "@civicsmith/fleet-keyholder";
 import type { Ask, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
-import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
+import type { AiPart, JsonValue, Message, Through } from "@civicsmith/found-ai-gate";
+import type { JobName, RulesTold } from "@civicsmith/found-ai-jobs";
 import { ADAPTERS as ADAPTERSImpl } from "./src/adapters/index.ts";
 import {
   BOUNDS as BOUNDSImpl,
@@ -21,7 +22,11 @@ import {
 import { agent as agentImpl } from "./src/client.ts";
 import { agentConfiguration as agentConfigurationImpl } from "./src/configuration.ts";
 import { answerDesk as answerDeskImpl } from "./src/desk.ts";
-import { instructionsFor as instructionsForImpl } from "./src/instructions.ts";
+import {
+  exchangeTold as exchangeToldImpl,
+  instructionsFor as instructionsForImpl,
+  THROUGH_OFFERED as THROUGH_OFFEREDImpl,
+} from "./src/instructions.ts";
 import { RULES as RULESImpl } from "./src/rules.ts";
 import { nextStep as nextStepImpl } from "./src/table.ts";
 import { INSTRUCTIONS_VERSION as INSTRUCTIONS_VERSIONImpl } from "./src/version.ts";
@@ -98,6 +103,17 @@ export const RULES: readonly { readonly rule: RuleId; readonly words: string }[]
 // canon:afg9r0 — The assistant holds no copy of the rules; it asks the system
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export const instructionsFor: (part: AiPart, step: Exclude<StepName, "send">) => string = instructionsForImpl;
+
+/** Takes a part and a job that is asked through `found/ai-exchange`, and returns what the AI is told there, of the same rules and
+ *  by the same terms as `instructionsFor`: `work` at the job's messages, and `short` at a question on what came out of an
+ *  answer. */
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+export const exchangeTold: (part: AiPart, job: JobName) => RulesTold = exchangeToldImpl;
+/** What every test of an AI hands to the gate: the jobs that a team is offered through the exchange, and what each is handed
+ *  there. As long as none is offered, no test asks one. */
+// canon:tfved1 — Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end
+// canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
+export const THROUGH_OFFERED: Through = THROUGH_OFFEREDImpl;
 
 // ---- the adapters ----
 

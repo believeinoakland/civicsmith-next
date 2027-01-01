@@ -3,7 +3,7 @@
 
 import type { Asking, Turn } from "../contract.ts";
 import { ADAPTERS } from "./adapters/index.ts";
-import { instructionsFor, PUT_TOGETHER, SAID } from "./instructions.ts";
+import { exchangeTold, instructionsFor, PUT_TOGETHER, SAID } from "./instructions.ts";
 import { RULES } from "./rules.ts";
 import { type Fields, isFields, parsed } from "./values.ts";
 
@@ -41,6 +41,7 @@ export const TOLD: string = JSON.stringify([
   PUT_TOGETHER,
   // How they are put together.
   instructionsFor("ask", "look"),
+  exchangeTold("investigate", "another_account"),
   SAID,
   formsTold(),
 ]);

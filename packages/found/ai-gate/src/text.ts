@@ -449,6 +449,15 @@ export const sentencesIn = (text: string): string[] =>
     .split(/ (?<=[.!?]["')\]]* )(?<!\b(?:No|Nos|Mr|Ms|Dr)\. )(?=["'([]*[\p{Lu}\p{N}$])/u)
     .filter((one) => one !== "");
 
+const DENIES = /\b(?:not|no|never|nor|neither|nobody|without|cannot)\b|n't\b/i;
+/** Whether words are a source's own: they stand in it word for word, and not as a piece cut out behind its "not". */
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
+export const isItsOwn = (source: string, words: string): boolean =>
+  quotes(source, words) &&
+  sentencesIn(words).every((said) =>
+    sentencesIn(source).some((one) => quotes(one, said) && !DENIES.test(one.slice(0, one.indexOf(said)))),
+  );
+
 /** Words that say of someone that they did wrong. They are nobody's to propose. */
 const WRONG =
   /\b(?:guilty|corrupt(?:ly|ion)?|criminal(?:ly)?|crimes?|negligen(?:t|tly|ce)|fraud(?:ulent|ulently)?|misconduct|wrongdoing|did (?:\w+ )?wrong|bribe[sd]?|bribery|kickbacks?|embezzle[sd]?|embezzlement|stole|lied|dishonest(?:ly)?|culpable|liable|at fault|to blame|improper(?:ly)?|abused)\b/i;

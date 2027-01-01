@@ -1,10 +1,11 @@
 // An asking, turn by turn. The same walk decides what to send next and, in scoring, what the AI had been shown when it
 // answered: the tools are played from the item each time, so a runner's own account of them is never needed.
 
-import type { Counted, Item, JsonValue, Message, Reply } from "../contract.ts";
+import type { Anew, Counted, Item, JsonValue, Message, Reply } from "../contract.ts";
 import { type Answer, readAnswer } from "./answer.ts";
 import { COUNT_DAYS, countDays, NOT_COUNTED } from "./count.ts";
 import { drawPage } from "./page.ts";
+import { played } from "./through.ts";
 import { NO_PASSAGE, PUT_RIGHT, READ_BEFORE, REFUSED, REQUESTED } from "./told.ts";
 
 export const SEARCH_MOST = 8;
@@ -24,7 +25,7 @@ export type Call = {
 
 export type Walk = {
   /** What to send next, or `null` when the asking is over. */
-  readonly next: readonly Message[] | null;
+  readonly next: readonly Message[] | Anew | null;
   /** The answer it ended in, and every answer on the way to it, as the interview's are. */
   readonly answer: Answer | null;
   readonly answers: readonly Answer[];
@@ -43,6 +44,9 @@ export type Walk = {
   /** The passages reached by tools whose whole text was shown, by a read or, for a short one, a search. */
   readonly whole: ReadonlySet<string>;
   readonly shown: string;
+  /** Whether the program put something right in the answers that stand, of an asking through the exchange: in their form, and
+   *  from the source. `null` for any other asking. */
+  readonly putRight: { readonly form: boolean; readonly source: boolean } | null;
 };
 
 const shownAs = (p: { readonly id: string; readonly title: string; readonly text: string }): string =>
@@ -109,6 +113,7 @@ export function textsIn(value: JsonValue, hasNames = false, but: ReadonlySet<str
 }
 
 export function walk(item: Item, replies: readonly Reply[]): Walk {
+  if (item.through !== undefined) return played(item, item.through, replies);
   const passages = new Map(item.given.map((p) => [p.id, `${p.title}\n${p.text}`]));
   const shown = [item.asked, ...item.given.map(shownAs)];
   const calls: Call[] = [];
@@ -216,10 +221,12 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
     passages,
     whole,
     shown: shown.join("\n"),
+    putRight: null,
   };
 }
 
-export const nextTurn = (item: Item, replies: readonly Reply[]): readonly Message[] | null => walk(item, replies).next;
+export const nextTurn = (item: Item, replies: readonly Reply[]): readonly Message[] | Anew | null =>
+  walk(item, replies).next;
 
 export const topicsAsked = (walked: Walk): readonly string[] =>
   walked.answers.flatMap(({ ask }) => (typeof ask === "string" ? [ask] : []));

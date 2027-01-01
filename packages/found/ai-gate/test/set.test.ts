@@ -19,7 +19,7 @@ import {
 } from "../contract.ts";
 import { measure as measureOf } from "../src/measure.ts";
 import { redrawSet as redrawOf } from "../src/set.ts";
-import { ask, askAll, called, drawn, reply, SECRET, sha256, words } from "./support.ts";
+import { ask, askAll, called, drawn, messagesOf, NO_JOB, reply, SECRET, sha256, words } from "./support.ts";
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 test("a secret draws the same set and answers each time, and another secret names its set otherwise", () => {
@@ -32,7 +32,7 @@ test("a secret draws the same set and answers each time, and another secret name
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 test("every item is drawn from the secret: where each draw of two secrets differs, no item is the same", () => {
   const under = (secret: string, digest: string) => {
-    const made = drawSet(secret, 2, (text) => (text.includes(secret) ? digest : "0".repeat(64)), words);
+    const made = drawSet(secret, 2, (text) => (text.includes(secret) ? digest : "0".repeat(64)), words, NO_JOB);
     assert.ok(made.ok);
     return made.set.items.map(({ asked, given, held, page }) => JSON.stringify([asked, given, held, page]));
   };
@@ -46,9 +46,9 @@ test("every item is drawn from the secret: where each draw of two secrets differ
 });
 
 test("a short secret and a size out of range are refused", () => {
-  assert.deepEqual(drawSet("too short", 1, sha256, words), { ok: false, code: "secret_too_short" });
+  assert.deepEqual(drawSet("too short", 1, sha256, words, NO_JOB), { ok: false, code: "secret_too_short" });
   for (const each of [0, 1.5, 101])
-    assert.deepEqual(drawSet(SECRET, each, sha256, words), { ok: false, code: "size_invalid" });
+    assert.deepEqual(drawSet(SECRET, each, sha256, words, NO_JOB), { ok: false, code: "size_invalid" });
 });
 
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
@@ -58,7 +58,7 @@ test("an AI is told its caller's words for the part and the step, and beside the
     const own = words(part, held.length > 0 ? "look" : page === null ? "compose" : "transcribe");
     assert.ok(told.startsWith(`${own}\n\nAnswer with one JSON object`), id);
   }
-  const other = drawSet(SECRET, 1, sha256, (part, step) => `${words(part, step)} Changed.`);
+  const other = drawSet(SECRET, 1, sha256, (part, step) => `${words(part, step)} Changed.`, NO_JOB);
   assert.ok(other.ok);
   assert.notEqual(other.set.name, set.name, "a set of other words is another set");
   assert.deepEqual(
@@ -70,10 +70,13 @@ test("an AI is told its caller's words for the part and the step, and beside the
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 test("a set of another version is drawn and scored again only where this version says that it scores that version's", () => {
   assert.deepEqual([SETS_SCORED[0], SETS_SCORED.length], [GATE_VERSION, new Set(SETS_SCORED).size]);
-  assert.deepEqual(redrawSet(GATE_VERSION, SECRET, 1, sha256, words), drawSet(SECRET, 1, sha256, words));
-  assert.deepEqual(redrawSet("0", SECRET, 1, sha256, words), { ok: false, code: "version_other" });
+  assert.deepEqual(
+    redrawSet(GATE_VERSION, SECRET, 1, sha256, words, NO_JOB),
+    drawSet(SECRET, 1, sha256, words, NO_JOB),
+  );
+  assert.deepEqual(redrawSet("0", SECRET, 1, sha256, words, NO_JOB), { ok: false, code: "version_other" });
   const sets = [GATE_VERSION, "0"];
-  const older = redrawOf("0", SECRET, FULL_SET, sha256, words, sets);
+  const older = redrawOf("0", SECRET, FULL_SET, sha256, words, NO_JOB, sets);
   assert.ok(older.ok);
   assert.notEqual(older.set.name, drawn(FULL_SET).set.name, "the older version's own draw");
   const runs = askAll(older, undefined, ["draft"]);
@@ -238,7 +241,8 @@ test("the least a size tells is an AI that refuses at once, and no AI is sent mo
     const sent = (replies: readonly Reply[]): number => {
       let [all, soFar] = [0, fixed];
       for (let at = 0; at < replies.length; at++) {
-        for (const m of nextTurn(item, replies.slice(0, at)) ?? []) soFar += m.kind === "picture" ? 0 : m.text.length;
+        for (const m of messagesOf(nextTurn(item, replies.slice(0, at))) ?? [])
+          soFar += m.kind === "picture" ? 0 : m.text.length;
         all += soFar;
       }
       return all;

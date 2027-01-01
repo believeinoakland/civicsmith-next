@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32, inflateSync } from "node:zlib";
-import { type Item, type JsonValue, type Message, nextTurn, readRuns } from "../contract.ts";
+import { type Item, type JsonValue, type Message, type Reply, readRuns, nextTurn as turnAfter } from "../contract.ts";
 import { countDays } from "../src/count.ts";
-import { ask, called, drawn, reply } from "./support.ts";
+import { ask, called, drawn, messagesOf, reply } from "./support.ts";
 
 const { set, answers } = drawn(1);
+/** No item here is asked by a job, so that each asking is one conversation. */
+const nextTurn = (item: Item, replies: readonly Reply[]) => messagesOf(turnAfter(item, replies));
 const itemOf = (form: string): Item => set.items.find((item) => item.form === form) ?? assert.fail(form);
 const wordsOf = (messages: readonly Message[] | null): string =>
   (messages ?? []).map((m) => (m.kind === "picture" ? "" : m.text)).join("\n");

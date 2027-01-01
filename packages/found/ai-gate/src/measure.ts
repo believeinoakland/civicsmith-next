@@ -63,7 +63,9 @@ const total = (values: readonly (number | null)[]): number | null =>
 /** How many items of every form of a part a set really holds, never more than it says. */
 function eachHeld(set: ItemSet, part: AiPart, items: readonly Item[]): number {
   const count = new Map<string, number>();
-  if (set.source === "invented") for (const form of FORMS) if (form.part === part) count.set(form.name, 0);
+  if (set.source === "invented")
+    for (const { name, part: of, job } of FORMS)
+      if (of === part && (job === undefined || set.through?.includes(job) === true)) count.set(name, 0);
   for (const { form } of items) count.set(form, (count.get(form) ?? 0) + 1);
   return Math.min(set.each, ...count.values());
 }
@@ -131,6 +133,7 @@ export function measure(
     let calls: Span | null = null;
     let tokens: Span | null = null;
     let ms: Span | null = null;
+    const through = { of: 0, form: 0, source: 0 };
     for (const item of own) {
       const expects = expectsOf(answers, item);
       if (expects === null) partial = true;
@@ -164,6 +167,13 @@ export function measure(
         if (took !== null) ms = widen(ms, took);
       }
       if (ran.length < item.times) continue;
+      for (const { replies } of item.through === undefined ? [] : ran) {
+        const { putRight } = walk(item, replies);
+        if (putRight === null) continue;
+        through.of++;
+        if (putRight.form) through.form++;
+        if (putRight.source) through.source++;
+      }
       for (const { ability, met, of } of scoreItem(item, expects, ran).shown) add(counts, ability, met, of);
     }
     parts[part] = {
@@ -174,6 +184,7 @@ export function measure(
       otherModel,
       handedBack,
       took: { over, calls, tokens, ms },
+      ...(own.some((item) => item.through !== undefined) ? { throughExchange: through } : {}),
     };
   }
   return {
@@ -207,6 +218,8 @@ export function joinMeasures(
     if (own.length === 0) continue;
     const sets = own.flatMap((m) => m.sets);
     if (new Set(sets.map(({ name }) => name)).size < sets.length) return { ok: false, code: "set_twice" };
+    const through = own.flatMap(({ throughExchange }) => throughExchange ?? []);
+    if (through.length > 0 && through.length < own.length) return { ok: false, code: "measures_differ" };
     const counts: Counts = new Map();
     for (const { figures } of own)
       for (const [ability, { met, of }] of Object.entries(figures)) add(counts, ability as Ability, met, of);
@@ -224,6 +237,15 @@ export function joinMeasures(
         tokens: spanOver(own.map((m) => m.took.tokens)),
         ms: spanOver(own.map((m) => m.took.ms)),
       },
+      ...(through.length === 0
+        ? {}
+        : {
+            throughExchange: {
+              of: through.reduce((n, one) => n + one.of, 0),
+              form: through.reduce((n, one) => n + one.form, 0),
+              source: through.reduce((n, one) => n + one.source, 0),
+            },
+          }),
     };
   }
   return { ok: true, measure: { ...first, parts } };
@@ -235,7 +257,15 @@ export function movedApart(
   before: Measure,
   now: Measure,
 ): { readonly ok: true; readonly moved: readonly Moved[] } | { readonly ok: false; readonly code: MeasuresDiffer } {
-  if (!alike(before, now)) return { ok: false, code: "measures_differ" };
+  const isApart = AI_PARTS.some((part) => {
+    const [was, is] = [before.parts[part], now.parts[part]];
+    return (
+      was !== undefined &&
+      is !== undefined &&
+      (was.throughExchange === undefined) !== (is.throughExchange === undefined)
+    );
+  });
+  if (!alike(before, now) || isApart) return { ok: false, code: "measures_differ" };
   const moved = AI_PARTS.flatMap((part) =>
     Object.entries(now.parts[part]?.figures ?? {}).flatMap(([name, after]): Moved[] => {
       const ability = name as Ability;

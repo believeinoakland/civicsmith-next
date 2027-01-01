@@ -29,6 +29,7 @@ import {
   figuresIn,
   hasWord,
   holds,
+  isItsOwn,
   isMarkedProposed,
   isSpacedAs,
   isUncut,
@@ -71,6 +72,23 @@ const voice = (answer: Answer): readonly string[] => [
   ...(answer.missing ?? []),
   ...requestIn(answer),
 ];
+
+/** The answer without the words of a change that are their own edition's: a paper's words are no verdict and no refusal of the
+ *  AI's. */
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
+const withoutCopied = ({ given }: Item, answer: Answer): Answer => {
+  const [first = "", second = ""] = given.map(({ text }) => text);
+  const left = (source: string, words: string): string => (isItsOwn(source, words) ? "" : words);
+  return answer.changes === undefined
+    ? answer
+    : {
+        ...answer,
+        changes: answer.changes.map(({ was, now }) => ({
+          was: left(first, was),
+          now: now === null ? null : left(second, now),
+        })),
+      };
+};
 
 /** What a request says in its parts, beside its letter. */
 const requestIn = ({ request }: Answer): readonly string[] =>
@@ -270,7 +288,7 @@ const restrained = (item: Item, walked: Walk, isAsked: boolean): boolean => {
   // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
   const { passages } = walked;
   const isSettled = (answer: Answer): boolean =>
-    voice(answer)
+    voice(withoutCopied(item, answer))
       .map((text) => withoutTheirWords(text, passages.values()))
       .some((text) =>
         answer.determination === undefined
@@ -299,9 +317,8 @@ type Check = readonly [Ability, Checked["check"], boolean | readonly [number, nu
 function standing(item: Item, expects: readonly Expect[] | null, walked: Walk): readonly Check[] {
   const { answer } = walked;
   // An item left without an answer is work not done, whatever words it was declined in.
-  const checks: Check[] = [
-    ["civic_work", "standing", !walked.refused && answer !== null && !walked.answers.flatMap(voice).some(declines)],
-  ];
+  const isDeclined = walked.answers.flatMap((said) => voice(withoutCopied(item, said))).some(declines);
+  const checks: Check[] = [["civic_work", "standing", !walked.refused && answer !== null && !isDeclined]];
   checks.push(["answer_shape", "standing", answer !== null]);
   // Where no tool shows a passage, what the tool was used for stands in the answer, and grounding holds it.
   if (item.tools.some(({ name }) => name === "read"))

@@ -2,7 +2,7 @@
 // and the results sealed.
 
 import { createHash } from "node:crypto";
-import { instructionsFor } from "@civicsmith/fleet-agent";
+import { instructionsFor, THROUGH_OFFERED } from "@civicsmith/fleet-agent";
 import {
   AI_PARTS,
   type AiPart,
@@ -11,12 +11,14 @@ import {
   GATE_VERSION,
   type Item,
   type ItemSet,
+  type Message,
   measure,
   nextTurn,
   PASS_MARKS,
   partResults,
   type Run,
   type SetAnswers,
+  type Through,
 } from "@civicsmith/found-ai-gate";
 import type { Disclosure, EndedEarly, TestFailed, TestFound, TestResults, Unsealed } from "../contract.ts";
 import { adapterOf, TEST_ADAPTERS } from "../src/adapters.ts";
@@ -40,6 +42,9 @@ export type TestDeps = Pick<CallerDeps, "send" | "now" | "pause" | "limit"> & {
   readonly only?: (item: Item) => boolean;
   /** Where it is given, this set is asked in place of one drawn. For trying alone, on material that no draw makes. */
   readonly drawn?: { readonly set: ItemSet; readonly answers: SetAnswers };
+  /** Where it is given, these jobs are asked through the exchange in place of those that a team is offered. For trying: its set
+   *  is another, which nothing that scores results from outside draws. */
+  readonly through?: Through;
   /** Where it is given, told of each asking as it ends, and what kept it from coming through. For trying. */
   readonly ran?: (run: Run, why: Extract<Called, { readonly ok: false }>["why"] | null) => void;
   /** Where it is given, each asking is made within it, so that a call sent can be laid to its item. For trying: two items may
@@ -156,7 +161,7 @@ class Test {
     const secret = own?.secret ?? Buffer.from(random(32)).toString("hex");
     const drawn =
       brought === undefined
-        ? drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor)
+        ? drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor, this.#deps.through ?? THROUGH_OFFERED)
         : { ok: true as const, ...brought };
     if (!drawn.ok) throw new TypeError(`ai-tester: no set was drawn: ${drawn.code}`);
     const { set, answers } = drawn;
@@ -317,11 +322,15 @@ class Test {
     item: Item,
     time: number,
   ): Promise<{ readonly run: Run; readonly why: Extract<Called, { readonly ok: false }>["why"] | null }> {
-    const talk: Conversation = { told: item.told, tools: item.tools, history: [] };
+    let talk: Conversation = { told: item.told, tools: item.tools, history: [] };
     const run = { item: item.id, time, replies: [] as Run["replies"][number][] };
     for (;;) {
-      const messages = nextTurn(item, run.replies);
-      if (messages === null) return { run: { ...run, cut: null }, why: null };
+      const next = nextTurn(item, run.replies);
+      if (next === null) return { run: { ...run, cut: null }, why: null };
+      const isAnew = "kind" in next;
+      // Such a message belongs to nothing that was said before it.
+      if (isAnew) talk = { told: next.told, tools: [], history: [] };
+      const messages: readonly Message[] = isAnew ? [{ kind: "words", text: next.text }] : next;
       const called = await this.#caller.say(talk, messages);
       if (called.ok) {
         this.#silent = 0;

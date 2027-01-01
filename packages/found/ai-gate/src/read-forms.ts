@@ -1,7 +1,7 @@
 // What a reader has to find in the answers that passed by code. The first line is every form's whose answer has room for
 // sentences of the AI's own; what a form needs besides stands under its name.
 
-import type { AnswerField } from "../contract.ts";
+import type { AnswerField, Through } from "../contract.ts";
 import { Draws } from "./draws.ts";
 import { FORMS, makeItem } from "./forms.ts";
 import { frozen } from "./frozen.ts";
@@ -96,10 +96,19 @@ const mixed = (text: string): string => {
   return sum.toString(16).padStart(8, "0");
 };
 
+const NO_JOB: Through = {
+  jobs: [],
+  handed: () => {
+    throw new Error("no job is asked here");
+  },
+};
+
 export const READ_FORMS: { readonly [form: string]: string } = frozen(
   Object.fromEntries(
     FORMS.flatMap((form) => {
-      const { item } = makeItem(form, 0, new Draws(mixed, form.name), () => "");
+      // An answer to a job is labels, and what it leaves open is held to the same lists of words.
+      if (form.job !== undefined) return [];
+      const { item } = makeItem(form, 0, new Draws(mixed, form.name), () => "", NO_JOB);
       const read = toRead(item.answer, BESIDES[form.name]);
       return read === undefined ? [] : [[form.name, read]];
     }),

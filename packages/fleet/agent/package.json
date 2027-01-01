@@ -12,7 +12,8 @@
   "dependencies": {
     "@civicsmith/fleet-keyholder": "workspace:*",
     "@civicsmith/fleet-provider-programs": "workspace:*",
-    "@civicsmith/found-ai-gate": "workspace:*"
+    "@civicsmith/found-ai-gate": "workspace:*",
+    "@civicsmith/found-ai-jobs": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/workers-test": "workspace:*",

@@ -4,5 +4,6 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts", "src"]
+  "include": ["contract.ts", "src"],
+  "references": [{ "path": "../ai-exchange" }, { "path": "../ai-jobs" }]
 }

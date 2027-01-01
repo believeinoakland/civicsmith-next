@@ -1,7 +1,8 @@
 // What an AI is told: what its step is for, the rules that hold in it, and what to give back. The rules are quoted from
 // `rules.ts`; what stands here besides describes and binds to nothing. `version.ts` makes the version of all of it.
 
-import type { AiPart } from "@civicsmith/found-ai-gate";
+import type { AiPart, Through } from "@civicsmith/found-ai-gate";
+import { JOBS_OFFERED, type JobName, type RulesTold } from "@civicsmith/found-ai-jobs";
 import type { StepName } from "../contract.ts";
 import { type RuleName, wordsOf } from "./rules.ts";
 
@@ -86,12 +87,53 @@ const IN_PART: { readonly [P in AiPart]?: readonly RuleName[] } = {
   extract: ["public_roles"],
 };
 
+/** The line that says that rules follow, and each of them once. */
+const ruled = (...names: readonly RuleName[]): string =>
+  [SAID.rules, ...[...new Set(names)].map((rule) => `- ${wordsOf(rule)}`)].join("\n");
+
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
 export function instructionsFor(part: AiPart, step: AskingStep): string {
-  const holding = new Set<RuleName>([...ALWAYS, ...IN_STEP[step], ...(IN_PART[part] ?? [])]);
-  const rules = [...holding].map((rule) => `- ${wordsOf(rule)}`);
-  return [PART[part], STEP[step].does, `${SAID.rules}\n${rules.join("\n")}`, STEP[step].gives].join("\n\n");
+  const rules = ruled(...ALWAYS, ...IN_STEP[step], ...(IN_PART[part] ?? []));
+  return [PART[part], STEP[step].does, rules, STEP[step].gives].join("\n\n");
 }
+
+/** A job that sorts what is laid before it, and writes nothing out of it. */
+const SORT = {
+  does: "This step sorts what is shown below. All that it needs is there, and there is nothing to look up.",
+  gives: "The answer of this step is what was found, each thing with where it stands.",
+};
+const SORTING: readonly RuleName[] = [
+  "their_question",
+  "people",
+  "no_scores",
+  "both_sides",
+  "quotes",
+  "members_decide",
+  "causes",
+  "no_weighing",
+];
+/** What holds in a question on what came out of an answer. */
+const SHORT: readonly RuleName[] = ["who_you_are", "only_what_is_shown", "material", "their_question"];
+/** Whether a job sorts, or writes from what was found, as those do that a composing step was tried with. */
+const SORTS: { readonly [J in JobName]: boolean } = {
+  for_and_against: true,
+  rule_beside_record: false,
+  another_account: true,
+  two_editions: false,
+  table_recipe: false,
+};
+
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+export function exchangeTold(part: AiPart, job: JobName): RulesTold {
+  const sorting = [PART[part], SORT.does, ruled(...ALWAYS, ...SORTING, ...(IN_PART[part] ?? [])), SORT.gives];
+  return { work: SORTS[job] ? sorting.join("\n\n") : instructionsFor(part, "compose"), short: ruled(...SHORT) };
+}
+
+// canon:tfved1 — Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end
+export const THROUGH_OFFERED: Through = Object.freeze({
+  jobs: JOBS_OFFERED,
+  handed: (part: AiPart, job: JobName) => ({ rules: exchangeTold(part, job) }),
+});
 
 /** What an AI is told by the worker itself, and by an adapter whose form has no field for it. They are words an AI is
  *  told, and so of the version, and what binds in them is a rule, quoted. They are those of the worker's build. */
@@ -109,5 +151,5 @@ export const SAID = Object.freeze({
   talk: 'The conversation so far, one JSON object to a line, the oldest first. Lines from "us" are what was said to you, lines from "tool" are what a tool answered, and lines from "you" are your own. The answer to the last of them is what is asked for now.',
 });
 
-/** What `instructionsFor` puts together, for the version. */
-export const PUT_TOGETHER = { PART, STEP, ALWAYS, IN_STEP, IN_PART };
+/** What `instructionsFor` and `exchangeTold` put together, for the version. */
+export const PUT_TOGETHER = { PART, STEP, ALWAYS, IN_STEP, IN_PART, SORT, SORTING, SHORT, SORTS };

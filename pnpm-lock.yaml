@@ -1319,6 +1319,9 @@ importers:
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
+      '@civicsmith/found-ai-jobs':
+        specifier: workspace:*
+        version: link:../../found/ai-jobs
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -1560,6 +1563,13 @@ importers:
         version: 7.1.2
 
   packages/found/ai-gate:
+    dependencies:
+      '@civicsmith/found-ai-exchange':
+        specifier: workspace:*
+        version: link:../ai-exchange
+      '@civicsmith/found-ai-jobs':
+        specifier: workspace:*
+        version: link:../ai-jobs
     devDependencies:
       '@types/node':
         specifier: ^22

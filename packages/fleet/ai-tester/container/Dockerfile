@@ -6,6 +6,10 @@ FROM node:22-bookworm-slim@sha256:efd0ab5780c2d9ab1f0f869571a00d5edb17793bff4cce
 WORKDIR /app
 COPY found/ai-gate/package.json found/ai-gate/contract.ts found/ai-gate/
 COPY found/ai-gate/src found/ai-gate/src
+COPY found/ai-exchange/package.json found/ai-exchange/contract.ts found/ai-exchange/
+COPY found/ai-exchange/src found/ai-exchange/src
+COPY found/ai-jobs/package.json found/ai-jobs/contract.ts found/ai-jobs/
+COPY found/ai-jobs/src found/ai-jobs/src
 COPY found/civil-time/package.json found/civil-time/contract.ts found/civil-time/
 COPY found/civil-time/src found/civil-time/src
 COPY found/calc/package.json found/calc/contract.ts found/calc/
@@ -21,7 +25,7 @@ COPY fleet/ai-tester/src/adapters.ts fleet/ai-tester/src/asked.ts fleet/ai-teste
 COPY fleet/ai-tester/container fleet/ai-tester/container
 # Node finds each package by its name, and runs it as it is, stripping its types: it does so only for a file whose real
 # place is outside node_modules, so the names are links.
-RUN mkdir -p node_modules/@civicsmith && for name in ai-gate civil-time calc jurisdictions; do ln -s ../../found/$name node_modules/@civicsmith/found-$name; done && for name in agent provider-programs; do ln -s ../../fleet/$name node_modules/@civicsmith/fleet-$name; done
+RUN mkdir -p node_modules/@civicsmith && for name in ai-gate ai-exchange ai-jobs civil-time calc jurisdictions; do ln -s ../../found/$name node_modules/@civicsmith/found-$name; done && for name in agent provider-programs; do ln -s ../../fleet/$name node_modules/@civicsmith/fleet-$name; done
 ARG BUILD=
 # The platform ends the container's TLS at the Worker, under an authority of its own that it puts here.
 ENV NODE_ENV=production PORT=8080 BUILD=$BUILD NODE_EXTRA_CA_CERTS=/etc/cloudflare/certs/cloudflare-containers-ca.crt
