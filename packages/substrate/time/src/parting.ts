@@ -2,12 +2,13 @@
 // then (`PIECE`), and what came since stays with the kept one but for what the member says is the other's.
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CascadeReach, Event, EventId } from "../contract.ts";
 import { idsOfEvent, setOff } from "./cascade.ts";
 import { parsePart } from "./declare.ts";
 import { inTransaction, logChange } from "./event-acts.ts";
-import { documentsOnce, eventIdOf, eventView, isMember, putOffWithout, rebuildWhen, standing } from "./events.ts";
+import { documentsOnce, eventIdOf, eventView, isMember, putOffWithout, rebuildWhen } from "./events.ts";
+import { partLinks } from "./links.ts";
 import { dateHeld, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { readersAmong } from "./moves-seen.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -15,7 +16,7 @@ import { type Joining, joiningOf, sinceSeen, wayUp } from "./pieces.ts";
 import { tellRelation } from "./relation-feed.ts";
 import { LIST_MAX, memberReason, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ALIAS, ATTESTATION, CHOICE, CONCERN, EVENT, PARTICIPANT, PIECE, RELATION, STATED, WITHIN } from "./tables.ts";
+import { ALIAS, ATTESTATION, CHOICE, EVENT, PARTICIPANT, PIECE, RELATION, STATED } from "./tables.ts";
 
 /** Parts an absorbed event from the one that stands for it now. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -48,9 +49,10 @@ export async function partEventsRun(
   if (unknown.length > 0) return refuse("part_unknown", { items: unknown as never[] });
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
-  const attestations = [...joining.own, ...since.attestations.filter((id) => theirs.includes(id))];
+  const named = since.attestations.filter((id) => theirs.includes(id));
+  const attestations = [...joining.own, ...named];
   const reached = inTransaction(state, ctx, (tx) =>
-    accept(part(state, tx, ctx, { ...joining, attestations, relations, reason })),
+    accept(part(state, tx, ctx, { ...joining, attestations, named, relations, reason })),
   );
   if (!reached.ok) return reached;
   return accept({
@@ -66,15 +68,17 @@ function viewOf(state: TimeState, ctx: CallContext, event: EventId): Event | nul
   return typeof view === "string" ? null : view;
 }
 
-/** What goes to the absorbed event: its attestations, and the relations named for it, each by its end. */
+/** What goes to the absorbed event: its attestations, those of them that were named for it (`named`), and the relations
+ *  named for it, each by its end. */
 type Parting = Pick<Joining, "absorbed" | "into" | "stands" | "log"> & {
   readonly attestations: readonly string[];
+  readonly named: readonly string[];
   readonly relations: Joining["since"]["relations"];
   readonly reason: string;
 };
 
 function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Parting): CascadeReach {
-  const { absorbed, stands, attestations, reason } = parting;
+  const { absorbed, stands, attestations, named, reason } = parting;
   settleFirst(state, tx, ctx, stands);
   const was = dateHeld(tx, stands);
   const list = canonicalJson(attestations);
@@ -93,10 +97,9 @@ function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Part
     sql`UPDATE ${ALIAS} SET event = ${absorbed} WHERE event = ${stands} AND act IN (SELECT id FROM ${PIECE} WHERE event = ${absorbed} AND what = 'alias')`,
   );
   partStated(tx, parting, list);
-  const pieces = runIn(tx, sql`SELECT what, id, other, n, both FROM ${PIECE} WHERE event = ${absorbed} ORDER BY seq`);
-  runIn(tx, sql`DELETE FROM ${PIECE} WHERE event = ${absorbed}`);
-  for (const what of ["concern", "within"] as const) partLinks(state, tx, parting, what, pieces);
-  partRelations(state, tx, parting, pieces);
+  partLinks(state, tx, { stands, parted: absorbed }, new Set(attestations), new Set(named));
+  partRelations(state, tx, parting);
+  forget(state, tx, parting);
   logChange(state, tx, ctx, stands, "parted_out", absorbed, reason);
   logChange(state, tx, ctx, absorbed, "parted_from", stands, reason);
   rebuildWhen(state, tx, stands);
@@ -137,110 +140,26 @@ function partStated(tx: Transaction, { absorbed, stands, log }: Parting, list: s
       );
 }
 
-/** That one event concerns something or lies within another, by an attestation, in its place among those of the event. */
-type Link = { readonly event: string; readonly to: string; readonly by: string; readonly n: number };
-
-/** Gives each of the two what it concerned, or lay within, and whatever concerned it or lay within it. What was stated
- *  between them, which the joining dropped, stands again; where one of them is joined to another since, it stands for that
- *  one, and is listed among its pieces, so that it goes with it once that is parted too. */
-function partLinks(
-  state: TimeState,
-  tx: Transaction,
-  { absorbed, into, stands, attestations }: Parting,
-  what: "concern" | "within",
-  pieces: readonly Row[],
-): void {
-  const now = (id: string): string => standing(state, id, tx) ?? id;
-  const of = (kind: string) =>
-    pieces
-      .filter((one) => one.what === kind)
-      .map((one) => ({ by: text(one.id), other: text(one.other), n: Number(one.n), isBoth: Number(one.both) === 1 }));
-  const [own, at, kept] = [of(what), of(`${what}_at`), of(`${what}_kept`)];
-  const moved = new Set(attestations);
-  /** One attestation states one larger event of an event, and any number of things that it concerns. */
-  const isOne = (piece: { readonly by: string; readonly other: string }, link: Link): boolean =>
-    piece.by === link.by && (what === "within" || now(piece.other) === link.to);
-  const links = runIn(
-    tx,
-    what === "concern"
-      ? sql`SELECT event, target AS at, attestation, 0 AS n FROM ${CONCERN} WHERE ${stands} IN (event, target)`
-      : sql`SELECT event, larger AS at, attestation, seq AS n FROM ${WITHIN} WHERE ${stands} IN (event, larger) ORDER BY seq`,
-  ).map((row): Link => ({ event: text(row.event), to: text(row.at), by: text(row.attestation), n: Number(row.n) }));
-  const [left, theirs]: [Link[], Link[]] = [[], []];
-  for (const link of links.filter(({ event }) => event === stands)) {
-    const piece = own.find((one) => isOne(one, link));
-    const isStatedSince = piece === undefined && moved.has(link.by) && !kept.some((one) => isOne(one, link));
-    if (piece !== undefined) theirs.push({ ...link, to: piece.isBoth ? now(piece.other) : link.to, n: piece.n });
-    // What was stated since comes after all that was there.
-    else if (isStatedSince) theirs.push({ ...link, n: link.n + 1e12 });
-    if (!isStatedSince && piece?.isBoth !== false) left.push(link);
-  }
-  const between = now(into);
-  const further = wayUp(state, tx, into);
-  const list = (kind: string, by: string, n: number): void => {
-    for (const event of further)
-      runIn(
-        tx,
-        sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) VALUES (${event}, ${kind}, ${by}, ${absorbed}, ${n}, 0)`,
-      );
-  };
-  for (const { by, other, n } of own.filter((one) => one.other === into)) {
-    theirs.push({ event: absorbed, to: between, by, n });
-    list(`${what}_at`, by, n);
-  }
-  const again = at
-    .filter(({ other }) => other === into)
-    .map(({ by, n }): Link => ({ event: between, to: absorbed, by, n }));
-  for (const { by, n } of again) list(what, by, n);
-  for (const link of links.filter(({ event }) => event !== stands)) {
-    const piece = at.find(({ by, other }) => by === link.by && other !== into);
-    if (piece === undefined) continue;
-    if (what === "within")
-      runIn(
-        tx,
-        sql`UPDATE ${WITHIN} SET larger = ${absorbed} WHERE event = ${link.event} AND attestation = ${link.by}`,
-      );
-    else {
-      if (!piece.isBoth)
-        runIn(
-          tx,
-          sql`DELETE FROM ${CONCERN} WHERE event = ${link.event} AND target = ${stands} AND attestation = ${link.by}`,
-        );
-      hold(tx, what, { ...link, to: absorbed });
-    }
-  }
-  runIn(
-    tx,
-    what === "concern"
-      ? sql`DELETE FROM ${CONCERN} WHERE event = ${stands}`
-      : sql`DELETE FROM ${WITHIN} WHERE event = ${stands}`,
-  );
-  const inPlace = (all: readonly Link[]) => all.toSorted((a, b) => a.n - b.n);
-  for (const link of inPlace([...again, ...left])) hold(tx, what, { ...link, event: stands });
-  for (const link of inPlace(theirs)) hold(tx, what, { ...link, event: absorbed });
+/** Drops what was kept of the joining now undone; and what went to the parted event is a piece no more of those that the
+ *  two were joined into since, so that it isn't taken for theirs where it comes to be joined to the same event again. */
+function forget(state: TimeState, tx: Transaction, { absorbed, into }: Parting): void {
+  runIn(tx, sql`DELETE FROM ${PIECE} WHERE event = ${absorbed} AND what NOT IN ('concern', 'within')`);
+  for (const event of wayUp(state, tx, into))
+    runIn(
+      tx,
+      sql`DELETE FROM ${PIECE} WHERE event = ${event} AND ((what = 'attestation' AND id IN (SELECT id FROM ${ATTESTATION} WHERE event = ${absorbed})) OR (what = 'alias' AND id IN (SELECT act FROM ${ALIAS} WHERE event = ${absorbed})) OR (what IN ('stated', 'stated_kept') AND n IN (SELECT seq FROM ${STATED} WHERE event = ${absorbed})) OR (what = 'relation' AND other = 'from' AND id IN (SELECT id FROM ${RELATION} WHERE from_event = ${absorbed})) OR (what = 'relation' AND other = 'to' AND id IN (SELECT id FROM ${RELATION} WHERE to_event = ${absorbed})))`,
+    );
 }
-
-const hold = (tx: Transaction, what: "concern" | "within", { event, to, by }: Link): void =>
-  void runIn(
-    tx,
-    what === "concern"
-      ? sql`INSERT INTO ${CONCERN} (event, target, attestation) VALUES (${event}, ${to}, ${by}) ON CONFLICT DO NOTHING`
-      : sql`INSERT INTO ${WITHIN} (event, larger, attestation) VALUES (${event}, ${to}, ${by}) ON CONFLICT DO NOTHING`,
-  );
 
 /** Gives the absorbed event its relations again, and those named for it. One that a joining withdrew and whose ends are
  *  two events again stands as it was recorded, by whom and when; then every relation that stands at either is told anew. */
 // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
-function partRelations(
-  state: TimeState,
-  tx: Transaction,
-  { absorbed, stands, relations }: Parting,
-  pieces: readonly Row[],
-): void {
+function partRelations(state: TimeState, tx: Transaction, { absorbed, stands, relations }: Parting): void {
+  const pieces = runIn(tx, sql`SELECT id, other, both FROM ${PIECE} WHERE event = ${absorbed} AND what = 'relation'`);
   const ofEnd = (end: string): string =>
     canonicalJson([
-      ...pieces.filter(({ what, other }) => what === "relation" && other === end).map(({ id }) => text(id)),
+      ...pieces.filter(({ other }) => other === end).map(({ id }) => text(id)),
       ...relations.filter((one) => one.end === end).map(({ id }) => id),
     ]);
   runIn(
@@ -251,7 +170,7 @@ function partRelations(
     tx,
     sql`UPDATE ${RELATION} SET to_event = ${absorbed} WHERE to_event = ${stands} AND id IN (SELECT value FROM json_each(${ofEnd("to")}))`,
   );
-  const byThis = pieces.filter(({ what, both }) => what === "relation" && Number(both) === 1).map(({ id }) => text(id));
+  const byThis = pieces.filter(({ both }) => Number(both) === 1).map(({ id }) => text(id));
   const again = canonicalJson(
     runIn(
       tx,

@@ -384,15 +384,17 @@ export const CHANGE = table(
 );
 
 /** What each joining took from the event it absorbed (`event`), by which the two can be parted again: ids and numbers
- *  alone, kept in the joining's transaction (`keepPieces`) and gone once they are parted. `what` says of what a row is:
+ *  alone, kept in the joining's transaction (`keepPieces`) and gone once they are parted, but for `concern` and
+ *  `within`. `what` says of what a row is:
  *  - `mark` and `relation_mark`: the last attestation and the last relation held then (`n`); `id` is the event kept.
  *  - `attestation` and `alias`: one of its own, by id.
  *  - `stated`: a statement of its kind, its status or its place, by its number, which a later joining changes here too.
- *  - `concern` and `within`: what it concerned or lay within (`other`), by the attestation (`id`), the latter with its
- *    place among them (`n`); `both` where the kept event stated the same by the same.
- *  - `concern_at` and `within_at`: what (`other`) concerned it or lay within it, so too.
- *  - `stated_kept`, `concern_kept` and `within_kept`: what the kept event stated by an attestation of the absorbed one,
- *    as after a split, which stays with it.
+ *  - `concern` and `within`: a statement, by its attestation (`id`), of what an event concerns or lies within, with its two
+ *    ends as they were stated (`event` and `other`) and its place among those of its event (`n`). Those at either end of
+ *    both events are kept, since a joining drops what has an event concern or lie within itself, and stay once parted
+ *    (`links.ts`).
+ *  - `stated_kept`: a statement the kept event had by an attestation of the absorbed one, as after a split, which stays
+ *    with it.
  *  - `relation`: one at it, withdrawn or not, with the end that was its (`other`), `from` or `to`; `both` where this
  *    joining withdrew it, until a parting has it stand again. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale

@@ -5,14 +5,15 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EventId } from "../contract.ts";
 import { attestationIdSeen, documentsOnce, seenStanding } from "./events.ts";
+import { keepLinks } from "./links.ts";
 import { documentSeen } from "./moves-seen.ts";
 import { text } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
-import { ALIAS, ATTESTATION, CHANGE, CONCERN, EVENT, PIECE, RELATION, STATED, WITHIN } from "./tables.ts";
+import { ALIAS, ATTESTATION, CHANGE, EVENT, PIECE, RELATION, STATED } from "./tables.ts";
 
 /** Keeps every piece of the event about to be absorbed, before anything of it is moved. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-export function keepPieces(tx: Transaction, keep: EventId, absorb: EventId): void {
+export function keepPieces(state: TimeState, tx: Transaction, keep: EventId, absorb: EventId): void {
   for (const statement of [
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT ${absorb}, 'mark', ${keep}, NULL, coalesce(max(seq), 0), 0 FROM ${ATTESTATION}`,
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT ${absorb}, 'relation_mark', ${keep}, NULL, coalesce(max(seq), 0), 0 FROM ${RELATION}`,
@@ -20,16 +21,11 @@ export function keepPieces(tx: Transaction, keep: EventId, absorb: EventId): voi
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT event, 'alias', act, NULL, 0, 0 FROM ${ALIAS} WHERE event = ${absorb}`,
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT event, 'stated', attestation, NULL, seq, 0 FROM ${STATED} WHERE event = ${absorb}`,
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT ${absorb}, 'stated_kept', attestation, NULL, seq, 0 FROM ${STATED} WHERE event = ${keep} AND attestation IN (SELECT id FROM ${ATTESTATION} WHERE event = ${absorb})`,
-    sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT c.event, 'concern', c.attestation, c.target, 0, EXISTS (SELECT 1 FROM ${CONCERN} k WHERE k.event = ${keep} AND k.target = c.target AND k.attestation = c.attestation) FROM ${CONCERN} c WHERE c.event = ${absorb}`,
-    sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT c.target, 'concern_at', c.attestation, c.event, 0, EXISTS (SELECT 1 FROM ${CONCERN} k WHERE k.event = c.event AND k.target = ${keep} AND k.attestation = c.attestation) FROM ${CONCERN} c WHERE c.target = ${absorb}`,
-    sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT ${absorb}, 'concern_kept', attestation, target, 0, 0 FROM ${CONCERN} WHERE event = ${keep} AND attestation IN (SELECT id FROM ${ATTESTATION} WHERE event = ${absorb})`,
-    sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT w.event, 'within', w.attestation, w.larger, w.seq, EXISTS (SELECT 1 FROM ${WITHIN} k WHERE k.event = ${keep} AND k.attestation = w.attestation) FROM ${WITHIN} w WHERE w.event = ${absorb}`,
-    sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT larger, 'within_at', attestation, event, seq, 0 FROM ${WITHIN} WHERE larger = ${absorb}`,
-    sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT ${absorb}, 'within_kept', attestation, larger, seq, 0 FROM ${WITHIN} WHERE event = ${keep} AND attestation IN (SELECT id FROM ${ATTESTATION} WHERE event = ${absorb})`,
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT from_event, 'relation', id, 'from', seq, withdrawn_at IS NULL AND to_event = ${keep} FROM ${RELATION} WHERE from_event = ${absorb}`,
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT to_event, 'relation', id, 'to', seq, withdrawn_at IS NULL AND from_event = ${keep} FROM ${RELATION} WHERE to_event = ${absorb}`,
   ])
     runIn(tx, statement);
+  keepLinks(state, tx, keep, absorb);
 }
 
 /** The ids by which an absorbed event leads to the one that stands for it, its own first and that one left out; none for

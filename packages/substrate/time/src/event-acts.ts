@@ -728,7 +728,7 @@ export async function mergeEventsRun(
       ...cameToRead(state, tx, ctx, keptBy, { own: keep, others: absorb }),
       ...cameToRead(state, tx, ctx, absorbedBy, { own: absorb, others: keep }),
     ];
-    keepPieces(tx, keep, absorb);
+    keepPieces(state, tx, keep, absorb);
     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
     // it still does.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

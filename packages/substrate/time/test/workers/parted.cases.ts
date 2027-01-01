@@ -240,4 +240,44 @@ export const Cases = casesObject({
       assert.deepEqual(await standing(s, w, ids), before, order);
     }
   },
+
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "what an event states of another is its own again, in its order, whatever either was joined into meanwhile": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const join = (keep: string, absorb: string) => wrote(w, mergeEvents, { keep, absorb, reason: JOINED });
+    const part = (id: string) => wrote(w, partEvents, { event: id, theirs: [], reason: MISTAKE });
+    const [a, c, larger, day] = [await event(w, "vote"), await event(w, "vote"), await event(w), await event(w)];
+    // One that the kept event is joined with lies within the other, and concerns it, and the second lies elsewhere.
+    for (const more of [
+      { concerns: [day.id], within: day.id },
+      { concerns: [], within: larger.id },
+    ])
+      await join(a.id, (await held(w, "vote", more)).id);
+    const b = await held(w, "vote", { concerns: [larger.id], within: larger.id });
+    await wrote(w, aliasAct, { act: "ACT-9", event: b.id, reason: "Its old number." });
+    const ids = [a, b, c, larger, day].map(({ id }) => id);
+    const before = await standing(s, w, ids);
+    assert.deepEqual([before.events[0]?.within, before.events[1]?.within], [day.id, larger.id]);
+
+    await join(a.id, day.id);
+    await join(c.id, a.id);
+    for (const id of [a.id, day.id]) await part(id);
+    assert.deepEqual(await standing(s, w, ids), before, "the one dropped stands first again");
+
+    await join(a.id, b.id);
+    await join(a.id, larger.id);
+    await part(b.id);
+    assert.equal(value(await act(w, readEvent, { event: b.id })).within, a.id, "it lies in what stands for that one");
+    await part(larger.id);
+    assert.deepEqual(await standing(s, w, ids), before, "and never the one it was joined to");
+
+    await join(a.id, b.id);
+    await join(c.id, a.id);
+    await part(b.id);
+    await join(c.id, b.id);
+    for (const id of [a.id, b.id]) await part(id);
+    assert.deepEqual(await standing(s, w, ids), before, "joined again, it is no part of the other");
+  },
 });
