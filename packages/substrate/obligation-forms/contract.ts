@@ -439,8 +439,7 @@ export type DueRead = AsJson<DueDate>;
  *  or collected: of a figure that was proposed or adopted, or of money encumbered, incurred or assessed, it can't be told.
  *  One dated by its accounting period alone counts from the first day of that. Where an amount of it, or of the fact that it
  *  was read from, was found not to be in its passage, the occurrence is pending until it is due, and undetermined after
- *  (`paid_amount_not_found`), unless measured evidence meets it in time; but where the obligation cites no money fact any
- *  more, and so states no amount, the day alone is asked.
+ *  (`paid_amount_not_found`), unless measured evidence meets it in time.
  *
  *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
  *  canceled, else by its own accounting period; and by no date where one that it concerns before such an event, or with no

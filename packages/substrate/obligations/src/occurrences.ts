@@ -58,7 +58,7 @@ import type {
   UndeterminedReason,
 } from "../contract.ts";
 import { dueInTextOf } from "./behind.ts";
-import { type Came, evidenceAsOf, matchCame, statesAmount } from "./came.ts";
+import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
 import { asStands, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
@@ -853,7 +853,6 @@ export function deriveOccurrence(
     rule: ruleOf(fields),
   };
   const { evidence, removed, read, unread } = evidenceFor(state, evidenceBy, ask);
-  const isAmountAsked = statesAmount(fields);
   const isDueUnfound =
     dueInTextOf(fields, dueSaid(state, obligation, version)).dueInText === false ||
     (resting?.isDayUnfound === true && timedFromTrigger(fields.due));
@@ -869,8 +868,7 @@ export function deriveOccurrence(
       return by !== null && matchSeen(state, by, one);
     });
     const { match } = governing;
-    const came: Came =
-      match === null ? "no" : matchCame(state, own, match, asOf, { by: sight(match) ?? own, isAmountAsked });
+    const came: Came = match === null ? "no" : matchCame(state, own, match, asOf, sight(match) ?? own);
     const isMet = match !== null && came === "yes";
     const on = {
       ...{ governing, isMet, match: isMet ? matchRests(match) : null, evidence: null, dated: [], met: null },

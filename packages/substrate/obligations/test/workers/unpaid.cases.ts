@@ -4,14 +4,7 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type MoneyFactId, registerFigureReader } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  type MeasuredEvidence,
-  matchOccurrence,
-  occurrencesOf,
-  overdueNow,
-  reviseObligation,
-  transitionsFor,
-} from "../../contract.ts";
+import { type MeasuredEvidence, matchOccurrence, occurrencesOf, overdueNow, transitionsFor } from "../../contract.ts";
 import {
   at,
   day,
@@ -117,17 +110,6 @@ export const Cases = casesObject({
       const { state, reason } = await read(now);
       assert.deepEqual([state, reason], ["met", null]);
     },
-
-  // canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
-  "a duty that states no amount any more is met by the day of such a payment": async (s) => {
-    const now = "2026-03-20T16:00:00Z";
-    const { w, obligation, performance, paid, matched, read } = await owing(s, now, "2026-02-20");
-    assert.deepEqual(await matched(now, await paid("$90,000", "2026-02-16")), UNFOUND);
-    const changes = { performance: { ...performance, moneyFacts: [] } };
-    await wrote(w, reviseObligation, { obligation, changes, reason: "It says only by when to pay." });
-    const { state, reason } = await read(now);
-    assert.deepEqual([state, reason], ["met", null]);
-  },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once

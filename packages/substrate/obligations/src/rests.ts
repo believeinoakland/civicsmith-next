@@ -43,7 +43,7 @@ import type {
   TriggerCondition,
 } from "../contract.ts";
 import { factIn } from "./behind.ts";
-import { evidenceAsOf, matchCame, statesAmount } from "./came.ts";
+import { evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, idsOfEvent, type Lies, liesTo } from "./condition-read.ts";
 import type { Occurring } from "./event-keys.ts";
 import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
@@ -360,7 +360,7 @@ function lateStands(
   // As of when the change was derived: what has happened since took nothing from what was so then.
   const asOf = text(row.as_of);
   const { match } = governingMatch(state, ctx, of, asOf);
-  const came = match === null ? "no" : matchCame(state, ctx, match, asOf, { isAmountAsked: statesAmount(fields) });
+  const came = match === null ? "no" : matchCame(state, ctx, match, asOf);
   const ask = rests.evidence?.ask ?? told.ask;
   const counted =
     came !== "yes" && ask !== undefined

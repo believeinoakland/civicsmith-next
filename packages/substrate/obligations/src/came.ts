@@ -4,7 +4,7 @@ import { bounds, type DateTime } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
-import type { Match, MeasuredEvidence, ObligationFields } from "../contract.ts";
+import type { Match, MeasuredEvidence } from "../contract.ts";
 import { dayOf, factDate, matchDate } from "./occurrences.ts";
 import { dayBand } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -63,16 +63,11 @@ function isAmountUnfound(state: ObligationsState, by: CallContext, { inText, sou
   return from?.ok === true && isAmountUnfound(state, by, from.value);
 }
 
-/** Whether an obligation states an amount: it does by the money facts that it cites, and in no other way. */
-// canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
-export const statesAmount = ({ performance }: ObligationFields): boolean => performance.moneyFacts.length > 0;
-
 /** Whether what a match names had happened by the instant. A payment had only where every fact of it says that the money
  *  went; where one doesn't, that can't be told, whatever its day, since a member said that it was paid and the figure
  *  doesn't deny it. A fact dated by an event goes by that day; one dated by its accounting period alone, which says when it
  *  was booked, by the first of the period. One that may have happened, with an amount that wasn't found, is told as such
- *  (`unfound`), but where the duty states none (`isAmountAsked`). An exception waits for nothing. The facts may be read by
- *  another sight (`by`) than what dates them. */
+ *  (`unfound`). An exception waits for nothing. The facts may be read by another sight (`by`) than what dates them. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -81,7 +76,7 @@ export function matchCame(
   ctx: CallContext,
   match: Pick<Match, "event" | "payment">,
   asOf: string,
-  { by = ctx, isAmountAsked = true }: { readonly by?: CallContext; readonly isAmountAsked?: boolean } = {},
+  by = ctx,
 ): Came {
   if (match.event !== null) return cameOn(state, matchDate(state, ctx, match), asOf);
   const facts = match.payment ?? [];
@@ -93,7 +88,7 @@ export function matchCame(
     return from.length === 0 && came === "unsure" ? "yes" : came;
   });
   const came = (["no", "withdrawn", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
-  if (came === "no" || came === "withdrawn" || !isAmountAsked) return came;
+  if (came === "no" || came === "withdrawn") return came;
   return figures.some((figure) => isAmountUnfound(state, by, figure)) ? "unfound" : came;
 }
 
