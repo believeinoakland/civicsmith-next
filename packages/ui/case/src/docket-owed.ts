@@ -15,6 +15,7 @@ import {
   link,
   list,
   moment,
+  paragraph,
   row,
   said,
   section,
@@ -92,12 +93,13 @@ const already = (view: DocketView, all: readonly number[], notAll: boolean): Vie
       );
 
 const CHECKS = "@civicsmith/slice-case-checks" as never;
-/** An outcome that the edition states and that the team stands by no longer: what it says, why it is over, the act that it
- *  is about, and what an owner can do. */
+/** An outcome that the edition states and that the team stands by no longer: its words there, by which it is told from
+ *  another of the same kind; what it says, why it is over, the act that it is about, and what an owner can do. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
-function overSaid({ is, why, determination }: Late["values"]): View {
+function overSaid({ is, says, why, determination }: Late["values"]): View {
   const act = determination == null ? null : link(matterAt(String(determination)), said("screen.case.rule-to-act"));
   return together(
+    says == null ? null : paragraph(written(String(says))),
     sentences(
       said(codeWord("case-checks.over-is", String(is) as never)),
       said(codeWord("case-checks.over-why", String(why) as never)),

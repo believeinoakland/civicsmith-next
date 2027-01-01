@@ -1145,7 +1145,11 @@ export type DeterminationsForCases = {
     rules: readonly RuleOf[],
   ) => readonly (readonly RemovedNote[])[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
-  readonly over: (ctx: CallContext, project: Id<string>, as: EditionRef) => Promise<readonly OutcomeOver[] | null>;
+  readonly over: (
+    ctx: CallContext,
+    project: Id<string>,
+    as: EditionRef,
+  ) => Promise<readonly (OutcomeOver | null)[] | null>;
   readonly movedAfter: (
     project: Id<string>,
     of: RulesAsked & {
@@ -1162,8 +1166,8 @@ export type DeterminationsForCases = {
   ) => SlotMoved;
 };
 /** An outcome that a published edition states and that the team stands by no longer: by the act that carried it; which it
- *  is; the determination where it is read, `null` for a success; why; and since when, as of the edition's publication where
- *  nothing tells. Why is one of these: a member ended the link (`link_ended`); a later record takes its place
+ *  is; the words in which the edition states it, `null` where the record holds them no more; the determination where it is
+ *  read, `null` for a success; why; and since when, as of the edition's publication where nothing tells. Why is one of these: a member ended the link (`link_ended`); a later record takes its place
  *  (`replaced`); a member says since that the harm isn't put right (`said_otherwise`); the evidence shows no breach any
  *  more (`no_breach`), or not that the later act followed the rule (`later_act_otherwise`); the record doesn't tell any
  *  more that the document is the office's own (`not_the_office`), or that what undid or cured it came after
@@ -1173,6 +1177,7 @@ export type DeterminationsForCases = {
 export type OutcomeOver = {
   readonly carried: string;
   readonly is: "success" | "addressed" | "cure" | "undone";
+  readonly says: string | null;
   readonly determination: Id<string> | null;
   readonly why:
     | "link_ended"

@@ -72,19 +72,21 @@ export const Cases = casesObject({
     assert.deepEqual(await owed(), { late: [], untold: [] });
     const determination = "DETR-2026-2k7m2p9qa3xtn6bw" as Id<string>;
     const since = "2026-06-01T00:00:00.000Z" as Instant;
-    const over: C.OutcomeOver = { carried: "ACT-one", is: "undone", why: "link_ended", determination, since };
+    const says = "The Board took its approval back.";
+    const over: C.OutcomeOver = { carried: "ACT-one", is: "undone", says, why: "link_ended", determination, since };
     slots.over = [over];
-    assert.deepEqual(await owed(), {
-      late: [
-        {
-          key: "outcome_over ACT-one",
-          code: "outcome_over",
-          values: { is: "undone", why: "link_ended", determination },
-          since,
-        },
-      ],
-      untold: [],
-    });
+    const late = [
+      {
+        key: "outcome_over ACT-one",
+        code: "outcome_over",
+        values: { is: "undone", says, why: "link_ended", determination },
+        since,
+      },
+    ];
+    assert.deepEqual(await owed(), { late, untold: [] });
+    // One that couldn't be looked for keeps the other from nobody.
+    slots.over = [null, over];
+    assert.deepEqual(await owed(), { late, untold: ["other_disclosures"] });
     slots.over = null;
     assert.deepEqual(await owed(), { late: [], untold: ["other_disclosures"] });
   },

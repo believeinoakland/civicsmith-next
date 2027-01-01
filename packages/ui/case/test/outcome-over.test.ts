@@ -28,7 +28,8 @@ const owing = (...items: readonly object[]) => whole({ owes: yes({ items, next: 
 
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 test("an outcome that is over is told by what the edition says, why, the act and what an owner can do", () => {
-  const told = owing(late("outcome_over", { is: "undone", why: "link_ended", determination: ACT }));
+  const says = "The Board took its approval back.";
+  const told = owing(late("outcome_over", { is: "undone", says, why: "link_ended", determination: ACT }));
   for (const key of [
     codeWord("case-checks", "outcome_over"),
     codeWord("case-checks.over-is", "undone"),
@@ -38,8 +39,8 @@ test("an outcome that is over is told by what the edition says, why, the act and
     "screen.docket.disclose",
   ])
     assert.ok(told.says(key), key);
-  assert.ok(JSON.stringify(told.view).includes(ACT));
-  const success = owing(late("outcome_over", { is: "success", why: "replaced", determination: null }));
+  for (const one of [ACT, says]) assert.ok(JSON.stringify(told.view).includes(one), one);
+  const success = owing(late("outcome_over", { is: "success", says: null, why: "replaced", determination: null }));
   assert.ok(success.says(codeWord("case-checks.over-why", "replaced")) && !success.says("screen.case.rule-to-act"));
   const other = owing(late("issue_flagged", { finding: "one", leg: 0, issue: "FLAG-1" }));
   assert.ok(other.says(codeWord("case-checks", "issue_flagged")) && !other.says("screen.docket.outcome-over"));

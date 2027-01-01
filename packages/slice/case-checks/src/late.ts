@@ -37,8 +37,9 @@ export function gapLate(at: { readonly finding: string; readonly leg: number }, 
   return late("gap_found", { ...at, missing: is.code }, since, [at.finding, at.leg, thing]);
 }
 
-/** Everything, or `null` where any of it can't be told, and never nothing in its place. That an owner can't be told of the
- *  outcomes, as where they don't see what one rests on, keeps nothing else from them: `null` then stands among the rest. */
+/** Everything, or `null` where any of it can't be told, and never nothing in its place. That an owner can't be told of an
+ *  outcome, as where they don't see what it rests on, keeps nothing else from them, another outcome neither: `null` then
+ *  stands among the rest. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const lateDisclosuresOf =
   (state: State): LateDisclosures =>
@@ -74,8 +75,13 @@ export const lateDisclosuresOf =
       // Who determined what, and what came of it, is the second slot's to tell. Until it is filled nobody can.
       const over = (await state.determinations?.over(ctx, document.project, at)) ?? null;
       if (over === null) found.push(null);
-      for (const { carried, is, why, determination, since } of over ?? [])
-        found.push(late("outcome_over", { is, why, determination }, since, [carried]));
+      for (const one of over ?? []) {
+        if (one === null) found.push(null);
+        else {
+          const { carried, is, says, why, determination, since } = one;
+          found.push(late("outcome_over", { is, says, why, determination }, since, [carried]));
+        }
+      }
     }
     return found;
   };

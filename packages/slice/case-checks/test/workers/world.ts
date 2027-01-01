@@ -219,7 +219,7 @@ export type Slots = {
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
   published: [string, readonly string[], object][];
   isAway: boolean;
-  over: readonly C.OutcomeOver[] | null;
+  over: readonly (C.OutcomeOver | null)[] | null;
 };
 export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   determinations: [],

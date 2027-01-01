@@ -1,6 +1,6 @@
 // Which outcomes that a published edition states the team stands by no longer, and why. Nothing of it is kept: it is worked
 // out as it is asked, by what the whole record holds but for what would tell the call of something withheld from it, and
-// told only of an outcome that the call sees.
+// told only of an outcome that the call sees: for any other, and for one of which it can't be told now, `null` stands.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
@@ -13,6 +13,7 @@ import { type Carried, evidenceOf, outcomeSeen, outcomesGathered, publishedAs, t
 import type { Gathered } from "./own-acts.ts";
 import type { State } from "./state.ts";
 import { ownActRefused, replacedBy, successHeld } from "./successes.ts";
+import { writtenIn } from "./words.ts";
 
 /** What ended an outcome, and since when, `null` where the record keeps no instant of it. */
 type Ended = Pick<OutcomeOver, "why"> & { readonly since: Instant | null };
@@ -125,26 +126,28 @@ export const outcomesOver =
     );
     const reads = readsProject(state, ctx, project);
     if (reads === null) return null;
-    const over: OutcomeOver[] = [];
-    for (const one of stated) {
+    return stated.flatMap((one): readonly (OutcomeOver | null)[] => {
       const showing = new Showing(state, ctx, project, reads);
-      // Whether one that the call doesn't see is over or isn't, it is answered alike.
+      // Whether one that the call doesn't see is over or isn't, it is answered alike, and of the others no less is told.
       // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-      if (outcomeSeen(state, showing, one) === null) return null;
+      if (outcomeSeen(state, showing, one) === null) return [null];
       const ended = endedOf(state, ctx, project, one, gathered);
-      if (ended === "unread") return null;
-      if (ended === null) continue;
+      if (ended === "unread") return [null];
+      if (ended === null) return [];
       const { is, determination } = kindOf(state, ctx, one.of);
-      over.push({
-        carried: one.carried,
-        is,
-        determination,
-        // Where something of it is withheld, why it ended may be what that tells, and so may when.
-        why: showing.withheld ? "not_told" : ended.why,
-        since: (showing.withheld ? null : ended.since) ?? edition.value.publishedAt,
-      });
-    }
-    return over;
+      return [
+        {
+          carried: one.carried,
+          is,
+          // Public as the edition states them, so that nothing of them is kept from an owner.
+          says: writtenIn(state, one.carried)("says")?.words ?? null,
+          determination,
+          // Where something of it is withheld, why it ended may be what that tells, and so may when.
+          why: showing.withheld ? "not_told" : ended.why,
+          since: (showing.withheld ? null : ended.since) ?? edition.value.publishedAt,
+        },
+      ];
+    });
   };
 function endedOf(
   state: State,

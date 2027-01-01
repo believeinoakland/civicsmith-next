@@ -29,10 +29,9 @@ async function stated(w: World) {
   const edition = await its.found.publish({ of: its.found.edition.case });
   slot.published(TIPS, carried, edition);
   const over = async (who: "ann" | "bo" = "ann") =>
-    (await slot.over(await w.as(who), TIPS, edition))?.map(({ carried: act, is, why, determination }) => [
-      ...[act, is, why],
-      determination,
-    ]);
+    (await slot.over(await w.as(who), TIPS, edition))?.map(
+      (one) => one && [one.carried, one.is, one.why, one.determination],
+    );
   return { its, document, links, cure, part, carried, slot, edition, over };
 }
 const carry = async (w: World, its: Its, what: OutcomeCarriedAsked) =>
@@ -55,7 +54,7 @@ export const Cases = casesObject({
         [carried[1], "addressed", "said_otherwise", its.id],
       ]);
       const [first] = (await slot.over(await w.as("bo"), TIPS, edition)) ?? [];
-      assert.equal(first?.since, ended?.at);
+      assert.deepEqual([first?.since, first?.says], [ended?.at, "The board put it right."]);
       assert.equal(await slot.over(await w.as("dee"), TIPS, edition), null, "one outside is told nothing");
 
       await links();
@@ -69,6 +68,23 @@ export const Cases = casesObject({
     const { document, over } = await stated(w);
     await purge(w, document);
     assert.deepEqual(await over(), []);
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an outcome that a member may not see can't be told of, over or not, and keeps no other from them": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { its, document, cure, part, carried, over } = await stated(w);
+    await limit(w, document, [DUES]);
+    assert.deepEqual(await over("bo"), [null]);
+    await putRight(w, its, part, false);
+    const other = [carried[1], "addressed", "said_otherwise", its.id];
+    assert.deepEqual(await over("bo"), [null, other]);
+    await w.done("ann", endCure, { cure, why: says("That letter was a draft.") });
+    assert.deepEqual(await over("bo"), [null, other]);
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
