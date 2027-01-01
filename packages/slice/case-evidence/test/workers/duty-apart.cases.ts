@@ -11,6 +11,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { daysReadOf } from "@civicsmith/world/substrate-time";
 import * as C from "../../contract.ts";
 import { evidenceOf, world } from "./world.ts";
 
@@ -49,7 +50,12 @@ async function begin(w: World) {
     return String(document);
   };
   let made = 0;
-  const duty = async (period: { readonly start?: string; readonly end?: string }, by: object, isSold = false) => {
+  const duty = async (
+    period: { readonly start?: string; readonly end?: string },
+    by: object,
+    isSold = false,
+    due = "date" in by,
+  ) => {
     const citation = isSold ? `PC ${++made}-2020` : `Harbour Ordinance ${++made}`;
     const { document } = await bring(w, `${citation}: every lease is posted by the first of February.`);
     const cites = { document, extent: paragraph(0) };
@@ -72,7 +78,7 @@ async function begin(w: World) {
         performance: { act: "Post the lease", moneyFacts: [], reaches: [] },
         source: { kind: "norm", norm, path: isSold ? "4" : null },
         trigger: by,
-        due: { basis: "window", date: "date" in by ? day("2027-02-01") : null },
+        due: { basis: "window", date: due ? day("2027-02-01") : null },
         ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [] },
         ...{ delegation: null, reviews: null, focus: null },
       },
@@ -151,6 +157,21 @@ export const Cases = casesObject({
         assert.deepEqual(await awarded(shownBy), alike("2026-12-01"), only);
         assert.deepEqual(shownBy, [[open], [open], [open]], only);
       }
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a paper of another project that was found not to give the day it is cited for tells nothing otherwise, though the duty is due by a day of its own":
+    async (state, env) => {
+      const w = world(state, env);
+      const { port, event, says, duty } = await begin(w);
+      const award = await event("award", "2026-12-01");
+      const awarded = await duty({}, { kind: "event", eventKind: "award", entity: port }, false, true);
+      daysReadOf(w).gives = () => false;
+      await says(award, "2026-12-20", DUES);
+      assert.deepEqual(await awarded(), alike("2026-12-01"));
+      daysReadOf(w).gives = () => true;
+      await says(award, "2026-12-21", DUES);
+      assert.deepEqual(await awarded(), apart("2026-12-01"));
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

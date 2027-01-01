@@ -17,6 +17,7 @@ test("a file's name in which a home or a telephone number stands is not what a c
     "1221 Oak Street/a.txt",
     "1221_Oak_Street.pdf",
     "1221-oak-street.pdf",
+    "1221OakStreet.pdf",
     "Kim 510-555-0142.txt",
   ])
     assert.equal(nameFree(view, name, []), null, name);

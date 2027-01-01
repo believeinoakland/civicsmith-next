@@ -194,11 +194,16 @@ function dayHere({ given }: State, day: string | null): DateTime | null {
   const its = { value: day, precision: "day", zone: typeof zone?.value === "string" ? zone.value : "UTC" };
   return day === null ? null : (its as unknown as DateTime);
 }
-/** Whether an event has a day to a sight that no paper was found to give. */
+/** Whether an event has a day to a sight that no paper was found to give; and whether it gives any, found or not, as one
+ *  that was called off doesn't. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const isUngiven = ({ given }: State, sight: CallContext, event: string): boolean => {
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+const eventStands = ({ given }: State, sight: CallContext, event: string) => {
   const its = eventListed(given.time, sight, event as Id<string>);
-  return its !== null && isDayUnfound(given.time, sight, its);
+  return {
+    isUngiven: its !== null && isDayUnfound(given.time, sight, its),
+    isOn: its !== null && dateGiven(its) !== null,
+  };
 };
 /** The day that an event gives to what is dated by it, to a sight; `null` for none, and for one that no paper gives. */
 const eventDay = ({ given }: State, sight: CallContext, event: string): DateTime | null => {
@@ -278,9 +283,11 @@ function toldApart(
     return known.ok && known.value?.state === "met";
   });
   const [mine, its] = [whenOf(own), whenOf(all)];
-  // As `dutyBehind` has it: a day that no paper gives is another's beside none.
-  const isGiven = event === null || [own, all].every((sight) => !isUngiven(state, sight, event));
-  const isMoved = isGiven && isAnotherDay(mine, its);
+  // As `dutyBehind` has it: a day that no paper gives is another's beside none, but one called off is off all the same.
+  const stands = event === null ? [] : [own, all].map((sight) => eventStands(state, sight, event));
+  const isGiven = !stands.some(({ isUngiven }) => isUngiven);
+  const isOff = stands[0]?.isOn === true && stands[1]?.isOn === false;
+  const isMoved = isOff || (isGiven && isAnotherDay(mine, its));
   const [due1, due2] =
     isMoved || !isGiven || by === null
       ? [null, null]

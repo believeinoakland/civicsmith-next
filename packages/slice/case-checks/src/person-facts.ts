@@ -58,10 +58,15 @@ export function contactsTold(view: View, document: CaseDocument, offices: readon
     .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
     .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
 }
-/** A file's name as words: its folders apart, without its ending, and with the signs that stand for blanks as such. */
+/** A file's name as words: its folders apart, without its ending, with the signs that stand for blanks as such, and with what
+ *  is run together set apart, as in "1221OakStreet". */
 const nameRead = (name: string): string => {
-  const words = name.replace(/\.[\p{L}\p{N}]{1,8}$/u, "").replace(/[/\\]/g, "\n");
-  return words.replace(/\s/u.test(name) ? /_/g : /[_-]/g, " ");
+  const words = name
+    .replace(/\.[\p{L}\p{N}]{1,8}$/u, "")
+    .replace(/[/\\]/g, "\n")
+    .replace(/%20/g, " ");
+  const apart = words.replace(/\s/u.test(name) ? /_/g : /[_.+-]/g, " ");
+  return apart.replace(/(?<=\p{Ll}|\p{N})(?=\p{Lu}\p{Ll})/gu, " ");
 };
 /** The name of a document that wasn't public, or `null` where such a number or address stands in it, as it may in that of a
  *  file in an archive: no look covers anything in a name. */

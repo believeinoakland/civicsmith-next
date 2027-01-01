@@ -5,6 +5,7 @@ import { compare } from "@civicsmith/found-civil-time";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dutyEnded, type OccurrenceRead, occurrenceAt, type SourceEnded } from "@civicsmith/substrate-obligations";
+import { eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { json } from "./values.ts";
@@ -45,13 +46,22 @@ function isAnother(own: Day, other: Day): boolean {
   const order = compare(own as never, other as never);
   return order === "before" || order === "after";
 }
-/** The same of what set a duty running and of when it was due, which follows from that where only that isn't alike. Nothing
- *  is told otherwise by a day that no paper was found to give, nor of one, since the case gives none such. */
+/** Whether the day of the event that set a duty running is one that no paper was found to give, to the sight that has it so. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function isApart(own: OccurrenceRead, other: OccurrenceRead): boolean {
-  if ([own, other].some(({ occurrence }) => occurrence.isDueUnfound === true)) return false;
-  const [mine, its] = [own.occurrence.derivation, other.occurrence.derivation];
+function isUngiven({ given }: State, sight: CallContext, { occurrence: { trigger } }: OccurrenceRead): boolean {
+  const event = trigger.kind === "event" ? eventListed(given.time, sight, trigger.ref as Id<string>) : null;
+  return event !== null && isDayUnfound(given.time, sight, event);
+}
+type Seen = { readonly sight: CallContext; readonly as: OccurrenceRead };
+/** The same of what set a duty running and of when it was due, which follows from that where only that isn't alike. Nothing
+ *  is told otherwise by a day that no paper was found to give, nor of one, since the case gives none such: the event's own,
+ *  whatever the duty is due by, and the day it is due. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isApart(state: State, own: Seen, other: Seen): boolean {
+  if ([own, other].some(({ sight, as }) => isUngiven(state, sight, as))) return false;
+  const [mine, its] = [own.as.occurrence.derivation, other.as.occurrence.derivation];
   if (isAnother(mine.triggerDate, its.triggerDate)) return true;
+  if ([own, other].some(({ as }) => as.occurrence.isDueUnfound === true)) return false;
   const isSet = json(mine.triggerDate) === json(its.triggerDate);
   return isAnother(mine.dueDate, its.dueDate) && (isSet || its.dueDate !== null);
 }
@@ -92,9 +102,10 @@ export async function dutyIn(
   const isNotOwed = !read.ok && "notOwed" in read && read.notOwed !== undefined;
   const isNone = !read.ok && read.code === "occurrence_unknown" && !("outside" in read && read.outside !== undefined);
   if (read.ok ? !isAll : !isNone || !(isAll || isNotOwed)) return { read, ended, apart: false };
-  const own = await occurrenceAt(obligations, ownSight(state, project), asked);
+  const sight = ownSight(state, project);
+  const own = await occurrenceAt(obligations, sight, asked);
   if (!own.ok) return { read, ended, apart: false };
-  if (read.ok && !isApart(own.value, read.value))
+  if (read.ok && !isApart(state, { sight, as: own.value }, { sight: ctx, as: read.value }))
     return { read: { ...read, value: asOwn(read.value, own.value) }, ended, apart: false };
   return { read: own, ended, apart: true };
 }
