@@ -108,13 +108,15 @@ const UNDER: ReadonlySet<string> = new Set(["state", "conclusion", "version", "f
 const ANSWERS: ReadonlySet<string> = new Set(["stood_on", "concluded", "looked_again", "withdrawn", "expunged"]);
 
 const second = (instant: string): number => Math.floor(Date.parse(instant) / 1000);
-/** Whether what came under the flag on a question at an instant may be told to all who read the case, by the project's own
- *  sight. Of a flag that was looked at and cleared since nobody knows any more by what it was set. */
+/** Whether what the feed told of at an instant, as come under the flag on a question, may be told to all who read the case,
+ *  by the project's own sight: the last that came by then, since the feed may tell of it only at a later firing. Of a flag
+ *  that was looked at and cleared since nobody knows any more by what it was set. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function isFlagTold(state: State, project: Id<string>, question: string, at: string): boolean {
+function isFlagTold(state: State, project: Id<string>, question: string, told: string): boolean {
   const flag = flagOf(state.given.reading, ownSight(state, project), question as Id<string>);
-  const events = flag.ok ? (flag.value?.events ?? []) : [];
-  return events.some((one) => one.seen && second(one.at) === second(at));
+  const events = (flag.ok ? (flag.value?.events ?? []) : []).filter(({ at }) => second(at) <= second(told));
+  const last = Math.max(...events.map(({ at }) => second(at)));
+  return events.some(({ seen, at }) => seen && second(at) === last);
 }
 
 /** How everything a case is given stands now, and what to look for in the feeds; `null` where something can't be told

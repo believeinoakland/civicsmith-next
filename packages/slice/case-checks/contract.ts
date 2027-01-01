@@ -1172,7 +1172,7 @@ export type DeterminationsForCases = {
  *  more (`no_breach`), or not that the later act followed the rule (`later_act_otherwise`); the record doesn't tell any
  *  more that the document is the office's own (`not_the_office`), or that what undid or cured it came after
  *  (`order_untold`); nothing but the team's own acts shows it (`own_acts_alone`); or it is withheld from the call
- *  (`not_told`). */
+ *  (`not_told`). `null` stands for one of which the call can't be told whether it is over. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export type OutcomeOver = {
   readonly carried: string;
