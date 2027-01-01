@@ -10,5 +10,5 @@ export const QUESTION_SCREEN_WORDS = {
   "screen.question.check-from-project": {
     en: "A project's owner asks for a check by expertise from the project. Open this question from a project of yours to ask.",
   },
-  "screen.question.surfaced-at-request": { en: "Raised by Civicsmith, at {member}'s request," },
+  "screen.question.surfaced-at-request": { en: "Raised by Civicsmith, while it worked for {member}," },
 } as const satisfies Record<string, ScreenWord>;
