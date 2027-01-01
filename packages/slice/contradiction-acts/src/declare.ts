@@ -234,7 +234,7 @@ export const exploreRespect: typeof C.exploreRespect = authored(
 export const concludeCandidate: typeof C.concludeCandidate = authored(
   "conclude_candidate",
   PARSE.concludeCandidate,
-  rung("reasoned"),
+  rung("reversible"),
 );
 export const contradictionQuestion: typeof C.contradictionQuestion = look(
   "contradiction_question",

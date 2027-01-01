@@ -283,7 +283,7 @@ export const parseRecordVisit = parser<Args<typeof C.recordVisit>>({
   exhibits: "texts",
   observedAt: "any",
 });
-export const recordVisit: typeof C.recordVisit = authoredOp("record_visit", parseRecordVisit);
+export const recordVisit: typeof C.recordVisit = authoredOp("record_visit", parseRecordVisit, OBSERVATION);
 
 export const parseReadDraw = parser<Args<typeof C.readDraw>>({ draw: "text", after: "text?", limit: "number" });
 export const readDraw: typeof C.readDraw = lookOp("read_draw", parseReadDraw);

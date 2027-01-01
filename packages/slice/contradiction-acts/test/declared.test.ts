@@ -44,12 +44,13 @@ test("every act is a member's at the rung its contract states, and the assistant
   assert.deepEqual(at("reversible"), [
     "ask_for_judgments",
     "ask_for_respects",
+    "conclude_candidate",
     "explore_respect",
     "set_aside_recommendation",
     "take_up_candidate",
   ]);
   assert.deepEqual([at("terminal"), acts.filter(({ weight }) => weight?.neverUndone)], [[], []]);
-  assert.equal(at("reasoned").length, acts.length - 5);
+  assert.equal(at("reasoned").length, acts.length - 6);
   const others = described.filter(({ nature }) => nature !== "authored");
   assert.deepEqual(
     others

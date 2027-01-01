@@ -474,7 +474,11 @@ export const statementsBearing: typeof C.statementsBearing = look("statements_be
   }),
 });
 
-export const concludeQuestion: typeof C.concludeQuestion = act("conclude_question", PARSE.concludeQuestion, "reasoned");
+export const concludeQuestion: typeof C.concludeQuestion = act(
+  "conclude_question",
+  PARSE.concludeQuestion,
+  "reversible",
+);
 export const divideQuestion: typeof C.divideQuestion = act("divide_question", PARSE.divideQuestion, "terminal", {
   asksPassword: false,
 });

@@ -162,7 +162,7 @@ export const projectBar: typeof C.projectBar = look("project_bar", PARSE.project
 export const drawOn: typeof C.drawOn = act("draw_on_question", PARSE.drawOn, "reversible");
 export const setStance: typeof C.setStance = act("set_stance", PARSE.setStance, "reasoned");
 export const standOn: typeof C.standOn = act("stand_on_version", PARSE.standOn, "reversible");
-export const conclude: typeof C.conclude = act("conclude_for_project", PARSE.conclude, "reasoned");
+export const conclude: typeof C.conclude = act("conclude_for_project", PARSE.conclude, "reversible");
 export const withdrawConclusion: typeof C.withdrawConclusion = act(
   "withdraw_project_conclusion",
   PARSE.withdrawConclusion,
