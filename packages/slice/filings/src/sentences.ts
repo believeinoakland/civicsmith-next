@@ -124,7 +124,7 @@ export const sentencesShown = async (eyes: Eyes, of: VersionHeld): Promise<reado
   (await sentencesFound(eyes, of)).map(({ shown }) => shown);
 export async function sentencesFound(eyes: Eyes, of: VersionHeld): Promise<readonly SentenceFound[]> {
   const read = sentencesRead(eyes, of);
-  const spared = notAsked(eyes.state, of);
+  const spared = notAsked(eyes, of);
   const asked = read.map(({ words, mark }) => ({
     ...{ words, as: mark?.as ?? "fact", cites: mark?.cites ?? [] },
     shown: spared.get(sentenceKey(words)) ?? [],
