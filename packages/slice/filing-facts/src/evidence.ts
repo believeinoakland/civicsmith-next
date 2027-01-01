@@ -8,6 +8,7 @@ import { checkSentences, countsSaid } from "@civicsmith/slice-case-judging";
 import { findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
+import { calculationForCase } from "@civicsmith/substrate-analysis";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -112,12 +113,13 @@ class Reading {
     for (const { target } of accountOf(this.state, finding, version)?.legs ?? []) {
       if (target.kind === "calculation") this.smallIn(target.calculation);
       if (target.kind !== "inquiry") continue;
-      const held = questionOf(this.state.given.inquiries, this.eyes.ctx, target.inquiry);
-      if (held.ok && held.value.conclusion !== null)
-        this.smallBeneath(target.inquiry, held.value.conclusion.version, seen);
+      const conclusion = this.question(target.inquiry)?.conclusion ?? null;
+      if (conclusion !== null) this.smallBeneath(target.inquiry, conclusion.version, seen);
     }
   }
+  /** Of one kept from the call something is withheld, whatever it tells, or its number would pass unread. */
   private smallIn(calculation: Id<"CALC">): void {
+    if (this.given((ctx) => calculationForCase(this.state.given.analysis, ctx, calculation)) === null) return;
     for (const one of smallCounts(this.eyes, calculation)) this.small.add(one);
   }
 
@@ -188,8 +190,12 @@ class Reading {
     if (account === null) return [];
     for (const one of whole?.rests ?? [])
       if (one.from === "held" && eyes.sees(one.finding)) this.smallBeneath(one.finding, one.version);
-    for (const one of account.calculations) this.smallIn(one);
     const { act, norms, cause } = account.held;
+    // What was done may be a calculation, which a norm's words were set beside.
+    const measured = norms.flatMap(({ rows }) =>
+      rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [did.calculation] : [])),
+    );
+    for (const one of [...account.calculations, ...measured]) this.smallIn(one);
     // What put the breach right was linked by a member, and is of another act or another paper, which a sentence cites itself.
     const cured = account.cured.toSorted((one, other) => other.length - one.length);
     const ofAct = ({ point, says }: (typeof account.points)[number]): string => {

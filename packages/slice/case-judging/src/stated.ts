@@ -723,9 +723,10 @@ const countsInWords = (own: string): readonly Figure[] =>
     "counts",
   );
 
-// What bears a number, or is measured in time, and counts nobody: `section 4`, `within 5 days`.
+// What bears a number, or is measured in time, and counts nobody: `section 4`, `wards 2, 3 and 5`, `aged 6 to 9`,
+// `within 5 days`. After one thing `and 5` may begin a count; after several it is another of them.
 const NUMBERED =
-  /(?<!\p{L})(?:sections?|sec\.|articles?|chapters?|titles?|rules?|items?|pages?|pp?\.|paragraphs?|parts?|lines?|clauses?|exhibits?|tables?|figures?|steps?|wards?|districts?|numbers?|nos?\.|§{1,2}) ?\d+(?:[.:(-]?[\p{L}\p{Nd}]+\)?)*/giu;
+  /(?<!\p{L})(?:(?:sections|articles|chapters|titles|rules|items|pages|pp\.|paragraphs|parts|lines|clauses|exhibits|tables|figures|steps|wards|districts|numbers|nos\.|§§|ages|aged) ?\d+(?:[.:(-]?[\p{L}\p{Nd}]+\)?)*(?:(?:, \d+[\p{L}\p{Nd}.()]*)*,? (?:and|or|to|through) \d+[\p{L}\p{Nd}()]*)?|(?:section|sec\.|article|chapter|title|rule|item|page|p\.|paragraph|part|line|clause|exhibit|table|figure|step|ward|district|number|no\.|§|#|age(?: of)?) ?\d+(?:[.:(-]?[\p{L}\p{Nd}]+\)?)*)/giu;
 const IN_TIME = new RegExp(
   `(?<![\\p{L}\\p{Nd}.,])(?:\\d+(?:\\.\\d+)?|${NUMBER_WORD})[ -](?:(?:business|working|calendar|full) )?(?:days?|weeks?|months?|years?|hours?|minutes?)(?![\\p{L}])`,
   "giu",

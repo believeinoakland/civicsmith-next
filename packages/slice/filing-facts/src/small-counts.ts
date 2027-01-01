@@ -86,6 +86,16 @@ function countsIn(
   }
   const steps = calculation.results.trace.flatMap(({ step, output }): readonly number[] => {
     if (!by.has(step) || ofGroups.has(step) || typeof output !== "object") return [];
+    // The parts of a ratio are steps, or inputs; those of a share of a field stand nowhere else.
+    if ("numerator" in output) {
+      const made = recipe.steps.find(({ as }) => as === step);
+      if (made?.op !== "share") return [];
+      const { numerator, denominator } = output;
+      return [
+        ...(by.has(made.part) ? countOf(numerator as Told) : []),
+        ...(by.has(made.whole) ? countOf(denominator as Told) : []),
+      ];
+    }
     if ("rows" in output) return grouped.has(step) ? [] : countOf({ value: String(output.rows) });
     return "value" in output && typeof output.value === "string" ? countOf(output as Told) : [];
   });

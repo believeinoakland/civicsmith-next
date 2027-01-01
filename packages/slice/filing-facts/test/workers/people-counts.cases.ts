@@ -12,21 +12,23 @@ import { Eyes } from "../../src/sight.ts";
 import { smallCounts } from "../../src/small-counts.ts";
 import { factsOf, world } from "./world.ts";
 
-/** Four Black applicants and fifteen White ones, all but three of whom were denied. */
+/** Four Black applicants, who handed in five papers, and fifteen White ones, all but three of whom were denied. */
 const LIST = [
-  "Race,outcome",
-  ...Array.from({ length: 4 }, () => "Black,denied"),
-  ...Array.from({ length: 12 }, () => "White,denied"),
-  ...Array.from({ length: 3 }, () => "White,granted"),
+  "Race,outcome,papers",
+  "Black,denied,2",
+  ...Array.from({ length: 3 }, () => "Black,denied,1"),
+  ...Array.from({ length: 12 }, () => "White,denied,1"),
+  ...Array.from({ length: 3 }, () => "White,granted,1"),
 ]
   .map((row) => `${row}\r\n`)
   .join("");
+const HEADER = ["Race", "outcome", "papers"];
 async function declared(w: World, bytes: Uint8Array) {
   const column = { type: "string", role: null, resolves: null, unit: null, combinedMeasure: false, locale: null };
   const { key } = await w.done("ann", declareTable, {
     ...{ capture: sha256(bytes), extent: { whole: "file" } },
-    columns: ["Race", "outcome"].map((name) => ({ ...column, name })),
-    ...{ header: ["Race", "outcome"], vintage: null, focus: null },
+    columns: HEADER.map((name) => ({ ...column, name, type: name === "papers" ? "integer" : "string" })),
+    ...{ header: HEADER, vintage: null, focus: null },
   } as never);
   return { table: key };
 }
@@ -66,6 +68,7 @@ export const Cases = casesObject({
           grouped: await each([groups], "groups"),
           // Two groups are no two people.
           many: await each([groups, { as: "many", from: "groups", ...count }], "many"),
+          share: await each([ofBlack, { as: "n", op: "share", part: "some", whole: "a", field: "papers" }], "n"),
           black: await each([ofBlack, { as: "n", from: "some", ...count }], "n"),
           all: await each([{ as: "n", from: "a", ...count }], "n"),
           granted: await each(
@@ -79,6 +82,7 @@ export const Cases = casesObject({
       };
       const mine = await made(await declared(w, (await bring(w, LIST, { limitedTo: [TIPS] })).bytes));
       assert.deepEqual([await small(mine.grouped), await small(mine.black)], [[4], [4]]);
+      assert.deepEqual(await small(mine.share), [4, 5]);
       assert.deepEqual([await small(mine.many), await small(mine.all), await small(mine.granted)], [[], [], []]);
       const rest = await calculated(
         w,
@@ -91,7 +95,7 @@ export const Cases = casesObject({
       assert.deepEqual([await small(mine.grouped, "dee"), await small(rest, "dee")], [[], []]);
 
       // The same rows in another file, that anybody could get.
-      const { bytes } = await capture(w, "https://port.example.gov/asked", `${LIST}White,denied\r\n`);
+      const { bytes } = await capture(w, "https://port.example.gov/asked", `${LIST}White,denied,1\r\n`);
       const open = await made(await declared(w, bytes));
       assert.deepEqual([await small(open.grouped), await small(open.black)], [[], []]);
     },
