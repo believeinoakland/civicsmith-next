@@ -2,9 +2,17 @@
 // takes away, or gives another day, stays as the project's own papers have it, whoever asks, since the case says besides that a record not shown
 // is in conflict with it (`slice/case-checks`). Every reader of one for a case asks here.
 import { compare } from "@civicsmith/found-civil-time";
+import { gradeOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { dutyEnded, type OccurrenceRead, occurrenceAt, type SourceEnded } from "@civicsmith/substrate-obligations";
+import { normOf } from "@civicsmith/substrate-norms";
+import {
+  dutyEnded,
+  type OccurrenceRead,
+  obligationOf,
+  occurrenceAt,
+  type SourceEnded,
+} from "@civicsmith/substrate-obligations";
 import { eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
@@ -79,6 +87,25 @@ const asOwn = (
   return { ...read, trigger, source, occurrence: { ...occurrence, ...dated } };
 };
 
+/** What the law behind a duty is held in, as the project's own papers have it. The sight of a project is no member's, so that
+ *  sight is told no passage of a whole text kept inside the team: these are told as the call reads them, where the project
+ *  sees their papers. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function sourceIn(
+  { given }: State,
+  ctx: CallContext,
+  sight: CallContext,
+  { obligation, asOf, source }: OccurrenceRead,
+): OccurrenceRead["source"] {
+  const held = source.passages.length > 0 ? null : obligationOf(given.obligations, ctx, obligation, asOf.slice(0, 10));
+  const by = held?.ok ? held.value.fields.source : null;
+  if (by === null || (by.kind !== "norm" && by.kind !== "court") || by.path !== null) return source;
+  const norm = normOf(given.norms, ctx, by.norm);
+  const text = norm.ok && norm.value.held.state === "text" ? norm.value.held.text : [];
+  const passages = text.filter(({ document }) => gradeOf(given.capturing, sight, document).ok);
+  return { ...source, passages: passages.map(({ document, extent }) => ({ document, extent })) };
+}
+
 /** | The call has | The project's own papers have the duty, and the call sees all they do | Else |
  *  |---|---|---|
  *  | the duty | the call's, with the project's days and what shows them | the call's |
@@ -103,9 +130,10 @@ export async function dutyIn(
   const isNone = !read.ok && read.code === "occurrence_unknown" && !("outside" in read && read.outside !== undefined);
   if (read.ok ? !isAll : !isNone || !(isAll || isNotOwed)) return { read, ended, apart: false };
   const sight = ownSight(state, project);
-  const own = await occurrenceAt(obligations, sight, asked);
-  if (!own.ok) return { read, ended, apart: false };
-  if (read.ok && !isApart(state, { sight, as: own.value }, { sight: ctx, as: read.value }))
-    return { read: { ...read, value: asOwn(read.value, own.value) }, ended, apart: false };
-  return { read: own, ended, apart: true };
+  const held = await occurrenceAt(obligations, sight, asked);
+  if (!held.ok) return { read, ended, apart: false };
+  const own = { ...held.value, source: sourceIn(state, ctx, sight, held.value) };
+  if (read.ok && !isApart(state, { sight, as: own }, { sight: ctx, as: read.value }))
+    return { read: { ...read, value: asOwn(read.value, own) }, ended, apart: false };
+  return { read: { ...held, value: own }, ended, apart: true };
 }
