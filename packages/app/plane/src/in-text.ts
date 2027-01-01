@@ -12,10 +12,11 @@ import type { TextReader } from "@civicsmith/substrate-obligations";
 import type { StatedInPassage, StatedReader } from "@civicsmith/substrate-people";
 import type { DayReader } from "@civicsmith/substrate-time";
 
-type Extent = Parameters<typeof passageParts>[3];
+/** A place in a paper, as its text is asked for. */
+export type Extent = Parameters<typeof passageParts>[3];
 /** The text of some passages, piece by piece, and whether all that stands there was read, as it is written: not where a
  *  machine read any of it, which may have misread the very words. */
-type Read = { readonly pieces: readonly string[]; readonly isWhole: boolean };
+export type Read = { readonly pieces: readonly string[]; readonly isWhole: boolean };
 
 /** Whether a picture stands at a place whose words were read beside its text: they are given at the picture's own place
  *  alone, so that a place that shows one doesn't tell of them. */
@@ -33,7 +34,7 @@ function showsRead(text: TextKeeping, document: CitedPassage["document"], extent
  *  What the file carries beside its text, as a comment or what was struck out, is no word of the paper's own, but where a
  *  passage is of that alone; and of what the file hides it isn't told that the paper says it. */
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
-function textAt(text: TextKeeping, ctx: CallContext, passages: readonly CitedPassage[]): Read {
+export function textAt(text: TextKeeping, ctx: CallContext, passages: readonly CitedPassage[]): Read {
   const pieces: string[] = [];
   let isWhole = true;
   for (const { document, extent } of passages) {
@@ -141,12 +142,14 @@ function isShortened(whole: string, sought: string): boolean {
   return given.length > 0;
 }
 
+/** Numbers that stand raised, as a note's. */
+export const RAISED = /[\u00b2\u00b3\u00b9\u2070-\u2079]+/gu;
 /** A piece without the numbers that a court's paper has at the start of its lines, and those of its notes, which a file
  *  often gives as plain figures right after a word ("ten days2 of this order"). */
-const unnumbered = (piece: string): string =>
+export const unnumbered = (piece: string): string =>
   piece
     .replace(/^[^\S\n]*\d{1,3}(?=\s|$)/gmu, "")
-    .replace(/[\u00b2\u00b3\u00b9\u2070-\u2079]+/gu, "")
+    .replace(RAISED, "")
     .replace(/(?<=\p{L}{2}[.,;:'"\u2019\u201d)]{0,2})\d{1,2}(?![\p{L}\d])/gu, "");
 
 /** Whether a text has the words, `null` where it lacks them and wasn't read whole, or has them parted, or only within
@@ -180,12 +183,12 @@ function namesMonth(view: View, text: string): boolean | null {
  *  (`NAMED`), as a heading does; and the share of them that its small words are at least where it is: of a paper's
  *  sentences in English about a third, and of one in another language next to none. */
 const TELLING = 3;
-const NAMED = 8;
+export const NAMED = 8;
 const SHARE = 0.12;
 /** Whether a text, without the dates found in it, may be in another language than the one whose words are held, or partly:
  *  a day named there in words is found by none of them. What has too few words to tell is taken to be in it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function isForeign(view: View, text: string, fewest: number): boolean {
+export function isForeign(view: View, text: string, fewest: number): boolean {
   const held = languageWords(view);
   if (!held.ok) return true;
   const { articles, continuation_words, connectors, sentence_words } = held.words.words;
@@ -206,7 +209,7 @@ const LIKE_A_DATE = /\d{1,4}\s?[./-]\s?\d{1,2}\s?[./-]\s?\d{1,4}/u;
 const DAY = /^\d{4}-\d{2}-\d{2}/u;
 
 /** The days that a date is told by: its own, or both ends of a stretch of days; `null` for any other imprecise one. */
-function daysOf({ value, precision }: DateTime): readonly string[] | null {
+export function daysOf({ value, precision }: DateTime): readonly string[] | null {
   if (precision !== "edtf") return [value.slice(0, 10)];
   const ends = value.split("/");
   return ends.every((end) => /^\d{4}-\d{2}-\d{2}$/u.test(end)) ? ends : null;
