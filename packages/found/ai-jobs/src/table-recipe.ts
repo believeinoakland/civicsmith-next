@@ -424,7 +424,7 @@ export function tableRecipe(
       days:
         out === null || recipe === null
           ? []
-          : daysOf(ready, recipe).map(({ column, span }) => ({
+          : daysOf(ready, recipe, worked?.isByDays === true).map(({ column, span }) => ({
               ...{ column: placeOf(column), span },
               cells: table.rows
                 .filter(({ id }) => made.has(id))

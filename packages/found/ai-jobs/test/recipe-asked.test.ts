@@ -221,6 +221,26 @@ test("a result has the cells of the days that it goes by, beside each row that i
   ];
   assert.deepEqual(days({ always: [since], take: "sum", of: "C" }), [{ column: 1, span, cells }]);
   assert.deepEqual(days({ always: [IS_OAK] }), []);
+  // Most of a column may be something else, and the recipe goes by its days all the same.
+  const bills = made({
+    ...{ ...CLUBS, headings: ["Who", "Paid"] },
+    rows: ["Ash 1/5/2041", "Elm pending", "Oak pending", "Fir 2/5/2041", "Bay unpaid"].map((row, n) => ({
+      ...{ id: `b-${n + 1}`, cells: row.split(" ") },
+    })),
+  });
+  const [ash, fir] = [
+    { row: "b-1", cell: "1/5/2041" },
+    { row: "b-4", cell: "2/5/2041" },
+  ];
+  const ordered = { always: [{ column: "A", test: "is one of", value: ["Ash", "Fir"] }], sort: "B", order: "up" };
+  const some: readonly (readonly [Given, unknown])[] = [
+    [{ take: "last", of: "B" }, [fir]],
+    [ordered, [ash, fir]],
+  ];
+  for (const [parts, beside] of some)
+    assert.deepEqual(drive(bills, inTurn({ ...LIST, ...parts })).result.days, [
+      { column: 1, span: ["1/5/2041", "2/5/2041"], cells: beside },
+    ]);
 });
 
 test("what an AI wrote is in its words alone, and a table can't pass for the program's own lines", () => {

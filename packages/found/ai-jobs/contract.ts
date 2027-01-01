@@ -405,7 +405,8 @@ export type NotCarried =
 /** A row that isn't in what came out though it may belong there, with the first column on which that hangs: of a condition, of
  *  what is taken, or of the order where only the first few are given. Its cell there is empty, or isn't read as what is needed. */
 export type PassedOver = { readonly row: string; readonly column: number; readonly why: "empty" | "unread" };
-/** A column of days that a recipe goes by, in its conditions, its groups, its first or last or its order. */
+/** A column of days that a recipe goes by, in its conditions, its groups, its first or last or its order. Most of its cells are
+ *  days, or the recipe went by those that are. */
 export type DaysGoneBy = {
   readonly column: number;
   /** Its earliest and its latest cell, of all rows that count, as they are written. */
@@ -430,10 +431,10 @@ export type TableRecipe = {
   /** Why `came` is `null`, and `null` where it isn't. */
   readonly notCarried: NotCarried | null;
   readonly apart: readonly DoneApart[];
-  /** Rows counted in `came` whose number in `column` is the sum of the numbers of the rows `of`, every one of them counted too, as
-   *  that of a row "All" beside its parts is. A fact of the table: it says nothing of whether the recipe is right. Seen is only a
-   *  sum of the rows since the last that added up, of those right above that share a cell with it, or of such sums, and in a sum
-   *  one that is as much as all the others counted. */
+  /** Rows counted in `came` whose number in `column` is the sum of the numbers of others, as that of a row "All" beside its parts
+   *  is. `of`: those of them that are counted too, one or more. A fact of the table: it says nothing of whether the recipe is
+   *  right. Seen is only a sum of the rows since the last that added up, of those right above that share a cell with it, or of
+   *  such sums, and in a sum one that is as much as all the others counted. */
   readonly twice: readonly { readonly row: string; readonly column: number; readonly of: readonly string[] }[];
   /** In the table's order. Also told where nothing came out since no cell of the rows kept is read. */
   readonly passed: readonly PassedOver[];
@@ -491,8 +492,8 @@ export type DaysToGoBy = DaysShown & {
   /** Where it stands in the result, beside its heading: the rows with its cells, as in `TableRecipe.days`, and the places in the
    *  recipe. */
   readonly stands: { readonly rows: readonly string[]; readonly said: readonly DaysSaid[] };
-  /** Every other column of days, in the table's order: what the same recipe gives if it goes by that one wherever it went by this.
-   *  It may be one that the recipe goes by elsewhere. */
+  /** Every other column of which most cells are days, in the table's order: what the same recipe gives if it goes by that one
+   *  wherever it went by this. It may be one that the recipe goes by elsewhere. */
   readonly others: readonly (DaysShown & {
     readonly came: CameOut | null;
     /** Why `came` is `null`, and `null` where it isn't. `names_unread`: names would have to be read that weren't. */

@@ -51,6 +51,8 @@ export type Worked = {
   readonly alike: readonly { readonly column: string; readonly cells: readonly string[] }[];
   readonly apart: readonly DoneApart[];
   readonly twice: readonly Total[];
+  /** Whether it is in the order of days. */
+  readonly isByDays: boolean;
 };
 
 /** What a calculation may read and make: many times what the largest table of a job needs. */
@@ -145,8 +147,8 @@ function alikeIn({ table, columns }: Ready, { always, any, group, take, of }: Re
   return [...new Map([...byCondition, ...byGroup].map((one) => [JSON.stringify(one), one] as const)).values()];
 }
 
-/** The rows counted whose number is the sum of the numbers of others, all of them counted too, in one group. A sum made of sums
- *  that aren't counted themselves is told by the rows of those. */
+/** The rows counted whose number is the sum of the numbers of others, with those of them that are counted too, in one group. A sum
+ *  made of sums that aren't counted themselves is told by the rows of those. */
 function countedTwice({ table, sums }: Ready, lines: readonly Line[], { take, of }: Recipe): readonly Total[] {
   const keyOf = (row: string, letter: string): string => `${row} ${letter}`;
   const byCell = new Map(sums.totals.map((one) => [keyOf(one.row, one.letter), one] as const));
@@ -162,25 +164,25 @@ function countedTwice({ table, sums }: Ready, lines: readonly Line[], { take, of
   };
   return lines.flatMap(({ rows }) => {
     const among = new Set(rows);
-    /** Which of the rows counted a sum adds up, or none where it adds up another too. */
-    const partsOf = (total: Total): readonly string[] => {
+    /** The rows that a sum adds up, counted or not. */
+    const partsOf = (total: Total): ReadonlySet<string> => {
       const [found, by] = [new Set<string>(), new Set([total])];
       // What is put in while it is gone through is gone through too, and once.
       for (const one of by)
         for (const row of one.of) {
           const inner = byCell.get(keyOf(row, total.letter));
-          if (among.has(row)) found.add(row);
-          else if (inner !== undefined) by.add(inner);
-          else return [];
+          if (among.has(row) || inner === undefined) found.add(row);
+          else by.add(inner);
         }
-      return rows.filter((id) => found.has(id));
+      return found;
     };
     const all = take === "sum" ? added(rows, of) : null;
     return rows.flatMap((row) => {
       for (const letter of letters) {
         const total = byCell.get(keyOf(row, letter));
-        const parts = total === undefined ? [] : partsOf(total);
-        if (isSum(row, letter, parts)) return [{ row, letter, of: parts }];
+        const parts = total === undefined ? new Set<string>() : partsOf(total);
+        const counted = rows.filter((id) => parts.has(id));
+        if (counted.length > 0 && isSum(row, letter, [...parts])) return [{ row, letter, of: counted }];
       }
       // One that is as much as all the others together, wherever it stands.
       const own = table.cellOf(row, of).amount;
@@ -215,7 +217,7 @@ export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Wor
     isWhole = false;
   };
   const worked = (over: Partial<Worked>): Worked => ({
-    ...{ keeps, came: null, notCarried: null, cut: null, alike, apart: [], twice: [] },
+    ...{ keeps, came: null, notCarried: null, cut: null, alike, apart: [], twice: [], isByDays: false },
     passed: rows.flatMap(({ id }) => {
       const one = passed.get(id);
       return one === undefined ? [] : [{ row: id, ...one }];
@@ -286,11 +288,13 @@ export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Wor
     ...(take === "names" ? (["names_once"] as const) : []),
   ];
   let cut: TableRecipe["cut"] = null;
+  let isByDays = false;
   if (sort !== "none") {
     const cells = new Map(lines.map(({ row }) => [row, cellOf(row, sort)] as const));
     const by = sort === "result" ? "amount" : orderedBy([...cells.values()]);
     if (by === null) return nothing("order_unread");
     if (by === "amount" && areMixed([...cells.values()])) return nothing("units_mixed");
+    isByDays = by === "day";
     if (by === "letters" && lines.length > 0) apart.push("order_by_letters");
     const keyOf = ({ row, figure }: Line): Key => {
       const cell = cells.get(row);
@@ -317,22 +321,30 @@ export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Wor
   }
   const is = isMeasured ? (group === "none" ? "figure" : "groups") : take === "names" ? "names" : "rows";
   const twice = isMeasured ? countedTwice(ready, lines, recipe) : [];
-  return worked({ came: { is, isWhole, lines }, cut, apart, twice });
+  return worked({ came: { is, isWhole, lines }, cut, apart, twice, isByDays });
 }
 
 /** The earliest and the latest cell of a column of days, as they are written, or `null` for any other column. One is a column of
- *  days where more than half of its filled cells are read as days. */
-export function spanOf({ filled, different }: ColumnFacts): readonly [string, string] | null {
-  if (2 * filled.filter(({ day }) => day !== null).length <= filled.length) return null;
+ *  days where more than half of its filled cells are read as days, or with `isSure` where any is. */
+export function spanOf({ filled, different }: ColumnFacts, isSure = false): readonly [string, string] | null {
+  if (!isSure && 2 * filled.filter(({ day }) => day !== null).length <= filled.length) return null;
   const inOrder = different.filter(({ day }) => day !== null).sort((one, other) => compareKeys(one.day, other.day, 1));
   const [first, last] = [inOrder[0], inOrder.at(-1)];
   return first === undefined || last === undefined ? null : [first.text, last.text];
 }
-/** The columns of days that a recipe goes by, each with its span. */
-export function daysOf({ columns }: Ready, { always, any, group, of, sort }: Recipe) {
-  const used = new Set([...[...always, ...any.flat()].map(({ column }) => column), group, of, sort]);
+const A_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** The columns of days that a recipe goes by, each with its span. One of which days were taken, compared or put in order is among
+ *  them also where most of its cells are something else. */
+export function daysOf({ columns }: Ready, { always, any, group, take, of, sort }: Recipe, isByDays: boolean) {
+  const conditions = [...always, ...any.flat()];
+  const used = new Set([...conditions.map(({ column }) => column), group, of, sort]);
+  const isSure = new Set([
+    ...conditions.flatMap(({ column, value }) => (listed(value).some((one) => A_DAY.test(one)) ? [column] : [])),
+    ...(take === "first" || take === "last" ? [of] : []),
+    ...(isByDays ? [sort] : []),
+  ]);
   return columns.flatMap((one) => {
-    const span = used.has(one.letter) ? spanOf(one) : null;
+    const span = used.has(one.letter) ? spanOf(one, isSure.has(one.letter)) : null;
     return span === null ? [] : [{ column: one.letter, span }];
   });
 }

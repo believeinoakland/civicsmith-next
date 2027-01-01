@@ -137,7 +137,7 @@ test("a name written in two ways is told, and the outcome isn't the whole", () =
 });
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
-test("a row that is as much as others counted with it is told, by the rows that it is made of", () => {
+test("a row that is as much as others counted with it is told, by those of its parts that are counted too", () => {
   const plain = [
     ["Oak, north", "$10"],
     ["Oak, south", "$20"],
@@ -156,7 +156,7 @@ test("a row that is as much as others counted with it is told, by the rows that 
   const without = (...names: readonly string[]): readonly Condition[] =>
     names.map((value) => ({ column: "A", test: "is not", value }));
   assert.deepEqual(twice(plain, { ...sum, always: without("Oak", "Elm") }), ["r07B=r01+r02+r04+r05"]);
-  assert.deepEqual(twice(plain, { ...sum, always: without("Oak", "Elm", "Oak, north") }), []);
+  assert.deepEqual(twice(plain, { ...sum, always: without("Oak", "Elm", "Oak, north") }), ["r07B=r02+r04+r05"]);
   // One that stands above what it sums up.
   const above = [
     ["Both", "$42"],
