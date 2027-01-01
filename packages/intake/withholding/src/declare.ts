@@ -151,6 +151,7 @@ export const PARSE = {
     reason: text,
   }),
   expungeDocument: parser<ArgsOf<typeof C.expungeDocument>>({ document: text, ground, reason: text }),
+  removalTold: parser<ArgsOf<typeof C.removalTold>>({ document: text }),
 };
 
 // ---- what was limited to named projects ----
@@ -275,3 +276,4 @@ export const expungeDocument: typeof C.expungeDocument = act(
   "one",
   true,
 );
+export const removalTold: typeof C.removalTold = look("removal_told", PARSE.removalTold);

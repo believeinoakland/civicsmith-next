@@ -86,7 +86,20 @@ export const DRAWN = table(
   ],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN began TEXT`],
 );
-export const DRAWN_WORDS = table("drawn_words", ["owner", "piece"], "never", PIECES);
+/** The words of that evidence, each drawing's by a name of its own (`wordsName`), so that a locked copy of it can be told
+ *  from all else that is locked of the draft. */
+export const DRAWN_WORDS = table("drawn_words", ["owner", "piece"], "never", PIECES, (t) => [
+  sql`UPDATE ${t} SET owner = owner || ' 0'`,
+]);
+/** Each drawing that went while something that it was drawn from went under a litigation hold, by the name of its words:
+ *  `again` is the moment, in milliseconds, at which it is next asked whether anything of it was destroyed since. It stays
+ *  as long as any locked copy does. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const LOCKED_DRAWING = table("locked_drawing", ["owner"], "never", (t) => [
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, owner TEXT NOT NULL, again INTEGER NOT NULL, PRIMARY KEY (project, owner))`,
+]);
+/** What such a drawing rested on, as its composer said. */
+export const LOCKED_RESTS = table("locked_rests", ["owner", "piece"], "never", PIECES);
 /** The findings the evidence states, by the key it gives each and its question, and since when the question is known to
  *  have changed. */
 export const DRAWN_FINDING = table("drawn_finding", ["draft", "finding"], "never", (t) => [
@@ -114,5 +127,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DRAWN,
   DRAWN_WORDS,
   DRAWN_FINDING,
+  LOCKED_DRAWING,
+  LOCKED_RESTS,
   EXPUNGING,
 ]);

@@ -9959,6 +9959,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.grant": { en: "Invite them" },
   "screen.queue.granted": { en: "you invited them" },
   "screen.queue.grouped": { en: "by the question or project each is under" },
+  "screen.queue.hold-on-action": { en: "the litigation hold on an action" },
+  "screen.queue.hold-on-case": { en: "the litigation hold on a case" },
+  "screen.queue.hold-on-project": { en: "the litigation hold on the whole project" },
   "screen.queue.how-found": { en: "How was this found?" },
   "screen.queue.how-untold": { en: "because how it was worked out is not told here" },
   "screen.queue.follow-end": { en: "Stop following" },
@@ -12662,7 +12665,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.edition-needed": { en: "Choose the edition it is about." },
   "screen.docket.entries-none": { en: "Nothing has been listed on this docket yet." },
   "screen.docket.entry-text": { en: "The entry, whole" },
-  "screen.docket.entry-text-says": { en: "This is exactly what is published." },
+  "screen.docket.entry-text-says": {
+    en: "This is exactly what is published, as Civicsmith writes it. In plain words it stands above.",
+  },
   "screen.docket.file": { en: "File something on this docket" },
   "screen.docket.file-means": {
     en: "For a response, a statement, a reaction, an outcome or a disclosure. It goes on your team's record first.",
@@ -12781,6 +12786,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "You can't see what it stands against. One entry answers all such contradictions of this finding.",
   },
   "screen.docket.outcome": { en: "What came of it?" },
+  "screen.docket.outcome-over": {
+    en: "Nothing changes in public by itself. Say here how things stand now, publish a next edition, or withdraw this one.",
+  },
   "screen.docket.outcome-needed": { en: "Choose what came of it." },
   "screen.docket.owed-say": { en: "This has to be on the public docket. It stays here until an owner has listed it." },
   "screen.docket.owed-tag": { en: "To be listed" },
@@ -14125,6 +14133,13 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.handed-by": { en: "Given by:" },
   "screen.matter.handed-on": { en: "on" },
+  "screen.matter.handed-before": {
+    en: "This counts for nothing: the paper's own day is later than the day said here. It can count once the right day is said, or the paper is brought to the question again with its own day pointed at rightly.",
+  },
+  "screen.matter.handed-own-day": { en: "The paper's own day:" },
+  "screen.matter.handed-after": {
+    en: "This counts for nothing: the day said here is later than the one on which this copy came in. It can count once the right day is said.",
+  },
   "screen.matter.handed-said": { en: "Said by" },
   "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
   "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },

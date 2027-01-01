@@ -368,8 +368,10 @@ function lateStands(
       : undefined;
   if (counted?.calculation !== rests.evidence?.calculation) return false;
   if (match === null || came === "no") return rests.match === null || rests.match.isTakenBack === true;
-  // One that may have met it leaves a state standing only where a calculation meets the duty.
-  if (came === "unsure" || came === "withdrawn") return rests.match === null && rests.evidence !== null;
+  // One that may have met it leaves a state standing only where a calculation meets the duty, and in time where what was
+  // matched was withdrawn, or its amount wasn't found.
+  if (came !== "yes")
+    return rests.match === null && rests.evidence !== null && (came === "unsure" || text(row.state) !== "met_late");
   const isSame = match.exception === null && sameMatch(matchRests(match), rests.match);
   return isSame && canonical(matchDate(state, ctx, match).from) === canonical(rests.dated ?? []);
 }

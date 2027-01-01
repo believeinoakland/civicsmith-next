@@ -1,8 +1,9 @@
 // Where a machine's own words stand in what it judged and recommended, and what is told, kept and removed of them: why it
 // judged a pair as it did, and why it recommended a respect, each beside what is proposed.
 import { canonicalJson } from "@civicsmith/kernel-grammar";
-import { askHold, type Row, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { askHoldOf, type Row, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import {
+  askedToForget,
   freeWordsOf,
   type MadeBy,
   proposalsTold,
@@ -117,8 +118,9 @@ export function actsTold(eyes: Eyes, one: Candidate): readonly (Act & { readonly
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const forgetWords =
   (state: ContradictionState): WordsForgetter =>
-  ({ by, from }, { ground, by: member }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by, from }, on) => {
+    const { ground, by: member } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.transact(null, (tx) => {
         const clearing = { tx, by: member, ground, hold };
         const went = new Set<string>();
@@ -174,3 +176,4 @@ export const forgetWords =
         return accept(went.size > 0);
       }),
     );
+  };

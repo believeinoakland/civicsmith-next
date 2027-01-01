@@ -6,11 +6,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { wholeExpunging } from "@civicsmith/kernel-record";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
   type HoldAnswer,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
   type Row,
@@ -19,6 +20,7 @@ import {
   tombstonesFor,
 } from "@civicsmith/kernel-store";
 import {
+  askedToForget,
   freeWordsOf,
   type LeftWordsTaker,
   proposalsTold,
@@ -210,8 +212,9 @@ export function putBack(tx: Transaction, row: Row): void {
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const forgetProposedWords =
   (state: SweepsState): WordsForgetter =>
-  ({ by, from }, { ground, by: member }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by, from }, on) => {
+    const { ground, by: member } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.commit<boolean, GroundIncomplete | HoldInPlace | HoldUnknown>(null, (tx) => {
         let went = false;
         for (const row of state.rows(
@@ -233,6 +236,7 @@ export const forgetProposedWords =
         return accept(went);
       }),
     );
+  };
 /** Has the feed tell that an AI's words went though a hold stood, or could not be asked. */
 function tellHeld(
   state: SweepsState,
@@ -328,8 +332,8 @@ export const takeLeftWords =
 export const expungedNext = (state: SweepsState): number | null =>
   numberOrNull(state.row(sql`SELECT MIN(value) AS next FROM ${REACHED} WHERE name LIKE ${`${EXPUNGED}%`}`)?.next);
 /** Asks the hold on the whole team of why an AI proposed to watch each document expunged since, and why a member set that
- *  aside, which the forgetter can't ask (`forgetterOf`). What is confidential of it goes where none stands, and else stays
- *  for `takeLeftWords`; where none can be asked it is asked again a day later. On any other ground it went with the
+ *  aside, which the forgetter can't ask (`forgetterOf`). What is confidential of it goes the way that the document
+ *  went; before locks are registered it stays for `takeLeftWords` while a hold stands; where none can be asked it is asked again a day later. On any other ground it went with the
  *  document, and the feed tells of the hold. Answers whether any was asked. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -340,7 +344,12 @@ export async function settleExpunged(state: SweepsState): Promise<boolean> {
   );
   for (const name of marks.map((row) => String(row.name))) {
     const document = name.slice(EXPUNGED.length) as Id<string>;
-    await askHold(store, { form: "whole" }, (hold) =>
+    // It goes the way that the document went, once the record tells how.
+    const asking = (): HoldAsking => {
+      const ground = wholeExpunging(record, document)?.ground.ground;
+      return { over: { form: "whole" }, follows: document, ...(ground && { ground }) };
+    };
+    await askHoldOf(store, asking, (hold) =>
       state.write(null, (tx) => {
         // Another run may have done it meanwhile.
         if (runIn(tx, sql`DELETE FROM ${REACHED} WHERE name = ${name} RETURNING name`).length === 0) return;

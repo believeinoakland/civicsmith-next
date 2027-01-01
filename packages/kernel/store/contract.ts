@@ -82,6 +82,7 @@ import {
   isLocked as isLockedImpl,
   releaseLocked as releaseLockedImpl,
   removedWhileHeld as removedWhileHeldImpl,
+  wentWhileHeld as wentWhileHeldImpl,
 } from "./src/locks.ts";
 import { schedulerMemory as schedulerMemoryImpl } from "./src/memory.ts";
 import {
@@ -566,8 +567,7 @@ export type Transaction = Branded<object, "Transaction">;
  *  package's scope: everything it writes lands together, or, when it throws or returns a refusal, nothing does and the
  *  refusal is returned. A transaction never spans two scopes. Returns what the function returned. The work writes only
  *  through the transaction it is given, or through one joined to it with `joinTransaction`; opening another
- *  transaction while one is open on the same storage object is a defect and throws. Joining by value is the one way a
- *  second package's writes share a commit; nothing joins ambiently. */
+ *  transaction while one is open on the same storage object is a defect and throws. */
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export const transact: <T, C extends string>(
   store: PackageStore,
@@ -811,14 +811,11 @@ export const askHold: <T>(
  *  place; or refuses. While a hold stands, or it cannot be told whether one does, the confidential ground is refused;
  *  the other three proceed, and the tombstone keeps what was answered. An answer asked of one bundle covers only rows
  *  whose bundle column names it; giving it for any other row is a defect and throws, and rows of no bundle need the
- *  answer asked of the whole store. It tells no one: when the ground is that the material is unlawful to hold and a
- *  hold stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that
- *  keeps the holds, since only it knows who placed one; each package that removes tells it of such acts by a feed of
- *  its own. The key names some of the table's declared key columns and its bundle column, and no other, so the
- *  tombstone never holds content; a table that declares neither cannot be expunged. In the published scope an edition
- *  stands, and its tables are unreachable, but on the one ground for destroying a document in it: that the document is
- *  unlawful to hold. The tombstone is append-only and outlives every purge and every later expunging. The act is
- *  admitted as a member's before it reaches here. */
+ *  answer asked of the whole store. It tells no one of a hold that stood: the package that keeps the holds does. The
+ *  key names some of the table's declared key columns and its bundle column, and no other, so the tombstone never holds
+ *  content; a table that declares neither cannot be expunged. In the published scope an edition stands, and its tables
+ *  are unreachable, but to destroy a document in it that is unlawful to hold. The tombstone is append-only and outlives
+ *  every purge and every later expunging. The act is admitted as a member's before it reaches here. */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -853,8 +850,7 @@ export const tombstones: (
  *  any that took it with others of its bundle. An expunging whose key names no column of the one given may have reached
  *  the same rows, which nothing left of them can tell, and is not returned. The key is formed as `expunge` takes one.
  *  A whole number is one value, given as a number or as a bigint; a number and a text that writes it are two values
- *  here, though `expunge` may match a row by either.
- *  Only the table's own tombstones are read, however many the scope holds. */
+ *  here, though `expunge` may match a row by either. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const tombstonesFor: (
   store: PackageStore,
@@ -941,6 +937,15 @@ export const removedWhileHeld: (
   after: number,
   limit: number,
 ) => { readonly removed: readonly HeldRemoval[]; readonly next: number } = removedWhileHeldImpl;
+
+/** How a thing that was removed went, by its own id, and not by what only hangs on it: whether a locked copy is found by
+ *  it, `null` where that isn't known, as of one that went with no hold; and when, and by whom, it was last destroyed by
+ *  that id as unlawful to hold (`destroyLocked`). */
+export const wentWhileHeld: (
+  store: PackageStore,
+  id: string,
+) => { readonly isLocked: boolean | null; readonly unlawful: Pick<HeldRemoval, "by" | "at"> | null } =
+  wentWhileHeldImpl;
 
 /** The one reader of locked copies. */
 export type LockedReader = Branded<object, "LockedReader">;

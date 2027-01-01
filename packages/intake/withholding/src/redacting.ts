@@ -13,8 +13,8 @@ import { spendUpload, uploadReady } from "@civicsmith/intake-gathering";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
-import { type Actor, askHold, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type FreeWords, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
+import { type Actor, askHoldOf, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { askedToForget, type FreeWords, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { mayOpen } from "./confiding.ts";
 import { removals as fits } from "./declare.ts";
@@ -181,7 +181,8 @@ function flaggedTold(state: State, ctx: CallContext, document: string): readonly
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const forgetFlagWords =
   (state: State): WordsForgetter =>
-  async (of, { ground, by }) => {
+  async (of, on) => {
+    const { ground, by } = on;
     const reasoned = (document: string | null) =>
       state
         .rows(
@@ -192,28 +193,31 @@ export const forgetFlagWords =
     let went = false;
     let kept: Exclude<Awaited<ReturnType<WordsForgetter>>, { readonly ok: true }> | null = null;
     for (const document of new Set(reasoned(null).map(({ row }) => String(row.document) as Document))) {
-      const removed = await askHold(state.given.store, { form: "bundle", bundle: document }, (hold) =>
-        state.transactAs(by, (tx) => {
-          // Asked again here: while the hold was asked, the document may have gone by an act of its own.
-          const flags = reasoned(document);
-          if (flags.length === 0) return accept(false);
-          for (const { row, removal } of flags) {
-            const { candidate, by_actor, at, state: stands, ended_by = null, ended_at = null } = row;
-            const left = expunge(tx, CANDIDATE, { document, candidate: Number(candidate) }, ground, by, hold);
-            if (!left.ok) {
-              const { code } = left;
-              if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown")
-                return refuse(code);
-              throw new TypeError(`withholding: the words of a flagged place weren't expunged (${code})`);
+      const removed = await askHoldOf(
+        state.given.store,
+        askedToForget(on, { form: "bundle", bundle: document }),
+        (hold) =>
+          state.transactAs(by, (tx) => {
+            // Asked again here: while the hold was asked, the document may have gone by an act of its own.
+            const flags = reasoned(document);
+            if (flags.length === 0) return accept(false);
+            for (const { row, removal } of flags) {
+              const { candidate, by_actor, at, state: stands, ended_by = null, ended_at = null } = row;
+              const left = expunge(tx, CANDIDATE, { document, candidate: Number(candidate) }, ground, by, hold);
+              if (!left.ok) {
+                const { code } = left;
+                if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown")
+                  return refuse(code);
+                throw new TypeError(`withholding: the words of a flagged place weren't expunged (${code})`);
+              }
+              runIn(
+                tx,
+                sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${Number(candidate)}, ${JSON.stringify({ ...removal, reason: "" })}, ${String(by_actor)}, 1, ${String(at)}, ${String(stands)}, ${ended_by}, ${ended_at})`,
+              );
             }
-            runIn(
-              tx,
-              sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${Number(candidate)}, ${JSON.stringify({ ...removal, reason: "" })}, ${String(by_actor)}, 1, ${String(at)}, ${String(stands)}, ${ended_by}, ${ended_at})`,
-            );
-          }
-          if (hold.stands !== false) keepRemoval(tx, document, { ground, by }, hold, state.instant(), true);
-          return accept(true);
-        }),
+            if (hold.stands !== false) keepRemoval(tx, document, { ground, by }, hold, state.instant(), true);
+            return accept(true);
+          }),
       );
       if (removed.ok) went ||= removed.value;
       else kept = removed;

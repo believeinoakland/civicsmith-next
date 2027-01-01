@@ -4,14 +4,16 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AnalysisState, runIn } from "./state.ts";
 import { HELD_JSON } from "./tables.ts";
 
-/** Whose part of what is held: a calculation's inputs, recipe, results, grade facts, passages not placed, and what its
- *  evaluation read; and a workbook's envelope and lint, by its calculation, and each recompute of it by its number. */
+/** Whose part of what is held: a calculation's inputs, recipe, results, grade facts, passages not placed, what was
+ *  found in the words cited of the figures typed into it or tied to its cells, and what its evaluation read; and a
+ *  workbook's envelope and lint, by its calculation, and each recompute of it by its number. */
 export const heldAs = {
   inputs: (calculation: string) => `${calculation} inputs`,
   recipe: (calculation: string) => `${calculation} recipe`,
   results: (calculation: string) => `${calculation} results`,
   grade: (calculation: string) => `${calculation} grade`,
   passages: (calculation: string) => `${calculation} passages`,
+  inText: (calculation: string) => `${calculation} in_text`,
   read: (calculation: string) => `${calculation} read`,
   envelope: (calculation: string) => `${calculation} envelope`,
   lint: (calculation: string) => `${calculation} lint`,

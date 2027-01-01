@@ -18,6 +18,7 @@
 // | A text (`voiding.ts`) | kept and given | the case is held or undetermined | the case is neither: given to nobody from that instant |
 // | | kept, given to nobody | the case is neither, and not yet cleared, or a litigation hold stands or can't be told | `clearText`: in the act that ends it, by the consumer, or as the hold is released (`clearReleased`) |
 // | | the same | something it quotes was removed | `goAsWent`, by the consumer: cleared where that was destroyed, or no hold stands in the team; else locked |
+// | | the same | whether anything it quotes was removed can't be told | `goAsWent`: it stays while a hold covers it; else cleared where no hold stands in the team, or locked |
 // | | locked | no row, and a locked copy of `kernel/store` | `goAsWent`: destroyed once something it quotes is; else it goes a day after the last hold |
 // | | cleared | no row | nothing: it is for good |
 // | An owner's agreement (`standsBy` of `owners.ts`, by the contract's table) | `asked` | they have answered nothing | `agreeToCase`: agreed; `withholdAgreement`: objects |

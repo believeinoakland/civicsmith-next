@@ -21,6 +21,7 @@ import {
   wholeSentences,
 } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
@@ -243,6 +244,12 @@ export function datedBy(state: State, held: ListHeld, { document, pieces }: Slot
 /** The day that a document gives as its own, `null` where none is known. */
 export const ownDay = (state: State, held: ListHeld, slot: Slot): string | null =>
   oneDay(held, datedBy(state, held, slot)?.words);
+/** Whether a call itself reads the words by which a document gives its own day. */
+export function isDayRead({ given }: State, ctx: CallContext, { pieces }: Slot): boolean {
+  const piece = pieces.get("dated");
+  const [read = null] = piece === undefined ? [] : contentNamed(given.contents, ctx, [piece as unknown as PieceNamed]);
+  return read !== null && !read.withdrawn && read.text.words !== null;
+}
 /** A document as it is laid. `byThen` says that its kind shows a thing only by a day: that of its copy, where it gives
  *  none itself; `handed`, how it reached the team by its members' words, where it wasn't fetched from the body itself. */
 function documentLaid(

@@ -116,7 +116,10 @@ export const Cases = casesObject({
     const { notices } = await judged(w, await composed(w, draft, {}, "ann", chosen));
     const told = notices.filter(({ notice }) => notice === "rule_not_stated" || notice === "outcome_left_out");
     assert.deepEqual(told, [
-      { notice: "outcome_left_out", carried: "ACT-one", why: "breach_not_stated" },
+      {
+        ...{ notice: "outcome_left_out", carried: "ACT-one", determination: null },
+        ...{ why: "breach_not_stated", paper: null, cannotGo: null },
+      },
       { notice: "rule_not_stated", ...VOTES, none: "held_back" },
     ]);
     slots.stating = null;

@@ -13,6 +13,7 @@ import type {
   Input,
   InputFigures,
   ResolutionSuggested,
+  TypedInText,
 } from "@civicsmith/substrate-analysis";
 import {
   type Ask,
@@ -933,6 +934,18 @@ export const figureSaid = (says: FigureSaid | null | undefined): ViewPart =>
         standingWord(says.standing.standing),
         "words" in says.standing ? written(says.standing.words) : null,
       );
+
+/** What is said of a figure typed in that the words cited for it weren't found to give, or its year or day, and how to go
+ *  on; or that it can't be told whether they do. Nothing of one they give. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const typedDoubts = ({ amount, period }: Partial<TypedInText> = {}): readonly ViewPart[] => [
+  amount === false ? said("screen.calculation.figure-not-found") : null,
+  period === false ? said("screen.money.year-not-found") : null,
+  amount === false || period === false ? said("screen.calculation.not-found-help") : null,
+  amount === null ? undetermined(said("screen.calculation.figure-untold")) : null,
+  period === null ? undetermined(said("screen.money.year-untold")) : null,
+];
 
 type CitedRef = Extract<Input["ref"], { readonly figure: unknown }>;
 /** The figures cited among some inputs, each by its place among them. */

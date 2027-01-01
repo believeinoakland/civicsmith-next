@@ -11,6 +11,10 @@ const CONCLUDED_WORDS =
   "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”, and not “the manager lied” but what the manager said and what the record shows. To quote a document, cite the passage that the words stand in. Words of a reading are changed by writing another reading from it.";
 
 export const REMEDIES = {
+  agree_handed: {
+    handed_day_refused:
+      "Ask whoever said it to say the right day. If the words pointed at for the paper's own day are the wrong ones, bring the paper to the question again with the right ones.",
+  },
   conclude_for_project: { words_accuse: CONCLUDED_WORDS },
   attest_money_figure: { fact_withdrawn: "Vouch for the figure that took its place, if there is one." },
   attest_text: {

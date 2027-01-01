@@ -2,8 +2,9 @@
 // one up, and what is left of them once something that the AI's run had read is expunged.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { askHold, sql, tombstonesFor } from "@civicsmith/kernel-store";
+import { askHoldOf, sql, tombstonesFor } from "@civicsmith/kernel-store";
 import {
+  askedToForget,
   freeWordsOf,
   type LeftWordsTaker,
   proposalsTold,
@@ -105,8 +106,9 @@ export function restOf(one: Proposal): { readonly why: string; readonly reason: 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const forgetStepWords =
   (state: StepsState): WordsForgetter =>
-  ({ by, from }, { ground, by: member }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by, from }, on) => {
+    const { ground, by: member } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.transact(null, (tx) => {
         let went = false;
         for (const row of runIn(
@@ -135,6 +137,7 @@ export const forgetStepWords =
         return accept(went);
       }),
     );
+  };
 
 /** Takes for good what a hold kept of an AI's words beneath a step's, as somebody removed those, once no hold stands: in
  *  the name of whoever did, by the last tombstone. */

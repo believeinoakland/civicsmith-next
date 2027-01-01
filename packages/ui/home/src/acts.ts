@@ -357,6 +357,7 @@ const onHold = (item: Item): string =>
  *  leads to by its name once a screen opens it. */
 const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | null>> = {
   accept_ai_warning: onAi,
+  agree_handed: onIt("matter"),
   answer_ai_exploring: onAi,
   ask_for_check: onQuestion(),
   ask_from_action: onAction(),
@@ -409,6 +410,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   move_action: onAction(),
   open_question: onProject("project"),
   place_entry: onIt("docket"),
+  placings: onIt("docket"),
   prepare_case: onDraft("publish"),
   place_hold: onHold,
   read_again: onDocument("document"),

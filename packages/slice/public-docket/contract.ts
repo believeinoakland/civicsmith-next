@@ -78,6 +78,7 @@ import {
 import {
   DOCKET_ENTRY_MAX as DOCKET_ENTRY_MAXImpl,
   DOCKET_FORMAT as DOCKET_FORMATImpl,
+  FILED_AS_CONTESTING as FILED_AS_CONTESTINGImpl,
   readDocketEntry as readDocketEntryImpl,
   WITHDRAWN_RESPONSE as WITHDRAWN_RESPONSEImpl,
   writeDocketEntry as writeDocketEntryImpl,
@@ -489,6 +490,58 @@ export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type OriginalAt = { readonly address: string } | { readonly office: string };
 
+/** What kind of file an entry carries, by the ending that files of the kind are named by. */
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+export type FileKind =
+  | "pdf"
+  | "docx"
+  | "docm"
+  | "dotx"
+  | "dotm"
+  | "doc"
+  | "odt"
+  | "rtf"
+  | "txt"
+  | "html"
+  | "xml"
+  | "eml"
+  | "xlsx"
+  | "xlsm"
+  | "xltx"
+  | "xltm"
+  | "xlam"
+  | "xlsb"
+  | "xls"
+  | "ods"
+  | "pptx"
+  | "pptm"
+  | "potx"
+  | "potm"
+  | "ppsx"
+  | "ppsm"
+  | "ppam"
+  | "ppt"
+  | "odp"
+  | "jpg"
+  | "png"
+  | "gif"
+  | "tif"
+  | "webp"
+  | "heic"
+  | "avif"
+  | "bmp"
+  | "jp2"
+  | "ico"
+  | "zip"
+  | "gz"
+  | "rar"
+  | "7z"
+  | "tar"
+  | "bz2"
+  | "xz"
+  | "zst"
+  | "sqlite";
+
 /** The captured copy of what an entry brings from outside the team: its fingerprint; where it came from; the grade of its
  *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held.
  *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
@@ -504,7 +557,12 @@ export type OriginalAt = { readonly address: string } | { readonly office: strin
  *
  *  `original` says where anybody can get the original, by the word of a member that nothing in the record shows: the
  *  file carried may then leave out a person's home address or telephone number that stands there. It is left out, and
- *  never `null`, where nobody said that; and it is refused where no file is carried, and of what others sent. */
+ *  never `null`, where nobody said that; and it is refused where no file is carried, and of what others sent.
+ *
+ *  `kind` says what kind of file is carried, as Civicsmith read it in the bytes of that very file, and so in a copy's own
+ *  where a copy is carried: never by a name, by what whoever sent it said of it, or of the original of a copy. It tells
+ *  nothing that the file beside it doesn't. It is left out, and never `null`, where the bytes don't tell, and refused
+ *  where no file is carried. A table in plain text is a text by its bytes. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:yz1ber — There are no confidential docket entries
@@ -519,6 +577,7 @@ export type EntryCapture = {
   readonly archived: string | null;
   readonly carried: boolean;
   readonly original?: OriginalAt;
+  readonly kind?: FileKind;
 };
 
 /** What somebody outside the team sent to the docket: it goes as it came, and no copy is made of it. */
@@ -546,6 +605,14 @@ export type DeletionGround = { readonly is: "unlawful_to_hold" };
 export const WITHDRAWN_RESPONSE: "A response to this case was sent to its docket and was withdrawn before it was listed." =
   WITHDRAWN_RESPONSEImpl;
 
+/** The format's own words for a response or a statement that the team filed as contesting the edition it is on. They are
+ *  the word of the member who filed it, and not Civicsmith's judgment, and are part of what is signed. An entry without
+ *  them says nothing of it, and never that it doesn't contest. Of a reaction and a receipt none is said: the one has the
+ *  team's own summary, and the other says no more than that something came, and why it isn't shown. */
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+export const FILED_AS_CONTESTING: "The team filed this as contesting this edition." = FILED_AS_CONTESTINGImpl;
+
 /** What an entry says, by its kind. Every kind but a reaction is on the shelf the team stands behind as accurately
  *  listed. What stays in the team's own record only is `slice/docket`'s, and has no form here. */
 // canon:cn9keg — The docket has three shelves
@@ -560,6 +627,7 @@ export type EntryBody =
       readonly from: EntryFrom;
       readonly received: EntryDay;
       readonly captured: CapturedAsSent;
+      readonly filedAs?: typeof FILED_AS_CONTESTING;
     }
   /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole; or, since nobody
    *  sent it to the docket, the copy made of it (`EntryCopy`) where a member supplied its file, or, of one fetched
@@ -573,6 +641,7 @@ export type EntryBody =
       readonly from: Extract<EntryFrom, { who: "subject" | "holder" }>;
       readonly received: EntryDay;
       readonly captured: EntryCapture & { readonly carried: true };
+      readonly filedAs?: typeof FILED_AS_CONTESTING;
     }
   /** Something said elsewhere: where it is, its archived copy, and a summary in the team's words; never the article. */
   // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
@@ -581,7 +650,7 @@ export type EntryBody =
       readonly shelf: "reactions";
       readonly from: EntryFrom;
       readonly received: EntryDay;
-      readonly captured: Omit<EntryCapture, "original"> & {
+      readonly captured: Omit<EntryCapture, "original" | "kind"> & {
         readonly copy: null;
         readonly archived: string;
         readonly carried: false;

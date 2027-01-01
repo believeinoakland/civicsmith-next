@@ -80,7 +80,7 @@ function codesOf({ faults = [], wants = [] }: RecheckDetail): ReadonlyMap<string
       entries.add(entry);
     } else {
       const before = failed.get(one.check) ?? [{ name: "check", code: one.check, owner: JUDGING }];
-      const words = "of" in one ? fact("forbidden_word", one.of.words) : [];
+      const words = one.check === "words_accuse" ? fact("forbidden_word", one.of.words) : [];
       const isTold = words.some(({ value }) => before.some((told) => told.value === value));
       failed.set(one.check, isTold ? before : [...before, ...words]);
     }
@@ -181,7 +181,9 @@ export function ofSigned<K extends Final | "signer_not_owner" | ForeignCode>(
     ...fact("part", at),
     ...checks.map((check) => ({ name: "check", code: check, owner: JUDGING })),
     // Which of a member's words are to be written again.
-    ...[...new Set(faults.flatMap(({ words }) => words ?? []))].flatMap((words) => fact("forbidden_word", words)),
+    ...[...new Set(faults.flatMap(({ check, words }) => (check === "words_accuse" ? (words ?? []) : [])))].flatMap(
+      (words) => fact("forbidden_word", words),
+    ),
   ];
   // A signature that the runtime could not judge was not found to be wrong.
   const untold = code === "signature_refused" && why === "not_judged";

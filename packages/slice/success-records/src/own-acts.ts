@@ -159,7 +159,7 @@ function legsOf(state: State, question: Id<string>, version: string): BasisHeld[
 }
 
 /** The record by what is open to all the project. */
-const ownSight = ({ given }: State, project: Id<string>): CallContext =>
+export const ownSight = ({ given }: State, project: Id<string>): CallContext =>
   ({
     ...given.whole(),
     sight: { projects: [project], skeleton: [], administers: false },

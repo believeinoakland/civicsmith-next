@@ -120,6 +120,15 @@ const isPrivateLink = (address: string): boolean => KEYED.test(address) || SHARE
 /** The site of a private link, `null` for an address that is none. */
 export const privateSite = (address: string): string | null =>
   isPrivateLink(address) ? (/^https?:\/\/[^/?#]+/i.exec(address)?.[0].replace(/\/\/[^/]*@/, "//") ?? "") : null;
+/** What stands in the place of an address of which a part isn't given, since it may be somebody's home or telephone. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function addressKept(address: string, holds: (text: string) => boolean): string {
+  const site = /^https?:\/\/[^/?#]+/i.exec(address)?.[0].replace(/\/\/[^/]*@/, "//") ?? "";
+  const why = "a street address or a telephone number stands in it";
+  return site === "" || holds(site)
+    ? `An address of the web that isn't given here, since ${why}`
+    : `${site} (the rest of this address isn't given here, since ${why})`;
+}
 /** Whether words are the address of a page, and tell no name or password by which it opens. */
 export const isWebAddress = (words: string): boolean =>
   words.length <= ADDRESS_MAX && /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$/i.test(words);
@@ -142,6 +151,26 @@ export function isPublic(state: RenditionsState, document: Id<string>, seen: rea
           (one.came === "with_page" && one.from !== null && isPublic(state, one.from, [...seen, document]))),
     ) || archivesOf(state, document).some((archive) => isPublic(state, archive, [...seen, document]))
   );
+}
+/** Whether a name or an address by which a document is called stood where anybody could get it: with the very arrival by
+ *  which it was public, or in an archive that was. Rows kept of a register's file are called as that file is, or by the
+ *  address at which its publisher served it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function isCalledOpenly(
+  state: RenditionsState,
+  document: Id<string>,
+  called: string,
+  seen: readonly string[] = [],
+): boolean {
+  if (seen.includes(document)) return false;
+  return arrivalsOf(state.given.capturing, document).some((one) => {
+    if (one.came === "register_part" && one.from !== null)
+      return isCalledOpenly(state, one.from, called, [...seen, document]);
+    if (one.name !== called && one.address !== called) return false;
+    if (one.came === "fetched" || one.came === "register_part") return isOpenAddress(one);
+    const isWithin = one.came === "unpacked" || (one.came === "with_page" && isOpenAddress(one));
+    return isWithin && one.from !== null && isPublic(state, one.from);
+  });
 }
 /** Whether a register's kept file is of a public register: kept from the publisher as the register was read, or from a
  *  document that anybody could get, or that whoever gave it, not signed in, says was published at such an address, unless

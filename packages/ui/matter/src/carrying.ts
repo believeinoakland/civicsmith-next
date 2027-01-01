@@ -1,6 +1,7 @@
 // Carrying a success, a harm put right or a cure into the next edition of one of the project's published cases: what waits
 // there already, with the way to take it back, and the form for it. Nothing is published by it.
 
+import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -37,6 +38,7 @@ import {
 import type { Rule } from "./rule-seen.ts";
 import type { OfCases } from "./successes-seen.ts";
 import type { CarryMade, Outcome } from "./telling-seen.ts";
+import { documentNamed, type Things } from "./things.ts";
 
 type Case = Answer<"listCases">["cases"][number];
 type Carried = Answer<"outcomesCarried">["carried"][number];
@@ -93,16 +95,28 @@ export function carriedIn(view: MatterView): Pick<InCases, "reading"> & {
 export const mayGo = ({ standing }: Pick<Judged, "standing">, { reads }: Pick<Rule, "reads">): boolean =>
   standing.is === "live" && reads === "not_followed";
 
-/** Where it waits already: for which case, in which words, that no case can state it any more where so it is, and the way
+/** Why no case could state it, as far as the record tells that before a case is made: the one cause, and its document. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+const whyInNoCase = (things: Things, { why, paper, cannotGo }: NonNullable<Carried["out"]>): View =>
+  layout(
+    "stack",
+    small(
+      said("screen.case.outcome-no-case"),
+      said(codeWord("case-checks", why)),
+      cannotGo === null ? null : said(codeWord("case-checks", cannotGo)),
+    ),
+    paper === null ? null : small(documentNamed(things, String(paper))),
+  );
+/** Where it waits already: for which case, in which words, that no case can state it where so it is, and why, and the way
  *  to take it back. */
-const waitingRow = (view: MatterView, { in: one, it }: Waits, takesPart: boolean): View =>
+const waitingRow = (view: MatterView, things: Things, { in: one, it }: Waits, takesPart: boolean): View =>
   row({
     key: `waits-${String(it.carried)}`,
     words: together(said("screen.matter.waits-for"), space, caseNamed(one)),
     beneath: layout(
       "stack",
       wordsOf(it.says),
-      it.holds ? null : changed("screen.matter.waits-no-more"),
+      it.out !== null ? whyInNoCase(things, it.out) : it.holds ? null : changed("screen.matter.waits-no-more"),
       small(byWhom(String(it.by), it.at), it.withheld ? said("screen.projects.some-withheld") : null),
       wentFrom(view, it.removed),
     ),
@@ -119,7 +133,7 @@ const waitingRow = (view: MatterView, { in: one, it }: Waits, takesPart: boolean
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export function carrying(
   view: MatterView,
-  { judged }: Known,
+  { judged, things }: Known,
   what: Outcome,
   {
     may,
@@ -139,7 +153,7 @@ export function carrying(
   if (own.length === 0 && !isOffered && !isOpen && !(may && isUnread)) return null;
   return layout(
     "stack",
-    own.length === 0 ? null : layout("sheet", ...own.map((one) => waitingRow(view, one, takesPart))),
+    own.length === 0 ? null : layout("sheet", ...own.map((one) => waitingRow(view, things, one, takesPart))),
     may && isUnread ? small(said("screen.matter.waits-unread"), untold(reading)) : null,
     isOpen
       ? carryForm(view, open, free, reading, isUndone(judged, what))

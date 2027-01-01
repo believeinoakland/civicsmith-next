@@ -206,6 +206,8 @@ export const CHECKER = {
     "what is said of a rule in determination {determination} (rule {rule}) is not what its questions and the evidence in the case give, or a day is stated that the words shown don't give",
   "stated.rule_words_differ":
     "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand, or words said to be open don't stand in the rule",
+  "stated.piece.rule_words_differ":
+    "“{words}” is said to stand in the rule, in determination {determination} (rule {rule}), and doesn't stand there",
   "stated.answer_words_differ":
     "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else that the case leaves out, on the question, of a sum of money or of a record's days",
   "stated.undone.determination_overstated":
@@ -387,8 +389,10 @@ export const CHECKER = {
   "check.words_not_shown":
     "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
   "check.sentence_unsupported":
-    "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
+    "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote or a question asks.",
   "check.sentence_fact_not_cited": "A quotation, date, figure or name in a sentence is in nothing it cites.",
+  "check.said.sentence_fact_not_cited":
+    "“{said}”, in a sentence or in words on an act or an outcome, is in nothing cited for it.",
   "check.sentence_contradicted": "A sentence says something other than what the record holds.",
 } satisfies CheckerWords;
 

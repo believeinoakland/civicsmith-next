@@ -52,6 +52,7 @@ type Read = Answer<"readText">;
 export type Told =
   | { readonly of: "content"; readonly content: Content }
   | { readonly of: "document"; readonly held: Answer<"heldDocument"> }
+  | { readonly of: "removal"; readonly removal: Answer<"removalTold"> }
   | { readonly of: "words"; readonly read: Read }
   | { readonly of: "observation"; readonly observation: Answer<"readObservation"> }
   | { readonly of: "question"; readonly question: Answer<"readQuestion"> }
@@ -75,6 +76,17 @@ export const documentAsk = (document: string): Wanted => ({
   key: document,
   ask: taken(look(OPS.heldDocument, { document }), (held) => ({ of: "document" as const, held })),
 });
+/** What is asked of a passage that is there no more: whether its document was removed for good, and by which act. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const removalKey = (document: string): string => valueOf("removal", document);
+const removalAsk = (leg: Leg): readonly Wanted[] => {
+  const target = targetOf(leg);
+  if (target.kind !== "content" || isObservation(target.document)) return [];
+  if (!leg.conditions.some(({ what }) => what === "gone")) return [];
+  const { document } = target;
+  const ask = taken(look(OPS.removalTold, { document }), (removal) => ({ of: "removal" as const, removal }));
+  return [{ key: removalKey(document), ask }];
+};
 export const questionAsk = (question: string): Wanted => ({
   key: question,
   ask: taken(look(OPS.readQuestion, { question }), (read) => ({ of: "question" as const, question: read })),
@@ -235,7 +247,9 @@ export const wantedOnly = (targets: readonly Target[]): readonly Wanted[] => [
 ];
 /** All that is asked to show these legs, nothing twice; `claims` are the other sides whose marks are wanted with them. */
 export function wantedFor(legs: readonly Leg[], claims: readonly Side[]): readonly Wanted[] {
-  const all = new Map(legs.flatMap((leg) => wantedOf(targetOf(leg))).map((one) => [one.key, one]));
+  const all = new Map(
+    legs.flatMap((leg) => [...wantedOf(targetOf(leg)), ...removalAsk(leg)]).map((one) => [one.key, one]),
+  );
   const sides = sidesOf(legs, claims);
   return [...all.values(), ...(sides.length === 0 ? [] : [marksAsk(sides)])];
 }
@@ -441,6 +455,25 @@ const unread = (leg: Leg, reading: Reading<unknown>): Said => ({
   name: said(codeWord("basis", leg.target.kind)),
 });
 
+/** That the document of a passage was removed for good, where the member could see it: `null` where nothing says so. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function removedFrom(target: Target, known: Known): View | null {
+  const told = target.kind === "content" ? toldOf(known, removalKey(target.document), "removal") : null;
+  if (told === null) return null;
+  const { at, act } = told.removal;
+  return act === null
+    ? together(said("screen.document.removed"), space, moment(at))
+    : together(
+        said({ key: "screen.inbox.removed-by", values: { member: act.by } }),
+        called(", "),
+        moment(at),
+        called(". "),
+        said(codeWord("store", act.ground)),
+        called("."),
+      );
+}
+
 /** The codes by which the edition a leg names is held no more, or has no such finding. */
 const NOT_THERE: readonly string[] = ["edition_not_held", "edition_expunged", "imported_finding_unknown"];
 
@@ -466,9 +499,9 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
   if (reading.is !== "read") {
     const isMissing =
       target.kind === "imported_finding" && reading.is === "refused" && NOT_THERE.includes(reading.refusal.code);
-    return isMissing
-      ? { ...unread(leg, reading), words: undetermined(said("screen.question.edition-not-found")) }
-      : unread(leg, reading);
+    const went = reading.is === "refused" ? removedFrom(target, known) : null;
+    const instead = isMissing ? undetermined(said("screen.question.edition-not-found")) : went;
+    return instead === null ? unread(leg, reading) : { ...unread(leg, reading), words: instead };
   }
   const told = reading.value;
   if (target.kind === "content" && told.of === "content") {

@@ -11,6 +11,9 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../found/signatures"
     },
     {
@@ -153,6 +156,9 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../published"
     },
     {
       "path": "../shell"

@@ -26,7 +26,7 @@ import { fieldOf } from "./laying-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
 import type { Answer } from "./ops.ts";
 import { asked, choicesOf, choosingAtOnce, line, lineApart, small, space, valueIn, wentFrom, whenOf } from "./parts.ts";
-import { valueShown } from "./rule.ts";
+import { calculationUnfound, valueShown } from "./rule.ts";
 import { type FigureMade, type FigureSeeking, isListed, MONEY_OF, NO_FIGURE, namedByFacts } from "./telling-seen.ts";
 import { documentNamed, entityNamed, type Things, thingsOf } from "./things.ts";
 import { besideChosen, besideFound } from "./told-apart.ts";
@@ -51,6 +51,9 @@ type InText = Pick<Extract<From, { readonly fact: unknown }>, "inText">;
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 const amountUnfound = ({ inText }: InText): View | null =>
   inText?.amount === false ? said("screen.money.amount-not-found") : null;
+/** The same of a figure of the record, worked out from others or not. */
+const figureUnfound = (from: From): View | null =>
+  "calculation" in from ? calculationUnfound(from) : amountUnfound(from);
 /** Where a figure of the record comes from, with its grade and what is to be known of it. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 // canon:m0pr7j — A success record may carry figures computed from cited sources
@@ -69,7 +72,7 @@ export function figureShown(
             letter: earned.letter,
             ...("author" in earned && { because: called(earned.author) }),
           });
-  const unfound = "fact" in from ? amountUnfound(from) : null;
+  const unfound = figureUnfound(from);
   return layout(
     "stack",
     lineApart(fromNamed(from), graded),
@@ -99,11 +102,7 @@ export const figureAsItWas = ({ from, value }: Pick<FigureRead, "from" | "value"
     ? null
     : {
         from: "fact" in from ? { fact: String(from.fact) } : { calculation: String(from.calculation) },
-        shown: line(
-          value === null ? null : strong(valueShown(value)),
-          fromNamed(from),
-          "fact" in from ? amountUnfound(from) : null,
-        ),
+        shown: line(value === null ? null : strong(valueShown(value)), fromNamed(from), figureUnfound(from)),
       };
 
 type Fact = Answer<"moneyOf">["items"][number];

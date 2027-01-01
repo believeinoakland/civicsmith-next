@@ -93,7 +93,8 @@ function actBox(
   const tags = (rule: RuleOf, isIn: boolean): View => {
     const its = act?.given.norms.find((one) => isRule(rule, placeOf(id, one)));
     return line(
-      isIn ? tag("screen.case.rule-in", { as: "strong" }) : null,
+      // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+      isIn ? tag(told.waits(id) ? "screen.case.rule-in-waits" : "screen.case.rule-in", { as: "strong" }) : null,
       may && act !== null && its !== undefined && wasInLast(here, act.given, its)
         ? tag("screen.case.rule-in-last", { as: "plain" })
         : null,

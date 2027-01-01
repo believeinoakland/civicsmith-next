@@ -118,8 +118,9 @@ class Reading {
   /** Every finding that one of the case is, or comes to rest on. */
   readonly reached: ReadonlySet<ChainFinding>;
   readonly sentences: readonly { readonly part: Part; readonly faults: readonly SentenceFault[] }[];
-  /** The words of a determination or an outcome that what shows them does not bear out, each by its place and why. */
-  readonly worded: readonly { readonly at: Place; readonly codes: ReadonlySet<SentenceFault["code"]> }[];
+  /** The words of a determination or an outcome that what shows them does not bear out, each by its place, with why and
+   *  which word it is. */
+  readonly worded: readonly { readonly at: Place; readonly faults: readonly SentenceFault[] }[];
   readonly refused: readonly HeldText[];
   readonly #resolves: (cite: Cite) => boolean;
   readonly #strengths: ReadonlyMap<string, Strength>;
@@ -156,10 +157,9 @@ class Reading {
         names: [...evidence.names, ...names],
       });
       // What only the record shows of a rule, only the record can bear out; and that nothing shows them has a check of its own.
-      const codes = faults
-        .map(({ code }) => code)
-        .filter((code) => code === "sentence_contradicted" || (code === "sentence_fact_not_cited" && !beyond));
-      return { at, codes: new Set(codes) };
+      const isJudged = ({ code }: SentenceFault): boolean =>
+        code === "sentence_contradicted" || (code === "sentence_fact_not_cited" && !beyond);
+      return { at, faults: faults.filter(isJudged) };
     });
   }
 
@@ -532,20 +532,20 @@ const departs = ({ recomputed, workbook }: CaseCalculation): boolean =>
   recomputed !== "agrees" ||
   (workbook !== null && (workbook.recompute.outcome === "differs" || workbook.bindings.some(({ agreed }) => !agreed)));
 
-/** The faults of a sentence check, each in the part it was found in. */
+/** The faults of a sentence check, each in the part it was found in, one for each place, with the word it is of. */
 const inSentences =
   (code: SentenceFault["code"]) =>
-  ({ sentences, worded }: Reading): readonly Place[] => [
-    ...sentences.flatMap(({ part, faults }) =>
-      [...new Set(faults.filter((fault) => fault.code === code).map((fault) => fault.sentence))].map((sentence) => ({
-        part,
-        sentence,
-      })),
-    ),
-    ...new Map(
-      worded.filter(({ codes }) => codes.has(code)).map(({ at: place }) => [JSON.stringify(place), place]),
-    ).values(),
-  ];
+  ({ sentences, worded }: Reading): readonly Place[] => {
+    const found = new Map<string, Place>();
+    const add = (at: Place, said: string | null): void => {
+      const key = JSON.stringify(at);
+      if (!found.has(key)) found.set(key, said === null ? at : { ...at, said });
+    };
+    for (const { part, faults } of sentences)
+      for (const one of faults) if (one.code === code) add({ part, sentence: one.sentence }, one.said);
+    for (const { at, faults } of worded) for (const one of faults) if (one.code === code) add(at, one.said);
+    return [...found.values()];
+  };
 
 /** Names two sides may share though written apart by case or space. */
 const sameName = (name: string): string => plain(name).toLowerCase();

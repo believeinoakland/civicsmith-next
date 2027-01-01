@@ -52,7 +52,10 @@ const allOf = (...each: readonly (boolean | null)[]): boolean | null =>
 function saysSame(states: C.FilingStated | null, { stated }: Held, body: EntryBody): boolean | null {
   if ("from" in body) {
     const { who, name } = body.from;
-    const outlived = stated.received === body.received && stated.who === who;
+    // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+    const saysContest = body.kind === "response" || body.kind === "statement";
+    const isContestSame = !saysContest || (body.filedAs !== undefined) === (stated.contests === true);
+    const outlived = stated.received === body.received && stated.who === who && isContestSame;
     if (states === null) return outlived ? null : false;
     if (!outlived || !("from" in states) || states.from.name !== name) return false;
     if (body.kind === "reaction" && (states.kind !== "reaction" || states.summary?.words !== body.summary))

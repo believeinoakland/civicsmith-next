@@ -107,7 +107,8 @@ import { idText, isObject, json, memberReason, memberText, text, textOrNull, who
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
-import { countsUnfound } from "./unfound.ts";
+import { foundOf, typedOf } from "./typed.ts";
+import { countsUnfound, withUnfound } from "./unfound.ts";
 import { countsByWithdrawn, restsOnWithdrawn } from "./withdrawn.ts";
 import { keepRecompute, workedOut } from "./workbooks.ts";
 
@@ -156,6 +157,7 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Calculation["by"],
     at: text(row.made_at) as Instant,
+    ...typedOf(state, row, inputs, threshold),
   };
 }
 
@@ -199,7 +201,7 @@ async function createFrom(state: AnalysisState, ctx: CallContext, given: Calcula
   const id = state.write(ctx, judged.value);
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
   if (row === undefined) throw new TypeError("analysis: a created calculation was not held");
-  return accept(calculationOf(state, ctx, row));
+  return accept(withUnfound(state, ctx, calculationOf(state, ctx, row)));
 }
 
 /** What a calculation is created from, already parsed. */
@@ -256,6 +258,7 @@ async function judgedOnce(
     computed.bound === null
       ? computed.read
       : { ...computed.read, binding: await bindingRests(state, ctx, computed.bound) };
+  const inText = await foundOf(state, ctx, asked);
   // While the passages and the evidence were asked for, the caller may have left the project, or lost sight of an input.
   if (!focusAllowed(state, ctx, given.focus)) return refuse("focus_refused");
   const lost = asked.inputs.find(({ ref }) => !refSeen(state, ctx, ref));
@@ -286,6 +289,7 @@ async function judgedOnce(
     hold(tx, heldAs.results(made), computed.results);
     hold(tx, heldAs.grade(made), computed.grade);
     hold(tx, heldAs.passages(made), cited.undetermined);
+    if (Object.keys(inText).length > 0) hold(tx, heldAs.inText(made), inText);
     hold(tx, heldAs.read(made), read);
     keepRows(tx, made, computed.kept);
     for (const ref of computed.refs)
@@ -427,7 +431,7 @@ export async function readRun(
   const row = calculationRow(state, ctx, args.value.calculation);
   return row === null
     ? refuse("calculation_unknown")
-    : accept(calculationTold(state, ctx, calculationOf(state, ctx, row)));
+    : accept(calculationTold(state, ctx, withUnfound(state, ctx, calculationOf(state, ctx, row))));
 }
 
 /** The rows, the newest first, of the calculations made before one (`before`, its number) that name a project as focus,

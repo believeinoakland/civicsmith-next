@@ -12,7 +12,7 @@ import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import * as C from "../../contract.ts";
 import { check, draftReady, finding, MINUTES, pause, prepare, ready } from "./support.ts";
-import { preparationOf, world } from "./world.ts";
+import { preparationOf, slotsOf, world } from "./world.ts";
 
 const WORDS = "The lease was approved without a vote.";
 const keeps = (w: World): boolean => w.keeps(C.CASE_PREPARATION_PACKAGE, WORDS).length > 0;
@@ -120,6 +120,26 @@ export const Cases = casesObject({
     await w.done("ann", C.endHold, { project: TIPS, preparation, reason: "We start again." });
     await w.pass(DAY);
     await w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "It names a child." });
+    w.here.hold = false;
+    C.preparationHoldReleased(preparationOf(w), TIPS as Id<string>);
+    assert.deepEqual([keeps(w), locked(state)], [true, 0]);
+    await pause();
+    await w.pass(MINUTE);
+    assert.deepEqual([keeps(w), locked(state)], [false, 1]);
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a text of which nobody can tell whether what it quotes was removed is locked while any hold stands": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { draft } = await ready(w);
+    const { preparation } = await prepare(w, draft);
+    holds(w);
+    await w.done("ann", C.endHold, { project: TIPS, preparation, reason: "We start again." });
+    slotsOf(w).moved.outward = Number.NaN;
     w.here.hold = false;
     C.preparationHoldReleased(preparationOf(w), TIPS as Id<string>);
     assert.deepEqual([keeps(w), locked(state)], [true, 0]);

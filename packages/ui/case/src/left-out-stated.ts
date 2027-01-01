@@ -3,6 +3,7 @@
 // be told of stands behind one sentence, and nothing here says what kind of thing that was, or how many.
 
 import type { LeftOutOfCase, LeftOutThing } from "@civicsmith/slice-case-document";
+import { materialTitle } from "@civicsmith/ui-published";
 import {
   called,
   layout,
@@ -100,7 +101,8 @@ function endSaid(facts: Facts, named: Named, { finding, leg, thing }: LeftOutOfC
 /** An event that the owners left out of the timeline though it bears on a claim, whichever way it points. */
 // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
 function eventSaid({ materials }: Facts, { when, what, source }: LeftOutOfCase["events"][number]): View {
-  const title = (materials ?? []).find(({ sha256 }) => sha256 === source.material)?.title ?? null;
+  const held = (materials ?? []).find(({ sha256 }) => sha256 === source.material);
+  const title = held === undefined ? ({ key: "screen.published.a-document" } as const) : materialTitle(held);
   return layout(
     "box",
     paragraph(
@@ -109,7 +111,7 @@ function eventSaid({ materials }: Facts, { when, what, source }: LeftOutOfCase["
         together(when === null ? said("screen.published.no-date") : worldTime(when), called(": "), written(what)),
       ),
     ),
-    small(title === null ? said("screen.published.a-document") : called(title)),
+    small(typeof title === "string" ? called(title) : said(title)),
   );
 }
 
