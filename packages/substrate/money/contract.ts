@@ -288,6 +288,20 @@ export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Ex
 export const registerKeptReader: (money: Money, kept: KeptReader) => Outcome<true, SlotClosed> =
   handle.registerKeptReader;
 
+/** Whether the passage that a fact cites has its amount, and its year or day, as its text was read when the fact was
+ *  recorded: `false` only where that was read whole, by no machine, and has the amount in no form, or names another year
+ *  or day; else `null`. What is `false` is its recorder's word, and never told as the source's. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type FigureInText = { readonly amount: boolean | null; readonly period: boolean | null };
+/** Tells that, asked once as a fact citing a passage is recorded or taken up; until it is registered, `null` of both. */
+export type FigureReader = (
+  ctx: CallContext,
+  passage: CitedPassage,
+  stated: { readonly figure: AsJson<Figure>; readonly period: AccountingPeriod },
+) => Promise<FigureInText>;
+export const registerFigureReader: (money: Money, reader: FigureReader) => Outcome<true, SlotClosed> =
+  handle.registerFigureReader;
+
 /** Whether a line is held, standing, and seen by the call, as organisations judges. */
 export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 
@@ -637,6 +651,8 @@ export type MoneyFact = {
   readonly buys: { readonly what: string; readonly quantity: AsJson<Figure> | null } | null;
   readonly concerns: readonly Id<string>[];
   readonly source: FactSource;
+  /** Absent of one that cites no passage. */
+  readonly inText?: FigureInText;
   readonly method: ReadingMethod;
   readonly grade: MoneyGrade;
   readonly attestations: readonly FigureAttestation[];
@@ -843,10 +859,8 @@ export type InquiryUnseen = "inquiry_unseen";
 /** Takes a fact's figure as printed, its axes, period, standing (`null` where nobody looked for it), debt part,
  *  parties, balance class, what it buys, what it concerns, its one source and how it was read, and the inquiry it is
  *  recorded while asking (or `null`), and records it as the caller's act. A period's fiscal label is placed as
- *  `AccountingPeriod` states: by the fiscal year of the body it names, whatever the team states, else by the team's own
- *  statement or its jurisdiction's; where no year can be read, the fact is held with its period undetermined, stating
- *  why. Its grade is earned from its source and method, never given. A member's typed figure from a PDF enters at once,
- *  at a single typing's grade. Written at one site, in money's own transaction, which keeps one home per fact, one
+ *  `AccountingPeriod` states. Its grade is earned from its source and method, never given. A member's typed figure from a
+ *  PDF enters at once, at a single typing's grade. Written at one site, in money's own transaction, which keeps one home per fact, one
  *  source, an exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the record's gate
  *  does not judge. What the source rests on must be in use: the passage's document, the document a table was read from,
  *  or whichever of these a source fact rests on. A passage must lie inside its document; where the record cannot tell,
@@ -1094,6 +1108,7 @@ export type FactLabel = {
   readonly payee: SideLabel;
   readonly period: AccountingPeriod;
   readonly withdrawn: boolean;
+  readonly inText?: FigureInText;
   readonly membersOnly?: true;
 };
 
@@ -1288,6 +1303,7 @@ export type FigureState = {
   readonly standingRemoved: readonly RemovedNote[];
   readonly place: number | null;
   readonly laterThan: readonly MoneyFactId[];
+  readonly inText?: FigureInText;
   readonly membersOnly?: true;
 };
 

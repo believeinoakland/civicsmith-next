@@ -134,7 +134,7 @@ function takeWords(state: MoneyState, tx: Transaction, went: Went): void {
   keepPartyNotes(state, tx, document, until);
   runIn(
     tx,
-    sql`UPDATE ${FACT} SET figure = 'null', currency = '', period = ${NO_PERIOD}, period_start = NULL, period_end = NULL, fiscal_label = NULL, fiscal_body = NULL, payer = ${NO_PARTY}, payee = ${NO_PARTY}, payer_entity = NULL, payer_fund = NULL, payer_account = NULL, payee_entity = NULL, payee_fund = NULL, payee_account = NULL, payer_matched = 0, payee_matched = 0, buys = NULL, source = iif(source_fact IS NULL, json_object('passage', json_object('document', ${document})), source), standing_words = NULL, standing_passage = iif(standing_passage IS NULL, NULL, json_object('document', json_extract(standing_passage, '$.document'))) WHERE sight_document = ${document} AND (${until} IS NULL OR made_at <= ${until})`,
+    sql`UPDATE ${FACT} SET figure = 'null', in_text = NULL, currency = '', period = ${NO_PERIOD}, period_start = NULL, period_end = NULL, fiscal_label = NULL, fiscal_body = NULL, payer = ${NO_PARTY}, payee = ${NO_PARTY}, payer_entity = NULL, payer_fund = NULL, payer_account = NULL, payee_entity = NULL, payee_fund = NULL, payee_account = NULL, payer_matched = 0, payee_matched = 0, buys = NULL, source = iif(source_fact IS NULL, json_object('passage', json_object('document', ${document})), source), standing_words = NULL, standing_passage = iif(standing_passage IS NULL, NULL, json_object('document', json_extract(standing_passage, '$.document'))) WHERE sight_document = ${document} AND (${until} IS NULL OR made_at <= ${until})`,
   );
   runIn(
     tx,

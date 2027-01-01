@@ -19,6 +19,7 @@ import type {
   AccountingPeriod,
   BindingResolver,
   FactSource,
+  FigureReader,
   HypothesisTest,
   KeptReader,
   LineReader,
@@ -67,6 +68,13 @@ export function registerKeptReader(money: Money, kept: KeptReader): Outcome<true
   const state = MoneyState.of(money);
   return fillOnce(state, state.slots.kept !== null, () => {
     state.slots.kept = kept;
+  });
+}
+
+export function registerFigureReader(money: Money, reader: FigureReader): Outcome<true, SlotClosed> {
+  const state = MoneyState.of(money);
+  return fillOnce(state, state.slots.figures !== null, () => {
+    state.slots.figures = reader;
   });
 }
 

@@ -44,6 +44,7 @@ import {
   STAGES,
 } from "./declare.ts";
 import { seenRow } from "./facts.ts";
+import { foundInText } from "./in-text.ts";
 import {
   holdFact,
   type Judging,
@@ -361,10 +362,12 @@ export async function acceptMoneyProposalRun(
   if ("fact" in content) {
     const fact = await judgeProposed(state, ctx, content.fact);
     if (!fact.ok) return fact;
+    const inText = await foundInText(state, ctx, fact.value);
     if (!fact.value.isOfNow() || !seen(state, ctx, row)) return acceptMoneyProposalRun(state, ctx, given);
     const at = state.readAt(fact.value.restsOn, standingDocument(fact.value.standing));
     return inTransaction(state, ctx, (tx) => {
-      const made = holdFact(state, ctx, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false });
+      const sides = { payer: false, payee: false };
+      const made = holdFact(state, ctx, tx, fact.value, ctx.caller, false, null, sides, inText);
       if (!made.ok) return made;
       const taken = takeUp(tx, ctx, { ...taking, at }, made.value);
       return taken.ok ? accept({ made: made.value }) : taken;
