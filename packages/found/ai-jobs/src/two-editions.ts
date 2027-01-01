@@ -388,9 +388,28 @@ export function twoEditions(
       const due = Number(again.paired.has(id)) + Number(again.ought.has(id));
       if (usable.length < due) isOwed.add(id);
     }
+    const named = isNamed(answers);
+    /** Those of the second edition that stand for none, and of which that isn't sure: an answer that another took the place of named
+     *  it, or it was shown to a sentence that then gave up its line for none, and wasn't asked about this one again. */
+    const isDoubted = new Set<string>();
+    const hasGivenUp = new Set<string>();
+    const isDeniedBy = (id: string, as: string): boolean =>
+      (after.get(id) ?? []).some(({ value, view }) => saidIn(value) === null && view.has(as));
+    for (const [id, answer] of before) {
+      const now = saidIn(answers.get(id)?.value ?? null);
+      for (const { value } of [answer, ...(after.get(id) ?? [])]) {
+        const as = saidIn(value);
+        if (typeof as === "string" && !named.has(as)) isDoubted.add(as);
+      }
+      if (now !== null || typeof saidIn(answer.value) !== "string") continue;
+      for (const as of answer.view.second)
+        if (texts.isOpen(as) && !named.has(as) && !isDeniedBy(id, as)) {
+          isDoubted.add(as);
+          hasGivenUp.add(id);
+        }
+    }
     const sourceOf = (id: string): number | undefined => answers.get(id)?.source;
     const between = clashesIn(new Map([...answers].map(([id, { value }]) => [id, value] as const)), sourceOf);
-    const unasked = answersOf(undefined, undefined);
     /** What stands in the result beside an answer. Its clash with one that doesn't stand any more is over. */
     const faultsBeside = (id: string, { findings, isReached }: Answer) =>
       !isReached
@@ -402,7 +421,6 @@ export function twoEditions(
 
     // That nothing stands for a sentence hangs on all of the other edition.
     const isBack = jobs.every((_, n) => cameFirst[n]?.elements.some(({ value }) => value !== null) ?? false);
-    const named = isNamed(answers);
     const isAllSaid =
       isBack && isOwed.size === 0 && [...answers.values()].every(({ value }) => saidIn(value) !== undefined);
     // Of an edition without a word nothing is known, and it isn't said of the other's sentences that they are gone or new.
@@ -410,7 +428,7 @@ export function twoEditions(
     const placed = new Map(
       open.first.map((at) => {
         const as = saidIn(answers.get(at)?.value ?? null);
-        const isGone = as === null && isBack && !isOwed.has(at);
+        const isGone = as === null && isBack && !isOwed.has(at) && !hasGivenUp.has(at);
         const near = typeof as === "string" || isGone ? null : (likest(at, (other) => !named.has(other))?.as ?? null);
         return [at, { as: as ?? null, isNone: as === null, isGone, near }] as const;
       }),
@@ -451,7 +469,7 @@ export function twoEditions(
       }),
       second: second.map(({ at }) => {
         const stands = owners.get(at) ?? users.get(at);
-        const isNew = stands === undefined && unread.length === 0 && (!isAsked || isAllSaid);
+        const isNew = stands === undefined && unread.length === 0 && (!isAsked || (isAllSaid && !isDoubted.has(at)));
         const isLeft = stands === undefined && unread.length === 0 && !isNew;
         return {
           ...{ quote: own(at), label: isNew ? "new" : null, of: stands === undefined ? null : own(stands) },
