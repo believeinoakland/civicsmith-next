@@ -141,7 +141,7 @@ export const inFile = (
     return valueOf(reading)?.words ?? unnamed(id, reading);
   };
   const entity = (id: string): string => labelIn(more.labels, id) ?? unnamed(id, more.labels);
-  const document = (id: string): string => outsideNamed(more, id) ?? unnamed(id, outsideToCome(more));
+  const document = (id: string): string => outsideNamed(more, id) ?? unnamed(id, outsideToCome(more, id));
   const determination = (id: string): readonly Bit[] => {
     const reading = more[`determination:${id}`];
     const told = valueOf(reading);

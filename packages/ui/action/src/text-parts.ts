@@ -28,7 +28,19 @@ import type { Action } from "./action-seen.ts";
 import { documentNamed } from "./holding.ts";
 import type { Answer } from "./ops.ts";
 import { lineShown, type Outside, outsideNamed, outsideToCome, printed } from "./outgoing.ts";
-import { joined, type Labels, line, maybe, note, small, space, subjectNamed, toCounsel, valueOf } from "./parts.ts";
+import {
+  isUnread,
+  joined,
+  type Labels,
+  line,
+  maybe,
+  note,
+  small,
+  space,
+  subjectNamed,
+  toCounsel,
+  valueOf,
+} from "./parts.ts";
 import {
   type Blank,
   beforeOf,
@@ -73,11 +85,17 @@ const aroundOf = (view: Seen): Around =>
     ...(view.memory.anew ? null : valueOf(shownText(view))?.more),
   }) as Around;
 export const documentHere = (view: Seen, id: string): View => documentNamed(id, aroundOf(view)[`document:${id}`]);
-/** What a document is called in the file that leaves the team, where no name is a link. */
+/** What a document is called in the file that leaves the team, where no name is a link; on the page, that it couldn't be
+ *  read. */
 export const documentWords =
   (view: Seen) =>
-  (id: string): string =>
-    outsideNamed(aroundOf(view), id) ?? say({ key: "screen.document.a-document" });
+  (id: string): string => {
+    const around = aroundOf(view);
+    const isUntold = isUnread(outsideToCome(around, id));
+    return (
+      outsideNamed(around, id) ?? say({ key: isUntold ? "screen.action.name-unread" : "screen.document.a-document" })
+    );
+  };
 /** What is still to come of what such a file calls these documents, or can't be had, so that none is given without it;
  *  `undefined` where nothing is. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

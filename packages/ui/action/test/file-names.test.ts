@@ -37,6 +37,10 @@ test("a letter calls a document as it may be told outside, and waits for that", 
   assert.equal(nameToCome(view({}), [LINKED])?.is, "waiting");
   assert.equal(nameToCome(view({ "outside:0": OUTSIDE, "outside:1": UNREAD }), [LINKED])?.is, "refused");
   assert.equal(nameToCome(view({}), []), undefined);
+  // On the page one that couldn't be read is said so, and one that may be called nothing is not.
+  const inPart = documentWords(view({ "outside:0": OUTSIDE, "outside:1": UNREAD }));
+  assert.equal(inPart(LINKED), say({ key: "screen.document.a-document" }));
+  assert.equal(inPart("INFO-4"), say({ key: "screen.action.name-unread" }));
 });
 
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal

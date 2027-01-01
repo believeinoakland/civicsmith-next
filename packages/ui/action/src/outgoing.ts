@@ -101,18 +101,21 @@ export function askOutside(documents: readonly string[]): {
 }
 const partsOf = (read: object): readonly Reading<CalledOutside>[] =>
   Object.entries(read).flatMap(([key, part]) => (key.startsWith("outside:") && part !== undefined ? [part] : []));
-/** What of it is still to come, or can't be had; `undefined` once all was read. */
+const outsideOf = (read: Outside, id: string): CalledOutside[number] | undefined =>
+  partsOf(read)
+    .flatMap((part) => valueOf(part) ?? [])
+    .find(({ document }) => document === id);
+/** What of it is still to come, or can't be had; `undefined` once all was read, or what this one document is called. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export function outsideToCome(read: Outside): Reading<unknown> | undefined {
+export function outsideToCome(read: Outside, id: string | null = null): Reading<unknown> | undefined {
+  if (id !== null && outsideOf(read, id) !== undefined) return undefined;
   const parts = partsOf(read);
   return parts.length === 0 ? { is: "waiting" } : parts.find(({ is }) => is !== "read");
 }
 /** What a document is called there: its file's name, else its address; `null` where neither may be told, or isn't known. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export function outsideNamed(read: Outside, id: string): string | null {
-  const one = partsOf(read)
-    .flatMap((part) => valueOf(part) ?? [])
-    .find(({ document }) => document === id);
+  const one = outsideOf(read, id);
   if (one === undefined) return null;
   const { name, address, linkKept } = one;
   return (
