@@ -93,6 +93,14 @@ export function rowOf(state: SafetyState, document: string, file: string | null)
   return arrived.findLast((one) => one.document === document && (file === null ? one.own : one.file === file)) ?? null;
 }
 
+/** The digest of a document's own capture, `null` where it has none; whoever may see it. */
+export function ownDigest(state: SafetyState, document: string): Sha256Hex | null {
+  const found = state.row(
+    sql`SELECT file FROM ${FILE} WHERE document = ${document} AND is_a = 'document' ORDER BY file_no LIMIT 1`,
+  );
+  return found === null ? (rowOf(state, document, null)?.file ?? null) : digestOf(found.file);
+}
+
 /** Whether a document, or that file of it, is held here: work that waited for an answer writes nothing of one that was
  *  forgotten meanwhile. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

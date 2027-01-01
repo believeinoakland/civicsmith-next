@@ -6,6 +6,7 @@ import { conditionStands, type Holding, instantHeld, keysHeld, type Stands } fro
 import { textStatesOf } from "@civicsmith/intake-acquisition";
 import { kindsTold, laterAmong, type StatesOfData, statesOfDocuments } from "@civicsmith/intake-interpretation";
 import { type HeldDocument, heldDocuments, newerDocuments, reasonsBroughtIn } from "@civicsmith/intake-review";
+import { unitsCounted } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { referencesIn } from "@civicsmith/substrate-entities";
@@ -18,7 +19,6 @@ import type { FieldAsked } from "./plan.ts";
 import { DOCUMENT_TYPE, type DocumentHeld, documentFrom, type ItemHeld, isDocumentId } from "./reading.ts";
 import { type TextStands, textStands } from "./standing.ts";
 import { DOCUMENT, UNIT } from "./tables.ts";
-import { isShort } from "./text-index.ts";
 import { wordsOf } from "./tokens.ts";
 import { DOCUMENTS_AT_ONCE, inGroups, written } from "./values.ts";
 
@@ -66,6 +66,8 @@ export class DocumentFacts {
   /** What capture answers of each. */
   readonly held: Known<HeldDocument>;
   readonly texts: Known<ReturnType<typeof textStatesOf>[number] & object>;
+  /** Whether the index holds less than all of a text that was read. */
+  readonly #short: Known<boolean>;
   readonly data: Known<DataKnown>;
   readonly #kinds: Known<NonNullable<ReturnType<typeof kindsTold>[number]>>;
   readonly #usable: Known<true>;
@@ -84,6 +86,7 @@ export class DocumentFacts {
     this.rows = new Known((ids) => this.#readRows(ids));
     this.held = new Known((ids) => heldDocuments(given.reviewing, ctx, ids));
     this.texts = new Known((ids) => textStatesOf(given.acquiring, ctx, ids));
+    this.#short = new Known((ids) => this.#readShort(ids));
     this.data = new Known((ids) => this.#readData(ids));
     this.#kinds = new Known((ids) => kindsTold(given.interpreting, ctx, ids));
     this.#usable = new Known((ids) =>
@@ -162,9 +165,40 @@ export class DocumentFacts {
   textOf(document: Id<string>): TextStands | null {
     const told = this.texts.of(document);
     if (told === null) return null;
-    return textStands(told, () =>
-      isShort(this.#call.state, document, (reading) => this.#unitsOf(document, fragment`u.reading = ${reading}`)),
+    return textStands(told, () => this.#short.of(document) !== false);
+  }
+  /** Reads at once what saying how the text of many documents stands will ask. */
+  textsReady(ids: readonly Id<string>[]): void {
+    this.texts.ready(ids);
+    this.#short.ready(ids.filter((id) => this.texts.of(id)?.state.text === "read"));
+  }
+  /** Whether the index holds fewer units of each document's text than `intake/text` does, or that reading is there no
+   *  more: it is being made again. `null` of a document with no reading. */
+  // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+  #readShort(ids: readonly Id<string>[]): readonly (boolean | null)[] {
+    const readings = new Map(
+      ids.flatMap((id) => {
+        const reading = this.texts.of(id)?.reading?.reading;
+        return reading === undefined ? [] : [[id, reading] as const];
+      }),
     );
+    const counted = unitsCounted(this.#call.state.given.text, [...readings.values()]);
+    const held = new Map([...readings.values()].map((reading, n) => [reading, counted[n] ?? null]));
+    const named = written([...readings.keys()]);
+    const indexed = new Map(
+      this.#call
+        .textRows(
+          (gate) =>
+            fragment`SELECT u.document, u.reading, COUNT(*) AS n FROM ${UNIT} AS u JOIN ${DOCUMENT} AS d ON d.document = u.document WHERE u.document IN (SELECT value FROM json_each(${named})) AND ${gate.documents("d")} GROUP BY u.document, u.reading`,
+        )
+        .map((row) => [`${row.document} ${row.reading}`, Number(row.n)]),
+    );
+    return ids.map((id) => {
+      const reading = readings.get(id);
+      if (reading === undefined) return null;
+      const all = held.get(reading) ?? null;
+      return all === null || (indexed.get(`${id} ${reading}`) ?? 0) < all;
+    });
   }
   /** How many units the index holds of a document that the call sees. */
   #unitsOf(document: Id<string>, which: Fragment): number {
@@ -196,7 +230,8 @@ export class DocumentFacts {
     for (const part of parts) {
       if (part.owner !== null) this.#ask(part, documents);
       else if (part.name === "grade" || part.name === "source") this.held.ready(documents);
-      else if (part.name === "text_state" || part.name === "repair") this.texts.ready(documents);
+      else if (part.name === "text_state") this.textsReady(documents);
+      else if (part.name === "repair") this.texts.ready(documents);
       else if (part.name === "format" || part.name === "document_kind") this.#kinds.ready(documents);
       else if (part.name === "newer") this.#newer.ready(documents);
     }
