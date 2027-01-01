@@ -67,12 +67,15 @@ export function mostAboutNames(columns: readonly ColumnFacts[]): number {
   ).length;
   return Math.min(2 * many, MOST_JOBS);
 }
+/** A number that hangs on a text alone, so that no message hangs on the digest that a caller hands in. */
+const lotOf = (text: string): number =>
+  [...text].reduce((lot, sign) => Math.imul(lot ^ (sign.codePointAt(0) ?? 0), 0x01000193) >>> 0, 0x811c9dc5);
 /** The same names in messages, each of one reading. They are mixed first by a lot that is always the same, so that what stands
  *  together in the table doesn't stand together there. */
-export const inMessages = (readings: readonly Reading[], digest: Handed["digest"]): readonly Reading[] =>
+export const inMessages = (readings: readonly Reading[]): readonly Reading[] =>
   readings.flatMap(({ names, ...sought }) => {
-    const lots = names.map((name) => ({ name, lot: digest(keyOf(sought.column, name)) }));
-    const mixed = lots.sort((one, other) => (one.lot < other.lot ? -1 : one.lot > other.lot ? 1 : 0));
+    const lots = names.map((name) => ({ name, lot: lotOf(keyOf(sought.column, name)) }));
+    const mixed = lots.sort((one, other) => one.lot - other.lot || (one.name < other.name ? -1 : 1));
     return batchesOf(mixed.map(({ name }) => name)).map((some) => ({ ...sought, names: some }));
   });
 

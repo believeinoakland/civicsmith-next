@@ -332,7 +332,7 @@ export function tableRecipe(
     const isAtFault = cant === null && values.size === IDS.length && IDS.some(hasFault);
     const recipe = recipeOf(values);
     const readings = recipe === null || isAtFault ? [] : namesToRead(ready, recipe);
-    const asked = inMessages(readings, digest).map((reading) => {
+    const asked = inMessages(readings).map((reading) => {
       const heading = table.columns.find(({ letter }) => letter === reading.column)?.heading ?? "";
       return { reading, ...jobOfNames({ rules, digest }, VERSION, { title, member, heading }, reading) };
     });

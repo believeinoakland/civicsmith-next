@@ -51,9 +51,8 @@ test("the message to the letter, with its pin, and a figure of the names that we
   const { sent, first, second, result } = drive(made, answering(FEES, isSchool));
   assert.ok(made.ok);
   assert.equal(made.mostMore, 4);
-  // Mixed by a lot that is always the same.
-  const lot = (name: string): string => HANDED.digest(JSON.stringify(["A", name]));
-  const names = ["Bay School", "Lowell School", "Ash Gravel"].sort((one, other) => (lot(one) < lot(other) ? -1 : 1));
+  // Mixed by a lot that is always the same, which leaves these three as they stand.
+  const names = ["Bay School", "Lowell School", "Ash Gravel"];
   // The words of docs/engineering/slices/port/owed/ai-table-words.md, to the letter.
   const asking = `A member asks of a table: "What did schools get in fees?" For the answer a program keeps rows by what their cell in the column "Payee" holds. That has to be read. What to look for: "schools, not their suppliers". Below are 3 different values of that column, each with its id. Say of each "keep" where it is what is looked for, and "leave" where it isn't. Go by what to look for alone; the program sees to every other condition of the question.`;
   assert.deepEqual(
@@ -69,7 +68,7 @@ test("the message to the letter, with its pin, and a figure of the names that we
   assert.ok(job !== undefined);
   assert.deepEqual(
     [job.version, pinOf(job, new Map()), second[0]?.ended],
-    ["3", "b2e4c6c73138571e7d04c98ae73fe8ff7f49b9794bf0dec10f9fee66d594f2e4", "met"],
+    ["3", "cb2b3d800aa7c635946c153410fec8750c4d6f2d1e15ec3f74c54d24914c6434", "met"],
   );
 
   assert.deepEqual(result.came, { is: "figure", isWhole: true, figure: "$39" });

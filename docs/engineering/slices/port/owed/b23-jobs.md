@@ -17,6 +17,8 @@ These go before what [`b21-jobs.md`](b21-jobs.md) and [`b22-parts.md`](b22-parts
 - `slice/assistant`: says the recipe by `recipeWords` of `edge/words`. What every other column of days gives it asks of `daysToGoBy` of `found/ai-jobs`, with the result and the table that it was made from: where `isSame` is `false` there is a sign of doubt (items [1374](../../../../harvest/rulings/1374.md), [1378](../../../../harvest/rulings/1378.md)). What becomes of it is decided there; nothing is offered to a member yet.
 - `ui/subjects`, with the menu of [`ai-adjust.md`](ai-adjust.md): `stands` of `daysToGoBy` says at which heading, in which rows and in which part of the recipe the day stands, and `about` of `recipeWords` which sentence says that part. `isOtherFigure` is "The amounts change too".
 - `found/ai-gate`: of a table, right is `came` with `isWhole`, and for a question that no column answers `cant` alone. Of a sample on two editions, right is every `label` and `as`, and "nothing" exactly where nothing plain was changed. What a line says somebody reads, and marks aren't scored, since they are the program's.
+- `found/ai-gate`: holds a recipe against other tables with the same headings by `carriedOut` of `found/ai-jobs`, which asks no AI, and may hand in any digest, since no message hangs on it.
+- `fleet/agent`: gives a job the whole rules of its step and no short ones: `RulesTold` has `work` alone.
 
 ## Must act
 

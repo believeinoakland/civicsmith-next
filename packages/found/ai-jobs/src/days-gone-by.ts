@@ -5,9 +5,10 @@
 import { inLine } from "@civicsmith/found-ai-exchange";
 import type { DaysSaid, DaysShown, DaysToGoBy, TableRecipe, TableRow } from "../contract.ts";
 import { asWritten } from "./as-written.ts";
+import { letterOf, outBy, recipeTaken } from "./carried-again.ts";
 import { outOf, type Ready, type Recipe, readyOf, sameOf, spanOf, type Worked } from "./carried-out.ts";
-import { type Condition, limitTaken } from "./conditions.ts";
-import { areAllRead, namesKept, namesToRead } from "./names-to-read.ts";
+import type { Condition } from "./conditions.ts";
+import { namesKept } from "./names-to-read.ts";
 import { tableOf } from "./table.ts";
 
 /** What came out, line by line: each by what is the same row, group or name, however it is written, with its figure. */
@@ -59,32 +60,19 @@ export function daysToGoBy(
     rows.map(({ cells }) => cells),
   );
   const ready = readyOf(table);
-  const { conditions, columns } = ready;
+  const { columns } = ready;
   const { writtenAt, cameOf } = asWritten(table, rows);
-  const letterOf = (column: number): string => {
-    const letter = columns[column]?.letter;
-    if (letter === undefined) throw new Error("the recipe goes by a column that the table hasn't");
-    return letter;
-  };
-  const letterOrNone = (column: number | null): string => (column === null ? "none" : letterOf(column));
-  const own: Recipe = {
-    always: recipe.always.map((one) => conditions.taken(one)),
-    any: recipe.any.map((some) => some.map((one) => conditions.taken(one))),
-    ...{ group: letterOrNone(recipe.group), take: recipe.take, of: letterOrNone(recipe.of) },
-    limit: recipe.limit === null ? "none" : limitTaken(recipe.limit),
-    sort: recipe.sort === "result" ? "result" : letterOrNone(recipe.sort),
-    ...{ order: recipe.order ?? "none", most: recipe.most ?? "none" },
-  };
+  const own = recipeTaken(ready, recipe);
   const names = namesKept(
     read.flatMap(({ column, looksFor, cells }) =>
       cells.map(({ cell, keeps }) => ({
-        ...{ column: letterOf(column), looksFor: looksFor.byAi, name: inLine(cell), keeps },
+        ...{ column: letterOf(ready, column), looksFor: looksFor.byAi, name: inLine(cell), keeps },
       })),
     ),
   );
   /** What comes out of a recipe as it is shown, and its figures without any left out. */
   function outcome(one: Recipe) {
-    const out = outOf(ready, one, areAllRead(namesToRead(ready, one), names) ? names : null);
+    const out = outBy(ready, one, names);
     const whole =
       out.came === null || (one.take !== "sum" && one.take !== "count")
         ? null
@@ -92,7 +80,7 @@ export function daysToGoBy(
     return { ...out, shown: linesOf(ready, one, out.came), figures: whole && new Map(linesOf(ready, one, whole)) };
   }
   const shownOf = (column: number, span: DaysShown["span"], out: Worked["came"]): DaysShown => {
-    const cells = (out?.lines ?? []).map(({ row }) => writtenAt(row, letterOf(column)));
+    const cells = (out?.lines ?? []).map(({ row }) => writtenAt(row, letterOf(ready, column)));
     return { column, span, example: cells.find((cell) => inLine(cell) !== "") ?? span[0] };
   };
   const now = outcome(own);
@@ -102,7 +90,7 @@ export function daysToGoBy(
     others: columns.flatMap((facts, place) => {
       const otherSpan = place === column ? null : spanOf(facts);
       if (otherSpan === null) return [];
-      const one = withColumn(own, letterOf(column), facts.letter);
+      const one = withColumn(own, letterOf(ready, column), facts.letter);
       const other = outcome(one);
       const { figures } = other;
       const groups = [...now.shown, ...other.shown].map(([key]) => key);

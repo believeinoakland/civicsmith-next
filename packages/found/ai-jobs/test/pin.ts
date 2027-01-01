@@ -3,7 +3,7 @@ import { formOf, type Job, type Values } from "@civicsmith/found-ai-exchange";
 import type { Handed } from "../contract.ts";
 
 const digest = (text: string): string => createHash("sha256").update(text).digest("hex");
-export const HANDED: Handed = { rules: { work: "The rules.", short: "Few rules." }, digest };
+export const HANDED: Handed = { rules: { work: "The rules." }, digest };
 
 /** The digest of every word that a job itself tells an AI: its rules, its question with the sources, its forms, and its
  *  question after the end, for the answers that stand. Where it is another, the job has another version. */

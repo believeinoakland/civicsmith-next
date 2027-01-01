@@ -19,6 +19,7 @@
 
 import type { CodeName, Job, Outcome } from "@civicsmith/found-ai-exchange";
 import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
+import { carriedOut as carriedOutImpl } from "./src/carried-again.ts";
 import { daysToGoBy as daysToGoByImpl } from "./src/days-gone-by.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
@@ -40,10 +41,10 @@ export type JobName =
 // canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
 export const JOBS_OFFERED: readonly JobName[] = JOBS_OFFEREDImpl;
 
-/** The rules that an AI is told, whole, with the lines that say what kind of step this is. `short` is for a question on what
- *  came out of an answer, which needs few of them: no job asks one today. Which rules a step tells is their holder's. */
-export type RulesTold = { readonly work: string; readonly short: string };
-/** What every job is handed: the rules, and the caller's SHA-256 of a text, in hex. */
+/** The rules that an AI is told, whole, with the lines that say what kind of step this is. Which rules a step tells is their
+ *  holder's. */
+export type RulesTold = { readonly work: string };
+/** What every job is handed: the rules, and the caller's SHA-256 of a text, in hex. No message hangs on it. */
 export type Handed = {
   readonly rules: RulesTold;
   readonly digest: (text: string) => string;
@@ -513,3 +514,13 @@ export const daysToGoBy: (
   made: Pick<TableRecipe, "recipe" | "came" | "days" | "read">,
   table: { readonly headings: readonly string[]; readonly rows: readonly TableRow[] },
 ) => readonly DaysToGoBy[] = daysToGoByImpl;
+
+/** Carries out a result's recipe on any table with its columns, such as another one with the same headings. It asks no AI.
+ *  `keeps`: whether a cell, on one line, is what a condition "read" on that column looks for. `null`: nobody said, and if a row
+ *  hangs on it nothing comes out (`names_unread`). A recipe that names a column that the table hasn't is a fault of the caller's
+ *  code. */
+export const carriedOut: (
+  table: { readonly headings: readonly string[]; readonly rows: readonly TableRow[] },
+  recipe: ProposedRecipe,
+  keeps: (column: number, looksFor: string, cell: string) => boolean | null,
+) => { readonly came: CameOut | null; readonly notCarried: NotCarried | null } = carriedOutImpl;
