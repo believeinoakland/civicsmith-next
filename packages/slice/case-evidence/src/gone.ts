@@ -5,6 +5,7 @@ import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
+import { thingsSeen } from "@civicsmith/slice-project-stances";
 import type { State } from "./state.ts";
 
 const PAGE = 200;
@@ -22,20 +23,14 @@ function remainsOf({ given }: State, id: Id<string>): Remains {
   }
 }
 
-/** Whether a document no longer held was one the call could have seen, as its removal says; `false` too where that isn't
- *  told, and for an observation, whose removal tells no readers. */
+/** Whether a document no longer held was one the call could have seen as it went, as the record says for good, by the
+ *  one answer that a project's pages give of it too (`thingsSeen`); `false` where nobody may be told, and for an
+ *  observation, whose removal tells no readers. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function goneFor(state: State, ctx: CallContext, id: Id<string>): boolean {
   if (id.startsWith("OBS") || documentFacts(state.given.capturing, [id])[0] != null) return false;
-  const remains = remainsOf(state, id);
-  if (remains === null) return false;
-  const { projects } = ctx.sight;
-  const { limitedTo } = remains;
-  return (
-    limitedTo === null ||
-    projects === "all" ||
-    limitedTo.some((project) => (projects as readonly string[]).includes(project))
-  );
+  return thingsSeen(state.given.stances, ctx, [id])[0] === "gone";
 }
 
 /** Whether a member limited a document to named projects, or had when it was removed, whoever asks; also of one removed
