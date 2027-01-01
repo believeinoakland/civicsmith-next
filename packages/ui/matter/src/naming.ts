@@ -1,7 +1,8 @@
 // The persons in no public role whom a member's words name, or whom what an act is about names: who they are, and which of
 // them the member means.
 
-import { called, field, type Given, look, type Reading, type RefusalCame, state } from "@civicsmith/ui-shell";
+import { askPersons as askEach, type Chosen, personsToTick } from "@civicsmith/ui-apart";
+import { field, type Given, layout, look, type Reading, type RefusalCame, state, together } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
 import { asked } from "./parts.ts";
 
@@ -41,14 +42,19 @@ const wordsNaming = (naming: Naming): string =>
 const isNaming = (naming: Naming): naming is NonNullable<Naming> =>
   naming !== null && (wordsNaming(naming) !== "" || naming.about.length > 0);
 
+/** Whom it names, and what tells each from another of their name. */
+export type Persons = { readonly given: Answer<"personsNamed">; readonly each: readonly Reading<Chosen>[] };
 /** Who they are, asked only while something is written or somebody was named. */
-export const askPersons = (naming: Naming) =>
+export const askPersons = (naming: Naming, now: () => number) =>
   isNaming(naming)
     ? {
-        persons: look(OPS.personsNamed, {
-          text: wordsNaming(naming),
-          subjects: naming.about.map((entity) => ({ entity })),
-        }),
+        persons: askEach(
+          look(OPS.personsNamed, {
+            text: wordsNaming(naming),
+            subjects: naming.about.map((entity) => ({ entity })),
+          }),
+          now,
+        ),
       }
     : {};
 
@@ -56,6 +62,7 @@ export const askPersons = (naming: Naming) =>
  *  those the member ticked (`meant`); and what an act of the form does once it was refused, which shows whom the program
  *  named, to be ticked. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+// canon:b2hfhj — There is one entity per person across every role and every source
 export function whomIn(
   {
     memory: { naming },
@@ -63,7 +70,7 @@ export function whomIn(
     remember,
   }: {
     readonly memory: { readonly naming: Naming };
-    readonly readings: { readonly persons?: Reading<Answer<"personsNamed"> | undefined> | undefined };
+    readonly readings: { readonly persons?: Reading<Persons | undefined> | undefined };
     readonly remember: (change: { readonly naming: Naming }) => void;
   },
   of: string,
@@ -74,21 +81,25 @@ export function whomIn(
   return {
     shown: !isThis
       ? null
-      : state(read, ({ persons: all }) =>
-          all.length === 0
+      : state(read, (all) => {
+          const { choices, more } = personsToTick(all);
+          return choices.length === 0
             ? null
-            : field({
-                name: ticks,
-                label: naming.about.length === 0 ? "screen.notes.names-persons" : "screen.project.names-persons",
-                help: "screen.notes.names-persons-help",
-                takes: { any: all.map(({ person, label }) => ({ value: person, words: called(label) })) },
-                choices: "plain",
-              }),
-        ),
+            : together(
+                field({
+                  name: ticks,
+                  label: naming.about.length === 0 ? "screen.notes.names-persons" : "screen.project.names-persons",
+                  help: "screen.notes.names-persons-help",
+                  takes: { any: choices },
+                  choices: "plain",
+                }),
+                more === null ? null : layout("small", more),
+              );
+        }),
     meant: ({ ticked }: Given): readonly string[] =>
       !isThis || read.is !== "read"
         ? []
-        : read.value.persons.map(({ person }) => String(person)).filter((one) => ticked(ticks).includes(one)),
+        : read.value.given.persons.map(({ person }) => String(person)).filter((one) => ticked(ticks).includes(one)),
     onRefused: {
       refused: (refusal: RefusalCame): void => {
         if (refusal.code === "person_unacknowledged") remember({ naming: nowRefused(naming, of, refusal) });
