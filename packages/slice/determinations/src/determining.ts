@@ -111,7 +111,7 @@ export const PARSE = {
     reason: reasonGiven,
   }),
 };
-export const beginDetermination: typeof C.beginDetermination = act("begin_determination", PARSE.begin, "reasoned");
+export const beginDetermination: typeof C.beginDetermination = act("begin_determination", PARSE.begin, "reversible");
 export const stateCause: typeof C.stateCause = act("state_cause", PARSE.cause, "reasoned");
 export const supersede: typeof C.supersede = act("supersede_determination", PARSE.supersede, "reasoned");
 export const reevaluate: typeof C.reevaluate = act("reevaluate_determination", PARSE.reevaluate, "reasoned");

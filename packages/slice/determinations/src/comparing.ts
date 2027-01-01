@@ -197,7 +197,9 @@ export const runAsk: RunOf<typeof C.askForComparison> = async (state, ctx, args)
   if (!sized.ok) return sized;
   const judged = judgeCompared(eyes.value, args);
   if (!judged.ok) return judged;
-  const asked = await askForWork(state.given.work, ctx, COMPARISON_WORK, args, eyes.value.project);
+  // An AI may repeat it in a note, so it is given the id that the asker knew.
+  const named = { ...args, event: judged.value.act.event };
+  const asked = await askForWork(state.given.work, ctx, COMPARISON_WORK, named, eyes.value.project);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 };
 

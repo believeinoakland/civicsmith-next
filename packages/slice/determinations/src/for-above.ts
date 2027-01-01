@@ -4,7 +4,7 @@ import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type { ActAndNorm } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
-import { determinationSeen, eyesOn, wholeEyes } from "./eyes.ts";
+import { determinationSeen, eyesOn, judgedEyes, wholeEyes } from "./eyes.ts";
 import { figureNow as figureOf, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding as judge } from "./findings.ts";
 import {
@@ -18,7 +18,7 @@ import {
 } from "./kept.ts";
 import { heldShown, markOf, toldMarkOf } from "./reading.ts";
 import { eventNow, isOurs, normAsked, normKey, officeNow } from "./spelling.ts";
-import { breachStandsOf, standingShown } from "./standing.ts";
+import { breachStandsOf, ownSight, standingShown, standingTold } from "./standing.ts";
 import { State } from "./state.ts";
 import { CAUSE, DETERMINATION, JUDGED, RESTS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse } from "./values.ts";
@@ -89,9 +89,10 @@ export const determinationsHeld: typeof C.determinationsHeld = (handle, ctx, ids
 export const isPending = (state: State, determination: string): boolean =>
   restsAt(state, latestLook(state, determination).act).some(({ arm }) => arm === "held");
 
-/** How one stands to the whole record; `null` for one that is pending, which is never worked out here. */
-const standingNow = (state: State, kept: DeterminationKept): C.Standing | null =>
-  isPending(state, kept.determination) ? null : standingShown(wholeEyes(state, kept.project).showing(), kept);
+/** How one stands to the whole record, or as `eyes` are told it; `null` for one that is pending, which is never worked out
+ *  here. */
+const standingNow = (state: State, kept: DeterminationKept, eyes = wholeEyes(state, kept.project)) =>
+  isPending(state, kept.determination) ? null : standingShown(eyes.showing(), kept);
 
 export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings, within) => {
   const state = State.of(handle).during(within);
@@ -104,12 +105,16 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
   const asked = new Set<string>(findings);
   return [...found].flatMap((id): ReturnType<typeof C.determinationsOnFindings> => {
     const kept = determinationKept(state, id);
-    if (kept === null || supersededBy(state, id) !== null) return [];
+    if (kept === null) return [];
+    // One made since in its place, of an act that the project isn't told it is of, took none there.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    const own = judgedEyes(state, ownSight(state, kept.project), kept);
+    if (supersededBy(state, id) !== null && standingTold(own, kept).is === "superseded") return [];
     const rests = restsAt(state, latestLook(state, id).act);
     if (!rests.some((one) => isOurs(one) && asked.has(one.finding))) return [];
     const { determination } = kept;
     const [event, office] = [eventNow(state, kept.event), officeNow(state, kept.office)];
-    const standing = standingNow(state, kept);
+    const standing = standingNow(state, kept, own);
     if (standing === null) return [{ determination, event, office, standing, mark: null, told: null }];
     return [
       {

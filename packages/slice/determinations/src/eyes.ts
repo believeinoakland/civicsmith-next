@@ -13,7 +13,7 @@ import { DETERMINATION_ID } from "./declare.ts";
 import { type DeterminationKept, determinationKept } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { notesKept } from "./noted.ts";
-import { eventNow, isOfCall, knewEvent } from "./spelling.ts";
+import { eventNow, isOfCall, seesStill } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -26,10 +26,20 @@ export class Eyes {
   readonly #seen = new Map<string, boolean>();
   /** Whether a note on a row is kept from the call. */
   readonly isNoteKept: ReturnType<typeof notesKept>;
+  /** Whose sight tells what became of an act, and which determinations are told to be of it: these eyes' own, but where the
+   *  whole record is read to judge by for somebody (`judgedEyes`). */
+  readonly act: Eyes;
   /** `norms` are those that the record looked at names: where a text of one is kept from the call, so is each piece of
    *  it, as the norms' own reads keep where that text is. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  constructor(state: State, ctx: CallContext, given: ProjectGate, norms: readonly { readonly norm: string }[] = []) {
+  constructor(
+    state: State,
+    ctx: CallContext,
+    given: ProjectGate,
+    norms: readonly { readonly norm: string }[] = [],
+    act?: Eyes,
+  ) {
+    this.act = act ?? this;
     this.state = state;
     this.ctx = ctx;
     this.project = given.project;
@@ -53,11 +63,11 @@ export class Eyes {
     return sees;
   }
   /** Whether the call sees the event of an act that something kept at an instant names: it sees the event as that stands,
-   *  and knew it by the id kept. One of whose papers it knew none is as hidden once it is joined to one that it sees; and
-   *  so is one whose papers are gone, where the call sees only what was withdrawn of another that it was joined to. */
+   *  knew it by the id kept, and sees a paper still by which it did. One of whose papers it knew none is as hidden once it is
+   *  joined to one that it sees; and so is one whose papers are gone, whatever it sees of another that it was joined to. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   seesEvent(event: string, at: Instant): boolean {
-    return this.sees(eventNow(this.state, event)) && knewEvent(this, event, at) && isOfCall(this, event);
+    return this.sees(eventNow(this.state, event)) && seesStill(this, event, at) && isOfCall(this, event);
   }
   /** Whether an entity may be named. The registry's entities are no things of the record's, and none is hidden. */
   seesEntity(entity: string): boolean {
@@ -120,6 +130,14 @@ export const wholeEyes = (state: State, project: Id<string>): Eyes => {
   if (eyes === null) throw new TypeError("determinations: the scheduler's own context sees no such project");
   return eyes;
 };
+
+/** The whole record's sight, but for the act of a determination, which goes by what a call sees alone, whether or not it reads
+ *  the project: a paper out of its sight that attests the act counts for nothing. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function judgedEyes(state: State, ctx: CallContext, { project, norms }: DeterminationKept): Eyes {
+  const { gate: all } = wholeEyes(state, project);
+  return new Eyes(state, state.given.whole(), all, norms, new Eyes(state, ctx, all));
+}
 
 export type Seen<Kept> = { readonly kept: Kept; readonly eyes: Eyes };
 /** The only ways to a record for a call: one of a project it may not read is not there for it. */
