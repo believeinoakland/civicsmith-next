@@ -2,7 +2,7 @@
 // a draft's cite names, and whether a reader outside the team may be told of it. Each waits for nothing, and what it
 // can't tell may not be shown.
 
-import { contactCutter, detailFinder, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
+import { ADDRESS_LEFT_OUT, contactCutter, detailFinder, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { Id, Instant, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -161,18 +161,20 @@ type Cut = (text: string) => string;
 /** A number with no shape of a telephone's: seven digits or more, together or parted by blanks alone. In a table only the
  *  heading of its column may tell what it is, and a quotation brings none. */
 const BARE = /\p{Nd}(?:\p{Zs}*\p{Nd}){6,}/gu;
-const EMAIL_LEFT_OUT = "[email address left out]";
+const LEFT_OUT = {
+  phone: PHONE_LEFT_OUT,
+  street_address: ADDRESS_LEFT_OUT,
+  email: "[email address left out]",
+} as const;
 /** Leaves out of words whatever has the form of a telephone number, a street address or an e-mail address, and every bare
  *  number that may be a telephone's. */
 export function cutByForm({ given }: State): Cut {
   const { view } = given.jurisdiction();
   const [cutter, find] = [contactCutter(view), detailFinder(view)];
   // From the last to the first, so that what is cut moves none that is still to be.
-  const withoutEmails = (text: string): string =>
-    find(text)
-      .filter(({ is }) => is === "email")
-      .reduceRight((left, { from, to }) => left.slice(0, from) + EMAIL_LEFT_OUT + left.slice(to), text);
-  return (text) => cutter.cut(withoutEmails(text)).replace(BARE, PHONE_LEFT_OUT);
+  const withoutDetails = (text: string): string =>
+    find(text).reduceRight((left, { is, from, to }) => left.slice(0, from) + LEFT_OUT[is] + left.slice(to), text);
+  return (text) => cutter.cut(withoutDetails(text)).replace(BARE, PHONE_LEFT_OUT);
 }
 /** What stands in a copy for the words of a document of which none may be given. By how it begins `ui/case` tells that a
  *  rule's words are cut (`src/case-open.ts`). */

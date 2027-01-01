@@ -38,7 +38,7 @@
 //
 // | Of | Is shown | Is not |
 // |---|---|---|
-// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place, as for the name of whom it tells of by title alone. A sentence that cites what may not be shown now, a finding that rests on such a thing included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
+// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number, a street address or an e-mail address in them (`contact` of `WordsCovered`), unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place, as for the name of whom it tells of by title alone. A sentence that cites what may not be shown now, a finding that rests on such a thing included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
 // | the evidence | what the member who last changed or drew the draft could see, and of that what a published case might state | all of it, once any of it may be shown so no longer (`DraftComposer.stands`): a document removed, taken out of use or limited to other projects; words it quotes covered since, read otherwise since, or found since to have been read only in part; a source who withdrew |
 // | a finding that member could not see | its role | anything else of it |
 // | names | the persons the case names, by their title alone where its owners chose that; members as the case would credit them; a source as the public may be told of them; to the reader, their own | a source who may not be named, who is said to be withheld; and who wrote or drew the copy, made the link, reads, comments or acknowledged |
@@ -227,7 +227,7 @@ export type CoverReader = (member: Actor, at?: Instant) => string | null;
  *  tells of a document removed, of the inbox, which holds what a reader sends, of sources, of inquiry, of the
  *  published record, and of the public door, which stamps a file; authority's readers; the reader of a member's
  *  cover, for the file they save; the team's jurisdiction, in whose zone a day is read, and by which a telephone
- *  number or a street address is told in a text; the kinds of lawful demand its profiles list; the clock and the
+ *  number, a street address or an e-mail address is told in a text; the kinds of lawful demand its profiles list; the clock and the
  *  randomness every secret is drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ReviewCopiesStart = {
@@ -523,7 +523,9 @@ export type CopyWords = {
  *  words on what is disclosed, why a person is named and what is said of a rule's open words, while that part of it is
  *  not drawn. `covered` says what of the
  *  draft's words a reader outside is not shown: in a member's copy the words stand whole beside it, and in theirs, and
- *  in its file, `COVER_MARK` stands there. `changed` is the date of the copy: when it last changed in any way, and
+ *  in its file, `COVER_MARK` stands there. In what the evidence says in the case's own words, as a finding's claim, or in a
+ *  member's account, a telephone number, a street address or an e-mail address is covered there by the same rule, and
+ *  `covered` doesn't list it: `missing` has it, as what holds the case back. `changed` is the date of the copy: when it last changed in any way, and
  *  never in which.
  *
  *  Every reader of the copy is shown one evidence: what the member who last changed or drew the draft could see, and of
@@ -1181,7 +1183,8 @@ export type WayWent =
  *    It holds to what that member may see, and shows only what a published case might: a source as the public may be
  *    shown them, and nothing limited to projects this one is not among; and of what it quotes every telephone number
  *    and home address is covered, as in the copies a case carries, but one that a member said is no person's. Where
- *    nobody has looked, each is covered that is found by its form. `checked`, where it is given, is told the case
+ *    nobody has looked, each is covered that is found by its form, and so is an e-mail address in a member's words that
+ *    may repeat what stands there. `checked`, where it is given, is told the case
  *    checked from this very composition, as `CopyKeeper.evidence` of `slice/case-drafts` asks it, if that can be told.
  *  - `stands` takes what a composed copy rested on, and answers whether all of it may still be shown so, to a reader
  *    outside the team too: nothing of it removed, destroyed or taken out of use since, limited to projects this one
@@ -1210,7 +1213,10 @@ export type WayWent =
  *    cannot tell, and so is a throw.
  *  - `names` takes the persons a draft tells of, and returns every name, the record's others too, of those whom it tells
  *    of by title alone, by which the draft's words are covered. The evidence that `compose` gives has none of them in
- *    what the case says itself, nor in a member's signed account. It asks no caller; where it throws, no reader outside is shown the draft's words. */
+ *    what the case says itself, nor in a member's signed account. It asks no caller; where it throws, no reader outside is shown the draft's words.
+ *  - `ownWords` takes the facts of a composed evidence and what puts a text anew, and returns them with each text put so
+ *    in which somebody's address or telephone holds a case back: the case's own words, and a member's account. By it
+ *    these are covered for a reader outside. Of documents' own words it says nothing. Pure. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -1234,6 +1240,7 @@ export type DraftComposer = {
   readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly moved: (project: Id<string>, since: Instant, change: QuestionMoved) => boolean;
   readonly names: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[];
+  readonly ownWords: (facts: CopyEvidence["facts"], as: (text: string) => string) => CopyEvidence["facts"];
 };
 
 /** A composer is already registered. */
