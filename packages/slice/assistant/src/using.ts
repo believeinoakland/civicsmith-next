@@ -16,7 +16,7 @@ import type { AtWork } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
 import { directedAt, openingAt } from "./openings.ts";
 import { carryOn, owe } from "./owed.ts";
-import { aiMayHave, isOld, rest } from "./read.ts";
+import { isOld, mayStillHave, rest } from "./read.ts";
 import { leftOf, spend } from "./spent.ts";
 import { once, runIn, type State } from "./state.ts";
 import { USED, WORK } from "./tables.ts";
@@ -128,7 +128,7 @@ async function usesOnce(
     const brought =
       tool.use === "capture"
         ? await captures(state, ctx, held, run, tool, call)
-        : await reads(state, held, run, tool, call.takes, told);
+        : await reads(state, ctx, held, run, tool, call.takes, told);
     if (brought === null) return HALT;
     return (await kept(state, ctx, held, run, tool, call, brought, told)) ?? HALT;
   });
@@ -149,6 +149,7 @@ async function atDoor(state: State, held: Held, op: string, args: JsonValue): Pr
 /** A look at the record or the open web. */
 async function reads(
   state: State,
+  ctx: CallContext,
   held: Held,
   run: AtWork,
   tool: ToolGiven,
@@ -159,11 +160,11 @@ async function reads(
   const answered = await atDoor(state, held, nameOfOp(tool.op), takes);
   if (!answered.ok) return { ...NONE, answered, given: NOBODY_ASKED.has(answered.code) };
   if (tool.reads === null) return { ...NONE, answered };
-  if (!mayHaveTold(state, run, told)) return backWith("subject_absent");
+  if (!mayHaveTold(state, ctx, run, told)) return backWith("subject_absent");
   const { own, look, ...of } = tool.reads(takes, answered.value);
   // Held to again here, since a limit may have come while the op was answering, or a letter's file given way.
   // canon:hjk254 — The assistant never reads material under a keep-away limit
-  if (aiMayHave(state, run, of.documents).size < new Set(of.documents).size) return backWith("subject_absent");
+  if (!mayStillHave(state, ctx, run, [of])(of)) return backWith("subject_absent");
   if (of.documents.some((document) => isOld(state, document, read))) return backWith("subject_absent");
   if (own !== null)
     showDocument(

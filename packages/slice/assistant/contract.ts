@@ -1431,7 +1431,7 @@ export const assistantGate: (assistant: Assistant) => AssistantGate<GateCode> = 
 /** Takes the handle, and returns the assistant's route. In the member's own call it opens for the request, which is
  *  held here with the run, a run that waits (`RunWait`'s `estimate`); or refuses, by a code of `StartCode`. The run is
  *  over the question or project that the request concerns, one the member has joined where there are several, else over
- *  the team's record. Where it could not read what the request concerns it is `request_absent`, before anything is paid
+ *  the team's record. Where it could not read what the request concerns or names it is `request_absent`, before anything is paid
  *  for. Given again, a request keeps its run while that goes on; once it has ended, however it did, another opens, and
  *  what the first proposed stands. Beside this, only a member's recording a reply starts a run for work a package asks
  *  for (`replyRuns`). */

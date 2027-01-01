@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/slice-answer-check";
 import { addressStands } from "@civicsmith/slice-run-web";
 import { FINDS_FORM, findsIn, keepFinds } from "./finds.ts";
-import { aiMayHave, readingsOf, restsOf } from "./read.ts";
+import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import type { Run, Work } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { DRAFT, PROPOSAL, USED } from "./tables.ts";
@@ -92,16 +92,14 @@ export function formOf(state: State, run: AtWork): JsonValue {
 // ---- what it is checked against ----
 
 /** What the run read toward the answer it works at, as the check goes by it: what of it its AI may still have. */
-export function readSoFar(state: State, run: AtWork): readonly ReadInRun[] {
+export function readSoFar(state: State, ctx: CallContext, run: AtWork): readonly ReadInRun[] {
   const { answer } = run.work;
   const rests = restsOf(state, run, answer, "read");
-  const may = aiMayHave(state, run, [...new Set([...rests.values()].flatMap(({ documents }) => documents))]);
-  return readingsOf(
-    state,
-    run,
-    answer,
-    (use) => rests.get(use)?.old !== true && (rests.get(use)?.documents ?? []).every((document) => may.has(document)),
-  );
+  const has = mayStillHave(state, ctx, run, [...rests.values()]);
+  return readingsOf(state, run, answer, (use) => {
+    const of = rests.get(use);
+    return of === undefined || (!of.old && has(of));
+  });
 }
 
 /** Why an address its AI names is only suggested to the member; `null` for one the run found or they gave. */
@@ -200,11 +198,11 @@ function foundNew(state: State, run: AtWork): boolean {
 
 /** What an AI understood it was asked, kept where the check lets it be shown. */
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
-function understands(state: State, run: AtWork, said: unknown): ((tx: Transaction) => void) | null {
+function understands(state: State, ctx: CallContext, run: AtWork, said: unknown): ((tx: Transaction) => void) | null {
   if (said === undefined) return nothing;
   if (typeof said !== "string") return null;
   const asked = typedIn(askedOf(state, run, run.work.answer)?.asked ?? null);
-  const withheld = checkJoiningWords(said, { read: readSoFar(state, run), asked, accuses: state.given.accuses });
+  const withheld = checkJoiningWords(said, { read: readSoFar(state, ctx, run), asked, accuses: state.given.accuses });
   return said.trim() === "" || withheld !== null
     ? nothing
     : (tx) => putWords(tx, run, run.work.answer, "understood", said);
@@ -215,7 +213,7 @@ export function comesOf(state: State, ctx: CallContext, run: AtWork, given: Json
   if (cut) return { ...UNREADABLE, came: "cut_off" };
   if (!isObject(given)) return UNREADABLE;
   const { understood, ...answer } = given as Shape;
-  const understanding = understands(state, run, understood);
+  const understanding = understands(state, ctx, run, understood);
   if (understanding === null) return UNREADABLE;
   const { stepName, pass, step } = run.work;
   const keeps =
@@ -300,7 +298,7 @@ function composed(
   const { given } = state;
   const { stepName, work } = { stepName: run.work.stepName, work: run.work };
   const against: CheckedAgainst = {
-    read: readSoFar(state, run),
+    read: readSoFar(state, ctx, run),
     asked: typedIn(askedOf(state, run, work.answer)?.asked ?? null),
     offers: given.offers.map((op) => describeOp(op).name),
     suggests: (address) => suggestedWhy(state, ctx, run, address),

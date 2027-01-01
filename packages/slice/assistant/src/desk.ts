@@ -239,7 +239,8 @@ function orderOf(state: State, ctx: CallContext, run: AtWork, asks: Asks): StepO
 function askedNow(state: State, ctx: CallContext, run: AtWork, sentBack: Json | null): JsonValue {
   const { answer } = run.work;
   const { asked, given } = askedOf(state, run, answer) ?? { asked: null, given: null };
-  const said = asked !== null && "before" in asked ? { ...asked, before: tellable(state, run, asked.before) } : asked;
+  const said =
+    asked !== null && "before" in asked ? { ...asked, before: tellable(state, ctx, run, asked.before) } : asked;
   return {
     asked: said,
     request: given,
