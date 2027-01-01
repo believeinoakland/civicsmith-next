@@ -99,7 +99,7 @@ export const Cases = casesObject({
     const file = `%PDF-1.7\nwhat was found\n%%EOF`;
     const chars = [file.indexOf("found"), file.indexOf("found") + 5] as const;
     const covered: Removal = { place: { at: "extent", extent: {}, chars }, class: "other", reason: SEARCH };
-    const copy = { made: "here", shownElsewhere: "refuse" } as const;
+    const copy = { made: "here", stays: [] } as const;
     const { redaction } = await w.done("ann", redactDocument, { document, removals: [covered], copy });
     const { approved } = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: SEARCH });
     value(await cut(w, "ann", document));

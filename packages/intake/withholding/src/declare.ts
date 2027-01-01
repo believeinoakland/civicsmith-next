@@ -115,7 +115,8 @@ const documents: Check = (value) =>
 /** However many, or none, which the act refuses. */
 const projects: Check = list(text, 0, Number.POSITIVE_INFINITY);
 export const removals: Check = (value) => list(removal, 1, REMOVALS_MAX)(value) && bytesIn(value) <= REMOVALS_BYTES_MAX;
-const shownElsewhere = word("refuse", "allow");
+/** Words that stay, by their keys (`StillStands` of `found/redaction`). */
+const stays = list(text, 0, REMOVALS_MAX);
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
@@ -142,7 +143,7 @@ export const PARSE = {
   redactDocument: parser<ArgsOf<typeof C.redactDocument>>({
     document: text,
     removals,
-    copy: either(record({ made: word("here"), shownElsewhere }), record({ made: word("by_member"), upload: text })),
+    copy: either(record({ made: word("here"), stays }), record({ made: word("by_member"), upload: text })),
   }),
   approveRedaction: parser<ArgsOf<typeof C.approveRedaction>>({
     redaction: text,

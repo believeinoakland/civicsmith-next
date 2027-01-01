@@ -281,6 +281,7 @@ const refusedSaid = (row: Row): C.CopyRefused =>
     detail: String(row.detail),
     place: row.place === null ? null : Number(row.place),
     shownAt: JSON.parse(String(row.shown_at)),
+    stands: JSON.parse(String(row.stands)),
   }) as unknown as C.CopyRefused;
 
 // ---- a copy made ----
@@ -289,7 +290,7 @@ type Redacting = {
   readonly document: string;
   readonly removals: readonly C.Removal[];
   readonly copy:
-    | { readonly made: "here"; readonly shownElsewhere: C.ShownElsewhere }
+    | { readonly made: "here"; readonly stays: readonly string[] }
     | { readonly made: "by_member"; readonly upload: string };
 };
 type Made = {
@@ -319,7 +320,10 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     if (args.copy.made === "by_member" && areOutside(state, seen.document, args.removals))
       return refuse("arguments_malformed");
     if (!areReasons(state, ctx, args.document, args.removals)) return refuse("words_malformed");
-    return accept({ seen, original: { sha256: seen.capture, mediaType: seen.mediaType, bytes: seen.bytes } });
+    return accept({
+      seen,
+      original: { document: seen.document, sha256: seen.capture, mediaType: seen.mediaType, bytes: seen.bytes },
+    });
   };
   const first = judge();
   if (!first.ok) return first;
@@ -327,7 +331,7 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
   const { copy } = args;
   // Whatever becomes of this try, an older one is the member's last no longer.
   if (copy.made === "here") state.transact(ctx, (tx) => accept(forgetRefusal(tx, ctx, args.document)));
-  const made = copy.made === "here" ? await makeHere(copy.shownElsewhere) : await broughtBy(copy.upload);
+  const made = copy.made === "here" ? await makeHere(copy.stays) : await broughtBy(copy.upload);
   if (!made.ok) return made;
   const { file, told, name, mediaType } = made.value;
   if (file.capture === original.sha256) return refuse("copy_unchanged");
@@ -348,7 +352,8 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     if (copy.made === "by_member") {
       const spent = spendUpload(given.gathering, tx, ctx, copy.upload);
       if (!spent.ok) return spent;
-    } else forgetRefusal(tx, ctx, args.document);
+    }
+    forgetRefusal(tx, ctx, args.document);
     runIn(
       tx,
       sql`INSERT INTO ${REDACTION} (redaction, n, document, state, removals, made, told, copy, bytes, media_type, by_actor, at) VALUES (${redaction}, ${nextNumber(tx, REDACTION.name)}, ${seen.document}, 'waiting', ${JSON.stringify(args.removals)}, ${copy.made}, ${told === null ? null : JSON.stringify(told)}, ${file.capture}, ${file.bytes}, ${mediaType}, ${ctx.caller}, ${state.instant()})`,
@@ -368,7 +373,7 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
   if (done.ok) await armCapture(given.capturing);
   return done;
 
-  async function makeHere(shownElsewhere: C.ShownElsewhere) {
+  async function makeHere(stays: readonly string[]) {
     const files = keptFiles(given.fileHold);
     const read = async (offset: number, length: number) => {
       const bytes = await files.read(original.sha256, offset, length);
@@ -376,16 +381,16 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     };
     const redacted =
       given.redactor === null
-        ? refuse("kind_not_redacted", { detail: "format", place: null, shownAt: [] } as const)
-        : await given.redactor(original, read, args.removals, shownElsewhere);
+        ? refuse("kind_not_redacted", { detail: "format", place: null, shownAt: [], stands: [] } as const)
+        : await given.redactor(original, read, args.removals, stays);
     if (!redacted.ok) {
-      const { code, detail, place, shownAt } = redacted;
-      return keepRefusal({ why: code, detail, place, shownAt });
+      const { code, detail, place, shownAt, stands } = redacted;
+      return keepRefusal({ why: code, detail, place, shownAt, stands });
     }
     const { bytes, mediaType: type, leftOut, unsought, stillShown, unread, followed } = redacted.value;
     // More than can be kept with a copy: the member couldn't be told where to look.
     if (bytesIn({ stillShown, unread, unsought, followed }) > TOLD_BYTES_MAX)
-      return keepRefusal({ why: "file_unreadable", detail: "too_large", place: null, shownAt: [] });
+      return keepRefusal({ why: "file_unreadable", detail: "too_large", place: null, shownAt: [], stands: [] });
     const kept = await files.keep(only(bytes), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
     const said: C.CopyTold = { leftOut, unsought, stillShown, unread, followed };
@@ -393,14 +398,14 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
   }
   /** Keeps why the copy was refused, for the member alone, unless the document has gone from them meanwhile. */
   function keepRefusal(refused: Omit<C.CopyRefused, "at">) {
-    const { why, detail, place, shownAt } = refused;
+    const { why, detail, place, shownAt, stands } = refused;
     const held = state.transact(ctx, (tx) => {
       const judged = judge();
       if (!judged.ok) return judged;
       forgetRefusal(tx, ctx, args.document);
       runIn(
         tx,
-        sql`INSERT INTO ${COPY_REFUSED} (document, member, at, why, detail, place, shown_at) VALUES (${args.document}, ${ctx.caller}, ${state.instant()}, ${why}, ${detail}, ${place}, ${JSON.stringify(shownAt)})`,
+        sql`INSERT INTO ${COPY_REFUSED} (document, member, at, why, detail, place, shown_at, stands) VALUES (${args.document}, ${ctx.caller}, ${state.instant()}, ${why}, ${detail}, ${place}, ${JSON.stringify(shownAt)}, ${JSON.stringify(stands)})`,
       );
       return accept(true);
     });

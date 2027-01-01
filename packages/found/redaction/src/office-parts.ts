@@ -19,6 +19,7 @@ const OOXML: readonly (readonly [RegExp, LeftOut])[] = [
   [/^_xmlsignatures\//i, "signatures"],
   [/(?:^|\/)vba(?:Project|ProjectSignature\w*|Data)\.(?:bin|xml)$/i, "active_content"],
   [/^(?:word|ppt)\/fonts\//i, "fonts"],
+  [/^word\/people\d*\.xml$/i, "hidden_words"],
 ];
 const ODF: readonly (readonly [RegExp, LeftOut])[] = [
   [/(?:^|\/)Thumbnails\//i, "thumbnails"],

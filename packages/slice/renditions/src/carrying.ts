@@ -420,9 +420,11 @@ export async function carry(
   );
 }
 
-export function wasPublic(renditions: Renditions, document: Id<string>): boolean {
+export function wasPublic(renditions: Renditions, document: Id<string>, by?: "record"): boolean {
   const state = RenditionsState.of(renditions);
-  return (isRegisterFile(state, document) ? isRegisterPublic : isPublic)(state, document);
+  return isRegisterFile(state, document)
+    ? isRegisterPublic(state, document, by === undefined)
+    : isPublic(state, document);
 }
 
 // ---- what a prepared case states ----

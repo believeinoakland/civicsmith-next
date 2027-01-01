@@ -58,7 +58,7 @@ export async function findPlaces<T extends Stretch>(
     }
   } catch (e) {
     if (e instanceof Refused) return e.refusal;
-    return { ok: false, code: "file_unreadable", detail: "failed", place: null, shownAt: [] };
+    return { ok: false, code: "file_unreadable", detail: "failed", place: null, shownAt: [], stands: [] };
   }
 }
 

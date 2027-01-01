@@ -391,7 +391,7 @@ test("a name no page shows goes from bookmarks, descriptions, properties and lay
   const r = copied(await redactFile(file, [NAME]));
   const now = holds(r.bytes);
   assert.doesNotMatch(now.replaceAll("\0", ""), /maria|gonzalez/i);
-  assert.match(now, /Jane Doe/);
+  assert.doesNotMatch(now, /Jane Doe|Outlines/);
   assert.deepEqual([...r.leftOut].sort(), ["file_details", "hidden_words", "text_descriptions"]);
 });
 
@@ -431,7 +431,7 @@ test("attached files, scripts, signatures and page thumbnails never stay, and th
   assert.deepEqual([...r.leftOut].sort(), ["active_content", "attached_files", "signatures", "thumbnails"]);
 });
 
-test("a property goes by its name, and its words are not looked for on the page", async () => {
+test("a property is named to be looked for in hidden parts, and its words are not looked for on the page", async () => {
   const file = pages(
     [{ content: NAMED }],
     { 100: "<</Author (Maria Gonzalez) /Subject (Kept)>>" },
@@ -439,8 +439,7 @@ test("a property goes by its name, and its words are not looked for on the page"
     "/Info 100 0 R",
   );
   const r = copied(await redactFile(file, [{ at: "metadata", field: "Author" }]));
-  assert.match(holds(r.bytes), /Kept/);
-  assert.doesNotMatch(holds(r.bytes), /Author/);
+  assert.doesNotMatch(holds(r.bytes), /Author|Kept/);
   assert.match((await texts(r.bytes))[0]!, /Maria Gonzalez/);
   assert.equal(refused(await redactFile(file, [{ at: "metadata", field: "Editor" }])), "place_unknown/place_absent/0");
 });
@@ -472,7 +471,7 @@ test("a name a page holds and does not paint goes: stated for a screen reader, i
     const r = copied(await redactFile(beside(content), [NAME]));
     assert.doesNotMatch(holds(r.bytes), /Maria|Gonzalez/, how);
     assert.equal((await texts(r.bytes))[1], "Page two", how);
-    assert.deepEqual(r.leftOut, ["hidden_words"], how);
+    assert.deepEqual(r.leftOut, [how.startsWith("stated") ? "text_descriptions" : "hidden_words"], how);
   }
   const cut = copied(await redactFile(pages([{ content: NAMED.replace("Tj ET", "% Maria Gonzalez\nTj ET") }]), [NAME]));
   assert.doesNotMatch(holds(cut.bytes), /Maria/);
@@ -585,7 +584,7 @@ test("what no page leads to isn't in the copy, whatever still names it", async (
     assert.ok(!holdsBytes(r.bytes, PACKED), how);
     assert.deepEqual(r.leftOut, [told], how);
     assert.equal((await read(r.bytes)).pages, 2, how);
-    if (how.startsWith("a page")) assert.match(holds(r.bytes), /The minutes/, how);
+    if (how.startsWith("a page")) assert.doesNotMatch(holds(r.bytes), /The minutes/, how);
   }
 });
 
@@ -640,16 +639,12 @@ test("a picture that is cut stays under no other name, nor does what stands behi
   }
 });
 
-test("a name is found in the letters of a bookmark's own encoding, between a text's tags and in a packed picture", async () => {
-  const title = (said: string): Record<number, string> => ({
-    100: "<</Type /Outlines /First 101 0 R /Last 101 0 R /Count 1>>",
-    101: `<</Title ${said} /Parent 100 0 R>>`,
-  });
+test("a name is found in the letters of a text's own encoding, between a text's tags and in a packed picture", async () => {
   // The two letters "fi" are one sign, numbered 0x93 there.
   const file = pages(
     [{ content: line(100, 700, "Name: Sofia Zfinner, clerk") }],
-    title("(Of Sofia Z\\223nner)"),
-    "/Outlines 100 0 R",
+    { 100: "<</Note (Of Sofia Z\\223nner)>>" },
+    "/ViewerPreferences 100 0 R",
   );
   const r = copied(await redactFile(file, [area(0, 131, 91, 190, 103)]));
   assert.doesNotMatch(holds(r.bytes), /nner/);
@@ -665,7 +660,7 @@ test("a name is found in the letters of a bookmark's own encoding, between a tex
   );
   const left = holds(copied(await redactFile(rich, [NAME])).bytes);
   assert.doesNotMatch(left, /ria/);
-  assert.match(left, /\/T who/);
+  assert.match(left, /\/T \d/);
   const inline = `BI /W 5 /H 5 /BPC 8 /CS /G /F /AHx ID ${Buffer.from("left by Maria Gonzalez...").toString("hex")}> EI`;
   assert.equal(refused(await redactFile(beside(inline), [NAME])), "removal_unproven/still_hidden/null");
   const twice = pages([{ content: NAMED }, { content: PACKED.reduce((s, b) => s + String.fromCharCode(b), "") }]);
@@ -742,7 +737,7 @@ test("an object that stands for two things keeps in each place what that place h
   assert.match((await texts(r.bytes))[1]!, /Page two/);
 });
 
-test("a form, a structure and bookmarks that lead to the pages stay whole", async () => {
+test("a form and a structure that lead to the pages stay, without bookmarks, descriptions and their makers' names", async () => {
   const more = {
     100: "<</Type /Annot /Subtype /Widget /Rect [300 300 340 320] /Parent 101 0 R /MK <</CA (Press)>> /StructParent 1>>",
     101: "<</FT /Tx /T (clerk) /V (Jane Doe) /Kids [100 0 R]>>",
@@ -757,17 +752,15 @@ test("a form, a structure and bookmarks that lead to the pages stay whole", asyn
     "/AcroForm <</Fields [101 0 R] /DR <</Font <</Helv 107 0 R>>>> /DA (/Helv 0 Tf)>> /StructTreeRoot 102 0 R /Outlines 105 0 R " +
     "/Names <</Dests <</Names [(two) [12 0 R /Fit]]>>>> /PageLabels <</Nums [0 <</S /D>>]>> /Lang (en)";
   const r = copied(await redactFile(beside("", { extra: "/Annots [100 0 R]" }, more, catalog), [NAME]));
-  assert.deepEqual(r.leftOut, []);
+  assert.deepEqual([...r.leftOut].sort(), ["hidden_words", "text_descriptions"]);
   const now = holds(r.bytes);
+  assert.doesNotMatch(now, /clerk \/V|Page two\/|\/Alt|\/Dests|\/Outlines/);
   for (const kept of [
     /\/Fields \[\d+ 0 R\] \/DR <<\/Font <<\/Helv \d+ 0 R>>>> \/DA/,
-    /\/T clerk \/V Jane Doe \/Kids \[\d+ 0 R\]/,
+    /\/T \d \/V Jane Doe \/Kids \[\d+ 0 R\]/,
     /\/MK <<\/CA Press>>/,
     /\/Nums \[0 \[null \d+ 0 R\] 1 \d+ 0 R\]>> \/RoleMap <<\/Lead \/P>>/,
-    /\/Alt Kept/,
     /\/Type \/OBJR \/Obj \d+ 0 R/,
-    /\/Names \[two \[\d+ 0 R \/Fit\]\]/,
-    /\/Dest two/,
     /\/Nums \[0 <<\/S \/D>>\]/,
   ])
     assert.match(now, kept);
@@ -812,8 +805,8 @@ test("a name in an address's codes, a destination, a button's state or a resourc
   const now = holds(r.bytes);
   assert.doesNotMatch(now, /Maria/);
   assert.match((await texts(r.bytes))[1]!, /Page two\s+Drawn/);
-  const made = /\/Dests <<\/(\w+) /.exec(now)![1]!;
-  assert.ok(now.includes(`/Dest /${made}`));
+  // The link leads where the name did.
+  assert.match(now, /\/Dest \[\d+ 0 R \/Fit\]/);
   assert.match(now, /\/AS \/(\w+) \/AP <<\/N <<\/\1 /);
 });
 
@@ -829,7 +822,7 @@ test("a comment that only reaches into an area goes whole and is told of; one wi
   assert.deepEqual(copied(await redactFile(note("140 698 150 708"), [NAME])).leftOut, []);
 });
 
-test("a picture's own details go where they repeat a name", async () => {
+test("a picture's own details go", async () => {
   const jpeg = Buffer.from(fixture("phone-turned.jpg"));
   const remark = Buffer.from("\xff\xfe\x00\x1cTaken by Maria Gonzalez...", "latin1");
   const data = new Uint8Array(Buffer.concat([jpeg.subarray(0, 2), remark, jpeg.subarray(2)]));

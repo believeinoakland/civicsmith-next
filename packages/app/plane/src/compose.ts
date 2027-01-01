@@ -588,7 +588,7 @@ import {
 } from "@civicsmith/slice-register-imports";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
 import { filesRead, REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
-import { RENDITIONS_PACKAGE, startRenditions } from "@civicsmith/slice-renditions";
+import { RENDITIONS_PACKAGE, type Renditions, startRenditions, wasPublic } from "@civicsmith/slice-renditions";
 import {
   RESTORE_ITEMS,
   RESTORE_PACKAGE,
@@ -901,7 +901,7 @@ import { figureReader } from "./in-figures.ts";
 import { clauseReader, dayGiven, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
-import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
+import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactorOf, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
 import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
@@ -1367,6 +1367,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // These name a document and hold nothing that its file says, so a passage that goes from one is none of theirs.
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   const namesAlone = [OPERATIONS_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
+  let renditionsMade: Renditions | null = null;
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
@@ -1378,7 +1379,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       attesting,
       gathering,
       reviewing,
-      redactor,
+      // Until it is known, no document counts as public, and none does by what somebody says of it.
+      redactor: redactorOf((document) => renditionsMade !== null && wasPublic(renditionsMade, document, "record")),
       forgetters,
       namesAlone,
       resting: RESTING.map(({ name }) => name),
@@ -1540,6 +1542,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       text,
     }),
   );
+  renditionsMade = renditions;
   kept(registerPassageReader(record, passageReader(contents)));
   kept(registerWentReader(record, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
   const inbox = kept(
