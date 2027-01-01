@@ -15,6 +15,7 @@ import { clocksCiting, clocksForStep, clocksOf, datedActions, type HeldClock } f
 import { everyAction } from "./page.ts";
 import { askReminder, reminderOf } from "./reminders.ts";
 import { basisOf, readingOf, takenBack } from "./shown.ts";
+import { DAY_UNTOLD } from "./stands.ts";
 import type { State } from "./state.ts";
 import { CLOCK, DEED, FEED, PROPOSED, UNDER_HOLD } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
@@ -50,9 +51,12 @@ export function openRequestsFor(
         date.owedBy === "them" &&
         !["met", "met_late", "waived", "taken_back", "nothing_owed", "source_ended"].includes(reading.stands),
     );
+    // That a day is stated is told, where it can't be told which, or it was found missing: to none as anything else.
+    const due =
+      closes === undefined ? null : closes.reading.unfound() ? DAY_UNTOLD : (closes.reading.due ?? DAY_UNTOLD);
     return [
       {
-        ...{ action, to, asked: asked.at, closes: (closes?.reading.due ?? null) as C.OpenRequest["closes"] },
+        ...{ action, to, asked: asked.at, closes: due as C.OpenRequest["closes"] },
         replies: replies(entries).map((one) => ({
           entry: one.entry,
           came: one.at,
@@ -93,9 +97,10 @@ export const actionReader = (state: State): ReturnType<typeof C.actionReader> =>
     const eyes = new Eyes(state, ctx);
     return clocksForStep(state, step).some((date) => {
       if (eyes.action(date.action)?.step !== step || !goesOn(eyes, date.action)) return false;
-      const { days, stands } = readingOf(eyes, date);
+      const { days, stands, unfound } = readingOf(eyes, date);
       const isOver = ["waived", "taken_back", "source_ended"].includes(stands);
-      return days !== null && days.first === day && days.last === day && !isOver;
+      // One whose day was found missing is never told as passed, so the step tells its own.
+      return days !== null && days.first === day && days.last === day && !isOver && !unfound();
     });
   },
 });

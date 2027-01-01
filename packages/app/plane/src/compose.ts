@@ -233,6 +233,7 @@ import {
   ACTION_DATES_PACKAGE,
   ACTION_WORK,
   datesResting,
+  registerDayReader as registerDayInDates,
   registerReplyFollower,
   startActionDates,
 } from "@civicsmith/slice-action-dates";
@@ -882,7 +883,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds, source } from "./holds.ts";
-import { clauseReader, dayReader, statedReader } from "./in-text.ts";
+import { clauseReader, dayGiven, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -2681,6 +2682,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   actionsMade = actions;
   datesMade = dates;
+  kept(registerDayInDates(dates, dayGiven(text, common.view)));
   for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches, signing: signingCases }))
     kept(register());
   const escalations = kept(

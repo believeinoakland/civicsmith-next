@@ -86,6 +86,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.dates-proposed": {
     en: "Your places' rules would give these dates. None counts until a member puts it on the action.",
   },
+  "screen.action.day-not-found": {
+    en: "A day that it goes by wasn't found in the words cited for it, as they were read.",
+  },
   "screen.action.decided": { en: "What kind of reply it is, and what it decided" },
   "screen.action.decided-says": { en: "Leave out what the reply doesn't say." },
   "screen.action.discloses-another-team": { en: "That a finding it rests on is another team's:" },

@@ -1,11 +1,12 @@
 // Whether the text at the passages cited holds the words that a member entered as its own, and the day that they read in
-// it: what `substrate/obligations` and `substrate/time` ask as either is entered, and keep with it; and what they read in it
+// it: what `substrate/obligations` and `substrate/time` ask as either is entered, and keep with it, and `slice/action-dates` at each read; and what they read in it
 // of a person, which `substrate/people` asks.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { languageWords, type View } from "@civicsmith/found-jurisdictions";
 import { type DateMatched, matchersOf } from "@civicsmith/found-recognisers";
 import { citedFacts, passageParts, type TextKeeping } from "@civicsmith/intake-text";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { DayGiven } from "@civicsmith/slice-action-dates";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { TextReader } from "@civicsmith/substrate-obligations";
 import type { StatedInPassage, StatedReader } from "@civicsmith/substrate-people";
@@ -370,7 +371,12 @@ export const statedReader =
     foundAt(text, ctx, [passage], (read) => hasStated(read, stated, view()));
 
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-export const dayReader =
-  (text: TextKeeping, view: () => View): DayReader =>
-  async (ctx, passage, date) =>
+export const dayGiven =
+  (text: TextKeeping, view: () => View): DayGiven =>
+  (ctx, passage, date) =>
     givesDay(textAt(text, ctx, [passage]), date, view());
+/** The same, for those who ask it once, as a day is entered. */
+export const dayReader = (text: TextKeeping, view: () => View): DayReader => {
+  const given = dayGiven(text, view);
+  return async (ctx, passage, date) => given(ctx, passage, date);
+};

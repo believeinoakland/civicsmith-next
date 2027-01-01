@@ -10,7 +10,7 @@ import { Eyes } from "./eyes.ts";
 import { type HeldClock, SLOTS, wordsIn } from "./held.ts";
 import { reminderOf } from "./reminders.ts";
 import { repliedTo } from "./replied.ts";
-import { daysDue, dueOf, goneOf, readsAs } from "./stands.ts";
+import { type DueSeen, daysDue, dueSeen, goneOf, readsAs } from "./stands.ts";
 import { isSession, type State } from "./state.ts";
 import { teller } from "./teller.ts";
 import { isObject } from "./values.ts";
@@ -31,11 +31,15 @@ export type Reading = {
   readonly days: Days | null;
   readonly stands: C.ClockStands;
   readonly ended: C.DateSourceEnded | null;
+  /** Whether its day was found missing from the words cited for it. */
+  readonly unfound: () => boolean;
 };
+/** When it is due, as the call is told it, which `readingOf` takes where it was asked before. */
+export const seenOf = (eyes: Eyes, date: HeldClock): DueSeen => dueSeen(eyes, date, basisOf(eyes.state, date));
 /** `ended` is worked out from the action, which is dear to read of every date there is: whoever asks of all of them leaves
  *  it out (`false`), and asks `endedOf` of those that would be told. */
-export function readingOf(eyes: Eyes, date: HeldClock, asksEnded = true): Reading {
-  const due = eyes.hides(date, date.event) ? null : dueOf(eyes.state, eyes.ctx, basisOf(eyes.state, date));
+export function readingOf(eyes: Eyes, date: HeldClock, asksEnded = true, seen = seenOf(eyes, date)): Reading {
+  const { due, unfound } = seen;
   const days = daysDue(due);
   const ended = asksEnded ? endedOf(eyes, date, days) : null;
   const stands = readsAs(eyes.state, {
@@ -44,8 +48,9 @@ export function readingOf(eyes: Eyes, date: HeldClock, asksEnded = true): Readin
     metOn: date.settled?.on ?? null,
     due,
     ended: ended !== null,
+    unfound,
   });
-  return { due, days, stands, ended };
+  return { due, days, stands, ended: ended !== null && unfound() ? null : ended, unfound };
 }
 
 /** The step whose own day a date stands for: that the action was started for, where that day is the date's. */
@@ -66,7 +71,10 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
   const { state, ctx } = eyes;
   const action = eyes.action(date.action);
   if (action === null) return null;
-  const { due, days, stands, ended } = readingOf(eyes, date);
+  const { due, days, stands, ended, unfound } = readingOf(eyes, date);
+  const isDueUnfound = days !== null && unfound();
+  // Nobody would tell of a step's own day if a date held it that is never told as passed.
+  const held = isDueUnfound ? null : days;
   const uncited = eyes.hides(date, date.document);
   const undated = eyes.hides(date, date.event);
   const says = eyes.written(date, { act: date.act, slot: SLOTS.says });
@@ -77,12 +85,12 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
     basis !== null && because?.hidden === true && basis.basis === "dependency" ? { ...basis, why: "" } : basis;
   const cited = uncited ? without(due, "citation") : due;
   const law = action.laws.find((one) => one.law === date.law) ?? null;
-  const step = stepOn(eyes, date, days);
+  const step = stepOn(eyes, date, held);
   // Whether the action's step or the law's norm is what is kept from the call is told by who sees everything.
   const kept = action.withheld ? new Eyes(state, state.given.whole()) : null;
   const unseen =
     kept !== null &&
-    ((step === null && stepOn(kept, date, days) !== null) ||
+    ((step === null && stepOn(kept, date, held) !== null) ||
       (law !== null &&
         law.norm === null &&
         kept.action(date.action)?.laws.some((one) => one.law === law.law && one.norm !== null) === true));
@@ -93,6 +101,7 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
     basis: shownBasis as AsJson<C.ClockBasis> | null,
     removed: undated ? [] : goneOf(state, ctx, date.event).filter(({ document }) => !eyes.hides(date, document)),
     due: (because?.written.words === null ? without(cited, "why") : cited) as AsJson<DueDate> | null,
+    ...(isDueUnfound ? { isDueUnfound } : {}),
     lawSets: date.basis.basis === "rule",
     ...{ owedBy: date.owedBy, law, stands, ended, metOn: date.settled?.on ?? null },
     replied: repliedTo(eyes, date, stands),
