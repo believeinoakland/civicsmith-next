@@ -1235,7 +1235,8 @@ export const movesAfter: (
 ) => { readonly items: readonly Move[]; readonly next: PublishedPosition | null } = movesAfterImpl;
 
 /** Takes the handle, a position and a limit, and returns a page of what was deleted, one document of an edition or the
- *  copy an entry carried, and was destroyed while a litigation hold stood in the team, or could not be asked, oldest
+ *  copy an entry carried, and was destroyed while a litigation hold stood in the team, or could not be asked, or, where
+ *  locks are registered (`registerLocks` of `kernel/store`), each, as `unknown`, since the store tells of no hold; oldest
  *  first: one for each, however many files it had, written with the first removal made so; with what it was, a document
  *  by the `material` its edition's stamp (`Stamp` of `slice/public-docket`) gives of it and a copy by the entry that carried it, its
  *  project, the ground, the key that signed the deletion as an actor, since the published record names no member, and

@@ -6,11 +6,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   append,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
   type HoldAnswer,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
   joinTransaction,
@@ -38,8 +39,10 @@ import { homesJudged, purgedNow, Viewer } from "./sight.ts";
 import { add, LooksState, runIn } from "./state.ts";
 import {
   FORGOTTEN,
+  LEAD,
   LEAD_LOOK,
   LEAD_LOOK_WORDS,
+  LEAD_SHARE,
   LEAD_WORDS,
   LOOK,
   LOOK_FOUND,
@@ -78,7 +81,7 @@ export const expungeWordsRun = (
   ctx: CallContext,
   { item, ground }: { readonly item: WordsItem; readonly ground: ExpungeGround },
 ): Promise<Outcome<WordsExpunged | WordsNotSaid, Refused>> =>
-  askHold(state.store, { form: "whole" }, (hold) => {
+  askHoldOf(state.store, askingOf(state, ctx, item, ground), (hold) => {
     const wrong = groundRefused(state, ground);
     if ("purged" in item) {
       if (wrong !== null) return refuse(wrong);
@@ -92,6 +95,21 @@ export const expungeWordsRun = (
     if (held.value.length === 0) return refuse("nothing_to_expunge");
     return wrong === null ? removed(state, ctx, held.value, ground, hold) : refuse(wrong);
   });
+
+/** What the asking says, worked out at each: a lead that its author never shared is theirs alone. */
+// canon:cntv9f — A lead is readable by its author and those it was shared with
+const askingOf =
+  (state: LooksState, { caller }: CallContext, item: WordsItem, { ground }: ExpungeGround) =>
+  (): HoldAsking => {
+    const asking = { over: { form: "whole" }, ground } as const;
+    if (!("lead" in item)) return asking;
+    const { lead } = item;
+    const isOwn =
+      state.rows(
+        sql`SELECT 1 FROM ${LEAD} WHERE id = ${lead} AND author = ${caller} AND NOT EXISTS (SELECT 1 FROM ${LEAD_SHARE} WHERE lead = ${lead})`,
+      ).length > 0;
+    return isOwn ? { ...asking, own: { member: caller, thing: lead } } : asking;
+  };
 
 function leadWords(state: LooksState, ctx: CallContext, lead: string): Outcome<readonly Held[], LeadUnknown> {
   const viewer = new Viewer(state, ctx);

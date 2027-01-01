@@ -89,7 +89,8 @@ export const orphans = (state: State): ConsumerSpec => ({
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 async function remove(state: State, { at, by, document, ground }: Gone, mark: (tx: Transaction) => void) {
   const judge = () => accept(cutsNaming(state, document, at, false));
-  return (await removeAsking(state, null, { ground, by, isWholeTeam: false }, judge, mark)).ok;
+  const as = { ground, by, isWholeTeam: false, follows: document as Id<string> };
+  return (await removeAsking(state, null, as, judge, mark)).ok;
 }
 async function removeGone(state: State): Promise<boolean> {
   const gone = goneAfter(state, BATCH);

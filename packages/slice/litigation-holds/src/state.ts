@@ -103,7 +103,7 @@ export const add = (tx: Transaction, table: Parameters<typeof append>[1], row: R
 
 // ---- one act ----
 
-export type Slot = "why" | "note" | "account";
+export type Slot = "why" | "note" | "account" | "dispute";
 export type Wrote = { readonly words: string; readonly drafted: DraftMark | null };
 type Of = {
   readonly on_day?: string;

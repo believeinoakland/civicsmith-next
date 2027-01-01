@@ -304,6 +304,7 @@ export function photos(view: CeremonyView): View {
                   key: `open-${document}`,
                   label: photo === document ? "screen.publish.photo-close" : "screen.publish.photo-open",
                   means: "screen.publish.photo-open-means",
+                  ...(photo !== document && { opens: [OPS.markPhoto] }),
                   does: () => view.remember({ photo: photo === document ? null : document }),
                 }),
               });

@@ -5,6 +5,7 @@ import type { CallContext, WouldRefuse } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
@@ -177,9 +178,11 @@ async function asked<T extends object>(
   const rests = project === null ? null : resting(state, ctx, item);
   if (project !== null && rests === null)
     return askHold(store, { form: "bundle", bundle: project as OneBundle["bundle"] }, (hold) => work(hold, every));
+  // The project's own hold covers them too.
+  const asking = { over: whole, ground: ground.ground, about: project === null ? [] : [project as Id<string>] };
   if (project === null || rests === "told" || ground.ground !== "confidential")
-    return askHold(store, whole, (hold) => work(hold, every));
-  const done = await askHold(store, whole, (hold) => (hold.stands === false ? work(hold, every) : null));
+    return askHoldOf(store, asking, (hold) => work(hold, every));
+  const done = await askHoldOf(store, asking, (hold) => (hold.stands === false ? work(hold, every) : null));
   if (done !== null) return done;
   return askHold(store, { form: "bundle", bundle: project as OneBundle["bundle"] }, (hold) =>
     work(hold, () => toldIn(state, ctx, item)),

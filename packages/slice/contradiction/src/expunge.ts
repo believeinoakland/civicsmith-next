@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   type GroundIncomplete,
   type HoldInPlace,
@@ -344,7 +345,9 @@ export async function forgetOne(state: ContradictionState, ctx: CallContext): Pr
   if (row === null) return false;
   const document = String(row.document);
   const ground = json<ExpungeGround>(row.ground);
-  const removed = await askHold(state.given.store, { form: "whole" }, (hold) =>
+  // It goes the way that the document went, and waits for nothing.
+  const asking = { over: { form: "whole" }, ground: ground.ground, follows: document as Id<string> } as const;
+  const removed = await askHoldOf(state.given.store, asking, (hold) =>
     state.transact(ctx, (tx) => forget(state, { tx, by: String(row.by_actor) as Actor, ground, hold }, document)),
   );
   if (removed.ok) return true;

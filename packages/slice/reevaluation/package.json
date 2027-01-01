@@ -62,6 +62,7 @@
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-contradiction-acts": "workspace:*",
+    "@civicsmith/slice-docket-documents": "workspace:*",
     "@civicsmith/slice-import-arrivals": "workspace:*",
     "@civicsmith/slice-import-keeping": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",

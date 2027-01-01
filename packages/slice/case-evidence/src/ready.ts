@@ -20,6 +20,7 @@ import { type Account, confirmedHere, servedAround, type Told } from "./confirme
 import { askedOf, contributorOn, ownerOn } from "./door.ts";
 import { CASE_PREPARATION_TEXT_MAX, READY_AT_ONCE } from "./limits.ts";
 import { type Material, materialIn } from "./material.ts";
+import { containerOf } from "./pins.ts";
 import { reachIn } from "./reach.ts";
 import { daysGiven, knowsOf, leftOutRows } from "./said.ts";
 import { type Here, moved, placeAfter, placeOf, positionAt, runIn, type State } from "./state.ts";
@@ -45,6 +46,7 @@ const toldOf = (one: Material): Told => ({
   source: one.source,
   fromAddress: !one.confirmed.cutFromServed && one.confirmed.lacking.includes("archive_save"),
   cutFromServed: one.confirmed.cutFromServed,
+  container: containerOf(one.travels),
 });
 
 /** Asks again for what an archive that a document was cut from lacks itself, since what confirms that archive confirms
@@ -180,7 +182,7 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
       const accounts: readonly Account[] = one.confirmed.accounts;
       confirmed = confirmedHere(state, ctx, here, toldOf(one), told.days, accounts);
     }
-    made.push({ document: one.material, lacking: confirmed.lacking, waits: confirmed.waits });
+    made.push({ document: one.material, lacking: lackingShown(confirmed), waits: confirmed.waits });
   }
   const last = some.at(-1);
   return accept({
@@ -190,6 +192,10 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
   });
 }
 
+/** What the case can't show of a document, while the archive that it was cut from travels with it. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+const lackingShown = ({ lacking, overArchive }: C.ConfirmedHere): readonly C.Lacking[] =>
+  overArchive === null ? lacking : lacking.filter((one) => one !== "timestamp");
 const lackingWhole = (state: State, document: Id<string>): readonly C.Lacking[] =>
   documentFacts(state.given.capturing, [document])[0]?.address != null || servedAround(state, document).length > 0
     ? ["timestamp", "archive_save"]
@@ -218,9 +224,9 @@ function tellsHour(
   if (days.length === 0) return false;
   // What a member's words tell only a reader can judge.
   if (what === "signed_accounts") return true;
-  const { stamp, archive } = confirmedHere(state, ctx, door.here, toldOf(one), days, []);
-  const at = what === "timestamp" ? stamp?.at : archive?.at;
-  return at !== undefined && days.includes(dayOf(at as Instant));
+  const { stamps, archive } = confirmedHere(state, ctx, door.here, toldOf(one), days, []);
+  const all = what === "timestamp" ? stamps : archive === null ? [] : [archive];
+  return all.some(({ at }) => days.includes(dayOf(at as Instant)));
 }
 
 export async function leaveRun(

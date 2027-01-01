@@ -5,6 +5,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { languageWords } from "@civicsmith/found-jurisdictions";
 import { matchersOf } from "@civicsmith/found-recognisers";
 import type { Day } from "../contract.ts";
+import { formsIn } from "./kept-days.ts";
 import {
   dayLike,
   dayOfDeed,
@@ -101,9 +102,11 @@ function makeReader(place: Jurisdiction): Reader {
   const found = languageWords(place.view);
   const words = found.ok ? found.words.words : null;
   const matchers = made.ok ? made.matchers : null;
-  const abbreviations = [...(words?.abbreviations ?? []), ...(words?.other_abbreviations ?? [])].map(
-    (w) => new RegExp(String.raw`(?:^|[^\p{L}])(?:${w.pattern.re})$`, "iu"),
-  );
+  const abbreviations = [
+    ...(words?.abbreviations ?? []),
+    ...(words?.other_abbreviations ?? []),
+    ...(words?.month_abbreviations ?? []),
+  ].map((w) => new RegExp(String.raw`(?:^|[^\p{L}])(?:${w.pattern.re})$`, "iu"));
   const zone = place.view.time_zone as { readonly value?: unknown } | undefined;
   let clocks: ReadonlySet<string> | null = null;
   const elsewhere = (text: string, start: number, end: number): boolean => {
@@ -121,7 +124,9 @@ function makeReader(place: Jurisdiction): Reader {
     if (!held) return false;
     const days = dates(text);
     if (purpose === "filed" && daysTold(text, days, own.phrases).length > 0) return true;
-    return isKnown(text, purpose, own, [...covers, ...amounts(text), ...days]);
+    // In a keeper's writing each word of time is known only as a part of a settled form, and nowhere else.
+    const led = purpose === "kept" ? formsIn(text, daysSeen(text), "") : days;
+    return isKnown(text, purpose, own, [...covers, ...amounts(text), ...led]);
   };
 
   /** The values that the question's own words call so: each that one of them stands before in its sentence, with no

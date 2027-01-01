@@ -33,6 +33,7 @@ import { SIGNING_WORDS, signWith } from "@civicsmith/ui-signing";
 import { choosingKey, keyGiven, keyMissing, waysToSign, wayTaken } from "./ceremony-key.ts";
 import { whole } from "./ceremony-sign.ts";
 import {
+  type CaseNamed,
   caseIdOf,
   type DocketView,
   type Doing,
@@ -44,6 +45,7 @@ import {
   finished,
   owns,
 } from "./docket-seen.ts";
+import { printedSaid } from "./docket-stating.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -158,7 +160,7 @@ const editions = (all: readonly { readonly edition: number }[]): View =>
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
+export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): readonly View[] {
   const { copy, contacts } = its;
   const says: readonly (View | null)[] = [
     said(its.final ? "screen.docket.told-final" : "screen.docket.told-not-final"),
@@ -201,9 +203,7 @@ function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
           member(copy.publicBy.member),
           called("address" in copy.publicBy.where ? copy.publicBy.where.address : copy.publicBy.where.office),
         ),
-    copy == null || copy.printed === null || (copy.publicBy !== null && copy.printed.is === "public")
-      ? null
-      : said(codeWord("docket.home-details-printed", copy.printed.is)),
+    copy == null || copy.printed === null ? null : printedSaid(copy.printed),
     its.pointsToOriginal ? said("screen.docket.told-original") : null,
     its.otherForms.length === 0 ? null : said("screen.docket.told-other-forms"),
     ...its.otherForms.map((one) => line(identifier(one.material), editions(one.editions))),

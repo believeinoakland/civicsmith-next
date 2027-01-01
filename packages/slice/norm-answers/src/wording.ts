@@ -17,13 +17,13 @@ const carried = (words: string): boolean => !/[\u0000-\u0008\u000b\u000c\u000e-\
 export function textOf(
   given: Wording,
   field: string,
+  most: number = NORM_ANSWERS_MAX.reason,
 ): Outcome<Text, TextMalformed | "arguments_malformed", OffendingItems> {
   const drafted = parseDraftMark(given.drafted);
   if (!drafted.ok) return refuse("arguments_malformed");
   const words = given.words.trim();
   if (!shows(words) || !carried(words)) return refuse("text_malformed", atField(field));
   const size = [...words].length;
-  const most = NORM_ANSWERS_MAX.reason;
   return size > most
     ? refuse("text_malformed", overBound(field, size, most))
     : accept({ words, drafted: drafted.value });

@@ -200,7 +200,10 @@ export const Cases = casesObject({
     const { entry: came } = await w.done("ann", recordReceived, reply);
     // The hold is on another action, and what prompted it is kept with its whole action.
     const from = { entry: came.entry } as never;
-    await w.done("ann", placeHold, { on: { action: elsewhere }, why: words("They threaten to sue."), from });
+    await w.done("ann", placeHold, {
+      ...{ on: { action: elsewhere }, why: words("They threaten to sue."), from },
+      ...{ dispute: words("The lease."), tell: [] },
+    });
     const isHeld = holdCheck(holdsOf(w));
     assert.equal(await isHeld({ form: "bundle", bundle: id(action) }), true);
     w.here.hold = action;

@@ -27,7 +27,9 @@ export function opensOf(state: State, ctx: CallContext, id: Id<string>): Opens {
 }
 
 /** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project, and nothing that
- *  whoever asks sees besides, as an administrator or by a place of theirs in another project. */
+ *  whoever asks sees besides, as an administrator or by a place of theirs in another project. As nobody's call it serves
+ *  `left-out.ts` alone, for what `slice/citing` tells of a project: to the scheduler's call, that a project is hidden keeps
+ *  nothing back there. Of norms, duties and whom they bind the sight below is asked. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const ownSight = ({ given }: State, project: Id<string>): CallContext =>
   ({
@@ -36,7 +38,7 @@ export const ownSight = ({ given }: State, project: Id<string>): CallContext =>
     sight: { projects: [project], skeleton: [], administers: false },
   }) as unknown as CallContext;
 
-/** The same sight as norms and whom they bind are asked with. It stays the scheduler's call, since of a text kept inside the
+/** The same sight as norms, whom they bind and the duties under them are asked with. It stays the scheduler's call, since of a text kept inside the
  *  team only that call and a member's own are told of the portions, the overrides and what says that it was known to be in
  *  force: by the sight above a rule of such a text would read as though a paper were hidden. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

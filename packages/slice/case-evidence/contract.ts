@@ -112,6 +112,7 @@ import type {
   EarlierTimestamp,
   HowTheyKnow,
   Material,
+  StampedContainer,
 } from "@civicsmith/slice-case-facts";
 import type { Contents, ObservationId, PieceNamed } from "@civicsmith/slice-content";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
@@ -333,8 +334,10 @@ export type DraftHere = Pick<DraftWhole, "project" | "draft" | "stands">;
 
 /** One document that a determination brings in: with the findings of the case that the determination rests on, none for
  *  one that an outcome carried to the case names alone; and, of a register's file, the passages whose rows are read, none
- *  of any other, for whoever states those rows. */
+ *  of any other, for whoever states those rows. A document that shows an act of the determination undone, by an outcome
+ *  carried to the case, is brought so too. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type RuleEvidence = {
   readonly document: Id<string>;
@@ -490,7 +493,10 @@ export const materialBehind: (evidencing: Evidencing, material: Id<string>) => r
  *  the member who says so now, and which of the two stands, in whole or in part, in no document (`undocumented`): on
  *  somebody's word, or, for an event, in a source's own list. `target` is the connection as a case names it: a duty's or
  *  a power's as derived on the day it was cited as of, since a case takes that as a day alone, with the id made of it.
- *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. `removed`, of
+ *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. Of a duty or a
+ *  power whose own papers and whose event's the case's project has, all of these are as that project has them, to a call that
+ *  sees all it does (`ofProject`): a paper on the event that not all the project may see is in none of them, and what it
+ *  tells otherwise is for whoever states the leg to say. `removed`, of
  *  two that name one thing: at either end the mention that a member chose went with a passage removed from a letter since, or with
  *  its document, and the machine's stands in its place: which, and the day (`EndMentions` of `substrate/ties`). It is this call's
  *  alone: whoever keeps, publishes, digests or compares the rest leaves it out. What went of a duty or an event its own
@@ -514,6 +520,7 @@ export type ConnectionBehind = {
       readonly event: Id<string>;
       readonly by: Actor;
       readonly undocumented: readonly ("duty" | "event")[];
+      readonly ofProject: boolean;
     }
 );
 /** The record derives no such connection, for anybody, as of the day it is cited as of, or none now, as once whoever
@@ -524,28 +531,37 @@ export type ConnectionUnseen = "connection_unseen";
 /** Whether it is derived, or what holds it, can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ConnectionUnread = "connection_unread";
-/** Takes the handle, the call's context and a derived connection as a leg names it, and answers at once what stands
- *  behind it now, or refuses. `reachOf` goes by it, and so does whoever states the leg, asks whether a reader may be told
+/** Takes the handle, the call's context, the project of a case and a derived connection as a leg names it, and answers at
+ *  once what stands behind it now, or refuses. `reachOf` goes by it, and so does whoever states the leg, asks whether a reader may be told
  *  of it, or asks later whether it still stands; over the whole record's context it answers what no call may be told. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const connectionBehind: (
   evidencing: Evidencing,
   ctx: CallContext,
+  project: Id<string>,
   target: ConnectionBehind["target"],
 ) => Outcome<ConnectionBehind, ConnectionUnderived | ConnectionUnseen | ConnectionUnread> = connectionBehindImpl;
 
 /** Takes the handle, the call's context, the project of a case, and an occurrence with the instant it is read as of, and
- *  answers it as that case has it (`read`): as the call sees it; but where the call has none only because its law or order
- *  had ended before the day that set it running (`ended`, by what the call sees), as the project's own papers have it, if
- *  they have it, whoever asks. `reachOf` goes by it, and so does whoever states the leg. */
+ *  answers it as that case has it (`read`): as the call sees it; but as the project's own papers have it, whoever asks, where
+ *  these have the duty and the call, which sees all that they do, has none, or has it set running or due on another day,
+ *  wholly before or after theirs (`apart`): something that not all the project may see tells it otherwise. So it is whatever that tells: that its law or
+ *  order wasn't in force that day, or that the event was on another or was called off; but not of an amount outside the
+ *  limits of its duty, by which the call's refusal stands. A duty that such a call has too, not `apart`, comes with their days and the
+ *  passages that show them, though another paper gives the same, or a more exact one. `ended`: the end of its law or order, by what the call sees,
+ *  where that came before the day that set it running. `reachOf` goes by it, and so does whoever states the leg. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const dutyBehind: (
   evidencing: Evidencing,
   ctx: CallContext,
   project: Id<string>,
   asked: Parameters<typeof occurrenceAt>[2],
-) => Promise<{ readonly read: Awaited<ReturnType<typeof occurrenceAt>>; readonly ended: SourceEnded | null }> =
-  dutyBehindImpl;
+) => Promise<{
+  readonly read: Awaited<ReturnType<typeof occurrenceAt>>;
+  readonly ended: SourceEnded | null;
+  readonly apart: boolean;
+}> = dutyBehindImpl;
 
 /** Takes the handle, the call's context and an occurrence as `occurrenceAt` of `substrate/obligations` reads it, and
  *  returns the documents that hold the amounts of its event and the limits of its duty: none where the duty states no
@@ -618,8 +634,12 @@ export type SourceHere = Omit<Attribution, "sources"> & {
  *  to end, and when it is due, `null` for none owed; whether an archive's copy is lacking that nobody had asked for,
  *  which `readyEvidence` doesn't ask for; when it was last asked for again for this draft, `null` for never; and whether
  *  the document, which came from no address itself, was cut from an archive file that did (`cutFromServed`): an archive's
- *  copy is then that file's, shown and lacking for the document as it is for the file. A timestamp is always over the
- *  fingerprint the case states of the document, and one held over the file it was cut from alone isn't shown. */
+ *  copy is then that file's, shown and lacking for the document as it is for the file. A timestamp in `shown` is always
+ *  over the fingerprint the case states of the document, and `lacking` counts no other. One held over the archive file that
+ *  would travel with the document stands apart in `overArchive`, the first asked for, where no timestamp of the document's
+ *  own is shown or that one was asked for later; else `null`, as for any other archive that the document was cut from, for
+ *  a withheld source, and where all that is held was asked for a coming in that a person gave. The case shows it, and then
+ *  lacks no timestamp, only where that archive does travel, which `slice/case-checks` may still find otherwise. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
@@ -639,6 +659,7 @@ export type ConfirmedHere = {
   readonly archiveUnasked: boolean;
   readonly askedAgain: Instant | null;
   readonly cutFromServed: boolean;
+  readonly overArchive: StampedContainer | null;
 };
 
 /** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody;
@@ -655,7 +676,7 @@ export type CoversHere = {
 };
 
 /** One file a case would carry: its digest as the text states it, and what gives it: the document or observation as it
- *  was captured, its text, the copy that travels in its place or that copy's text, a timestamp's token or an archive's
+ *  was captured, its text, the copy that travels in its place or that copy's text, a timestamp's token, of it or of the archive that travels with it, or an archive's
  *  receipt, the archive it came in; or, of a calculation, an input, its readings of identifiers or its workbook's
  *  cleaned copy. */
 export type FileBehind = { readonly sha256: Sha256Hex } & (
@@ -1014,7 +1035,9 @@ export const creditOf: (
 // asked or one that waits. One asked for in vain is `asked`, never `shown`.
 
 /** What came of making one document ready: what the case still could not show of its capture after asking again; and
- *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why. */
+ *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why. A timestamp isn't
+ *  lacking where one over the archive that would travel with it is shown (`overArchive`), though one of its own is asked
+ *  for all the same: the archive may come to stay behind. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type MadeReady = {
@@ -1132,7 +1155,9 @@ export type ShownMoved = "shown_moved";
  *  by what the document counts as public, `null` for not: the record, or a member, with where they say anybody can get it; whether a
  *  member said that it lists private persons by race or the like, `null` where nobody was asked;
  *  where figures may be telephone numbers under a heading that nothing read (`HeadingUnread` of `slice/renditions`);
- *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who
+ *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; of an
+ *  archive, in `holds`, the name of each file in it, with its folders, which goes with it and which the member looks through,
+ *  and whether that is all of them, `null` for any other; who
  *  last checked it for this draft and when, `null` where nobody has as it stands; and the copy that would travel
  *  (`slice/renditions`), `null` where nothing is covered or none could be made, and why. `shown` is given back with an
  *  act on it. */
@@ -1149,12 +1174,13 @@ export type HomeDetailsShown = {
   readonly unheaded: AsData<PrintedDetails["unheaded"]>;
   readonly readsStreets: boolean;
   readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
+  readonly holds: { readonly names: readonly string[]; readonly whole: boolean } | null;
   readonly checked: { readonly by: Actor; readonly at: Instant } | null;
   readonly copy: AsData<CoveredCopy> | null;
   readonly cannot: AsData<CoverUnmade> | null;
 };
-/** Takes a draft and a document that its case would carry, or that an archive it would carry holds, and answers what of
- *  a person was found in it and how it stands. It goes by the document's own file (`printedDetails` of
+/** Takes a draft and a document that its case would carry, or that an archive it would carry holds, or an archive that one
+ *  of these was cut from, and answers what of a person was found in it and how it stands. It goes by the document's own file (`printedDetails` of
  *  `slice/renditions`). A photo's people, and whether it shows such a list, are its marks' (`photoMarks` of `slice/renditions`), and an observation is its
  *  author's own words: neither is a document here. Admitted to a session of a member who has joined the project and may
  *  see the document. */
@@ -1189,7 +1215,9 @@ export type AddressMalformed = "address_malformed";
  *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
  *  the place of the check before it. A document that could not be looked
  *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
- *  cover: it then travels as it is, and a mark in it is refused. It holds for this draft, and a next
+ *  cover: it then travels as it is, and a mark in it is refused. So is an archive, for the names, folders and comments in
+ *  it, and each archive in that by itself: unchecked, what was cut from it goes without it, and one cited as itself waits.
+ *  One not all of whose names are known is `files_unavailable`. It holds for this draft, and a next
  *  edition's is asked anew; a case already prepared with another copy is void. The document is not changed, and what one
  *  project covers in it is told to no other. Admitted to a session of a member who has joined the project and holds
  *  contribute. Rung: reversible. */

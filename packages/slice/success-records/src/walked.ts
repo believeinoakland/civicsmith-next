@@ -55,6 +55,7 @@ export class Walk {
     if (!isDayCarried(one, carried, this.#place)) this.lost.add(one.passage.document);
     return carried;
   };
+  // By whom a paper was handed over is a member's word, as what a sum is, and is judged as such (`case-judging`).
   #of = ({ document, as, marks, copy, had, dated }: DocumentLaid<D>): DocumentLaid<D> => {
     const listed = this.#can.listed(document);
     return { document, as, marks: marks.map(this.read), copy: listed === null ? copy : listed.copy, had, dated };

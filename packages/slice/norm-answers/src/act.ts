@@ -82,7 +82,8 @@ function isOff(state: State, event: Event, counts: ReadonlySet<string>): boolean
 
 /** The act's days in a project, read in `zone`, that of the list's place; or by other documents than those that count
  *  there, where `counts` says which. A day that a machine read and nobody checked is not known, and so the act's days
- *  aren't. */
+ *  aren't; but where they are known already (`known`), one that lies among them makes them no less so, nor does a document
+ *  that gives none any more. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export function actHeld(
   state: State,
@@ -90,6 +91,7 @@ export function actHeld(
   { project, event }: { readonly project: string; readonly event: string },
   zone: string,
   counts = (documents: readonly string[]): boolean => allCount(state, within, project, documents),
+  known: Days | null = null,
 ): ActHeld {
   const read = eventHeld(state, event);
   if (!read.ok) return { days: null, off: false, shownBy: [], documents: [] };
@@ -107,12 +109,13 @@ export function actHeld(
   // which it does after that one.
   const isRead = (document: string, after: number) =>
     each.some(({ fact }, n) => n > after && !fact.stale && fact.passage.document === document);
-  if (each.some(({ fact, isEvidence }, n) => isEvidence && fact.stale && !isRead(fact.passage.document, n)))
-    return { days: null, off: false, shownBy: [], documents };
+  const isLost = each.some(({ fact, isEvidence }, n) => isEvidence && fact.stale && !isRead(fact.passage.document, n));
+  if (known === null && isLost) return { days: null, off: false, shownBy: [], documents };
   const dated = each.flatMap(({ ends, fact }): Dated[] => {
     if (!isBounded(ends) || (ends.first === ends.last && past.has(ends.first))) return [];
     const shown = textAt(state, fact.passage as Passage<Id<string>>);
-    return [{ ...ends, shown, unread: shown === null || shown.text === "machine" }];
+    const isKnown = known !== null && known.first <= ends.first && ends.last <= known.last;
+    return [{ ...ends, shown, unread: !isKnown && (shown === null || shown.text === "machine") }];
   });
   const exact = exactOf(dated);
   if (exact.length === 0 || exact.some(({ unread }) => unread))

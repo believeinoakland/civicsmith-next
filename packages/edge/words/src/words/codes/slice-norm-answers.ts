@@ -6,7 +6,7 @@ import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: which field of what was given is at fault, or who read the words it gives. The
  *  contract has no type of it. */
-type Told = "machine" | "ask" | "lays" | "by" | "shownBy" | "what" | "is" | "sums";
+type Told = "machine" | "ask" | "lays" | "by" | "shownBy" | "what" | "is" | "sums" | "from" | "on";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -61,4 +61,6 @@ export const normAnswers = vocabulary<Met | Told>()({
   what: "What was left out",
   is: "What the sum is",
   sums: "The sums of money",
+  from: "From whom",
+  on: "The day",
 });

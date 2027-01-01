@@ -1194,7 +1194,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.inbox.its-document": { en: "The document it became" },
   "screen.inbox.kept": {
-    en: "What is discarded stays here for seven days, and you can put it back until then. While a litigation hold is in place, nothing is cleared away.",
+    en: "What is discarded stays here for seven days, and you can put it back until then.",
   },
   "screen.inbox.lede": { en: "Material handed in through your team's page for it." },
   "screen.inbox.move": { en: "Move into the record" },
@@ -1236,7 +1236,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.inbox.remove-says": {
-    en: "Its file, its words and how to reach the sender are destroyed here. Only that something came, and that you removed it, stays. This can never be undone. If your team holds the same file elsewhere, that copy stays, and you are shown each one you can see.",
+    en: "Its file, its words and how to reach the sender are removed here. Only that something came, and that you removed it, stays. This can never be undone. If your team holds the same file elsewhere, that copy stays, and you are shown each one you can see.",
     protected: true,
   },
   "screen.inbox.removed-by": { en: "Removed for good by {member}" },
@@ -1450,7 +1450,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.source.record-withdrawal": { en: "Record that they took it back" },
   "screen.source.recorded-by": { en: "Recorded by {member}" },
   "screen.source.remove": { en: "Remove this for good" },
-  "screen.source.remove-means": { en: "Asks why it has to go, and then destroys what was stored, for everybody." },
+  "screen.source.remove-means": { en: "Asks why it has to go, and then removes what was stored, for everybody." },
   "screen.source.removed": { en: "Removed for good" },
   "screen.source.replaced": { en: "Replaced" },
   "screen.source.replaced-means": { en: "A later entry took its place. This one stays as it was written." },
@@ -3417,7 +3417,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Only if the address itself tells what you searched for. Give the part of it that stays.",
   },
   "screen.document.paid-says": {
-    en: "If this was a result from a service that is paid for or needs an account, mark it. The rest of its address is then destroyed, so that nobody can see what you searched for.",
+    en: "If this was a result from a service that is paid for or needs an account, mark it. The rest of its address is then taken out of the record, so that nobody can see there what you searched for.",
   },
   "screen.document.paid-service": { en: "The service" },
   "screen.document.paid-service-help": { en: "By its name. Never write what you searched for." },
@@ -3446,10 +3446,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo": { en: "What a published photo covers" },
   "screen.document.photo-anybody": { en: "Can anybody get this photo?" },
   "screen.document.photo-anybody-say": {
-    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. Once it is published, that can't be taken back.",
+    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. A case's docket shows it so too, tells its readers where anybody can get it, and covers a person's home address or phone number that is marked on the photo's own page, unless the photo is a response, which goes there as it was sent. Once it is published, that can't be taken back.",
   },
   "screen.document.photo-anybody-area": {
-    en: "Nothing is covered in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it.",
+    en: "A case covers nothing in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it. To cover a home address or phone number on a docket, say first where anybody can get the photo, and then mark it on the photo's own page. In a photo that was sent as a response nothing is covered.",
   },
   "screen.document.photo-before": {
     en: "What is marked below still counts. Somebody only has to say whether the photo lists private persons.",
@@ -3465,7 +3465,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Civicsmith got this photo from a page that anybody can open without signing in. So a case shows it as it is, faces and license plates too, and only the camera's details are taken out. There is nothing you have to do.",
   },
   "screen.document.photo-public-said": {
-    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. If that is wrong, take their mark off.",
+    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. A case's docket shows it so too, but covers any person's home address or phone number that is marked on it, unless the photo is a response, which goes there as it was sent. If what they said is wrong, take their mark off.",
   },
   "screen.document.photo-nothing": { en: "Looked at, with nothing marked to be covered" },
   "screen.document.photo-other-file": {
@@ -3474,6 +3474,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo-nothing-here": { en: "I looked, and there is nothing to cover." },
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
+  "screen.document.photo-docket": { en: "Cover a home address or phone number on a docket" },
+  "screen.document.photo-docket-needed": { en: "Give all four edges of the area as numbers." },
+  "screen.document.photo-docket-says": {
+    en: "Look through the whole photo for a person's home address or phone number. Each one marked here is covered in the copy that goes on a case's docket. A photo that was sent as a response is the exception: it goes there as it was sent, with nothing covered. A case still shows the photo as it is. Mark one area at a time.",
+  },
   "screen.document.photo-says": {
     en: "If a case relies on this photo, a copy travels with it. In a photo that wasn't public, the areas marked here are covered. The camera's details are left out of every copy. The photo itself stays with your team as it was taken.",
   },
@@ -9824,6 +9829,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.shell.asked-until": { en: "{member} has it until somebody takes it on." },
   "screen.shell.asked-works": { en: "The assistant is working on it." },
   "screen.shell.asked-yours": { en: "It is in your queue." },
+  "screen.shell.bears": {
+    en: "You were asked to keep what you have about these, or placed the hold for them yourself. Does what you are removing bear on any of them?",
+    protected: true,
+  },
+  "screen.shell.bears-needed": { en: "Answer yes or no to each of these first." },
+  "screen.shell.bears-no": { en: "No" },
+  "screen.shell.bears-yes": { en: "Yes" },
   "screen.shell.no-explanation": { en: "No explanation is shown." },
   "screen.shell.open-assistant": { en: "Open the assistant" },
   "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },
@@ -11401,6 +11413,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.rule-claim-again": { en: "Conclude the question again on another reading." },
   "screen.case.document-of-rule": { en: "What the case states of a rule rests on it:" },
   "screen.case.document-of-rules": { en: "What the case states of a rule rests on it." },
+  "screen.case.document-undoing": { en: "It shows that the office undid the act:" },
   "screen.case.document-of-rules-alone": { en: "No finding cites it." },
   "screen.case.role": { en: "What it is to the case" },
   "screen.case.role-help": {
@@ -11422,12 +11435,20 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.sentence-at": { en: "Sentence {n}" },
   "screen.case.sentence-needed": { en: "Write a sentence first." },
   "screen.case.set-aside": { en: "Set aside" },
+  "screen.case.act-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of when this act was, or whether it took place. The case says only that a record it doesn't show disagrees.",
+    protected: true,
+  },
   "screen.case.duty-otherwise": {
-    en: "Something that not everyone in the project may see says otherwise of whether, or when, the law or the order behind this duty had ended. The case says only that a record it doesn't show contradicts the finding.",
+    en: "Something that not everyone in the project may see says otherwise of whether this duty was owed, or when: its law or order may have begun later, ended or given way, or what set it running may have been on another day, or called off. The case says only that a record it doesn't show contradicts the finding.",
+    protected: true,
+  },
+  "screen.case.event-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of when this event was, or whether it took place. The case says only that a record it doesn't show disagrees.",
     protected: true,
   },
   "screen.case.rule-otherwise": {
-    en: "Something that not everyone in the project may see says otherwise of whether this rule was in force, or bound the office. The case says only that a record it doesn't show disagrees.",
+    en: "Something that not everyone in the project may see says otherwise of whether this rule, or another law that its questions go by, was in force, or whether this rule bound the office. The case says only that a record it doesn't show disagrees.",
     protected: true,
   },
   "screen.case.side-unseen": {
@@ -11495,6 +11516,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.again": { en: "Say the same again" },
   "screen.case.points-to-source": {
     en: "This sentence could point to a source. You can leave the finding out instead.",
+  },
+  "screen.case.points-to-source-event": {
+    en: "This sentence could point to a source. You can leave the event out of the timeline instead.",
   },
   "screen.case.points-to-source-rule": {
     en: "This sentence could point to a source. You can leave the rule out instead.",
@@ -11583,6 +11607,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
+  "screen.case.home-holds": {
+    en: "The names of the files in this archive, with their folders, go out with it. Read them yourself, and what was written into the archive beside the files, its comments, which aren't shown here. Where somebody's home address or telephone number stands there, don't save this: the files cut from it then go along without it.",
+  },
+  "screen.case.home-holds-part": {
+    en: "Not all that is in this archive is known, so this can't be saved.",
+  },
   "screen.case.home-no-place": {
     en: "It can't be covered by itself. Mark where it stands, below: each address or number by an area of its own, or the whole page.",
   },
@@ -11662,6 +11692,34 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.contact-told": {
     en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },
+  "screen.case.open-none": { en: "Say what this rule leaves open" },
+  "screen.case.open-help": {
+    en: "Some rules use words that give no measure, such as “promptly”. You can describe them here. Everything you write is stated as fact, with what shows it. Write no reason of anybody's that isn't in a document: quote the document.",
+  },
+  "screen.case.open-words-help": {
+    en: "Copy each piece as it stands in the rule, one to a line.",
+  },
+  "screen.case.open-words-needed": { en: "Copy the words of the rule that are open." },
+  "screen.case.open-day-help": {
+    en: "If you looked, and your team holds no binding text or court decision that settles these words, give the day you looked. The case then says so as your team's word, and never that there is none. Else leave it empty.",
+  },
+  "screen.case.open-say": { en: "Name the open words" },
+  "screen.case.open-say-means": { en: "Opens a form for the words of this rule that are left open." },
+  "screen.case.open-new": { en: "Add a statement on them" },
+  "screen.case.open-new-means": {
+    en: "Opens a form for one statement: how the words can be read, what the office did, how it reads them, or who gained or bore the cost.",
+  },
+  "screen.case.open-add": { en: "Add this statement" },
+  "screen.case.open-is": { en: "What it tells" },
+  "screen.case.open-is-needed": { en: "Choose what it tells." },
+  "screen.case.open-says": { en: "The statement" },
+  "screen.case.open-says-help": {
+    en: "Say it as a fact that something in this case shows. If you say what the office did, say how it reads the words too, where a document tells.",
+  },
+  "screen.case.open-says-needed": { en: "Write the statement." },
+  "screen.case.open-shown": { en: "Choose at least one thing in this case that shows it." },
+  "screen.case.open-shown-by": { en: "Shown by" },
+  "screen.case.open-shown-needed": { en: "Choose what shows it." },
   "screen.case.fact-add": {
     en: "Add this fact",
   },
@@ -11807,7 +11865,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.review-copy.band": { en: "Shared for review. Links that let somebody outside read this: {count}" },
   "screen.review-copy.band-none": { en: "Not public. Nobody outside the team has a link to this draft." },
-  "screen.review-copy.band-members": { en: "Not public. Members of the project read this here." },
   "screen.review-copy.attack": {
     en: "This comes first, because it is what a reader should doubt first. Is anything missing from it?",
   },
@@ -12600,6 +12657,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.history": { en: "What was done with it" },
   "screen.docket.holder-needed": { en: "Choose who was given the right." },
   "screen.docket.home": { en: "What of anybody's home does it tell?" },
+  "screen.docket.home-help": { en: "In an archive, look at the names of its files too." },
   "screen.docket.home-needed": { en: "Say whether it gives anybody's home address or personal phone number." },
   "screen.docket.in-place-of": { en: "Sent in place of an earlier one?" },
   "screen.docket.in-place-of-help": { en: "For a response sent again after one was only listed as received." },
@@ -12727,7 +12785,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.pressure-part": { en: "These are of the page of the list above. Other pages may hold more." },
   "screen.docket.printed": { en: "What does the document show of anybody's home?" },
   "screen.docket.printed-help": {
-    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where. An owner is shown who said it before they sign, and what is published can't be called back.",
+    en: "Look through the whole document first, and in an archive the names of its files too. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is. If anybody can get it some other way, choose that and say where: the docket then says so to its readers, and a home address or phone number is covered all the same. An owner is shown who said it before they sign, and what is published can't be called back.",
+  },
+  "screen.docket.printed-home": { en: "Does a person's home address or phone number stand in it?" },
+  "screen.docket.printed-home-help": {
+    en: "Look through the whole document, and in an archive the names of its files too. One that still shows waits until a redacted copy takes its place, or, in a photo, until it is marked on the photo's own page.",
+  },
+  "screen.docket.printed-home-needed": {
+    en: "Say whether a person's home address or phone number stands in it.",
+  },
+  "screen.docket.printed-home-unsaid": {
+    en: "Nobody has said yet whether a person's home address or phone number stands in it.",
   },
   "screen.docket.printed-where-needed": { en: "Say where anybody can get it: an address or an office." },
   "screen.docket.private-needed": { en: "Say whether it names a private person." },
@@ -12883,7 +12951,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
   "screen.docket.told-public": {
-    en: "It goes with all that it shows and says of people, because a member said that anybody can get it:",
+    en: "A member said that anybody can get the original here, and the docket will say so:",
   },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",
@@ -14019,6 +14087,39 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.what-counts": { en: "What counts for this question" },
   "screen.matter.from-body-only": { en: "Only a copy fetched from the body's own site counts." },
+  "screen.matter.from-body-or-handed": {
+    en: "A copy fetched from the body's own site counts. One handed to a member counts once two members vouch for it.",
+  },
+  "screen.matter.handed": { en: "How your team got this paper" },
+  "screen.matter.handed-unsaid": {
+    en: "Civicsmith didn't fetch this copy from the office's own site. It counts once one member says who gave it and when, and another looks at it and agrees.",
+  },
+  "screen.matter.handed-by": { en: "Given by:" },
+  "screen.matter.handed-on": { en: "on" },
+  "screen.matter.handed-said": { en: "Said by" },
+  "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
+  "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },
+  "screen.matter.handed-look": {
+    en: "Open the paper first. Its own page shows how it came in, and what was written of it then.",
+  },
+  "screen.matter.handed-unnamed": {
+    en: "Your team doesn't name the person who gave it this paper, so nobody can say here by whom and when. Only a copy fetched from the public body's own site counts.",
+  },
+  "screen.matter.handed-alone": {
+    en: "In a team of one, a paper handed over doesn't count here. Only a copy fetched from the public body's own site does.",
+  },
+  "screen.matter.say-handed": { en: "Say who gave it" },
+  "screen.matter.say-handed-again": { en: "Change what you said" },
+  "screen.matter.say-handed-says": {
+    en: "Say it only of a paper that an office, or whoever keeps the record, handed to your team. Another member then looks at it.",
+  },
+  "screen.matter.handed-from": { en: "From whom" },
+  "screen.matter.handed-from-help": {
+    en: "Name the office, or the role of whoever gave it, such as “the Town Clerk's office”. A published case prints this.",
+  },
+  "screen.matter.handed-from-needed": { en: "Say from whom your team got it." },
+  "screen.matter.handed-day": { en: "On what day" },
+  "screen.matter.handed-day-needed": { en: "Give the day on which it was handed over." },
   "screen.matter.must-hold": { en: "Such a document holds these words: {words}" },
   "screen.matter.not-alone": { en: "By itself it doesn't answer the question." },
   "screen.matter.gives-by-then": { en: "Its day shows only that it was so by then." },
@@ -14244,8 +14345,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "It is printed as your team's word. Name a harmed person only if they agreed to it or the rules on naming people allow it, and never say whether somebody followed a rule.",
   },
   "screen.matter.carry-says-needed": { en: "Write what readers of the case are told." },
-  "screen.matter.carry-undone": {
-    en: "A case has no words yet for an act that the office undid, so this can't be carried into one.",
+  "screen.matter.carry-undone-says": {
+    en: "It waits for the next edition of a published case, where an owner decides. It goes in only if that edition also states this rule as not followed. The case then brings the office's document and says that the act was undone, never that the rule was followed.",
   },
   "screen.matter.no-case-to-carry": { en: "This project has no other published case that it could go into." },
   "screen.matter.published-case": { en: "A published case of this project." },

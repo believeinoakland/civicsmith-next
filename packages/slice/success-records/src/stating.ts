@@ -135,6 +135,7 @@ export type Determined = {
 export const ruleKey = ({ determination, norm, portion }: RuleOf): string =>
   JSON.stringify([determination, norm, portion]);
 type Act = CaseDetermination["act"];
+type Listed = Parameters<typeof ruled>[5];
 
 /** What becomes of a determination in a case: it is stated; it can't be told (`unread`); no rule of it is the case's
  *  (`without_rule`); or nothing held shows its act any more (`act_unshown`), and no case states it. */
@@ -147,7 +148,10 @@ export class Determining {
   readonly #can: CarriedInCase;
   readonly #chosen: ReadonlySet<string>;
   readonly #known = new Map<string, Made>();
-  constructor(state: State, can: CarriedInCase, chosen: readonly RuleOf[]) {
+  readonly #listed: Listed | undefined;
+  /** `listed`: under which digest each document would stand in the case, where it isn't asked how it does. */
+  constructor(state: State, can: CarriedInCase, chosen: readonly RuleOf[], listed?: Listed) {
+    this.#listed = listed;
     this.#state = state;
     this.#can = can;
     this.#chosen = new Set(chosen.map(ruleKey));
@@ -180,7 +184,7 @@ export class Determining {
     // The office judged is told always, in the data by the same name as in words.
     const named = { ...told.named, office: { ...told.named.office, name: label } };
     const act: Act = { ...told, named, office: label };
-    const rules = each.flatMap((one) => ruled(state, held, one, can, act) ?? []);
+    const rules = each.flatMap((one) => ruled(state, held, one, can, act, this.#listed) ?? []);
     return rules.length === 0 ? "without_rule" : { held, act, apart, rules };
   }
 }

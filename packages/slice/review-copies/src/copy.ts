@@ -4,7 +4,7 @@ import type { DraftHeld, DraftPart, DraftParts } from "@civicsmith/slice-case-dr
 import type { Credit } from "@civicsmith/slice-case-facts";
 import { stampRendering } from "@civicsmith/slice-public-read";
 import type * as C from "../contract.ts";
-import { type Cover, coverOf } from "./cover.ts";
+import { COVER_MARK, type Cover, coverOf } from "./cover.ts";
 import { type Evidence, standingEvidence } from "./drawing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isUnseen, PARTS, SPOKEN, type SpokenPart, sentencesIn } from "./parts.ts";
@@ -75,19 +75,43 @@ function unshownIn(parts: DraftParts, { kept }: Evidence): C.ReviewCopy["unshown
   );
   const people = [...(parts.people.words ?? []), ...(parts.person_facts.words ?? [])];
   const arePeopleShown = people.length === 0 || isThere("people");
-  return [...(areDisclosuresShown ? [] : ["disclosures" as const]), ...(arePeopleShown ? [] : ["people" as const])];
+  const isOpenShown = (parts.rules.words ?? []).every(({ open }) => open === undefined) || isThere("determinations");
+  return [
+    ...(areDisclosuresShown ? [] : ["disclosures" as const]),
+    ...(arePeopleShown ? [] : ["people" as const]),
+    ...(isOpenShown ? [] : ["rules" as const]),
+  ];
 }
 
+type Rule = NonNullable<NonNullable<C.CopyEvidence["facts"]["determinations"]>[number]["rules"]>[number];
+/** A rule with what the draft says of its open words as a reader outside is shown it. */
+function openCovered(determination: string, { open, ...rule }: Rule, cover: Cover): Rule {
+  if (open === undefined) return rule;
+  const its = { determination, norm: String(rule.norm), portion: rule.portion };
+  // Which place of the evidence shows a statement would tell what may not be shown.
+  const says = open.says.map((one, at) =>
+    cover.isOpenTold(its, at) ? { ...one, says: cover.states(one.says) } : { ...one, says: COVER_MARK, shownBy: [] },
+  );
+  return { ...rule, open: { ...open, words: open.words.map(cover.states), says } };
+}
 /** The evidence with what the draft says of the things it discloses, which stands there, as a reader outside is shown
  *  it. */
-function coveredEvidence({ facts, undrawn }: C.CopyEvidence, { states }: Cover): C.CopyEvidence {
-  const { contradictions, calculations, people, personFacts } = facts;
+function coveredEvidence({ facts, undrawn }: C.CopyEvidence, cover: Cover): C.CopyEvidence {
+  const { states } = cover;
+  const { contradictions, calculations, people, personFacts, determinations } = facts;
   const orNull = (text: string | null) => (text === null ? null : states(text));
   return {
     facts: {
       ...facts,
       contradictions: contradictions?.map((one) => ({ ...one, publisherSays: orNull(one.publisherSays) })) ?? null,
       calculations: calculations?.map((one) => ({ ...one, disclosed: orNull(one.disclosed) })) ?? null,
+      determinations:
+        determinations?.map(({ rules, ...one }) => ({
+          ...one,
+          ...(rules === undefined
+            ? {}
+            : { rules: rules.map((rule) => openCovered(String(one.determination), rule, cover)) }),
+        })) ?? null,
       people:
         people?.map((one) => ({
           ...one,
@@ -102,18 +126,26 @@ function coveredEvidence({ facts, undrawn }: C.CopyEvidence, { states }: Cover):
   };
 }
 
-/** What is covered as a reader outside is told it: of the words on what is disclosed, only those the evidence they are
- *  shown states, since what the member who drew it could not see is not told of. */
+/** What is covered as a reader outside is told it: of the words on what is disclosed and on a rule's open words, only those
+ *  the evidence they are shown states, since what the member who drew it could not see is not told of. */
 function coveredOutside(parts: DraftParts, evidence: C.CopyEvidence | null, { covered }: Cover): Cover["covered"] {
-  const { contradictions, calculations } = evidence?.facts ?? {};
+  const { contradictions, calculations, determinations } = evidence?.facts ?? {};
   const stated = new Set([
     ...(contradictions ?? []).map(({ publisherSays }) => publisherSays),
     ...(calculations ?? []).map(({ disclosed }) => disclosed),
   ]);
+  const opened = new Set(
+    determinations?.flatMap(({ determination, rules = [] }) =>
+      rules.flatMap(({ norm, portion, open }) => (open === undefined ? [] : [keyOf({ determination, norm, portion })])),
+    ),
+  );
   return covered.filter(({ part, place }) => {
-    if (part !== "disclosures") return true;
+    if (part !== "disclosures" && part !== "rules") return true;
     const entry = place !== null && "entry" in place ? place.entry : null;
-    return entry !== null && stated.has(parts.disclosures.words?.[entry]?.says ?? null);
+    if (entry === null) return false;
+    return part === "rules"
+      ? opened.has(keyOf(parts.rules.words?.[entry]?.rule))
+      : stated.has(parts.disclosures.words?.[entry]?.says ?? null);
   });
 }
 

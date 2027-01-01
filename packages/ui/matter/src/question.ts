@@ -34,6 +34,7 @@ import {
   whyCodes,
 } from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
+import { handedForm, handedShown } from "./handed.ts";
 import { layFound, layingForm, layingPresses, layThis, mendingPress } from "./laying.ts";
 import { mayLay, questionPlace } from "./laying-seen.ts";
 import { leavingDocument, leavingLaid, leavingOutForm } from "./leaving-out.ts";
@@ -187,6 +188,7 @@ function laidShown(of: Of, laid: Laid, isLeftOut = false): View {
           : isGone(laid)
             ? null
             : layout("stack", ...pieces.map((piece) => pieceShown(things, plain(piece)))),
+      isLeftOut ? null : handedShown(of, laid),
       isLeftOut ? null : actsOf(mendingPress(of, laid), carryingOn(of, laid), leavingLaid(of, laid)),
     ),
   });
@@ -341,6 +343,8 @@ export function questionForm(of: Of, place: string): View | null {
       return leavingOutForm(of, open);
     case "sums":
       return sumsForm(of, open);
+    case "handed":
+      return handedForm(of, open);
     case "ask":
       return null;
   }

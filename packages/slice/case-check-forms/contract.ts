@@ -189,14 +189,14 @@ export type ActAndRule = {
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
 
 /** What stands for a contradiction where a finding of the case cites a duty and something that not all the project may see
- *  says otherwise than the project's own papers of whether, or on which day, the duty's law or order had ended before it
- *  fell due. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
+ *  says otherwise than the project's own papers of whether the duty was owed, or when: that its law or order began later,
+ *  had ended or gave way, or that what set it running was on another day or was called off. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export type EndUnshown = Branded<string, "EndUnshown">;
 /** Of such a one: the leg that cites the duty; and `last`, for an owner who may see what says otherwise alone, the last day
  *  in force by that, `exact` or the latest it may be, and what shows it, by the id of what its page opens by, `null` where
- *  that isn't found; `null` where it gives none, or the owner may not see it (`unseen`). */
+ *  that isn't found; `null` where it is of no end or gives none, or the owner may not see it (`unseen`). */
 export type EndToldOtherwise = {
   readonly leg: number;
   readonly last: { readonly day: string; readonly exact: boolean; readonly of: Id<string> | null } | null;
@@ -204,17 +204,22 @@ export type EndToldOtherwise = {
 
 /** The same of a rule that a finding of the case is measured by, or that the case sets beside an act: something that not
  *  all the project may see says otherwise than the project's own papers whether the rule was in force on the day by which
- *  the case tells it, or whether it bound the office. One for a finding, a rule, with its portion, and an office, whichever
- *  of its legs name the rule; and one for each act that is judged by it. */
+ *  the case tells it, or whether it bound the office, or, where the case states an outcome by the rule's list, whether
+ *  another law of that list was in force. One for a finding, a rule, with its portion, and an office, whichever
+ *  of its legs name the rule; and one for each act that is judged by it. And the same of the act itself, once for each
+ *  determination: when it was, or that it took place; of the event that a leg says met a duty or used a power; and of any
+ *  other event that the case has on its timeline, once, beside one finding. A paper that the case itself carries tells no
+ *  act and no event so, since that is shown. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export type RuleUnshown = Branded<string, "RuleUnshown">;
-/** Of such a one: the rule, and where the case speaks of it, at a leg of the finding or in what was determined of an act.
- *  What says otherwise is told to nobody here: an owner who may see it (`unseen` is `false`) reads it on the rule's own
- *  page. */
+/** Of such a one: the rule, or `null` where it is of the act or the event itself; and where the case speaks of it, at a leg
+ *  of the finding, in what was determined of an act, or on its timeline, by the event.
+ *  What says otherwise is told to nobody here: an owner who may see it (`unseen` is `false`) reads it on the page of the
+ *  rule, the act or the event. */
 export type RuleToldOtherwise = {
-  readonly rule: Id<string>;
-  readonly at: { readonly leg: number } | { readonly determination: Id<string> };
+  readonly rule: Id<string> | null;
+  readonly at: { readonly leg: number } | { readonly determination: Id<string> } | { readonly event: Id<string> };
 };
 
 /** What may give a person's race, ethnicity, sex, age or the like in a case, as the program found it by itself: a
@@ -490,7 +495,7 @@ export type MovedCause =
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
  *    (`foreseeEdition` of `slice/publication`), what the project itself sees held or suggested against the case's claims,
- *    whether something that not all the project may see still tells the end of a duty's law otherwise (`EndUnshown`), or how a rule stood (`RuleUnshown`),
+ *    whether something that not all the project may see still tells otherwise of a duty (`EndUnshown`), of how a rule stood or of when an act or an event was (`RuleUnshown`),
  *    whether the lists and calendars it names are still shipped (`ruleFiles`
  *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
@@ -928,7 +933,7 @@ export type CaseNotice =
   | ({ readonly notice: "act_fits_another" } & ActFits)
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
-   *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners
+   *  of a cure, that the later act followed it on every part that was broken, or can't show that the act was undone (`breach_not_stated`), and it stays carried: so it is too where the owners
    *  put that rule into no case, since an outcome brings none in by itself; or
    *  nothing that the case carries shows it, or of a success only the team's own acts do, though the record holds what does (`not_carried`), and it stays carried: a
    *  finding of the case that cites one of the papers that show it brings it in. That what showed it was removed for good is
@@ -954,6 +959,10 @@ export type CaseNotice =
    *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`). */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
+  /** What the draft says of a rule's open words isn't in the case, since the case doesn't state that rule or doesn't give
+   *  its words. */
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  | ({ readonly notice: "open_words_out" } & RuleOf)
   /** The case says that something was left out that bears on a claim and may point the other way, and not what: that can't
    *  be published, and the sentence could point to a source. It is told alike to each owner, and names no rule. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it

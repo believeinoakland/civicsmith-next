@@ -4,13 +4,8 @@ import { compareInstants, type Id, type Instant, parseId, parseInstant } from "@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { DraftId, DraftMark } from "@civicsmith/kernel-work";
-import {
-  DOCKET_PAGE_MAX,
-  type DocketPageOf,
-  type FilingId,
-  filingFor,
-  type HomeDetailsPrinted,
-} from "@civicsmith/slice-docket";
+import { DOCKET_PAGE_MAX, type DocketPageOf, type FilingId, filingFor } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { CASE_KIND, destroyedAt, editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { PLACING_ID } from "./declare.ts";

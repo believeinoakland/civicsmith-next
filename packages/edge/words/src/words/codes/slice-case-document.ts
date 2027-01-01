@@ -9,6 +9,7 @@ type Met = Codes<
   | CaseDocument.CaseFormat
   | CaseDocument.ChecksVersion
   | CaseDocument.FindingRole
+  | CaseDocument.OpenTells
   | At<CaseDocument.StatementWriter, "from">
   | CaseDocument.StatementKind
   | At<CaseDocument.Sentence, "as">
@@ -63,6 +64,12 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     en: "English",
     had_to_follow: "What the office had to follow",
     compared_with: "What the office is only compared with",
+    can_be_read: "A way in which they can be read",
+    written_by: "Who wrote the rule",
+    did: "What the office did under them",
+    office_reads: "How the office reads them",
+    gained: "Who gained by what was done",
+    bore: "Who bore the cost of it",
     relied_on: "The case rests on it",
     supporting: "Shown beside what the case rests on",
     draft: "written in the draft",
@@ -129,6 +136,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     success: "What was asked for was done.",
     harm_addressed: "The harm was addressed.",
     cure: "The rule was followed later.",
+    undone: "The office undid the act.",
     remedied: "Remedied",
     mitigated: "Made less",
     compensated: "Compensated",

@@ -15,7 +15,6 @@ import {
   DOCKET_TEXT_MAX,
   type FilingNow,
   filingFor,
-  type HomeDetailsPrinted,
   type MayPublish,
   mayPublish,
   type PlacingBar,
@@ -24,6 +23,7 @@ import {
   type WeighedToPublish,
   weigh,
 } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { personsNamedIn } from "@civicsmith/slice-inquiry";
 import {
   type CapturedAsSent,
@@ -41,6 +41,7 @@ import {
   entriesLacking,
   foreseeEntry,
   nextDocketEntry,
+  type OriginalAt,
   type PublishedEntry,
   putBackAt,
   type RefusalDetail,
@@ -604,8 +605,14 @@ function wordsIn(body: EntryBody): readonly (readonly [C.ContactTold["in"], stri
     ...("holder" in body ? [["holder", body.holder] as const] : []),
     ...("from" in body ? [["name", body.from.name] as const] : []),
     ...("captured" in body && body.captured !== null ? [["origin", body.captured.origin] as const] : []),
+    ...originalIn(body).map((where) => ["original", "office" in where ? where.office : where.address] as const),
   ];
 }
+/** Where an entry says that anybody can get the original of what it carries; none where it says nothing of that. */
+const originalIn = (body: EntryBody): readonly OriginalAt[] =>
+  "captured" in body && body.captured !== null && "original" in body.captured && body.captured.original !== undefined
+    ? [body.captured.original]
+    : [];
 /** Where an entry's words read as a telephone number or a street address, whosever it is. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function contactsIn(state: State, body: EntryBody): C.EntryTold["contacts"] {
@@ -631,10 +638,14 @@ function copyTold({ carries, entry, printed }: Composed): C.CarriedCopyTold | nu
   const { signedIn, supplied, publicBy } = carries;
   return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, publicBy, printed };
 }
-/** Whether an entry may lead to the original of a copy it carries. A response goes as it was sent, and a reaction carries
- *  nothing; a statement is a copy of the team's own only where it was, or may have been, fetched signed in. */
+/** Whether an entry may lead to the original of a copy it carries, and isn't meant to: the very address at which a member
+ *  said that anybody can get that, it gives on purpose, and any other may be a link that wasn't open to anybody. A
+ *  response goes as it was sent, and a reaction carries nothing; a statement is a copy of the team's own only where it
+ *  was, or may have been, fetched signed in. */
 function pointsBack(state: State, ctx: CallContext, { brings, carries, entry: { body } }: Composed): boolean {
   if (brings === null || carries === null || !("captured" in body) || body.captured === null) return false;
+  const { origin } = body.captured;
+  if (originalIn(body).some((where) => "address" in where && where.address === origin)) return false;
   if (body.kind === "response" || (body.kind === "statement" && !carries.signedIn)) return false;
   return pointsToOriginal(state, ctx, brings, body.captured);
 }

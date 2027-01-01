@@ -496,6 +496,8 @@ export const Cases = casesObject({
       on: { action },
       why: words("They wrote of a suit."),
       from: null,
+      dispute: words("The berths."),
+      tell: [],
     });
     const drafted = { draft: newDraftId(w.randomness), edited: true };
     const ask = {

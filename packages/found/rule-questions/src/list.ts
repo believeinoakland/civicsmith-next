@@ -409,6 +409,8 @@ function checkWorked(l: RuleList, place: Jurisdiction, say: Say): void {
       missing: [],
       gave: [],
       outranked: [],
+      brought: [],
+      handed: [],
     }));
     const stands = {
       inForce: told(e.stands?.in_force),

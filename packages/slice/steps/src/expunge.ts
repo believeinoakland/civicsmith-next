@@ -5,6 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -260,7 +261,9 @@ export async function expungeRun(
           readsAllOf(state, ctx, one) &&
           proposalSeen(new Eyes(state, ctx), one.proposal) !== null,
       );
-    const done = await askHold(state.given.store, { form: "whole" }, (hold): Done | null => {
+    const about = bundle === null ? [] : [bundle as Id<string>];
+    const asking = { over: { form: "whole" }, ground: ground.ground, about } as const;
+    const done = await askHoldOf(state.given.store, asking, (hold): Done | null => {
       if (!isKept(hold)) return removing(false)(hold);
       if (bundle !== null && !isTold()) return null;
       return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");

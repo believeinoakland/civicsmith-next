@@ -7,6 +7,7 @@ import { VOCABULARIES } from "./words/codes/index.ts";
 import { ITEMS } from "./words/items.ts";
 import { BROWSER_TOOL, CHECKER, FEED, TEAM_COPY } from "./words/programs.ts";
 import { OWNERS_REFUSALS, REFUSALS } from "./words/refusals.ts";
+import { withRemoving } from "./words/removing.ts";
 import { SCREEN_WORDS } from "./words/screens.ts";
 
 export const DATA: Data = {
@@ -14,8 +15,8 @@ export const DATA: Data = {
   vocabularies: VOCABULARIES,
   refusals: REFUSALS,
   ownersRefusals: OWNERS_REFUSALS,
-  acts: ACTS,
-  warnedActs: WARNED_ACTS,
+  acts: withRemoving(ACTS),
+  warnedActs: withRemoving(WARNED_ACTS),
   items: ITEMS,
   programs: { checker: CHECKER, "team-copy": TEAM_COPY, feed: FEED, "browser-tool": BROWSER_TOOL },
   screens: SCREEN_WORDS,

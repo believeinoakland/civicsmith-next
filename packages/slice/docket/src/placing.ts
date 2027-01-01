@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { docketEntryAt, takenBackBy } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
-import { barsOf, copiesFor } from "./bars.ts";
+import { barsOf, knownFor } from "./bars.ts";
 import { writeAct } from "./filing.ts";
 import {
   documentTold,
@@ -99,7 +99,7 @@ function waiting(state: State, ctx: CallContext, of: string, start: number, limi
 
 export const filingsOwed: typeof C.filingsOwed = async (docket, ctx, of, after, limit) => {
   const state = State.of(docket);
-  const { selected, known } = await copiesFor(
+  const { selected, known } = await knownFor(
     state,
     ctx,
     () => waiting(state, ctx, of, after ?? 0, limitOf(limit)),

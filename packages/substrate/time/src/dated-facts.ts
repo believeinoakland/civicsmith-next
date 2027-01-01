@@ -480,7 +480,7 @@ export function datedFactOfRun(state: TimeState, ctx: CallContext, id: DatedFact
 }
 
 /** The kinds of date that say when a document was made or given out. The others say what it is about, when it takes
- *  effect or when somebody got it. */
+ *  effect, when somebody got it or when it was filed: a paper may be filed long after it was made. */
 // canon:gfac3f — A dated fact is one of a closed list of kinds
 const MADE: readonly DatedFactKind[] = ["adopted", "signed", "entered", "issued", "published", "edited"];
 

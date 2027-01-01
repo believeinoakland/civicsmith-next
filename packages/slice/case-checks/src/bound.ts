@@ -4,6 +4,7 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import { textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { keptHere } from "@civicsmith/slice-norm-answers";
 import { openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
@@ -21,7 +22,6 @@ import {
 import { knownThroughOf, type NormId, normDocuments, normOf, takenBack } from "@civicsmith/substrate-norms";
 import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
-import { keptFrom, keptOf } from "./kept.ts";
 import type { Making } from "./making.ts";
 import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
@@ -122,7 +122,8 @@ const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answer"] =>
 export type Ask = { readonly norm: NormId; readonly body: EntityId };
 /** The acts over which something is measured, or the one day. */
 export type On = { readonly acts: readonly Span[] } | { readonly day: string };
-/** What it turns on whether a norm binds a body, whatever counts, by all that a sight sees, the whole record's unless given; `null` where it can't be read. */
+/** What it turns on whether a norm binds a body, whatever counts, by all that a sight sees, the whole record's unless given;
+ *  `null` where it can't be read. */
 export function turnsOn(
   { given }: State,
   { norm, body }: Ask,
@@ -146,11 +147,9 @@ function groundsMaking({ answer, restsOn }: BindingRead): readonly BindingBasis[
   return restsOn.filter((one) => "benchmark" in one || isOwn(one) || ("outside" in one && !hasOwn));
 }
 
-/** How a norm, or a portion of it, binds a body on a day to a sight, `undetermined` where it isn't told: the one place where
- *  the project's own sight and the whole record are asked, for a leg here and for what a case says of a rule
- *  (`rule-apart.ts`). */
+/** How a norm, or a portion of it, binds a body on a day to a sight, `undetermined` where it isn't told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function boundTo(
+function boundTo(
   { given }: State,
   sight: CallContext,
   ask: Parameters<typeof binds>[2],
@@ -186,10 +185,11 @@ export function boundOver(
   // Which may go is asked of a thing alone that counts, and then of each of its documents, also after one was refused: the
   // case keeps which were asked of, and of one that another project's paper is part of nothing may tell.
   const goes: Are = (documents) => counts(documents) && documents.filter((one) => !making.mayGo(one)).length === 0;
-  const isKept = keptFrom(making.state, own);
-  const may = mayEndBy(bindings, whole(), onWay(leads));
+  const here = keptHere(making.state.given.answers, making.project, making.ctx);
+  // What only gives the day of a policy kept from the project is asked of nobody.
+  const may = mayEndBy(bindings, whole(), onWay(leads)).filter(({ of }) => of.length === 0 || !of.every(here.is));
   const isNorm = (id: string): id is NormId => id.startsWith("STD-");
-  const kept = keptOf(making.state, isKept, [...onWay(leads), ...may.map(({ id }) => id as string).filter(isNorm)]);
+  const kept = here.among([...onWay(leads), ...may.map(({ id }) => id as string).filter(isNorm)]);
   const [lost, lostGoing] = [
     restingElse(making, leads, may, kept, counts),
     restingElse(making, leads, may, kept, goes),

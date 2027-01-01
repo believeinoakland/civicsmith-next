@@ -2,9 +2,10 @@
 // waits for nothing, so that the turn that states a case can ask it again.
 
 import { arrivalsOf, arrivalsUntold } from "@civicsmith/intake-capture";
+import { filesInArchive } from "@civicsmith/intake-gathering";
 import { type Attribution, attributionOf, daysGiven as daysTold, restsOf } from "@civicsmith/intake-sources";
 import { citedFacts } from "@civicsmith/intake-text";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf, type HowTheyKnow } from "@civicsmith/slice-case-facts";
@@ -15,7 +16,7 @@ import { wordId } from "./credit.ts";
 import { lookStands } from "./standing.ts";
 import type { State } from "./state.ts";
 import { CREDIT_SIGHT, KNOWS, KNOWS_WORDS, LEFT_OUT, LOOK } from "./tables.ts";
-import { fromJson, unique } from "./values.ts";
+import { fromJson, json, unique } from "./values.ts";
 
 // ---- what an owner left out, and said ----
 
@@ -160,10 +161,30 @@ export function daysOf(state: State, ctx: CallContext, id: Id<string>): readonly
 
 // ---- what is covered in it ----
 
-/** Which reading of a document stands, as a look is kept with it: its id, or why there is none. */
+const NAMES_PAGE = 200;
+/** The name of every file that an archive lists, with its folders, as it stands there; `null` for what is no archive.
+ *  `whole` is whether all are known: one that waits, or that was refused, may hold others. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function namesInside({ given }: State, document: Id<string>): C.HomeDetailsShown["holds"] {
+  const names: string[] = [];
+  let whole = true;
+  for (let after: string | null = null; ; ) {
+    const read = filesInArchive(given.gathering, document, after, NAMES_PAGE);
+    if (!read.ok) return null;
+    const { refused, waits, entries } = read.value;
+    whole &&= refused === null && waits === null;
+    names.push(...entries.items.map(({ name }) => name));
+    if (entries.next === null) return { names, whole };
+    after = entries.next;
+  }
+}
+/** Which reading of a document stands, as a look is kept with it: its id, or why there is none, and then, of an archive,
+ *  by a digest, which names it lists. */
 const readingNow = (state: State, document: Id<string>): string => {
   const facts = citedFacts(state.given.text, document);
-  return facts.ok ? String(facts.value.reading) : facts.code;
+  if (facts.ok) return String(facts.value.reading);
+  const holds = namesInside(state, document);
+  return holds === null ? facts.code : `${facts.code} ${sha256(json(holds))}`;
 };
 type Said = { readonly notPersonal: readonly string[]; readonly marked: readonly ToCover[] };
 export type Look = Said & {

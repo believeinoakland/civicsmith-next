@@ -301,7 +301,8 @@ export const STATED = table(
 
 /** Every participant: its id, event, entity, role, the attestation stating it, a vote's value, who added it and when,
  *  and, once corrected, the participant that replaced it with who, when and why (no reason where the source's own later
- *  row did). `stated` is whom its attestation names there, which a member's correction leaves as it was: a source's
+ *  row did); once withdrawn, as having taken no part, the same with no participant named (`''`), so that whatever reads
+ *  the standing ones, by `replaced_by IS NULL`, leaves it out. `stated` is whom its attestation names there, which a member's correction leaves as it was: a source's
  *  later row is matched by it. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const PARTICIPANT = table(
@@ -382,6 +383,36 @@ export const CHANGE = table(
   ]),
 );
 
+/** What each joining took from the event it absorbed (`event`), by which the two can be parted again: ids and numbers
+ *  alone, kept in the joining's transaction (`keepPieces`) and gone once they are parted, but for `concern`,
+ *  `within` and `seen_by`. `what` says of what a row is:
+ *  - `mark` and `relation_mark`: the last attestation and the last relation held then (`n`); `id` is the event kept.
+ *  - `attestation` and `alias`: one of its own, by id.
+ *  - `stated`: a statement of its kind, its status or its place, by its number, which a later joining changes here too.
+ *  - `concern` and `within`: a statement, by its attestation (`id`), of what an event concerns or lies within, with its two
+ *    ends as they were stated (`event` and `other`) and its place among those of its event (`n`). Those at either end of
+ *    both events are kept, since a joining drops what has an event concern or lie within itself, and stay once parted
+ *    (`links.ts`).
+ *  - `stated_kept`: a statement the kept event had by an attestation of the absorbed one, as after a split, which stays
+ *    with it.
+ *  - `relation`: one at it, withdrawn or not, with the end that was its (`other`), `from` or `to`; `both` where this
+ *    joining withdrew it, until a parting has it stand again.
+ *  - `seen_by`: an attestation that one of two events had once they were parted, with the number of the other's change
+ *    that tells of it (`n`). */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+export const PIECE = table(
+  "joined_piece",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, what TEXT NOT NULL, id TEXT NOT NULL, other TEXT, n INTEGER NOT NULL, both INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_event ON ${t} (event, what)`,
+    sql`CREATE INDEX ${t}_by_id ON ${t} (what, id)`,
+  ]),
+);
+
 /** That a relation between events was recorded or withdrawn, in the order done, each at a position of its own, with when.
  *  Its kind, its ends and what it rests on are the relation's own row's, which stays once withdrawn. */
 export const RELATION_CHANGE = table(
@@ -453,4 +484,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ROW_DONE,
   MOVED_FOR,
   RELATION_CHANGE,
+  PIECE,
 ]);

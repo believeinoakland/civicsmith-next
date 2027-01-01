@@ -275,6 +275,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../slice/docket
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../../slice/docket-documents
       '@civicsmith/slice-docket-inbox':
         specifier: workspace:*
         version: link:../../slice/docket-inbox
@@ -1277,6 +1280,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../slice/docket
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../../slice/docket-documents
       '@civicsmith/slice-docket-inbox':
         specifier: workspace:*
         version: link:../../slice/docket-inbox
@@ -5847,9 +5853,9 @@ importers:
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction
-      '@civicsmith/slice-docket':
+      '@civicsmith/slice-docket-documents':
         specifier: workspace:*
-        version: link:../docket
+        version: link:../docket-documents
       '@civicsmith/slice-docket-signing':
         specifier: workspace:*
         version: link:../docket-signing
@@ -5895,6 +5901,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
@@ -5910,6 +5919,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
+      '@civicsmith/substrate-obligation-forms':
+        specifier: workspace:*
+        version: link:../../substrate/obligation-forms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
@@ -5995,9 +6007,6 @@ importers:
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
-      '@civicsmith/substrate-calendar':
-        specifier: workspace:*
-        version: link:../../substrate/calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
@@ -6016,6 +6025,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-answers':
+        specifier: workspace:*
+        version: link:../../../tools/world-answers
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts
@@ -6246,6 +6258,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
@@ -6370,9 +6385,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/found-passages':
-        specifier: workspace:*
-        version: link:../../found/passages
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -6802,6 +6814,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-answers':
+        specifier: workspace:*
+        version: link:../../../tools/world-answers
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts
@@ -7079,6 +7094,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts
@@ -8301,9 +8319,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/intake-attestations':
-        specifier: workspace:*
-        version: link:../../intake/attestations
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
@@ -8340,6 +8355,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../docket-documents
       '@civicsmith/slice-public-docket':
         specifier: workspace:*
         version: link:../public-docket
@@ -8368,6 +8386,64 @@ importers:
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../../../tools/world-published
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/docket-documents:
+    dependencies:
+      '@civicsmith/intake-attestations':
+        specifier: workspace:*
+        version: link:../../intake/attestations
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/intake-file-safety':
+        specifier: workspace:*
+        version: link:../../intake/file-safety
+      '@civicsmith/intake-sources':
+        specifier: workspace:*
+        version: link:../../intake/sources
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-public-docket':
+        specifier: workspace:*
+        version: link:../public-docket
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../publication
+      '@civicsmith/slice-renditions':
+        specifier: workspace:*
+        version: link:../renditions
+    devDependencies:
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../../intake/member-sign-ins
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@civicsmith/world-docket':
+        specifier: workspace:*
+        version: link:../../../tools/world-docket
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -8441,6 +8517,9 @@ importers:
       '@civicsmith/clock':
         specifier: workspace:*
         version: link:../../../tools/clock
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../docket-documents
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -8531,6 +8610,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../docket-documents
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
@@ -12019,6 +12101,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../docket-documents
       '@civicsmith/slice-docket-signing':
         specifier: workspace:*
         version: link:../docket-signing
@@ -12932,6 +13017,9 @@ importers:
       '@civicsmith/slice-contradiction-acts':
         specifier: workspace:*
         version: link:../contradiction-acts
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../docket-documents
       '@civicsmith/slice-import-arrivals':
         specifier: workspace:*
         version: link:../import-arrivals
@@ -17928,6 +18016,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -18197,6 +18288,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../slice/docket
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../../slice/docket-documents
       '@civicsmith/slice-docket-inbox':
         specifier: workspace:*
         version: link:../../slice/docket-inbox
@@ -20228,6 +20322,40 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  tools/world-answers:
+    dependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../packages/found/jurisdictions
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../packages/kernel/grammar
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../packages/kernel/store
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../../packages/slice/norm-answers
+      '@civicsmith/world':
+        specifier: workspace:*
+        version: link:../world
+      '@civicsmith/world-stances':
+        specifier: workspace:*
+        version: link:../world-stances
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   tools/world-capture:
     dependencies:
       '@civicsmith/intake-attestations':
@@ -20367,12 +20495,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../packages/found/jurisdictions
-      '@civicsmith/kernel-grammar':
-        specifier: workspace:*
-        version: link:../../packages/kernel/grammar
-      '@civicsmith/kernel-store':
-        specifier: workspace:*
-        version: link:../../packages/kernel/store
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../../packages/slice/content
@@ -20382,9 +20504,6 @@ importers:
       '@civicsmith/slice-norm-answers':
         specifier: workspace:*
         version: link:../../packages/slice/norm-answers
-      '@civicsmith/substrate-entities':
-        specifier: workspace:*
-        version: link:../../packages/substrate/entities
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../packages/substrate/norm-binding
@@ -20397,6 +20516,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../world
+      '@civicsmith/world-answers':
+        specifier: workspace:*
+        version: link:../world-answers
       '@civicsmith/world-stances':
         specifier: workspace:*
         version: link:../world-stances
@@ -21171,6 +21293,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../packages/slice/docket
+      '@civicsmith/slice-docket-documents':
+        specifier: workspace:*
+        version: link:../../packages/slice/docket-documents
       '@civicsmith/slice-docket-signing':
         specifier: workspace:*
         version: link:../../packages/slice/docket-signing

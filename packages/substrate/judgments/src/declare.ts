@@ -4,7 +4,14 @@
 // judged by the op itself.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import { type AuthoredNature, declareOp, type LookNature, type Op, type Weight } from "@civicsmith/kernel-ops";
+import {
+  type AuthoredNature,
+  type CallerClass,
+  declareOp,
+  type LookNature,
+  type Op,
+  type Weight,
+} from "@civicsmith/kernel-ops";
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import {
   declareTable,
@@ -63,13 +70,33 @@ export const FACET = must(
   "the table proceeding_facet",
 );
 
+/** Each time a proceeding entered twice was withdrawn: the proceeding, the version of its facet that this holds for, the
+ *  proceeding that stands for it, why, who and when. A later version of the facet stands again, so a correction takes it
+ *  back. It is never kept as a version itself, which would be a later reading of what a file that went said. */
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+export const WITHDRAWAL = must(
+  declareTable({
+    name: "proceeding_withdrawal",
+    mode: "append-only",
+    key: ["proceeding", "version"],
+    purge: "clear",
+    exportClass: "exported",
+    bundleColumn: null,
+    migrations: created((t) => [
+      sql`CREATE TABLE ${t} (proceeding TEXT NOT NULL, version INTEGER NOT NULL, stands TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (proceeding, version))`,
+      sql`CREATE INDEX ${t}_by_stands ON ${t} (stands)`,
+    ]),
+  }),
+  "the table proceeding_withdrawal",
+);
+
 /** How judgments follows the documents that are expunged, and those whose file gives way. */
 export const EXPUNGED = declareExpungedTables();
 
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([FACET, EXPUNGED.read, EXPUNGED.gone, EXPUNGED.gaveWay, EXPUNGED.notes]),
+  tables: Object.freeze([FACET, WITHDRAWAL, EXPUNGED.read, EXPUNGED.gone, EXPUNGED.gaveWay, EXPUNGED.notes]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
@@ -196,16 +223,17 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-/** Declares a look, which members in their session and the assistant reach. */
+/** Declares a look, which members in their session reach, and the assistant too unless the classes say otherwise. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  classes: readonly CallerClass[] = ["interface", "assistant"],
 ): Op<A, T, Codes, LookNature> {
   return must(
     declareOp<A, "one", T, Codes, LookNature>({
       owner: PACKAGE_NAME,
       name,
-      classes: ["interface", "assistant"],
+      classes,
       applies: "one",
       target: null,
       dryRun: false,
@@ -234,6 +262,21 @@ export const registerProceeding: typeof C.registerProceeding = authoredOp(
 
 export const parseCorrectProceeding = parser<Args<typeof C.correctProceeding>>({ ...FACET_FIELDS, reason: "text" });
 export const correctProceeding: typeof C.correctProceeding = authoredOp("correct_proceeding", parseCorrectProceeding);
+
+export const parseWithdrawProceeding = parser<Args<typeof C.withdrawProceeding>>({
+  proceeding: "text",
+  stands: "text",
+  reason: "text",
+});
+export const withdrawProceeding: typeof C.withdrawProceeding = authoredOp(
+  "withdraw_proceeding",
+  parseWithdrawProceeding,
+);
+
+export const parseProceedingPutRight = parser<Args<typeof C.proceedingPutRight>>({ proceeding: "text" });
+export const proceedingPutRight: typeof C.proceedingPutRight = lookOp("proceeding_put_right", parseProceedingPutRight, [
+  "interface",
+]);
 
 export const parseReadProceeding = parser<Args<typeof C.readProceeding>>({ proceeding: "text", at: "text?" });
 export const readProceeding: typeof C.readProceeding = lookOp("read_proceeding", parseReadProceeding);

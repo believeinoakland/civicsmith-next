@@ -129,6 +129,7 @@ export const reviewCopies = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     first: "First edition",
     disclosures: "What the team has to disclose is not shown.",
     people: "Who is named, and why, is not shown.",
+    rules: "What the team says of a rule's open words is not shown.",
     not_factual: "A sentence is stated as commentary or narrative, which a published case doesn't hold.",
     not_publishable: "The published record would refuse it as it stands.",
     not_drawn: "This could not be put together.",

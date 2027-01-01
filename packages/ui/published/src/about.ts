@@ -34,7 +34,7 @@ import { account, type Cited, citeCalled, documentCalled, findingCalled, numberO
 import type { Facts } from "./facts.ts";
 import { notInIt } from "./left-out.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
-import { isEarlier, partSaid, ruleCalled } from "./rules.ts";
+import { isEarlier, partSaid, readAlone, ruleCalled } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -279,14 +279,23 @@ function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): V
       : said("screen.published.side-not-carried");
   const [first, second] = held.sides;
   const hidden = held.standing === "not_shown";
-  // No finding rests on a rule by which an act is judged.
+  // No finding rests on a rule by which an act is judged, or on an event of the timeline.
   const isOfRule = hidden && first.at.to === "determination";
+  const isOfEvent = hidden && first.at.to === "timeline";
   // Of a draft nobody may have acknowledged it yet.
   const acknowledged: typeof held.acknowledged | null | undefined = held.acknowledged;
   return layout(
     hidden ? "box" : "stack",
     paragraphLine(
-      tension(said(isOfRule ? "screen.published.contradictions-rule" : "screen.published.contradictions-say")),
+      tension(
+        said(
+          isOfRule
+            ? "screen.published.contradictions-rule"
+            : isOfEvent
+              ? "screen.published.contradictions-event"
+              : "screen.published.contradictions-say",
+        ),
+      ),
       strong(
         joined(
           held.findings.map((key) => findingCalled(facts, key)),
@@ -298,7 +307,16 @@ function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): V
     paragraph(named("screen.published.side-one", side(first))),
     second === undefined ? null : paragraph(named("screen.published.side-other", side(second))),
     hidden
-      ? layout("note", said(isOfRule ? "screen.published.side-hidden-rule" : "screen.published.side-hidden"))
+      ? layout(
+          "note",
+          said(
+            isOfRule
+              ? "screen.published.side-hidden-rule"
+              : isOfEvent
+                ? "screen.published.side-hidden-event"
+                : "screen.published.side-hidden",
+          ),
+        )
       : null,
     held.publisherSays === null
       ? null
@@ -498,8 +516,12 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
     );
   };
   const broke = rule("screen.published.outcome-breach", one.breach);
+  if (one.is === "undone") return [broke, ...undoingShown(facts, one)];
+  const recorded = layout("small", said({ key: "screen.published.outcome-recorded", values: { on: one.on } }));
   if (one.is === "harm_addressed")
-    return one.how === null ? [broke] : [broke, layout("small", said(codeWord("case-document", one.how)))];
+    return one.how === null
+      ? [broke, recorded]
+      : [broke, layout("small", said(codeWord("case-document", one.how))), recorded];
   const [first, later] = [one.breach, one.curedBy].map(
     ({ determination }) => facts.determinations?.[determination]?.act.when ?? null,
   );
@@ -508,6 +530,25 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
     broke,
     rule("screen.published.outcome-cured_by", one.curedBy),
     ...(isAfter ? [] : [layout("small", said("screen.published.outcome-order_not_shown"))]),
+    recorded,
+  ];
+}
+/** What shows an act undone, in its document's own words, with the day it gives, once where one place gives both; and what
+ *  that says nothing of. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export function undoingShown(
+  facts: Some,
+  { on, shows, dated }: Extract<CaseOutcome, { is: "undone" }>,
+): readonly View[] {
+  const stated = {
+    facts: { ...facts, findings: null, chain: null, materials: facts.materials ?? null },
+    ...{ gone: new Set<string>(), published: false },
+  };
+  const isOnePlace = JSON.stringify(shows) === JSON.stringify(dated);
+  return [
+    layout("small", said({ key: "screen.published.outcome-undone_by", values: { on } }), readAlone(stated, shows)),
+    ...(isOnePlace ? [] : [layout("small", said("screen.published.outcome-undone_dated"), readAlone(stated, dated))]),
+    layout("small", said("screen.published.outcome-undone_is_not")),
   ];
 }
 
@@ -595,7 +636,13 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
       list(
         held.map((one) =>
           together(
-            line(caseWhen(one.on), said(codeWord("case-document", one.is)), shown(facts, one), credited(one.carriedBy)),
+            line(
+              // Of any other it is the day of a record or of a document, which what is told of its rules says.
+              one.is === "success" ? caseWhen(one.on) : null,
+              said(codeWord("case-document", one.is)),
+              shown(facts, one),
+              credited(one.carriedBy),
+            ),
             ...ofRules(facts, one),
           ),
         ),

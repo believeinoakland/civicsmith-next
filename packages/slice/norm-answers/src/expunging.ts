@@ -1,5 +1,5 @@
-// Removing for good the words that a member wrote: on why something was left out, or what a sum of money is. That it was
-// left out or answered for, by whom, when and by which of the three reasons stays. `slice/determinations` alone asks it, within its own expunging.
+// Removing for good the words that a member wrote: on why something was left out, what a sum of money is, or who
+// handed a paper over. That it was left out, answered for or said, by whom, when and by which of the three reasons stays. `slice/determinations` alone asks it, within its own expunging.
 import { expunge, joinTransaction, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { toldOf } from "./counts.ts";
@@ -13,7 +13,9 @@ import { ACT, WORDS } from "./tables.ts";
 
 /** What an act that wrote words wrote them on, `null` for any other. */
 function wroteOn(state: State, act: string): Pair | null {
-  const row = state.row(sql`SELECT pair FROM ${ACT} WHERE act = ${act} AND did IN ('leave_out', 'say_of_sums')`);
+  const row = state.row(
+    sql`SELECT pair FROM ${ACT} WHERE act = ${act} AND did IN ('leave_out', 'say_of_sums', 'say_handed')`,
+  );
   const held = row === null ? null : pairNamed(state, String(row.pair));
   return held === null ? null : pairNow(state, held);
 }
@@ -27,9 +29,12 @@ export const answersWrote: typeof C.answersWrote = (handle, ctx, act) => {
   const read = namedOrHeld(state, ctx, on);
   const rows = rowsOf(state, on);
   if (!read.ok) return null;
-  // To a call that may not be told of what was left out, or of the document whose sums these are, nothing was written.
+  // To a call that may not be told of what was left out, or of the document whose sums these are or that was handed over, nothing was written.
   const out = rows.leftOut.filter((one) => one.act === act).flatMap((one) => documentsOfOut(state, rows, one));
-  const documents = [...out, ...rows.sums.filter((one) => one.act === act).map(({ document }) => document)];
+  const documents = [
+    ...out,
+    ...[...rows.sums, ...rows.handed].filter((one) => one.act === act).map(({ document }) => document),
+  ];
   if (toldOf(state, read.value.eyes, documents).size < new Set(documents).size) return null;
   const { project, event, office, norm, portion } = on;
   return { of: { project, event, office, norm, portion }, stands: isKept(state, act) };

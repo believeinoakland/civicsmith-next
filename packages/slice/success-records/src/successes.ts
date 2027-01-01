@@ -174,7 +174,7 @@ const isOfTime = ({ cause }: Flagged): boolean => cause === "date_moved" || caus
 function isTold({ given: { time, reading } }: State, showing: Showing, { source, cause, at }: Flagged): boolean {
   const { ctx } = showing;
   if (isOfTime({ source, cause, at }))
-    return !showing.tells(source) && eventMovesSeen(time, ctx, [{ source, at }])[0] === "seen";
+    return !showing.tells(source) && eventMovesSeen(time, ctx, [{ source, at, cause }])[0] === "seen";
   if (!showing.sees([source]).includes(true)) return false;
   const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
   return !isAct || movesSeen(reading, ctx, source, [at])[0] === "seen";

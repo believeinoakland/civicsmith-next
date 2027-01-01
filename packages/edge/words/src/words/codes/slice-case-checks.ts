@@ -47,7 +47,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     not_whole: "because it can't be shown whole",
     over: "because it doesn't hold any more",
     breach_not_stated:
-      "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken",
+      "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken, or can't show that the act was undone: its document can't be published, its words or its day don't show in the copy or weren't checked, or it isn't later than the act by what the case gives",
     not_carried:
       "because nothing in the case shows it. Its own page names what does: cite one of those in a finding of the case, and it comes in.",
     replaced:
@@ -64,7 +64,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     not_in_use: "It is out of use.",
     no_copy: "No copy of it can be made.",
     source_unconfirmed: "The case doesn't say who gave it, and nothing shows it to be genuine.",
-    source_unnamed: "Whoever gave it isn't named, and the case can say so only of a document that it carries.",
+    source_unnamed:
+      "Whoever gave it isn't named. The case can say so only of a document that it carries, and can't rest on by whom and when it was handed over.",
     not_included: "Only passages of it may be published.",
     deleted_for_cause: "It was deleted for cause from the public record.",
     covered: "Something in it is covered, and what is left doesn't give, or show, the same.",
@@ -238,6 +239,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
   rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
+  open_words_out:
+    "What you say of this rule's open words isn't in the case, because the case doesn't state this rule or doesn't give its words.",
   left_out_others:
     "The case says that something was left out that may point the other way, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
   evidence_left_out:

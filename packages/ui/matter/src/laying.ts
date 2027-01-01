@@ -132,10 +132,10 @@ export function mendingPress(of: Of, laid: Laid): View | null {
 // ---- what counts ----
 
 /** A kind of document as the list names it, with what it asks of one. */
-const kindShown = (kind: Kind): View =>
+const kindShown = (kind: Kind, isKeeper = false): View =>
   sentences(
     together(strong(called(kind.calls)), called(".")),
-    kind.fromBody ? said("screen.matter.from-body-only") : null,
+    kind.fromBody ? said(isKeeper ? "screen.matter.from-body-or-handed" : "screen.matter.from-body-only") : null,
     kind.holds.length === 0 ? null : mustHold(kind),
     "alone" in kind && !kind.alone ? said("screen.matter.not-alone") : null,
     "gives" in kind && kind.gives === "by_then" ? said("screen.matter.gives-by-then") : null,
@@ -149,9 +149,12 @@ const whatCounts = ({ form: { kinds, lookedFor, record }, lays }: LayingMade): V
     "stack",
     strong(said("screen.matter.what-counts")),
     lays === "passage"
-      ? list(kinds.map(kindShown), { numbered: kinds.length > 1 })
+      ? list(
+          kinds.map((kind) => kindShown(kind)),
+          { numbered: kinds.length > 1 },
+        )
       : record?.keeper
-        ? paragraph(kindShown(record.keeper))
+        ? paragraph(kindShown(record.keeper, true))
         : null,
     lays === "keeper" || lookedFor.length === 0
       ? null

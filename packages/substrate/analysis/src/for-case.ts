@@ -4,7 +4,7 @@ import type { TableInput } from "@civicsmith/found-calc";
 import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CalculationForCase, ComputedOver, ComputedRow, EvaluationSettings } from "../contract.ts";
-import { calculationOf, isMarkedFor, movedFor } from "./calculations.ts";
+import { calculationOf, movedFor } from "./calculations.ts";
 import { chosenHeld } from "./chosen.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOrNone } from "./held.ts";
@@ -24,7 +24,8 @@ const computedOver = (name: string, bound: TableInput | object): ComputedOver =>
     : { name, figure: bound as Extract<ComputedOver, { figure: unknown }>["figure"] };
 
 /** Answers a calculation the call may see whole with everything needed to make it again, said to be stale where an
- *  input no longer reads as it was computed over, whether the background has marked it yet or not, or while its mark stands. */
+ *  input no longer reads as it was computed over, whether the background has marked it yet or not, and no more once it reads
+ *  so again, though its mark stands until the next pass. */
 // canon:fp4kz9 — What the case file holds
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export function calculationForCaseRun(
@@ -37,10 +38,9 @@ export function calculationForCaseRun(
   if (row === null) return refuse("calculation_unknown");
   // What the call alone is told went is no part of what a case carries.
   const { targetRemoved: _, figuresRemoved: __, ...held } = calculationOf(state, ctx, row);
-  // By a mark that stands though the figures read as before again to the call, too: whoever keeps this with a case asks
-  // after it by `standingMark` alone, which a mark that comes to hold again doesn't move.
-  const isStale = isMarkedFor(state, ctx, held.id) || movedFor(state, ctx, row);
-  const calculation = isStale ? { ...held, status: "stale" as const } : held;
+  // Whoever keeps this with a case asks after how it reads too, and not by `standingMark` alone, which a mark that comes to
+  // hold again doesn't move.
+  const calculation = movedFor(state, ctx, row) ? { ...held, status: "stale" as const } : held;
   if (row.workbook !== null)
     return accept({ calculation, settings: NOTHING_READ, ...workbookForCase(state, ctx, held.id) });
   const read = heldOrNone<EvaluationRead>(state, heldAs.read(held.id));

@@ -11,9 +11,11 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
   sql,
@@ -165,7 +167,13 @@ async function removeAll<K extends string>(
   const { store } = state.given;
   const { ground, reason, isTold = () => false } = asked;
   const whole = { form: "whole" } as const;
-  const over = (from: Removal["from"]) => (from === null ? whole : ({ form: "bundle", bundle: from } as const));
+  /** What is asked of one; of a text that the caller doesn't see, so that no hold on its action is told them. */
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const asking = (from: Removal["from"]) => (): HoldAsking => ({
+    over: from === null ? whole : { form: "bundle", bundle: from },
+    ground: ground.ground,
+    unseen: from !== null && textHeld(state, from) !== null && textSeen(state, ctx, from) === null,
+  });
   /** Why nothing goes from one under what its hold answered; which, as far as the caller may know of it. */
   const kept = (from: Removal["from"], stands: HoldAnswer["stands"]): Held => {
     if (ground.ground !== "confidential" || stands === false) return accept(true);
@@ -174,7 +182,7 @@ async function removeAll<K extends string>(
   };
   const left = asked.removals.filter((one) => anythingLeft(state, one));
   for (const { from } of left) {
-    const held = await askHold(store, over(from), ({ stands }) => kept(from, stands));
+    const held = await askHoldOf(store, asking(from), ({ stands }) => kept(from, stands));
     if (!held.ok) return held;
   }
   const isBarred = (one: Removal) => resting(state, one).some(isTold);
@@ -201,7 +209,7 @@ async function removeAll<K extends string>(
     let done: Done | null = null;
     if (isAll)
       done = await askHold(store, whole, (hold) => (kept(one.from, hold.stands).ok ? remove(false)(hold) : null));
-    done ??= await askHold(store, over(one.from), remove(ground.ground === "confidential"));
+    done ??= await askHoldOf(store, asking(one.from), remove(ground.ground === "confidential"));
     if (!done.ok) return done;
   }
   return accept(true);

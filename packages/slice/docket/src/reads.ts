@@ -2,10 +2,11 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { captureTold, type DocumentsKnown, type LookAsked, lookOf } from "@civicsmith/slice-docket-documents";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { archivedAt, barsOf, copiesFor, gradeNow, type Known, lookOf } from "./bars.ts";
+import { askedOf, barsOf, knownFor } from "./bars.ts";
 import {
   documentTold,
   filingSeen,
@@ -32,13 +33,19 @@ const keptOf = ({ who, received, goesOn, contests }: Held["stated"]): C.FilingKe
     ? null
     : { who, received: received as C.FilingKept["received"], goes: goesOn, contests };
 
-/** A filing as the call is shown it, waiting for nothing; `known` as `copiesFor` answered it. */
+/** What is told of the capture of a filing that rests on no document, and of a look at one. */
+const NO_CAPTURE = { grade: null, archived: null } as const;
+const NO_LOOK: LookAsked = { lookWith: [], lookLacking: null, lookTold: [] };
+
+/** A filing as the call is shown it, waiting for nothing; `known` as `knownFor` answered it. */
 // canon:cn9keg — The docket has three shelves
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
-function shown(state: State, ctx: CallContext, held: Held, known: Known): C.FilingShown {
+function shown(state: State, ctx: CallContext, held: Held, known: DocumentsKnown): C.FilingShown {
   const { filing, kind, item, found, by, at, project, seen } = held;
   const { who } = held.stated;
+  const { documents } = state.given;
+  const asked = askedOf(state, ctx, held);
   const bars = barsOf(state, ctx, held, known);
   const document = documentTold(state, held);
   const states = statedShown(state, ctx, held);
@@ -56,14 +63,13 @@ function shown(state: State, ctx: CallContext, held: Held, known: Known): C.Fili
     kept: removed === null || document !== held.stated.document ? null : keptOf(held.stated),
     document,
     item,
-    grade: document === null ? null : gradeNow(state, ctx, document),
-    archived: document === null ? null : archivedAt(state, ctx, document),
+    ...(document === null ? NO_CAPTURE : captureTold(documents, ctx, document)),
     found,
     by,
     at,
     stands,
     bars,
-    ...lookOf(state, ctx, held, known, bars),
+    ...(asked === null ? NO_LOOK : lookOf(documents, ctx, asked, known, bars)),
     withdrawn: withdrawal?.day ?? null,
     senderUntold: withdrawal?.untold ?? false,
     withdrawnOnce: withdrawnOnce(state, ctx, held),
@@ -107,7 +113,7 @@ export async function filingsRun(
   const start = placeAt(state, list, args.after, Number.MAX_SAFE_INTEGER);
   if (!start.ok) return start;
   const limit = limitOf(args.limit);
-  const { selected, known } = await copiesFor(
+  const { selected, known } = await knownFor(
     state,
     ctx,
     () => pageOf(state, ctx, { case: of, stands }, start.value, limit),
@@ -137,7 +143,7 @@ export async function readRun(
   ctx: CallContext,
   args: { readonly filing: string },
 ): Promise<Outcome<C.FilingShown & { readonly history: readonly C.FilingAct[] }, C.FilingUnknown, OffendingItems>> {
-  const { selected: held, known } = await copiesFor(
+  const { selected: held, known } = await knownFor(
     state,
     ctx,
     () => filingSeen(state, ctx, args.filing),

@@ -32,18 +32,19 @@ The rules a change must keep are in the head of the contract, by name: what a ho
 
 **One place answers each fact.** Whoever needs one asks there.
 
-| Fact                                                                                                             | Answered by                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Whether a hold reaches a thing, whose, and how, now or at an instant                                             | `reaching` (`src/reach.ts`): `placeIn` says where the thing belongs, and the table `REACHES` which holds reach that |
-| Whether a hold stands; what prompted it; what was recorded as sent                                               | `holdsHeld`, `anyStands` (`src/held.ts`)                                                                            |
-| Whether a call may look at a hold, or act on it                                                                  | `onAllowed`, `holdFor` (`src/sight.ts`)                                                                             |
-| Whether pressure stands, wherever it came, and of what kind                                                      | `pressureFor` (`src/sight.ts`), which asks whoever keeps the mark                                                   |
-| How a legal threat stands to a call                                                                              | `threatReads` (`src/threats.ts`), over the table `THREAT` (`src/states.ts`)                                         |
-| What a call reads of an act's words, of a document and of where pressure came, and whether anything was withheld | `Eyes` (`src/sight.ts`), one for the things of one project and one call                                             |
-| What still has to go after a release                                                                             | the table `clearing` (`src/clearing.ts`)                                                                            |
-| Which filings bear a mark                                                                                        | `filingsMarked` (`src/marked.ts`): the table as far as the docket's feed was read, and the rest of the feed         |
-| Which pressure stands, for the list and the To-do                                                                | `pressureStanding`, `isUnsaid` (`src/pressure.ts`); as it is listed, `listedAs`                                     |
-| Whose holds a removal elsewhere is owed to                                                                       | `reaching` at the instant of the act, asked once as the feed is read, and kept in `reached` (`src/removed.ts`)      |
+| Fact                                                                                                             | Answered by                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Whether a hold reaches a thing, whose, and how, now or at an instant                                             | `reaching` (`src/reach.ts`): `placeIn` says where the thing belongs, and the table `REACHES` which holds reach that          |
+| What becomes of a thing that is to go while a hold stands: refused, gone for good, locked, or asked of its owner | `judged` (`src/judge.ts`); who was told and what they answered, `src/told.ts`; destroying a locked copy, `src/destroying.ts` |
+| Whether a hold stands; what prompted it; what was recorded as sent                                               | `holdsHeld`, `anyStands` (`src/held.ts`)                                                                                     |
+| Whether a call may look at a hold, or act on it                                                                  | `onAllowed`, `holdFor` (`src/sight.ts`)                                                                                      |
+| Whether pressure stands, wherever it came, and of what kind                                                      | `pressureFor` (`src/sight.ts`), which asks whoever keeps the mark                                                            |
+| How a legal threat stands to a call                                                                              | `threatReads` (`src/threats.ts`), over the table `THREAT` (`src/states.ts`)                                                  |
+| What a call reads of an act's words, of a document and of where pressure came, and whether anything was withheld | `Eyes` (`src/sight.ts`), one for the things of one project and one call                                                      |
+| What still has to go after a release                                                                             | the table `clearing` (`src/clearing.ts`)                                                                                     |
+| Which filings bear a mark                                                                                        | `filingsMarked` (`src/marked.ts`): the table as far as the docket's feed was read, and the rest of the feed                  |
+| Which pressure stands, for the list and the To-do                                                                | `pressureStanding`, `isUnsaid` (`src/pressure.ts`); as it is listed, `listedAs`                                              |
+| Whose holds a removal elsewhere is owed to                                                                       | `reaching` at the instant of the act, asked once as the feed is read, and kept in `reached` (`src/removed.ts`)               |
 
 **What goes through states** is at the head of `src/states.ts`. No state is kept: each is folded over the rows of `deed`, in the order recorded.
 

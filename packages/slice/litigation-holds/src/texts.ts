@@ -28,12 +28,12 @@ export const concerning = (id: string): OffendingItems =>
 export function worded(
   given: Wording,
   field: string,
-  most: keyof typeof ACTION_TEXT_MAX = "long",
+  most: keyof typeof ACTION_TEXT_MAX | number = "long",
 ): Outcome<Wording, TextMalformed, OffendingItems> {
   const { words } = given;
   const shows = /[^\s\p{Cc}\p{Cf}]/u.test(words) && !/[^\P{Cc}\t\n\r]|\p{Cs}/u.test(words);
   if (!shows) return refuse("text_malformed", { facts: [atField(field)] });
-  const [size, bound] = [[...words].length, ACTION_TEXT_MAX[most]];
+  const [size, bound] = [[...words].length, typeof most === "number" ? most : ACTION_TEXT_MAX[most]];
   if (size <= bound) return accept(given);
   const facts: RefusalFact[] = [atField(field), { name: "size", value: size }, { name: "bound", value: bound }];
   return refuse("text_malformed", { facts });

@@ -21,6 +21,7 @@ import {
 import { keyOf, originOf } from "./hold-pressure.ts";
 import { type Hold, type HoldView, type More, moreOf, type Pressure, projectHere, whichOf } from "./hold-seen.ts";
 import { cameSaid, placeCalled } from "./hold-shown.ts";
+import { disputeAsked, disputeFrom, telling } from "./hold-told.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -141,15 +142,19 @@ export function placing(view: HoldView): View | null {
             choices: "plain",
             atOnce: { stands: on?.id ?? "", choose: (id) => remember({ on: id }) },
           }),
+      disputeAsked("hold", readings.members),
       note(said("screen.hold.place-says")),
       onlyReading(view, projectHere(view)),
       before.note,
       act(OPS.placeHold, {
         tone: "primary",
-        args: ({ reason }) => {
+        args: (given) => {
+          const { reason } = given;
           if (from === undefined && memory.from !== NONE) return { missing: "screen.hold.for-needed" };
           if (on === undefined) return { missing: "screen.hold.on-needed" };
-          return { on: on.on, why: worded(reason), from: from === undefined ? null : originOf(from) };
+          const told = disputeFrom("hold", given);
+          if ("missing" in told) return told;
+          return { ...told, on: on.on, why: worded(reason), from: from === undefined ? null : originOf(from) };
         },
         ...before.after,
         then: () => remember({ from: "", on: "" }),
@@ -183,9 +188,10 @@ export function withHold(view: HoldView, { hold, on, released }: Hold, more: Mor
         does: () => remember({ releasing: isOpen ? null : id }),
       }),
     ),
+    telling(view, id),
     !isOpen
       ? null
-      : state(asked(readings.releasing), ({ given: { frees, freesInbox, hold: told } }) =>
+      : state(asked(readings.releasing), ({ given: { frees, hold: told } }) =>
           told.hold !== hold
             ? null
             : form(
@@ -195,7 +201,6 @@ export function withHold(view: HoldView, { hold, on, released }: Hold, more: Mor
                       note(said("screen.hold.frees")),
                       list(frees.map((one) => said(codeWord("litigation-holds", one)))),
                     ),
-                freesInbox ? note(said("screen.hold.frees-inbox")) : null,
                 small(said("screen.hold.frees-unseen")),
                 onlyReading(view, project == null ? null : String(project)),
                 before.note,

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { recordGiver, sourcesOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { fileToDocket, type HomeDetailsPrinted, readFiling } from "@civicsmith/slice-docket";
+import { fileToDocket, readFiling } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, bytesOf, DUES } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, published } from "@civicsmith/world-docket/cases";
@@ -139,13 +140,13 @@ export const Cases = casesObject({
     // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
     const where = { office: "The clerk's counter" };
     assert.deepEqual(
-      await unprepared(w, disclosing(of, document, null, { is: "public", where: { address: "there" } })),
+      await unprepared(w, disclosing(of, document, null, { is: "public", where: { address: "there" }, home: "none" })),
       {
         code: "text_malformed",
         tells: [["field", "public_at"]],
       },
     );
-    const open = await prepared(w, disclosing(of, document, null, { is: "public", where }));
+    const open = await prepared(w, disclosing(of, document, null, { is: "public", where, home: "none" }));
     assert.deepEqual(
       open.told.copy?.publicBy,
       { member: actor("bo"), where },
@@ -181,6 +182,10 @@ export const Cases = casesObject({
     assert.equal(await pointsAt(copy, `Its page:${page}`), true);
     assert.equal(await pointsAt(copy, `Its page—city.example.org/roll`), true);
     assert.equal(await pointsAt(copy, "the city's roll, as the clerk gave it"), false);
+    // The address at which a member says that anybody can get it is meant; one beside another place may be a private link.
+    const at = (where: Extract<HomeDetailsPrinted, { is: "public" }>["where"]) =>
+      pointsAt(copy, page, { is: "public", where, home: "covered" });
+    assert.deepEqual([await at({ address: page }), await at({ office: "The clerk's counter" })], [false, true]);
 
     // An archive's file is the team's own copy only where the original archive didn't hold it so.
     const files = { "same.txt": "Ten votes.\n", "roll.txt": "Pat lives at 14 Elm Street.\n" };

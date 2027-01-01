@@ -96,6 +96,15 @@ export const Cases = casesObject({
     const given = { ...asked, shown, notPersonal: [], marked: [], lists: false, publicAt: null };
     const wrong = { ...given, notPersonal: ["nothing found"] };
     assert.equal(await w.refused("bo", C.checkHomeDetails, wrong), "detail_unknown");
+    // Of a list no copy is asked for, which would judge them: a mark is a place all the same, and nothing of a hidden field.
+    for (const place of [
+      { at: "extent", extent: { kind: "nowhere", ref: "She is ill." } },
+      { at: "metadata", field: "She is ill." },
+      { at: "page", page: -1 },
+    ]) {
+      const list = { ...given, lists: true, marked: [{ what: "home_address", place }] } as never;
+      assert.equal(await w.refused("bo", C.checkHomeDetails, list), "detail_unknown");
+    }
     const place = { at: "extent", extent: paragraph(1) } as const;
     const marked = [{ what: "home_address", place }] as const;
     const after = await w.done("bo", C.checkHomeDetails, { ...given, marked });

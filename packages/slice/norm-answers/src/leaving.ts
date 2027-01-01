@@ -143,7 +143,10 @@ function sayingFinds(state: State, leaving: Leaving): Finds {
     return isKnown && there.length === 0 ? "so" : "nothing";
   }
   const laid = [...(given?.laid ?? []), ...(given?.keeper ?? [])].find((one) => one.laid === row?.laid);
-  const read = laid === undefined ? null : readLaid(list.list, question.question, laid, asked.by);
+  // What the keeper wrote says what it says, though nobody vouched yet for how the team got it.
+  const own =
+    laid === undefined || row?.lays !== "keeper" ? laid : { ...laid, of: { ...laid.of, had: "from_body" as const } };
+  const read = own === undefined ? null : readLaid(list.list, question.question, own, asked.by);
   const [first] = there;
   if (first !== undefined || read?.ok === true)
     return otherwise("says_what_is_asked", first ?? { documents: documents.map(({ document }) => document) });

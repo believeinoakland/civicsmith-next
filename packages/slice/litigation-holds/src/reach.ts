@@ -13,12 +13,13 @@ import { type HeldHold, holdsHeld, pressureHeld } from "./held.ts";
 import type { State } from "./state.ts";
 
 /** How a hold reaches a thing: it is named by the hold, or by what the hold is on; it is only kept, for the holds' sake;
- *  or where it belongs can't be told, and it is held for that. */
-export type How = "named" | "kept" | "untold";
+ *  it belongs to no project, which a purge alone is stopped by; or where it belongs can't be told, and it is held for
+ *  that. */
+export type How = "named" | "kept" | "loose" | "untold";
 export type Reached = { readonly hold: HeldHold; readonly how: How };
 
 /** Where a thing belongs, as far as holds go by it. */
-type Place = {
+export type Place = {
   readonly projects: Set<string>;
   readonly actions: Set<string>;
   readonly cases: Set<string>;
@@ -50,7 +51,7 @@ const REACHES: readonly {
   // On a case of its project: nothing can tell apart what the case may come to rest on.
   { how: "kept", when: ({ on }, { projects }) => "case" in on && projects.has(on.project) },
   { how: "kept", when: ({ from }, { prompting }) => from !== null && prompting.has(promptedBy(from)) },
-  { how: "kept", when: (_hold, { every }) => every === "kept" },
+  { how: "loose", when: (_hold, { every }) => every === "kept" },
 ]);
 const promptedBy = (from: NonNullable<HeldHold["from"]>): string =>
   "entry" in from ? from.action : "filing" in from ? from.filing : from.pressure;
@@ -81,7 +82,7 @@ const documentsOf = (state: State, hold: HeldHold, at: Instant | null): readonly
 
 const is = (kind: IdKind<string>, id: string): boolean => parseId(kind, id).ok;
 /** Where a thing belongs, by its id; `null` is the whole store. A holder that can't say, or fails, leaves it untold. */
-function placeIn(state: State, over: string | null): Place {
+export function placeIn(state: State, over: string | null): Place {
   const place: Place = {
     ...{ projects: new Set(), actions: new Set(), cases: new Set(), documents: new Set(), prompting: new Set() },
     every: null,
@@ -185,10 +186,16 @@ export function reaching(state: State, at: Instant | null = null): (over: string
   const holds = at === null ? holdsHeld(state, { standing: true }) : holdsHeld(state).filter((one) => stoodAt(one, at));
   return (over) => {
     if (holds.length === 0) return [];
-    const place = placeIn(state, over);
-    return holds.flatMap((hold) => {
-      const by = REACHES.find(({ when }) => when(hold, place, state, at));
-      return by === undefined ? [] : [{ hold, how: by.how }];
-    });
+    return reachedBy(state, holds, placeIn(state, over), at);
   };
 }
+const reachedBy = (state: State, holds: readonly HeldHold[], place: Place, at: Instant | null): readonly Reached[] =>
+  holds.flatMap((hold) => {
+    const by = REACHES.find(({ when }) => when(hold, place, state, at));
+    return by === undefined ? [] : [{ hold, how: by.how }];
+  });
+/** That a hold covers a thing by what either names, and not for want of a project or of knowing one. */
+export const isTie = ({ how }: Reached): boolean => how === "named" || how === "kept";
+/** Those of the holds that a thing in a place is tied to. */
+export const tiedTo = (state: State, holds: readonly HeldHold[], place: Place): readonly Reached[] =>
+  reachedBy(state, holds, place, null).filter(isTie);

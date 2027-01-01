@@ -118,7 +118,8 @@ test("only what counts as evidence answers, and what gives no reading isn't pass
   const cases: [rq.Laid, alone: string, beside: string][] = [
     [with_({ doc: { copy: null } }), "no_copy", "yes"],
     [with_({ shows: read("Total price: $90,000", "machine") }), "text_unchecked", "text_unchecked"],
-    [with_({ doc: { marks: [] } }), "not_that_document", "not_that_document"],
+    [with_({ doc: { marks: [] } }), "kind_not_shown", "kind_not_shown"],
+    [with_({ doc: { marks: [read("the lease")] } }), "not_that_document", "not_that_document"],
     [with_({ doc: { as: "letter" } }), "not_that_document", "not_that_document"],
     [with_({ shows: read("the parties agree") }), "says_nothing", "says_nothing"],
   ];
@@ -130,7 +131,7 @@ test("only what counts as evidence answers, and what gives no reading isn't pass
   const less = kind("memo", "the memorandum", { holds: ["memorandum"] });
   const ranked = amount({}, { settledBy: [...of(0).settledBy, less] });
   const memo = (marks: rq.WordsRead[]) => laid("other", "memo", "Total price: $40,000", { doc: { marks } });
-  assert.equal(reads(ranked, { laid: [good, memo([])] }), "not_that_document");
+  assert.equal(reads(ranked, { laid: [good, memo([])] }), "kind_not_shown");
   assert.equal(reads(ranked, { laid: [good, memo([read("A memorandum")])] }), "yes");
   const body = amount({}, { settledBy: [kind("contract", "the contract", { fromBody: true })] });
   assert.equal(reads(body, { laid: [good] }), "not_from_body");

@@ -2,7 +2,7 @@
 // stands, no act counts on a file that is going, and where a file stands in public is told by place.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { hasFile, registerHoldCheck } from "@civicsmith/kernel-store";
+import { hasFile, registerHoldCheck, registerLocks } from "@civicsmith/kernel-store";
 import { caseFilePath } from "@civicsmith/slice-case-judging";
 import {
   barsOver,
@@ -89,7 +89,7 @@ export const Cases = casesObject({
   "what is destroyed while a hold stands, or can't be asked, is told once to whoever keeps the holds, and waits for none":
     async (state, env) => {
       const w = await world(state, env);
-      let stands: boolean | null = true;
+      let stands = true;
       value(registerHoldCheck(w.store, async () => stands));
       const told = () => publishedRemovedUnderHold(w.publication, null, 10).removed;
       const by = actor(keyOf(w, ANA_M).key);
@@ -113,7 +113,8 @@ export const Cases = casesObject({
       await runCaseFiles(w);
       const { removed, next } = publishedRemovedUnderHold(w.publication, null, 10);
       assert.equal(removed.length, 1, "with no hold standing there is nothing to tell");
-      stands = null;
+      // Once a judge of locks is registered the store tells of no hold, and so each is told, as not known.
+      value(registerLocks(w.store, async () => "locked"));
       await place(w, two, copyDeletion(sent));
       await runCaseFiles(w);
       const rest = publishedRemovedUnderHold(w.publication, next, 10);

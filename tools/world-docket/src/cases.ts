@@ -2,6 +2,9 @@
 // published record's own steps; and one ready made.
 import assert from "node:assert/strict";
 import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import type { InformationId } from "@civicsmith/intake-capture";
+import { beginUpload, captureAddress, putUploadPart } from "@civicsmith/intake-gathering";
+import { approveRedaction, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
 import { type Id, instantAt, type Sha256Hex, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
 import {
@@ -330,4 +333,65 @@ export async function published(
   const edition = await publish(w, about);
   await w.settle();
   return { ...edition, finding };
+}
+
+// ---- what is brought in otherwise ----
+
+const unpacked = (base64: string): Uint8Array => Uint8Array.from(atob(base64), (one) => one.charCodeAt(0));
+/** An archive of two letters; the same with a street covered in the first; and the words of the second, which both
+ *  hold alike. */
+export const ARCHIVE = unpacked(
+  "UEsDBBQAAAAAAAAAIlzSlZf9OwAAADsAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IDEyIEVsbSBTdHJlZXQgYW5kIHRoZSBsZWFzZSBpcyB3cm9uZy4KUEsDBBQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAb3RoZXIudHh0VGhlIHNlY29uZCBsZXR0ZXIgaW4gdGhlIGFyY2hpdmUgc2F5cyB0aGF0IHRoZSBsZWFzZSBpcyBmaW5lLgpQSwECFAMUAAAAAAAAACJc0pWX/TsAAAA7AAAACgAAAAAAAAAAAAAAgAEAAAAAbGV0dGVyLnR4dFBLAQIUAxQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAAAAAAAAAAACAAWMAAABvdGhlci50eHRQSwUGAAAAAAIAAgBvAAAAyAAAAAAA",
+);
+export const COVERED_ARCHIVE = unpacked(
+  "UEsDBBQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IFtjb3ZlcmVkXSBhbmQgdGhlIGxlYXNlIGlzIHdyb25nLgpQSwMEFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAABvdGhlci50eHRUaGUgc2Vjb25kIGxldHRlciBpbiB0aGUgYXJjaGl2ZSBzYXlzIHRoYXQgdGhlIGxlYXNlIGlzIGZpbmUuClBLAQIUAxQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAAAAAAAAAAACAAQAAAABsZXR0ZXIudHh0UEsBAhQDFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAAAAAAAAAAAAAIABXwAAAG90aGVyLnR4dFBLBQYAAAAAAgACAG8AAADEAAAAAAA=",
+);
+export const UNCOVERED = "The second letter in the archive says that the lease is fine.\n";
+
+/** A page fetched from an address that serves one already. */
+export async function fetchedAt(w: World, address: string): Promise<InformationId> {
+  const outcome = await w.done("ann", captureAddress, {
+    address,
+    page: "as_served",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    archiveSave: "declined",
+    signIn: null,
+  });
+  assert.ok(outcome.outcome === "captured");
+  await w.settle();
+  return outcome.document as InformationId;
+}
+/** Has the team make a redacted copy of a document and open it, and answers the copy. */
+export async function redacted(
+  w: World,
+  document: string,
+  removes: "security" | "identity",
+  copy: string | Uint8Array,
+): Promise<InformationId> {
+  const bytes = typeof copy === "string" ? bytesOf(copy) : copy;
+  const { upload } = await w.done("ann", beginUpload, {
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    name: typeof copy === "string" ? "copy.txt" : "copy.zip",
+    mediaType: null,
+    arrival: { came: "given", from: "made by hand", where: null },
+    evidence: "document",
+    letter: "B",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo: null,
+  } as never);
+  await w.done("ann", putUploadPart, { upload, index: 0, bytes });
+  const place = { at: "metadata", field: "Author" } as const;
+  const removals = [{ place, class: removes, reason: "it is not for everybody" }];
+  await w.done("ann", redactDocument, { document, removals, copy: { made: "by_member", upload } });
+  await w.settle();
+  const { redactions } = await w.done("ann", redactionsOf, { document });
+  const [made] = redactions;
+  assert.ok(made !== undefined);
+  const approve = { redaction: made.redaction, copyTo: "team", reason: "the rest can be read" } as const;
+  const approved = await w.done("ann", approveRedaction, approve);
+  assert.ok(approved.approved !== null);
+  return approved.approved.document;
 }

@@ -43,6 +43,7 @@ export function documentCode(of: DocumentLaid, as: Settling): { why: NotReadCode
   if (of.copy === null) return { why: "no_copy", aside: true };
   if (of.as !== as.document) return { why: "not_that_document", aside: false };
   if (as.fromBody && of.had !== "from_body") return { why: "not_from_body", aside: true };
+  if (as.holds.length > 0 && of.marks.length === 0) return { why: "kind_not_shown", aside: false };
   let unchecked = false;
   for (const words of as.holds) {
     const marks = of.marks.filter((m) => termStands(m.words, words));
@@ -279,7 +280,8 @@ export function readOne(q: RuleQuestion, laid: Laid, reader: Reader): Read {
   if (!kind) return off("not_that_document");
   const code = documentCode(laid.of, kind);
   // One without the words of its kind isn't of that kind, whoever says so: it is passed over by no kind that counts more.
-  if (code) return off(code.why, code.aside, code.why === "not_that_document" ? -1 : rank);
+  const isNone = code?.why === "not_that_document" || code?.why === "kind_not_shown";
+  if (code) return off(code.why, code.aside, isNone ? -1 : rank);
   if (kind.ofOneAct && unread[laid.through ?? "part"]) return off(unread[laid.through ?? "part"] as NotReadCode);
   const rests: (WordsRead | null)[] = [laid.shows, laid.day, ...(kind.ofOneAct ? laid.elsewhere : [])];
   if (laid.votes) rests.push(laid.votes.inFavor, laid.votes.against, laid.votes.present);

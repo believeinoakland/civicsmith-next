@@ -94,5 +94,5 @@ export const markedStale = (analysis: Analysis, ctx: CallContext, calculation: C
 export const calculationRemoved = (analysis: Analysis, ctx: CallContext, of: string): readonly RemovedNote[] =>
   calculationRemovedRun(AnalysisState.of(analysis).serve(), ctx, of);
 
-export const standingMark = (analysis: Analysis, calculation: CalculationId): string | null =>
-  standingMarkOf(AnalysisState.of(analysis).serve(), calculation);
+export const standingMark = (analysis: Analysis, calculation: CalculationId, besideInputs = false): string | null =>
+  standingMarkOf(AnalysisState.of(analysis).serve(), calculation, besideInputs);

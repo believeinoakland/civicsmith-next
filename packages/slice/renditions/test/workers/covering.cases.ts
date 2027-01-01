@@ -559,7 +559,14 @@ export const Cases = casesObject({
         why: "holds_covered",
         passes: false,
       });
-      assert.deepEqual(await container_({ [first]: [], [second]: [] }), { travels: true, capture: sha256(outer) });
+      // The names of the files in it, and their folders, are looked through as the archive's own.
+      assert.deepEqual(await container_({ [first]: [], [second]: [] }), {
+        travels: false,
+        why: "holds_unlooked_through",
+        passes: false,
+      });
+      const all = { [first]: [], [second]: [], [archive]: [] };
+      assert.deepEqual(await container_(all), { travels: true, capture: sha256(outer) });
       // What is covered in one file keeps the archive, whatever a look in the other would find.
       assert.deepEqual(await travels(archive, { [archive]: [], [second]: places }), {
         as: "cannot",

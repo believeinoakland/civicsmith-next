@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type QuestionId, questionOf, questionWorkedOn } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { type ActRefused, act } from "./acting.ts";
+import { type ActRefused, act, actRemoving } from "./acting.ts";
 import { alikeTo } from "./alike.ts";
 import { isDayAhead } from "./days.ts";
 import { STEP_ID } from "./ids.ts";
@@ -202,7 +202,7 @@ export const deleteRun = (
   ctx: CallContext,
   args: { readonly step: string; readonly question: string | null },
 ): Answer<{ readonly deleted: C.StepId }, ActRefused | C.NotServed | C.StepWorkedOn | C.StillReferred> =>
-  act(state, ctx, args.step, (tx, step, eyes) => {
+  actRemoving(state, ctx, args.step, (tx, step, eyes) => {
     const seen = eyes.questions(step.id);
     const question = seen.find((one) => one === args.question);
     if (args.question === null ? step.place === "questions" : question === undefined) return refuse("not_served");

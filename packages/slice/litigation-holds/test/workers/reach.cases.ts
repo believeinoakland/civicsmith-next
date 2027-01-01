@@ -189,11 +189,10 @@ export const Cases = casesObject({
       assert.equal(await isHeld({ form: "bundle", bundle: notice }), true);
 
       const frees = async (of: LitigationHoldId) => {
-        const { frees, freesInbox } = await w.done("ann", beforeReleasing, { hold: of });
-        return [...frees, ...(freesInbox ? ["inbox"] : [])];
+        return (await w.done("ann", beforeReleasing, { hold: of })).frees;
       };
       // The action names no document, so none is freed by it.
-      assert.deepEqual(await frees(hold), ["actions", "prompting", "notices", "no_project", "inbox"]);
+      assert.deepEqual(await frees(hold), ["actions", "prompting", "notices"]);
       const onProject = await placed(w, { project: TIPS });
       assert.deepEqual(await frees(hold), ["prompting", "notices"]);
       await placed(w, { action: theirs });

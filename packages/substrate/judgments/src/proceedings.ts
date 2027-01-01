@@ -27,6 +27,7 @@ import {
   parseReadProceeding,
   parseRegisterProceeding,
   REASON_MAX,
+  WITHDRAWAL,
 } from "./declare.ts";
 import { readThere } from "./given.ts";
 import { accept, refuse, whyOf } from "./outcome.ts";
@@ -44,13 +45,13 @@ const FORUM_KINDS: readonly string[] = ["institution", "body", "office"];
 const text = (value: unknown): string => (typeof value === "string" ? value : String(value));
 
 /** A facet's row as read: the current version of a proceeding's facet, or `null` where it has none. */
-function currentRow(state: JudgmentsState, proceeding: string): Row | null {
+export function currentRow(state: JudgmentsState, proceeding: string): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${FACET} WHERE proceeding = ${proceeding} ORDER BY version DESC LIMIT 1`);
   return row ?? null;
 }
 
 /** The current version of a proceeding's facet as the transaction reads it, or `null`. */
-function currentRowIn(tx: Transaction, proceeding: string): Row | null {
+export function currentRowIn(tx: Transaction, proceeding: string): Row | null {
   const [row] = runIn(tx, sql`SELECT * FROM ${FACET} WHERE proceeding = ${proceeding} ORDER BY version DESC LIMIT 1`);
   return row ?? null;
 }
@@ -358,7 +359,7 @@ function zoneOf(state: JudgmentsState): string | null {
   return isObject(zone) && typeof zone.value === "string" ? zone.value : null;
 }
 
-/** A page of facets, in the order the proceedings were registered, filtered by forum and kind. */
+/** A page of facets, in the order the proceedings were registered, filtered by forum and kind, without those withdrawn. */
 export async function proceedingsRun(
   state: JudgmentsState,
   ctx: CallContext,
@@ -375,7 +376,7 @@ export async function proceedingsRun(
     position = placeOf(row);
   }
   const rows = state.rows(
-    sql`SELECT f.* FROM ${FACET} first JOIN ${FACET} f ON f.proceeding = first.proceeding AND f.version = (SELECT MAX(g.version) FROM ${FACET} g WHERE g.proceeding = first.proceeding) WHERE first.version = 1 AND coalesce(first.place, first.write_order) > ${position} AND (${forum} IS NULL OR f.forum = ${forum}) AND (${kind} IS NULL OR f.kind = ${kind}) ORDER BY coalesce(first.place, first.write_order) LIMIT ${limit + 1}`,
+    sql`SELECT f.* FROM ${FACET} first JOIN ${FACET} f ON f.proceeding = first.proceeding AND f.version = (SELECT MAX(g.version) FROM ${FACET} g WHERE g.proceeding = first.proceeding) WHERE first.version = 1 AND coalesce(first.place, first.write_order) > ${position} AND (${forum} IS NULL OR f.forum = ${forum}) AND (${kind} IS NULL OR f.kind = ${kind}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.proceeding = f.proceeding AND w.version = f.version) ORDER BY coalesce(first.place, first.write_order) LIMIT ${limit + 1}`,
   );
   const items = rows.slice(0, limit).map((row) => facetFrom(state, ctx, row));
   const last = items.at(-1);

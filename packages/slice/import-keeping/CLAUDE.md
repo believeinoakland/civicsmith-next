@@ -31,7 +31,7 @@ Rules a change must keep:
 
 1. Its two handles go to three packages alone: `slice/import`, `slice/import-arrivals` and `slice/import-lens`; the writing one to the first two.
 2. An item that takes a transaction joins it, waits for nothing, and writes its own rows before it tells of the change (`HeldState.tell`), once.
-3. A file is held under its digest once, by whatever names it: an edition, or an act's mark. It is removed by `import-file` alone, never where a mark or an edition is ended.
+3. A file is held under its digest once, by whatever names it: an edition, or an act's mark. It is removed by `import-file` alone, never where a mark or an edition is ended, and never while a locked copy names it (`isLocked` of `kernel/store`); a removing says which files go with what (`fileGoes`).
 4. What the publisher's pages list, which nobody signed, stands apart from what a verified entry or a signed text moved, and moves nothing.
 5. How a key stands is worked out as it is read, and written on nothing.
 6. The checker's answer is stored as it is, and no other statement of recreating is made here.

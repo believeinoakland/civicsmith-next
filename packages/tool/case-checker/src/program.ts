@@ -203,7 +203,11 @@ function sayDifference(say: Say, one: Difference, words: Fixed): string {
         determination: determination === null ? null : nth(determination),
         rule: rule === null ? null : nth(rule),
       };
-      return say("differs.stated_fails", { ...values, why: say(`stated.${check}`, values) });
+      // Of what shows an act undone a fault names the document alone.
+      const isUndone =
+        determination === null && (check === "answer_words_differ" || check === "determination_overstated");
+      const why = say(isUndone ? `stated.undone.${check}` : `stated.${check}`, values);
+      return say("differs.stated_fails", { ...values, why });
     }
   }
 }

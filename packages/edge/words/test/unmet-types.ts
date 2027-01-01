@@ -1088,6 +1088,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "HoldCheckRegistered",
       "KeyMissing",
       "KindUndeclared",
+      "LockedReaderNamed",
+      "LocksRegistered",
       "MigrationsOutOfOrder",
       "NameMismatch",
       "PackageBound",
@@ -1101,6 +1103,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "UploadMalformed",
     ],
     between_packages: [
+      "LockJudged",
+      "LockedRemoval",
       "ActorUnnamed",
       "AlreadyHeld",
       "AppendOnlyTable",
@@ -1299,6 +1303,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],
+    shape: ["StampedContainer"],
   },
   "slice/case-judging": {
     between_packages: [
@@ -1339,8 +1344,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["Measured"],
   },
   "slice/docket": {
-    starting: ["FilingExpungedRegistered", "PlacingsRegistered", "SoldTextsRegistered"],
+    starting: ["FilingExpungedRegistered", "PlacingsRegistered"],
     between_packages: ["DocketMoved", "EntryDid", "FilingFits", "FilingToMake", "ToPublish"],
+  },
+  "slice/docket-documents": {
+    starting: ["SoldTextsRegistered"],
+    between_packages: ["GoesAs"],
   },
   "slice/docket-inbox": {
     starting: ["RegistrationRefused"],
@@ -1535,7 +1544,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["NormAnswersConsumer"],
     between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
     // What a question takes: the form is drawn by it, in the words of whoever draws it.
-    shape: ["QuestionForm"],
+    // Why nobody may say how a paper was handed over: `ui/matter` says each in a sentence of its screen.
+    shape: ["QuestionForm", "HandedShown"],
   },
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],

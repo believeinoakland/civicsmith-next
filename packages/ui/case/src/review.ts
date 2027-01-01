@@ -138,7 +138,7 @@ export const reviewCopy: Screen<Reads, Memory> = {
   // canon:0wgzgq — The frames differ at a glance by ground, masthead and band
   band: ({ readings: { draft } }) => {
     const count = valueIn(draft)?.readers ?? null;
-    if (count === null) return { is: "working", words: said("screen.review-copy.band-members") };
+    if (count === null) return { is: "working", words: said("screen.shell.band-working") };
     return count > 0
       ? { is: "review", words: said({ key: "screen.review-copy.band", values: { count } }) }
       : { is: "working", words: said("screen.review-copy.band-none") };

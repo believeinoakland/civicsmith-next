@@ -103,6 +103,7 @@ import type {
   FindingRole,
   MachineDraft,
   NamedPerson,
+  OpenTells,
   RelatedWork,
   Sentence,
   StatementKind,
@@ -414,9 +415,30 @@ export type RuleChosen = {
   readonly norm: Id<string>;
   readonly portion: string | null;
 };
-/** The same as an entry of the draft; one whose determination the caller may not see is told as unseen. */
+/** What the owners say of words that the rule leaves open, as `OpenWords` of `slice/case-document` states it: the words, one
+ *  piece at least, each on one line as the rule has it, which nobody holds to the rule before the case is composed; statements
+ *  of fact, each once and with one cite at least, of a finding, a leg, a material, a calculation or the timeline; and the
+ *  day, none still to come, on which the team's record held nothing binding that settles the words, by the writer's own
+ *  word, or `null`. No machine drafts it, a motive stands in it only as a document's words, quoted, and it has no place
+ *  for what the rule is for. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+export type DraftOpen = {
+  readonly words: readonly string[];
+  readonly says: readonly {
+    readonly is: OpenTells;
+    readonly says: string;
+    readonly cites: readonly (DraftCite | Unseen)[];
+  }[];
+  readonly unsettledOn: string | null;
+};
+/** The same as an entry of the draft, with what its owners say of its open words, if anything; one whose determination the
+ *  caller may not see is told as unseen, and nothing of what is said there. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export type DraftRule = { readonly key: EntryKey; readonly rule: RuleChosen | Unseen };
+export type DraftRule = {
+  readonly key: EntryKey;
+  readonly rule: RuleChosen | Unseen;
+  readonly open?: DraftOpen;
+};
 
 /** An event of what they did that the owners leave out of the case's timeline, by the id by which a cite names it
  *  (`timeline` of `DraftCite`); one that the caller may not see is told as unseen. What the team itself published can't be
@@ -578,7 +600,9 @@ export type DraftPart = keyof DraftWords;
 
 /** A part as an op is given it. An entry's key is `null` for a new one. Where the caller cannot see what an entry
  *  holds, it is given back by its key alone, with its role for a finding, and stays what it was. A rule is judged as a cite
- *  of its determination is (`CiteUnknown`), and an event as a cite of it; the same one twice is `TooMany`. */
+ *  of its determination is (`CiteUnknown`), and an event as a cite of it; the same one twice is `TooMany`. A rule given
+ *  without `open` keeps what was said of its open words, and `null` takes that away; one the caller can't see is given no
+ *  other (`CiteUnknown`). A cite kept there (`CiteKept`) is of a statement of the same rule, by its place in it. */
 export type DraftWordsAsked = {
   readonly title: string | null;
   readonly addressed: CaseDocument["addressed"] | null;
@@ -586,7 +610,19 @@ export type DraftWordsAsked = {
   readonly findings:
     | readonly ({ readonly role: FindingRole } & ({ readonly question: string } | { readonly key: string }))[]
     | null;
-  readonly rules: readonly (AsData<RuleChosen> | { readonly key: string })[] | null;
+  readonly rules:
+    | readonly ((AsData<RuleChosen> | { readonly key: string }) & {
+        readonly open?:
+          | (Omit<DraftOpen, "says"> & {
+              readonly says: readonly {
+                readonly is: OpenTells;
+                readonly says: string;
+                readonly cites: DraftSentenceAsked["cites"];
+              }[];
+            })
+          | null;
+      })[]
+    | null;
   readonly timeline_out: readonly ({ readonly event: string } | { readonly key: string })[] | null;
   readonly account: readonly DraftSentenceAsked[] | null;
   readonly left_out: {

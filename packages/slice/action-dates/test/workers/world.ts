@@ -186,6 +186,7 @@ export const holdsOf = starter("slice-litigation-holds", (w) => {
       cases: () => null,
       ...{ contribute: authority.contribute, stances: stancesOf(w), owners: authority.owners },
       ...{ custody: administered, activeMember: authority.activeMember, demandKinds: w.demandKinds },
+      aloneIn: () => null,
       ...{ jurisdiction: () => w.jurisdiction(), whole: w.whole, clock: w.clock, randomness: w.randomness },
     }),
   );

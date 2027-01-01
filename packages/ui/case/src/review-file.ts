@@ -6,6 +6,7 @@ import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-ca
 import { thingsUnnamed } from "@civicsmith/slice-case-facts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { numberIn } from "./left-out-stated.ts";
+import { inTelling, isReadingTold, type Open, piecesOf } from "./open-said.ts";
 import type { Answer } from "./ops.ts";
 
 type Exported = Answer<"exportReviewCopy">;
@@ -196,6 +197,7 @@ function actsIn(facts: Evidence | null): string {
                       : word("screen.published.rule-done", { says: did.says })
                   }`,
               ),
+              ...(rule.open === undefined ? [] : openIn(rule.open)),
             ].join("<br>"),
           ),
           ...named
@@ -216,6 +218,16 @@ function actsIn(facts: Evidence | null): string {
   );
   return acts.join("");
 }
+
+/** What the team says of a rule's open words, a line each. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+const openIn = (open: Open): readonly string[] => [
+  word("screen.published.rule-open", { words: piecesOf(open.words) }),
+  word("screen.published.rule-open-whose"),
+  ...inTelling(open.says).map(({ is, says }) => word(`screen.published.rule-open-${is}`, { says })),
+  ...(isReadingTold(open) ? [] : [word("screen.published.rule-open-no_reading")]),
+  ...(open.unsettledOn === null ? [] : [word("screen.published.rule-open-unsettled", { day: open.unsettledOn })]),
+];
 
 /** What a thing that the case doesn't hold is called. */
 function thingNamed(thing: LeftOutThing): string {

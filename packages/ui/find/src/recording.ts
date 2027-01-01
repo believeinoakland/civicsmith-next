@@ -129,6 +129,7 @@ const DATED_FACTS = [
   "issued",
   "published",
   "received",
+  "filed",
   "hearing",
   "period_covered",
   "edited",

@@ -31,7 +31,11 @@ export const ruleQuestions = vocabulary<Met>()({
   text_unchecked: "because a machine read the words, and nobody has checked them against the page",
   read_in_part: "because not every page of the document has been read, and another page may say otherwise",
   not_that_document: "because this isn't the kind of document that answers the question",
+  kind_not_shown: "because nobody has pointed yet at the words that show what kind of document it is",
   not_from_body: "because only a copy fetched from the public body's own site counts here",
+  handing_unsaid:
+    "because this copy wasn't fetched from the public body's own site, and nobody has said who gave it to your team, and when",
+  handing_unagreed: "because another member has yet to look at this paper and agree to how your team got it",
   sum_unanswered: "because its document names another sum of money, and nobody has said what that is",
   says_nothing: "because the passage doesn't say what is asked",
   says_several: "because the passage gives several answers that differ",
@@ -43,7 +47,8 @@ export const ruleQuestions = vocabulary<Met>()({
   evidence_removed: "because a document that this rested on was removed",
   day_missing: "because no day is given",
   day_unsettled: "because the day can't be told from the words",
-  other_day: "because it shows this for another day than the one asked for, and it may have been done on that day too",
+  other_day:
+    "because it shows this for another day than the one asked for, or not for every day asked for, and it may have been done on a day it doesn't speak of",
   only_by_then: "because it shows only that it was there by that day, and not since when",
   same_day: "because both were on one day, and which came first isn't known",
   against_unknown: "because the day it must be compared with isn't known",

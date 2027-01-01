@@ -2,11 +2,11 @@
 // expunged. It goes through each project that keeps anything, by a position of its own in each feed for each project,
 // deals with the rows before it moves the position, and may be stopped at any instant or run twice.
 import { documentsGone } from "@civicsmith/intake-withholding";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -161,7 +161,9 @@ export const goneConsumer = (state: State): ConsumerSpec => ({
     let ended = false;
     for (const { project, feed } of owed(state))
       for (const { position, gone } of feed.after(state, state.kept(project, feed.name), BATCH)) {
-        const done = await askHold(state.store(project), { form: "whole" }, (hold) =>
+        // What follows a removal goes the way that one went, and waits for nothing.
+        const follows = gone === null ? {} : { ground: gone.ground.ground, follows: gone.material as Id<string> };
+        const done = await askHoldOf(state.store(project), { over: { form: "whole" }, ...follows }, (hold) =>
           state.transact(null, project, (tx) => {
             const removed = gone === null ? accept(true) : remove(state, tx, project, gone, hold);
             if (!removed.ok) return removed;

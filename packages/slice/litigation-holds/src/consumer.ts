@@ -7,7 +7,8 @@ import { clear, toClear } from "./clearing.ts";
 import { hasMovedOnDocket, takeMarks } from "./marked.ts";
 import { hasRemovals, takeRemovals } from "./removed.ts";
 import type { State } from "./state.ts";
-import { eachInTurn, must } from "./values.ts";
+import { answersUntil, forgetAnswers } from "./told.ts";
+import { accept, eachInTurn, must } from "./values.ts";
 
 const BATCH = 20;
 const NAME: C.LitigationHoldsConsumer = "action-holds";
@@ -39,9 +40,15 @@ export const holdsConsumer = (state: State): ConsumerSpec => ({
   // After the packages whose feeds it reads.
   phase: must(parsePhase(8), "the phase"),
   wake: (now) => wanted(state, now),
-  due: (now) => wanted(state, now),
+  // What members said of their own things goes after a day, on a firing that comes anyway.
+  due: (now) => wanted(state, now) ?? answersUntil(state),
   holdsItself: false,
   async run() {
+    if (answersUntil(state) !== null)
+      state.transact(null, (tx) => {
+        forgetAnswers(state, tx);
+        return accept(true);
+      });
     return { endedRows: eachInTurn(WORKS, (work) => work.batch(state, BATCH)) };
   },
 });

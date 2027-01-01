@@ -3,7 +3,7 @@
 // each cascade is those documents, by id, and whether they are open to a call is judged as it asks.
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHistory } from "@civicsmith/kernel-record";
+import { bundleHistory, type CascadeEvent } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Time } from "../contract.ts";
 import { type Basis, movedForReader } from "./day-moves.ts";
@@ -16,12 +16,16 @@ import { MOVED_FOR } from "./tables.ts";
  *  for one who read all that another did: told to whoever sees all of one of these, who may be that reader, whatever else
  *  they see by now. `basis` is what a date rested on, where that is not everybody: told as well to whoever it moved for
  *  by what they see now, as though they had seen that then. `gone` is kept of one that no act set off, but that documents
- *  went, those deleted, expunged or purged, or the file it was read in: which. */
+ *  went, those deleted, expunged or purged, or the file it was read in: which. `among`, where it is there, is told to
+ *  nobody but who sees all of one of these too. */
 export type Readers = {
   readonly by: readonly (readonly string[])[];
+  readonly among?: readonly (readonly string[])[];
   readonly basis: Basis | null;
   readonly gone?: readonly string[];
 };
+/** Those as they are kept, with the cause where that is not a moved date. */
+type Kept = Readers & { readonly cause?: "participant_corrected" };
 
 export const NOBODY: Readers = { by: [], basis: null };
 
@@ -30,6 +34,14 @@ export function readersBy(by: readonly (readonly string[])[], basis: Basis): Rea
   if (by.some((one) => one.length === 0)) return { by: [[]], basis: null };
   return { by: [...new Map(by.map((one) => [canonicalJson(one), one])).values()], basis };
 }
+
+/** Whoever sees all the documents of any one of these. */
+export const readersAmong = (by: readonly (readonly string[])[]): Readers => ({
+  by: by.some((one) => one.length === 0)
+    ? [[]]
+    : [...new Map(by.map((one) => [canonicalJson(one), one] as const)).values()],
+  basis: null,
+});
 
 /** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where nobody sees
  *  it: the record holds one of them no more, or it was read in a file that gave way. */
@@ -50,7 +62,7 @@ export function keepReaders(
   tx: Transaction,
   source: string,
   between: { readonly since: Instant; readonly until: Instant },
-  readers: Readers,
+  readers: Kept,
 ): void {
   runIn(
     tx,
@@ -65,13 +77,16 @@ export function keepReaders(
 export const documentSeen = (state: TimeState, ctx: CallContext, document: string): boolean =>
   state.sees(ctx, document) || bundleHistory(state.record, ctx, document as Id<string>, 0, 1).ok;
 
-type Change = { readonly source: Id<string>; readonly at: Instant };
+type Change = { readonly source: Id<string>; readonly at: Instant; readonly cause?: CascadeEvent["cause"] };
 /** Whom each cascade over the source at the instant is told to, as it was kept. */
-const keptOf = (state: TimeState, { source, at }: Change): readonly Readers[] =>
+const keptOf = (state: TimeState, { source, at }: Change): readonly Kept[] =>
   state
     .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
-    .map(({ readers }) => json<Readers>(readers));
+    .map(({ readers }) => json<Kept>(readers));
 
+/** Asked with the cause, it answers of that one alone. Where an act set off both over one source and no cause is given,
+ *  which of the two is asked of can't be told, so each is told only to whoever both are told to: one whom a day moved
+ *  for by a paper that another may not see is never told to that other. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventMovesSeen(
   time: Time,
@@ -85,14 +100,24 @@ export function eventMovesSeen(
     known.set(document, isSeen);
     return isSeen;
   };
-  const tells = ({ by, basis }: Readers): boolean => {
-    if (by.some((documents) => documents.every(sees))) return true;
+  const seesOne = (by: readonly (readonly string[])[]) => by.some((documents) => documents.every(sees));
+  const tells = ({ by, among, basis }: Readers): boolean => {
+    if (among !== undefined && !seesOne(among)) return false;
+    if (seesOne(by)) return true;
     if (basis === null) return false;
     const seen = (side: "was" | "now") => (one: number) =>
       basis.rests[one]?.[side]?.every((document) => sees(basis.documents[document] ?? "")) ?? false;
     return movedForReader(basis, seen("was"), seen("now"));
   };
-  return changes.map((change) => (keptOf(state, change).some(tells) ? "seen" : "withheld"));
+  return changes.map((change) => {
+    const all = keptOf(state, change);
+    const asked = all.filter(({ cause = "date_moved" }) => change.cause === undefined || change.cause === cause);
+    // One kept before the cause was, as in an older export, is asked of by its source and its instant alone.
+    const kept = asked.length > 0 ? asked : all.filter(({ cause }) => cause === undefined);
+    const byCause = [kept.filter(({ cause }) => cause === undefined), kept.filter(({ cause }) => cause !== undefined)];
+    const set = byCause.filter((some) => some.length > 0);
+    return set.length > 0 && set.every((some) => some.some(tells)) ? "seen" : "withheld";
+  });
 }
 
 /** Of several at one instant it answers what is so of all alike, else none, since which of them is asked of can't be

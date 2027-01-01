@@ -13,5 +13,5 @@ export const recordDeclared = vocabulary<Met>()({
   upstream_retraction: "Something published that it names was replaced or withdrawn.",
   substantive_annotation: "A note on something it names was answered with a change.",
   date_moved: "Something it names is now placed at another time.",
-  participant_corrected: "Somebody else turned out to have taken part in something it names.",
+  participant_corrected: "Who took part in something it names, or which act that is, was put right.",
 });

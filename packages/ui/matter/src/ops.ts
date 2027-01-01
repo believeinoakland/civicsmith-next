@@ -51,7 +51,18 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "stateCause"
     | "supersede"
   > &
-  Pick<typeof answers, "askForMissing" | "lay" | "leaveOut" | "readBeforeLaying" | "readNormAnswers" | "sayOfSums"> &
+  Pick<
+    typeof answers,
+    | "agreeHanded"
+    | "askForMissing"
+    | "lay"
+    | "leaveOut"
+    | "readBeforeLaying"
+    | "readNormAnswers"
+    | "sayHanded"
+    | "sayOfSums"
+    | "takeBackHanded"
+  > &
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof actions, "actionKinds" | "correspondence"> &
   Pick<typeof actionDates, "actions" | "clocks" | "readAction"> &
@@ -139,6 +150,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   actionKinds: opRef("action_kinds"),
   actions: opRef("actions"),
   adoptOption: opRef("adopt_option"),
+  agreeHanded: opRef("agree_handed"),
   answerStage: opRef("answer_stage"),
   askForComparison: opRef("ask_for_comparison"),
   askForMissing: opRef("ask_for_missing"),
@@ -227,6 +239,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   remindMeOfOption: opRef("remind_me_of_option"),
   reviseConsequence: opRef("revise_consequence"),
   saveReport: opRef("save_report"),
+  sayHanded: opRef("say_handed"),
   sayOfSums: opRef("say_of_sums"),
   search: opRef("search"),
   setComparisonAside: opRef("set_comparison_aside"),
@@ -237,6 +250,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   subjectsNamed: opRef("subjects_named"),
   successRecords: opRef("success_records"),
   supersede: opRef("supersede_determination"),
+  takeBackHanded: opRef("take_back_handed"),
   takeUpEscalation: opRef("take_up_escalation"),
   takeUpItem: opRef("take_up_item"),
   teamZone: opRef("team_zone"),

@@ -2,6 +2,7 @@
 // docket, another team's cases and the steps over it; and this package, last.
 import { registerRestingReader } from "@civicsmith/intake-withholding";
 import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_DOCUMENTS_PACKAGE, startDocketDocuments } from "@civicsmith/slice-docket-documents";
 import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ITEMS, startImportArrivals } from "@civicsmith/slice-import-arrivals";
@@ -36,11 +37,17 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     resting: [DOCKET_PACKAGE.name, IMPORT_KEEPING_PACKAGE.name, STEPS_PACKAGE.name],
   });
   const { gives, more, holds, recordOf, workOf, itemsOf, withholding } = beneath;
+  const documents = startDocketDocuments({
+    ...gives,
+    docket: gives.publicDocket,
+    record: recordOf(DOCKET_DOCUMENTS_PACKAGE),
+  });
   const docket = value(
     startDocket({
       ...gives,
       ...holds(DOCKET_PACKAGE),
       record: recordOf(DOCKET_PACKAGE),
+      documents,
       docket: gives.publicDocket,
     }),
   );

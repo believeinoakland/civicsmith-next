@@ -200,8 +200,7 @@ export const Cases = casesObject({
 
       await says(w, "2026-04-05T11:10", fact, "final");
       assert.deepEqual(told(w, id, of), [AS_MADE, AS_MADE, AS_MADE, AS_MADE], "before the pass");
-      // A case asks after it by `standingMark` alone, so what it keeps goes by the mark.
-      assert.equal(value(calculationForCase(w.analysis, w.ctx.bo, id)).calculation.status, "stale");
+      assert.notEqual(value(calculationForCase(w.analysis, w.ctx.bo, id)).calculation.status, "stale", "in a case too");
 
       const letter = await says(w, "2026-04-05T11:20", fact, "preliminary");
       assert.deepEqual(told(w, id, of), [STALE, STALE, STALE, STALE], "it is one run");

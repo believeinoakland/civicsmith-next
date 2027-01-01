@@ -10,7 +10,7 @@
 import type { Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { ActNamed, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActNamed, Day, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { Bar, ChainFacts, FrozenStrength, GradingVersion, LegRole, LegTarget } from "@civicsmith/slice-basis";
@@ -209,6 +209,24 @@ export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | 
  *  rule, gave: which edition; the rule by its place there; and the outcome it stated. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; readonly reads: OutcomeKind };
+/** What a statement on a rule's open words tells: a way in which somebody reads them or they can be read; what the office did under them;
+ *  how the office reads them, by what a document says of that; who wrote the rule; who gained by what was done; and who
+ *  bore its cost. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+export type OpenTells = "can_be_read" | "did" | "office_reads" | "written_by" | "gained" | "bore";
+/** What shows such a statement: always something the case carries. */
+export type ShownHere = Extract<ShownBy, { readonly to: "finding" | "leg" | "material" | "calculation" | "timeline" }>;
+/** What the case says of words that a rule leaves open, all of it in the team's words and none of it Civicsmith's: the
+ *  words, one piece at least, each as it stands in the rule's own; statements of fact on them, each held to what shows it
+ *  as a sentence is; and the day on which, as the team says, its record held no binding text or court decision that settles
+ *  them, `null` where it says nothing of that. No program can work that out, and that none exists is never said. It has no
+ *  place for a reading of what the rule is for. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+export type OpenWords = {
+  readonly words: readonly string[];
+  readonly says: readonly { readonly is: OpenTells; readonly says: string; readonly shownBy: readonly ShownHere[] }[];
+  readonly unsettledOn: Day | null;
+};
 /** What a determination states of one rule. `rows` is empty for a rule with an outcome; for one whose list gives none
  *  here (`WhyUntold`), since what was laid before a list's questions isn't shown where nothing is stated by it: the act's
  *  own words stand beside the rule's; and where the rule's words aren't given. A document with rows in any of these is
@@ -216,9 +234,15 @@ export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; rea
  *  gives the words, or a passage that holds them. `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
  *  then says; else it is left out, and nothing is said. A document with it beside a rule without an outcome is
  *  `case_malformed`, so that a rule of which nothing is stated never tells that something was; so is one where it gives
- *  the same outcome, or names an edition that isn't before the document's own. */
+ *  the same outcome, or names an edition that isn't before the document's own. `open` is there only where the owners say
+ *  something of the rule's open words, beside any outcome or none; a document with it that doesn't give the rule's words is
+ *  `case_malformed`. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
-export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonly before?: ReadBefore };
+export type CaseRule = RuleStated & {
+  readonly rows: readonly RuleRow[];
+  readonly before?: ReadBefore;
+  readonly open?: OpenWords;
+};
 /** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
  *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
  *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that
@@ -458,22 +482,27 @@ export const againstOfficePlaces: (
   document: Pick<CaseDocument, "chain" | "determinations">,
 ) => readonly AgainstOfficePlace[] = againstOfficePlacesImpl;
 
-/** One outcome that a member carried into this edition: the day it is dated; the words the member gave for a reader,
- *  which are held to what shows it as any sentence is; what shows it; and who carried it, credited as they chose, and
- *  when. It is one of three, and nothing else of the record behind it is stated: not a figure, an order of events, a
- *  cause or how much harm there was, which stay inside but for what the member's words say:
+/** One outcome that a member carried into this edition: the day it is dated (`on`), of a harm addressed or a cure that on
+ *  which a member recorded it; the words the member gave for a reader, which are held to what shows it as any sentence
+ *  is; what shows it; and who carried it, credited as they chose, and when. It is one of four, and nothing else of the
+ *  record behind it is stated: not a figure, an order of events, a cause or how much harm there was, which stay inside
+ *  but for what the member's words say:
  *
  *  - `success`: something changed for the better, by the record's id for it;
  *  - `harm_addressed`: one part of what a breach did was addressed, by the record's id for it, and how, in one of the
  *    offered words or `null`; never by how much of it;
  *  - `cure`: a later act by which the same rule reads followed, on the part that had read not followed or on all of it,
  *    each by the determination that states it. Where the dates stated do not show which came first, the page says that
- *    it is the team's word. */
+ *    it is the team's word;
+ *  - `undone`: the act itself undone by the office, never told as the rule followed: the words of the office's own document
+ *    that show it, and those of the same document that give its day, which is `on` and comes after the act. That the
+ *    document is the office's own, and is about this act, is the team's word, as the page says. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:fnwdmj — Success record
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
 export type CaseOutcome = {
   readonly on: string;
@@ -490,6 +519,12 @@ export type CaseOutcome = {
       readonly how: "remedied" | "mitigated" | "compensated" | "acknowledged" | "cannot_be_undone" | null;
     }
   | { readonly is: "cure"; readonly breach: JudgedRef; readonly curedBy: JudgedRef }
+  | {
+      readonly is: "undone";
+      readonly breach: JudgedRef;
+      readonly shows: WordsRead<Sha256Hex>;
+      readonly dated: WordsRead<Sha256Hex>;
+    }
 );
 
 /** Takes a case document and a cure it states, and returns how the act that cured stands to the breach by the dates of
@@ -588,8 +623,8 @@ export const lensFingerprint: (
  *  `explained`: a member said how both sides can be so, and nothing shows it yet. `held_irreconcilable`: the team holds
  *  that both sides are well supported, and chose neither. `not_shown`: the finding rests on a side in conflict with a
  *  record that is not shown, because the publisher, or some member of the team, may not see it, one that tells
- *  otherwise whether or when the law behind a duty that a leg cites had ended among them, or whether a rule that the
- *  case speaks of was in force or bound the office; that is all that is
+ *  otherwise whether or when a duty that a leg cites was owed among them, or how a rule stood that the case judges an act
+ *  by, or when that act, or an event that a leg or the timeline tells of, was; that is all that is
  *  said of how it stands, since more would tell of that record. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
@@ -625,9 +660,11 @@ export type DisclosedContradiction = {
  *  is, and for anything else the leg that names it or the document it is in; and what it says: `says` is the side's
  *  words exactly as the record gives them (`SideShown.words` of `slice/contradiction`), neither cut nor worded anew,
  *  since by both it is known afterwards which conflict the case disclosed. Where the leg cites a duty, the side is that
- *  duty as its leg states it: what is said is of whether its law had ended, and of no conflict of `slice/contradiction`. So it is
+ *  duty as its leg states it: what is said is of whether, or when, it was owed, and of no conflict of `slice/contradiction`. So it is
  *  where the side is a leg on a standard and `says` how that is cited, or a determination, and `says` how a rule of it is:
- *  what is said is of whether that was in force, or bound the office. What the publisher says of it stands in
+ *  what is said is of whether that was in force, or bound the office, or whether another law of its list was in force; or
+ *  how the act is told, when what is said is of its day, or of whether it took place; and so it is where the leg says that an
+ *  event met a duty or used a power, by how it tells the event, and at an item of the timeline, by what that says. What the publisher says of it stands in
  *  `publisherSays`. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };

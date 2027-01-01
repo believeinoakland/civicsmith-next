@@ -20,7 +20,17 @@ import { type ExtractedUnit, type Material, type RuleAnswer, rowQuoted } from "@
 import type { AnswerTextSearched, StatedFault, StatedParts } from "../contract.ts";
 import { hasNoWords, readUnits, spaced } from "./extracted-text.ts";
 import { isOfCells } from "./extracts.ts";
-import { hasOutcome, type Read, type RuleAt, rulesOf, statedFault, wordsLaid, wordsOf } from "./of-rules.ts";
+import {
+  hasOutcome,
+  type Read,
+  type RuleAt,
+  rulesOf,
+  statedFault,
+  undoneIn,
+  wordsLaid,
+  wordsOf,
+  wordsUndoing,
+} from "./of-rules.ts";
 import { blank, holds } from "./stated.ts";
 
 type Span = { readonly start: number; readonly end: number };
@@ -556,6 +566,15 @@ export function checkAnswerWords(
     if (isRow) return !isInRow(row, read);
     return isNoText || (asked !== null && asked.stands(read) === false);
   };
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  if (
+    undoneIn(document)
+      .flatMap(wordsUndoing)
+      .filter(({ passage }) => passage.document === material)
+      .map(isElsewhere)
+      .includes(true)
+  )
+    faults.set("undone", statedFault("answer_words_differ", { material }));
   for (const { of: rule, determination, rule: at } of rulesOf(document)) {
     const tell = (check: "answer_words_differ" | "rule_words_differ", question: string | null): void => {
       const fault = statedFault(check, { ...({ determination, rule: at } satisfies RuleAt), question, material });
