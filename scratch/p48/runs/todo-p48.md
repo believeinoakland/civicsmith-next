@@ -60,3 +60,6 @@
 - 15:20 Items 1403, 1404, 1405 (Bob, viewer): quoted in br-1399/task.md. 1405's part goes into 1399 once Arch's map comes.
 - 15:23 19 NOTICES CLOSED by reading (after-1399/closed.md). Small counts: holds (nbn2tmtjf case w2, nfngpj2vz letter); drawn br-1399/small-counts.md; (a) public list ok, (b) letter points out: asked Arch, built so unless no. NEXT: a builder for it after builder 2 (shares filing-facts) and reader of 1399-a (shares case-checks).
 - 15:23 ITEM 1409 = e-mail addresses in a case + 1405 (letters, packets), right behind 1399 (map: contact-details.md on claude/arch44). ITEM 1408 standing: 'who still owes' by entry in each description + look at canon cites. Written for 1396/1397 in body.md.
+- 15:24 Arch on small counts: public list may stand; a LETTER IS STOPPED as a case (small-counts.md, end).
+- 15:26 1399-b slices BUILT b6303c187c (1 avoidable; 1019+375 lines). STARTED reader 1b.
+- 15:28 CONTEXT 46%: NOTHING NEW. cure-beside and owners-told PASSED; group 1 of 11 runs. Handover being drafted (claude/port48-handover). Left for #49 of 1399: readers 1a/1b's results, small-counts.md (builder, after both), step U (screens: builder 1 ui/matter, ui/published, ui/subjects; builder 2 ui/projects, ui/document, then on 1398 ui/action, ui/question, ui/find), the join, readings, old cases, one list after 1398; then 1409, then X.
