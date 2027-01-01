@@ -485,7 +485,7 @@ export async function calculationsOfRun(
     const row = calculationRow(state, ctx, text(id));
     if (row === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null, removed });
-    items.push(calculationTold(state, ctx, calculationOf(state, ctx, row)));
+    items.push(calculationTold(state, ctx, withUnfound(state, ctx, calculationOf(state, ctx, row))));
   }
   return accept({ items, next: null, removed });
 }
