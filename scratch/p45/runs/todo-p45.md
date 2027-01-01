@@ -9,3 +9,4 @@
 - 06:39 ui/apart = y247nv; told c.
 - 06:40 COMMIT 0 = 61d0231c33; worktrees br-1392-a, -d made on it. Next free slot: a, then d.
 - 06:45 ACCUSING WORDS DRAWN (units/br-accuse/design.md, task.md): needs Arch's new key + word on the assistant (judge shared) before building; goes as branch e of 1392. STARTED builder a. Running: walker 4, a, b, c.
+- 06:46 ARCH on accusing words: BEGIN (branch e, tree br-1392-e ready); key 2acn4m; question now qck0b90w8; write to Arch just BEFORE the PR opens (v0sc9r's title). Order of starts: d1, e, d2.

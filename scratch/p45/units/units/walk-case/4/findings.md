@@ -13,3 +13,15 @@ Cleo and Gil, at the project's address, hold or none alike (so nothing is told):
 ## 4-4. Document: the refusal under a hold has no way to the hold. Weight 3
 Ann, who placed it, on `told-of-the-decking.docx`: "Refused. A litigation hold covers this, so it can't be removed as given in confidence until the hold is released. Limit the document to fewer projects meanwhile, or wait until the hold is released. Nothing was changed." No link beside it, nor anywhere on the document's page, to Litigation hold, nor whose hold it is (Ben and Sol, who didn't place it, would read the same). Of the two things advised the first can't be done here: the paper is limited to one project already.
 
+## 4-5. Litigation hold: a hold on a project doesn't count the document that the project's own question, case and determination rest on, and nothing says so. Weight 3
+Ann held "The decking contract" and then removed, as given in confidence, the minutes' page, the one thing under its finding. It isn't refused and she isn't told that it was covered. It is right by the rule, since a paper that the whole team sees can't be refused without telling of the hold, and the copy is locked. But the page tells her "A hold on a project covers its actions and its cases. To cover something else as well, place another hold there.", and for a document there is no "there": a hold goes on an action, a case or a project only. What she is told after Gil's removal of the letter (4-7) she would so never be told of the evidence itself. Read: `slice/litigation-holds/src/reach.ts` `placeIn` → `focusOf`, which for a team-wide document names no project.
+
+## 4-6. Litigation hold: of a document removed for good it says "A name that could not be read just now". Weight 3
+Ann, after the lawyer's letter went: "Placed for: Recorded outside any action | A name that could not be read just now", and the same under "Pressure from elsewhere". It won't be read later either. It is gone, and she was told so in her queue.
+
+## 4-7. Queue: the word to whoever placed the hold says "About Which one this is about can't be told here." Weight 4
+It stands under "Under no question or project you can see", though the hold is on "The decking contract", which she owns. "See to it on its page" does lead to the hold.
+
+## 4-8. Case, Publish and Review copy: of a finding whose document was removed for good they say that somebody else can still see it. Weight 2
+Ann and Sol, both owners, after step 6, under "What it still needs" and "What would stop it now": "Something the case rests on is outside what you can see. Another owner who can see it can prepare it. | Finding 1", and four times "This part can't be read just now." Nobody can see it, and it won't come back. The same page knows it: "It is gone." stands further down, at "What it cites" and in the search. Hold or none, as far as I read. An owner is so sent to look for an owner who doesn't exist, in place of reopening the question or taking the finding out.
+
