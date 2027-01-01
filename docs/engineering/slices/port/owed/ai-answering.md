@@ -92,7 +92,7 @@ Answer with one JSON object and nothing else: {"words": the words, with commas b
 
 With "none": "Nothing that answers this stands in the 24 pages read", and under it three sentences that the program finds nearest by their words, said to be just that.
 
-Days are counted only where the question asks about time and the sentences named have exactly two days.
+Days are counted only where the question asks for a length of time, or whether something was in time, and the sentences named have exactly two days.
 
 ## 6. Questions whose keys no mind decides
 
