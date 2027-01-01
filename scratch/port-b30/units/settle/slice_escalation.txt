@@ -1,0 +1,59 @@
+nsq4z07h9  flaw  OfficeStanding  (open)
+  from: report by vm:9434 2026-12-27T01:38:00.666Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/escalation takes `linesConcerning`. It doesn't hand that note on.
+      
+      What a member would wrongly read: "Nobody oversees this office", untold that a line went.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: `removed` with the offices found. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+nv5m73n1s  contract  substrate/organisations.linesOf, HolderAt, LinesConcerning  (open)
+  from: report by ci 2026-12-27T04:02:45.570Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `linesOf`, `HolderAt`, `LinesConcerning` -> `slice/escalation`, `slice/action`, `slice/action-keeping`: "nobody held it" may carry `removed`, where the event that bounded a line went; hand it on with what is built on it.
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      LinesConcerning, changed.
+      Before:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+      After:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+
+nrh735f29  contract  substrate/organisations.LinesConcerning, HolderAt, linesOf  (open)
+  from: report by ci 2026-12-27T04:02:53.306Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `LinesConcerning`, `HolderAt`, `linesOf` -> `slice/escalation`, `slice/action`, `slice/action-keeping`: where who holds an office, or a line, is a premise, hand `removed` on with what is built on it.
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      LinesConcerning, changed.
+      Before:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+      After:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;

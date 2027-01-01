@@ -1,0 +1,57 @@
+n4m3khrpp  requirement  fxg4qc  Every AI run starts at a member's act, with four exceptions  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+    title before:
+      Every AI run starts at a member's act, with two exceptions
+    title now:
+      Every AI run starts at a member's act, with four exceptions
+    body before:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, and exploring that an account's owner has switched on. Nothing else opens a focus or runs AI unattended.
+    body now:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, exploring that an account's owner has switched on, the copying out of a scanned page that seems to hold a table, which an administrator can turn off for the team, and the looking through of material limited to some projects for what bears on another project's question, which an account's owner can turn off. Nothing else opens a focus or runs AI unattended.
+  cited at: (nowhere in this package)
+
+n7hc53vkf  flaw  instructionsFor  (open)
+  from: report by Arch #30 2026-12-29T16:35:40.247Z
+      **A model can't be given the added words by which it answers reliably.** `instructionsFor(part, step)` takes no model, so every AI is told the same, and nothing adds to it.
+      
+      What it falls short of: `7zhxq4`, by which a model's protocol may differ in the layout of what it is told, the examples and the settings, while the approved rules stay the same for all. Such words exist only in the test programs (`tools/ai-first-tests/protocols.ts` on `claude/ai-tests-joined`). A model that passed there with added words would do worse for members than in its tests.
+      
+      What must be added: the words of a protocol, handed in as data, set after what every AI is told, by the one function that the test, the scorer and members' runs all use; and the protocol's version beside `INSTRUCTIONS_VERSION`. The rules' words stay as approved (`mhtmea`).
+      
+      The whole shape, with the other packages: `docs/engineering/slices/port/owed/protocols.md`. Harvest map §6 item 1176.
+
+n0tbg9zbq  flaw  7zhxq4  (open)
+  from: report by vm:25236 2026-12-30T02:42:28.982Z
+      Two ways in which a run with `claude-sonnet-5-6` may be refused, inferred by reading from Anthropic's migration guide (30 December 2026) and not tried, since no AI may be asked (item 1135). By that guide the model answers 400 where anything before a returned thinking block has changed.
+      1. `src/adapters/messages.ts:205` drops empty text blocks, which could stand before a second thinking block.
+      2. `src/adapters/messages.ts:94,108`, from `slice/assistant` `desk.ts:349`: the provider's search gets `max_uses` by what is left, so the tools change between the turns of one run.
+      To do: read the guide again, and settle each before members can use this model. The first walk doesn't need it: a stand-in answers for the AI there.
+
+nqwevzw4t  requirement  nxra50  An exchange with an AI has four stages: a good first try, sending back, another AI, and the member last  (open)
+  change c101qb38a: Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.
+  change cmd9ysrj8: Harvest map §6 item 1373 (Bob, 1 January 2027, in chat): one account with one cheap model is the ordinary case; expensive models judiciously; choices that a 9th grader can make.
+  change cjdk2w9j2: Harvest map §6 item 1374 (Bob, 1 January 2027, in chat): "I would suggest that the expensive model be used judiciously, and only if it can't answer correctly should a member get involved."
+  new entry:
+    title:
+      An exchange with an AI has four stages: a good first try, sending back, another AI, and the member last
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Each stage costs more than the one before it, and a member's attention costs the most.
+    body:
+      An exchange goes through four stages, in this order, and ends at the first at which the answer meets the requirements:
+      
+      1. **The first try is made as good as it can be,** by how the record's data is put before the AI.
+      2. **What fell short goes back,** and each new answer is coded with the others. There are at most six tries in all, and fewer where further tries bring nothing better.
+      3. **Another AI is asked,** where that is justified, the team has one whose privacy checks allow the material, and it did better at that job in Civicsmith's tests. Most teams have one account, in which one model is cheap and the others cost much more. So the cheap one does most of the work, and a stronger one is asked only where the program sees that something may be wrong, within the limit that the team has set. Not built yet, and never tried.
+      4. **The member gets what there is:** all that is good, and beside it each part that falls short, with what is wrong and its source.
+      
+      The best version of each part is kept throughout. Code decides when a stage ends, never the AI.
+      
+      A member gets involved only where the stronger AI can't settle it either, or the team's limit or account allows none. What is then asked of them is one question, two or three answers in everyday words, each with an example from their own papers and what comes out with it, and "Show me both". It is to be a choice that a 9th grader can make rightly. (Not built yet.)
+  cited at: (nowhere in this package)

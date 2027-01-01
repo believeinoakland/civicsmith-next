@@ -1,0 +1,31 @@
+nk9g4vhhm  flaw  cureOf  (open)
+  from: report by Port B #26 2027-01-01T07:08:57.023Z; report by Port B #26 2027-01-01T08:08:38.684Z
+      Whether a cure stands tells whether a paper that the caller can't see still holds the breach's event, once that was withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`, pull request of claude/sm-b25-withdraw). Weight 2. Found by reading, not by a test.
+      
+      `undoneNot` (src/undoing.ts) asks `isDatedAfter`, which goes by `eventDateHeld`, the whole record's day of the act. Ann withdraws the act's event. Where nothing else holds it, it has no day, so the cure by undoing reads `order_untold` and stands no more. Where a paper limited to another project still gives it a day before the document, the cure stands, and `isDateWithheld` (src/cures.ts) says besides that something is withheld. `isBefore` for a cure by a later act is the same. So `cureOf`, and what is restored of a breach, differ for her by the hidden paper alone.
+      
+      To a lesser degree `shownIn` too: an event is counted as the office's own by a row that names the undoing document and a passage of a hidden one.
+      
+      To mend: where `eventWithdrawn` answers the call for the act's event (or the later act's), tell the order as not to be told, alike in both cases, and nothing of it being withheld. `eventNow` (src/line.ts) has no fallback to the id that a withdrawn event had; `eventTold` of slice/determinations is the pattern. Breaks: 8vc2p7.
+      
+      A cure by a later act goes from the page of the breach without a word once that later act's event is withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`). Weight 3. Found by reading, on claude/sm-b26-cure; not by a test.
+      
+      Any member may withdraw an event, by what they see of it. Where the later act's event is withdrawn so, `mayTell` of `determinationSight` (slice/determinations) says no for it to everybody who could see it, and `cureSeen` (src/eyes.ts) answers as if no cure had been linked. The later act's own determination says that something was withdrawn and names the event. The breach's page says nothing: it reads as a breach that nobody cured. So does an outcome carried to a case: where nothing else holds the event the cure stands no more, the next edition leaves it out, and slice/success-records (`outcomes` in src/for-cases.ts) names an outcome that is over only to who still sees the cure, which is then nobody. The same holds of a harm said to be put right, by the breach's own event.
+      
+      To show the cure all the same would be wrong too: by withdrawing the event, a member from whom something of the later act's norm was withheld would learn that it was followed (m3nb22). The two kinds of member can't be told apart, since `normsRead` of slice/norm-answers refuses a withdrawn event before it looks at any document.
+      
+      To mend: slice/norm-answers answers, by the documents it keeps of each outcome, whether the call was told how the norm read before the withdrawal; who was, goes on being told of the cure and the harm, with the word that the event was withdrawn.
+
+nwxwey0n8  flaw  undoingOf  (open)
+  from: report by vm:21863 2027-01-01T08:01:27.222Z
+      On slice/breach-effects `undoingOf`, kind flaw. **2-4, its first half. Weight 2.** A day first read from the wrong line keeps an act's undoing out of every case, for good, with no way to mend it on any screen.
+      
+      Seen: a member links the Harbour Master's own notice as what undid the contract. They had read its day, 14 December 2026, first from the line that Timeline offered, "I cancel contract No. 2026-14 ..."; it was taken, marked "it can't be told from the words cited whether they give this day". They then read the same day from the line "14 December 2026". The undoing counts on Matter, and no case can ever state it. A date once read can't be taken back. What helped was to bring the page in a second time and do it all again.
+      
+      Should, by Arch: for equal days the reading whose words give the day wins over the first.
+      
+      Cause: src/undoing.ts, `madeOn`, takes the first of equal days and passes over only one whose words are known not to give it (`inText === false`), not one of which that can't be told. slice/success-records, src/undone.ts, `undoingIn`, then wants words that give that day alone, and has the other line. The reading is kept with the cure (`dated` of `UndoneKept`), so what was linked before is to be read anew, or it stays shut out.
+      
+      By Arch it goes into the landing after item 1392.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.

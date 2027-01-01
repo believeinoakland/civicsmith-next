@@ -1,0 +1,34 @@
+(node:22290) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b4-heads
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats packages/found/redaction packages/found/register-files packages/slice/case-evidence packages/slice/docket packages/slice/registers packages/slice/renditions packages/substrate/analysis packages/edge/words
+
+--- @civicsmith/slice-case-evidence#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ in a team's copy put back a level chosen stands, nothing pinned before does, and the feed goes on past its end (31051.152509ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b4-heads/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b4-heads/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 198 tasks in 10.4 minutes
+  87 had passed before (1 from the shared cache, 86 from this machine's)
+  111 ran, 1 failed
+  failed: @civicsmith/slice-case-evidence#test
+  slowest: @civicsmith/found-formats#test:pictures 435 s, @civicsmith/found-formats#test:many 381 s, @civicsmith/found-formats#test:stretches 272 s, @civicsmith/slice-case-evidence#test 146 s, @civicsmith/found-formats#test:many-sheets 136 s, @civicsmith/slice-registers#test 122 s, @civicsmith/found-formats#test 114 s, @civicsmith/found-formats#test:long-bodies 112 s
+  96 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 3 times (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798324795988.log
+ ELIFECYCLE  Command failed with exit code 1.
+exit 1

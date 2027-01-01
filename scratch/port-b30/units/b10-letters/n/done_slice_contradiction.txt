@@ -1,0 +1,603 @@
+nsrkh1rka  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (done)
+  change cbcj0xd0j: Export and leaving had 13 entries, over the bound: the six on what an export carries and how it is checked become a group of their own. Nothing is reworded. Found by the population map check after item 348.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/readings.ts ((file)), packages/slice/contradiction/test/declared.test.ts (the run a candidate came from travels for administrators alone, and what is still to be removed never)
+      Newly cited by merge ae0feb4873fd at packages/slice/contradiction/contract.ts ((file)); the entry changed after the branch left main (2026-12-22T20:15:45.000Z).
+
+nfkq3f9vx  requirement  a7ncz0  The id grammar  (done)
+  change cey0njnjt: The ids of standing intent, and a dismissed question in the queue. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 353.
+    body before:
+      An id is a type prefix, the creation year, a zero-padded sequence and a frozen slug, for the first record types (inquiry, action); later record types (action plans, standards, conformance findings, consequences, escalations) have prefixes of their own, and the ids of information, projects, cases, drafts and some others are opaque and "minted only by the act that creates them". A new slug is two to six lower-case words. An id already written is read as valid whatever its slug's length: its slug is one or more lower-case words of letters and digits joined by hyphens, as the grammar it was written under allowed, and it is never refused or rewritten for its length. The grammar in force is the grammar package's own vocabulary, which is wider than this outline. `focus` and `problem` are legacy spellings of `inquiry`: a legacy `focus` document is read as an inquiry and validated against the grammar it was written under, and no new document is written as `focus`.
+    body now:
+      An id is a type prefix, the creation year, a zero-padded sequence and a frozen slug, for the first record types (inquiry, action); later record types (action plans, standards, conformance findings, consequences, escalations) have prefixes of their own, and the ids of information, projects, cases, drafts, standing intent (watches, named requests, sweeps, follows) and some others are opaque and "minted only by the act that creates them". A new slug is two to six lower-case words. An id already written is read as valid whatever its slug's length: its slug is one or more lower-case words of letters and digits joined by hyphens, as the grammar it was written under allowed, and it is never refused or rewritten for its length. The grammar in force is the grammar package's own vocabulary, which is wider than this outline. `focus` and `problem` are legacy spellings of `inquiry`: a legacy `focus` document is read as an inquiry and validated against the grammar it was written under, and no new document is written as `focus`.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/ids.ts ((file))
+
+n31744m9t  contract  kernel/work.OpenProposalsAsked  (done)
+  from: merge 73ca42cb0112
+      In the contract of `kernel/work`: how a package asks for work that returns a proposal, changed by merge 73ca42cb0112.
+      Before:
+      /** What is asked of a receiving package's read of its open proposals: those answering one request, or, for `null`, * every one, a proposal of no request included; the proposal to read after (`null` for the start); and the most to * answer. */ export type OpenProposalsAsked = { readonly request: string | null; readonly after: string | null; readonly limit: number; };
+      After:
+      /** What is asked of a receiving package's read of its open proposals: those answering one request, or, for `null`, * every one, a proposal of no request included; the proposal to read after (`null` for the start); and the most to * answer. A package whose proposals belong to a project asks for the project beside these. */ export type OpenProposalsAsked = { readonly request: string | null; readonly after: string | null; readonly limit: number; };
+
+nv7esz6wf  contract  kernel/work.SettingAside  (done)
+  from: merge 73ca42cb0112
+      In the contract of `kernel/work`: how a package asks for work that returns a proposal, changed by merge 73ca42cb0112.
+      Before:
+      /** The arguments of the act by which a member sets a proposal aside without taking it up, the same for every kind of * proposal: the proposal, and why in the member's own words, `null` stating that they give no reason. * It is one shape, not one op, as the accepting act is: each package that receives a kind of proposal offers its own * authored op that takes these arguments and answers `ProposalSetAside`, admitted to a member's session alone, never to * the assistant. It writes nothing the proposal proposes, asks no `judgeUptake`, since the member vouches for nothing, * and refuses what the accepting op refuses: a proposal not held, already taken up or set aside, or naming what the * caller may not see, all alike. A proposal set aside is no longer open and is never taken up; it is kept and still * counts among what was proposed. What is proposed again is a new proposal. */ export type SettingAside = { readonly proposal: WorkProposalId; readonly reason: string | null };
+      After:
+      /** The arguments of the act by which a member sets a proposal aside without taking it up, the same for every kind of * proposal: the proposal, and why in the member's own words, `null` stating that they give no reason. * It is one shape, not one op, as the accepting act is: each package that receives a kind of proposal offers its own * authored op that takes these arguments and answers `ProposalSetAside`, admitted to a member's session alone, never to * the assistant. It writes nothing the proposal proposes, asks no `judgeUptake`, since the member vouches for nothing, * and refuses what the accepting op refuses: a proposal not held, already taken up or set aside, or naming what the * caller may not see, all alike. A proposal set aside is no longer open and is never taken up; it is kept and still * counts among what was proposed. What is proposed again is a new proposal. An op of a project's scope takes the * project beside these, as the accepting act does. */ export type SettingAside = { readonly proposal: WorkProposalId; readonly reason: string | null };
+
+n1ntsqss7  requirement  sgy3p3  Two kinds of assertion are compared: what the team holds and what a source says  (done)
+  change c8khsztzm: Contradictions: how two assertions come to be compared, how a lead is dismissed and a settled one reopened, two projects' conclusions, and a private matter. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 358.
+    body before:
+      Two kinds of assertion are compared: what the team holds (the claim of an accepted version, a project's adopted conclusion) and what a source says (the content a leg rests on).
+    body now:
+      Two kinds of assertion are compared: what the team holds (the claim of an accepted version, a project's adopted conclusion) and what a source says (the content a leg rests on, or what a rule says).
+  cited at: packages/slice/contradiction/contract.ts (Side), packages/slice/contradiction/contract.ts (PairingKey)
+
+n2z3ysqsj  requirement  8qveea  Six rules bring two assertions together to be compared  (done)
+  change c8khsztzm: Contradictions: how two assertions come to be compared, how a lead is dismissed and a settled one reopened, two projects' conclusions, and a private matter. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 358.
+  new entry:
+    title:
+      Six rules bring two assertions together to be compared
+    kind:
+      design
+    standing:
+      settled
+    status:
+      current
+    body:
+      Two assertions are compared where one of six rules joins them:
+      
+      - two passages or rules that one question rests on, one supporting its claim and one cutting against it;
+      - the claims of two questions tied to one person, body, office, place or other entry;
+      - the claims of two questions that each rest on one passage;
+      - two cited passages of two documents that both concern one entity, where the documents state that they are of different kinds or of different dates;
+      - two projects' conclusions on one question, whose claims differ in their words;
+      - two amounts with the same payer and payee, of the same kind, phase and stage, in periods that overlap, which reconciling does not find consistent and nothing in the record tells apart.
+      
+      Two such amounts are told apart where their sources give them different standings, such as preliminary and final, or where a member said that they are two payments, or one whose sources' dates say which is its later state. They are counted and not paired. That only the documents' dates differ tells nothing apart. A member may still set the two side by side.
+      
+      The pairs of the last two are formed and counted, and are shown to nobody until the test of the machine's judgment holds such cases. A member may set such a pair side by side themselves.
+  cited at: packages/slice/contradiction/src/sight.ts (Eyes.#shareKept)
+
+n443p1r68  requirement  m3g05t  A world candidate is a lead; an undetermined candidate is a lead, never a duty  (done)
+  change c8khsztzm: Contradictions: how two assertions come to be compared, how a lead is dismissed and a settled one reopened, two projects' conclusions, and a private matter. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 358.
+    body before:
+      A world candidate is a lead: taken up, or dismissed in one act with a reason. An undetermined candidate is a lead, never a duty.
+    body now:
+      A world candidate is a lead: taken up, or dismissed in one act with one of three reasons: the same fact at two precisions or in two states, such as a preliminary count and the final one; not about the same matter; or a real conflict not pursued now. The third is not offered between two things the team itself holds, since a real conflict there is a duty. An undetermined candidate is a lead, never a duty.
+  cited at: packages/slice/contradiction/contract.ts (Weight), packages/slice/contradiction/contract.ts (DismissedAs), packages/slice/contradiction/src/candidate.ts (weightOf), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.what projects said of a duty can be read still once it is a lead again, by those that asked alone), packages/slice/contradiction/test/workers/standing.cases.ts (Cases.a lead and a duty stand, are marked and may be acted on as each act where the two sides stand has it)
+
+ncjrqkft9  requirement  8hjqyh  Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark  (done)
+  change c8khsztzm: Contradictions: how two assertions come to be compared, how a lead is dismissed and a settled one reopened, two projects' conclusions, and a private matter. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 358.
+    body before:
+      Two projects' different conclusions from different arguments are plurality, each attributed. Conclusions that cannot both hold in the same respect carry a tension mark; a named difference recorded on both clears it; none found makes it a duty on both projects. Neither project is made to adopt the other's answer.
+    body now:
+      Two projects' different conclusions from different arguments are plurality, each attributed. Conclusions that cannot both hold in the same respect carry a tension mark; a named difference (in scope, time, standard, the evidence taken in, or a weighing that is each project's own) recorded on both clears it; none found makes it a duty on both projects. Neither project is made to adopt the other's answer. A conclusion that its project no longer stands on may be named as the wrong one, with a reason; one that it still stands on may not.
+  cited at: packages/slice/contradiction/contract.ts (Weight), packages/slice/contradiction/contract.ts (Respect), packages/slice/contradiction/contract.ts (SideMark), packages/slice/contradiction/contract.ts (UnseenConflict), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/candidate.ts (isShown), packages/slice/contradiction/src/candidate.ts (weightOf), packages/slice/contradiction/src/sides.ts ((file)), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.two projects' conclusions are plurality; a named difference clears the mark, and none found makes it a duty), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.a conclusion its project has left may be named as the wrong one), packages/slice/contradiction/test/workers/standing.cases.ts (Cases.two projects' conclusions stand as a plurality until a member finds a difference, or none)
+
+ncmf57ha7  requirement  abaztj  A contradiction settled or dismissed on the spot can be reopened by a member, with a reason  (done)
+  change c8khsztzm: Contradictions: how two assertions come to be compared, how a lead is dismissed and a settled one reopened, two projects' conclusions, and a private matter. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 358.
+  new entry:
+    title:
+      A contradiction settled or dismissed on the spot can be reopened by a member, with a reason
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Any contributing member who sees both sides may reopen a contradiction that was settled or dismissed where the two sides stood, with a reason and by name. What was done before stays in its history. One that was concluded as a question is reopened as any question is.
+  cited at: (nowhere in this package)
+
+neqcd1db2  requirement  pqp2ac  A conflict with a project the member may not see is told without anything about the other side  (done)
+  change c8khsztzm: Contradictions: how two assertions come to be compared, how a lead is dismissed and a settled one reopened, two projects' conclusions, and a private matter. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 358.
+    body before:
+      Where the other side is in a project a member may not see, the member's project is told that a conflict exists and where it lies in its own work, and nothing about the other side. Each project may ask to resolve it. When every project holding a side has asked, the projects are named to each other's members.
+    body now:
+      Where the other side is in a project a member may not see, the member's project is told that a conflict exists and where it lies in its own work, and nothing about the other side. Each project may ask to resolve it. When every project holding a side has asked, the projects are named to each other's members. A member's own private matter that holds a side only because it rests on what others may see is not waited for, unless its member asks. Asking names it to the others, and the screen says so first.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts (AskingOf), packages/slice/contradiction/contract.ts (SideMark), packages/slice/contradiction/contract.ts (ConflictAsking), packages/slice/contradiction/contract.ts (LiesAt), packages/slice/contradiction/contract.ts (UnseenConflict), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts (ConflictUnknown), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts (ConflictResponse), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/consumer.ts (settleAll), packages/slice/contradiction/src/consumer.ts ((file)), packages/slice/contradiction/src/holders.ts (holdersOf), packages/slice/contradiction/src/holders.ts (liesAt), packages/slice/contradiction/src/items.ts ((file)), packages/slice/contradiction/src/items.ts (unseenItems), packages/slice/contradiction/src/marks.ts (unseenMarks), packages/slice/contradiction/src/tables.ts ((file)), packages/slice/contradiction/src/unseen.ts ((file)), packages/slice/contradiction/src/unseen.ts (settleNaming), packages/slice/contradiction/src/unseen.ts (unseenRun), packages/slice/contradiction/src/unseen.ts (askRun), packages/slice/contradiction/src/unseen.ts (respondRun), packages/slice/contradiction/src/unseen.ts (responsesRun), packages/slice/contradiction/test/workers/holding.cases.ts (Cases.a side is held by the projects whose questions rest on it, in an accepted version too, and never by a hunch), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.a project is told of a conflict on its own side alone, and nothing of the other, its kind included), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.a project whose own side was found wrong is told so, and not by whom or why), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.projects that both ask are named to each other, and only then given what each said), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.what projects said of a duty can be read still once it is a lead again, by those that asked alone), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.one that asks alone learns nothing, whether or not another project holds a side)
+
+nf7xwer42  contract  slice/inquiry.LegUncitable  (done)
+  from: merge 2f492f747ae4
+      In the contract of `slice/inquiry`: questions, their evidence and their conclusions, changed by merge 2f492f747ae4.
+      Before:
+      /** Why a leg cited before cannot be cited anew as it stands, by a version written or taken up again or a division: what * it names is gone, retired, withdrawn or no longer accepted, or the question would rest on itself. The items name * each leg the call may see; for one it may not see the code is answered alone. */ export type LegUncitable = | TargetUnknown | TargetRetired | ObservationWithdrawn | ConnectionUnderived | AcceptanceAbsent | RestsOnLimited | CircleFound;
+      After:
+      /** Why a leg cited before cannot be cited anew as it stands, by a version written or taken up again or a division: what * it names is gone, retired, withdrawn or no longer accepted, or the question would rest on itself. The items name * each leg the call may see; for one it may not see the code is answered alone. An act made within another package's * transaction, which can wait for nothing, judges an occurrence by its obligation alone (`substrate/obligations`' * `obligationOf`, which answers at once). */ export type LegUncitable = | TargetUnknown | TargetRetired | ObservationWithdrawn | ConnectionUnderived | AcceptanceAbsent | RestsOnLimited | CircleFound;
+
+nz7exqkar  contract  kernel/ops.CallContext  (done)
+  from: merge 4caa3c9191ad
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge 4caa3c9191ad.
+      Before:
+      /** Who is asking: the named caller whose act the call is, its class, and the sight it carries. Made only by * `admitCaller`, so a package holding one holds an admitted caller; a package acting for a call passes it on as it is. * An assistant's context names the assistant's own credential as the caller and carries the sight of the one it acts * for, narrowed to its run, never more; `run` is the run its credential is for, `null` for a credential that has none * and for every other class. `browser` is the member's own browser's identification, `null` for every class but the * interface's; `country` is where a caller with no credential came from, `null` for every class but the stranger's. * `away` says that nobody made the call: the system looks again for the member named, who asked it to, as their * standing question does. Such a context carries that member's own sight, as it stands, and only reads: it reaches no * op and is offered none, `kernel/record` writes nothing under it, and `kernel/work` takes no request. Any other * package that keeps, changes or destroys something for a call must itself refuse one that is `away`, since nothing * here can; it has no session, which whatever takes a member's own act must ask for. What it may ask of a package is a * read the package offers as an item of its contract. * A handler acts on the context it was given and no other: under the assistant's class that context says the gate was * passed, so what the handler calls to answer is part of the call already judged. */ export type CallContext = Branded< { readonly caller: Actor; readonly class: CallerClass; readonly sight: Sight; readonly session: SessionId | null; readonly source: CallerSource | null; readonly run: CallerRun | null; readonly browser: BrowserIdentification | null; readonly country: CallerCountry | null; readonly away: boolean; }, "CallContext" >;
+      After:
+      /** Who is asking: the named caller whose act the call is, its class, and the sight it carries. Made only by * `admitCaller`, so a package holding one holds an admitted caller; a package acting for a call passes it on as it is. * An assistant's context names the assistant's own credential as the caller and carries the sight of the one it acts * for, narrowed to its run, never more; `run` is the run its credential is for, `null` for a credential that has none * and for every other class. `browser` is the member's own browser's identification, `null` for every class but the * interface's, and `browserHints` what that browser sent beside it, empty for every other class; `country` is where a * caller with no credential came from, `null` for every class but the stranger's. `away` says that nobody made the * call: the system looks again for the member named, who asked it to, as their standing question does. Such a context * carries that member's own sight, as it stands, and only reads: it reaches no op and is offered none, `kernel/record` * writes nothing under it, and `kernel/work` takes no request. Any other package that keeps, changes or destroys * something for a call must itself refuse one that is `away`, since nothing here can; it has no session, which * whatever takes a member's own act must ask for. What it may ask of a package is a read the package offers as an item * of its contract. A handler acts on the context it was given and no other: under the assistant's class that context * says the gate was passed, so what the handler calls to answer is part of the call already judged. */ export type CallContext = Branded< { readonly caller: Actor; readonly class: CallerClass; readonly sight: Sight; readonly session: SessionId | null; readonly source: CallerSource | null; readonly run: CallerRun | null; readonly browser: BrowserIdentification | null; readonly browserHints: readonly BrowserHint[]; readonly country: CallerCountry | null; readonly away: boolean; }, "CallContext" >;
+
+nz973tn96  requirement  fz5105  Nothing the assistant sends becomes record state until a member acts  (done)
+  change cdg3r73sx: The assistant may ask for the capture of an address that stands in a held document it read in the run, unless that document is confidential (Bob, harvest map §6 item 374).
+    body before:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, never on one it composed.
+    body now:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, or in a document of the record that it read in the run and that isn't confidential, or on one that differs from such an address only by a date or a short number; never on any other it composed.
+  cited at: packages/slice/contradiction/src/raising.ts (raiseCandidate)
+
+nd067bec1  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (done)
+  change cw3rns2g5: A planning run also starts within a member's act of recording a reply, where the owner of the account that pays has enabled that: the canon's own text on responses, on Bob's words of 9 October 2026 and the rule he approved whole on 11 October, both later than his words of 30 September on planning runs.
+  change cjk6bkqc6: The reason of the rule on who does the work a package asks for, brought to its text: a member's act starts every run. Found by the blind check of cw3rns2g5.
+    why before:
+      The member stays in front of every piece of work, and nothing is spent on the machine unless a member asks.
+    why now:
+      The member stays in front of every piece of work, and nothing is spent on the machine unless a member's act starts it.
+    body before:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started.
+    body now:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+  cited at: (nowhere in this package)
+
+ne9bsjwxr  contract  slice/inquiry.LegKey  (done)
+  from: merge 63cb48a4e5bd
+      In the contract of `slice/inquiry`: questions, their evidence and their conclusions, changed by merge 63cb48a4e5bd.
+      Before:
+      /** A leg named: the digest of what it rests on and its role, so that it is the same leg in the live basis and in every * version that holds it. A basis holds one leg for each target and role. */ export type LegKey = Branded<Sha256Hex, "LegKey">;
+      After:
+      /** A leg named: the digest of what it rests on and its role, so that it is the same leg in the live basis and in every * version that holds it. A basis holds one leg for each target and role. */ export type LegKey = Branded<string, "LegKey">;
+
+nwzdw4sdm  contract  slice/publication.startPublication  (done)
+  from: merge 13f10b69a052
+      In the contract of `slice/publication`: the published record, changed by merge 13f10b69a052.
+      Before:
+      /** Takes what publication is given; registers `CASE_KIND` with the record as a kind of row, held once the case has a * published edition and seen by every caller, so that a citation of a case resolves and a cascade can start from it; * registers with the scheduler the consumer `case-files`, which writes the archives of each edition's case file, and * `deleted-editions`, which destroys what an edition deleted for cause held; and returns the handle, or refuses. A * file store that is not of published files is a defect and throws. Called once, at * startup. * * `case-files` may be stopped at any instant, and runs beside another: it claims an edition for a time, puts what is * owed, marks an archive written only after its bytes are held, and takes up at the next run whatever is not marked. A * failure is retried at growing intervals. It stops on an edition only when a file it needs is confirmed gone from * the store, or it is deleted. Editions waiting longest go first, a few files at a run, and with none owed it asks for * no alarm. * * `deleted-editions` runs before it, under the same claim, so that no archive is written of what is being destroyed. It * removes every text and file the edition carried that no edition still standing and no docket entry carries, its * archives and any upload of one under way, and says that it has done so only once the last is gone. A store that * fails is asked again at growing intervals, and nothing is passed over. */ export const startPublication: ( start: PublicationStart, ) => Outcome<Publication, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> = startPublicationImpl;
+      After:
+      /** Takes what publication is given; registers `CASE_KIND` with the record as a kind of row, held once the case has a * published edition and seen by every caller, so that a citation of a case resolves and a cascade can start from it; * registers with the scheduler the consumer `case-files`, which writes the archives of each edition's case file, and * `deleted-editions`, which destroys what an edition deleted for cause held; and returns the handle, or refuses. A * file store that is not of published files is a defect and throws. Called once, at * startup. * * `case-files` may be stopped at any instant, and runs beside another: it claims an edition for a time, puts what is * owed, marks an archive written only after its bytes are held, and takes up at the next run whatever is not marked. A * failure is retried at growing intervals. It stops on an edition only when a file it needs is confirmed gone from * the store, or it is deleted. Editions waiting longest go first, a few files at a run, and with none owed it asks for * no alarm. * * `deleted-editions` runs before it, under the same claim, so that no archive is written of what is being destroyed. It * removes every text and file the edition carried that no edition still standing and no docket entry carries, its * archives and any upload of one under way, and says that it has done so only once the last is gone. A store that * fails is asked again at growing intervals, and nothing is passed over. It destroys likewise the copy an entry carried, * once an entry deletes that. */ export const startPublication: ( start: PublicationStart, ) => Outcome<Publication, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> = startPublicationImpl;
+
+npn6md0a8  contract  slice/content.CONTENT_PACKAGE  (done)
+  from: merge bb8377f1d6fa
+      In the contract of `slice/content`: the unit everything cites, changed by merge bb8377f1d6fa.
+      Before:
+      /** What content declares to the store and to ops: its name, the corpus, its tables, its id kind and its dependencies. * Every row about a document names it, so a purge of the document takes them all, and nothing else removes a row but * an expunging. Passages with the words kept of them, typings, attestations and the marks on photos are exported; what * is waiting to be made and the record of copies never are. No table says what cites a passage, or for what it was * made. */ export const CONTENT_PACKAGE: PackageDeclaration<CorpusScope> = CONTENT_PACKAGEImpl;
+      After:
+      /** What content declares to the store and to ops: its name, the corpus, its tables, its id kind and its dependencies. * Every row about a document names it, so a purge of the document takes them all, and nothing else removes a row but * an expunging. Passages with the words kept of them, typings, attestations, the marks on photos and the secrets that * seal originals' fingerprints are exported; what is waiting to be made and the record of copies never are. No table says what cites a passage, or for what it was * made. */ export const CONTENT_PACKAGE: PackageDeclaration<CorpusScope> = CONTENT_PACKAGEImpl;
+
+nx4pksvk6  contract  substrate/obligations.startObligations  (done)
+  from: merge 1e477da0f405
+      In the contract of `substrate/obligations`: the obligations dimension, changed by merge 1e477da0f405.
+      Before:
+      /** Takes what obligations is given; registers its relationship kinds with `kernel/dimension` (`owes`, `owed_to` and * `holds_power`, evidenced and graded; `met_by` and `used_in`, derived, each re-derived on request; hub bound 1,000) * and its read, so an office's powers are walked by the one exploration, and with its record type, `obligation`, what * it answers to a search under its own sight, over each obligation's current version: the fields it declares there; * the words of the act, the clause named, the source and the exceptions; the entities it names; the documents it rests * on, its source's among them; the days it stands, from its adoption to its withdrawal, a withdrawn one answered with * that date; and which obligations cite a passage in their own right. One look goes through at most 1,000 obligations * the call may see, and says so where it was cut; registers its obligations with `kernel/record` as a row kind, held * to a call only where the call may see what it rests on, and keeps at its one write site the rules the record's gate * keeps for a bundle (one home for an obligation, no amount held on one, a transition never rewritten, "in force" * never stored), since a row never passes the gate; registers the consumer `obligation-transitions` with * `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant within its budget * and appends a transition only where the state differs from the last recorded, idempotently; an event trigger's * events it reads through `substrate/time`'s `eventsConcerning`, `EVENTS_CONCERNING_MAX` at a time, each window from * the day the one before it was cut in, up to 10, and those with no date apart; an event it could not reach, beside * more on one day than one window answers or past the last window, gets no transition, no "Noticed" and no live * deadline from it, while members' reads still derive it, and `occurrencesOf` states the cut as `transitions` * unread); registers its work kinds (a proposed obligation, a proposed power) with * `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */ export const startObligations: ( start: ObligationsStart, ) => Outcome< Obligations, RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch, { readonly kernel?: string; readonly kernelCode?: string } > = startObligationsImpl;
+      After:
+      /** Takes what obligations is given; registers its relationship kinds with `kernel/dimension` (`owes`, `owed_to` and * `holds_power`, evidenced and graded; `met_by` and `used_in`, derived, each re-derived on request; hub bound 1,000) * and its read, so an office's powers are walked by the one exploration, and with its record type, `obligation`, what * it answers to a search under its own sight, over each obligation's current version: the fields it declares there; * the words of the act, the clause named, the source and the exceptions; the entities it names; the documents it rests * on, its source's among them; the days it stands, from its adoption to its withdrawal, a withdrawn one answered with * that date; and which obligations cite a passage in their own right. One look goes through at most 1,000 obligations * the call may see, and says so where it was cut; registers its obligations with `kernel/record` as a row kind, held * to a call only where the call may see what it rests on, and keeps at its one write site the rules the record's gate * keeps for a bundle (one home for an obligation, no amount held on one, a transition never rewritten, "in force" * never stored), since a row never passes the gate; registers the consumer `obligation-transitions` with * `kernel/scheduler` (it derives each adopted obligation's occurrences as of the firing's instant and appends a * transition only where the state differs from the last recorded, idempotently, going through at most 200 instances of * their triggers a firing, within its budget, and on from there at the next, so that a pass over any number of events is * whole and no firing is long; an event it has not come to yet, or could not read, gets no transition, no "Noticed" and * no live deadline until it does, while members' reads still derive it, and `occurrencesOf` says so as `transitions` * unread); registers its work kinds (a proposed obligation, a proposed power) with * `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */ export const startObligations: ( start: ObligationsStart, ) => Outcome< Obligations, RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch, { readonly kernel?: string; readonly kernelCode?: string } > = startObligationsImpl;
+
+ny7e57ztc  requirement  fz5105  Nothing the assistant sends becomes record state until a member acts  (done)
+  change ce20hxhjm: The 23 rules every AI is told are approved. With them: a person's professional and financial involvement is looked into as any other party's, within the member's question and with no limit for persons alone; and the assistant may ask for an address that differs from a found one only by a date or a short number (Bob, harvest map §6 item 461).
+    body before:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, or in a document of the record that it read in the run and that isn't confidential, never on one it composed.
+    body now:
+      The assistant is a caller who is not an authenticated member. Nothing it sends becomes record state: its proposals are material held apart, as an inbox holds an outside caller's material, until a member acts. The member's act may carry the content and is held to the record's own checks. A capture it requests acts only on a public address that appears verbatim in a search result or a page the system fetched during the run, or in a document of the record that it read in the run and that isn't confidential, or on one that differs from such an address only by a date or a short number; never on any other it composed.
+  cited at: packages/slice/contradiction/src/raising.ts (raiseCandidate)
+
+n1eeht4ye  contract  kernel/ops.OpSpec  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** A declaration of an op of nature `N`: an authored op also states its weight. */ export type OpSpec<A, C extends string, N extends Nature, M extends Applies> = SpecBase<A, C, M> & (N extends AuthoredNature ? { readonly nature: N; readonly weight: Weight } : { readonly nature: N });
+      After:
+      /** A declaration of an op of nature `N`: an authored op also states its weight, and `asksPassword`: `true` where the act * changes who administers the team, gives someone access, destroys something for good, releases a policy or publishes, * or, where only some of its arguments do so, which. An act that can never be undone, by its weight's `neverUndone` or * its rung, always states it, `false` where it does none of these: left out, the declaration throws. Any other act that * leaves it out asks for none. */ export type OpSpec<A, C extends string, N extends Nature, M extends Applies> = SpecBase<A, C, M> & (N extends AuthoredNature ? { readonly nature: N; readonly weight: Weight; readonly asksPassword?: boolean | ((args: A) => boolean) | undefined; } : { readonly nature: N });
+
+n3869gy6f  contract  kernel/ops.call  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** Takes the calling package's hold, the call's context, an op of a package it depends on and the arguments; admits * the context's class to the op, the fences first, then runs the op's handler in its owner's scope; and returns the * answer, an authored op's with its receipt stamped by the context's caller and the clock, or a refusal. Nothing runs * when admission refuses. The door and a package's call reach the same ops through the same admission. A call of the * assistant's class is judged by its gate last, once for the op called: what that op's own handler, dry run or * standing check calls under the context it was given is part of the same call, and is not judged again. */ export const call: <A, T extends JsonValue, C extends string, N extends Nature>( pkg: PackageOps, ctx: CallContext, op: Op<A, T, C, N>, args: A, ) => Promise<Outcome<Answer<T, N>, C | NotADependency | AdmissionCode, OffendingItems & RefusedClass>>;
+      After:
+      /** Takes the calling package's hold, the call's context, an op of a package it depends on and the arguments; admits * the context's class to the op, the fences first, then runs the op's handler in its owner's scope; and returns the * answer, an authored op's with its receipt stamped by the context's caller and the clock, or a refusal. Nothing runs * when admission refuses. The door and a package's call reach the same ops through the same admission. A call of the * assistant's class is judged by its gate last, once for the op called: what that op's own handler, dry run or * standing check calls under the context it was given is part of the same call, and is not judged again. The password * is asked once for a request too, at the door: an act that asks for it, called to answer a request that gave none, is * refused `password_required`. Of a context that came through no door, made by `admitCaller`, none is asked. An act * whose handler calls such a one therefore says itself that it asks (`asksPassword`). */ export const call: <A, T extends JsonValue, C extends string, N extends Nature>( pkg: PackageOps, ctx: CallContext, op: Op<A, T, C, N>, args: A, ) => Promise<Outcome<Answer<T, N>, C | NotADependency | AdmissionCode, OffendingItems & RefusedClass>>;
+
+njpm7tdva  contract  kernel/ops.DoorAnswer  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** What the door answers: the op's answer (a receipt, a value or a dry run's foreseen refusals), or an object's acts * and what each needs, as JSON; or a refusal carrying a code of ops', of the resolver's (`R`) or the producer's (`P`), * or of the op's own contract (foreign, as the op is found by name), with the offending items and why where the op * says them and the class where admission refused it. One shape serves every op. */ export type DoorAnswer<R extends string, P extends string> = Outcome< JsonValue, DoorMalformed | OpUnknown | AdmissionUnready | R | P | AdmissionCode | DryRunAbsent | ForeignCode, OffendingItems & RefusedClass >;
+      After:
+      /** What the door answers: the op's answer (a receipt, a value or a dry run's foreseen refusals), or an object's acts * and what each needs, as JSON; or a refusal carrying a code of ops', of the resolver's (`R`) or the producer's (`P`), * or of the op's own contract or the check of passwords (foreign, as the op is found by name), with the offending items and why where the op * says them and the class where admission refused it. One shape serves every op. */ export type DoorAnswer<R extends string, P extends string> = Outcome< JsonValue, DoorMalformed | OpUnknown | AdmissionUnready | R | P | AdmissionCode | DryRunAbsent | ForeignCode, OffendingItems & RefusedClass >;
+
+ns9j953w4  contract  kernel/ops.OpDescription  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** An op as every client and package reads it: what its declaration states, short of its parser. `model` is what it * tells a model, `null` for an op that states none; an op that admits the assistant's class always states it. */ export type OpDescription = { readonly name: OpName; readonly owner: PackageName; readonly classes: readonly CallerClass[]; readonly nature: Nature; readonly weight: Weight | null; readonly applies: Applies; readonly target: TargetKind | null; readonly dryRun: boolean; readonly model: ModelUse | null; };
+      After:
+      /** An op as every client and package reads it: what its declaration states, short of its parser. `model` is what it * tells a model, `null` for an op that states none; an op that admits the assistant's class always states it. An * `asksPassword` of `never` is every look's and proposal's. */ export type OpDescription = { readonly name: OpName; readonly owner: PackageName; readonly classes: readonly CallerClass[]; readonly nature: Nature; readonly weight: Weight | null; readonly asksPassword: AsksPassword; readonly applies: Applies; readonly target: TargetKind | null; readonly dryRun: boolean; readonly model: ModelUse | null; };
+
+ns9sjhtjf  contract  kernel/ops.AdmissionUnready  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** The class resolver or the sight producer is not registered yet, or, at the door, the key of caller sources; * nothing was asked. */ export type AdmissionUnready = "admission_unready";
+      After:
+      /** The class resolver or the sight producer is not registered yet, or, at the door, the key of caller sources, or the * check of the password an act asks for; nothing was asked. */ export type AdmissionUnready = "admission_unready";
+
+nsyydesjs  contract  kernel/ops.DoorRequest  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** A request as the door receives it, every part from outside: the op's name, its arguments, the credential presented, * whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given, the op, its * arguments and the dry-run flag are `undefined`), the address the request came from, as the platform reports it to * the composition root (absent when it reports none), the browser identification the request itself carried (absent * when it carried none), the headers it carried that `BrowserHint` names, as an object by those names (absent when it * carried none), and the platform's label for the country it came from (absent when it gives none). The address is * read only to derive the call's `CallerSource`, and a value that is not non-empty text gives none; the identification * and its hints are read only for a call of the interface's class, as `BrowserIdentification` and `BrowserHint` state, * and the country only for one of the stranger's, as `CallerCountry` does. None of them refuses a request. */ export type DoorRequest = { readonly op: unknown; readonly args: unknown; readonly credential: unknown; readonly dryRun: unknown; readonly target: unknown; readonly source?: unknown; readonly browser?: unknown; readonly browserHints?: unknown; readonly country?: unknown; };
+      After:
+      /** A request as the door receives it, every part from outside: the op's name, its arguments, the credential presented, * whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given, the op, its * arguments and the dry-run flag are `undefined`), the member's own password, where the act asks for it (absent when none * is given; read for nothing else, and handed to no op), the address the request came from, as the platform reports it to * the composition root (absent when it reports none), the browser identification the request itself carried (absent * when it carried none), the headers it carried that `BrowserHint` names, as an object by those names (absent when it * carried none), and the platform's label for the country it came from (absent when it gives none). The address is * read only to derive the call's `CallerSource`, and a value that is not non-empty text gives none; the identification * and its hints are read only for a call of the interface's class, as `BrowserIdentification` and `BrowserHint` state, * and the country only for one of the stranger's, as `CallerCountry` does. None of them refuses a request. */ export type DoorRequest = { readonly op: unknown; readonly args: unknown; readonly credential: unknown; readonly dryRun: unknown; readonly target: unknown; readonly password?: unknown; readonly source?: unknown; readonly browser?: unknown; readonly browserHints?: unknown; readonly country?: unknown; };
+
+nwn9epqqv  contract  kernel/ops.AdmissionCode  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** What admission refuses with, before an op runs. */ export type AdmissionCode = OpUnprovided | AssistantFenced | SessionRequired | ClassRefused | AssistantGateUnready | AssistantGateRefused;
+      After:
+      /** What admission refuses with, before an op runs. */ export type AdmissionCode = | OpUnprovided | AssistantFenced | SessionRequired | ClassRefused | AssistantGateUnready | AssistantGateRefused | PasswordRequired;
+
+nzg5d20r8  contract  kernel/ops.serve  (done)
+  from: merge e7e4663d5dcb
+      In the contract of `kernel/ops`: how a package declares an act, and admission and dispatch, changed by merge e7e4663d5dcb.
+      Before:
+      /** Takes the ops kernel and a request; refuses a malformed one before its credential is read, and any while no key of * caller sources is registered; makes the call's context from its credential (`admitCaller`), carrying the source * derived from the request's address under that key; then either finds the op by name, admits the context's class to * it as `call` does, the assistant's gate included, parses the arguments by the op's parser (after admission, so a * caller the op refuses learns nothing of them) and runs it as `call` (or `dryRun`) does, or, for an object, answers * what `needs` answers over every package's ops, refusing the assistant while no gate is registered; and returns the * answer. The interface and the assistant reach the ops only through here, by the same path. */ export const serve: <R extends string, P extends string>( ops: Ops<R, P>, request: DoorRequest, ) => Promise<DoorAnswer<R, P>>;
+      After:
+      /** Takes the ops kernel and a request; refuses a malformed one before its credential is read, and any while no key of * caller sources is registered; makes the call's context from its credential (`admitCaller`), carrying the source * derived from the request's address under that key; then either finds the op by name, admits the context's class to * it as `call` does, the assistant's gate included, parses the arguments by the op's parser (after admission, so a * caller the op refuses learns nothing of them), has the password judged and runs it as `call` (or `dryRun`) does, or, * for an object, answers what `needs` answers over every package's ops, refusing the assistant while no gate is * registered; and returns the answer. The password is judged only of an act that asks for it, called by a member's own * session, no other class having one, and not of a dry run, which writes nothing. The interface and the assistant reach the ops only through here, by the same path. */ export const serve: <R extends string, P extends string>( ops: Ops<R, P>, request: DoorRequest, ) => Promise<DoorAnswer<R, P>>;
+
+n0febwv3y  flaw  CandidateShown  (done)
+  from: report by a11-notices 2026-12-24T23:16:04.486Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, row 44).
+      
+      What goes wrong: A member's first act on what a run over a hidden project found opens it to everybody who sees both sides, and the member isn't told. The warning is written (`screen.contradictions.first-act`, in edge/words) and no screen uses it: the page is ui/document's. It can't happen until the assistant judges pairs.
+      
+      What it breaks: jzwjqt, 3b8zze.
+      
+      How sure: Seen in the code of main.
+      
+      Who mends it, and when: Wave 9 of splits/ORDER.md, by the job that divides contradiction (one of the nine of item 532), with ui/document. No branch has a mend.
+
+nftb6qz2c  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (done)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/readings.ts ((file)), packages/slice/contradiction/test/declared.test.ts (the run a candidate came from travels for administrators alone, and what is still to be removed never)
+
+np4yqcjs2  flaw  startContradiction  (done)
+  from: report by vm:17519 2026-12-25T07:44:23.753Z
+      What goes wrong: when a member's observation is expunged (`expungeObservation` of `slice/content`), what was said of a contradiction one side of which is a passage of it stays: the reasons, quotations, recommendations, askings and responses, any of which may repeat its words. For a document expunged this package removes all of that by itself. Its consumer reads the feed of documents gone and nothing that tells of an observation gone.
+      
+      What it breaks: 2tmbhk ("An expunging removes the expunged rows from live state"), as this contract itself applies it to a document ("since any may repeat it").
+      
+      How sure: seen in the code (src/expunge.ts, src/consumer.ts: nothing there reads of an observation), not run. A member can still remove each of the words by an act of their own, one by one, where they know of them.
+      
+      Who mends it and when: the job that divides this package (wave 9 of splits/ORDER.md), by `observationsChangedAfter`, the feed that `slice/content` promises on paper (docs/engineering/slices/splits/contracts/slice-content.ts) and has from wave 7.
+
+nvjy63jwf  flaw  pairsToJudge  (done)
+  from: report by vm:27073 2026-12-25T09:29:25.380Z
+      A side whose words can't be given goes to whoever judges the pair as an empty text. Seen in the code, not run.
+      
+      Evidence: `judgedSide` in `src/judging.ts` answers `eyes.words(side).words ?? ""`, so a passage not read yet, or a rule whose words can't be given, reaches the judge as `""`, and nothing says that anything is missing. `JudgedSide` promises "What is not stated is left out, and never filled". A judgment of "no conflict" made so hides the pair on no ground.
+      
+      It matters once pairs are judged by the assistant, or by a member who goes by what `pairsToJudge` answers.
+      
+      Mend, as the paper has it (`docs/engineering/slices/splits/contracts/slice-contradiction-acts.ts`): `pairsToJudge` answers `null` for such a pair, which stays `not_judged`, and `JudgedSide.inPart` says where more stands than was read. It comes with the code of the family (`docs/engineering/slices/port/owed/w9-contradiction-contracts.md`, wave 9).
+
+n8r6sp0a0  flaw  RecommendationShown  (done)
+  from: report by vm:27085 2026-12-25T09:29:26.046Z
+      Taking a respect from a recommendation made in a run over a hidden project opens it to everybody who sees both sides, and nothing tells the member before. It is the same flaw as `n0febwv3y` on `CandidateShown`, in the recommendation. Seen in the code, not run.
+      
+      Evidence: `seesRecommendation` in `src/candidate.ts` answers a recommendation that `hides` to everybody as soon as an act they may see takes a respect from it; and `RecommendationShown` says nothing of that, so no screen can warn. The act can't be made unseen again (`jzwjqt`, `3b8zze`).
+      
+      It can't happen until the assistant recommends.
+      
+      Mend, as the paper has it (`docs/engineering/slices/splits/contracts/slice-contradiction.ts`): `RecommendationShown.takingOpens`, by which `ui/document` warns. It comes with the code of the family (`docs/engineering/slices/port/owed/w9-contradiction-contracts.md`, wave 9), and the screen after it.
+
+n2atpcpzj  requirement  v08051  `slice/contradiction`: where the record disagrees with itself  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+    body before:
+      Where the record disagrees with itself: finding pairs that may conflict, the judgment and its measured test, meeting and resolving a contradiction, and what a case must disclose of one.
+    body now:
+      Where the record disagrees with itself: a candidate, its two sides, what was done on it and how it stands; what is marked beside a side; what projects ask of each other about a conflict with a record some may not see; removing what may not be held; and what a case must disclose. Which pairs are formed, how one is judged and every act by which a member decides are `slice/contradiction-acts`', which alone is given the hold that raises a candidate and keeps an act on one.
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+nbtnw7rj1  requirement  mb1nzj  Meeting a contradiction  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+nc5yxsrbk  requirement  27qs2m  The judgment and its test  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+nceg40n9q  requirement  m9zjmh  Contradiction: finding, presenting and resolving  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nenrvaqxy  requirement  dzt7vn  Contradiction at publication  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+nfa8x6p45  requirement  tz29hf  Resolving a candidate  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+ngnq4v7rk  requirement  bwy2bc  Candidates, leads and duties  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+nj44hxjsm  requirement  nyt6ht  Genuine conflicts, and conflicts across projects  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+nq2bv71ke  requirement  rwczhb  Pairing assertions to compare  (done)
+  change cg9fx6q8k: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 645 (a session, under Bob's delegation). Contradiction's family, by its contracts on paper (pull request #603): the entries say what slice/contradiction and slice/contradiction-acts each hold, and the group that the two implemented alike is divided as the contracts hold it. Technical (items 208 and 243): nothing a member meets changes.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/slice/contradiction/CLAUDE.md (package)
+
+n0fcppb25  requirement  mb1ahy  Coordinate  (done)
+  change cw7nbx6kd: Harvest map §6 item 714 (Bob, 25 December 2026, typed in the discussion session, on qcqdgpz5d): what the shared rule for figures makes untrue. Amounts of different periods can be added over a period a member asks for; an earlier state of a figure is not the wrong side of a contradiction; and the sources' own dates say which table is the later.
+    body before:
+      One respect in which two assertions may differ: subject, time or occasion, scope, meaning of terms, observer or method, accurate capture, and for rules, applicability.
+    body now:
+      One respect in which two assertions may differ: subject, time or occasion, scope, meaning of terms, observer or method, standing (partial, preliminary, final or amended), accurate capture, and for rules, applicability.
+  cited at: packages/slice/contradiction/contract.ts (Respect)
+
+nc85fdcgd  requirement  08rvry  Reconciling answers "consistent" or names each dimension that differs, never "contradiction"  (done)
+  change cw7nbx6kd: Harvest map §6 item 714 (Bob, 25 December 2026, typed in the discussion session, on qcqdgpz5d): what the shared rule for figures makes untrue. Amounts of different periods can be added over a period a member asks for; an earlier state of a figure is not the wrong side of a contradiction; and the sources' own dates say which table is the later.
+    body before:
+      Reconciling answers "consistent" where two readings are equal, or equal within the coarser one's precision. Otherwise it names each dimension that differs (amount, basis, period, rounding, kind, phase or stage, currency, parties) with the value on each side. Rounding is named only where the two readings are stated at different precisions; two figures stated at the same precision that differ name the amount. It never answers "contradiction".
+    body now:
+      Reconciling answers "consistent" where two readings are equal, or equal within the coarser one's precision. Otherwise it names each dimension that differs (amount, basis, period, rounding, kind, phase or stage, currency, parties, standing) with the value on each side. Rounding is named only where the two readings are stated at different precisions; two figures stated at the same precision that differ name the amount. Where one is an earlier state of the other, it says so. It never answers "contradiction".
+  cited at: packages/slice/contradiction/contract.ts (PairingKey)
+
+nqn2wz9ev  requirement  gkan9r  A resolution records its kind, in three families: dissolved, corrected, genuine  (done)
+  change cw7nbx6kd: Harvest map §6 item 714 (Bob, 25 December 2026, typed in the discussion session, on qcqdgpz5d): what the shared rule for figures makes untrue. Amounts of different periods can be added over a period a member asks for; an earlier state of a figure is not the wrong side of a contradiction; and the sources' own dates say which table is the later.
+    body before:
+      A resolution records its kind, in three families.
+      
+      - **Dissolved:** a coordinate differed (subject, time or occasion, scope, meaning, observer or method, precision), or two attributed opinions. Both sides stay. Each gains a qualifier, marked evidenced or hypothesis.
+      - **Corrected:** a misquote; a transcription or reading error; a superseded version. The wrong side is marked stale with its reason, never deleted.
+      - **Genuine:** double-speak or reversal; obligation against act; a conflict of norms; irreconcilable. Each has its own rule.
+    body now:
+      A resolution records its kind, in three families.
+      
+      - **Dissolved:** a coordinate differed (subject, time or occasion, scope, meaning, observer or method, precision, standing), or two attributed opinions. Both sides stay. Each gains a qualifier, marked evidenced or hypothesis.
+      - **Corrected:** a misquote; a transcription or reading error. An earlier state of a figure or a text, such as a preliminary count, isn't wrong for being earlier: it differs in standing or in time. The wrong side is marked stale with its reason, never deleted.
+      - **Genuine:** double-speak or reversal; obligation against act; a conflict of norms; irreconcilable. Each has its own rule.
+  cited at: packages/slice/contradiction/contract.ts (Respect), packages/slice/contradiction/contract.ts (Difference), packages/slice/contradiction/contract.ts (Resolution), packages/slice/contradiction/src/facts.ts (factsOn), packages/slice/contradiction/src/keeping.ts (concludedRead), packages/slice/contradiction/src/marking.ts (markOf), packages/slice/contradiction/src/reading.ts (differenceOf), packages/slice/contradiction/src/reading.ts (resolvedOf), packages/slice/contradiction/test/workers/holding.cases.ts (Cases.how settled a source says that a side is, is shown with its words, and beside the other side's as a fact), packages/slice/contradiction/test/workers/standing.cases.ts (Cases.while its question is open or concluded that alone decides, and once it is set aside the latest act does)
+
+n2y8f7w0s  contract  intake/text.PassageText, passageText, passageParts  (done)
+  from: report by ci 2026-12-25T17:17:04.625Z
+      In the contract of 1cfzcf:
+      Its author says who must act, and how (merge 7c68828edfef): `intake/text` `PassageText`, `passageText`, `passageParts` -> `slice/find`, `slice/content`, `slice/contradiction`: read `read` of a passage. That a place holds no text is said only of one `whole` without `parts`; of `not_read`, that it was not read; of `in_part`, that more may be missing.
+      
+      passageParts, changed.
+      Before:
+      passageParts
+      After:
+      /** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another * as they are walked, with how much of what stands there was `read`, as `PassageText` says; or refuses. A picture whose * words were not read has none, and is not refused, but `not_read`, as any other place where nothing was read is. They * are walked at once, with no waiting between them, since a reading may be replaced meanwhile. It is for the package that * keeps the words of a passage with it, and compares them with another document's. */ export const passageParts: ( text: TextKeeping, ctx: CallContext, document: Id<string>, place: Extent, ) => Outcome< Iterable<PassagePart> & Pick<PassageText, "read">, DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText, Partial<PlaceFinding> >;
+      
+      passageText, changed.
+      Before:
+      passageText
+      After:
+      /** Takes the handle, the call's context, a document and a place in it, and returns the text there in the document's * current reading, or refuses. A rectangle of a page gives the lines or words the reading places inside it, and where * it places none, the whole page's text, which `parts` says by its place. The words an engine read in a picture * beside the text are given at the picture's own place, cited as text, and at no other: not at a page or a rectangle * of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading a picture changes the * words, the cap and `machineRead` of no place but its own; of a place that shows it, it may change `read` alone. Where * no text stands there `parts` is empty, and `read` tells a place that holds none from one that was not read: whoever * shows or keeps the passage says which. */ export const passageText: ( text: TextKeeping, ctx: CallContext, document: Id<string>, place: Extent, ) => Outcome< PassageText, DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText | PassageOver, { readonly characters?: number } & Partial<PlaceFinding> >;
+      
+      PassageText, changed.
+      Before:
+      PassageText
+      After:
+      /** The text of a passage: its text, from the units it covers, in order; whether each is the document's own or the * envelope's; how much of what stands at the place was read; the cap its chain computes there; and whether a machine * read any of it. * * `read` is judged as `TextComplete` is, for the place alone. `whole`: nothing that stands there is missing, so that where * there are no `parts` the place holds no text. `in_part`: there is text, and more is missing there, or may be: some was * over a limit, was not legible or not decoded; a picture shown there has words nobody read; or the document lost text * that nobody can place. `not_read`: no text was read there, and some is missing or may be, as on a page nobody opened, * so that nothing says whether it holds any. It says nothing against the words given, which are as they were read. * While a document is read for the first time no place is `whole`. A picture that the file ties to no place is told of * the document, and of a place without text, and of no other. */ export type PassageText = { readonly reading: ReadingId; readonly parts: readonly Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead">[]; readonly read: "whole" | "in_part" | "not_read"; readonly cap: Cap | null; readonly machineRead: boolean; };
+
+n3qjgaqkj  requirement  m3g05t  A world candidate is a lead; an undetermined candidate is a lead, never a duty  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      A world candidate is a lead: taken up, or dismissed in one act with one of three reasons: the same fact at two precisions, not about the same matter, or a real conflict not pursued now. The third is not offered between two things the team itself holds, since a real conflict there is a duty. An undetermined candidate is a lead, never a duty.
+    body now:
+      A world candidate is a lead: taken up, or dismissed in one act with one of three reasons: the same fact at two precisions or in two states, such as a preliminary count and the final one; not about the same matter; or a real conflict not pursued now. The third is not offered between two things the team itself holds, since a real conflict there is a duty. An undetermined candidate is a lead, never a duty.
+  cited at: packages/slice/contradiction/contract.ts (Weight), packages/slice/contradiction/contract.ts (DismissedAs), packages/slice/contradiction/src/candidate.ts (weightOf), packages/slice/contradiction/test/workers/projects.cases.ts (Cases.what projects said of a duty can be read still once it is a lead again, by those that asked alone), packages/slice/contradiction/test/workers/standing.cases.ts (Cases.a lead and a duty stand, are marked and may be acted on as each act where the two sides stand has it)
+
+nmvekp1jh  requirement  66gtrm  The three cases of contradiction: in the world, in the record, and neither  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      **In the world:** the rule requires X and the department did not-X; the department said X in March and Y in October. It is a finding: kept, published, drawn attention to, never "fixed".
+      
+      **In the record:** one part of the team's own holding asserts a fact and another asserts its opposite. It is a defect in the holding, with a duty to identify, present and resolve.
+      
+      **Neither:** "spending was reduced a little" against "spending dropped a lot" are two descriptions of one fact at different precision. They oblige nothing.
+    body now:
+      **In the world:** the rule requires X and the department did not-X; the department said X in March and Y in October. It is a finding: kept, published, drawn attention to, never "fixed".
+      
+      **In the record:** one part of the team's own holding asserts a fact and another asserts its opposite. It is a defect in the holding, with a duty to identify, present and resolve.
+      
+      **Neither:** "spending was reduced a little" against "spending dropped a lot" are two descriptions of one fact at different precision. So are an earlier and a later state of one figure. They oblige nothing.
+  cited at: packages/slice/contradiction/contract.ts (SidesOne), packages/slice/contradiction/contract.ts (JudgmentLabel), packages/slice/contradiction/src/sides.ts ((file))
+
+nvp06gxkf  requirement  6yqdpr  "No candidates" is never printed bare  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      "No candidates" is never printed bare. The answer says which it was: nothing to join, pairs formed and none in conflict, pairs not formed for want of a date or kind, the key not run, or no recognized viewer.
+    body now:
+      "No candidates" is never printed bare. The answer says which it was: nothing to join, pairs formed and none in conflict, only figures that differ and that something tells apart, pairs not formed for want of a date or kind, the key not run, or no recognized viewer.
+  cited at: packages/slice/contradiction/contract.ts (NoneShown), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/reading.ts (listRun), packages/slice/contradiction/test/workers/telling.cases.ts (Cases.a list goes on from its position, by either order, and says why it is empty)
+
+nwaqt42ed  requirement  8qveea  Six rules bring two assertions together to be compared  (done)
+  change cv33kz9rw: Contradiction's two contracts on paper take in Bob's rule on figures (harvest map §6 item 714), by pull request 725. Harvest map §6 item 746, decided by a session under item 494 while Bob hasn't answered: his answers to qe501ws1r, on n8e337, and q1z0fh8w7, on m3g05t, govern, and replace this where they differ. n8e337 stands as worded.
+    body before:
+      Two assertions are compared where one of six rules joins them:
+      
+      - two passages or rules that one question rests on, one supporting its claim and one cutting against it;
+      - the claims of two questions tied to one person, body, office, place or other entry;
+      - the claims of two questions that each rest on one passage;
+      - two cited passages of two documents that both concern one entity, where the documents state that they are of different kinds or of different dates;
+      - two projects' conclusions on one question, whose claims differ in their words;
+      - two amounts with the same payer and payee, of the same kind, phase and stage, in periods that overlap, which reconciling does not find consistent.
+      
+      The pairs of the last two are formed and counted, and are shown to nobody until the test of the machine's judgment holds such cases. A member may set such a pair side by side themselves.
+    body now:
+      Two assertions are compared where one of six rules joins them:
+      
+      - two passages or rules that one question rests on, one supporting its claim and one cutting against it;
+      - the claims of two questions tied to one person, body, office, place or other entry;
+      - the claims of two questions that each rest on one passage;
+      - two cited passages of two documents that both concern one entity, where the documents state that they are of different kinds or of different dates;
+      - two projects' conclusions on one question, whose claims differ in their words;
+      - two amounts with the same payer and payee, of the same kind, phase and stage, in periods that overlap, which reconciling does not find consistent and nothing in the record tells apart.
+      
+      Two such amounts are told apart where their sources give them different standings, such as preliminary and final, or where a member said that they are two payments, or one whose sources' dates say which is its later state. They are counted and not paired. That only the documents' dates differ tells nothing apart. A member may still set the two side by side.
+      
+      The pairs of the last two are formed and counted, and are shown to nobody until the test of the machine's judgment holds such cases. A member may set such a pair side by side themselves.
+  cited at: packages/slice/contradiction/src/sight.ts (Eyes.#shareKept)
+
+nfvs7d4w4  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (done)
+  change c1kgcyy2t: Harvest map §6 item 748 (Bob, 25 December 2026, "As recommended." on q1fxfsd33): the history of a page from which Civicsmith took out its own link to a limited document names the member who limited it.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/handle.ts ((file)), packages/slice/contradiction/test/workers/leaving.cases.ts (Cases.an amount in a table's row goes with the document the table was read from, and is in it), packages/slice/contradiction/test/workers/leaving.cases.ts (Cases.a document that a member's conflict stands on cannot be limited to some; one that a machine alone found can)
+
+n7j9sgztc  requirement  m9mq7p  A question asked in a member's own private matter stays there until the member makes it a team question  (done)
+  change c4q4kcncx: Harvest map §6 item 752 (Bob, 25 December 2026, "As recommended." on qx8tc345z): a rejected account that rests on a question the team can't see doesn't keep a private question shut.
+    body before:
+      A question asked in a hidden project that nobody but its creator has ever joined is seen only in that project, with what it rests on, until the member makes it a team question. Every other question a member asks is the team's from the moment it is asked.
+    body now:
+      A question asked in a hidden project that nobody but its creator has ever joined is seen only in that project, with what it rests on, until the member makes it a team question. Every other question a member asks is the team's from the moment it is asked. It can't be made one while an account of it that wasn't rejected rests on a question the team can't see. A rejected account doesn't stop it: the team then sees that account with the question, and that something in it is withheld, not what.
+  cited at: (nowhere in this package)
+
+nk1tgje78  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (done)
+  change cq5v1vj7c: Harvest map §6 item 753 (Bob, 25 December 2026, "As recommended." on qs50tj6m6): words that may name who gave the team something are locked with the source part of a complete copy.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/readings.ts ((file)), packages/slice/contradiction/test/declared.test.ts (the run a candidate came from travels for administrators alone, and what is still to be removed never)
+
+necg8rna7  contract  slice/content.observationsChangedAfter  (done)
+  from: report by ci 2026-12-25T18:30:33.776Z
+      In the contract of 2kkwjm:
+      Its author says who must act, and how (merge 4e0d98116759): `slice/content` `observationsChangedAfter` -> `slice/contradiction`: in wave 9, its consumer reads the feed and removes what was said of an expunged observation, as `w9-contradiction-contracts.md` has it.
+
+n5xvwpzyh  contract  substrate/money-sums.ReconcileDimension  (done)
+  from: report by ci 2026-12-25T21:42:14.707Z
+      In the contract of h4cjzp:
+      Its author says who must act, and how (merge bb2678dfcf62): `substrate/money-sums` `ReconcileDimension` -> `slice/contradiction`: tell how settled each side's source says it is, at its own job.
+      
+      ReconcileDimension, changed.
+      Before:
+      ReconcileDimension
+      After:
+      /** A dimension two readings may differ in: `amount` where two figures stated at the same precision differ, `rounding` * where two stated at different precisions differ beyond the coarser one's; `standing` where each source says how * settled its figure is, and not alike: `undetermined` is no standing to differ from another. */ export type ReconcileDimension = "amount" | "basis" | "period" | "rounding" | "kind" | "phase" | "stage" | "currency" | "parties" | "standing";
+
+nrhpegsbs  contract  substrate/money.statesOf  (done)
+  from: report by ci 2026-12-25T21:42:16.442Z
+      In the contract of bb0wwv:
+      Its author says who must act, and how (merge bb2678dfcf62): `substrate/money` `statesOf` -> `slice/contradiction`, `substrate/analysis`: ask it whether two facts are one figure.
+
+njjmwtr9r  flaw  conflictsToDisclose  (done)
+  from: report by vm:12460 2026-12-26T02:26:59.989Z
+      `conflictsToDisclose` can't be asked in the context that sees everything. It reads the version through the op `read_version` of `slice/question-reading`, which admits a member's session and the assistant alone, so under the system's own call (the `whole` every package is given, and any consumer's context) it always answers `question_unknown`, though the question is held.
+      
+      Who needs it: `undisclosedOf` of `slice/docket-signing`, which by its contract applies no sight and takes no call's context, for `slice/reevaluation`'s consumer (wave 11). Until this is mended it answers `whole: false` and no conflict for every finding: honest, and of no use. `docketOwes`, in an owner's own call, isn't touched.
+      
+      What to do: read the version by a function that takes any context, as `basesHeld` of `slice/question-reading` does, where the call is the system's own; say in the comment of `conflictsToDisclose` that it may be asked so, and that each conflict whose two sides are held is then `in_tension`, `explained` or `held_irreconcilable`, and none `unseen`. `readCandidate` is refused in the same way: `undisclosedOf` asks it of a conflict that has ended since, and counts it as one that can't be told where it is refused, so nothing need change there, though a function beside it would let more be told.
+
+nwkk2zgnv  flaw  tensionsOn  (done)
+  from: report by w11-reevaluation 2026-12-26T02:55:47.374Z
+      `tensionsOn` can't be asked for all that a leg rests on, so a finding is not told that a side it rests on was found wrong.
+      
+      A leg on a law or a policy may name the whole of it (`portion` null), and a leg on a passage rests on the amounts read from it. `tensionsOn` takes one exact `Side`: a rule at one portion, or one money fact. No item here answers which portions of a norm, or which amounts read from a passage, are sides. By their contracts `contestedReader` counts an amount read from a passage, and `conflictsToDisclose` counts "what one of its legs names", so this package already knows what lies in what.
+      
+      Who needs it: `slice/reevaluation` (`found_wrong`, `found_wrong_unseen`; canon 1z5vwa: findings resting on that side get a re-evaluation notice). Until this is mended, a finding that cites a whole policy isn't told that a clause of it was found wrong, nor one that cites a passage that an amount read from it was; and `reevaluationOf` answers nothing standing and nothing unread, which rmtb4v forbids.
+      
+      What to do: let `tensionsOn` take what a leg names as well: a norm with no portion, answering the marks of every portion of it that is a side; and for a passage, those of the amounts read from it beside those of the passages in it, as its comment already says of passages. The bound of 20 marks and `more` stay. And let `contradictionsChangedAfter` say, for an amount, the document it was read from, so that whoever keeps which finding rests on what finds the findings it reaches. `slice/reevaluation` then drops its case for `portion === null` in `sideOf` (src/reading.ts) and its empty answer for an amount in `idsOfSide` (src/feeds.ts).
+
+n175gtpax  requirement  nh6ewp  The published form of an obligation-against-act finding  (done)
+  change cfhh4ye3z: Harvest map §6 item 904 (Bob, 26 December 2026, "As recommended." on qwwyn573a): Civicsmith asks whether a conclusion is a finding against an office when the conclusion is written, wherever it rests on a rule, a duty or something an office did.
+    body before:
+      In the published form of an obligation-against-act finding, criteria and condition are filled as facts from the two sides. Cause is written by a member and published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: (nowhere in this package)
+
+nct1bdf11  contract  substrate/entities.referencesIn  (done)
+  from: report by ci 2026-12-26T21:19:15.095Z
+      In the contract of ngy87k:
+      Its author says who must act, and how (merge 52934c9f1f26): `substrate/entities` `referencesIn` -> `slice/find`, `slice/contradiction`, `slice/contradiction-acts`: ask `keptFrom` where the assistant is answered by whether a document names an entity.
+      
+      referencesIn, changed.
+      Before:
+      /** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for * it, as `resolutionsFor` does; none where the call may not see the document. */ export const referencesIn: ( entities: Entities, ctx: CallContext, document: DocumentId, ) => readonly (Resolution | Unresolved)[];
+      After:
+      /** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for * it, as `resolutionsFor` answers a member; none where the call may not see the document. What is kept inside the team * is among them whatever the call: whoever answers the call with any of the words, or with whether or how many there * are, asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */ export const referencesIn: ( entities: Entities, ctx: CallContext, document: DocumentId, ) => readonly (Resolution | Unresolved)[];
+
+nhr2e48cy  flaw  CandidateShown  (done)
+  from: report by vm:9284 2026-12-27T01:37:59.248Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/contradiction takes `factOf`, `reconcile`, `portionOf`, and keeps with a candidate the words of its sides. It follows no document whose file gave way (`files` isn't stated). It doesn't hand that note on.
+      
+      What a member would wrongly read: A conflict that quotes what was removed from a letter; a difference in standing gone unsaid.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: follow files (`files: true`) for what it keeps, then the note beside the standing. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+ndc5ywzy8  contract  substrate/money-sums.Reconciled, reconcile  (done)
+  from: report by ci 2026-12-27T04:02:39.495Z
+      In the contract of h4cjzp:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/money-sums` `Reconciled`, `reconcile` -> `slice/contradiction`, `slice/contradiction-acts`: put `removed` beside the pair as it is shown, in the reader's own sight; a candidate that is kept holds none of it.
+      
+      Reconciled, changed.
+      Before:
+      /** Two readings set side by side, and how they stand as states of a figure (`related`). They are consistent (equal, or * equal within the coarser one's precision), or each dimension that differs with the value on each side: figures * stated at the same precision that differ are named `amount`, and `rounding` only where the two are stated at * different precisions and differ beyond the coarser one's. `standing` is named only beside another dimension, as why * they differ: two equal readings are consistent, whatever their standings. Or, where no other dimension differs but * either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that reading or both. Never a * contradiction, and no event is made to join them. * * Where a side, the payer or the payee, is held only in words kept from the call (`membersOnly` of money's * `MoneyFact`), whether it differs can't be told, and `membersOnly` says so. The other side is compared all the same: * where it differs, `parties` names it, with `undetermined` in place of the side left open. Where nothing differs, the * answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate. */ export type Reconciled = { readonly related: ReadingsRelated; readonly membersOnly?: true } & ( | { readonly consistent: true } | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] } | { readonly consistent: false; readonly differs: readonly { readonly dimension: ReconcileDimension; readonly a: string; readonly b: string; }[]; } );
+      After:
+      /** Two readings set side by side, and how they stand as states of a figure (`related`). They are consistent (equal, or * equal within the coarser one's precision), or each dimension that differs with the value on each side: figures * stated at the same precision that differ are named `amount`, and `rounding` only where the two are stated at * different precisions and differ beyond the coarser one's. `standing` is named only beside another dimension, as why * they differ: two equal readings are consistent, whatever their standings. Or, where no other dimension differs but * either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that reading or both. Never a * contradiction, and no event is made to join them. * * Where a side, the payer or the payee, is held only in words kept from the call (`membersOnly` of money's * `MoneyFact`), whether it differs can't be told, and `membersOnly` says so. The other side is compared all the same: * where it differs, `parties` names it, with `undetermined` in place of the side left open. Where nothing differs, the * answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate. * `removed` is told of the two as `Summable` tells it of what is summed. */ export type Reconciled = { readonly related: ReadingsRelated; readonly membersOnly?: true; readonly removed: readonly RemovedNote[]; } & ( | { readonly consistent: true } | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] } | { readonly consistent: false; readonly differs: readonly { readonly dimension: ReconcileDimension; readonly a: string; readonly b: string; }[]; } );
+
+nengy71m3  contract  substrate/money.MoneyFact, FigureState  (done)
+  from: report by ci 2026-12-27T04:02:51.729Z
+      In the contract of bb0wwv:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/money` `MoneyFact`, `FigureState` -> `slice/determinations`, `slice/contradiction`, `slice/contradiction-acts`, `slice/projects`: an answer that takes a figure's standing as its premise hands `standingRemoved` on to its reader, and never keeps it: it is one call's.
+      
+      FigureState, changed.
+      Before:
+      /** One state of a figure: the fact, its figure and its standing; and its order by the sources' own dates, as * `substrate/time`'s `statedOrder` tells it of each two documents, never by when they were brought in. `laterThan` * names every other state whose source is told to be earlier, whatever a third says; of two that don't name each other * it can't be told. `place` sets them in one row, for `found/calc`'s `statesCounted`: every state of a higher place is * later than every one of a lower, in as many places as that allows, so two of one place may still be told apart. One * that is told neither earlier nor later than any other, as where its source states no date or its document isn't * known, stands out of order, with `null`. `membersOnly` says that its figure is without the text it was read from, as * the fact is (`MoneyFact`). */ export type FigureState = { readonly fact: MoneyFactId; readonly figure: AsJson<Figure>; readonly standing: FactStanding; readonly place: number | null; readonly laterThan: readonly MoneyFactId[]; readonly membersOnly?: true; };
+      After:
+      /** One state of a figure: the fact, its figure and its standing; and its order by the sources' own dates, as * `substrate/time`'s `statedOrder` tells it of each two documents, never by when they were brought in. `laterThan` * names every other state whose source is told to be earlier, whatever a third says; of two that don't name each other * it can't be told. `place` sets them in one row, for `found/calc`'s `statesCounted`: every state of a higher place is * later than every one of a lower, in as many places as that allows, so two of one place may still be told apart. One * that is told neither earlier nor later than any other, as where its source states no date or its document isn't * known, stands out of order, with `null`. `membersOnly` says that its figure is without the text it was read from, as * the fact is (`MoneyFact`). */ export type FigureState = { readonly fact: MoneyFactId; readonly figure: AsJson<Figure>; readonly standing: FactStanding; readonly standingRemoved: readonly RemovedNote[]; readonly place: number | null; readonly laterThan: readonly MoneyFactId[]; readonly membersOnly?: true; };
+      
+      MoneyFact, changed.
+      Before:
+      /** A money fact: its id; its figure, exact, signed, at its precision, with its currency and as the source printed it; * its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period; * how settled its source says the figure is; its debt part; its payer and payee; a balance's class; what it buys; what * it concerns (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was * recorded while asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its * withdrawal, or `null`. It is never a total, and no field marks it as the team's own. `membersOnly` says that the words * it was read from are left out, being kept from the call (rule: what is kept inside the team). */ export type MoneyFact = { readonly id: MoneyFactId; readonly figure: AsJson<Figure>; readonly kind: MoneyKind; readonly phase: Phase; readonly stage: Stage | null; readonly adjusts: MoneyFactId | null; readonly basis: Basis; readonly period: AccountingPeriod; readonly standing: FactStanding; readonly debtPart: DebtPart | null; readonly payer: Party; readonly payee: Party; readonly balanceClass: BalanceClass | null; readonly buys: { readonly what: string; readonly quantity: AsJson<Figure> | null } | null; readonly concerns: readonly Id<string>[]; readonly source: FactSource; readonly method: ReadingMethod; readonly grade: MoneyGrade; readonly attestations: readonly FigureAttestation[]; readonly inquiry: Id<string> | null; readonly by: Actor; readonly at: Instant; readonly withdrawn: Withdrawal | null; readonly membersOnly?: true; };
+      After:
+      /** A money fact: its id; its figure, exact, signed, at its precision, with its currency and as the source printed it; * its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period; * how settled its source says the figure is, and what went of that (`standingRemoved`, as `Removed` has it) until * somebody says something later; its debt part; its payer and payee; a balance's class; what it buys; what it concerns * (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was recorded while * asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its withdrawal, or `null`. It is * never a total, nor marked as the team's own. `membersOnly` says that the words it was read from are left out, being * kept from the call (rule: what is kept inside the team). */ export type MoneyFact = { readonly id: MoneyFactId; readonly figure: AsJson<Figure>; readonly kind: MoneyKind; readonly phase: Phase; readonly stage: Stage | null; readonly adjusts: MoneyFactId | null; readonly basis: Basis; readonly period: AccountingPeriod; readonly standing: FactStanding; readonly standingRemoved: readonly RemovedNote[]; readonly debtPart: DebtPart | null; readonly payer: Party; readonly payee: Party; readonly balanceClass: BalanceClass | null; readonly buys: { readonly what: string; readonly quantity: AsJson<Figure> | null } | null; readonly concerns: readonly Id<string>[]; readonly source: FactSource; readonly method: ReadingMethod; readonly grade: MoneyGrade; readonly attestations: readonly FigureAttestation[]; readonly inquiry: Id<string> | null; readonly by: Actor; readonly at: Instant; readonly withdrawn: Withdrawal | null; readonly membersOnly?: true; };
+
+n4cvpr9yp  contract  substrate/datasets.TableSourcesReader  (done)
+  from: report by ci 2026-12-27T04:02:57.721Z
+      In the contract of 705rzq:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/datasets` `TableSourcesReader` -> `slice/contradiction`: judge each source by `at` (`readBefore` of `kernel/passages`), and take a conflict's words that were read in a letter's old file; it follows no files yet.
+      
+      TableSourcesReader, changed.
+      Before:
+      /** Takes a call's context, or `null` where no call asks, and a table's key, and answers where the table was read from, by * every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is * told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is * internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose document is no * longer held among them, so that * whoever keeps something said of the table can remove it with any document the table was read from; whoever asks so * shows none of it to anybody. */ export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
+      After:
+      /** Takes a call's context, or `null` where no call asks, and a table's key, and answers where the table was read from, by * every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is * told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is * internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose document is no * longer held among them, and one read in a file of it that gave way, which `at` tells (`readBefore` of * `kernel/passages`), so that whoever keeps something said of the table can remove it with any document the table was * read from; whoever asks so shows none of it to anybody. */ export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
+
+ngdp76rpc  flaw  startContradiction  (done)
+  from: report by vm:14531 2026-12-27T06:01:29.275Z
+      Two things in tension are joined in a walk (`in_tension_with`, `neighbours` of `src/dimension.ts`). Once a side that was read in a letter went with the letter's old file, that hop is gone and nothing says so (tnxf4b), while every owner in `substrate` tells it of its own.
+      What mends it: the declaration gives `removed` beside `neighbours` (`DimensionDeclaration` of `kernel/dimension`, with pull request of `claude/sm-b5-two`), which tells, in the caller's sight, what went of the candidates the thing was a side of, as the package's lists tell it already; `explore` then says it once for each letter.

@@ -1,0 +1,3 @@
+n6fm377m1  closes: a duty's page says which event met it and takes that, and withdraws a duty
+nk11dd1v5  not touched here: it stays open for the later steps of 5d
+The flaw that a match can't be taken back (notice-takeback.md, on substrate/obligations matchOccurrence): stays open for step 2. When it is mended, "screen.due-date.met-no-way-back" goes.
