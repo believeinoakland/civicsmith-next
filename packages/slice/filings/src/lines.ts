@@ -1,21 +1,28 @@
 // What is printed with a text before its words, and the exhibits beside it. Both are asked at once, through one `Eyes`,
 // so that a file says what stood in its own commit; of what the call may not see the eyes say that something is
 // withheld, and then no file is made.
+
 import type { ActionHeld } from "@civicsmith/slice-action";
 import { kindNow } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
+import {
+  advisoryOf,
+  type CiteHeld,
+  dayOf,
+  disclosedBy,
+  dueOf,
+  exhibitsSeen,
+  findingsUnder,
+  piecesUnder,
+  standardOf,
+  venueSeen,
+} from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
-import { dayOf, dueOf } from "./blanks.ts";
-import { disclosedBy } from "./disclosures.ts";
-import { exhibitsSeen, piecesUnder } from "./exhibits.ts";
 import type { Eyes } from "./eyes.ts";
 import { marksHeld, type TextHeld, type VersionHeld } from "./held.ts";
 import { piecesPlaced } from "./placed.ts";
-import type { CiteHeld } from "./rests.ts";
-import { findingsUnder } from "./rests.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
-import { advisoryOf, standardOf, venueSeen } from "./venue.ts";
 
 /** A text's version, by which all that is made of it is asked for. */
 export type VersionOf = { readonly text: TextHeld; readonly version: VersionHeld };
@@ -62,7 +69,7 @@ function answerBy(eyes: Eyes, of: VersionOf): readonly C.FaceLine[] {
 function advice(eyes: Eyes, action: ActionHeld): readonly C.FaceLine[] {
   const { state } = eyes;
   if (action.tier.governs !== "file_with_caution" || !venueSeen(eyes.sight)) return [];
-  return [{ line: "advice", says: advisoryOf(state, action.kind) }];
+  return [{ line: "advice", says: advisoryOf(state.facts, action.kind) }];
 }
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 function stake(eyes: Eyes, { stake: says }: ActionHeld): readonly C.FaceLine[] {

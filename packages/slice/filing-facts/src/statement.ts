@@ -1,7 +1,7 @@
 // Civicsmith's own statement for outside the team (the contract's head, "Civicsmith's statement in a text"): what it says
 // now, which of them an action carries, and which norms a text names. Nothing here words an outcome: `civicsmithSays` does.
 import { ruleList } from "@civicsmith/found-jurisdictions";
-import type { OutcomeKind, RuleList } from "@civicsmith/found-rule-questions";
+import type { RuleList } from "@civicsmith/found-rule-questions";
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { restsOf as giverOf } from "@civicsmith/intake-sources";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
@@ -9,13 +9,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type CureBeside, curesOutside, mayStandOutside, statementsCarried } from "@civicsmith/slice-action";
 import { civicsmithSays } from "@civicsmith/slice-case-facts";
 import { OBSERVATION_ID, type PieceNamed } from "@civicsmith/slice-content";
-import {
-  actNamed,
-  type DeterminationId,
-  type NormShown,
-  type Statement,
-  statementOf,
-} from "@civicsmith/slice-determinations";
+import { actNamed, type Statement, statementOf } from "@civicsmith/slice-determinations";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { actionWhole, determinationRead, determinationsUnder, determinationWhole, idsWithin } from "./rests.ts";
@@ -23,26 +17,13 @@ import type { Eyes } from "./sight.ts";
 import { State } from "./state.ts";
 import { accept, asJson, refuse, spelled } from "./values.ts";
 
-/** Of which determination, norm and portion a statement is. */
-export type Of = Pick<NormShown, "norm" | "portion"> & { readonly determination: DeterminationId };
-export const ofKey = ({ determination, norm, portion }: Of): string => canonicalJson([determination, norm, portion]);
+type Of = C.RuleOf;
+export const ofKey: typeof C.ofKey = ({ determination, norm, portion }) =>
+  canonicalJson([determination, norm, portion]);
 
-/** A statement as Civicsmith gives it now for outside the team: its paragraph, whole, with what put a breach right; the
- *  outcome and the part it speaks of; the documents it was worked out from, and the passages of them; and those of which it
- *  gives words or an amount, with which it goes. A day, or that a record is silent, is only known by a document. */
-export type StatedNow = Of & {
-  readonly reads: OutcomeKind;
-  readonly part: Statement["from"]["list"]["part"];
-  readonly says: string;
-  /** The end of it that tells what put the breach right, by the word of whoever linked that; empty where nothing did. */
-  readonly beside: string;
-  readonly documents: readonly Id<string>[];
-  readonly pieces: readonly PieceNamed[];
-  readonly gives: readonly Id<string>[];
-};
-type Reason = "not_live" | "not_stated" | "withheld" | "not_publishable" | "cure_withdrawn";
-/** Why there is none, and the documents that may not be told of outside. */
-export type NoneNow = { readonly none: Reason; readonly inTheWay: readonly Id<string>[] };
+type StatedNow = C.StatedNow;
+type NoneNow = C.NoneNow;
+type Reason = NoneNow["none"];
 
 const documentsWithin = (value: unknown): readonly Id<string>[] => [
   ...new Set([...idsWithin(value, INFORMATION_ID), ...idsWithin(value, OBSERVATION_ID)]),
@@ -76,7 +57,8 @@ function piecesOf(state: State, of: Of, documents: readonly Id<string>[]): reado
 /** What Civicsmith states now of one norm of a determination for outside the team, as a call is told of it. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-export function statedTo(state: State, ctx: CallContext, of: Of): StatedNow | NoneNow {
+export function statedTo(facts: C.FilingFacts | State, ctx: CallContext, of: Of): StatedNow | NoneNow {
+  const state = State.of(facts);
   const { actions, determinations } = state.given;
   const inTheWay = new Set<Id<string>>();
   const stated = statementOf(determinations, ctx, of.determination, of, (document) => {
@@ -166,16 +148,20 @@ const reasonOf = ({ facts = [] }: OffendingItems): Reason =>
   REASONS.find((one) => facts.some((fact) => fact.name === "reason" && "code" in fact && fact.code === one)) ??
   "withheld";
 /** The same for the whole record. */
-export const statedNow = (state: State, of: Of): StatedNow | NoneNow =>
-  state.once(null, `stated ${ofKey(of)}`, () => statedTo(state, state.given.whole(), of));
+export function statedNow(facts: C.FilingFacts | State, of: Of): StatedNow | NoneNow {
+  const state = State.of(facts);
+  return state.once(null, `stated ${ofKey(of)}`, () => statedTo(state, state.given.whole(), of));
+}
 
 /** What the action carries, each with how it stands there. */
-export const carriedBy = (state: State, action: string) =>
-  state.once(null, `carried ${action}`, () =>
+export function carriedBy(facts: C.FilingFacts | State, action: string) {
+  const state = State.of(facts);
+  return state.once(null, `carried ${action}`, () =>
     statementsCarried(state.given.actions, action as Id<string>, state.given.whole()),
   );
+}
 /** Whether a call is told what a statement that the action carries gave, by the action as it reads to that call. */
-export const isCarriedTold = ({ action }: Eyes, of: Of): boolean =>
+export const isCarriedTold: typeof C.isCarriedTold = ({ action }, of) =>
   action?.states.some((one) => ofKey(one) === ofKey(of) && one.gave !== null) === true;
 /** Whether an action carries a statement that a rule was not followed, whatever it reads since. */
 export const tellsOfBreach = (state: State, action: string): boolean =>
@@ -183,12 +169,13 @@ export const tellsOfBreach = (state: State, action: string): boolean =>
 
 /** Whether a norm reads, in a statement that may stand outside the team, as followed or as asking nothing, so that a
  *  sentence that names it as broken would be false. */
-export function isCleared(state: State, of: Of): boolean {
-  const now = statedNow(state, of);
+export function isCleared(facts: C.FilingFacts | State, of: Of): boolean {
+  const now = statedNow(facts, of);
   return "says" in now && (now.reads === "followed" || now.reads === "asked_nothing");
 }
 /** The norms that a text of the action names (rule: the norms a text names). */
-export function normsNamed(state: State, action: string): readonly Of[] {
+export function normsNamed(facts: C.FilingFacts | State, action: string): readonly Of[] {
+  const state = State.of(facts);
   const carried = carriedBy(state, action);
   const broken = carried.filter(({ gave }) => gave === "not_followed");
   if (carried.length > 0) return broken.length > 0 ? broken : carried;
@@ -223,7 +210,7 @@ export function hasUnnamedSource(eyes: Eyes, documents: readonly Id<string>[]): 
 
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 export const statementOutside: typeof C.statementOutside = (handle, ctx, { determination, norm, portion }) => {
-  const state = State.of(handle);
+  const state = State.anew(handle);
   const held = determinationRead(state, ctx, determination)?.determination ?? null;
   if (held === null) return refuse("determination_unknown", { items: [determination as Id<string>] });
   const found = statedTo(state, ctx, { determination: held, norm, portion });

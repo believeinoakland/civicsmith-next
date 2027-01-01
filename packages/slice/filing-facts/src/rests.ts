@@ -2,12 +2,11 @@
 // what is so; and is shown to a call, or told as withheld, by what that call sees.
 import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
-import { type ActionHeld, actionOf, type EntryId, entryOf } from "@civicsmith/slice-action";
+import { type ActionHeld, actionOf, entryOf } from "@civicsmith/slice-action";
 import {
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,
-  type FindingPin,
   findingStands,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
@@ -21,62 +20,68 @@ import {
 } from "@civicsmith/slice-import";
 import { findingAt, publishedEdition } from "@civicsmith/slice-publication";
 import { basesHeld } from "@civicsmith/slice-question-reading";
-import type { Eyes } from "./sight.ts";
-import type { State } from "./state.ts";
+import type * as C from "../contract.ts";
+import { Eyes } from "./sight.ts";
+import { State } from "./state.ts";
 import { must } from "./values.ts";
 
-/** What a sentence cites, by its id: a finding by its pin, from which alone what it is now is told. */
-export type CiteHeld =
-  { readonly finding: FindingPin } | { readonly determination: DeterminationId } | { readonly entry: EntryId };
-/** The same with the thing that it is of, by which a call may see it or not. */
-export type Cited = { readonly on: CiteHeld; readonly thing: Id<string> };
-
 /** An action as it is, whoever may see what it rests on. */
-export const actionWhole = (state: State, action: string): ActionHeld =>
-  state.once(null, `action ${action}`, () =>
+export function actionWhole(facts: C.FilingFacts | State, action: string): ActionHeld {
+  const state = State.of(facts);
+  return state.once(null, `action ${action}`, () =>
     must(actionOf(state.given.actions, state.given.whole(), action), "an action whose texts are held"),
   );
+}
 /** What an action rests on, as it is; what it only advances is none of it. */
 export const restsOf = (action: ActionHeld): readonly ActionHeld["rests"][number]["on"][] =>
   action.rests.filter((one) => one.as === "rests_on").map(({ on }) => on);
 /** Whether an action has ended. */
 export const actionOver = ({ state }: ActionHeld): boolean => state === "resolved" || state === "abandoned";
 /** A determination as a call sees it, or as it is for `null`; `null` where that is none. */
-export const determinationRead = (state: State, ctx: Eyes["ctx"] | null, id: string): DeterminationHeld | null =>
-  state.once(ctx, `determination ${id}`, () => {
+export function determinationRead(
+  facts: C.FilingFacts | State,
+  ctx: Eyes["ctx"] | null,
+  id: string,
+): DeterminationHeld | null {
+  const state = State.of(facts);
+  return state.once(ctx, `determination ${id}`, () => {
     const held = determinationOf(state.given.determinations, ctx ?? state.given.whole(), id);
     return held.ok ? held.value : null;
   });
+}
 /** A determination as it is, `null` for one that isn't held any more. */
-export function determinationWhole(state: State, id: string): DeterminationHeld | null {
-  return determinationRead(state, null, id);
+export function determinationWhole(facts: C.FilingFacts | State, id: string): DeterminationHeld | null {
+  return determinationRead(facts, null, id);
 }
 /** Whether the event of a determination's act was withdrawn for a call, as recorded by mistake. Whether anything of the
  *  determination reads otherwise to the whole record then tells whether a paper that the call may not see still holds the
  *  event: so nothing that a call is told of it goes by the whole record's read, and that something is withheld is said. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const isActWithdrawn = ({ state, ctx }: Eyes, id: string): boolean =>
-  determinationRead(state, ctx, id)?.act.withdrawn === true;
+export const isActWithdrawn: typeof C.isActWithdrawn = (sight, id) =>
+  determinationRead(Eyes.of(sight).state, sight.ctx, id)?.act.withdrawn === true;
 /** A determination by which something is judged for a call: as it is, but the call's own read of it once its act was
  *  withdrawn for it. */
-export const determinationFor = (eyes: Eyes, id: string): DeterminationHeld | null =>
-  determinationRead(eyes.state, isActWithdrawn(eyes, id) ? eyes.ctx : null, id);
+export const determinationFor: typeof C.determinationFor = (sight, id) =>
+  determinationRead(Eyes.of(sight).state, isActWithdrawn(sight, id) ? sight.ctx : null, id);
 export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
   restsOf(action).flatMap((on) => ("determination" in on ? [on.determination] : []));
 
 /** The findings that something citing these rests on, each as it is now, for `disclosedBy`: those cited themselves, and
  *  those under a determination that is cited. Under one that the call may not see they are withheld. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
-export const findingsUnder = (eyes: Eyes, cites: readonly CiteHeld[]): readonly RestsOnHeld[] =>
-  cites.flatMap((one) => {
+export const findingsUnder: typeof C.findingsUnder = (sight, cites) => {
+  const eyes = Eyes.of(sight);
+  return cites.flatMap((one) => {
     if ("finding" in one) return [findingStands(eyes.state.given.determinations, one.finding).rests];
     if (!("determination" in one) || !eyes.sees(one.determination)) return [];
     return determinationWhole(eyes.state, one.determination)?.rests ?? [];
   });
+};
 
 /** Whether a call may see what a sentence cites. A finding the team published is everybody's, whoever may see the
  *  question behind it. */
-export function citeSeen(eyes: Eyes, { on, thing }: Cited): boolean {
+export function citeSeen(sight: C.Sight, { on, thing }: C.Cited): boolean {
+  const eyes = Eyes.of(sight);
   if ("determination" in on) return eyes.sees(on.determination);
   if ("finding" in on)
     return findingStands(eyes.state.given.determinations, on.finding).rests.from === "published" || eyes.sees(thing);
@@ -86,8 +91,8 @@ export function citeSeen(eyes: Eyes, { on, thing }: Cited): boolean {
 }
 
 /** An account of one of the team's questions, by its version's name, `null` where it isn't held any more. */
-export function accountOf(state: State, question: Id<string>, version: string) {
-  const { reading, whole } = state.given;
+export function accountOf(facts: C.FilingFacts | State, question: Id<string>, version: string) {
+  const { reading, whole } = State.of(facts).given;
   let after: string | null = null;
   for (;;) {
     const page = basesHeld(reading, whole(), question, after, 100);
@@ -104,8 +109,10 @@ export function documentPublished(state: State, at: Extract<RestsOnHeld, { from:
   return held.ok ? held.value.document.document : null;
 }
 /** The version of a question that an edition published it at. */
-export const versionPublished = (state: State, { at, finding }: Extract<RestsOnHeld, { from: "published" }>) =>
-  documentPublished(state, at)?.chain.find((one) => one.inquiry === finding)?.version ?? null;
+export const versionPublished = (
+  facts: C.FilingFacts | State,
+  { at, finding }: Extract<RestsOnHeld, { from: "published" }>,
+) => documentPublished(State.of(facts), at)?.chain.find((one) => one.inquiry === finding)?.version ?? null;
 /** What a finding of the team's own claims: a published one as its edition does, a held one as its case will. */
 export function claimOf(state: State, of: Exclude<RestsOnHeld, { from: "accepted" }>): string | null {
   if (of.from === "held") return accountOf(state, of.finding, of.version)?.claim ?? null;

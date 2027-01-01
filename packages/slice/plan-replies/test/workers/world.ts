@@ -23,6 +23,7 @@ import {
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
 import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
+import { FILING_FACTS_PACKAGE, startFilingFacts } from "@civicsmith/slice-filing-facts";
 import {
   FILING_TEMPLATES_PACKAGE,
   FILING_TEMPLATES_TYPES,
@@ -236,21 +237,25 @@ export const plansOf = starter("slice-plans", (w) => {
   const templates = value(
     startFilingTemplates({ ...gives, ...ownOf(w, FILING_TEMPLATES_PACKAGE, { types: FILING_TEMPLATES_TYPES }) }),
   );
+  const facts = startFilingFacts({
+    ...gives,
+    ...ownOf(w, FILING_FACTS_PACKAGE, {}),
+    ...{ likeCases: likeCasesOf(w), answers: answersOf(w), publication: publicationOf(w), importing: importingOf(w) },
+    ...{ publicRead: {} as never, capturing: capturingOf(w), texts: textKeepingOf(w), contents: contentsOf(w) },
+    analysis: analysisOf(w),
+  });
   const filings = value(
     startFilings({
-      likeCases: likeCasesOf(w),
+      facts,
       ...gives,
       ...ownOf(w, FILINGS_PACKAGE, { types: FILINGS_TYPES, work: [FILINGS_WORK], items: FILINGS_ITEMS }),
       templates,
-      answers: answersOf(w),
-      publication: publicationOf(w),
       importing: importingOf(w),
       publicRead: {} as never,
       capturing: capturingOf(w),
       withholding: withholdingOf(w),
       texts: textKeepingOf(w),
       contents: contentsOf(w),
-      analysis: analysisOf(w),
     }),
   );
   const own = ownOf(w, PLANS_PACKAGE, { types: PLAN_TYPES, items: PLAN_ITEMS });

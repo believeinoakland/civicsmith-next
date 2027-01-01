@@ -6,6 +6,7 @@ import type { ActionId } from "@civicsmith/slice-action";
 import { settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-action-keeping";
 import { cite, recordObservation } from "@civicsmith/slice-content";
+import { type BlankFilled, disclosuresFor, exhibitsFor, stampFor } from "@civicsmith/slice-filing-facts";
 import { seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -13,15 +14,7 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { contentsOf, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
-import {
-  type BlankFilled,
-  beforePreparing,
-  briefingOf,
-  disclosuresFor,
-  exhibitsFor,
-  stampFor,
-  type TextPurpose,
-} from "../../contract.ts";
+import { beforePreparing, briefingOf, type TextPurpose } from "../../contract.ts";
 import type { RestsUpon } from "../../src/basis.ts";
 import { basisMoved, basisNow, basisSeen } from "../../src/basis.ts";
 import { Eyes } from "../../src/eyes.ts";
@@ -29,7 +22,7 @@ import { blanksGiven } from "../../src/from-record.ts";
 import { carrying } from "./cited.ts";
 import { stateOf } from "./kept.ts";
 import { OWN, prepare, readAs } from "./saying.ts";
-import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
+import { actionsOf, factsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
 
 const ACCOUNT: TextPurpose = { for: "account", audience: "the_office" };
 const resting = (...determinations: readonly string[]): Partial<ActionSays> => ({
@@ -148,7 +141,7 @@ export const Cases = casesObject({
         created.find(({ rule }) => rule.entry.startsWith(`counterparties/${role}/`))?.office ??
         assert.fail(`no ${role}`);
       const standard = async (action: ActionId, who: Who = "ann") => {
-        const seen = exhibitsFor(filingsOf(w), await w.as(who), action, []);
+        const seen = exhibitsFor(factsOf(w), await w.as(who), action, []);
         return [seen.standard !== null, seen.withheld];
       };
       const court = await entity(w, "office", "Alameda County Superior Court");
@@ -261,13 +254,13 @@ export const Cases = casesObject({
     });
     const copied = await bring(w, "A copy that a neighbor kept.", { letter: "C" });
     const contested = (await passage(w, copied.document, 0)) as never;
-    const filings = filingsOf(w);
+    const facts = factsOf(w);
     const ctx = await w.as("ann");
     const cited = value(await cite(contentsOf(w), await w.as("bo"), id(observation), null));
     const account = { document: cited.document, address: cited.address } as never;
     const office = await entity(w, "office", "Harbour Master");
     const against = (action: ActionId | null, pieces = [piece, piece, contested, account]) =>
-      exhibitsFor(filings, ctx, action, pieces);
+      exhibitsFor(facts, ctx, action, pieces);
     const court = against(await opened(w, office, {}, { kind: "commitment_claim" }));
     assert.deepEqual(
       court.exhibits.map((one) => [one.grade?.letter ?? null, one.borneOut, one.atVenue]),
@@ -305,7 +298,7 @@ export const Cases = casesObject({
       };
       const other = { from: "accepted", finding: imported } as never;
       const asked = async (who: Who, of: ActionId | null = action, rests = [held, other, other]) =>
-        disclosuresFor(filingsOf(w), await w.as(who), of, rests);
+        disclosuresFor(factsOf(w), await w.as(who), of, rests);
       const ann = await asked("ann");
       assert.deepEqual(
         [ann.discloses.map((one) => one.discloses).sort(), ann.withheld],
@@ -327,7 +320,7 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     const bytes = new TextEncoder().encode("Send every lease.");
     const stamp = (project: Id<string> | null, credit: Parameters<typeof stampFor>[4] = { level: "team" }) =>
-      stampFor(filingsOf(w), ann, project, bytes, credit);
+      stampFor(factsOf(w), ann, project, bytes, credit);
     const none = value(stamp(TIPS));
     assert.deepEqual([none.bytes, none.bar, none.matterStake], [bytes.length, null, null]);
     givenOf(w).stake = "Two of us rent a berth.";

@@ -155,7 +155,7 @@ async function holdsOf(
     exhibits,
     standard,
     withheld: isExhibitWithheld,
-  } = exhibitsFor(given.filings, ctx, action?.action ?? null, pieces);
+  } = exhibitsFor(given.facts, ctx, action?.action ?? null, pieces);
   const { discloses, withheld, isGone: isUnderGone } = disclosedBy(eyes, packet, held);
   if (isUnderGone) isGone = true;
 
@@ -215,7 +215,7 @@ function notesOf(went: readonly (readonly RemovedNote[] | undefined)[]): readonl
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 function disclosedBy({ state, ctx }: Eyes, packet: PacketRow, held: readonly Pin[]) {
-  const { determinations, filings, whole } = state.given;
+  const { determinations, facts, whole } = state.given;
   let isGone = false;
   const rests: RestsOnHeld[] = [];
   for (const { named, why } of held) {
@@ -225,7 +225,7 @@ function disclosedBy({ state, ctx }: Eyes, packet: PacketRow, held: readonly Pin
     if (under.ok) rests.push(...under.value.rests);
     if (!under.ok || under.value.withheld) isGone = true;
   }
-  return { ...disclosuresFor(filings, ctx, packet.action, rests), isGone };
+  return { ...disclosuresFor(facts, ctx, packet.action, rests), isGone };
 }
 
 /** A finding challenged, as it is now: of another team's, with whose it is where it is still one to rest on. */
@@ -293,7 +293,7 @@ function toldOtherwise(state: State, ctx: CallContext, shown: C.PacketShown): re
   );
   const blanks = brief !== null && "blanks" in brief ? brief.blanks.filter(({ value }) => value !== null) : [];
   const given = blanks.map(({ name }) => name);
-  return rulesToldOtherwise(state.given.filings, ctx, rules, action, given);
+  return rulesToldOtherwise(state.given.facts, ctx, rules, action, given);
 }
 
 // ---- the reads ----
@@ -491,6 +491,6 @@ export async function exportRun(
   ]);
   if (accuses !== null) return accuses;
   const text = canonicalJson(outsideOf(shown, holds) as unknown as JsonValue);
-  const stamp = stampFor(state.given.filings, ctx, known.packet.project, utf8(text), asked.credit);
+  const stamp = stampFor(state.given.facts, ctx, known.packet.project, utf8(text), asked.credit);
   return stamp.ok ? accept({ text, stamp: stamp.value }) : stamp;
 }

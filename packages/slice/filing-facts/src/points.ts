@@ -16,10 +16,9 @@ import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { blanksGiven, claimsRead, wordsOfPiece } from "./blanks.ts";
 import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
-import type { GivenFor, NoticesFor } from "./given.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
 import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
-import { actionSeen, type Eyes } from "./sight.ts";
+import { actionSeen, Eyes } from "./sight.ts";
 import { hasUnnamedSource, statedTo } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 import { standardOf } from "./venue.ts";
@@ -227,14 +226,16 @@ function responsibleIn(eyes: Eyes) {
   return heldBy;
 }
 
-export const givenFor: GivenFor = async (eyes, whose) => {
+export const givenFor: typeof C.givenFor = async (sight, whose) => {
+  const eyes = Eyes.of(sight);
   const claims = await claimsRead(eyes);
   const points = await pointsOf(eyes, claims);
   const exhibits = exhibitsSeen(eyes, standardOf(eyes), piecesUnder(eyes, []));
   return { blanks: blanksGiven(eyes, claims, whose), points, ...exhibits, responsible: responsibleIn(eyes) };
 };
 
-export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles, documents }) => {
+export const noticesFor: typeof C.noticesFor = (sight, { namesBallot, profiles, documents }) => {
+  const eyes = Eyes.of(sight);
   const { state, action } = eyes;
   if (action === null) return [];
   const { view } = state.given.profiles();

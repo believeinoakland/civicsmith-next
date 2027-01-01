@@ -1,5 +1,6 @@
 // What is held, read from the tables as this package's own values, and written there: the one place that knows the
-// columns. It applies no sight (`sight.ts` does) and judges nothing: an act judges, then keeps.
+// columns. It applies no sight (`eyes.ts` does) and judges nothing: an act judges, then keeps.
+
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -9,12 +10,11 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, EntryId } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
+import { type BlankFilled, type Cited, type CiteHeld, type StatedAs, thingsOf } from "@civicsmith/slice-filing-facts";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { thingsOf } from "./blanks.ts";
 import { parted } from "./cutting.ts";
-import type { Cited, CiteHeld } from "./rests.ts";
 import { type ApprovalState, approvalStates } from "./stands.ts";
 import { add, runIn, type State } from "./state.ts";
 import {
@@ -151,7 +151,7 @@ export type VersionHeld = {
   /** What this version took its words from, `null` where the member wrote their own. */
   readonly template: TemplateNamed | null;
   readonly starterBorn: boolean;
-  /** How all it rests on stood as it was written (`given.ts`). */
+  /** How all it rests on stood as it was written (`basis.ts`). */
   readonly basis: string;
 };
 const versionRead = (row: Row): VersionHeld =>
@@ -180,7 +180,7 @@ export type PassageHeld = {
 };
 export type FillHeld = {
   readonly blank: C.BlankName;
-  readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
+  readonly from: Extract<BlankFilled, { readonly value: string }>["from"];
   /** The acts of its action whose words it holds, so that it goes with them. */
   readonly acts: readonly ActionActId[];
   /** The documents by which what it was read from is known. */
@@ -321,7 +321,7 @@ export type ReasonHeld = {
 export type MarkHeld = {
   readonly mark: number;
   readonly sentence: string;
-  readonly as: C.StatedAs;
+  readonly as: StatedAs;
   readonly cites: readonly Cited[];
   /** Why it stands is the slot `whySlot(mark)` of the version's act. */
   readonly resolved: "stands" | null;
@@ -340,7 +340,7 @@ export function marksHeld(state: State, of: Pick<VersionHeld, "text" | "version"
       const mark = Number(row.mark);
       const mine = (one: Row) => Number(one.mark) === mark;
       return {
-        ...{ mark, sentence: String(row.sentence), as: row.stated as C.StatedAs },
+        ...{ mark, sentence: String(row.sentence), as: row.stated as StatedAs },
         cites: cites.filter(mine).map((one) => ({
           on: { [String(one.form)]: one.named } as unknown as CiteHeld,
           thing: one.thing as Id<string>,

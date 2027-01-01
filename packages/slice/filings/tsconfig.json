@@ -37,9 +37,6 @@
       "path": "../../kernel/authority"
     },
     {
-      "path": "../../kernel/dimension"
-    },
-    {
       "path": "../../kernel/grammar"
     },
     {
@@ -73,22 +70,16 @@
       "path": "../action-dates"
     },
     {
-      "path": "../case-document"
-    },
-    {
       "path": "../case-facts"
-    },
-    {
-      "path": "../case-judging"
     },
     {
       "path": "../content"
     },
     {
-      "path": "../breach-effects"
+      "path": "../determinations"
     },
     {
-      "path": "../determinations"
+      "path": "../filing-facts"
     },
     {
       "path": "../filing-templates"
@@ -109,9 +100,6 @@
       "path": "../litigation-holds"
     },
     {
-      "path": "../norm-answers"
-    },
-    {
       "path": "../project-journal"
     },
     {
@@ -124,22 +112,10 @@
       "path": "../public-read"
     },
     {
-      "path": "../publication"
-    },
-    {
-      "path": "../question-reading"
-    },
-    {
       "path": "../renditions"
     },
     {
       "path": "../review-copies"
-    },
-    {
-      "path": "../../substrate/like-cases"
-    },
-    {
-      "path": "../../substrate/analysis"
     },
     {
       "path": "../../substrate/calendar"
@@ -149,9 +125,6 @@
     },
     {
       "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/obligations"
     },
     {
       "path": "../../substrate/organisations"

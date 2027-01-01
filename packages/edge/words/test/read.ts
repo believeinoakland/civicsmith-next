@@ -282,8 +282,10 @@ export const READ_AS: Readonly<
   "slice/filing-templates": {
     refusal: ["TemplateNotOffered"],
   },
-  "slice/filings": {
+  "slice/filing-facts": {
     "action-dates": ["FaceDisclosure"],
+  },
+  "slice/filings": {
     "project-journal": ["checkOwnWords"],
   },
   "slice/find": {

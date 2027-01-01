@@ -4,6 +4,7 @@
 // sight, told to them alone before the text or the packet leaves, and kept nowhere: no refusal, basis, item, stamp or file
 // turns on it.
 import { isCuredApart } from "@civicsmith/slice-action";
+import type { BlankName } from "@civicsmith/slice-filing-templates";
 import { isRuleToldOtherwise } from "@civicsmith/slice-norm-answers";
 import { gate } from "@civicsmith/slice-project-stances";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -11,7 +12,7 @@ import type * as C from "../contract.ts";
 import { determinationRead } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import { State } from "./state.ts";
-import { carriedBy, normsNamed, type Of, ofKey } from "./statement.ts";
+import { carriedBy, normsNamed, ofKey } from "./statement.ts";
 
 /** What a call sees of a rule, and not everyone in the project of its determination: whether something tells otherwise how
  *  it stood on the days of the act it is set beside, or gives that act a day on which it stood otherwise; and whether what
@@ -22,7 +23,7 @@ import { carriedBy, normsNamed, type Of, ofKey } from "./statement.ts";
 function toldOf(
   state: State,
   ctx: Eyes["ctx"],
-  { determination, norm, portion }: Of,
+  { determination, norm, portion }: C.RuleOf,
 ): { readonly otherwise: boolean; readonly putRight: boolean } {
   const nothing = { otherwise: false, putRight: false };
   const { actions, answers, stances } = state.given;
@@ -40,8 +41,8 @@ function toldOf(
 }
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const rulesToldOtherwise: typeof C.rulesToldOtherwise = (handle, ctx, rules, action, blanks) => {
-  const state = State.of(handle);
-  const isIn = (blank: C.BlankName) => action !== null && blanks.includes(blank);
+  const state = State.anew(handle);
+  const isIn = (blank: BlankName) => action !== null && blanks.includes(blank);
   return otherwiseOf(state, ctx, [
     ...rules,
     ...(isIn("statement") ? carriedBy(state, action as string) : []),
@@ -49,7 +50,7 @@ export const rulesToldOtherwise: typeof C.rulesToldOtherwise = (handle, ctx, rul
   ]);
 };
 /** Those of some rules of which something is told, each asked once for a determination and named once for each. */
-export function otherwiseOf(state: State, ctx: Eyes["ctx"], rules: readonly Of[]): readonly C.RuleOtherwise[] {
+function otherwiseOf(state: State, ctx: Eyes["ctx"], rules: readonly C.RuleOf[]): readonly C.RuleOtherwise[] {
   const asked = new Map(rules.map((one) => [ofKey(one), one] as const));
   const each = [...asked.values()].flatMap((one): readonly C.RuleOtherwise[] => {
     const told = toldOf(state, ctx, one);

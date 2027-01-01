@@ -9,10 +9,10 @@ import { value } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { moneyOf } from "@civicsmith/world/substrate-money";
+import { sightOnNone } from "../../contract.ts";
 import { Eyes } from "../../src/sight.ts";
 import { calculationTexts } from "../../src/worked-out.ts";
-import { stateOf } from "./kept.ts";
-import { world } from "./world.ts";
+import { factsOf, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
@@ -40,7 +40,7 @@ export const Cases = casesObject({
           inputs: [{ name: "awards", ref: { moneyFacts: [fact] } }],
           ...{ recipe: null, threshold: null, methodNote: null, evidenceOf: [], focus: null },
         } as never);
-        return calculationTexts(Eyes.onNone(stateOf(w), await w.as("ann")), id);
+        return calculationTexts(Eyes.of(sightOnNone(factsOf(w), await w.as("ann"))), id);
       };
       for (const gives of [true, null]) {
         const held = await texts(gives);

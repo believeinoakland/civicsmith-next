@@ -10,11 +10,10 @@ import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
-import { blanksGiven } from "../../src/blanks.ts";
+import { blanksGiven, sightOn, sightOnNone } from "../../contract.ts";
 import { Eyes } from "../../src/sight.ts";
 import { occurrenceTexts } from "../../src/worked-out.ts";
-import { stateOf } from "./kept.ts";
-import { opened, world } from "./world.ts";
+import { factsOf, opened, world } from "./world.ts";
 
 const day = (value: string) => ({ value, precision: "day", zone: "America/Halifax" });
 /** An event of an office on a day, by a paper that everybody sees. */
@@ -67,8 +66,8 @@ export const Cases = casesObject({
         const window = { obligation, asOf: "2026-12-22T09:30:00Z", from: "2026-01-01", to: "2027-06-01" };
         const [one = assert.fail("no occurrence")] = (await w.done("ann", occurrencesOf, window)).occurrences;
         const told = async (who: Who) => {
-          const eyes = Eyes.onNone(stateOf(w), await w.as(who));
-          const all = await occurrenceTexts(eyes, { obligation, occurrence: one.key }, () => null);
+          const eyes = sightOnNone(factsOf(w), await w.as(who));
+          const all = await occurrenceTexts(Eyes.of(eyes), { obligation, occurrence: one.key }, () => null);
           return [all !== null, eyes.withheld];
         };
         assert.deepEqual(await told("bo"), [true, false]);
@@ -106,7 +105,7 @@ export const Cases = casesObject({
       const rests = [{ on: { determination }, as: "rests_on" }] as never;
       const action = await opened(w, one.office, { tier: "file_freely", rests });
       const filled = async () => {
-        const eyes = Eyes.on(stateOf(w), await w.as("bo"), action) ?? assert.fail("bo sees the action");
+        const eyes = sightOn(factsOf(w), await w.as("bo"), action) ?? assert.fail("bo sees the action");
         const its = blanksGiven(eyes, new Map(), () => "undetermined").find(({ name }) => name === "act_day");
         return its?.value ?? (its !== undefined && "why" in its && its.why);
       };

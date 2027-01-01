@@ -1,24 +1,28 @@
 // How all that a text rests on stands, and whether it moved (the contract's head, "what moved"). It goes by what is so, and
 // tells a call only what it may see.
+
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { type ActionHeld, type ActionId, type Written as ActionWords, entryOf } from "@civicsmith/slice-action";
 import { type ClockHeld, type ClockId, clockOf, courseOf } from "@civicsmith/slice-action-dates";
 import { findingStands } from "@civicsmith/slice-determinations";
-import { questionOf } from "@civicsmith/slice-inquiry";
-import type { Eyes } from "./eyes.ts";
 import {
+  actionSeen,
   actionWhole,
   type CiteHeld,
+  carriedBy,
   citeSeen,
   determinationRead,
   determinationsUnder,
   determinationWhole,
   isActWithdrawn,
+  isCarriedTold,
+  normsNamed,
+  ofKey,
   restsOf,
-} from "./rests.ts";
-import { actionSeen } from "./sight.ts";
+} from "@civicsmith/slice-filing-facts";
+import { questionOf } from "@civicsmith/slice-inquiry";
+import type { Eyes } from "./eyes.ts";
 import type { State } from "./state.ts";
-import { carriedBy, isCarriedTold, normsNamed, ofKey } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 
 /** What a version or an approval rests on. A date by which an answer is asked is one of the action's, all of which are
@@ -62,19 +66,19 @@ const dateSays = ({ due, owedBy, stands, isDueUnfound }: ClockHeld) => ({
 });
 /** What a determination says, and whether it stands. */
 function judged(state: State, id: string) {
-  const held = determinationWhole(state, id);
+  const held = determinationWhole(state.facts, id);
   if (held === null) return null;
   return { standing: held.standing, rests: held.rests.map((one) => one.from) };
 }
 /** How each norm of it reads, and on which part, each by itself: told only to a call from which nothing of how it reads is
  *  withheld, so that nobody learns that it moved who may not learn how it reads. */
 function normsJudged(state: State, id: string, seen: Rested["seen"]): readonly Rested[] {
-  return (determinationWhole(state, id)?.norms ?? []).map(({ norm, portion, reads, shows }) => ({
+  return (determinationWhole(state.facts, id)?.norms ?? []).map(({ norm, portion, reads, shows }) => ({
     name: `reads:${id}:${norm}:${portion ?? ""}`,
     stands: [reads, "by" in shows ? (shows.part?.key ?? null) : null],
     seen: (eyes) => {
       if (!seen(eyes)) return false;
-      const mine = determinationRead(state, eyes.ctx, id)?.norms;
+      const mine = determinationRead(state.facts, eyes.ctx, id)?.norms;
       const isTold = mine?.some((one) => one.norm === norm && one.portion === portion && !one.withheld) === true;
       if (!isTold) eyes.withheld = true;
       return isTold;
@@ -87,11 +91,11 @@ function normsJudged(state: State, id: string, seen: Rested["seen"]): readonly R
 const isNamingTold = (eyes: Eyes, action: string, determinations: readonly string[]): boolean =>
   determinations.every((id) => {
     if (!eyes.sees(id as Id<string>)) return false;
-    const mine = determinationRead(eyes.state, eyes.ctx, id)?.norms ?? [];
-    return (determinationWhole(eyes.state, id)?.norms ?? []).every(({ norm, portion }) =>
+    const mine = determinationRead(eyes.state.facts, eyes.ctx, id)?.norms ?? [];
+    return (determinationWhole(eyes.state.facts, id)?.norms ?? []).every(({ norm, portion }) =>
       mine.some((one) => one.norm === norm && one.portion === portion && !one.withheld),
     );
-  }) && carriedBy(eyes.state, action).every((one) => isCarriedTold(eyes.sight, one));
+  }) && carriedBy(eyes.state.facts, action).every((one) => isCarriedTold(eyes.sight, one));
 
 /** Something a text rests on: its name in a basis, how it stands, and whether a call sees it. */
 type Rested = { readonly name: string; readonly stands: unknown; readonly seen: (eyes: Eyes) => boolean };
@@ -111,7 +115,7 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
       : [
           {
             name: `norms:${under.join(",")}`,
-            stands: normsNamed(state, action.action).map(ofKey),
+            stands: normsNamed(state.facts, action.action).map(ofKey),
             seen: (eyes: Eyes) => isNamingTold(eyes, action.action, under),
           },
         ]),
@@ -119,7 +123,7 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
     {
       ...{ name: "addressee", stands: to },
       seen: (eyes) => {
-        const mine = actionSeen(state, eyes.ctx, action.action);
+        const mine = actionSeen(state.facts, eyes.ctx, action.action);
         return mine !== null && digestOf(mine.to) === digestOf(to);
       },
     },
@@ -160,7 +164,7 @@ function ofCite(state: State, { on, thing }: RestsUpon["cites"][number]): readon
   return [{ name, stands: { from: rests.from, because }, seen }];
 }
 const restedOn = (state: State, of: RestsUpon): readonly Rested[] => [
-  ...state.once(null, `rested ${of.action}`, () => ofAction(state, actionWhole(state, of.action))),
+  ...state.once(null, `rested ${of.action}`, () => ofAction(state, actionWhole(state.facts, of.action))),
   ...of.cites.flatMap((one) => ofCite(state, one)),
 ];
 const digested = (rested: readonly Rested[]): string =>
@@ -183,7 +187,7 @@ export const restsOnWithdrawn = (
   { action, cites }: { readonly action: string; readonly cites: readonly { readonly on: CiteHeld }[] },
 ): boolean =>
   [
-    ...determinationsUnder(actionWhole(eyes.state, action)),
+    ...determinationsUnder(actionWhole(eyes.state.facts, action)),
     ...cites.flatMap(({ on }) => ("determination" in on ? [on.determination] : [])),
   ].some((id) => isActWithdrawn(eyes.sight, id));
 
@@ -197,7 +201,8 @@ const goneFrom = (action: string, name: string): Rested => ({
     if (!was.every((one) => eyes.sees(one as Id<string>))) return false;
     // What it named goes by those it rests on now too, one of which may be new and hidden.
     return (
-      form !== "norms" || isNamingTold(eyes, action, [...was, ...determinationsUnder(actionWhole(eyes.state, action))])
+      form !== "norms" ||
+      isNamingTold(eyes, action, [...was, ...determinationsUnder(actionWhole(eyes.state.facts, action))])
     );
   },
 });

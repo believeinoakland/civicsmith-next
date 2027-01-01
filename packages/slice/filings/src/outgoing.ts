@@ -9,20 +9,30 @@ import { entryOf } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
+import {
+  type BlankFilled,
+  blankTold,
+  type ClaimsRead,
+  citeSeen,
+  claimsRead,
+  determinationWhole,
+  disclosedBy,
+  findingsUnder,
+  noticesFor,
+  pieceKey,
+  thingsOf,
+  venueSeen,
+} from "@civicsmith/slice-filing-facts";
 import { versionSince } from "@civicsmith/slice-filing-templates";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { passageElsewhere } from "./as-sent.ts";
 import { basisMoved, basisSeen, type RestsUpon, restsOnWithdrawn } from "./basis.ts";
-import { blankTold, claimsRead, thingsOf } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
-import { disclosedBy } from "./disclosures.ts";
-import { pieceKey } from "./exhibits.ts";
 import { Eyes, type TextSeen, textSeen } from "./eyes.ts";
 import { blanksGiven } from "./from-record.ts";
-import type { ClaimsRead } from "./given.ts";
 import {
   type ApprovalHeld,
   actHeld,
@@ -48,13 +58,10 @@ import {
 import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.ts";
 import { notCurrent, placedFrom, placedIn, placedShown, statementsMoved } from "./placed.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
-import { noticesFor } from "./points.ts";
-import { citeSeen, determinationWhole, findingsUnder } from "./rests.ts";
 import { sentencesRead, sentencesShown } from "./sentences.ts";
 import { digestsTold, fingerprintsTold, sentNow, versionSent } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
 import { accept, asJson, blanksIn, holdsPrinted, jsonOf, limitOf, refuse, sentenceKey, wordsOf } from "./values.ts";
-import { venueSeen } from "./venue.ts";
 
 /** What a version rests on. */
 export const upon = (eyes: Eyes, of: VersionOf): RestsUpon => ({
@@ -126,7 +133,7 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
   if (eyes.action === null) return [];
   const asking = Eyes.on(eyes.state, eyes.ctx, eyes.action.action);
   const open = names.every((name) => held.has(name)) || asking === null ? [] : blanksGiven(asking, claims);
-  return names.map((name): C.BlankFilled => {
+  return names.map((name): BlankFilled => {
     const filled = held.get(name);
     const blank = name as C.BlankName;
     if (filled === undefined) {
@@ -149,7 +156,7 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const removedFrom = (state: State, act: string, blank: string) =>
   ({ why: "passage_removed", at: emptiedAt(state, act, fillSlot(blank)) }) as const;
-const blankWhy = (one: C.BlankFilled) =>
+const blankWhy = (one: BlankFilled) =>
   one.value === null && one.why !== "passage_removed" ? one.why : "yours_to_fill";
 /** Whether a call sees what a blank was read from: the text's own action, or a thing the record holds. */
 function sourceSeen(eyes: Eyes, thing: Id<string>): boolean {
@@ -198,7 +205,7 @@ function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: File
     const cites = citesUnder(eyes, of);
     for (const one of cites) citeSeen(asking.sight, one);
     const judged = rested.flatMap((thing) =>
-      determinationWhole(state, thing) === null ? [] : [{ determination: thing as DeterminationId }],
+      determinationWhole(state.facts, thing) === null ? [] : [{ determination: thing as DeterminationId }],
     );
     disclosedBy(asking.sight, null, findingsUnder(asking.sight, [...judged, ...cites.map((one) => one.on)]));
   }

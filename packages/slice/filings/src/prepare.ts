@@ -1,22 +1,21 @@
 // Writing a version of a text, its first or a next one. What a text states is judged here, at once but for what its
 // sentences cite and what other teams' findings claim, which is waited for; and once more in the transaction that
 // writes, where all of it must read as it was judged, or it is judged again from the start.
+
 import { isLocale } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { Wording } from "@civicsmith/slice-action";
 import { type ClockId, clockOf } from "@civicsmith/slice-action-dates";
+import { type ClaimsRead, claimsRead, mayPrepare, type PassageGiven } from "@civicsmith/slice-filing-facts";
 import { versionToUse } from "@civicsmith/slice-filing-templates";
 import type * as C from "../contract.ts";
 import { basisNow } from "./basis.ts";
-import { claimsRead, type PassageGiven } from "./blanks.ts";
 import { bareWords, parted } from "./cutting.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { actOnAction, actOnText, type Eyes } from "./eyes.ts";
 import { blanksGiven, givenSeen, passagesGiven } from "./from-record.ts";
-import type { ClaimsRead } from "./given.ts";
 import { documentsIn, fillsHeld, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
-import { mayPrepare } from "./may-prepare.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
 import { sentNow } from "./standing.ts";

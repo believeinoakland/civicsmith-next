@@ -50,19 +50,21 @@ function ofAction(eyes: Eyes, action: string): readonly C.FaceDisclosure[] {
   });
 }
 /** Everything that what is made of an action and of these findings discloses, each once. */
-export function disclosedBy(eyes: Eyes, action: string | null, rests: readonly RestsOnHeld[]) {
+export function disclosedBy(sight: C.Sight, action: string | null, rests: readonly RestsOnHeld[]) {
+  const eyes = Eyes.of(sight);
   const all = [...(action === null ? [] : ofAction(eyes, action)), ...rests.flatMap((one) => ofFinding(eyes, one))];
   return [...new Map(all.map((one) => [same(one), one] as const)).values()];
 }
 export const disclosuresFor: typeof C.disclosuresFor = (handle, ctx, action, rests) => {
-  const state = State.of(handle);
+  const state = State.anew(handle);
   const eyes = action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, action);
   if (eyes === null) return { discloses: [], withheld: true };
   return { discloses: disclosedBy(eyes, action, rests), withheld: eyes.withheld };
 };
 
 /** The stake a project declares in its matter, and since when, none where there is no project; or that it can't be read. */
-export function stakeDeclared(state: State, project: Id<string> | null) {
+export function stakeDeclared(facts: C.FilingFacts | State, project: Id<string> | null) {
+  const state = State.of(facts);
   const declared = project === null ? { stake: null, since: null } : state.given.stake(project);
   if (declared === null) return refuse("stake_unread");
   const { stake: says, since } = declared;
@@ -78,7 +80,7 @@ function creditIsTheirs(state: State, ctx: CallContext, credit: Parameters<typeo
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export const stampFor: typeof C.stampFor = (handle, ctx, project, bytes, credit) => {
-  const state = State.of(handle);
+  const state = State.anew(handle);
   const { publicRead, stances, whole } = state.given;
   if (!creditIsTheirs(state, ctx, credit)) return refuse("credit_not_yours");
   const matterStake = stakeDeclared(state, project);

@@ -1,7 +1,9 @@
 // What members are told: that a text they approved was not recorded as sent. An item is derived at each reading, for
 // the member who approved the text alone, and only while they see it.
+
 import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { actionOver } from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import { basisMoved } from "./basis.ts";
 import { PACKAGE_NAME, recordTextSent, TYPE, takeBackApproval } from "./declare.ts";
@@ -10,7 +12,6 @@ import { type ApprovalHeld, approvalsHeld, fileHeld, textsApprovedBy } from "./h
 import type { VersionOf } from "./lines.ts";
 import { latestOf, listsGone, upon } from "./outgoing.ts";
 import { statementsMoved } from "./placed.ts";
-import { actionOver } from "./rests.ts";
 import { sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";

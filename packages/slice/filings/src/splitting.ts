@@ -1,7 +1,8 @@
 // The one splitter of words into sentences. A sentence keeps every mark a member made on it by its words, so the rules
 // are this package's own and few: a platform's would change with its version.
+
 import { languageWords } from "@civicsmith/found-jurisdictions";
-import { primaryOf } from "./evidence.ts";
+import { primaryOf } from "@civicsmith/slice-filing-facts";
 import type { State } from "./state.ts";
 import { sentenceKey, spelled } from "./values.ts";
 

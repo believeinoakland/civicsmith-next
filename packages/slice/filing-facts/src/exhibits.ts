@@ -9,7 +9,7 @@ import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type EvidenceStated, type GradeStated, kindIn } from "./profile.ts";
-import { accountOf, actionWhole, type CiteHeld, determinationFor, restsOf, versionPublished } from "./rests.ts";
+import { accountOf, actionWhole, determinationFor, restsOf, versionPublished } from "./rests.ts";
 import { Eyes } from "./sight.ts";
 import { State } from "./state.ts";
 import { asJson } from "./values.ts";
@@ -46,7 +46,8 @@ const asksOf = (view: View, kind: string | null): EvidenceStated | null =>
   kind === null ? null : (kindIn(view, kind)?.evidence ?? null);
 
 /** Each piece once, in the order given, as the eyes see it, beside what the venue of a kind asks (`standardOf`); one the call may not see is left out, and is withheld. */
-export function exhibitsSeen(eyes: Eyes, kind: string | null, pieces: readonly PieceNamed[]) {
+export function exhibitsSeen(sight: C.Sight, kind: string | null, pieces: readonly PieceNamed[]) {
+  const eyes = Eyes.of(sight);
   const asks = asksOf(eyes.state.given.profiles().view, kind);
   const once = new Map(pieces.map((piece) => [pieceKey(piece), piece] as const));
   const exhibits = [...once.values()].flatMap((piece): readonly C.Exhibit[] => {
@@ -59,7 +60,7 @@ export function exhibitsSeen(eyes: Eyes, kind: string | null, pieces: readonly P
   return { exhibits, standard };
 }
 export const exhibitsFor: typeof C.exhibitsFor = (handle, ctx, action, pieces) => {
-  const eyes = Eyes.onNone(State.of(handle), ctx);
+  const eyes = Eyes.onNone(State.anew(handle), ctx);
   const spoken = action === null ? null : Eyes.on(eyes.state, ctx, action);
   const seen = exhibitsSeen(eyes, spoken === null ? null : standardOf(spoken), pieces);
   // An id that nobody can say anything of is of something purged, or never named anything.
@@ -89,7 +90,8 @@ function piecesOfDetermination(eyes: Eyes, id: string): readonly PieceNamed[] {
 /** The pieces that the action of the eyes rests on and that its sentences cite, named by the determinations and the
  *  findings themselves. Of another team's finding there are none. Something among them that the call may not see gives
  *  none, and is withheld. At once, so that the file is made of what stands in its own transaction. */
-export function piecesUnder(eyes: Eyes, cites: readonly CiteHeld[]): readonly PieceNamed[] {
+export function piecesUnder(sight: C.Sight, cites: readonly C.CiteHeld[]): readonly PieceNamed[] {
+  const eyes = Eyes.of(sight);
   const { state } = eyes;
   const { determinations, inquiries, whole } = state.given;
   const determination = (id: Id<string>) => (eyes.sees(id) ? piecesOfDetermination(eyes, id) : []);

@@ -1,14 +1,21 @@
 // Who sees a text and who may act on it (the contract's head), and what a call is shown of what a member wrote. A text is
 // seen as its action is, which `slice/action` alone judges; what a call sees of that, and of what it names, is
-// `sight.ts`'s to say.
+// `slice/filing-facts`' to say.
+
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { proposalsTold } from "@civicsmith/kernel-work";
+import {
+  actOnAction as actOnSight,
+  type Sight,
+  sessionRefused,
+  sightOn,
+  sightOnNone,
+} from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import { FILINGS_FREE_WORDS, TEXT_ID } from "./declare.ts";
 import { fillsHeld, type ProposalKept, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
-import { actOnAction as actOnSight, Eyes as Sight } from "./sight.ts";
-import { type State, sessionRefused } from "./state.ts";
+import { type State } from "./state.ts";
 import { accept, asJson, refuse } from "./values.ts";
 
 /** What a call sees through, made once a call for one action, or for words that are of none: its sight of them, which
@@ -29,11 +36,11 @@ export class Eyes {
   /** Those by which a call sees an action and its texts, or `null` where it may not, or none is held. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   static on(state: State, ctx: CallContext, action: unknown): Eyes | null {
-    const sight = Sight.on(state, ctx, action);
+    const sight = sightOn(state.facts, ctx, action);
     return sight === null ? null : new Eyes(state, sight);
   }
   static onNone(state: State, ctx: CallContext): Eyes {
-    return new Eyes(state, Sight.onNone(state, ctx));
+    return new Eyes(state, sightOnNone(state.facts, ctx));
   }
   /** Whether anything asked for was kept from the call. */
   get withheld(): boolean {
@@ -121,7 +128,7 @@ export function textSeen(state: State, ctx: CallContext, id: unknown): TextSeen 
 /** The eyes of a member who may act on an action's texts, or why they may not, what they can't see being refused as
  *  `unknown` before anything else is said of it. An act asks it before it judges and once more as it writes. */
 export function actOnAction<K extends string>(state: State, ctx: CallContext, action: unknown, unknown: K) {
-  const sight = actOnSight(state, ctx, action, unknown);
+  const sight = actOnSight(state.facts, ctx, action, unknown);
   return sight.ok ? accept(new Eyes(state, sight.value)) : sight;
 }
 /** The same of a text. */

@@ -8,17 +8,19 @@ import { type ActionHeld, actionOf, ENTRY_ID, placeOf, sightOf } from "@civicsmi
 import { OBSERVATION_ID } from "@civicsmith/slice-content";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import { gate, openToAll, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
-import { type State, sessionRefused } from "./state.ts";
+import type * as C from "../contract.ts";
+import { State, sessionRefused } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 /** An action as a call sees it, `null` for none. */
-export const actionSeen = (state: State, ctx: CallContext, action: unknown): ActionHeld | null =>
-  typeof action !== "string"
-    ? null
-    : state.once(ctx, `action ${action}`, () => {
-        const held = actionOf(state.given.actions, ctx, action);
-        return held.ok ? held.value : null;
-      });
+export function actionSeen(facts: C.FilingFacts | State, ctx: CallContext, action: unknown): ActionHeld | null {
+  if (typeof action !== "string") return null;
+  const state = State.of(facts);
+  return state.once(ctx, `action ${action}`, () => {
+    const held = actionOf(state.given.actions, ctx, action);
+    return held.ok ? held.value : null;
+  });
+}
 
 /** What each call is told in its own way and `withheld` says nothing of: what was removed, and what moved since; and the
  *  cures, which are records of their own. */
@@ -27,7 +29,7 @@ const sayingsOf = (read: unknown): string => JSON.stringify(read, (key, one) => 
 
 /** What a call sees through, made once a call for one action, or for words that are of none. Everything
  *  shown goes by it, so that what is left out is told of (`withheld`) and never passed over in silence. */
-export class Eyes {
+export class Eyes implements C.Sight {
   readonly state: State;
   readonly ctx: CallContext;
   /** `null` for words of no action. */
@@ -41,6 +43,11 @@ export class Eyes {
     this.ctx = ctx;
     this.action = action;
     this.opened = opened;
+  }
+  /** What a sight holds, which was made here. */
+  static of(sight: C.Sight): Eyes {
+    if (!(sight instanceof Eyes)) throw new TypeError("filing-facts: a sight was not made by sightOn or sightOnNone");
+    return sight;
   }
   /** Those by which a call sees an action and its texts, or `null` where it may not, or none is held. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -96,8 +103,12 @@ export class Eyes {
   }
 }
 
+export const sightOn: typeof C.sightOn = (facts, ctx, action) => Eyes.on(State.of(facts), ctx, action);
+export const sightOnNone: typeof C.sightOnNone = (facts, ctx) => Eyes.onNone(State.of(facts), ctx);
+
 /** Why a member's place lets them make no act on the texts of an action they see. */
-export function placeRefused(state: State, ctx: CallContext, action: ActionHeld) {
+export function placeRefused(facts: C.FilingFacts | State, ctx: CallContext, action: ActionHeld) {
+  const state = State.of(facts);
   if (action.project !== null) {
     const place = gate(state.given.stances, ctx, action.project);
     if (!place.ok) return place.code;
@@ -110,7 +121,13 @@ const partRefused = (state: State, ctx: CallContext, action: ActionHeld) =>
   state.given.contribute(ctx) ? placeRefused(state, ctx, action) : ("capability_missing" as const);
 /** The eyes of a member who may act on an action's texts, or why they may not, what they can't see being refused as
  *  `unknown` before anything else is said of it. An act asks it before it judges and once more as it writes. */
-export function actOnAction<K extends string>(state: State, ctx: CallContext, action: unknown, unknown: K) {
+export function actOnAction<K extends string>(
+  facts: C.FilingFacts | State,
+  ctx: CallContext,
+  action: unknown,
+  unknown: K,
+) {
+  const state = State.of(facts);
   const session = sessionRefused(ctx);
   if (session !== null) return refuse(session);
   const eyes = Eyes.on(state, ctx, action);
@@ -123,7 +140,8 @@ export function actOnAction<K extends string>(state: State, ctx: CallContext, ac
  *  told is no. It is the one judge of what a text's bundle names by an edge, and of what the record fills a blank from by
  *  itself. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-export function openToReaders(state: State, project: Id<string> | null, thing: Id<string>): boolean {
+export function openToReaders(facts: C.FilingFacts | State, project: Id<string> | null, thing: Id<string>): boolean {
+  const state = State.of(facts);
   const { actions, record, stances } = state.given;
   if (parseId(ENTRY_ID, thing).ok) {
     const place = placeOf(actions, thing);

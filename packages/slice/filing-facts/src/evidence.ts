@@ -17,7 +17,6 @@ import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
 import { accountOfDetermination } from "./points.ts";
 import {
   accountOf,
-  type Cited,
   citeSeen,
   claimsImported,
   determinationFor,
@@ -236,7 +235,7 @@ function noted(entry: EntryShown): readonly (string | null)[] {
 /** What one cite holds for a call; `null` for one that stands no more, which bears out nothing. `whole` is whether the
  *  call may see all of what it holds, and `unread` whether some of its document's text isn't read. */
 type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boolean; readonly unread: boolean };
-async function holdsOf(eyes: Eyes, { on: cite, thing }: Cited): Promise<Holds> {
+async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds> {
   const { state, ctx } = eyes;
   // Eyes of its own, since what is withheld beneath one cite says nothing of another.
   const own = eyes.action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
@@ -275,16 +274,7 @@ function namesFor(eyes: Eyes): readonly string[] {
   return [...named, ...addressed(eyes), ...(press === null ? [] : [press]), ...others];
 }
 
-export type SentenceAsked = {
-  readonly words: string;
-  readonly as: C.StatedAs;
-  readonly cites: readonly Cited[];
-};
-/** What the check finds of a sentence, as far as the call may see what it cites; `whole`, whether that is all of it, and
- *  else the check can't be made for this call. */
-export type SentenceChecked = { readonly faults: readonly C.FaultShown[]; readonly whole: boolean };
-
-const keyOf = ({ on }: Cited): string => JSON.stringify(on);
+const keyOf = ({ on }: C.Cited): string => JSON.stringify(on);
 /** What stands in for a determination that stands no more where a sentence says that an act complied, or did not: the
  *  record then holds neither. */
 const NEITHER = evidence([], { determined: ["unclear"] });
@@ -295,11 +285,12 @@ const NEITHER = evidence([], { determined: ["unclear"] });
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 export async function checked(
-  eyes: Eyes,
-  sentences: readonly SentenceAsked[],
+  sight: C.Sight,
+  sentences: readonly C.SentenceAsked[],
   language: string,
   { unreadIn }: { readonly unreadIn: "facts" | "all" } = { unreadIn: "facts" },
-): Promise<readonly SentenceChecked[]> {
+): Promise<readonly C.SentenceChecked[]> {
+  const eyes = Eyes.of(sight);
   const cites = new Map(sentences.flatMap((one) => one.cites.map((cite) => [keyOf(cite), cite] as const)));
   const holds = new Map(
     await Promise.all([...cites].map(async ([key, cite]) => [key, await holdsOf(eyes, cite)] as const)),
@@ -307,7 +298,7 @@ export async function checked(
   // Every part of a thing cited is cited by a place of its own, by which the check asks for it.
   const parts: (Evidence | null)[] = [];
   const placed = (part: Evidence | null) => ({ to: "action", item: parts.push(part) - 1 }) as const;
-  const stated = (one: SentenceAsked, fallen: (cite: Cited) => Evidence | null) => ({
+  const stated = (one: C.SentenceAsked, fallen: (cite: C.Cited) => Evidence | null) => ({
     text: one.words,
     as: one.as === "own_doing" ? ("own_reason" as const) : one.as,
     cites: one.cites.flatMap((cite) => {

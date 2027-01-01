@@ -1,17 +1,18 @@
 // The check of a member's own words, in their own hidden project. They are never the team's act: nothing here is kept,
 // pointed out for its wording, or told to anybody else.
+
 import { isLocale } from "@civicsmith/found-jurisdictions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { checked, type SentenceChecked, sessionRefused } from "@civicsmith/slice-filing-facts";
 import type { OwnSentence } from "@civicsmith/slice-project-journal";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { type ArgsOf, FILINGS_MAX, PARSE } from "./declare.ts";
-import { checked, type SentenceChecked } from "./evidence.ts";
 import { Eyes } from "./eyes.ts";
 import { citesOf, marksJudged } from "./sentences.ts";
 import { sentencesOf } from "./splitting.ts";
-import { State, sessionRefused } from "./state.ts";
+import { State } from "./state.ts";
 import { accept, refuse, sentenceKey, wordsOf } from "./values.ts";
 
 /** Why a project is none that a member's own words are checked in. That they joined it is asked before anything is said

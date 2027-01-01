@@ -1,27 +1,28 @@
 // The statements of Civicsmith's that a version places, and how each stands (the contract's head, "Civicsmith's statement
-// in a text"). What it would state now, and what the action carries, `statement.ts` says.
+// in a text"). What it would state now, and what the action carries, `slice/filing-facts` says.
+
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { caseStating } from "@civicsmith/slice-action";
 import type { PieceNamed } from "@civicsmith/slice-content";
+import {
+  carriedBy,
+  isActWithdrawn,
+  isCarriedTold,
+  type NoneNow,
+  ofKey,
+  type RuleOf,
+  type StatedNow,
+  statedNow,
+  statedTo,
+} from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
 import { fillsHeld, passageWords, type VersionHeld } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
-import { isActWithdrawn } from "./rests.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import {
-  carriedBy,
-  isCarriedTold,
-  type NoneNow,
-  type Of,
-  ofKey,
-  type StatedNow,
-  statedNow,
-  statedTo,
-} from "./statement.ts";
 import { OUTGOING_STATEMENT } from "./tables.ts";
 import { jsonOf } from "./values.ts";
 
@@ -34,7 +35,7 @@ const caseOf = (state: State, now: StatedNow) =>
     : null;
 
 /** A statement as a version places it, with its words, `null` once they are removed. */
-export type PlacedHeld = Of & {
+export type PlacedHeld = RuleOf & {
   readonly documents: readonly Id<string>[];
   readonly pieces: readonly PieceNamed[];
   readonly says: string | null;
@@ -47,7 +48,7 @@ export function placedIn(state: State, of: VersionHeld): readonly PlacedHeld[] {
   const fill = fillsHeld(state, of).find(({ blank }) => blank === "statement");
   const words = fill === undefined || fill.value === null ? [] : passageWords(state, of, fill);
   return rows.map((row, at) => ({
-    ...({ determination: row.determination, norm: row.norm, portion: row.portion } as unknown as Of),
+    ...({ determination: row.determination, norm: row.norm, portion: row.portion } as unknown as RuleOf),
     ...{ documents: jsonOf(row.documents), pieces: jsonOf(row.pieces), says: words[at] ?? null },
   }));
 }
@@ -62,7 +63,7 @@ const isFilled = (state: State, of: VersionHeld): boolean =>
  *  same words, since a passage may have been laid anew meanwhile; else as they were when it was placed. */
 export const piecesPlaced = (state: State, of: VersionHeld): readonly PieceNamed[] =>
   placedIn(state, of).flatMap((one) => {
-    const now = statedNow(state, one);
+    const now = statedNow(state.facts, one);
     return "says" in now && now.says === one.says ? now.pieces : one.pieces;
   });
 
@@ -72,7 +73,7 @@ type Standing = {
   /** `null` where its words are removed, so that nothing tells whether they would be the same. */
   readonly stands: C.StatementPlaced["stands"];
   /** Where it moved only since the action carries others than are placed: those that are on one side alone. */
-  readonly others: readonly Of[];
+  readonly others: readonly RuleOf[];
   readonly statedBy: C.StatementPlaced["statedBy"];
   /** Whether how it stands turns on a case that isn't published: one that is held, or that none is. One accepted of
    *  another team's is seen by every member. */
@@ -82,8 +83,8 @@ const isSent = (state: State, { text, version }: VersionOf): boolean =>
   sentNow(state, text.text)?.version === version.version;
 /** The statements that the action carries and a version doesn't place, and those it places that the action carries no
  *  more. */
-function othersThan(state: State, of: VersionOf, placed: readonly PlacedHeld[]): readonly Of[] {
-  const carried = carriedBy(state, of.text.action);
+function othersThan(state: State, of: VersionOf, placed: readonly PlacedHeld[]): readonly RuleOf[] {
+  const carried = carriedBy(state.facts, of.text.action);
   const [there, here] = [new Set(carried.map(ofKey)), new Set(placed.map(ofKey))];
   return [...carried.filter((one) => !here.has(ofKey(one))), ...placed.filter((one) => !there.has(ofKey(one)))];
 }
@@ -97,10 +98,10 @@ export function standingOf(state: State, of: VersionOf): readonly Standing[] {
   const others = sent ? [] : othersThan(state, of, placed);
   // One that reads otherwise than the action carries it moved by itself, and says nothing of those beside it.
   const turned = new Set(
-    sent ? [] : carriedBy(state, of.text.action).flatMap((one) => (one.stands === "stands" ? [] : [ofKey(one)])),
+    sent ? [] : carriedBy(state.facts, of.text.action).flatMap((one) => (one.stands === "stands" ? [] : [ofKey(one)])),
   );
   return placed.map((one): Standing => {
-    const now = statedNow(state, one);
+    const now = statedNow(state.facts, one);
     if (!("says" in now)) {
       const stands = now.none === "cure_withdrawn" ? now.none : "gone";
       return { placed: one, now, stands, others: [], statedBy: null, onHeld: false };
@@ -122,7 +123,7 @@ export function standingOf(state: State, of: VersionOf): readonly Standing[] {
 function toldOf(eyes: Eyes, all: readonly Standing[]): ReadonlySet<Standing> {
   return quietly(eyes, () => {
     const seen = new Set(all.filter((one) => isSeen(eyes, one)));
-    const isOtherTold = (of: Of) => {
+    const isOtherTold = (of: RuleOf) => {
       const mine = all.find(({ placed }) => ofKey(placed) === ofKey(of));
       return mine === undefined ? isCarriedTold(eyes.sight, of) : seen.has(mine);
     };
@@ -135,7 +136,7 @@ function isSeen(eyes: Eyes, { placed, now, onHeld }: Standing): boolean {
   const documents = [...placed.documents, ...("says" in now ? now.documents : [])];
   const mine = [placed.determination, ...documents].map((one) => eyes.sees(one) || eyes.went(one) !== null);
   if (!mine.every((one) => one)) return false;
-  const told = statedTo(state, ctx, placed);
+  const told = statedTo(state.facts, ctx, placed);
   return "says" in told ? "says" in now && told.says === now.says : told.none !== "withheld";
 }
 /** The eyes' own answer, by which nothing is said to be withheld of what is only judged. */

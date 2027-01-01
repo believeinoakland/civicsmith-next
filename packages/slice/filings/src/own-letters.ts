@@ -3,6 +3,7 @@
 // sent by a text here or by an entry of an action alone, under another id, out of what was sent, or as a copy of it. It
 // decides for one call, by the actions and documents that the call sees: a letter it may not see is as none, since a
 // refusal by it would tell that it is there, and what it says to whoever tries words.
+
 import { bounds, type When } from "@civicsmith/found-civil-time";
 import { arrivalsOf, arrivalsUntold, tiesOf } from "@civicsmith/intake-capture";
 import { passageParts } from "@civicsmith/intake-text";
@@ -19,10 +20,10 @@ import {
   entriesOf,
   entryOf,
 } from "@civicsmith/slice-action";
+import { actionSeen } from "@civicsmith/slice-filing-facts";
 import { wasCut } from "./as-sent.ts";
 import { Eyes, textSeen } from "./eyes.ts";
 import { sendingsHeld, sentBy, stillHeld, textsHeld, type VersionHeld, versionsHeld, wordsFilled } from "./held.ts";
-import { actionSeen } from "./sight.ts";
 import type { State } from "./state.ts";
 import { OUTGOING, SENDING, SIGNATURE } from "./tables.ts";
 import { bareOf } from "./values.ts";
@@ -174,7 +175,7 @@ const versionsSent = (state: State, ctx: CallContext) =>
       .rows(
         sql`SELECT s.outgoing, s.version, s.entry, o.action FROM ${SENDING} s JOIN ${OUTGOING} o ON o.outgoing = s.outgoing`,
       )
-      .filter(({ action }) => actionSeen(state, ctx, action) !== null)
+      .filter(({ action }) => actionSeen(state.facts, ctx, action) !== null)
       .flatMap((row) =>
         versionsHeld(state, String(row.outgoing))
           .filter(({ version }) => version === Number(row.version))
@@ -262,7 +263,7 @@ export const isCopyOfLetter = (
   state.once(ctx, `copy ${action} ${document}`, () => {
     const copy = bareOf(wordsOf(state, document) ?? "");
     if (copy === "" || isReply(state, ctx, document)) return false;
-    const mine = action === null || actionSeen(state, ctx, action) === null ? null : action;
+    const mine = action === null || actionSeen(state.facts, ctx, action) === null ? null : action;
     const own = (mine === null ? [] : entriesStanding(state, ctx, mine)).filter(({ is }) => is === "sent");
     // Each letter is read once, however many documents are compared with it.
     const said = [...own, ...sentWithoutText(state, ctx).filter((one) => one.action !== mine)].flatMap((one) =>

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
 import { endCure, linkCure } from "@civicsmith/slice-breach-effects";
+import { rulesToldOtherwise, statementOutside } from "@civicsmith/slice-filing-facts";
 import { bringEventBack, eventsConcerning, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, type Who, type World } from "@civicsmith/world";
@@ -12,10 +13,10 @@ import { stateInCase } from "@civicsmith/world/stated-cases";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { followedLater, type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { canceled } from "@civicsmith/world-determinations/cases";
-import { beforeApproving, beforePreparing, rulesToldOtherwise, statementOutside } from "../../contract.ts";
+import { beforeApproving, beforePreparing } from "../../contract.ts";
 import { carrying, foundOf, statementsOpened } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, revise } from "./saying.ts";
-import { filingsOf, opened, words, world } from "./world.ts";
+import { factsOf, opened, words, world } from "./world.ts";
 
 const LETTER = "We write about the contract. {{statement}} Please answer us.";
 const BROKEN = "the rule was not followed.";
@@ -72,7 +73,7 @@ export const Cases = casesObject({
       assert.deepEqual([placed.stands, placed.says, placed.codes], ["stands", moved.now, []]);
       assert.ok(placed.from.includes(document) && again.exhibits.some((its) => its.piece.document === document));
       const of = { determination: one.determination, norm: one.norm as never, portion: null };
-      const inPacket = statementOutside(filingsOf(w), await w.as("bo"), of);
+      const inPacket = statementOutside(factsOf(w), await w.as("bo"), of);
       assert.equal(inPacket.ok && inPacket.value.says, moved.now);
 
       const days = { from: "2026-08-04", to: null };
@@ -140,7 +141,7 @@ export const Cases = casesObject({
       const { refusedFor, otherwise } = await w.done("ann", beforeApproving, { text });
       const told = otherwise.map(({ norm, portion, putRight }) => [norm, portion, putRight]);
       assert.deepEqual([refusedFor, told], [[], [[one.norm, null, true]]]);
-      const inPacket = rulesToldOtherwise(filingsOf(w), await w.as("ann"), [], action, ["statement"]);
+      const inPacket = rulesToldOtherwise(factsOf(w), await w.as("ann"), [], action, ["statement"]);
       assert.deepEqual(inPacket, otherwise);
       const [mine, theirs] = [await approve(w, text), await approve(w, text, "bo")];
       assert.deepEqual(mine.approval.file, theirs.approval.file);

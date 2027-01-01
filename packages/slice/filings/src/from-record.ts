@@ -1,23 +1,26 @@
 // What the record gives a text, as this package takes it: with whose words each passage is, which only the letters sent can
-// tell (`as-sent.ts`), and each passage as it is kept. What fills a blank is `blanks.ts`'s to say. A briefing with its
+// tell (`as-sent.ts`), and each passage as it is kept. What fills a blank is `slice/filing-facts`' to say. A briefing with its
 // blanks too.
+
 import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import type { ActionId } from "@civicsmith/slice-action";
-import { versionToUse } from "@civicsmith/slice-filing-templates";
-import type * as C from "../contract.ts";
-import { whoseWords } from "./as-sent.ts";
 import {
+  actionWhole,
+  type BlankGiven,
   blanksBriefed,
   blankTold,
+  type ClaimsRead,
   claimsRead,
   type PassageGiven,
   blanksGiven as recordBlanks,
   passagesGiven as recordPassages,
-} from "./blanks.ts";
+  type WhoseWords,
+} from "@civicsmith/slice-filing-facts";
+import { versionToUse } from "@civicsmith/slice-filing-templates";
+import type * as C from "../contract.ts";
+import { whoseWords } from "./as-sent.ts";
 import { bareWords } from "./cutting.ts";
 import { Eyes } from "./eyes.ts";
-import type { BlankGiven, ClaimsRead, WhoseWords } from "./given.ts";
-import { actionWhole } from "./rests.ts";
 import { State } from "./state.ts";
 import { accept, asJson, bareOf, refuse } from "./values.ts";
 import type { BlankKept } from "./write.ts";
@@ -64,9 +67,9 @@ export const briefingOf: typeof C.briefingOf = async (handle, ctx, template, ver
     return refuse("template_unknown");
   const eyes = action === null ? null : Eyes.on(state, ctx, action);
   const claims: ClaimsRead = eyes === null ? new Map() : await claimsRead(eyes.sight);
-  const kind = eyes === null || action === null ? null : actionWhole(state, action).kind;
+  const kind = eyes === null || action === null ? null : actionWhole(state.facts, action).kind;
   const on = eyes?.sight ?? (action === null ? "not_recorded" : "withheld");
-  const blanks = blanksBriefed(state, on, claims, whoseIn(state));
+  const blanks = blanksBriefed(state.facts, on, claims, whoseIn(state));
   const found = versionToUse(state.given.templates, template, version, { use: "brief", kind });
   if (!found.ok) return found;
   return accept({

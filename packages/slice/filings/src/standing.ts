@@ -1,7 +1,9 @@
 // Whether a text is sent, whether it can still be revised (the contract's head, "how a text stands"), and what of a
 // version's digests may be told.
+
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { entryOf } from "@civicsmith/slice-action";
+import { actionOver, actionWhole } from "@civicsmith/slice-filing-facts";
 import {
   approvalsHeld,
   fillsHeld,
@@ -12,7 +14,6 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import { actionOver, actionWhole } from "./rests.ts";
 import { mayMove } from "./stands.ts";
 import type { State } from "./state.ts";
 
@@ -43,5 +44,5 @@ export function fingerprintsTold(state: State, text: string): ReadonlySet<Sha256
 /** Why a text can't be revised now, nor looked through for what to revise, or `null` where it can. */
 export function closedNow(state: State, text: Pick<TextHeld, "text" | "action">): "text_sent" | "action_over" | null {
   if (!mayMove(sentNow(state, text.text) === null ? "not_sent" : "sent", "revised")) return "text_sent";
-  return actionOver(actionWhole(state, text.action)) ? "action_over" : null;
+  return actionOver(actionWhole(state.facts, text.action)) ? "action_over" : null;
 }
