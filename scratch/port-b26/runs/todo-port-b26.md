@@ -246,3 +246,8 @@
 - Needless runs in the withdrawal so far: 4 (3 by B, 1 by the last builder)
 - 07:55 ARCH: IT closes 1390's notices itself after its folds: I DON'T run notices-done. Give it the 38 ids (b24-joint/ids.txt) + the 3 left out at the merge; nf0p5q7fz closes too (reason: its premise doesn't hold). Ruling 107 stays, nothing to build. After the merge: (a) look by reading whether any installation has covered copies from before; (b) needless runs: 3 in 1390 (told it 1 earlier). PORT: names its joined head of 1392 in 1.5-2 h (from 07:50); we join ours and run the ONE list; passes by `once` in its STATE.md
 - 07:58 CURE built a7a823524, READER going (also ns8pmm8jj in determinations). ids nk9g4vhhm alone
+- 08:02 WITHDRAW SOUND, 618640dbcb (reader F's commit read by me). Joins next landing with cure, scan, letters, names, then Port's head. DRAWER of nzt0a6de7 (Match leak): b26-match/paper.md, tree sm-b26-match; then blind reader, builder; then b24-twice commits 2+3 (joining/parting events on the screens)
+- 08:10 SCAN built 3ba63687cc, READER going
+- 08:06 covered copies from before: NO installation exists by the record (HANDOFF.md; 1270): told in pr.md; tell Arch at the merge
+- 08:09 1451 MERGED. Arch + Port told. The FIVE notices are raised ONLY after Arch closed 1390's (they'd join into open ones on the same item)
+- 08:16 NAMES built 14f2fea9df, READER going. CURE: first reader turned the rule round (39f9bd0c1f determinations, c3111bff87), SECOND READER going (may a breach's harm vanish for everybody without a word?). Needless runs in the next landing so far: 5 (3 B, 1 last builder, 1 names)

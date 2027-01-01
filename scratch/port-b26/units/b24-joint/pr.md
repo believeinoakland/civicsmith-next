@@ -2,7 +2,7 @@
 
 One landing: Port B's units 1 to 7 and what followed them, and three of Port's (an amount that a member entered, told in a case; covered copies; cleaned copies).
 
-**To be done after it: covered copies approved, or waiting for approval, before this have to be made anew, and the old ones removed.** They still hold the file's properties, and words that stood elsewhere. Nobody looked whether the trial installation has any. Those for cases are made anew by themselves.
+**To be done after it: covered copies approved, or waiting for approval, before this have to be made anew, and the old ones removed.** They still hold the file's properties, and words that stood elsewhere. By the record no installation exists yet (the trial installation is still to be made, `HANDOFF.md`; item 1270), so there is nothing to make anew today. Those for cases are made anew by themselves.
 
 ## What a member sees
 - **A day that isn't in its paper** is told so wherever it stands, and is nobody's: no law's, body's or contract's. **One whose paper is gone**, of an action's or a plan's date, counts as not found: the date reads "Undetermined" once it has passed, and nobody is told that it passed.

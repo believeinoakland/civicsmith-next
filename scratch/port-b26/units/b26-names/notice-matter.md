@@ -1,0 +1,5 @@
+On ui/matter `matter`, kind flaw. Weight 2, of a named office. Read in the code by the builder of claude/sm-b26-names, 1 January 2027; not tried. The like of what was added to n8dcah9sm that day, in the one chooser of this package that it doesn't name.
+
+Setting an act beside its rules begins with "whose duty" it was: an office or a body is looked for, and each found is offered by its name with its kind alone. Two offices of one name, such as the clerks of two cities, stand as two rows in the same words, and the one chosen is shown by the name alone. A determination can then be of the wrong office.
+Cause: src/making.ts, `theAct`, over the reading `bodies`, which src/making-seen.ts asks by `subjectsNamed`.
+Should: beside each of those who share a name, what tells them apart, and beside the one chosen too, also where it is fixed (`inPlaceOf`). src/told-apart.ts has both (`besideFound`, `besideChosen`): `bodies` asked by `lookForWhom(words, OFFICES, now, LISTED)`, and `askChosen(office.id, now)` once one is chosen; `askMaking` then takes the clock that `asks` has already.

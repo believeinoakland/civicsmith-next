@@ -1,25 +1,25 @@
-# What goes by a withdrawn event reads as not known: a cure, a harm, a letter's day (f2sm77, g137f4)
+# What goes by a withdrawn event reads the same whether or not a hidden paper still holds it: a cure, a harm, a letter's day (f2sm77, g137f4)
 
-A member withdraws an event recorded by mistake, by what they see of it. Two packages then told them, by how something read, whether a paper that they can't see still holds that event. Both now ask `eventWithdrawn` of `substrate/time` first, and answer the same with such a paper and without.
+A member withdraws an event recorded by mistake, by what they see of it. Three packages then told them, by how something read, whether a paper that they can't see still holds that event. Each now asks `eventWithdrawn` of `substrate/time` first, and answers the same with such a paper and without.
 
-- **slice/breach-effects:** a cure stands no more for that member (`order_untold`), nothing is said to be withheld, and a part of a harm reads `undetermined`. Before, both vanished for them where a hidden paper held the event.
+- **slice/determinations:** how the norms of such an act read, or read once, is withheld from that member, as the determination's own page already says (`mayTell` of `determinationSight`, and `causesSaid`). Before, where nothing else held the event it was told. `slice/breach-effects`, `slice/escalation` and `slice/plans` go by that answer.
+- **slice/breach-effects:** so a harm and a cure of that act, and a cure by it, are as none to them until the event is brought back. An event that was withdrawn tells them no more whose a document is (`not_the_office`).
 - **slice/filings:** a duty that the event set running is none to a letter's sentence, and the day is `undetermined`. Before, it was called withheld.
 
 ## Decided, as rulings (sessions, under Bob's delegation of technical questions; none of it his words)
-1. **For who saw an event that was withdrawn, what goes by it isn't known, and that is asked before anything the whole record says.** *Tradeoff:* a cure reads `order_untold` to them, though its breach, its later act or its passage may read otherwise as well; they see that reason once the event is put right.
-2. **A cure and a harm beneath a withdrawn act stay in sight.** *Tradeoff:* they tell that the rule once read as not followed, also to a member of whom something of that rule was withheld before the withdrawal. It was so already where nothing else held the event; to hide both instead would take a member's own record away by their own act, with no way to end the cure.
-3. **The harm goes with the cure, though the notice named the cure alone.** It hung on the same answer of `slice/determinations`, and would have gone on telling. *Tradeoff:* a wider change than the notice asked for, by some ten lines.
-4. **Nothing settles a breach of a withdrawn act for that member**, also where the evidence would clear it. *Tradeoff:* they can't end an escalation by it until somebody puts the event right; another member can.
-5. **An event that was withdrawn tells that member no more whose a document is**, though a row that names a hidden paper beside it stands. *Tradeoff:* the cure reads `not_the_office` to them, and stands for who sees that paper.
-6. **Who never saw the event goes on reading a letter's day as withheld**, also where nothing holds the event any more. *Tradeoff:* untrue in that case; else they would learn that something they can't see was withdrawn.
-7. **A letter's date counted from a withdrawn event stays among its dates**, as not known, though a hidden paper says that it was canceled. *Tradeoff:* the whole blank has no value until it is put right.
-8. `eventNow` of slice/breach-effects keeps no id of a withdrawn event: no id of one is shown there, and nothing is compared by it once one was withdrawn.
+1. **For who saw an event that was withdrawn, how the act's norms read is withheld, and that is asked before anything the whole record says.** *Tradeoff:* where nothing else holds the event, nobody reads it, and it is called withheld all the same; to say that nobody does would tell of the hidden paper elsewhere.
+2. **A harm and a cure beneath a withdrawn act are as none to that member, as wherever how a norm reads is withheld.** To leave them in sight would show who withdraws an event the harm of a breach that was kept from them before. *Tradeoff:* their own record of a harm goes out of their sight by their own act; where nobody else sees the event, nobody can look at a flag on that harm, or remove its words for good, until the event is brought back, which any who could see it can do.
+3. **Nobody opens, reopens, declines or ends an escalation of a breach whose event was withdrawn for them** (`breach_withheld`). *Tradeoff:* the event has to be brought back first, or somebody does it who sees it by another paper.
+4. **An event that was withdrawn tells that member no more whose a document is**, though a row that names a hidden paper beside it stands. *Tradeoff:* the cure reads `not_the_office` to them, and stands for who sees that paper.
+5. **Who never saw the event goes on reading a letter's day as withheld**, also where nothing holds the event any more. *Tradeoff:* untrue in that case; else they would learn that something they can't see was withdrawn.
+6. **A letter's date counted from a withdrawn event stays among its dates**, as not known, though a hidden paper says that it was canceled. *Tradeoff:* the whole blank has no value until it is put right.
+7. **A letter's sentence on a duty that a withdrawn event set running is borne out by nothing, and that is pointed out beside it; it doesn't stop an approval**, as no such sentence does. An open blank does. *Tradeoff:* a member may approve it unproved.
 
 ## Raised, not changed
-- ns8pmm8jj, `slice/determinations` `determinationSight`: two of its answers turn on the hidden paper in the same way.
 - n9hjqb81m, `slice/norm-answers` `normsRead`: its `eventNow` loses what was laid under an event that was joined into one since withdrawn.
+- nk597bfwe, `slice/filings` `TextWithheld`: whether a letter whose sentence cites a determination of such an act can be approved still turns on the hidden paper.
 
-Cases: test/event-withdrawn.test.ts in each package, two each, every one with a hidden paper and without.
+Cases: test/event-withdrawn.test.ts in `slice/breach-effects` and `slice/filings`, two each, every one with a hidden paper and without.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
