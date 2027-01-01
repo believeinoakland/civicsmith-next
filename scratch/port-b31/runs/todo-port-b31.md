@@ -71,3 +71,4 @@
 - 20:17 ARCH ANSWERED: 1 yes; 2 yes (140, 200); 3 member's keep 28, up to 8 MORE by the AI's words (36); 4 a line 'Searched already, so give others: <words>.' 25 at most. Builder (the same) builds it in /home/user/sm-b31-breaks, branch claude/sm-b31-eight; the reader then reads it, both askings once more.
 - 20:23 ARCH'S FOUR BUILT: claude/sm-b31-eight d060caef96; the READER merges it into sm-b31-after and reads it too.
 - 20:26 1415 WHOLE, READ, SETTLED 93b2023e28 (sm-b31-after). To Arch. Its suites (suites.txt, 9) after the joint landing is merged and main taken in.
+- 20:35 SECOND TRIAL (Arch): b31-second/task.md: (a)-(d) by code, (e)-(g) by words (paper, read blind, to Arch). Before 1415's suites. BUILDER (a)-(d) on sm-b31-after and DRAWER (e)-(g) going. Arch asks Bob whether I may start #32 (his saved rule 3 has it: refresh until depth 6).
