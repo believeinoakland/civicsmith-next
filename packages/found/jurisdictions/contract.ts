@@ -1001,10 +1001,11 @@ export type DetailPlace = {
 };
 
 /** Takes a view, and returns what finds, in a text that is to leave the team, all that `contactFinder` finds and each
- *  e-mail address, in order and apart; `of` is that one's, and with "name" a file's ending is no part of an address. The
- *  sign may be written as an address of the web writes it, "jane%40mail.example"; one written out, "jane at mail.example",
- *  isn't found. An e-mail address is passed over where the view names it as an office's or an organization's: one it gives
- *  (`pointers`, `legal_organisations`), and any at the host of their pages, of `mixed_hosts` or of `systems`, or beneath
+ *  e-mail address, in order and apart; `of` is that one's. A file's ending is no part of an address, ".zip" in a name
+ *  alone. The sign may be written as an address of the web writes it, "jane%40mail.example", and a line may end right after
+ *  it or beside the first point of the domain. One written out, "jane at mail.example", isn't found, nor is an account's
+ *  name at a site, "@jane@social.example". An e-mail address is passed over where the view names it as an
+ *  office's or an organization's: one it gives (`pointers`, `legal_organisations`), and any at the host of their pages, of `mixed_hosts` or of `systems`, or beneath
  *  it. Nothing else counts as known, whatever documents say, so that the answer is the same whoever asks. Whoever keeps
  *  words from a source goes by `contactFinder`, which finds none. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

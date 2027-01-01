@@ -255,8 +255,8 @@ export type DocketSigning = Branded<object, "DocketSigning">;
  *  one expunged; of review, newer copies; of file safety, through which alone it reads a file, its bytes; of content,
  *  how a cited part stands in a newer copy; of renditions, the copy in which a document travels. By the record's hold
  *  it asks who saw a document since removed; `team` is the team recorded, which every entry names; `whole` the context
- *  that sees everything, for what asks no caller; and by the jurisdiction a telephone number or a street address is
- *  told in the words of an entry (`EntryTold`). */
+ *  that sees everything, for what asks no caller; and by the jurisdiction a telephone number, a street address or an
+ *  e-mail address is told in the words of an entry (`EntryTold`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DocketSigningStart = {
   readonly store: PackageStore;

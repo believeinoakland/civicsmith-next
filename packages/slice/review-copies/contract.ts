@@ -38,7 +38,7 @@
 //
 // | Of | Is shown | Is not |
 // |---|---|---|
-// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place, as for the name of whom it tells of by title alone. A sentence that cites what may not be shown now, a finding that rests on such a thing included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
+// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number, a street address or an e-mail address in them (`contact` of `WordsCovered`), unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place, as for the name of whom it tells of by title alone. A sentence that cites what may not be shown now, a finding that rests on such a thing included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
 // | the evidence | what the member who last changed or drew the draft could see, and of that what a published case might state | all of it, once any of it may be shown so no longer (`DraftComposer.stands`): a document removed, taken out of use or limited to other projects; words it quotes covered since, read otherwise since, or found since to have been read only in part; a source who withdrew |
 // | a finding that member could not see | its role | anything else of it |
 // | names | the persons the case names, by their title alone where its owners chose that; members as the case would credit them; a source as the public may be told of them; to the reader, their own | a source who may not be named, who is said to be withheld; and who wrote or drew the copy, made the link, reads, comments or acknowledged |
@@ -227,7 +227,7 @@ export type CoverReader = (member: Actor, at?: Instant) => string | null;
  *  tells of a document removed, of the inbox, which holds what a reader sends, of sources, of inquiry, of the
  *  published record, and of the public door, which stamps a file; authority's readers; the reader of a member's
  *  cover, for the file they save; the team's jurisdiction, in whose zone a day is read, and by which a telephone
- *  number or a street address is told in a text; the kinds of lawful demand its profiles list; the clock and the
+ *  number, a street address or an e-mail address is told in a text; the kinds of lawful demand its profiles list; the clock and the
  *  randomness every secret is drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ReviewCopiesStart = {
@@ -1181,7 +1181,8 @@ export type WayWent =
  *    It holds to what that member may see, and shows only what a published case might: a source as the public may be
  *    shown them, and nothing limited to projects this one is not among; and of what it quotes every telephone number
  *    and home address is covered, as in the copies a case carries, but one that a member said is no person's. Where
- *    nobody has looked, each is covered that is found by its form. `checked`, where it is given, is told the case
+ *    nobody has looked, each is covered that is found by its form, and so is an e-mail address in a member's words that
+ *    may repeat what stands there. `checked`, where it is given, is told the case
  *    checked from this very composition, as `CopyKeeper.evidence` of `slice/case-drafts` asks it, if that can be told.
  *  - `stands` takes what a composed copy rested on, and answers whether all of it may still be shown so, to a reader
  *    outside the team too: nothing of it removed, destroyed or taken out of use since, limited to projects this one

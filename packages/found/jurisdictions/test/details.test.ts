@@ -23,8 +23,20 @@ test("an e-mail address is found beside a street and a telephone number, each as
   assert.deepEqual(foundIn("mailto:jane@mail.example?subject=pier"), [["email", "jane@mail.example"]]);
   for (const none of ["the 5 members @ noon", "logo@2x.png", "https://social.example/@jane.doe", "tool@1.2.3", "a@b"])
     assert.deepEqual(foundIn(none), [], none);
+  for (const none of ["@jane@social.example", "https://files.example/tool@18.min.js", "scan@300dpi.pdf"])
+    assert.deepEqual(foundIn(none), [], none);
   // Whoever takes words from a source goes by the other finder, which doesn't know them.
   assert.deepEqual(contactFinder(view).in("jane@mail.example"), []);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+test("one in another script, or broken over a line, is found whole, and nothing of what follows it", () => {
+  for (const one of ["JANE@Mail.Example", "josé@bücher.example", "јана@пошта.рф", "jane\uff20mail.example"])
+    assert.deepEqual(foundIn(`Ask (${one}).`), [["email", one]], one);
+  for (const one of ["jane@\nmail.example", "jane@mail.\n  example", "jane@mail\n.example", "jane@ma\u00adil.example"])
+    assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
+  assert.deepEqual(foundIn("Ask jane@mail.example.\nThe board met."), [["email", "jane@mail.example"]]);
+  assert.deepEqual(foundIn("Ask harbour.ward@port-ellery.\nexample."), []);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -53,6 +65,8 @@ test("one is found in a file's name and in an address of the web, and its file's
     "Letter_jane@mail.example.pdf",
     "https://files.example/inbox?from=jane%40mail.example",
     "https://files.example/inbox?q=from%3Djane%2540mail.example",
+    "https://files.example/inbox?from=ren%C3%A9%40mail.example",
+    "https://files.example/inbox?from=jane%40b%C3%BCcher.example",
   ])
     assert.deepEqual(isIn(name), ["email"], name);
   assert.deepEqual(isIn("Letter to harbour.ward@port-ellery.example.pdf"), []);
