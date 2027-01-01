@@ -4,8 +4,16 @@ import assert from "node:assert/strict";
 import type { Arrival } from "@civicsmith/intake-gathering";
 import type { GivenAs } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { giversStated, type Rests, recordConsent, recordGiver } from "../../contract.ts";
-import { at, type CallerName, MINUTE, moved, refusedWith, WORDS, type World, world } from "./support.ts";
+import {
+  giveOffice,
+  giversStated,
+  isSourceUnnamed,
+  officeGiven,
+  type Rests,
+  recordConsent,
+  recordGiver,
+} from "../../contract.ts";
+import { at, type CallerName, id, MINUTE, moved, refusedWith, TIPS, WORDS, type World, world } from "./support.ts";
 
 const CLERK = "the Town Clerk's office";
 const said = (from: string, gave?: GivenAs): { readonly arrival: Arrival } => ({
@@ -111,6 +119,27 @@ export const Cases = casesObject({
       [["unstated", null]],
     );
   },
+
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  "what a member says of an office elsewhere is kept of their own arrivals alone, undoes no word that a person gave it, and tells nobody of what they may not see":
+    async (state, env) => {
+      const w = await world(state, env);
+      const said_ = { office: CLERK, why: `${CLERK}, 2026-12-20` };
+      const ann = await w.as("ann");
+      const office = (document: string) => officeGiven(w.sources, ann, id(document));
+      const [unasked, asked] = [await w.bring("ann", "a memo"), await w.bring("ann", "a note", said("Jane", "person"))];
+      giveOffice(w.sources, await w.as("bo"), id(unasked), said_);
+      assert.equal(office(unasked), null);
+      for (const document of [unasked, asked]) giveOffice(w.sources, ann, id(document), said_);
+      assert.deepEqual([office(unasked), office(asked)], [CLERK, null]);
+      assert.deepEqual([isSourceUnnamed(w.sources, id(unasked)), isSourceUnnamed(w.sources, id(asked))], [false, true]);
+      assert.equal((await w.attribution(asked)).rests, "undetermined");
+
+      const limited = await w.bring("ann", "a letter", { ...said(CLERK, "office"), limitedTo: [TIPS] });
+      const copy = await w.redacted("ann", limited, "a let");
+      assert.deepEqual([office(copy), officeGiven(w.sources, await w.as("cy"), id(copy))], [CLERK, null]);
+    },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
   // canon:xvmk0h — A source's records are exempt from purge and never leak

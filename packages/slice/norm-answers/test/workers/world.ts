@@ -55,6 +55,14 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       joined: authority.joined,
       activeMembers: () => [...w.here.members].flatMap(([name, one]) => (one.active ? [name as Actor] : [])),
       isSourceUnnamed: (document) => unnamed.get(w)?.(document) === true,
+      offices: {
+        given: (_, document) => officesOf(w).get(document) ?? null,
+        give: (ctx, document, { office, why }) => {
+          if (bringers.get(w) !== ctx.caller || officesOf(w).has(document)) return;
+          officesOf(w).set(document, office);
+          whys.push(why);
+        },
+      },
       jurisdiction: () => w.jurisdiction(),
       view: () => {
         beforeEach.get(w)?.();
@@ -72,6 +80,16 @@ export const answersOf = starter("slice-norm-answers", (w) => {
 /** The days for which the team holds a correction of the calendar, of a world whose test names some. */
 export const correctedDays = new WeakMap<object, readonly string[]>();
 
+/** Which office is said to have given a document, by world; the member who brought in all that a world holds, where its
+ *  test says so; and each reason that came with a word. */
+const offices = new WeakMap<object, Map<string, string>>();
+export const officesOf = (w: object): Map<string, string> => {
+  const held = offices.get(w) ?? new Map<string, string>();
+  offices.set(w, held);
+  return held;
+};
+export const bringers = new WeakMap<object, string>();
+export const whys: string[] = [];
 /** Which documents a person gave whom the team doesn't name, in a world whose test says so. */
 export const unnamed = new WeakMap<object, (document: string) => boolean>();
 

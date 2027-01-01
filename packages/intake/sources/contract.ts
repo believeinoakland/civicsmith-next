@@ -123,6 +123,8 @@ import {
 } from "./src/arrivals.ts";
 import {
   attributionOf as attributionOfImpl,
+  isSourceUnnamed as isSourceUnnamedImpl,
+  officeGiven as officeGivenImpl,
   restsOf as restsOfImpl,
   sameGiver as sameGiverImpl,
   withdrawalsWaiting as withdrawalsWaitingImpl,
@@ -155,6 +157,7 @@ import {
 } from "./src/declare.ts";
 import { DETAIL_MAX as DETAIL_MAXImpl } from "./src/disclose.ts";
 import { isShownGenuine as isShownGenuineImpl } from "./src/genuine.ts";
+import { giveOffice as giveOfficeImpl } from "./src/givers.ts";
 import { sourcesLocked as sourcesLockedImpl } from "./src/locked.ts";
 import { WITHDRAWAL_ITEMS as WITHDRAWAL_ITEMSImpl } from "./src/notices.ts";
 import { paidReader as paidReaderImpl, SERVICE_MAX as SERVICE_MAXImpl } from "./src/paid.ts";
@@ -1151,6 +1154,30 @@ export const restsOf: (
   document: Id<string>,
   audience: Audience,
 ) => Outcome<Rests, DocumentUnknown> = restsOfImpl;
+
+/** Takes the handle and a document, and returns whether a person gave it whom the team may not name in public: one
+ *  stated, or of whom the member said alone, as they brought it in, that a person gave it. Internal: no sight. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export const isSourceUnnamed: (sources: Sources, document: Id<string>) => boolean = isSourceUnnamedImpl;
+
+/** Takes the handle, a call's context and a document, and returns the name of the office by whose arrival a case would
+ *  tell how it came (`Attribution.handed`); or `null`, as where the call may not see the document or what it was made
+ *  from. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export const officeGiven: (sources: Sources, ctx: CallContext, document: Id<string>) => string | null = officeGivenImpl;
+
+/** Takes the handle, the context of a member's own act, a document, an office and why the member says so, and records
+ *  that the office gave each arrival of that very document which they brought in and of which nothing is said yet, as
+ *  `recordGiver` does; and does nothing of any other, nor where they said as they brought it in that a person gave it,
+ *  nor where the words can't be an office's. Whether the member may act at all is judged by the package that calls. */
+// canon:d5fzkw — Source and disclosure
+// canon:hpw9ba — The capturing member is never recorded as the source
+export const giveOffice: (
+  sources: Sources,
+  ctx: CallContext,
+  document: Id<string>,
+  said: { readonly office: string; readonly why: string },
+) => void = giveOfficeImpl;
 
 /** Takes the handle and documents, and returns each two of them behind which stands one source, or two that a standing
  *  entry says are one person or who presented the same secret (`Sender.same`), so that neither is independent evidence

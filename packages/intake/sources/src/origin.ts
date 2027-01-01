@@ -79,6 +79,13 @@ function gaveAtFirst(state: SourcesState, { document, at, by }: Came): Gave {
   return isOffice ? { office: source.giver.trim() } : "unstated";
 }
 
+/** Whether the member who brought an arrival in said then that a person gave it. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export function saidPerson(state: SourcesState, { document, at }: Pick<Came, "document" | "at">): boolean {
+  const source = arrivalStated(state.given.provenance, idOf(document), at)?.source;
+  return source != null && "gave" in source && source.gave === "person";
+}
+
 /** One arrival as its receipt is found by. */
 type Came = { readonly document: string; readonly arrival: string; readonly at: Instant; readonly by: string | null };
 

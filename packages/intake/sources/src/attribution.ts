@@ -22,7 +22,7 @@ import { stillPublic } from "./evidence.ts";
 import { genuineNow } from "./genuine.ts";
 import { detailRow, History, opened, waitingWithdrawals } from "./history.ts";
 import { knowsBy } from "./knowing.ts";
-import { type Behind, isNoPerson, officeOf, originOf, sourceOf } from "./origin.ts";
+import { type Behind, isNoPerson, officeOf, originOf, saidPerson, sourceOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { DETAIL, ENTRY, GIVER, LEARNED_FROM } from "./tables.ts";
@@ -211,6 +211,25 @@ export function restsOf(
   return seesHeld(state, ctx, document)
     ? accept(attributed(state, document, audience).rests)
     : refuse("document_unknown");
+}
+
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export function isSourceUnnamed(sources: Sources, document: Id<string>): boolean {
+  const state = SourcesState.of(sources);
+  const { rests } = attributed(state, document, "public");
+  const isPersons = () =>
+    originOf(state, document).arrivals.some((one) => one.gave === "unstated" && saidPerson(state, one));
+  return rests === "withheld" || (rests === "undetermined" && isPersons());
+}
+
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+export function officeGiven(sources: Sources, ctx: CallContext, document: Id<string>): string | null {
+  const state = SourcesState.of(sources);
+  const view = new View(state, ctx);
+  if (!seesHeld(state, ctx, document) || !originOf(state, document).origins.every((one) => view.document(one)))
+    return null;
+  return attributed(state, document, "public").handed?.office ?? null;
 }
 
 // ---- independence ----

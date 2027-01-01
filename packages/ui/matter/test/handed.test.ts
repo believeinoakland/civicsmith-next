@@ -12,7 +12,15 @@ const SAID = {
   ...{ act: "act-1", by: "dev", at: AT, on: "2026-03-11" },
   from: { act: "act-1", words: "the Town Clerk's office", gone: null, drafted: null },
 };
-const NOTHING = { said: null, agreed: null, maySay: false, mayAgree: false, mayTakeBack: [], closed: null };
+const NOTHING = {
+  said: null,
+  agreed: null,
+  known: null,
+  maySay: false,
+  mayAgree: false,
+  mayTakeBack: [],
+  closed: null,
+};
 /** Matter on a determination whose question has this certificate. */
 const matterOf = (handed: object, memory: object = {}) =>
   drawn(matter, {

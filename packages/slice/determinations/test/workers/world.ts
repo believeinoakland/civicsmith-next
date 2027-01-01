@@ -70,6 +70,7 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       joined: authority.joined,
       activeMembers: () => [...w.here.members].flatMap(([name, one]) => (one.active ? [name as Actor] : [])),
       isSourceUnnamed: () => false,
+      offices: { given: () => null, give: () => undefined },
       jurisdiction: () => w.jurisdiction(),
       view: () => {
         return w.jurisdiction().view;

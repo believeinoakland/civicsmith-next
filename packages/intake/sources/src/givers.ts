@@ -19,17 +19,18 @@ import type {
   HandedByMember,
   NotGiven,
   NotTheBringer,
+  Sources,
   SourceUnknown,
 } from "../contract.ts";
 import { isKnown, rungOnAll } from "./history.ts";
-import { isMember, officeOf, originOf, sourceOf } from "./origin.ts";
+import { isMember, officeOf, originOf, saidPerson, sourceOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
-import { idOf, runIn, type SourcesState } from "./state.ts";
+import { idOf, runIn, SourcesState } from "./state.ts";
 import { GIVER } from "./tables.ts";
 import { tell } from "./telling.ts";
 import { bit, msOf, textOrNull } from "./values.ts";
-import { seesHeld, View } from "./view.ts";
+import { ownSession, seesHeld, View } from "./view.ts";
 
 type Stated = {
   readonly document: string;
@@ -84,6 +85,24 @@ export function recordGiver(
     return given;
   });
   return accept({ document: idOf<"INFO">(document), arrived: arrival.at, source });
+}
+
+// canon:d5fzkw — Source and disclosure
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function giveOffice(
+  sources: Sources,
+  ctx: CallContext,
+  document: Id<string>,
+  { office, why }: { readonly office: string; readonly why: string },
+): void {
+  const state = SourcesState.of(sources);
+  if (!ownSession(state, ctx)) return;
+  for (const one of originOf(state, document).arrivals) {
+    if (one.document !== document || one.broughtBy !== ctx.caller || one.gave !== "unstated") continue;
+    // What they said of a person isn't undone by what they say of an office elsewhere.
+    if (saidPerson(state, one)) continue;
+    recordGiver(state, ctx, { document, arrived: one.at, giver: { office }, reason: why });
+  }
 }
 
 /** What the member who brought an arrival in wrote of it then. Who it is told to has seen the document's receipts. */
