@@ -354,8 +354,8 @@ const told = {
   ),
   period: orNull(figurePeriod),
   standing,
-  amountEntered: orAbsent(yes),
-  periodEntered: orAbsent(yes),
+  amountEntered: orAbsent(orNull(yes)),
+  periodEntered: orAbsent(orNull(yes)),
 };
 type LeftOutFigure = InputFigures["leftOut"]["listed"][number];
 const inputFigures: Shape<InputFigures> = object<InputFigures>({
@@ -450,7 +450,7 @@ function figuresAmiss({ inputs, figures = [] }: RecipeCalculation): string | nul
       ["leftOut.listed", leftOut.listed],
     ] as const)
       for (const [n, { of, amountEntered, periodEntered }] of its.entries())
-        if ((of === null || !("fact" in of)) && (amountEntered ?? periodEntered) !== undefined)
+        if ((of === null || !("fact" in of)) && (amountEntered !== undefined || periodEntered !== undefined))
           return `${at}.${list}[${n}].${amountEntered === undefined ? "periodEntered" : "amountEntered"}`;
   }
   return null;

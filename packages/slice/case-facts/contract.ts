@@ -1234,19 +1234,19 @@ export type FiguresChosen = {
  *  as written; or its first and last day, as `YYYY-MM-DD`. */
 export type FigurePeriod = DateTime | { readonly written: string } | { readonly start: string; readonly end: string };
 
-/** One figure behind a result: which it is, a money fact by its id, a row by its number in its sheet, or `null` for all of its
- *  input; its own period, `null` where that can't be told; and what its source says of how settled it is, `undetermined`
- *  where the record has no single standing for it, as where the source says nothing, nobody has read it there, or a
- *  calculation's own figures have several. `amountEntered`, `periodEntered`: of a money fact its amount, or its year
- *  or day, or that of the fact it was read from, wasn't found in the words cited for it and is what a member entered.
- *  Left out, nothing is said. */
+/** One figure behind a result: a money fact by its id, a row by its number in its sheet, or `null` for all of its input;
+ *  its own period, `null` where that can't be told; and how settled its source says it is, `undetermined` where the record
+ *  has no one standing for it, as where the source says nothing, nobody read it there, or a calculation's own
+ *  figures have several. `amountEntered`, `periodEntered`: a money fact's amount, or its year or day, wasn't found in the
+ *  words cited for it, or for the one it was read from, and is what a member entered; `null`: can't be told. Left
+ *  out, nothing is said. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export type FigureTold = {
   readonly of: { readonly fact: Id<"MNY"> } | { readonly row: number } | null;
   readonly period: FigurePeriod | null;
   readonly standing: FigureStanding;
-  readonly amountEntered?: true;
-  readonly periodEntered?: true;
+  readonly amountEntered?: true | null;
+  readonly periodEntered?: true | null;
 };
 
 /** Why a figure was left out, which is never that it is wrong: another state of it was chosen; another source gives the

@@ -1806,8 +1806,8 @@ function toldWords(say: Say, { of, period, standing }: FigureTold) {
     standing: standingWords(say, standing),
   };
 }
-/** What of a figure is a member's word and not its source's, and what can't be told of that: of a money fact, whose
- *  marks say the first alone, and of a figure typed in, by what `inText` says of it. */
+/** What of a figure is a member's word and not its source's, and what can't be told of that: of a money fact by its
+ *  marks, and of a figure typed in by what `inText` says of it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 const enteredWords = (say: Say, of: EnteredSaid): readonly string[] => [
   ...(of.amount === false ? [say("label.figure_amount_entered")] : []),
@@ -1816,10 +1816,12 @@ const enteredWords = (say: Say, of: EnteredSaid): readonly string[] => [
   ...(of.period === null ? [say("label.figure_period_untold")] : []),
 ];
 type EnteredSaid = { readonly amount?: boolean | null; readonly period?: boolean | null };
-/** A figure's line, and beneath it what of it is a member's word. */
+/** Whether the words cited have it, by a money fact's mark; one without a mark is told as one that was found. */
+const foundBy = (entered: true | null | undefined): boolean | null => (entered === null ? null : entered !== true);
+/** A figure's line, and beneath it what of it is a member's word, or can't be told. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 const figureLine = (say: Say, line: string, { amountEntered, periodEntered }: FigureTold): Item =>
-  item(line, listed(enteredWords(say, { amount: amountEntered !== true, period: periodEntered !== true })));
+  item(line, listed(enteredWords(say, { amount: foundBy(amountEntered), period: foundBy(periodEntered) })));
 const inPeriod = (why: FigureLeftOutWhy): why is LeftOutCode =>
   why === "period_crosses_edge" || why === "period_coarser";
 

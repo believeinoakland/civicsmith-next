@@ -1,6 +1,6 @@
 # `br-next`: whoever ought to know or to act is told, and a case says why it leaves an outcome out
 
-The landing after item 1392. Units with a page of their own (`br-hold-follows`, `br-name-free`, `b27-typed`, `b27-typed-told`) say there who must act; the lines below are of the others. Every package that uses a changed item in a new way is brought into step here.
+The landing after item 1392. Units with a page of their own (`br-judging`, `br-hold-follows`, `br-name-free`, `b27-typed`, `b27-typed-told`, `b27-unpaid`, `b27-removed`) say there who must act; the lines below are of the others. Every package that uses a changed item in a new way is brought into step here.
 
 ## Owes
 

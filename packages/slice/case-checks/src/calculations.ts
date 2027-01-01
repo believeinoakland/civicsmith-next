@@ -154,9 +154,10 @@ const amountOf = ({ figure }: Pick<MoneyFact, "figure">): string => {
   return canonicalJson([figure.currency ?? null, ...ends.map(Number)]);
 };
 /** What of a figure is a member's word and not its source's: of a money fact, its amount or its year or day where the
- *  words cited for it, or for the fact that it was read from, were read whole and have it not. Of that other fact's words
- *  nobody asked after an amount or a year that it hasn't, so nothing is said of one that differs; nor of a fact that the
- *  project's own sight lacks. */
+ *  words cited for it, or for the fact that it was read from, were read whole and have it not; and `null` where it can't
+ *  be told whether they have it. Of several facts read one from another, only the last cites words. Nobody asked these
+ *  after an amount or a year that the last hasn't, so nothing is said of a fact that differs from it; nor of a fact that
+ *  the project's own sight lacks. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 function enteredOf(making: Making, { of }: Listed): Pick<FigureTold, "amountEntered" | "periodEntered"> {
   let entered: Pick<FigureTold, "amountEntered" | "periodEntered"> = {};
@@ -167,10 +168,14 @@ function enteredOf(making: Making, { of }: Listed): Pick<FigureTold, "amountEnte
     if (!fact.ok) break;
     const { inText, source, period } = fact.value;
     own ??= fact.value;
-    if (inText?.amount === false && amountOf(fact.value) === amountOf(own))
-      entered = { ...entered, amountEntered: true };
-    if (inText?.period === false && canonicalJson(asJson(period)) === canonicalJson(asJson(own.period)))
-      entered = { ...entered, periodEntered: true };
+    if (inText !== undefined && inText.amount !== true && amountOf(fact.value) === amountOf(own))
+      entered = { ...entered, amountEntered: inText.amount === false ? true : null };
+    if (
+      inText !== undefined &&
+      inText.period !== true &&
+      canonicalJson(asJson(period)) === canonicalJson(asJson(own.period))
+    )
+      entered = { ...entered, periodEntered: inText.period === false ? true : null };
     at = "fact" in source ? source.fact : null;
   }
   return entered;

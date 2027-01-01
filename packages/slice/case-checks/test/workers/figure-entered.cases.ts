@@ -13,7 +13,7 @@ import { world } from "./world.ts";
 export const Cases = casesObject({
   // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
-  "a case says of a calculation's figure that its amount or its day isn't the source's, and nothing of what was found":
+  "a case says of a calculation's figure that its amount or its day isn't the source's, and where that can't be told":
     async (state, env) => {
       const w = world(state, env);
       value(
@@ -46,8 +46,8 @@ export const Cases = casesObject({
         listed.map(({ of, amountEntered = false, periodEntered = false }) => [of, amountEntered, periodEntered]),
       ]);
       assert.deepEqual(marks, [
-        ["a", [[{ fact: wrong }, true, false]]],
-        ["b", [[{ fact: undated }, false, true]]],
+        ["a", [[{ fact: wrong }, true, null]]],
+        ["b", [[{ fact: undated }, null, true]]],
       ]);
     },
 });
