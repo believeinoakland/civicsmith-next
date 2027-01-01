@@ -1,5 +1,6 @@
 // A look through one document for what it tells of a person: what is found there, what a member says of each, and the
 // copy in which all the rest is covered.
+import { readExtent } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -182,6 +183,37 @@ function coversOf(
   return accept([...covers.values()]);
 }
 
+const isCount = (value: unknown): boolean => Number.isSafeInteger(value) && Number(value) >= 0;
+/** A mark as it is kept and told: a passage by what `found/passages` reads of it, its name worked out from where it is and
+ *  not taken as it was sent; `null` for what is no place, and for a hidden detail of a document of which no copy is asked
+ *  for, since only that would judge its name. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+function asRead({ what, place }: ToCover, isCopied: boolean): ToCover | null {
+  switch (place.at) {
+    case "extent": {
+      const read = readExtent(place.extent);
+      const { chars } = place;
+      const isPart = chars !== undefined && Array.isArray(chars) && chars.length === 2 && chars.every(isCount);
+      if (!read.ok || (chars !== undefined && !isPart)) return null;
+      return { what, place: { at: "extent", extent: asJson(read.extent), ...(isPart ? { chars } : {}) } };
+    }
+    case "page":
+      return isCount(place.page) ? { what, place: { at: "page", page: place.page } } : null;
+    case "area": {
+      const { page, box } = place;
+      const isBox = Array.isArray(box) && box.length === 4 && box.every(Number.isFinite);
+      return isCount(page) && isBox ? { what, place: { at: "area", page, box } } : null;
+    }
+    case "metadata":
+      return isCopied && typeof place.field === "string"
+        ? { what, place: { at: "metadata", field: place.field } }
+        : null;
+    default:
+      return null;
+  }
+}
+
 /** Whose code says why no copy could be made. */
 const ownerOf = (why: CoverUnmade) =>
   nameOf(why.by === "redaction" ? "found-redaction" : why.code === "still_shown" ? "slice-renditions" : "found-images");
@@ -218,9 +250,15 @@ export async function checkRun(
   if (publicAt !== null && "address" in publicAt && !isWebAddress(publicAt.address)) return refuse("address_malformed");
   const lists = isOnRecord || publicAt !== null ? null : args.lists;
   if (!isOnRecord && publicAt === null && lists === null) return refuse("lists_unsaid");
+  const marked: ToCover[] = [];
+  for (const [value, sent] of args.marked.entries()) {
+    const one = asRead(sent, lists !== true);
+    if (one === null) return refuseFor("detail_unknown", { name: "field", code: "marked" }, { name: "place", value });
+    marked.push(one);
+  }
   const covers = coversOf(
     read.told,
-    args,
+    { notPersonal: args.notPersonal, marked },
     isOnRecord || publicAt !== null ? "public" : lists === true ? "private_list" : "other",
   );
   if (!covers.ok) return covers;
@@ -234,7 +272,7 @@ export async function checkRun(
       const { why } = made;
       const at =
         why?.by === "redaction" && why.code === "place_unknown" && why.place !== null
-          ? args.marked.findIndex((one) => json(one) === json(why.place))
+          ? marked.findIndex((one) => json(one) === json(why.place))
           : -1;
       if (at >= 0) return refuseFor("detail_unknown", { name: "field", code: "marked" }, { name: "place", value: at });
       return why === undefined
@@ -253,7 +291,7 @@ export async function checkRun(
     const act = moved(state, tx, project, { draft: here.draft, did: "cover", material: document });
     runIn(
       tx,
-      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, lists, public_at, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${lists === null ? null : Number(lists)}, ${publicAt === null ? null : json(publicAt)}, ${ctx.caller}, ${state.instant()})`,
+      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, lists, public_at, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(marked)}, ${json(covers.value)}, ${lists === null ? null : Number(lists)}, ${publicAt === null ? null : json(publicAt)}, ${ctx.caller}, ${state.instant()})`,
     );
     return accept(shownBy(state, again.value, document, read, copy));
   });
