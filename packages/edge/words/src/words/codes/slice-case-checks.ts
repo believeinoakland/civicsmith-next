@@ -158,12 +158,20 @@ export const caseChecksOverIs = vocabulary<Codes<At<CaseChecks.OutcomeOver, "is"
   cure: "It says that a later act of the office followed the rule.",
   undone: "It says that the office undid its act.",
   act: "It says what an office did, and how a rule stood to that.",
+  breach: "It says that a rule wasn't followed.",
+  followed: "It says that a rule was followed.",
+  asked_nothing: "It says that a rule asked nothing of the office there.",
 });
 export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "why">>>()({
   link_ended: "A member has ended the link that said so.",
   replaced: "A later record took the place of the one that it rests on.",
   said_otherwise: "A member has said since that the harm isn't put right.",
   no_breach: "The evidence doesn't show any more that the rule wasn't followed.",
+  breach_shown: "The evidence shows now that the rule wasn't followed.",
+  reads_otherwise: "The evidence shows something else now of that rule.",
+  undetermined: "What your team's record holds leaves it undetermined now.",
+  document_removed:
+    "A document that bears on it was removed for good, and what your team's record holds leaves it undetermined now.",
   later_act_otherwise: "The evidence doesn't show any more that the later act followed the rule.",
   not_the_office: "The record doesn't tell any more that the document is the office's own.",
   order_untold: "The record doesn't tell any more that it came after the act.",
