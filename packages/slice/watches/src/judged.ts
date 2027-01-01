@@ -38,7 +38,7 @@ const PROVIDER_WAIT = 60 * MINUTE;
 
 /** Answers of an AI by which nothing was judged, and that another day's asking would only pay for again: the part is
  *  passed over, till the questions are due once more. */
-const PASSED_OVER: readonly string[] = ["nothing_to_read", "unreadable", "too_long", "form_refused"];
+const PASSED_OVER: readonly string[] = ["nothing_to_read", "unreadable", "declined", "too_long", "form_refused"];
 /** Nobody can be asked for now. */
 const DOWN: readonly string[] = ["provider_down", "assistant_unavailable"];
 
