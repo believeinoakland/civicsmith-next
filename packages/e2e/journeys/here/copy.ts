@@ -3,6 +3,8 @@
 //   node --no-warnings here/copy.ts <name> up [port]       starts the copy of that name beside you, seeded if it is new, and says
 //                                                         where it is, its port and its process id
 //   node --no-warnings here/copy.ts <name> up --empty      the same, but a new one is a Civicsmith that nobody has claimed
+//   node --no-warnings here/copy.ts <name> up --from <other>   the same, but a new one goes on from where another copy stands, which
+//                                                         must be stopped: its keys, its members' browsers and all
 //   node --no-warnings here/copy.ts <name> down            stops it, by its own process id, and waits until it has ended
 //   node --no-warnings here/copy.ts <name> reset           stops it and takes its folder away, so that `up` begins anew
 import { spawn } from "node:child_process";
@@ -113,11 +115,21 @@ async function run(folder: string, port: number): Promise<void> {
 async function up(name: string, how: readonly string[]): Promise<void> {
   const folder = copyAt(name);
   if (runningAs(folder) !== null) throw new Error(`${name} runs already, as process ${runningAs(folder)}`);
+  const other = how.includes("--from") ? how[how.indexOf("--from") + 1] : undefined;
+  if (how.includes("--from")) {
+    if (other === undefined || other === name || !existsSync(copyAt(other)))
+      throw new Error("say the name of another copy after `--from`");
+    if (existsSync(folder)) throw new Error(`${name} is there already: reset it first`);
+    if (runningAs(copyAt(other)) !== null) throw new Error(`${other} still runs: stop it first`);
+  }
   if (!existsSync(folder)) {
-    if (how.includes("--empty")) mkdirSync(folder, { recursive: true });
+    const copied = (from: string) =>
+      cpSync(from, folder, { recursive: true, filter: (one) => !OF_A_RUN.includes(basename(one)) });
+    if (other !== undefined) copied(copyAt(other));
+    else if (how.includes("--empty")) mkdirSync(folder, { recursive: true });
     else if (!existsSync(join(SEED, "subjects.json")))
       throw new Error("there is no whole seed: make it first (`seed.ts`)");
-    else cpSync(SEED, folder, { recursive: true, filter: (from) => !OF_A_RUN.includes(basename(from)) });
+    else copied(SEED);
   } else if (how.includes("--empty")) throw new Error(`${name} is there already: reset it first`);
   rmSync(join(folder, "port.txt"), { force: true });
   const out = openSync(join(folder, "out.txt"), "a");
