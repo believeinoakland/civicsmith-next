@@ -12,6 +12,7 @@ import * as review from "@civicsmith/intake-review";
 import * as safeViews from "@civicsmith/intake-safe-views";
 import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as sources from "@civicsmith/intake-sources";
+import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as content from "@civicsmith/slice-content";
 import * as followReadings from "@civicsmith/slice-follow-readings";
@@ -136,6 +137,7 @@ test("each op is asked for by its own name", () => {
     ...sweeps,
     ...standingActs,
     ...inboxOps,
+    ...withholding,
     ...followReadings,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);

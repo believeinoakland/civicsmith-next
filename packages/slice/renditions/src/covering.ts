@@ -59,7 +59,7 @@ const numbersWithin = (words: string): readonly string[] => {
   return [...[...words.matchAll(northAmerican)].map(([one]) => bare(one)), ...(own === "" ? [] : [own, `0${own}`])];
 };
 
-const contactsIn = (finder: ContactFinder, text: string): readonly Found[] =>
+export const contactsIn = (finder: ContactFinder, text: string): readonly Found[] =>
   finder.in(text).map(({ is, from, to }) => ({
     from,
     // The point after a whole word ends the sentence, and is no abbreviation's.
@@ -145,7 +145,7 @@ const lookingBy =
     return beside === null ? found : apart([...found, ...toldBeside(finder, text, beside)]);
   };
 
-const finderOf = (state: RenditionsState): ContactFinder => contactFinder(state.given.jurisdiction().view);
+export const finderOf = (state: RenditionsState): ContactFinder => contactFinder(state.given.jurisdiction().view);
 
 type Opened = { readonly usable: Usable; readonly isPhoto: boolean; readonly file: Uint8Array | null };
 

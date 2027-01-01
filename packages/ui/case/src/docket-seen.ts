@@ -10,6 +10,7 @@ import {
   type Ask,
   called,
   each,
+  list,
   look,
   type Phrase,
   type Reading,
@@ -85,6 +86,8 @@ export type Reads = {
   readonly deleteFrom?: Answer<"readCase">;
   readonly prepared?: Answer<"prepareEntry">;
   readonly deletion?: Answer<"beforeDeletion">;
+  /** What the copy that the prepared entry carries holds and no page of it shows. */
+  readonly holds?: Beside<Answer<"prepareEntry">, Answer<"copyHolds">>;
 };
 
 /** An entry that an owner has asked for, and where on the screen: it stands there, ready to be signed. */
@@ -273,6 +276,11 @@ export function asks(
     ...(looked !== null && looked.words !== "" && { found: searchFor(looked.words) }),
     ...(unclear !== null && { arrivals: look(OPS.arrivalsToName, { document: unclear.document }) }),
     ...(doing !== null && { prepared: look(OPS.prepareEntry, doing.asked as unknown as Taken<"prepareEntry">) }),
+    ...(doing !== null && {
+      holds: each(look(OPS.prepareEntry, doing.asked as unknown as Taken<"prepareEntry">), ({ told: { copy } }) =>
+        copy?.holds == null ? [] : [look(OPS.copyHolds, copy.holds)],
+      ),
+    }),
     ...(doing?.asked.place === "deletion" && {
       deletion: look(OPS.beforeDeletion, doing.asked as unknown as Taken<"beforeDeletion">),
     }),
@@ -348,6 +356,13 @@ export function findingNamed(view: DocketView, question: string): View {
 }
 export const itemNamed = (item: string): View =>
   thing({ kind: "inbox_item", id: item, name: said("screen.docket.sent-item"), card: [said("screen.inbox.card")] });
+/** Messages of the inbox, each leading to itself. */
+export const messagesNamed = (messages: readonly string[]): View =>
+  list(
+    messages.map((id) =>
+      thing({ kind: "inbox_item", id, name: said("screen.docket.message"), card: [said("screen.inbox.card")] }),
+    ),
+  );
 
 /** The way to where the next edition is begun. */
 // canon:krb8v7 — A published case is revised only as a new edition

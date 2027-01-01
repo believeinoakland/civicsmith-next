@@ -96,6 +96,9 @@ export const add: Screen<Reads, Memory> = {
       ...(memory.way === "file" && {
         uploads: look(OPS.openUploads, {}),
         parts: look(OPS.sourcePartStanding, {}),
+        ...(memory.filed !== null && {
+          safety: refreshed(look(OPS.fileSafetyOf, { document: memory.filed.document, file: null })),
+        }),
       }),
       ...(memory.way === "saw" && {
         accounts: withProjects(

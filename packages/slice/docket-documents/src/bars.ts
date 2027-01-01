@@ -11,6 +11,14 @@ import { contactsIn } from "./contacts.ts";
 import { textBar } from "./sold.ts";
 import { type Copies, goesAsCarried, Known, State } from "./state.ts";
 
+/** Why nothing in a photo is covered, for how its file is saved: the same photo saved otherwise is the way on. */
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+const NOT_COVERED: ReadonlySet<string> = new Set([
+  "unsupported-jpeg-process",
+  "png-interlaced",
+  "not-a-coverable-format",
+]);
+
 /** What keeps the copy that would go from going. */
 const COPY_BARS: { readonly [K in Carried["as"]]: (carried: Extract<Carried, { as: K }>) => C.DocumentBar | null } = {
   whole: () => null,
@@ -20,7 +28,10 @@ const COPY_BARS: { readonly [K in Carried["as"]]: (carried: Extract<Carried, { a
   waiting: () => "copy_being_made",
   private_list: () => "private_list",
   unchecked: ({ is }) => (is === "photo" ? "photo_unchecked" : "home_not_looked_for"),
-  cannot: (one) => (one.is === "archive" && one.passes ? "copy_being_made" : "copy_impossible"),
+  cannot: (one) => {
+    if (one.is === "archive" && one.passes) return "copy_being_made";
+    return one.is === "photo" && NOT_COVERED.has(one.why) ? "photo_not_coverable" : "copy_impossible";
+  },
   register_extract: () => "copy_impossible",
   held: () => "document_not_in_use",
 };
@@ -84,7 +95,9 @@ function ownBars(state: State, ctx: CallContext, asked: C.DocumentAsked, known: 
   // A part of a page out of use keeps the page from being looked at too.
   const isAskable = text !== "standard_not_looked_for" || soldTextAskable(state.given.renditions, ctx, document);
   if (!isAskable && !bars.includes("document_not_in_use")) bars.push("document_not_in_use");
-  const isClosed = bars.includes("document_not_in_use") || bars.includes("copy_impossible");
+  const isClosed = (["document_not_in_use", "copy_impossible", "photo_not_coverable"] as const).some((one) =>
+    bars.includes(one),
+  );
   if (text !== null && !(isClosed && text === "standard_not_looked_for")) bars.push(text);
   if (as === "reaction" && archivedAt(state, ctx, document) === null) bars.push("archive_copy_missing");
   return bars;

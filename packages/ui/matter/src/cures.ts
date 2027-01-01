@@ -8,15 +8,18 @@ import {
   form,
   layout,
   link,
+  linkBeside,
   paragraph,
   press,
   said,
+  screenAddress,
   state,
   strong,
   subsection,
   together,
   undetermined,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { carrying, mayGo } from "./carrying.ts";
 import { choosingPiece, chosenRow, offeredRows } from "./choosing.ts";
@@ -26,6 +29,7 @@ import { fieldOf, openForm, remakeOf } from "./laying-seen.ts";
 import { type Judged, type Known, type MatterView, wording } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import {
+  AT,
   asked,
   byWhom,
   choosingAtOnce,
@@ -255,10 +259,21 @@ function laterToChoose(view: MatterView, made: CureMade, known: Known, rule: Rul
     }),
   );
 }
+/** Choosing what shows the act undone; and, since it counts only once the record tells whose the document is and its day,
+ *  the way to where that is recorded. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 const undoneToChoose = (view: MatterView, made: CureMade): View =>
   layout(
     "stack",
     small(said("screen.matter.cure-undone-help")),
+    small(said("screen.matter.cure-who-signed")),
+    layout(
+      "links",
+      linkBeside(
+        screenAddress(AT.timeline, { subject: made.office }),
+        withIcon("timeline", said("screen.matter.cure-to-timeline")),
+      ),
+    ),
     made.passage !== null
       ? chosenRow("undone", made.passage.shown, () => remakeOf(view, made)({ passage: null }))
       : choosingPiece(view, made, remakeOf(view, made), {

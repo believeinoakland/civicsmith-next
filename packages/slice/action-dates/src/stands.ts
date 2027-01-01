@@ -68,7 +68,7 @@ export function isUnfound(state: State, ctx: CallContext, basis: C.ClockBasis, w
 export type DueSeen = { readonly due: DueDate | null; readonly unfound: () => boolean };
 export function dueSeen(eyes: Eyes, date: HeldClock, basis: C.ClockBasis): DueSeen {
   const unfound = () => eyes.unfound(date);
-  if (eyes.hides(date, date.event) || (eyes.hides(date, date.document) && unfound()))
+  if (eyes.hidesEvent(date) || (eyes.hides(date, date.document) && unfound()))
     return { due: null, unfound: () => false };
   return { due: dueOf(eyes.state, eyes.ctx, basis), unfound };
 }

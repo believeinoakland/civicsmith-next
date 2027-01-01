@@ -47,6 +47,13 @@ export const keeperOf = (state: CopiesState): CopyKeeper => ({
       return none;
     }
   },
+  knownAs: (ctx, event) => {
+    try {
+      return state.composer?.knownAs?.(ctx, event) ?? event;
+    } catch {
+      return event;
+    }
+  },
   // canon:8ghvb1 — Undetermined is a first-class answer
   gone: (project, cites) => {
     const none = cites.map(() => false);

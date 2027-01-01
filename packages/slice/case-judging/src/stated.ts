@@ -3,7 +3,7 @@
 //
 // What it does not tell: a name of one ordinary capitalized word that opens a sentence, which looks like any other
 // word there; a small count written in words ("two officials"), which is how anyone speaks of what they have just
-// named; and a day of the week.
+// named, and which only `countsInWords` gives; and a day of the week.
 
 import { decimalText, parseDecimal, parseFigure } from "@civicsmith/found-calc";
 import { languageWords, type View } from "@civicsmith/found-jurisdictions";
@@ -30,7 +30,8 @@ const TOKEN = /[\p{Lu}\p{Ll}\p{Nd}]+|\S/gu;
 
 /** A text with each dash that breaks off a phrase set apart from the words beside it, so that none is read as the hyphen
  *  of a word or the minus of a figure. */
-const dashesApart = (text: string): string => text.replace(/(?<!\p{Nd})(?:[—―]|--+)|(?:[—―]|--+)(?!\p{Nd})/gu, " $& ");
+export const dashesApart = (text: string): string =>
+  text.replace(/(?<!\p{Nd})(?:[—―]|--+)|(?:[—―]|--+)(?!\p{Nd})/gu, " $& ");
 
 /** An instant with its time set apart from its date, as a sentence would write it. */
 const timeApart = (text: string): string => text.replace(/(\d)T(?=\d{2}:\d{2})/g, "$1 ");
@@ -130,7 +131,7 @@ export class Phrases {
 
 // Curved single marks are read before they are made straight. A straight one opens a quotation only after a space and
 // before a letter, and one between letters is an apostrophe. A quotation never closed runs to the end.
-const QUOTATION =
+export const QUOTATION =
   /“([^”]*)(?:”|$)|«([^»]*)(?:»|$)|(?<!\d)"([^"]*)(?:"|$)|‘((?:[^‘’]|’(?=\p{L}))*)’(?!\p{L})|(?<=^|[\s([])'(?=\p{L})((?:[^']|(?<=\p{L})'(?=\p{L}))*)'(?!\p{L})/gu;
 
 /** The quotations a text makes, each without the stop a sentence puts inside the closing mark. */
@@ -497,9 +498,13 @@ function inDigits(core: string, scale: string, unit: string | null, sign: string
   return amount === null ? null : { value: amount, unit: unit ?? read.currency ?? null };
 }
 
+/** After a number word, that it is part of a longer one: two-thirds, a twenty-first, a three-year lease. */
+const IN_A_WORD = /^-\p{L}/u;
 /** The figures of a text, leaving out what is a date, an ordinal, or part of an id or of a word. Of number words,
- *  `all` takes every one; without it only those with a scale or a unit, which state an amount. */
-function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonly Figure[] {
+ *  `all` takes every one; `stated` only those with a scale or a unit, which state an amount; and `counts` the others
+ *  alone, with no figure in digits, and no `one`, which is another word for a thing just named. */
+function figuresIn(text: string, dates: readonly Dated[], which: "all" | "stated" | "counts"): readonly Figure[] {
+  const all = which === "all";
   const written: Written[] = [];
   const found: Figure[] = [];
   const signsAt = signsIn(text);
@@ -513,13 +518,15 @@ function figuresIn(text: string, dates: readonly Dated[], all: boolean): readonl
     const date = dates[next];
     if (date !== undefined && date.from < to && date.to > from) continue;
     const { digest, sign, digits, short, scale, unit, words, unitWord } = match.groups as Named;
+    if (which === "counts" && (words === undefined || /^one$/i.test(words) || IN_A_WORD.test(text.slice(to, to + 2))))
+      continue;
     if (digest !== undefined) {
       found.push({ said: digest, readings: [{ value: digest.toLowerCase(), unit: DIGEST }] });
       continue;
     }
     if (words !== undefined) {
       const amounts = unitWord !== undefined || /dozen|hundred|thousand|million|billion|trillion/i.test(words);
-      if (all || amounts)
+      if (all || amounts === (which === "stated"))
         found.push({
           said: match[0],
           readings: readingsOf(
@@ -701,11 +708,20 @@ export function statedIn(text: string): Stated {
   return {
     quotations: quotationsIn(text),
     dates,
-    figures: figuresIn(own, dates, false),
+    figures: figuresIn(own, dates, "stated"),
     names: namesIn(withoutHalves(own)),
     own,
   };
 }
+
+/** The counts under a hundred that a text, in its author's own words, writes out: `forty-five permits`. They are no part
+ *  of `Stated`, since nobody is asked to show one, unless it is known to rest on a figure that wasn't found. */
+const countsInWords = (own: string): readonly Figure[] =>
+  figuresIn(
+    own,
+    [...datesIn(own)].sort((a, b) => a.from - b.from),
+    "counts",
+  );
 
 /** What evidence holds, ready to be asked. */
 export type Held = {
@@ -733,7 +749,7 @@ export function heldIn(all: readonly string[]): Held {
   for (const text of all.map((one) => timeApart(plain(dashesApart(one.replace(DAY_BELOW, ` ${LINE} `)))))) {
     const dates = [...datesIn(text)].sort((a, b) => a.from - b.from);
     for (const date of dates) for (const day of date.days) for (const said of spokenOf(day)) days.add(said);
-    for (const { readings } of figuresIn(text, dates, true))
+    for (const { readings } of figuresIn(text, dates, "all"))
       for (const { value: amount, unit } of readings) {
         const units = figures.get(amount) ?? new Set();
         units.add(unit);
@@ -877,6 +893,38 @@ function initialsIn(texts: readonly string[]): ReadonlySet<string> {
   return found;
 }
 
+/** Whether evidence holds a figure: its amount, or one near it where the text says that it isn't given to the last digit. */
+export const figureStands = (figure: Figure, held: readonly Held[]): boolean =>
+  figureHeld(figure, held) || (figure.hedged != null && roundsHeld(figure, held));
+
+/** A text without each word that makes one of these names with the word beside it, as both do in `Three Rivers`. */
+const withoutNames = (own: string, names: Phrases): string =>
+  own.replace(RUN, (run) => {
+    const words = run.split(" ");
+    const isNamed = (one = "", next = ""): boolean =>
+      one !== "" && next !== "" && names.holds(`${one} ${next}`.toLowerCase().replace(/'s?$/, ""));
+    return words
+      .map((word, at) =>
+        isNamed(words[at - 1], word) || isNamed(word, words[at + 1]) ? "x".repeat(word.length) : word,
+      )
+      .join(" ");
+  });
+/** The counts written out in a text that nothing it is held to holds, and that stand among the figures of a calculation
+ *  over one that wasn't found in the words cited for it (`unfound`). A number that is a part of one of `names` counts
+ *  nothing, and no other words could be put in its place. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const countsUnfound = (
+  own: string,
+  held: readonly Held[],
+  unfound: readonly Held[],
+  names: Phrases,
+): readonly Missing[] =>
+  unfound.length === 0
+    ? []
+    : countsInWords(withoutNames(own, names))
+        .filter((one) => figureStands(one, unfound) && !figureStands(one, held))
+        .map((figure) => ({ is: "figure", said: figure.said, figure }));
+
 /** One thing a text states that nothing it is held to holds. */
 export type Missing =
   | { readonly is: "quotation"; readonly said: string }
@@ -899,7 +947,7 @@ export function allNotHeld(stated: Stated, held: readonly Held[], names: Phrases
       .map((said) => ({ is: "quotation", said }) as const),
     ...stated.dates.filter(({ days }) => !days.some(isDay)).map((one) => ({ is: "date", ...one }) as const),
     ...stated.figures
-      .filter((one) => !figureHeld(one, held) && !(one.hedged != null && roundsHeld(one, held)))
+      .filter((one) => !figureStands(one, held))
       .map((figure) => ({ is: "figure", said: figure.said, figure }) as const),
     ...stated.names
       .filter(({ ways }) => !ways.some((parts) => parts.every(known)))

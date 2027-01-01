@@ -75,6 +75,7 @@ type Met = Codes<
   | At<Action.OfficeSuggested, "because">
   | At<Action.ThanksFor, "is">
   | Action.StatementStands
+  | At<Action.CuresOutside, "none">
   | Action.OfficeLevel
   | At<Action.LawForOffice, "level">
   | Action.ForOfficeUntold
@@ -133,7 +134,9 @@ export const action = vocabulary<Met | Told>()({
   not_stated: "Civicsmith states no outcome of this rule.",
   withheld: "Something it rests on is withheld from you.",
   not_publishable:
-    "What may be told outside your team doesn't show this by itself: a document it rests on is limited to a project, or nobody said who gave it, or its giver may not be told, or something that bears on it is unread, was removed, or gives no exact day.",
+    "What may be told outside your team doesn't show this by itself: a document it rests on, or one that shows what put the act right, is limited to a project, or nobody said who gave it, or its giver may not be told, or something that bears on it is unread, was removed, or gives no exact day.",
+  cure_withdrawn:
+    "What was linked as putting this right goes by an event that was withdrawn as recorded by mistake. So Civicsmith states nothing of it here until a member brings that event back, or ends the link on the page of the act, in Matter.",
   another_project: "The determination is of another project than this action.",
   no_case:
     "No case of your team's states that this rule was not followed, and none that your team accepted from another does so of what is certain to be the same act. A letter says so only once a case does: prepare one that states it, or send the facts and what you ask for.",

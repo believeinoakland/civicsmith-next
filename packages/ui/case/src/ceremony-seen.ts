@@ -233,9 +233,14 @@ function thoughts(project: string, preparation: string, list: List, turned: Turn
 }
 
 type Asks = { readonly [K in keyof Reads]: Ask<Reads[K]> };
-export function asks(address: Address, memory: Memory, me: { readonly member: string } | null): Asks {
+export function asks(
+  address: Address,
+  memory: Memory,
+  me: { readonly member: string } | null,
+  now: () => number,
+): Asks {
   const [project, draft] = [onCase.projectOf(address), onCase.draftOf(address)];
-  const { standing, drafts, court, draft: whole, ...its } = onCase.asks(address, memory);
+  const { standing, drafts, court, draft: whole, ...its } = onCase.asks(address, memory, now);
   const { copy, questions, stances, lens, ruled, outcomes } = its;
   const all = look(OPS.preparedCases, { project, after: null, limit: MOST });
   if (isPrepared(project))

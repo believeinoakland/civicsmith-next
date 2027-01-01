@@ -224,12 +224,8 @@ function coverDc(q0: number, target: number): number {
   return best;
 }
 
-/** A covered JPEG: its bytes, displayed size, and the blocks covered. Throws a refusal. */
-export function coverJpeg(
-  d: Uint8Array,
-  areas: readonly Area[],
-  maxPixels: number,
-): { bytes: Uint8Array; format: "jpeg"; width: number; height: number; covered: number } {
+/** What a JPEG is covered by, as its head tells it. Throws a refusal where none of it can be covered. */
+export function jpegToCover(d: Uint8Array, maxPixels: number) {
   checkMarkers(d);
   let h: JpegHeader;
   try {
@@ -270,9 +266,21 @@ export function coverJpeg(
       cover: coverDc(q[0]!, ycc && i > 0 ? 128 : 0),
     };
   });
+  checkPixels(frame.width, frame.height, maxPixels);
+  return { h, comps, single, hmax, vmax };
+}
+
+/** A covered JPEG: its bytes, displayed size, and the blocks covered. Throws a refusal. */
+export function coverJpeg(
+  d: Uint8Array,
+  areas: readonly Area[],
+  maxPixels: number,
+): { bytes: Uint8Array; format: "jpeg"; width: number; height: number; covered: number } {
+  const { h, comps, single, hmax, vmax } = jpegToCover(d, maxPixels);
+  const { frame, qt, scan } = h;
+  const nc = frame.comps.length;
   const W = frame.width;
   const H = frame.height;
-  checkPixels(W, H, maxPixels);
   const mw = single ? 8 : 8 * hmax;
   const mh = single ? 8 : 8 * vmax;
   const mcux = Math.ceil(W / mw);

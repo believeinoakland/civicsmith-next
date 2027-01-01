@@ -91,25 +91,36 @@ const originalAt = (original: NonNullable<Captured["original"]>, isDeleted: bool
     isDeleted ? null : layout("small", said("screen.docket-public.original-covered")),
   );
 
-/** What kind of file an entry carries, as it was read in the file's own bytes, or that the entry doesn't say. It is no way
- *  to the file, so whoever is to sign the entry reads it too. */
+const KIBIBYTE = 1024;
+/** How large a file is, in the unit that leaves a number below a thousand and something: one place after the point below
+ *  ten of it, and none of bytes. */
+export function sizeSaid(bytes: number): View {
+  const units = ["bytes", "kb", "mb", "gb"] as const;
+  const at = Math.min(Math.floor(Math.log2(Math.max(bytes, 1)) / 10), units.length - 1);
+  const size = bytes / KIBIBYTE ** at;
+  const shown = size < 10 ? Math.round(size * 10) / 10 : Math.round(size);
+  return said({ key: `screen.docket-public.size-${units[at] ?? "bytes"}`, values: { size: shown } });
+}
+/** What kind of file an entry carries, as it was read in the file's own bytes, or that the entry doesn't say; and how large
+ *  it is, where the entry says it, as one signed before entries did doesn't. It is no way to the file, so whoever is to
+ *  sign the entry reads it too. */
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
-const kindSaid = (kind: Captured["kind"]): View =>
+const fileSaid = ({ kind, bytes }: Captured): View =>
   layout(
     "small",
-    said(kind === undefined ? "screen.docket-public.kind-untold" : codeWord("public-docket.file-kind", kind)),
+    line(
+      said(kind === undefined ? "screen.docket-public.kind-untold" : codeWord("public-docket.file-kind", kind)),
+      bytes === undefined ? null : sizeSaid(bytes),
+    ),
   );
 
 /** What an entry brought from outside: where it came from, its grade, its archived copy, and its file where that is
  *  published and wasn't deleted since, which of an entry that nobody signed yet it isn't (`isOut`); and where anybody can
  *  get the original, where the entry says so. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export const capturedAs = (
-  { sha256, sealed, copy, origin, grade: letter, archived, carried, original, kind }: Captured,
-  isDeleted: boolean,
-  isOut = true,
-): View =>
-  together(
+export const capturedAs = (captured: Captured, isDeleted: boolean, isOut = true): View => {
+  const { sha256, sealed, copy, origin, grade: letter, archived, carried, original } = captured;
+  return together(
     layout(
       "small",
       line(
@@ -125,7 +136,7 @@ export const capturedAs = (
           link(fileAt(copy === null ? sha256 : copy.copy), withIcon("document", said("screen.published.open-file"))),
         )
       : null,
-    carried && !isDeleted ? kindSaid(kind) : null,
+    carried && !isDeleted ? fileSaid(captured) : null,
     original === undefined ? null : originalAt(original, isDeleted),
     layout(
       "small",
@@ -134,6 +145,7 @@ export const capturedAs = (
       identifier(sha256),
     ),
   );
+};
 
 /** What an entry says, by its kind; whether the copy it carried was deleted since; and whether the entry is public. */
 function bodyOf(id: string, body: EntryBody, isDeleted: boolean, isOut = true): ViewPart {

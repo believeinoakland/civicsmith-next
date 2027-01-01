@@ -13,7 +13,7 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CaseDetermination, CaseDocument, CaseRule } from "@civicsmith/slice-case-document";
-import { actCalled, type RuleGiven, type RuleNamed, stateRule } from "@civicsmith/slice-case-facts";
+import { actCalled, type RuleGiven, type RuleNamed, stateRule, thingCalled } from "@civicsmith/slice-case-facts";
 import { readStatedParts, writeExtractedText } from "@civicsmith/slice-case-judging";
 import {
   ANA,
@@ -144,9 +144,11 @@ export const NAMED: ActNamed = {
   ...{ within: null, rows: [], settles: true },
 };
 export const ACT = { what: actCalled(NAMED), office: "the Town Clerk" };
+/** The act and the office as the statement of a rule names them. */
+const SAID = { what: ACT.what, office: thingCalled(NAMED.office) };
 const rule = held.holds as unknown as { readonly rule: { readonly text: string } };
 /** The rule as a case states it, by the one way there is. */
-export function stated(given: Partial<RuleGiven> = {}, act = ACT, named: Partial<RuleNamed> = {}): CaseRule {
+export function stated(given: Partial<RuleGiven> = {}, act = SAID, named: Partial<RuleNamed> = {}): CaseRule {
   const made = stateRule(
     {
       norm: "LAW-2026-0001-contracts" as Id<string>,
@@ -257,7 +259,7 @@ export function byCalendar(profile: string): CaseRule {
       actShownBy: [],
       dated: [],
     },
-    ACT,
+    SAID,
     { words: text, title: other.title, citedAs: other.citation },
   );
 }

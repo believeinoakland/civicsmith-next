@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/substrate-organisations";
 import { eventOf, ownDaysOf } from "@civicsmith/substrate-time";
 import type { Eyes } from "./eyes.ts";
-import { officeNow } from "./spelling.ts";
+import { knewEvent, officeNow } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
 import { must } from "./values.ts";
 
@@ -110,7 +110,8 @@ export function heardOf({ office, lines }: Upward, hears: (line: string) => bool
     },
   };
 }
-/** Whether some eyes may hear of a line, one withdrawn since too: they see every document and event it is seen by. One of
+/** Whether some eyes may hear of a line, one withdrawn since too: they see every document and event it is seen by, each
+ *  event as it was known when the line was recorded (`knewEvent`). One of
  *  which nothing is kept is heard of by nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const hearsLine = ({
@@ -124,7 +125,9 @@ export const hearsLine = ({
     if (before !== undefined) return before;
     const by = lineSeenBy(state.given.organisations, idOf(line));
     const hears =
-      by !== null && by.documents.every(sees) && by.events.every((event) => eventOf(state.given.time, ctx, event).ok);
+      by !== null &&
+      by.documents.every(sees) &&
+      by.events.every((event) => eventOf(state.given.time, ctx, event).ok && knewEvent({ state, ctx }, event, by.at));
     known.set(line, hears);
     return hears;
   };

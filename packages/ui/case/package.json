@@ -60,6 +60,7 @@
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
+    "@civicsmith/ui-apart": "workspace:*",
     "@civicsmith/ui-published": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*",
     "@civicsmith/ui-signing": "workspace:*"

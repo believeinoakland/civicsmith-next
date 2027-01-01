@@ -274,10 +274,13 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
     attestations: [{ id: "a1", by: { datedFact: "DF-1", passage: null } }],
   }),
   read_norm: ({ norm: id }) => ({
-    norm: { id, citation: "Coliseum lease", held: { state: "text", text: [{ document: "INFO-1" }] } },
+    norm: {
+      ...{ id, citation: "Coliseum lease", held: { state: "text", text: [{ document: "INFO-1" }] } },
+      ...{ basis: null, period: { start: { stated: false }, end: { stated: false } } },
+    },
     portions: [{ id: "NRF-1", path: "7.2", passage: { document: "INFO-1", extent: { kind: "pages", ref: "page 4" } } }],
     forces: [],
-    whom: { benchmarks: [{ id: "NBF-1", by: "dev", at: AT }] },
+    whom: { adoptions: [], benchmarks: [{ id: "NBF-1", by: "dev", at: AT }] },
     knownThrough: [],
   }),
   read_content: ({ document, address }) =>

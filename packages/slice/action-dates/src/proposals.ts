@@ -1,6 +1,6 @@
 // What is proposed for an action, held apart until a member decides; one set aside may be taken up later. How a proposal stands is the table in `state.ts`.
 import { lawLevels } from "@civicsmith/found-jurisdictions";
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql } from "@civicsmith/kernel-store";
@@ -35,8 +35,9 @@ import {
 import { dueDate, progressionOf } from "@civicsmith/substrate-calendar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
+import { knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { citesOutside, citesRead, namedIn } from "./basis.ts";
+import { basisKnown, citesOutside, citesRead, isFormed, namedIn } from "./basis.ts";
 import { ACTION_FREE_WORDS, ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { readingAll, wentTo } from "./gone.ts";
@@ -233,16 +234,20 @@ const actionSeen = (eyes: Eyes, id: string) => {
   return action === null ? refuse("action_unknown") : accept(action);
 };
 
-/** What is proposed, with the passage that a date's basis cites as its place was read. */
-const placed = (proposal: C.ActionProposal): C.ActionProposal =>
-  proposal.propose === "clock" ? { ...proposal, basis: citesRead(proposal.basis) } : proposal;
+/** What is proposed, with the passage that a date's basis cites as its place was read, and the event that it is counted
+ *  from by the id that the call knows that by. Of a basis of no shape both are left to whoever judges it. */
+function placed(state: State, ctx: CallContext, proposal: C.ActionProposal): C.ActionProposal {
+  if (proposal.propose !== "clock") return proposal;
+  const basis = citesRead(proposal.basis) as C.ClockBasis;
+  return { ...proposal, basis: isFormed(basis) ? basisKnown({ state, ctx }, basis) : basis };
+}
 
 export async function proposeRun(
   state: State,
   ctx: CallContext,
   { request, proposal: given }: Proposed<C.ActionProposal>,
 ) {
-  const sent = { request, proposal: placed(given) };
+  const sent = { request, proposal: placed(state, ctx, given) };
   return state.transact(ctx, (tx) => {
     const eyes = new Eyes(state, ctx);
     const could = judged(eyes, sent.proposal, ctx.class === "assistant");
@@ -292,6 +297,12 @@ export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | 
   const told = proposalsTold(state.given.work, ctx, ACTION_FREE_WORDS);
   const readsAll = readingAll(state, ctx);
   const eyes = new Eyes(state, ctx);
+  /** Whether the call knew the event that a date is proposed to be counted from, as that was proposed (`knownBy`). */
+  const knewEvent = (row: Row): boolean => {
+    const proposal = jsonOf<C.ActionProposal>(row.content);
+    const { event } = proposal.propose === "clock" ? namedIn(proposal.basis as C.ClockBasis) : { event: null };
+    return event === null || knownBy(state.given.time, ctx, event, String(row.at) as Instant).length > 0;
+  };
   // An edit may name what the call may not see, or what is gone since: it isn't told what a member made theirs by that.
   const madeTo = (row: Row): Uptake<JsonValue> | null => {
     const made = row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made);
@@ -300,7 +311,7 @@ export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | 
     return named.every((isSeenBy) => isSeenBy(eyes)) ? made : null;
   };
   return (row) => {
-    if (!isToldOf(ctx, row)) return null;
+    if (!isToldOf(ctx, row) || !knewEvent(row)) return null;
     if (Number(row.machine) === 1 && !readsAll(row) && Number(row.is_left) === 1) return null;
     const held = heldIn(row) as Held & { readonly proposal: JsonValue };
     const one = told(held, held, madeTo(row));
@@ -422,7 +433,7 @@ type Accepting = {
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export async function acceptRun(state: State, ctx: CallContext, { proposal, taken: given, seen, reason }: Accepting) {
-  const taken = "content" in given ? { ...given, content: placed(given.content) } : given;
+  const taken = "content" in given ? { ...given, content: placed(state, ctx, given.content) } : given;
   const done = state.transact(ctx, (tx) => {
     if (!isSession(ctx)) return refuse("not_a_session");
     if (!state.given.contribute(ctx)) return refuse("capability_missing");

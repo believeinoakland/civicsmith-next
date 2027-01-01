@@ -127,6 +127,7 @@ import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-d
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { FILING_FACTS_PACKAGE } from "@civicsmith/slice-filing-facts";
 import { FILING_TEMPLATES_PACKAGE, FILING_TEMPLATES_READINGS } from "@civicsmith/slice-filing-templates";
 import { FILINGS_PACKAGE, FILINGS_READINGS, type Filings, filingsRebuild } from "@civicsmith/slice-filings";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
@@ -409,6 +410,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
   FILING_TEMPLATES_PACKAGE,
+  FILING_FACTS_PACKAGE,
   FILINGS_PACKAGE,
   COUNSEL_PACKETS_PACKAGE,
   PLANS_PACKAGE,

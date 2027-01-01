@@ -3,10 +3,17 @@
 // how what no feed tells stands now. Each movement is found as the check that it voids, with the cause: the table's own
 // (`CHECKED` of `slice/case-check-forms`).
 
+import type { QuotedGone } from "@civicsmith/intake-withholding";
 import { canonicalJson, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { type CHECKED, FORESEEN_VOIDS, type MovedCause } from "@civicsmith/slice-case-check-forms";
+import {
+  type CHECKED,
+  FORESEEN_VOIDS,
+  type MovedCause,
+  type RuleMoved,
+  type RuleMovement,
+} from "@civicsmith/slice-case-check-forms";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import { type EvidenceLapsed, evidenceStill, materialBehind } from "@civicsmith/slice-case-evidence";
@@ -62,6 +69,8 @@ export type Looked = Pick<C.CaseKept, "draft" | "opens" | "evidencePins"> & {
 export type Look = {
   readonly movements: readonly Movement[];
   readonly findings: readonly QuestionId[];
+  /** Which of what `determination_changed` stands for it was, each once. */
+  readonly rules: readonly RuleMovement[];
   readonly untold: boolean;
   readonly expunged: boolean;
   readonly mark: C.MovedMark;
@@ -83,12 +92,17 @@ class Looking {
   readonly movements: Movement[] = [];
   readonly refused: Found[] = [];
   readonly findings = new Set<string>();
+  readonly rules = new Map<string, RuleMovement>();
   readonly marks: Record<string, string | null> = {};
   untold = false;
   /** Whether something the case states or quotes was removed for good; and whether words kept beside its evidence were,
    *  which bears on it only where a level or a word it states lapsed by that. */
   expunged = false;
   isEvidenceExpunged = false;
+  /** Of what a slot gave, each thing that was removed for good and by which act; and whether one told of something that it
+   *  didn't name. */
+  readonly slotGone: QuotedGone[] = [];
+  isOfSlot = false;
   /** Whether it is asked only what was removed for good (`goneSince`), to which a finding that moved is nothing. */
   isOfGone = false;
   #behind: ReadonlySet<string> | null = null;
@@ -105,6 +119,11 @@ class Looking {
   moveOf(check: Checked, cause: MovedCause, question: string): void {
     this.findings.add(question);
     this.move(check, cause, { finding: this.#keyOf.get(question) ?? null });
+  }
+  /** Something that moved of a rule's statement or of an outcome: which, and of which determination of the case. */
+  moveRule(what: RuleMoved, determination: RuleMovement["determination"] = null, at: Found = {}): void {
+    this.rules.set(JSON.stringify([what, determination]), { what, determination });
+    this.move("determination_misstated", "determination_changed", at);
   }
   /** Something that moved for a document or an observation, whatever finding rests on it. */
   moveAt(check: Checked, cause: MovedCause, material: string | null): void {
@@ -160,6 +179,7 @@ function judgedMoved(looking: Looking, state: State, { pins }: Looked, id: strin
   if (isAlone || pins.heldBack.some(({ document }) => document === id)) looking.untold = true;
   // One that stands behind it, as the letter it came in, tells of its source, or was deleted for cause with it.
   else looking.untold ||= looking.behindJudged(state, pins).has(id);
+  // Whether whoever asks may see that document nobody here knows, so nothing is told beside the cause.
   if (isAlone && isGone) looking.move("determination_misstated", "determination_changed");
 }
 /** The same of one that the case names only as left out, or gives a suggestion's words of: whether it may still name that is
@@ -521,6 +541,7 @@ function acknowledgedMoved(looking: Looking, state: State, { pins, draft }: Look
   }
 }
 
+type Moved = NonNullable<C.SlotMoved>;
 type OfSlots = Pick<Heads, "outward_acts" | "determinations">;
 /** Reads both slots on from where they stood. One that can't tell from there, or at all, is told of as untold. */
 function slotsMoved(
@@ -547,12 +568,15 @@ function slotsMoved(
       .filter((one) => one.determination === determination)
       .map(({ zone, fitted }) => ({ determination, told: act.named, zone, fitted })),
   );
-  const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
+  const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: (one: Moved) => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;
     else {
-      if (one.moved) onMove();
+      if (one.moved) onMove(one);
       looking.expunged ||= one.expunged;
+      const { gone = [] } = one;
+      looking.isOfSlot ||= one.expunged && gone.length === 0;
+      looking.slotGone.push(...gone);
       looking.untold ||= one.again === true && !looking.isOfGone;
     }
     return one?.next ?? was;
@@ -566,7 +590,10 @@ function slotsMoved(
     determinations: told(
       from.determinations,
       (was) => state.determinations?.movedAfter(project, { ...asked, words, acts }, was, within) ?? null,
-      () => looking.move("determination_misstated", "determination_changed"),
+      ({ rules = [] }) => {
+        for (const { what, determination } of rules) looking.moveRule(what, determination);
+        if (rules.length === 0) looking.move("determination_misstated", "determination_changed");
+      },
     ),
   };
 }
@@ -574,7 +601,7 @@ function slotsMoved(
 /** The feeds that tell of something removed for good. */
 const REMOVING = ["stances", "questions", "imports", "documents_gone", "observations", "rows"] as const;
 /** Whether something that a copy of a draft states or quotes was removed for good since it was composed; whether any of
- *  that can't be told; and whether a slot tells of it, which says of nothing what it was. */
+ *  that can't be told; and of what a slot tells of, each thing that it names, and whether it named nothing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function goneOf(state: State, of: Pick<Looked, "draft" | "opens" | "evidencePins" | "pins" | "at">) {
   const document = { materials: [] } as unknown as CaseDocument;
@@ -584,11 +611,10 @@ export function goneOf(state: State, of: Pick<Looked, "draft" | "opens" | "evide
   looking.isOfGone = true;
   const { heads } = of.pins;
   slotsMoved(looking, state, looked, heads);
-  const isOfSlot = looking.expunged;
   for (const feed of REMOVING) readFeed(looking, state, looked, feed, heads.feeds[feed]);
   acknowledgedMoved(looking, state, looked, heads.acknowledged);
   looking.expunged ||= looking.ask(() => saidGone(state, of.draft.project, of.pins), false);
-  return { isGone: looking.expunged, isUntold: looking.untold, isOfSlot };
+  return { isGone: looking.expunged, isUntold: looking.untold, isOfSlot: looking.isOfSlot, slotGone: looking.slotGone };
 }
 /** The same in one word, `null` where it can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -774,7 +800,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
   looking.untold ||= pins.named.length > 0 && (named === null || named !== (after?.marks.named ?? pins.namedTexts));
   looking.marks.named = named;
   for (const outdated of looking.ask(() => filesOutdated(document), []))
-    looking.move("determination_misstated", "determination_changed", outdated);
+    looking.moveRule("list", document.determinations[outdated.determination ?? -1]?.determination ?? null, outdated);
   const stakes = looking.ask(() => stakesMark(state, project), null);
   if (stakes === null) looking.untold = true;
   else if (stakes !== pins.stakes) looking.move("stake_misstated", "stake_changed");
@@ -849,6 +875,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
   return {
     movements: looking.movements,
     findings: [...looking.findings] as unknown as QuestionId[],
+    rules: [...looking.rules.values()],
     untold: looking.untold,
     expunged: looking.expunged,
     mark: asJson(mark) as C.MovedMark,
@@ -872,9 +899,10 @@ export function lookedOf({ draft, text, opens, pins: kept, evidencePins, at }: C
   if (pins === null || !read.ok || pins.format !== CASE_FORMAT || pins.checks !== CHECKS_VERSION) return null;
   return { draft, opens, evidencePins, pins, text, document: read.value, isNew: false, at };
 }
-export const movedOf = ({ movements, findings, untold, expunged, mark }: Look): C.CaseMoved => ({
+export const movedOf = ({ movements, findings, rules, untold, expunged, mark }: Look): C.CaseMoved => ({
   causes: [...new Set(movements.map(({ cause }) => cause))],
   findings,
+  ...(rules.length > 0 && { rules }),
   untold,
   expunged,
   mark,

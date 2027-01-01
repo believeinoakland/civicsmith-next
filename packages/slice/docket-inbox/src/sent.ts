@@ -9,6 +9,7 @@ import {
   type InboxKindSpec,
   inboxItem,
   itemsWaiting,
+  messagesNaming,
 } from "@civicsmith/intake-inbox";
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
@@ -178,10 +179,10 @@ export function waitingOn(
   of: Id<"CASE">,
   after: string | null,
   limit: number,
-): { readonly items: readonly C.SentWaiting[]; readonly next: string | null } | null {
+): { readonly items: readonly Waiting[]; readonly next: string | null } | null {
   let place: Place | null = after === null ? { as: CLAIMS[0], after: null } : readPlace(of, after);
   if (place === null) return null;
-  const items: C.SentWaiting[] = [];
+  const items: Waiting[] = [];
   while (place !== null) {
     const isFull = items.length === limit;
     // Once the page is full, one more tells whether another page follows, which then begins at that one.
@@ -193,8 +194,16 @@ export function waitingOn(
   }
   return { items, next: null };
 }
-const sentShown = (one: InboxItem): C.SentWaiting => {
+type Waiting = Omit<C.SentWaiting, "messages">;
+const sentShown = (one: InboxItem): Waiting => {
   const { edition, as } = readAbout(one.about);
   const { item, words, received, document, fileStayed } = one;
   return { item, edition, as, name: words, received, document, fileStayed };
 };
+/** One that waits, with the messages that give its number, any of which may take it back. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+export async function withMessages(state: State, ctx: CallContext, one: Waiting): Promise<C.SentWaiting> {
+  const named = await call(state.given.ops, ctx, messagesNaming, { of: one.item });
+  if (!named.ok) throw new TypeError(`docket-inbox: the inbox refused a member's look (${named.code})`);
+  return { ...one, messages: named.value.messages };
+}

@@ -7,10 +7,10 @@ import { askForWork, newProposalId, type OpenProposal, type WorkRequestId } from
 import { sightOf } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { type ArgsOf, FILINGS_WORK } from "./declare.ts";
+import { actOnText, isToldOf, sayingTo, type TextSeen, textSeen } from "./eyes.ts";
 import { type ProposalKept, proposalHeld, proposalsAfter, versionsHeld } from "./held.ts";
 import { reasonKey } from "./pointing.ts";
 import { type SentenceRead, sentencesRead } from "./sentences.ts";
-import { actOnText, isToldOf, sayingTo, type TextSeen, textSeen } from "./sight.ts";
 import { closedNow } from "./standing.ts";
 import { proposalState } from "./stands.ts";
 import type { State } from "./state.ts";

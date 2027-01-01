@@ -32,7 +32,7 @@ const letter = (more: object = {}) => ({
   ...{ passageElsewhere: [], basisMoved: false, withheld: false, seen: "s" },
   ...more,
 });
-const RULE = { norm: "STD-1", portion: null, citedAs: "P.E.B.L. § 41" };
+const RULE = { norm: "STD-1", portion: null, citedAs: "P.E.B.L. § 41", putRight: false };
 const shown = (text: object, otherwise: readonly object[], refusedFor: readonly object[] = []) =>
   drawn(screen, {
     subject: "ACTN-1",

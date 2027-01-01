@@ -145,7 +145,7 @@ export const Cases = casesObject({
       assert.equal(namedIn(both).length, 1);
 
       const determination = "DETR-2026-aaaaaaaaaaaaaaaa" as Id<string>;
-      const acts = [{ determination, event: second, from: [], zone: null, fits: null }];
+      const acts = [{ determination, event: second, from: [], numbered: [], zone: null, fits: null }];
       slotsOf(w).determined = { ...NOTHING_DETERMINED, acts };
       assert.deepEqual((await standing(await compose(second))).get(second), [true, "named"]);
 

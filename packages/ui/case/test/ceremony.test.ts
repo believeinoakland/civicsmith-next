@@ -113,6 +113,7 @@ test("of a photo that was public the Photos step says why nothing is asked, and 
         photo: yes({
           ...{ document: "INFO-1", checked: publicBy === null ? "unchecked" : "public", publicBy, marks },
           copy: { is: publicBy === null ? "unmarked" : "waiting" },
+          uncoverable: null,
         }),
       },
       "owner",

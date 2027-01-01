@@ -41,6 +41,7 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
     "action_date_reminder",
     "action_dates_left",
     "action_source_ended",
+    "approved_told_otherwise",
     "approved_unsent",
     "determination_outcome_moved",
     "determination_undetermined",

@@ -1090,6 +1090,10 @@ export const REFUSALS = {
     "Install a new one and put the copy back there.",
   ],
   ground_incomplete: ["The ground names no order or demand, and this one needs it.", "Name the order or the demand."],
+  copy_unknown: [
+    "This copy doesn't stand any more, or never did.",
+    "Load the page again to see the copy that would go out now.",
+  ],
   hold_in_place: [
     "A litigation hold covers this, so it can't be removed as given in confidence until the hold is released.",
     "The hold stands on its action, case or project, where you can open it.",
@@ -2958,7 +2962,10 @@ export const REFUSALS = {
   ],
   day_refused: ["That is not a day in the calendar, or it has passed.", "Choose today or a later day."],
   fetching_stands: ["Fetching is already so.", "There is nothing more to do."],
-  fields_refused: ["Some of what you entered needs another look.", "Each field is marked below."],
+  fields_refused: [
+    "Some of what you entered needs another look.",
+    "Each field is marked. Look up the page for the first of them.",
+  ],
   no_project: ["This watch belongs to no project.", "How often it is looked at depends on the kind of document alone."],
   no_public_address: [
     "This document was never at a public address.",

@@ -5,7 +5,7 @@ import { judgeCase, seenOfCase } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import type { AnswerOf } from "./declare.ts";
-import { draftMoved, type Held, heldBefore, heldBy, isOpen, keptOf } from "./held.ts";
+import { draftMoved, type Held, heldBefore, heldBy, isOpen, keptOf, rulesMoved } from "./held.ts";
 import { looksOf, objectionsTo, ownersOf, seesAllOf } from "./owners.ts";
 import { actBefore, isSession, positionAt, positionIn, type State } from "./state.ts";
 import { accept, limitOf, refuse } from "./values.ts";
@@ -49,7 +49,10 @@ export function caseShown(state: State, ctx: CallContext, held: Held): Omit<C.Pr
   const { preparation, draft, as, by, at, sha256, opens } = held;
   const seen = seenOfCase(state.given.checking, ctx, held.pins);
   const isSeen = new Set<string>(seen.findings);
-  const { stands } = toldOf(state, held);
+  const { stands, moved } = toldOf(state, held);
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const isWhole = !seen.unseen && positionIn(state, ctx, held.draft.project) === "owner";
+  const rules = isWhole ? rulesMoved(held, moved) : [];
   return {
     preparation,
     draft: draft.draft,
@@ -64,7 +67,14 @@ export function caseShown(state: State, ctx: CallContext, held: Held): Omit<C.Pr
     opens,
     draftMoved: draftMoved(state, held),
     // A finding beneath one of the case's may have moved too: what isn't among those it states is said by `unseen` alone.
-    state: stands.is === "void" ? { ...stands, findings: stands.findings.filter((one) => isSeen.has(one)) } : stands,
+    state:
+      stands.is === "void"
+        ? {
+            ...stands,
+            findings: stands.findings.filter((one) => isSeen.has(one)),
+            ...(rules.length > 0 && { rules }),
+          }
+        : stands,
   };
 }
 /** The same with where its owners stand, by the looks taken of them. */

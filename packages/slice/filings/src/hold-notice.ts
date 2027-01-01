@@ -1,16 +1,17 @@
 // The notice of what to keep outside Civicsmith: put together and stamped here, and kept nowhere. The member sends it.
+
 import { isLocale } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { actionOf } from "@civicsmith/slice-action";
+import { sessionRefused, stampFor } from "@civicsmith/slice-filing-facts";
 import { type LitigationHold, litigationHoldOf } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import { accusedBeside } from "./accusing.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
-import { stampFor } from "./disclosures.ts";
-import { Eyes } from "./sight.ts";
+import { Eyes } from "./eyes.ts";
 import { sentencesOf } from "./splitting.ts";
-import { type State, sessionRefused } from "./state.ts";
+import { type State } from "./state.ts";
 import { accept, asJson, must, refuse, utf8 } from "./values.ts";
 import { wordingOf } from "./wording.ts";
 
@@ -43,6 +44,6 @@ export async function holdNoticeRun(state: State, ctx: CallContext, args: ArgsOf
   }
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   const text = canonicalJson(asJson({ format: "civicsmith-hold-notice/1", words, language, drafted }));
-  const stamp = stampFor(state as unknown as C.Filings, ctx, projectOf(state, hold), utf8(text), args.credit);
+  const stamp = stampFor(state.facts, ctx, projectOf(state, hold), utf8(text), args.credit);
   return stamp.ok ? accept({ hold, file: { text, stamp: stamp.value, drafted } }) : stamp;
 }

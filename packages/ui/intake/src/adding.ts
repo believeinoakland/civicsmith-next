@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { ArchiveSaving } from "@civicsmith/intake-attestations";
 import type { AlreadyHeld, Captured, CapturePage, Purpose } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
+import type { FileSafetyShown } from "@civicsmith/intake-file-safety";
 import type { CaptureOutcome, CaptureRequest, FileStated, PageAs, UploadOpen } from "@civicsmith/intake-gathering";
 import type { SourceLogin } from "@civicsmith/intake-member-sign-ins";
 import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
@@ -28,8 +29,11 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { isQuestion, projectNamed, type Turned, type WithProjects } from "./parts.ts";
+import type { Ground } from "./removing.ts";
 
 export type Reads = {
+  /** What the safety check says of the file that was added last. */
+  readonly safety?: FileSafetyShown;
   readonly from: QuestionShown;
   /** The project the screen was opened from. */
   readonly project: ProjectStanding;
@@ -51,6 +55,9 @@ export type GaveBy = NonNullable<Extract<FileStated["arrival"], { readonly came:
 export type Weighed = FileStated["weighing"] & Pick<FileStated, "evidence">;
 
 export type Memory = {
+  /** The account that is being removed for good, and on what ground. */
+  readonly removing: string | null;
+  readonly ground: Ground | null;
   readonly way: Way;
   /** How many things were added on this screen: each has fields of its own, so that nothing of one is left in the next. */
   readonly added: number;
@@ -95,6 +102,8 @@ export const UNBEGUN: Memory = {
   upload: null,
   sending: null,
   filed: null,
+  removing: null,
+  ground: null,
   relays: "none",
   recorded: false,
   turnedAccounts: [],

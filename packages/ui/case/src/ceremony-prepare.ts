@@ -9,6 +9,7 @@ import {
   fold,
   form,
   layout,
+  link,
   list,
   row,
   said,
@@ -43,6 +44,7 @@ import {
   formDone,
   formOf,
   isOwner,
+  matterAt,
   missing,
   note,
   sentences,
@@ -171,6 +173,19 @@ const ending = (view: CeremonyView, { preparation }: Prepared, isUnderWay: boole
     ...told(view, OPS.endHold),
   });
 
+type Void = Extract<Prepared["state"], { readonly is: "void" }>;
+/** Why a check is void. Where this reader is told which of what a rule or an outcome rests on moved, that is said in its
+ *  place, and of which act. */
+function voidSaid(why: Void["why"][number], rules: NonNullable<Void["rules"]>): readonly View[] {
+  if (why !== "determination_changed" || rules.length === 0) return [said(codeWord("case-preparation", why))];
+  return rules.map(({ what, determination }) =>
+    sentences(
+      said(codeWord("case-checks.rule-moved", what)),
+      determination === null ? null : link(matterAt(String(determination)), said("screen.case.outcome-to-act")),
+    ),
+  );
+}
+
 /** Where the case stands once it was prepared: held, with no limit of time; no longer, and why; or that this can't be
  *  told, which whoever prepared it works out. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
@@ -204,7 +219,7 @@ export function held(view: CeremonyView): View | null {
             state.is === "void"
               ? layout(
                   "stack",
-                  list(state.why.map((one) => said(codeWord("case-preparation", one)))),
+                  list(state.why.flatMap((one) => voidSaid(one, state.rules ?? []))),
                   state.findings.length === 0
                     ? null
                     : list(state.findings.map((finding) => findingHere(view, finding))),

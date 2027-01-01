@@ -247,6 +247,7 @@ export function whose(view: ImportedView, of: Case, one: Edition): View {
             says: "screen.imported-case.remove-says",
             act: act(OPS.expungeImported, {
               key: "publisher",
+              reason: "asked",
               args: (given) => {
                 const why = groundOf(view, given);
                 return "missing" in why
@@ -529,6 +530,7 @@ export function materials(view: ImportedView, one: Edition): View {
                           says: "screen.imported-case.remove-document-says",
                           act: act(OPS.expungeImported, {
                             key: `material-${sha256}`,
+                            reason: "asked",
                             args: (given) => {
                               const why = groundOf(view, given);
                               return "missing" in why

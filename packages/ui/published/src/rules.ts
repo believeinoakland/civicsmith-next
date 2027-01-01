@@ -26,7 +26,7 @@ import type {
   OpenTells,
   OpenWords,
 } from "@civicsmith/slice-case-document";
-import { type OutcomeTold, type QuestionAsked, thingsUnnamed } from "@civicsmith/slice-case-facts";
+import { type OutcomeTold, type QuestionAsked, thingCalled, thingsUnnamed } from "@civicsmith/slice-case-facts";
 import { cameOf, notCountedAs } from "@civicsmith/slice-case-words";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
 import {
@@ -53,6 +53,7 @@ import {
 import { fileAt } from "./addresses.ts";
 import { type Cited, fileOf, findingCalled, materialOf, materialTitle, shown, theirWork } from "./cites.ts";
 import type { Facts } from "./facts.ts";
+import { thingCalled as paperCalled } from "./left-out.ts";
 import { credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 
 /** What a reader can be brought to: a rule, or an outcome by its place among those the case states. */
@@ -730,6 +731,11 @@ export function rulesLeftOutOf(facts: Stated["facts"]): ViewPart {
 /** Whether a determination is of the earlier form, in which a member found an outcome (`restOf`). */
 export const isEarlier = ({ norms, rules }: CaseDetermination): boolean => rules === undefined && norms.length > 0;
 
+/** The office of an act by its name and its published numbers, by which it is no other of that name. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const officeOf = ({ office, named }: CaseDetermination["act"]): string =>
+  thingCalled({ name: office, numbers: named.office.numbers });
+
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 function actShown(stated: Stated, one: CaseDetermination, determination: number): View {
   const { facts } = stated;
@@ -741,11 +747,21 @@ function actShown(stated: Stated, one: CaseDetermination, determination: number)
     finds: called(act.what),
     body: together(
       paragraph(
-        line(strong(called(act.office)), act.when === null ? said("screen.published.no-date") : worldTime(act.when)),
+        line(strong(called(officeOf(act))), act.when === null ? said("screen.published.no-date") : worldTime(act.when)),
       ),
       more.length === 0
         ? null
         : paragraph(said({ key: "screen.published.act-more", values: { names: more.join("; ") } })),
+      // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+      ...(act.numbersFrom ?? []).map(({ value: number, paper }) =>
+        paper === null
+          ? paragraph(said({ key: "screen.published.act-number_unnamed", values: { number } }))
+          : paragraph(
+              said({ key: "screen.published.act-number_from", values: { number } }),
+              called(" "),
+              paperCalled(paper),
+            ),
+      ),
       act.actedBy.length === 0
         ? null
         : paragraph(said({ key: "screen.published.rule-acted_by", values: { names: act.actedBy.join("; ") } })),
@@ -810,7 +826,7 @@ export const againstIn = (stated: Stated, places: readonly AgainstOfficePlace[],
         paragraph(
           ending(
             `screen.published.against-${as}`,
-            { office: act.office, cited_as: citedAs },
+            { office: officeOf(act), cited_as: citedAs },
             "words",
             words === null ? said(codeWord("case-facts", "not_stated")) : written(words),
           ),

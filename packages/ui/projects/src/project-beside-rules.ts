@@ -66,7 +66,13 @@ export function actsBeside(view: ProjectView): View {
                       subjectAmong(offices, String(one.act.office)),
                       together(said("screen.project.beside-recorded"), space, moment(one.at)),
                     ),
-                    says: one.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
+                    // That the act's event was withdrawn for the reader tells why the rest of it is withheld.
+                    says:
+                      one.act.withdrawn === true
+                        ? layout("small", said("screen.matter.event-withdrawn"))
+                        : one.withheld
+                          ? layout("small", said("screen.projects.some-withheld"))
+                          : null,
                   }),
                 ),
               ),

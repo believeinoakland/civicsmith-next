@@ -1,5 +1,6 @@
 // What the packages above are answered of a part of a harm, of a cure, and of a breach by both. What applies no sight is
 // shown to nobody by this package.
+import type { Id } from "@civicsmith/kernel-grammar";
 import { determinationsMark, restsOnHeld } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { cureShown, cureStands, cureStandsSeen, readUnder } from "./cures.ts";
@@ -10,13 +11,14 @@ import {
   type CureKept,
   consequenceKept,
   cureKept,
+  curesLinkedTo,
   partsRecordedOn,
   replacedBy,
   statementsOn,
 } from "./kept.ts";
-import { isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
+import { eventNow, isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
 import { idOf, State } from "./state.ts";
-import { datedBy } from "./undoing.ts";
+import { datedBy, undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
 
 type Asked = Parameters<typeof C.breachEnded>[3][number];
@@ -115,6 +117,28 @@ export const outcomeStands: typeof C.outcomeStands = (handle, outcome) => {
   if (part !== null) return partOutcome(state, part);
   const cure = cureKept(state, outcome);
   return cure === null ? null : cureOutcome(state, cure);
+};
+/** The cures linked along a line that nobody ended, each with what it goes by. */
+// canon:c3fsvd — Cure
+export const curesLinked: typeof C.curesLinked = (handle, sight, determination) => {
+  const state = State.of(handle);
+  return lineOf(state, determination)
+    .flatMap((act) => curesLinkedTo(state, act.determination).map((one) => ({ ...one, act })))
+    .filter(({ ended }) => ended === null)
+    .flatMap(({ cure, norm, portion, by, act }) => {
+      const later = "undone" in by ? undefined : lineOf(state, by.followed).at(-1);
+      const event = "undone" in by ? by.shownIn : later?.event;
+      const document =
+        "undone" in by
+          ? {
+              id: by.undone.document as Id<string>,
+              isOwnStill: undoneNot(state, sight, by, act) !== "not_the_office",
+            }
+          : null;
+      if (event === undefined) return [];
+      const { project } = later ?? act;
+      return [{ cure, norm, portion, event: eventNow(state, event), document, project }];
+    });
 };
 /** Where the office's own document shows an act undone, and where it gives its day. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act

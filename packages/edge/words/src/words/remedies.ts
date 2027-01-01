@@ -53,7 +53,8 @@ export const REMEDIES = {
   divide_question: { question_aside: "Reopen the question, then divide it." },
   enroll: { handle_taken: "Choose another handle. Your invitation still works." },
   expunge_document: {
-    hold_in_place: "Limit the document to fewer projects meanwhile, or wait until the hold is released.",
+    hold_in_place:
+      "Wait until the hold is released. If the document isn't limited to one project yet, you can limit it meanwhile.",
   },
   choose_credit: { draft_published: "How you are named in it can't be changed. The next edition asks you again." },
   expunge_from_docket_inbox: {

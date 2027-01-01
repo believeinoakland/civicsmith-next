@@ -4,6 +4,7 @@ import { type StepId, stepOf } from "@civicsmith/slice-steps";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { basisKnown } from "./basis.ts";
 import type { Days } from "./days.ts";
 import { endedOf } from "./ended.ts";
 import { Eyes } from "./eyes.ts";
@@ -76,11 +77,11 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
   // Nobody would tell of a step's own day if a date held it that is never told as passed. Once met, nothing is to be told.
   const held = isDueUnfound && stands !== "met" ? null : days;
   const uncited = eyes.hides(date, date.document);
-  const undated = eyes.hides(date, date.event);
+  const undated = eyes.hidesEvent(date);
   const says = eyes.written(date, { act: date.act, slot: SLOTS.says });
   const why = date.settled?.why === null || date.settled === null ? null : eyes.written(date, date.settled.why);
   const because = date.basis.basis === "dependency" ? eyes.written(date, { act: date.act, slot: SLOTS.because }) : null;
-  const basis = uncited || undated ? null : basisOf(state, date);
+  const basis = uncited || undated ? null : basisKnown(eyes, basisOf(state, date));
   const shownBasis =
     basis !== null && because?.hidden === true && basis.basis === "dependency" ? { ...basis, why: "" } : basis;
   const cited = uncited ? without(due, "citation") : due;

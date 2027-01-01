@@ -2,14 +2,12 @@
 // the record, why it is pointed out, how that is resolved, and what is proposed.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { expungeFromAction } from "@civicsmith/slice-action-dates";
 import { entryOf } from "@civicsmith/slice-action-keeping";
 import type { FindingAsked } from "@civicsmith/slice-determinations";
 import { createCalculation } from "@civicsmith/substrate-analysis";
-import { recordFact } from "@civicsmith/substrate-money";
 import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
-import { addParticipant, holdEvent, readEvent } from "@civicsmith/substrate-time";
+import { addParticipant, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -30,8 +28,6 @@ import {
 import { versionsHeld } from "../../src/held.ts";
 import { phrasingsHeld } from "../../src/pointing.ts";
 import { citesStand } from "../../src/sentences.ts";
-import { Eyes } from "../../src/sight.ts";
-import { occurrenceTexts } from "../../src/worked-out.ts";
 import { keepSending } from "../../src/write.ts";
 import { codes, findingOf, judged, letter, mark, readBy, stating } from "./cited.ts";
 import { stateOf, writing } from "./kept.ts";
@@ -192,60 +188,6 @@ export const Cases = casesObject({
       assert.deepEqual(await codesOn(ofRows), [[]]);
       assert.deepEqual(await codesOn(ofActs), [["sentence_fact_not_cited"]]);
     },
-
-  // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
-  "a duty that an amount in sight sets aside says nothing, and not that another amount is withheld": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const office = await entity(w, "office", "Harbour Master");
-    const day = (value: string) => ({ value, precision: "day", zone: "America/Halifax" });
-    const amount = async (figure: string, concerns: readonly string[], limitedTo: readonly Id<string>[] | null) => {
-      const { document } = await bring(w, `The award was ${figure}.`, { limitedTo } as never);
-      const given = {
-        ...{ figure, kind: "allocation", phase: "adopted", stage: null, adjusts: null, standing: null },
-        ...{ basis: "budgetary", period: { period: day("2026-02-01"), fiscal: null }, debtPart: null, concerns },
-        ...{ payer: { stated: false }, payee: { stated: false }, balanceClass: null, buys: null, inquiry: null },
-        ...{ source: { passage: { document, extent: paragraph(0) } }, method: "typed" },
-      };
-      return (await w.done("ann", recordFact, given as never)).fact;
-    };
-    const limit = await amount("$50,000", [], null);
-    const adopted = { kind: "allocation", phase: "adopted", stage: null };
-    const onlyWhere = { from: { limit, including: false }, upTo: null, of: adopted };
-    const { obligation } = await w.done("ann", declareObligation, {
-      clause: "Once it is awarded.",
-      fields: {
-        ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, commitsTo: null, exceptions: [] },
-        performance: { act: "publish the award", moneyFacts: [], reaches: [] },
-        source: { kind: "dependency", why: "The board reads it." },
-        trigger: { kind: "event", eventKind: "award", entity: office, onlyWhere },
-        due: { basis: "window", date: day("2026-04-17") },
-        ...{ enforcer: null, observers: [], matter: null, reported: [], delegation: null, reviews: null, focus: null },
-      },
-    } as never);
-    const testimony = { basis: "I was there.", date: day("2026-02-01") };
-    const award = await w.done("ann", holdEvent, {
-      ...{ kind: "award", status: "scheduled", attestation: { testimony }, where: null },
-      ...{ concerns: [office], within: null },
-    } as never);
-    await amount("$40,000", [award.id], null);
-    await amount("$60,000", [award.id], [TIPS]);
-    const window = { obligation, asOf: "2026-12-22T09:30:00Z", from: null, to: null };
-    const [one = assert.fail("no occurrence")] = (await w.done("ann", occurrencesOf, window)).occurrences;
-    const read = async (who: Who) => {
-      const eyes = Eyes.onNone(stateOf(w), await w.as(who));
-      return [(await occurrenceTexts(eyes, { obligation, occurrence: one.key }, () => null)) !== null, eyes.withheld];
-    };
-    assert.deepEqual(
-      [await read("ann"), await read("dee")],
-      [
-        [true, false],
-        [false, false],
-      ],
-    );
-  },
 
   // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

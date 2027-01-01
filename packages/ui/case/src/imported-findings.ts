@@ -188,6 +188,7 @@ const expungingWords = (
   removing(view, key, {
     act: act(OPS.expungeImported, {
       key,
+      reason: "asked",
       args: (given) => {
         const why = groundOf(view, given);
         return "missing" in why ? why : { at, what, ...why, reason: given.reason };

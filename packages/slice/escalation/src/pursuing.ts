@@ -58,7 +58,7 @@ export const runChange: RunOf<typeof C.changePursuit> = (state, ctx, { change, .
       if (!from.ok) return from;
       if (change === "reopen" && !toldOf(state, one).isWhole) return withheld(one);
       // canon:sp6zyd — A stopped escalation may be reopened by a member, with a reason, at the stage where it stopped
-      const [way] = change === "reopen" ? inTheWay(state, one.first, lastOf(one.line).determination) : [];
+      const [way] = change === "reopen" ? inTheWay(state, one.first, lastOf(one.line).determination, one.told) : [];
       if (way !== undefined) {
         const { code, ...detail } = way;
         return refuse(code, detail);

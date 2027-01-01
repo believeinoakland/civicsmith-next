@@ -13,7 +13,7 @@ import { attestTies } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { type Checked, checked, editionOf, ownerOn, replacedBy } from "./checking.ts";
 import { PREPARATION_ID } from "./declare.ts";
-import { type Ended, type FindingHeld, lastOf, type Pinned, stateOf, wordsOf } from "./held.ts";
+import { type Ended, type FindingHeld, lastOf, type Pinned, rulesMoved, stateOf, wordsOf } from "./held.ts";
 import { shownAgain } from "./shown.ts";
 import { nextAct, putPieces, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, DRAWN_CASE, DRAWN_PREPARATION, PINNED, PREPARED, WITHHELD } from "./tables.ts";
@@ -171,6 +171,7 @@ function replacing(state: State, project: Id<string>, as: EditionRef) {
   const { stands, moved } = stateOf(state, held);
   if (stands.is === "published") return null;
   const [why, findings] = stands.is === "void" ? [stands.why, stands.findings] : [[], []];
-  const ended: Ended = { why: [...new Set<C.VoidCause>([...why, "replaced"])], findings };
+  const rules = rulesMoved(held, moved);
+  const ended: Ended = { why: [...new Set<C.VoidCause>([...why, "replaced"])], findings, rules };
   return { held, ended, moved };
 }

@@ -367,7 +367,8 @@ export const Cases = casesObject({
       for (const { text } of [sent, changed])
         for (const { version } of versionsHeld(stateOf(w), text))
           assert.deepEqual(versionOf(w, text, version).blanks, { act: null, contact }, `${text} ${version}`);
-      // What the hold keeps is shown to nobody meanwhile, and no new copy is made of it.
+      // No locks are registered in this world, so a hold keeps it. It is shown to nobody meanwhile, and no new copy is
+      // made of it.
       const waits = await readAs(w, held.text);
       const kept = versionOf(w, held.text, 1);
       assert.equal(slotOf(w, kept.act, "fill.act"), PASSAGE);
@@ -503,7 +504,8 @@ export const Cases = casesObject({
       for (const gone of ["published in May", other]) assert.deepEqual(everywhere(w, gone), [], gone);
 
       // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-      // It was never sent: what came is forgotten, once no hold on the letter stops that for the one that is confidential.
+      // It was never sent: what came is forgotten, once no hold on the letter stops that for the one that is
+      // confidential, as one does only before locks are registered.
       const comes = () => {
         const told = asItCame(withholdingOf(w), w.whole(), went.document);
         return told.ok ? (told.value?.came ?? null) : assert.fail(told.code);

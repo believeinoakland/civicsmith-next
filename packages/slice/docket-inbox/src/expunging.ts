@@ -225,8 +225,9 @@ export function removeWords(tx: Transaction, all: readonly Held[], removal: Remo
 /** What the docket calls as it expunges a filing: the words of the suggestion it was taken up from go in that commit, by
  *  the hold's answer that the filing goes by. That was asked of the suggestion's own document, on which the filing was
  *  filed, or of the whole store. What rests in it on what an AI's run had read is kept for the answer of the whole team,
- *  where that wasn't asked and the ground is confidentiality: the consumer removes it once no hold stands there. Of one
- *  whose words went before nothing is said again. */
+ *  where that wasn't asked and the ground is confidentiality: the consumer then removes it, and while a hold stands the
+ *  store keeps a locked copy; before locks are registered it waits until none stands. Of one whose words went before
+ *  nothing is said again. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const filingExpunged =
   (state: State): FilingExpunged =>
@@ -373,7 +374,7 @@ async function keptByHold(state: State, ctx: CallContext, ground: ExpungeGround,
 
 // ---- what an act that has begun still has to remove ----
 
-/** Nothing tells this package that a hold ended, so what one keeps is tried once a day. */
+/** Nothing tells this package that a hold ended, so what one refuses is tried once a day. */
 const AGAIN_AFTER = 24 * 60 * 60_000;
 export const againAt = (state: State): Instant => instantAt(state.given.clock.now() + AGAIN_AFTER, "millisecond");
 
@@ -391,8 +392,8 @@ export const leftToExpunge = (state: State, limit: number): readonly (Left & { r
     bundle: String(row.bundle) as Id<string>,
     again: String(row.again) as Instant,
   }));
-/** Removes one that an act named and left, as that act said, or has it wait for the hold that keeps it; answers whether
- *  it is gone. Another run may have removed it meanwhile. */
+/** Removes one that an act named and left, as that act said, or has it wait while a hold refuses it; answers whether it
+ *  is gone. Another run may have removed it meanwhile. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export async function expungeLeft(state: State, { what, thing, bundle }: Left): Promise<boolean> {
   const removal = (): Removal | null => {

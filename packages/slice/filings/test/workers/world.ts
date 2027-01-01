@@ -13,6 +13,7 @@ import {
   openAction,
   writeAction,
 } from "@civicsmith/slice-action-keeping";
+import { FILING_FACTS_PACKAGE, startFilingFacts } from "@civicsmith/slice-filing-facts";
 import {
   FILING_TEMPLATES_PACKAGE,
   FILING_TEMPLATES_TYPES,
@@ -54,13 +55,56 @@ export const templatesOf = starter("slice-filing-templates", (w) => {
     }),
   );
 });
+/** What the record gives for a letter, beneath the letters. */
+export const factsOf = starter("slice-filing-facts", (w) => {
+  const own = w.holds(FILING_FACTS_PACKAGE);
+  const { authority } = w;
+  return startFilingFacts({
+    ops: own.ops,
+    record: own.record([]),
+    actions: actionsOf(w),
+    dates: datesOf(w),
+    determinations: determinationsOf(w),
+    answers: answersOf(w),
+    sources: sourcesOf(w),
+    effects: breachEffectsOf(w),
+    stances: stancesOf(w),
+    inquiries: inquiriesOf(w),
+    reading: questionReadingOf(w),
+    publication: publicationOf(w),
+    importing: importingOf(w),
+    publicRead: publicReadOf(w),
+    capturing: captureFamilyOf(w).capturing,
+    texts: textKeepingOf(w),
+    contents: contentsOf(w),
+    norms: normsOf(w),
+    time: timeOf(w),
+    analysis: analysisOf(w),
+    likeCases: likeCasesOf(w),
+    obligations: obligationsOf(w),
+    entities: entitiesOf(w),
+    organisations: organisationsOf(w),
+    profiles: () => w.jurisdiction(),
+    contribute: authority.contribute,
+    stake: (project) => {
+      if (project !== TIPS && project !== DUES) return null;
+      const { stake, unread } = givenOf(w);
+      if (unread) return null;
+      return { stake: stake as never, since: stake === null ? null : (at(START) as never) };
+    },
+    cover: authority.cover as never,
+    jurisdiction: () => w.jurisdiction() as never,
+    whole: w.whole,
+    clock: w.clock,
+  });
+});
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
   const { withholding } = captureFamilyOf(w);
   const made = value(
     startFilings({
-      likeCases: likeCasesOf(w),
+      facts: factsOf(w),
       store: own.store,
       ops: own.ops,
       scheduler: own.scheduler,
@@ -72,15 +116,11 @@ export const filingsOf = starter("slice-filings", (w) => {
       dates: datesOf(w),
       holds: holdsOf(w),
       determinations: determinationsOf(w),
-      answers: answersOf(w),
       sources: sourcesOf(w),
       // Which documents were public is known where a test's world has what forgets their copies, and else of none.
       ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
-      effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
-      reading: questionReadingOf(w),
-      publication: publicationOf(w),
       importing: importingOf(w),
       publicRead: publicReadOf(w),
       capturing: captureFamilyOf(w).capturing,
@@ -89,19 +129,11 @@ export const filingsOf = starter("slice-filings", (w) => {
       contents: contentsOf(w),
       norms: normsOf(w),
       time: timeOf(w),
-      analysis: analysisOf(w),
-      obligations: obligationsOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
       profiles: () => w.jurisdiction(),
       contribute: authority.contribute,
       ownMatter: authority.ownMatter,
-      stake: (project) => {
-        if (project !== TIPS && project !== DUES) return null;
-        const { stake, unread } = givenOf(w);
-        if (unread) return null;
-        return { stake: stake as never, since: stake === null ? null : (at(START) as never) };
-      },
       cover: authority.cover as never,
       demandKinds: w.demandKinds,
       jurisdiction: () => w.jurisdiction() as never,

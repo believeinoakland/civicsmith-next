@@ -2,7 +2,19 @@
 // confirms them, how each travels, and what of one was left out of the case and can be put back.
 
 import { codeWord } from "@civicsmith/edge-words";
-import { act, called, layout, row, said, section, thing, together, type View, withIcon } from "@civicsmith/ui-shell";
+import {
+  act,
+  called,
+  layout,
+  press,
+  row,
+  said,
+  section,
+  thing,
+  together,
+  type View,
+  withIcon,
+} from "@civicsmith/ui-shell";
 import { lookingAt, lookThrough } from "./case-home.ts";
 import { knowsNow } from "./case-mending.ts";
 import { undrawn } from "./case-record.ts";
@@ -19,6 +31,7 @@ import {
 import { type Answer, OPS } from "./ops.ts";
 import { asked, isOwner, joined, line, materialCalled, sentences, small, told, valueIn } from "./parts.ts";
 import { ruleCalled, statedHere } from "./rules-stated.ts";
+import { holdsSaid } from "./unseen-held.ts";
 
 /** What of a document is left out of the case, or put back. */
 type LeavesOut = Answer<"leaveOutOfCase">["what"];
@@ -156,6 +169,26 @@ function undoneBy(view: CaseView, sha256: string): readonly RuleOf[] {
   });
 }
 
+type Travels = NonNullable<NonNullable<ReturnType<typeof evidenceOf>>["materials"]>[number]["travels"];
+/** What the copy that the case carries of a document holds and no page of it shows, once a member asks for it. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+function holding(view: CaseView, document: string, travels: Travels): View | null {
+  if (travels.as !== "cleaned_copy" && travels.as !== "covered_copy") return null;
+  const { copy } = travels;
+  const { memory, remember, readings } = view;
+  if (memory.holding?.document === document && memory.holding.copy === copy) return holdsSaid(asked(readings.holds));
+  return layout(
+    "acts",
+    press({
+      key: `holds-${document}`,
+      label: "screen.case.holds-open",
+      means: "screen.case.holds-open-means",
+      tone: "quiet",
+      does: () => remember({ holding: { document, copy } }),
+    }),
+  );
+}
+
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export function documents(view: CaseView, draft: Draft): View {
   const all = evidenceOf(view)?.materials ?? null;
@@ -212,6 +245,7 @@ export function documents(view: CaseView, draft: Draft): View {
                     restedOn(stated, undoneBy(view, one.sha256), one.sha256, brought.has(document)),
                     knowsNow(view, draft, one),
                     isText ? lookingAt(view, document, "documents") : null,
+                    holding(view, document, travels),
                   ),
                   end: isText && may ? lookThrough(view, document, "documents") : null,
                 });

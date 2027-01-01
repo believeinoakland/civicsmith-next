@@ -106,9 +106,9 @@ function ooxmlRules(
   removed: ReadonlySet<string>,
   dropped: ReadonlySet<string> | undefined,
   hasOwnViews: boolean,
-  hasLinks: boolean,
+  isNaming: boolean,
 ): XmlRules | null {
-  const own = ownRules(name.toLowerCase(), name, removed, hasOwnViews, hasLinks);
+  const own = ownRules(name.toLowerCase(), name, removed, hasOwnViews, isNaming);
   if (!dropped?.size) return own;
   const r: XmlRules = own ?? {};
   if (/(^|\/)_rels\/[^/]*\.rels$/.test(name))
@@ -166,12 +166,27 @@ const SITTINGS = "rsidR rsidRPr rsidRDefault rsidP rsidTr rsidSect rsidDel"
   .split(" ")
   .map((one) => ({ attr: ["w", one] as const, value: null }));
 
+const [CELLS, SCENARIO] = [utf8("sheetData"), utf8("scenario")];
+/** Whether a sheet keeps other figures for its cells, which stand after these: what comes before is gone through for
+ *  nothing else, and a sheet may be very long. */
+function hasScenarios(bytes: Uint8Array): boolean {
+  // One in UTF-16, which is rare, is taken to have some.
+  if (bytes[0] === 0xff || bytes[0] === 0xfe) return true;
+  const stands = (word: Uint8Array, at: number): boolean => word.every((c, k) => bytes[at + k] === c);
+  for (let i = bytes.length - 1; i >= 0; i--) {
+    if (bytes[i] !== 0x73) continue;
+    if (stands(SCENARIO, i)) return true;
+    if (stands(CELLS, i)) return false;
+  }
+  return false;
+}
+
 function ownRules(
   n: string,
   name: string,
   removed: ReadonlySet<string>,
   hasOwnViews: boolean,
-  hasLinks: boolean,
+  isNaming: boolean,
 ): XmlRules | null {
   if (name === "[Content_Types].xml" && removed.size)
     return { drop: [{ el: ["ct", "Override"], when: (a) => removed.has(normalizePartName(a.PartName ?? "")) }] };
@@ -196,13 +211,24 @@ function ownRules(
     )
   )
     return { attrs: DRAWINGS };
-  if ((hasOwnViews || hasLinks) && /^xl\/(?:worksheets|chartsheets)\/[^/]+\.xml$/.test(n))
+  if ((hasOwnViews || isNaming) && /^xl\/(?:worksheets|chartsheets)\/[^/]+\.xml$/.test(n))
     return {
       remove: hasOwnViews ? [["x", "customSheetViews"]] : [],
-      attrs: ["display", "tooltip"].map((a) => ({
-        ...{ el: ["x", "hyperlink"] as const, attr: ["", a] as const },
-        ...{ value: null, when: isPath },
-      })),
+      attrs: [
+        ...["display", "tooltip"].map((a) => ({
+          ...{ el: ["x", "hyperlink"] as const, attr: ["", a] as const },
+          ...{ value: null, when: isPath },
+        })),
+        // Who keeps other figures for some cells; what is said of these begins, by itself, with that name and the day.
+        ...named(["x", "scenario"], ["user"], null),
+        {
+          ...{ el: ["x", "scenario"] as const, attr: ["", "comment"] as const, value: null },
+          when: (v: string, attrs: () => Readonly<Record<string, string>>) => {
+            const { user } = attrs();
+            return Boolean(user) && v.includes(user!);
+          },
+        },
+      ],
     };
   if (n === "xl/connections.xml")
     return {
@@ -699,9 +725,10 @@ export async function cleanPackage(
         images.stripped++;
       } else images.unchanged++;
     } else {
-      // A sheet's links to other files stand in a part beside it.
-      const hasLinks = names.has(n.replace(/([^/]+)$/, "_rels/$1.rels"));
-      const rules = family === "ooxml" ? ooxmlRules(n, removed, dropped.get(n), hasOwnViews, hasLinks) : odfRules(n);
+      // A sheet may name somebody by its links to other files, which stand in a part beside it, or by its scenarios.
+      const isNaming =
+        names.has(n.replace(/([^/]+)$/, "_rels/$1.rels")) || (/^xl\/worksheets\//i.test(n) && hasScenarios(bytes));
+      const rules = family === "ooxml" ? ooxmlRules(n, removed, dropped.get(n), hasOwnViews, isNaming) : odfRules(n);
       if (rules?.authorRuns) bytes = withoutAuthorRuns(bytes);
       if (rules) bytes = await editXml(bytes, rules, { inPlace: e.method === 8 && bytes === r.bytes, where: n, scan });
     }

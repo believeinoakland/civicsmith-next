@@ -20,7 +20,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { isPressure, pressureFields } from "./action-pressure.ts";
-import type { HoldView, Pressure, Pressures } from "./hold-seen.ts";
+import { formOf, type HoldView, nowSent, type Pressure, type Pressures } from "./hold-seen.ts";
 import { cameSaid, markSaid } from "./hold-shown.ts";
 import { heldGiven, heldSaid, holdingFields } from "./holding.ts";
 import { nowNaming, whomIn } from "./naming.ts";
@@ -246,12 +246,13 @@ function recording(view: HoldView): View | null {
   const { me, readings, remember } = view;
   if (me?.active !== true || !me.capabilities.includes("contribute")) return null;
   const before = courtBefore(readings.court, OPS.recordPressure.name);
+  const of = formOf(view, "press");
   const mine = (valueOf(readings.own) ?? []).filter(
     ({ position, active }) => (position === "owner" || position === "joined") && active !== false,
   );
   return form(
     field({
-      name: "press-project",
+      name: `${of}-project`,
       label: "screen.hold.press-for",
       help: "screen.hold.press-for-help",
       takes: {
@@ -266,23 +267,23 @@ function recording(view: HoldView): View | null {
       choices: "menu",
     }),
     choicesOf([readings.own, false]).beside,
-    field({ name: "press-day", label: "screen.hold.press-day", takes: "day" }),
-    pressureFields("press"),
-    holdingFields(view, "press"),
+    field({ name: `${of}-day`, label: "screen.hold.press-day", takes: "day" }),
+    pressureFields(of),
+    holdingFields(view, of),
     before.note,
     act(OPS.recordPressure, {
       args: (given) => {
         const [project, on, kind] = [
-          given.chosen("press-project"),
-          given.typed("press-day"),
-          given.chosen("press-kind"),
+          given.chosen(`${of}-project`),
+          given.typed(`${of}-day`),
+          given.chosen(`${of}-kind`),
         ];
         if (project === null || project === "") return { missing: "screen.hold.press-for-needed" };
         if (on === "") return { missing: "screen.due-date.day-needed" };
         if (!isPressure(kind)) return { missing: "screen.action.pressure-kind-needed" };
-        const words = given.typed("press-note");
+        const words = given.typed(`${of}-note`);
         if (words.trim() === "") return { missing: "screen.action.pressure-note-needed" };
-        const held = heldGiven(view, "press", given);
+        const held = heldGiven(view, of, given);
         return "missing" in held
           ? held
           : {
@@ -291,7 +292,7 @@ function recording(view: HoldView): View | null {
             };
       },
       ...before.after,
-      then: () => remember({ holding: { of: "", by: "", document: null }, looking: null }),
+      then: () => remember({ ...nowSent(view, "press"), holding: { of: "", by: "", document: null }, looking: null }),
     }),
   );
 }

@@ -19,12 +19,14 @@ export function drawn<R, M>(
   screen: Screen<R, M>,
   {
     subject = null,
+    within = null,
     administrator = false,
     capabilities = ["contribute"],
     memory = {},
     readings = {},
   }: {
     readonly subject?: string | null;
+    readonly within?: string | null;
     readonly administrator?: boolean;
     readonly capabilities?: readonly string[];
     readonly memory?: object;
@@ -33,7 +35,7 @@ export function drawn<R, M>(
 ) {
   const kept: object[] = [];
   const view = screen.draw({
-    address: { subject, within: null, secret: null },
+    address: { subject, within, secret: null },
     beside: null,
     me: { member: "ana", active: true, administrator, founder: false, capabilities, expertise: [], cover: null },
     // What a case doesn't give is still being asked for.

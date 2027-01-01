@@ -10,7 +10,7 @@ import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { aboveOf, upwardMark } from "./above.ts";
-import { heldFor, isBroken, partOf, readFor, readWhole, spokenOf, untold } from "./answers.ts";
+import { heldFor, isBroken, partOf, readWhole, spokenOf, untold } from "./answers.ts";
 import { turnedSince, unsteadyBodies } from "./bodies.ts";
 import { normChanges } from "./changed.ts";
 import { foundToLay } from "./comparisons.ts";
@@ -23,23 +23,26 @@ import { changesSince, ownKey } from "./forces.ts";
 import type { HeldShown, WholeShown } from "./forms.ts";
 import { isNews } from "./gone.ts";
 import { holdersOf } from "./grounds.ts";
-import {
-  type DeterminationKept,
-  latestLook,
-  looksAt,
-  type NormKept,
-  type RowKept,
-  restsAt,
-  stoodOf,
-  supersededBy,
-} from "./kept.ts";
+import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
 import { carried, datesOfEvents, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
-import { eventNow, eventTold, isActWithdrawn, isOffice, normKey, officeNow } from "./spelling.ts";
-import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
+import { eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
+import {
+  isActKept,
+  isActOfAll,
+  isActSeen,
+  isActTold,
+  isWithdrawnFor,
+  type NormPin,
+  pinIn,
+  pinOf,
+  readTold,
+  standingShown,
+  standingTold,
+} from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
 import { ACT, COMPARISON_USED, WORDS } from "./tables.ts";
@@ -53,7 +56,8 @@ const ACTORS: ReadonlySet<string> = new Set(["actor", "decider", "voted", "signa
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
   const { state, ctx } = showing.eyes;
-  const event = showing.thing(eventTold(showing.eyes, kept.event));
+  const isTold = isActTold(showing.eyes, kept) && isActSeen(showing.eyes, kept);
+  const event = isTold ? showing.thing(eventTold(showing.eyes, kept.event)) : showing.leaveOut();
   const read = event === null ? null : eventOf(state.given.time, ctx, event);
   const took = read?.ok ? read.value.participants : [];
   const actors = took.filter(
@@ -65,7 +69,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
     removed: event === null ? [] : eventGone(showing.eyes, event),
-    ...(event !== null && isActWithdrawn(state, ctx, kept.event) && { withdrawn: true as const }),
+    ...(event !== null && isWithdrawnFor(showing.eyes, kept) && { withdrawn: true as const }),
   };
 }
 
@@ -107,9 +111,8 @@ export function rowShown(
 /** Each norm of a determination as the evidence shows it to the call; none of one whose event it doesn't see, whose day a
  *  reading would tell. Whatever of it is withheld is said by the determination too. */
 function answersShown(showing: Showing, kept: DeterminationKept): readonly NormRead[] {
-  const { state, ctx } = showing.eyes;
-  const isActSeen = showing.thing(eventNow(state, kept.event)) !== null;
-  const read = isActSeen ? readFor(state, ctx, kept, kept.norms) : [];
+  if (!isActSeen(showing.eyes, kept)) showing.leaveOut();
+  const read = readTold(showing.eyes, kept, kept.norms);
   return kept.norms.map((one, at) => read[at] ?? untold(one));
 }
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
@@ -148,7 +151,7 @@ function normShown(
 }
 /** Its norms as they are listed. */
 export const normsListed = (showing: Showing, kept: DeterminationKept): C.DeterminationListed["norms"] => {
-  const isUndetermined = standingOf(showing.eyes.state, kept).is === "undetermined";
+  const isUndetermined = standingTold(showing.eyes, kept).is === "undetermined";
   const reads = answersShown(showing, kept);
   return kept.norms.flatMap(({ norm, portion }, at) =>
     showing.thing(norm) === null
@@ -165,13 +168,14 @@ function comparisonShown(
   showing: Showing,
   kept: DeterminationKept,
   reads: readonly NormRead[],
+  standing: C.Standing,
 ): C.DeterminationHeld["comparison"] {
   const { state } = showing.eyes;
-  const { comparison, determination } = kept;
+  const { comparison } = kept;
   if (comparison === null) return null;
   const row = state.row(sql`SELECT machine FROM ${COMPARISON_USED} WHERE proposal = ${comparison}`);
   if (row === null) throw new TypeError("determinations: a comparison drawn on is kept nowhere");
-  const found = supersededBy(state, determination) === null ? foundToLay(showing.eyes, kept, reads) : [];
+  const found = standing.is === "superseded" ? [] : foundToLay(showing.eyes, kept, reads);
   return { proposal: comparison, machine: row.machine === 1, found };
 }
 /** Why the act fell short, told only while a norm of it reads to the call that it wasn't followed: what is said of a
@@ -196,9 +200,9 @@ function causeShown(
  *  record. What is gone for everybody, as after a purge, is in neither's read, and so is kept from nobody. */
 function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   const { state, ctx, gate } = eyes;
-  if (gate.reads === "opened" || isActWithdrawn(state, ctx, kept.event)) return true;
   const whole = wholeEyes(state, kept.project);
-  const reads = readFor(state, ctx, kept, kept.norms);
+  if (gate.reads === "opened" || isActKept(eyes, whole, kept) || isWithdrawnFor(eyes, kept)) return true;
+  const reads = readTold(eyes, kept, kept.norms);
   const wholes = readWhole(state, ctx, kept, kept.norms);
   // Since when something went is counted from each caller's own look, and withholds nothing.
   const said = (read: NormRead | null | undefined) =>
@@ -250,9 +254,11 @@ const apart = (showing: Showing, kept: DeterminationKept): Apart => {
     standing,
     cause,
     causesSaid: causesSaid(showing, kept),
-    comparison: comparisonShown(showing, kept, reads),
+    comparison: comparisonShown(showing, kept, reads, standing),
     supersedes:
-      kept.supersedes === null ? null : { determination: kept.supersedes, why: writtenThere(eyes, kept.act, "reason") },
+      kept.supersedes === null || !isActTold(eyes, kept)
+        ? null
+        : { determination: kept.supersedes, why: writtenThere(eyes, kept.act, "reason") },
     lookedAgain: looksAt(state, kept.determination)
       .filter(({ did }) => did === "reevaluate")
       .map((again) => reasonedBy(eyes, again.act)),
@@ -448,6 +454,14 @@ export function markOf(
     ];
   });
   return state.sealed("mark", canonicalJson(reads as unknown as JsonValue)) as C.DeterminationMark;
+}
+/** The mark of how its norms read by what counts in its project, `null` where not everybody there may be told how each
+ *  does, or of which act it is. Where the other mark moved and this one didn't, what moved may be what only another project holds. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function toldMarkOf(state: State, kept: DeterminationKept): C.DeterminationMark | null {
+  const held = heldFor(state, kept, kept.norms, state.within);
+  if (!held.every((one) => one?.toldToAll === true) || !isActOfAll(state, kept)) return null;
+  return state.sealed("told", JSON.stringify(held.map((one) => one?.mark))) as C.DeterminationMark;
 }
 
 // ---- for a call ----
