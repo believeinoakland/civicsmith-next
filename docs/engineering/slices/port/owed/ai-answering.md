@@ -42,6 +42,7 @@ All 45 misses of `gpt-6-luna` and `claude-haiku-5-5` in the [map](../../../ai-ma
 
 1. **If everything the member may see, within what they asked over, fits one message** (28 documents, 64,000 characters, as in `found/ai-jobs`), all of it goes in and nothing is searched.
 2. **Otherwise the program takes from the question** its numbers, names, quoted words, days (however written), and its other words by their beginnings. Each rare one is searched by itself, then any of them, nearest first, as `slice/find` can.
+   **A bound to work around** (read in the code, 1 January 2027): of passages, one look goes through the 2,000 indexed last that match (`LOOK_THINGS`), and only these are put by nearness (`lookInPassages`). Where more match, an older page that fits better isn't among the first. So the rarest come first; a search that says it was cut (`own_bound`) is narrowed by a second word of the question before its hits are used; and if it is still cut, the answer says so under "Not read".
 3. **One step on:** a contract's or case's number that stands in a sentence with the name asked about is searched too, as the AIs did by hand.
 4. **Each page comes with the one before and after it,** since a letter's table may stand overleaf, until the message is full.
 5. **If something is left open,** the AI is asked once for other words (§4), and then once more about new pages alone: those that they bring, and those found before that didn't fit. Then it ends.
@@ -105,7 +106,7 @@ Eight kinds, six of each:
 - **Right** is: every needed sentence named, none that is listed as wrong, and the right word for how far. Harmless extra sentences are listed beforehand.
 
 **Before any AI is asked** ([item 1362](../../../../harvest/rulings/1362.md)):
-1. The program draws 200 questions and looks whether the search brings up the planted page, without any AI.
+1. The program draws 200 questions and looks whether the search brings up the planted page, without any AI. Before Bob: `qshsgr43f`, with the same questions in some 1,000 pages and in some 10,000.
 2. Somebody who didn't write the set answers it blind, and goes through the words of §4, looking for a second meaning.
 3. The scoring is tried with right answers in other forms, and with wrong ones: a sentence too few, the twin's, "all" for "some".
 4. A program checks that nothing taken out stands elsewhere in another form.
