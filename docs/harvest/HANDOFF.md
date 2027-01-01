@@ -32,7 +32,7 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 
 ### 1. The landing of item 1392, ours, with Port B's withdrawal of an event
 
-**Before it, item 1390** is on `main` (pull request 1451, 57d97c42b2), our claude/br-case-words, br-clean and br-cover in it. **STATE-1390.** After Arch's fold see that `ngb2rr4r5`, `npq02qs0z` and `nfhm10740` are closed. **Not whole:** `n018fy9zm`, `njz8zvetm`, `nf0p5q7fz` (rare fonts; Arch says whether it closes) and `n9kwmdb60`.
+**Before it, item 1390** is on `main` (pull request 1451, 57d97c42b2), our claude/br-case-words, br-clean and br-cover in it. Its notices are closed, `ngb2rr4r5`, `npq02qs0z`, `nfhm10740`, `nf0p5q7fz` and `n8qqnrppr` among them; 261 stand open in all. **Not whole:** `n018fy9zm`, `njz8zvetm`, `n9kwmdb60`.
 
 **Our six branches,** all on 01d38abdf4. `units/br-1392/STATE.md` has their readings, passes and what is due again; each folder's `left.md` the lander's lines and what stays open.
 
@@ -48,7 +48,7 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 **STATE-JOIN**
 
 1. **Join them** on claude/br-1392 by `units/br-1392/task-join.md`: b, a, d (with c), c, e, f, then the two patches, the lander's lines and the 15 citations of `84qp3v` (new title); no suite runs. It writes `body.md`, `ids.txt` and `join-lines.md`, whose lines somebody else reads.
-2. **Port #46's first job, on the joined head:** `nc0e1h7t1`, weight 1: the file of a letter and of a counsel packet names a document by its first name or address, an unnamed person's too. Its judge stands (`Attribution.called`, intake/sources); cause and way in the notice and `br-1392/a/read-4.md`. It goes into this landing if it is read before Port B's branches are; else into the next.
+2. **Port #46's first job, on the joined head:** `nc0e1h7t1`, weight 1: the file of a letter and of a counsel packet names a document by its first name or address, an unnamed person's too. Its judge stands (`Attribution.called`, intake/sources); cause and way in the notice and `br-1392/a/read-4.md`. By reading, every other place where a file that leaves the team names a document is held against the same judge: a case's list, the docket, a request's attachments, a team's copy, the name under which a file is saved. Room in the two full contracts (`intake/sources`, `slice/filings`) is made by shortening, not by splitting. 1392 doesn't wait for it; if it misses, it is first in the landing after (Arch).
 3. **Name the head to Port B #26.** It joins claude/sm-b25-withdraw and its others (sm-b26-*) to it, and runs the ONE list of suites, ours among them; none runs here.
 4. **Just before the pull request opens, we write to Arch:** it folds `v0sc9r`'s new title first, and only then do its 11 citations change (`e/left.md`). Port B #26, which lands it, opens it, with our `body.md` in its text; Port #46 drives 1392 with it (Arch).
 5. **After the merge and Arch's fold** we close the notices of our `ids.txt`, Port B its own. **Not closed,** since parts remain: `nx139b0s0`, `ngzzwgsts`, `n8dcah9sm`, `n5q042jw6`, `ncxmcpcwh`, `n4v5zecds`, `n9kwmdb60`, `n3njz16vz`, `nm8gz75pf`, `neb56w8ns`, `n9apz4ndn`, `n6ba6t6mm`, `nt7b9fd44`, `npeghwa7q`, and what each `left.md` names.
@@ -92,7 +92,9 @@ It is built (item [1279](rulings/1279.md)), against stand-ins alone. **Owed befo
 
 ## Holds on publishing
 
-**None stands by a ruling:** item 1300's ended with 1387, and item 1304 is met (1375). Asked before a first case all the same: `nj1rr41cy`, `n8qqnrppr` and, until item 1390 is on `main`, `ngb2rr4r5` (weight 1). **And before a team's first real litigation hold:** the taking out of locked copies (item 1371).
+**None stands by a ruling:** item 1300's ended with 1387, and item 1304 is met (1375). Asked before a first case all the same: `nj1rr41cy`. **And before a team's first real litigation hold:** the taking out of locked copies (item 1371).
+
+**Before a team's first letter goes out as a file:** `nc0e1h7t1` (weight 1, section 1). **Before a team's first case:** the step that changes what is signed and checked (section 2, 1).
 
 ## Whose is what
 
