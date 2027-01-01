@@ -22,6 +22,7 @@ node --no-warnings here/copy.ts walk up        # 7 s; a second name gives a seco
 node --no-warnings here/copy.ts walk down      # stops it, by its own process id, and waits until it has ended
 node --no-warnings here/copy.ts walk up        # goes on where it was
 node --no-warnings here/copy.ts walk reset     # stops it and takes its folder away; `up` then begins from the seed
+node --no-warnings here/copy.ts undo up --from case # a new copy that goes on from where the copy `case`, stopped, stands
 node --no-warnings here/copy.ts new up --empty # a Civicsmith that nobody has claimed; its one-time password is `CLAIM` in `places.ts`
 ```
 
@@ -46,35 +47,48 @@ A member's browser goes on from script to script (its cookies and what it stores
 
 **The members,** all with the password `a long password nobody published 7391`:
 
-|        |                                                                          |
-| ------ | ------------------------------------------------------------------------ |
-| `fay`  | founder and administrator                                                |
-| `sol`  | second administrator                                                     |
-| `ann`  | owns the project Pier 7                                                  |
-| `ben`  | in Pier 7                                                                |
-| `gil`  | outside it: opens the same addresses last, to see what must not be shown |
-| `cleo` | new                                                                      |
-| `dan`  | says that he knows accounting                                            |
+|        |                                                                   |
+| ------ | ----------------------------------------------------------------- |
+| `fay`  | founder and administrator                                         |
+| `sol`  | second administrator, and second owner of "The decking contract"  |
+| `ann`  | owns the projects Pier 7 and "The decking contract"               |
+| `ben`  | in both                                                           |
+| `gil`  | outside both, with a hidden project of his own, "Harbour hearsay" |
+| `cleo` | new, with three private notes                                     |
+| `dan`  | says that he knows accounting                                     |
 
-**What the seed holds.** The town is Port Ellery, the made-up place of the product's own test profile, so its rules, offices, calendar and wording are there; the choice of places in the interface doesn't offer it, since it's a test's. `documents.json` in the copy's folder has each paper's document, `subjects.json` what each screen can be opened on (`record.ts` makes them: one question, one conflict, a duty that is overdue, a payment, a plan, a request, a hold and so on). What the journeys ask for is left to be done.
+**What the seed holds.** The town is Port Ellery, the made-up place of the product's own test profile, so its rules, offices, calendar and wording are there; the choice of places in the interface doesn't offer it, since it's a test's. `documents.json` in the copy's folder has each paper's document, `subjects.json` what each screen can be opened on (`record.ts` makes them: one question, one conflict, a duty that is overdue, a payment, a plan, a request and so on). What the journeys ask for is left to be done.
 
 **What each group begins from,** beside the papers (`begun.ts`, `record.ts`, `held.ts`):
 
-| Group |                                                                                                                                                                                                                                                                                                           |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A     | nothing, for claiming: `up --empty`. A second, seeded copy for the administrators, passwords and codes                                                                                                                                                                                                    |
-| B     | the members, the town's profile and its offices, confirmed                                                                                                                                                                                                                                                |
-| C     | two knocks at the doorbell, one to take in and one to discard; an infected file held; a ZIP; a list limited to Pier 7; a watched page                                                                                                                                                                     |
-| D     | a question whose cited page the town has changed since; a conflict flagged; a question concluded in "The decking contract"; a date and a duty that passed; a theme; a lead                                                                                                                                |
-| E     | the Harbour Master as an office of the City, Tobias Fenn in it since 2024, and a "T. Fenn" who may be the same; the suit by its caption; two events, one on the day that the contract gives                                                                                                               |
-| F     | the price by the contract and by the minutes in one trail; a calculation; Bylaw No. 1241 with a duty and a power, and P.E.B.L. § 21                                                                                                                                                                       |
-| G     | a request that the clerk hasn't answered in time; a plan with an option chosen; a hold; a counsel packet; a determination of the signing under P.E.B.L. § 21, for which the made-up place has a list of questions: the contract, the minutes and the clerk's certificate are there to be laid beside them |
+| Group |                                                                                                                                                                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A     | nothing, for claiming: `up --empty`. A second, seeded copy for the administrators, passwords and codes                                                                                                                                                                                            |
+| B     | the members, the town's profile and its offices, confirmed                                                                                                                                                                                                                                        |
+| C     | two knocks at the doorbell, one to take in and one to discard; an infected file held; a ZIP; a list limited to Pier 7; a watched page                                                                                                                                                             |
+| D     | a question whose cited page the town has changed since; a conflict flagged; a question concluded in "The decking contract"; a date and a duty that passed; a theme; a lead                                                                                                                        |
+| E     | the Harbour Master as an office of the City, Tobias Fenn in it since 2024, and a "T. Fenn" who may be the same; the suit by its caption; two events, one on the day that the contract gives                                                                                                       |
+| F     | the price by the contract and by the minutes in one trail; a calculation; Bylaw No. 1241 with a duty and a power, and P.E.B.L. § 21                                                                                                                                                               |
+| G     | a request that the clerk hasn't answered in time; a plan with an option chosen; a counsel packet; a determination of the signing under P.E.B.L. § 21, for which the made-up place has a list of questions: the contract, the minutes and the clerk's certificate are there to be laid beside them |
 
 The determination stands in a project of its own, "The decking contract": whatever the team does toward anybody in that project ends the check (4v8k5m), and its rules then read undetermined. So start actions in Pier 7.
 
 A question is seen by the whole team, whoever's project it was asked in; Gil may see it and what it rests on. The project itself, what it thinks and what is limited to it he may not.
 
 **The town's website** is `https://www.port-ellery.example/roads/potholes`. To have it change, add the line `www.port-ellery.example/roads/potholes` to the file `website-turned` in the copy's folder, and press "Look now" on Watched addresses.
+
+## The walk of the case
+
+| Walk                  | Begins from                                                              | Its copy                |
+| --------------------- | ------------------------------------------------------------------------ | ----------------------- |
+| 1, to publishing      | the seed                                                                 | `case up`               |
+| 2, undoing            | where walk 1 stopped, once edition 1 is public and `case down` has ended | `undo up --from case`   |
+| 3, docket and signing | the same                                                                 | `docket up --from case` |
+| 4, a litigation hold  | the seed; no hold stands in it                                           | `hold up`               |
+
+What the seed holds for them (`case.ts`, `record.ts`), beside the draft of the case and the determination of the signing of 1 September 2026 under P.E.B.L. § 21: the bylaw in force and binding on the Harbour Master, by the clerk's register; the signed contract, cut from `clerks-contract-file.zip` and brought to "over £50,000?" and "a public body?"; both certificates, brought to nothing yet; in Gil's project a paper that has the contract signed on 16 September; the letters of Wilf Dray and of a lawyer, the photo of a house, and a paper in confidence that is limited to "The decking contract". `response-harbour-master.docx` is in the papers' folder only, for somebody outside to send. `act` in `documents.json` has the ids of the act, and `subjects.json` what `case`, `publish`, `review-copy` and `matter` open on.
+
+For the Harbour Master's page to cancel the contract, add the line `www.port-ellery.example/harbour/contract-2026-14` to `website-turned` in the copy's folder, before it is brought in.
 
 ## What answers for what
 
