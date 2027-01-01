@@ -264,8 +264,8 @@ export const anotherAccount: (
  *  other both. `worded`: another sentence stands for it, in other words. `gone`: nothing stands for it. `new`: a sentence of the
  *  second edition that stands for none of the first. */
 export type WhatWasDone = "same" | "moved" | "worded" | "gone" | "new";
-/** What the program marks where two sentences differ, whatever an AI says of them: a number, also one in words; a day; "not" and its
- *  like; "may", "shall" or "must"; "and" or "or". */
+/** What the program marks where two sentences differ, whatever an AI says of them: a number, also one in words; a day, also a
+ *  month or a day of the week by its name; "not" and its like; "may", "shall" or "must"; "and" or "or". */
 export type WordMark = "number" | "day" | "not" | "may_or_must" | "and_or";
 /** Every sentence of both editions, in its own order. A fault's `other` is the edition of the sentence that an answer doesn't go
  *  with, and that sentence is among its quotes. */
@@ -278,8 +278,9 @@ export type TwoEditions = {
     /** `null` where no usable answer came: its faults say so. "gone" is said only where every part came back (item 1344) and, where
      *  it was to be asked about once more, that was answered; else it is `null`, with the fault `not_compared`. Of a matter in
      *  parts it was then set beside the sentences of its part and the four likest of those that nobody named, and not beside all
-     *  of the second edition. Where the second edition has the same words more often than the first, as "Reserved.", one of them
-     *  too many may be what stands for it. */
+     *  of the second edition. Nor is it said where the sentence gave up, asked once more, the line that it had named, and one that
+     *  was shown to it with that line stands for none: nobody asked again about that one. Where the second edition has the same
+     *  words more often than the first, as "Reserved.", one of them too many may be what stands for it. */
     readonly label: Exclude<WhatWasDone, "new"> | null;
     /** The sentence of the second edition that stands for it. Two of the first may have become one. */
     readonly as: Quote | null;
@@ -304,7 +305,8 @@ export type TwoEditions = {
     readonly quote: Quote;
     /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. Nobody is asked
      *  about a sentence of the second edition: "new" is said only where every part came back, every sentence of the first that was
-     *  asked about has an answer, also where it was to be asked about once more, and none names this one. Else it has the fault
+     *  asked about has an answer, also where it was to be asked about once more, and none names this one, nor did an answer that
+     *  another took the place of. Else it has the fault
      *  `not_compared`. */
     readonly label: Extract<WhatWasDone, "new"> | null;
     /** The sentence of the first edition that it stands for: the earlier, where two became one. */

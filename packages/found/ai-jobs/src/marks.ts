@@ -3,7 +3,7 @@
 // order.
 
 import type { WordMark } from "../contract.ts";
-import { daysIn } from "./days.ts";
+import { daysIn, MONTH } from "./days.ts";
 
 const UNITS =
   "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(
@@ -19,7 +19,7 @@ const IN_WORDS = new Map([
 ]);
 const ALONE = "(?<![\\p{L}\\p{N}])";
 const ENDS = "(?![\\p{L}\\p{N}])";
-const MANY = `(?:percent|million|billion|thousand)${ENDS}`;
+const MANY = `(?:percent|million|billion|thousand|hundred)${ENDS}`;
 /** A number in figures or words, with its sign, a sign of money on either side and what it counts; or only that, where the number
  *  before it stands in both sentences. The longer words go first, so that "twenty-one" isn't read as "twenty". */
 const NUMBER = new RegExp(
@@ -46,6 +46,8 @@ const numbersIn = (text: string): readonly string[] =>
 const withoutDays = (text: string): string =>
   daysIn(text).reduceRight((rest, { from, to }) => `${rest.slice(0, from)} ${rest.slice(to)}`, text);
 
+/** A month or a day of the week by its name, with a capital. */
+const NAMED_DAY = new RegExp(`\\b(?:${MONTH}|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?)\\b`, "g");
 const wordsIn =
   (pattern: RegExp) =>
   (text: string): readonly string[] =>
@@ -58,7 +60,8 @@ const MAY = /(?<![\p{L}\p{N}])(?:may|MAY|[Ss]hall|SHALL|[Mm]ust|MUST)(?![\p{L}\p
 const AND = /(?<![\p{L}\p{N}])(?:and|or)(?![\p{L}\p{N}])/giu;
 const KINDS: readonly (readonly [WordMark, (text: string) => readonly string[]])[] = [
   ["number", (text) => numbersIn(withoutDays(text))],
-  ["day", (text) => daysIn(text).map(({ day }) => day)],
+  // "By June 5" and "by July 5" are two days, though neither has a year.
+  ["day", (text) => [...daysIn(text).map(({ day }) => day), ...wordsIn(NAMED_DAY)(withoutDays(text))]],
   ["not", (text) => wordsIn(NOT)(text).map((word) => (word === "cannot" || /^n.t$/.test(word) ? "not" : word))],
   ["may_or_must", wordsIn(MAY)],
   ["and_or", wordsIn(AND)],
