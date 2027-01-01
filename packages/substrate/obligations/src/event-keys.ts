@@ -3,11 +3,11 @@
 // of it counts for a call now that the events are one, and under which key a call's own match is kept; and whether a call
 // knew an event by a paper that it had as something was matched. Another event's id stays in here: no answer, refusal or
 // record names one.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { type Event, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
+import { type Event, eventIdsSeen, eventOf, eventWithdrawn, knownBy, limitedTo } from "@civicsmith/substrate-time";
 import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
@@ -116,6 +116,22 @@ export function openFirst(
   const gone = (documents: readonly Id<string>[]) => documents.filter((one) => !state.sees(ctx, one)).length;
   const limits = (documents: readonly Id<string>[]) => documents.flatMap((one) => limitedTo(state.time, one)).length;
   return ways.toSorted((a, b) => gone(a) - gone(b) || limits(a) - limits(b));
+}
+
+/** By which documents the call knew an event as something was kept by that id of it, the most open first: any one of these
+ *  ways is enough. None where no other was joined into it, also of one of which the call sees only what was withdrawn. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function waysKnown(
+  state: ObligationsState,
+  ctx: CallContext,
+  event: string,
+  at: Instant | null,
+): readonly (readonly Id<string>[])[] {
+  const read = eventOf(state.time, ctx, event);
+  if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return [];
+  const id = event as Id<string>;
+  const isJoined = eventIdsSeen(state.time, ctx, id).some(({ joined }) => Object.keys(joined).length > 0);
+  return isJoined ? openFirst(state, ctx, knownBy(state.time, ctx, id, at)) : [];
 }
 
 /** What must be seen, beside the event that sets it off and the one matched, to be told of a match of the occurrence that
