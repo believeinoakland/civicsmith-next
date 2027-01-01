@@ -132,6 +132,8 @@ Who is at work on what, and the order: "To do first".
 
 **With Port B's joint:** `c77mm5c5x` (`w6sevv`, item 1304; `fgqh1e`, item 1305) and `cnk97zata` (`5sn82d`, `b386fv`, and the screens `x6e7zq`, `71c24g`, `ctghwy`, `pex8b5`). Not looked at under 1261: the answers, drafts, standing questions and looks of `slice/assistant`.
 
+**With landing 1392** (each held against the merged code first): `v0sc9r`, before its `ci` (new title), `c02xkd`, `6pjqx3` (drafts: `br-accuse/design.md` §8 on `claude/p45-scratch`; `2acn4m` is made, provisional); an office or a public body as the giver of a paper, and no source; a keeper's paper of fewer days that says nothing against is set aside (`g7b99s`); cover names leave locked in a complete copy alone (`5871np`, `m99y27`), and an administrator may give one to a member who has none (by `0mywrp`); `q9dbj2`: no task asks who issued what a member made in person (`n4364a34g`, `y8kt8x`; what was handed over is still asked about); an event withdrawn: "No duty and no stage is called late because something behind it was withdrawn: it is undetermined, until a member puts right what it goes by", and what the member reads before it (`nb4fhdsha`). `ui/apart` has its entry, `y247nv`. **Item 1393** is the case's four walks (on `claude/p44-scratch` and `claude/p45-scratch`, `units/units/walk-case`), with Arch #42's answers: a first edition can't state a rule that rests on its own finding (`pqeqn9` stands; a design is owed), and "before" the day of an act doesn't cover that day.
+
 **To come:**
 - The last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows.
 - Some packages still cite the old titles of `5sn82d` and of five steps of wizards: whoever changes one mends it.
