@@ -2218,6 +2218,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1355** [Of a sentence worded otherwise a member always sees the words that differ, and an AI says only what a reader would now do or believe otherwise](rulings/1355.md). 31 December, a session, under Bob's delegation
 - **1356** [What an AI can't be asked in one message is asked in parts, and a member is told which papers were read together](rulings/1356.md). 31 December, a session, under Bob's delegation
 - **1357** [That a body issued a standard, an order or a judgment doesn't by itself bind it](rulings/1357.md). 1 January 2027, a session, under Bob's delegation
+- **1358** [What a member reads in a paper is told as the paper's only where it stands there, and two records as one person only by what the record says of them](rulings/1358.md). 1 January 2027, a session, under Bob's delegation
 - **1359** [Of a sentence that differs between two editions an AI says in one line what a reader would now do or believe otherwise, or nothing](rulings/1359.md). 1 January 2027, a session, under Bob's delegation
 - **1360** [Luna and Haiku are asked the new questions on tables and on two editions, once each](rulings/1360.md). 1 January 2027, Bob
 - **1361** [Five mends of our own words and forms, after Luna and Haiku were asked](rulings/1361.md). 1 January 2027, a session, under Bob's delegation
