@@ -4,3 +4,5 @@
 > civicsmith@ once /home/user/br-joint-1396-c
 > node --no-warnings tools/build-cache/src/cli.ts once test/cure-beside.test.ts
 
+▶ cure-beside.cases.ts
+  ✔ a breach is stated with the office's undoing beside it, and not at all while the event behind that is withdrawn, until it is back or the link is ended (171226.10288ms)

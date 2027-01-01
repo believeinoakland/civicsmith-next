@@ -59,3 +59,4 @@
 - 15:19 1399-a slices BUILT f23988fd65 (2 avoidable). STARTED its reader 1. Then small-counts.md on top (case-checks), then step U of builder 1.
 - 15:20 Items 1403, 1404, 1405 (Bob, viewer): quoted in br-1399/task.md. 1405's part goes into 1399 once Arch's map comes.
 - 15:23 19 NOTICES CLOSED by reading (after-1399/closed.md). Small counts: holds (nbn2tmtjf case w2, nfngpj2vz letter); drawn br-1399/small-counts.md; (a) public list ok, (b) letter points out: asked Arch, built so unless no. NEXT: a builder for it after builder 2 (shares filing-facts) and reader of 1399-a (shares case-checks).
+- 15:23 ITEM 1409 = e-mail addresses in a case + 1405 (letters, packets), right behind 1399 (map: contact-details.md on claude/arch44). ITEM 1408 standing: 'who still owes' by entry in each description + look at canon cites. Written for 1396/1397 in body.md.
