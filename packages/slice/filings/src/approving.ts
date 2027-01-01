@@ -53,8 +53,10 @@ type Refusal = {
 type Checked = {
   readonly basis: string;
   readonly version: number;
-  /** The words of those that the record contradicts, and of those that can't be checked for the call. */
+  /** The words of those that the record contradicts, and, as `unchecked`, of those that can't be checked for the call. */
   readonly contradicted: ReadonlySet<string>;
+  /** The words of those that say a small number of people by race or the like. */
+  readonly small: ReadonlySet<string>;
   readonly unchecked: ReadonlySet<string>;
   /** By the words of each statement of fact with a figure, a day, a name or a quotation that is in nothing it cites, the
    *  first such that is asked about (`notAsked`); none in a language that the check doesn't read. */
@@ -68,6 +70,7 @@ async function checkedNow(eyes: Eyes, of: VersionOf): Promise<Checked> {
   return {
     ...{ basis, version: of.version.version },
     contradicted: those((one) => one.faults?.some(({ code }) => code === "sentence_contradicted") === true),
+    small: new Set(found.flatMap(({ shown, smallCount }) => (smallCount === null ? [] : [shown.words]))),
     unchecked: those((one) => one.faults === null),
     lacking: new Map(
       primaryOf(of.version.language) === "en"
@@ -116,6 +119,9 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): Verdict | null {
   // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
   const contradicted = those((one) => checked.contradicted.has(one.words));
   if (contradicted.length > 0) give("sentence_contradicted_held", contradicted);
+  // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+  const small = those((one) => checked.small.has(one.words));
+  if (small.length > 0) give("sentence_small_count", small);
   // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
   const unresolved = those((one) => !one.covers);
   if (unresolved.length > 0) give("sentence_unresolved", unresolved);
@@ -138,7 +144,7 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): Verdict | null {
   if (open.length > 0) give("blank_open", [], open);
   if (answerAsked(text.purpose) && !answerDayStands(asking, of)) give("answer_day_missing");
   if (!stake.ok) give("stake_unread");
-  const rewritten = new Set([...contradicted, ...accusing]);
+  const rewritten = new Set([...contradicted, ...small, ...accusing]);
   const asked = read.filter((one) => !rewritten.has(one.words));
   return { refusals, stays: staysAsked(asking, text.text, asked, checked.lacking) };
 }
