@@ -102,6 +102,8 @@ const unnamed = ({ facts }: Reading, sha256: string): ViewPart => {
   return source === null || "named" in source ? null : said("screen.published.rule-source_unnamed");
 };
 
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
 /** A place in a document, from the fields its address is made of, each counted as the signed text counts it. */
 export function placeIn(extent: Extent): Fill {
   const page = (index: number): Fill => ({ key: "screen.published.place-page", values: { number: index + 1 } });
@@ -118,10 +120,16 @@ export function placeIn(extent: Extent): Fill {
       case "pdf-page":
         return [page(extent.page), ...area(extent.rect), ...run(extent.run)];
       case "sheet-cell":
-        return [{ key: "screen.published.place-cell", values: { cell: extent.cell, sheet: extent.sheet } }];
+        return [
+          extent.sheet === NO_SHEET
+            ? { key: "screen.published.place-cell_alone", values: { cell: extent.cell } }
+            : { key: "screen.published.place-cell", values: { cell: extent.cell, sheet: extent.sheet } },
+        ];
       case "sheet-range":
         return [
-          { key: "screen.published.place-range", values: { range: extent.range, sheet: extent.sheet } },
+          extent.sheet === NO_SHEET
+            ? { key: "screen.published.place-cells_alone", values: { range: extent.range } }
+            : { key: "screen.published.place-range", values: { range: extent.range, sheet: extent.sheet } },
           ...run(extent.run),
         ];
       case "slide-shape":
@@ -164,12 +172,19 @@ export function placeIn(extent: Extent): Fill {
   return parts().reduceRight((more, place) => ({ key: "screen.published.place-and", values: { place, more } }));
 }
 
+const labelOf = (extent: Extent): string =>
+  "sheet" in extent && extent.sheet === NO_SHEET
+    ? extent.kind === "sheet-range"
+      ? extent.range
+      : extent.cell
+    : extent.ref;
+
 /** Words of a document, with where they stand and the way to it; and that a machine read them, where nobody checked. */
 const readAt = (stated: Reading, { passage: { document, extent }, words, text }: Read): View =>
   sentences(
     quoting(
       text === "machine" ? "screen.published.rule-read_by_machine" : "screen.published.rule-read_at",
-      { document: titled(stated, document), place: placeIn(extent), label: extent.ref },
+      { document: titled(stated, document), place: placeIn(extent), label: labelOf(extent) },
       "quoted",
       words,
     ),
