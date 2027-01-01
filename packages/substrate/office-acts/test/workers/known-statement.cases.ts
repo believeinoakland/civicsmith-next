@@ -2,10 +2,18 @@
 // which id an AI is asked of it.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { mergeEvents } from "@civicsmith/substrate-time";
+import { mergeEvents, partEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { askForOfficeActs, officeActsWorkStands, statementKnownBy, stateOfAct } from "../../contract.ts";
-import { attested, captured, later, link, page, used, world, wrote } from "./support.ts";
+import {
+  acceptOfficeActsProposal,
+  askForOfficeActs,
+  officeActsWorkStands,
+  openOfficeActsProposals,
+  proposeToOfficeActs,
+  statementKnownBy,
+  stateOfAct,
+} from "../../contract.ts";
+import { act, attested, captured, later, link, looked, page, used, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -31,6 +39,40 @@ export const Cases = casesObject({
       const known = statementKnownBy(w.acts, ann, [before, after]);
       assert.deepEqual([known.get(before), known.get(after)], [[[paper]], [[document], [paper]]]);
       assert.deepEqual([...statementKnownBy(w.acts, bo, [after])], [[after, [[document]]]]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "what is proposed of a joined event by the id that stands is taken up with an edit, and is told still once it is parted":
+    async (s) => {
+      const w = await world(s);
+      const { bo } = w.ctx;
+      const { power, event: open } = await used(w);
+      const hidden = (await attested(w, captured(w, true))).id as string;
+      await link(w, power, hidden);
+      later(w, 1);
+      await wrote(w, mergeEvents, { keep: hidden, absorb: open, reason: "One act." });
+      later(w, 1);
+      const cites = page(captured(w));
+      // As app/plane hands over what Bo sends, who knows the open one alone.
+      const of = (words: string) => ({
+        ...{ act: { power, event: hidden }, says: { part: "reason" }, said: "reported", words, cites },
+        why: "It says why.",
+      });
+      const propose = async (words: string) => {
+        const made = await act(w, proposeToOfficeActs, { request: null, proposal: of(words) }, bo);
+        return made.ok ? made.value.proposal : assert.fail(made.code);
+      };
+      const [first, second] = [await propose("The hall is closed."), await propose("The roof leaks.")];
+      const taken = { uptake: "edited", content: of("The hall was closed.") };
+      await wrote(w, acceptOfficeActsProposal, { proposal: first, taken }, bo);
+      later(w, 1);
+      await wrote(w, partEvents, { event: open, theirs: [], reason: "They are two acts." });
+      const { items } = await looked(w, openOfficeActsProposals, { request: null, after: null, limit: 9 }, bo);
+      assert.deepEqual(
+        items.map(({ id, proposal }) => [id, "event" in proposal.act && proposal.act.event]),
+        [[second, open]],
+      );
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

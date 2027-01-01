@@ -96,12 +96,29 @@ test("what was named so comes back as the id that stands, and who knew both is c
   assert.equal(JSON.stringify(inherits.came[0]?.args), `{"__proto__":"${B}"}`);
 });
 
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-test("nobody is admitted where no event is named, and who is admitted no more is answered that and no id", async () => {
+// canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
+test("who asks is admitted once, before what they ask is done, and who isn't is answered by the door alone", async () => {
   const answer = { ok: true, value: { id: "DOC-2026-0001" } };
   const plain = door(answer);
-  assert.equal(await plain.ask({ document: "DOC-2026-0001" }), answer);
-  assert.equal(plain.admitted.length, 0);
-  const left = door({ ok: true, value: B }, bo, false);
-  assert.deepEqual(await left.ask({}), { ok: false, code: "session_ended" });
+  assert.equal(await plain.ask({ document: "DOC-2026-0001" }), answer, "the very same answer");
+  const order: string[] = [];
+  const ask = byKnownIds({
+    admit: async () => {
+      order.push("admitted");
+      return { ok: true, value: bo };
+    },
+    serve: async () => {
+      order.push("served");
+      return { ok: true, value: B };
+    },
+  });
+  assert.deepEqual(await ask({ op: "x", args: {}, credential: "k", dryRun: false, target: undefined }), {
+    ok: true,
+    value: A,
+  });
+  assert.deepEqual(order, ["admitted", "served"]);
+  const refused = { ok: false, code: "credential_expired" };
+  const left = door(refused, bo, false);
+  assert.equal(await left.ask({ event: A }), refused);
+  assert.deepEqual(left.came[0]?.args, { event: A });
 });
