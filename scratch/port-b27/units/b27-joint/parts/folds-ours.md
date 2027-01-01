@@ -7,4 +7,3 @@
 5. **`s9p9w3`**, first paragraph: in place of "That the passage didn't give the day as the date was stated is kept with the date, and holds wherever that can't be told now": "That the passage didn't give the day, as the date was stated or at a daily look since, is kept with the date until a look finds that it does, and holds wherever that can't be told now".
 6. **`q9dbj2`**, at its end: "None is made of what a member says they made or got in person, which is original evidence and no capture of a published document (`y8kt8x`)."
 7. **`ne7r9a`**, at its end: "An act that answers item by item and did none of them has no receipt: each item says why it was refused."
-8. **For Arch to settle:** whether an entry names a default for a letter's language (the member's own, or that of the team's place), which `jszacq` asks for and `xqks2a` forbids today (ruling 58).

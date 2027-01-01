@@ -2,6 +2,8 @@
 
 Held against the code of claude/sm-b26-joint at d631a9a4a2. Paths are under `packages/`. Rulings are numbered as they stand in the pull request's text. Sessions decided them, under Bob's delegation of technical questions; none of it is his words.
 
+**Changed since Arch read it:** no ruling. The question on a letter's language is out of the folds, as settled (ruling 58 stands), and `nbpaxtmm3` closes with that reason.
+
 ## An event recorded by mistake is withdrawn, and can be brought back (`nb4fhdsha`, `nr0fvfcn4`)
 
 **Rulings**
@@ -114,7 +116,7 @@ Held against the code of claude/sm-b26-joint at d631a9a4a2. Paths are under `pac
 
 **Where:** `ui/action/src/text-parts.ts:158`; the way to Add, `ui/action/src/holding.ts:88`; the fingerprint, `ui/action/src/outgoing.ts:208`.
 
-**What the code does NOT do:** a counsel packet's briefing keeps its braces, as its file does. `nbpaxtmm3` stays open for the language alone.
+**What the code does NOT do:** a counsel packet's briefing keeps its braces, as its file does. `nbpaxtmm3` closes with the reason of ruling 58.
 
 ## People of one name, where a member chooses somebody (`ngzzwgsts`, `n8dcah9sm`; part 6 of `n5q042jw6`)
 
@@ -140,4 +142,3 @@ Comes: claude/sm-b26-cure isn't joined yet.
 5. **`s9p9w3`**, first paragraph: in place of "That the passage didn't give the day as the date was stated is kept with the date, and holds wherever that can't be told now": "That the passage didn't give the day, as the date was stated or at a daily look since, is kept with the date until a look finds that it does, and holds wherever that can't be told now".
 6. **`q9dbj2`**, at its end: "None is made of what a member says they made or got in person, which is original evidence and no capture of a published document (`y8kt8x`)."
 7. **`ne7r9a`**, at its end: "An act that answers item by item and did none of them has no receipt: each item says why it was refused."
-8. **For Arch to settle:** whether an entry names a default for a letter's language (the member's own, or that of the team's place), which `jszacq` asks for and `xqks2a` forbids today (ruling 58).
