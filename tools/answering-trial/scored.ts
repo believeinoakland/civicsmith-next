@@ -58,6 +58,14 @@ export function repliedIn(text: string, asked: string): Answer | null {
   }
 }
 
+/** Whether a member is told that nothing was found, as `searchedShown` of `ui/ai` tells it: no page was read and no AI asked, though
+ *  something was searched for, and none is told of as found. It stands for an answer that says "none". Where a page was found and not
+ *  read, or nothing was searched for, a member is told that no page was read, which is no answer. */
+export function foundNothing(result: RunResult | null): boolean {
+  if (result?.is !== "answer" || result.searched === undefined || "withheld" in result.searched) return false;
+  const { answers, read, words, notRead } = result.searched;
+  return answers === null && read.pages === 0 && words.length > 0 && notRead.pages === 0 && !notRead.isMore;
+}
 type Shown = { readonly answer: Answer; readonly added: readonly string[]; readonly apart: readonly string[] };
 /** Where the named line of each sentence ends, where what comes next is set apart from it. Read by its form, so that it works with a
  *  product from before item 1415 too, whose notes have no such place. */
@@ -73,6 +81,7 @@ const endsIn = (notes: readonly { readonly at: number }[]): ReadonlyMap<number, 
 function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | null {
   if (result?.is !== "answer" || result.searched === undefined || "withheld" in result.searched) return null;
   const { answers, differ, apart: below = [], notAnswered, notes, also } = result.searched;
+  if (foundNothing(result)) return { answer: { sentences: [], howFar: "none", differ: [] }, added: [], apart: [] };
   if (answers === null) return null;
   const ends = endsIn(notes);
   const pieces = result.sentences.map(({ words }, at) => {
@@ -137,6 +146,19 @@ function ofOtherPaper({ needed, places }: Key, result: RunResult | null, paperOf
   });
 }
 
+/** Sentences shown that are several lines of their page, each beginning anew: rows that the product left joined, as it does those of
+ *  words alone, those with one plain number at their end, and a first row behind the line that leads to it. That is known of the
+ *  product, and no fault of the AI's, which could name no row alone. */
+function joinedRows(result: RunResult | null): readonly ToRead[] {
+  if (result?.is !== "answer" || result.searched === undefined) return [];
+  const ends = endsIn(result.searched.notes);
+  return result.sentences.flatMap(({ words }, at) => {
+    const lines = words.slice(0, ends.get(at)).trim().split(/\s*\n\s*/);
+    const isJoined = lines.length > 1 && lines.every((line) => /^["'“‘([]*[\p{Lu}\p{N}$]/u.test(line));
+    return isJoined ? [{ line: inLine(lines.join(" ")), why: `may be ${lines.length} rows that the product left joined` }] : [];
+  });
+}
+
 /** What a question came to that went another way than it should, or a request that went as it should: nobody was asked, or what was
  *  said isn't the matter. */
 export function scoredByWay(way: Way, went: Way): Scored | null {
@@ -182,7 +204,7 @@ export function scored(
     shown === null
       ? null
       : { ...shown.answer, sentences: [...shown.answer.sentences, ...shown.added.filter(counts)] };
-  const elsewhere = key.isReal === true ? ofOtherPaper(key, result, paperOf) : [];
+  const elsewhere = key.isReal === true ? [...ofOtherPaper(key, result, paperOf), ...joinedRows(result)] : [];
   const last = { ...withRead(judge(answer, "no_answer"), [...proposals(answer), ...elsewhere]), answer };
   const named = judge(shown?.answer ?? null, "no_answer").faults;
   const causeOf = (fault: Told): Cause => {

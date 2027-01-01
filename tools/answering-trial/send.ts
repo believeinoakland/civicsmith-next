@@ -34,7 +34,7 @@ import { pdfOf } from "./pdf.ts";
 import type { Cases, Put, Said, Went } from "./product.cases.ts";
 import { isRight, keyOf, type ToRead } from "./judge.ts";
 import { piecesIn } from "./runs.ts";
-import { inLine, linesIn, type Scored, scored, scoredByWay } from "./scored.ts";
+import { foundNothing, inLine, linesIn, type Scored, scored, scoredByWay } from "./scored.ts";
 
 /** So many questions are asked side by side, and so many calls in a row without a reply end it all. */
 const AT_ONCE = 6;
@@ -366,13 +366,14 @@ const isApart = (of: Omit<Scored["last"], "answer"> | null): boolean =>
 const readIn = ({ first, last }: Pick<Scored, "first" | "last">): readonly ToRead[] => [
   ...new Map([...(first?.toRead ?? []), ...(last.toRead ?? [])].map((one) => [`${one.why} ${one.line}`, one])).values(),
 ];
-for (const { id, form, record, stopped, first, last, filler, apart, causes, isHanded, way } of results) {
+for (const { id, form, record, stopped, first, last, filler, apart, causes, isHanded, way, shown } of results) {
   const notes = [
     stopped ?? `first ${faultsOf(first)}; shown ${faultsOf(last)}`,
     ...causes.flatMap(({ fault, by }) => (stopped === null ? [`${fault} by the ${by.replace("_", " ")}`] : [])),
     ...(filler.length > 0 ? [`the product added ${filler.length} idle line(s), a lapse`] : []),
     ...(isHanded ? [] : ["a needed line was in no message"]),
     ...(apart.length > 0 ? [`${apart.length} line(s) set apart behind a named one`] : []),
+    ...(foundNothing(shown as RunResult | null) ? ["no page was found, so that no AI was asked, and the member reads that nothing was found"] : []),
     ...(way === "old" ? ["it went the way of before"] : []),
     ...readIn({ first, last }).map((line) => `TO READ, ${line.why}: ${line.line.slice(0, 160)}`),
   ];
