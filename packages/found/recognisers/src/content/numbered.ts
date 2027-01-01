@@ -26,12 +26,14 @@ export const numberNamer: typeof NumberNamer = ({ words }: LanguageWords) => {
   const mark = `(?:[A-Za-z]{1,4}[.${DASHES}])?`;
   const ofThing = new RegExp(`(?:${named}\\s{0,3}${mark}(?:${number}${joined}){0,16}|${counted})$`, "i");
   // After a name of several things a comma leaves it open whether another number of theirs follows or a day: "Items 2, 3 May 2026".
-  const several = `${named}(?<=s\\.?)[^\\S\\n\\r]{1,3}(?:${number},[^\\S\\n\\r]{1,2}){1,16}`;
-  // A letter or two, or a year, and a hyphen make one code with the number after it, "R-14" or "2026-14", but where a year
-  // ends the day from which a stretch runs: "1 April 2026-14 May 2026".
+  const several = `${named}(?<=(?:s|pp|\u00a7\u00a7)\\.?)[^\\S\\n\\r]{1,3}(?:${number},[^\\S\\n\\r]{1,2}){1,16}`;
+  // A letter or two, or a year, and a hyphen make one code with the number after it, "R-14" or "2026-14", and so do letters
+  // and a year, "PLN-2026-14" or "PLN22-14"; but not where a month stands by the year, which then ends the day from which
+  // a stretch runs: "1 April 2026-14 May 2026".
   const month = any("months", "month_abbreviations");
   const begun = `${month}\\.?(?:\\s{1,2}\\d{1,2}${any("ordinal_suffixes")}?)?,?\\s{1,2}`;
-  const code = `(?<![${W}.,/${DASHES}])(?:[A-Za-z]{1,2}|(?<!${begun})\\d{4})${HYPHEN}`;
+  const year = `(?!${month}(?![A-Za-z]))[A-Za-z]{1,6}${HYPHEN}?\\d{2}(?:\\d{2})?`;
+  const code = `(?<![${W}.,/${DASHES}])(?:[A-Za-z]{1,2}|(?<!${begun})\\d{4}|${year})${HYPHEN}`;
   // A name that ends its own line heads a page, and the date stands in the next.
   const inLine = new RegExp(
     `(?:${named}[^\\S\\n\\r]{0,3}${mark}(?:(?:${number}${joined}){0,16}${number}${close})?|${several}|${code}|${counted})$`,

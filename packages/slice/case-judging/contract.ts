@@ -63,7 +63,7 @@ import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 /** The sentence states a fact and cites nothing, wherever it stands, or what it cites is not in the evidence; or it
  *  cites nothing but what members wrote (`Evidence.membersWords`), and doesn't say that it is of what the team says,
- *  sought or left out. The member ties it to evidence or removes it. */
+ *  sought or left out, or that a member entered the amount it gives. The member ties it to evidence or removes it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type SentenceUnsupported = "sentence_unsupported";

@@ -28,7 +28,13 @@ test("a number that is a thing's, or may be, gives no day, and its month stands"
     "File 2026-",
     "CMS 2026-",
     "R-",
+    "PLN-2026-",
+    "PLN22-",
     "Items 2, ",
+    "pp. 2, ",
+    "§§ 2, ",
+    "Document ",
+    "Reso ",
     "Page 2 of ",
   ])
     assert.deepEqual(read(`${before}3 May 2026`), [["May 2026", null]], before);
@@ -43,15 +49,17 @@ test("a day stays one where the paper is clear, whatever number stands before it
     "Ordinance No. 13 of ",
     "Ordinance No. 13, adopted ",
     "Date of issue ",
+    "Date of order ",
+    "Date of the application ",
     "Court of Appeals ",
     "Page 3 of 14 ",
     "Item 3 – ",
   ])
     assert.deepEqual(read(`${before}3 May 2026`), [["3 May 2026", "2026-05-03"]], before);
   assert.deepEqual(read("on the 14th December 2026"), [["14th December 2026", "2026-12-14"]]);
-  for (const from of ["1 April 2026", "April 1, 2026"])
+  for (const from of ["1 April 2026", "April 1, 2026", "the 1st of April 2026"])
     assert.deepEqual(read(`${from}-3 May 2026`), [
-      [from, "2026-04-01"],
+      [from.replace("the ", ""), "2026-04-01"],
       ["3 May 2026", "2026-05-03"],
     ]);
 });

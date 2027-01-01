@@ -238,11 +238,26 @@ const OF_THE_TEAM = [
   new RegExp(`(?<!\\p{L})(?:${TEAM})(?!\\p{L}).*(?<!\\p{L})(?:${TELLS})(?!\\p{L})`, "isu"),
   /(?<!\p{L})(?:(?:is|are|was|were|been|being) (?:left out|omitted|excluded|not included)|not in (?:the|this|our) case)(?!\p{L})/iu,
 ];
+// What Civicsmith itself says of a figure that wasn't found in the words cited for it (`label.figure_amount_entered` and
+// `label.calculation_counts_unfound` of `slice/case-words`), and the same with the amount in it. These are the whole of a
+// sentence, so that nothing it goes on to state passes as the team's own word.
+const ENTERED =
+  "(?:we|(?:the|this|our) team|(?:a|one|the|another) (?:team member|member of (?:the|this|our) team)) (?:(?:has|had) )?(?:entered|typed(?: in)?)";
+const AMOUNT =
+  "(?:[$€£¥] ?|(?:USD|EUR|GBP|CAD|AUD) )?\\d(?:[\\d.,]*\\d)?(?: ?%|(?: (?:thousand|million|billion|trillion))?(?: (?:dollars|euros|pounds|percent|per cent))?)";
+const THE_FIGURE = "(?:the|this|its) (?:result|amount|figure|number|sum|year or day)";
+const AS_ENTERED = [
+  `${ENTERED} (?:(?:the|an) (?:amount|figure|number|sum) (?:of )?)?${AMOUNT}`,
+  `as ${ENTERED} it[:,] ${AMOUNT}`,
+  `(?:it|${AMOUNT}|${THE_FIGURE}(?: of ${AMOUNT})?) (?:is|was|rests on) what ${ENTERED}(?:,? and not the source's own words)?`,
+  `(?:it|${AMOUNT}|${THE_FIGURE}(?: of ${AMOUNT})?|at least one figure this rests on) was not found (?:as entered )?in the words cited for it`,
+].join("|");
+const ONLY_AS_ENTERED = new RegExp(`^(?:${AS_ENTERED})(?:\\. (?:${AS_ENTERED}))*\\.?$`, "iu");
 /** Whether a sentence says of itself that it is of what the team says, counted, sought or left out, by a closed list of
- *  English words. */
+ *  English words, or that it gives an amount as a member entered it. */
 const isOfTheTeam = (own: string): boolean => {
   const read = plain(own).replace(/n't\b/gi, " not");
-  return OF_THE_TEAM.some((form) => form.test(read));
+  return OF_THE_TEAM.some((form) => form.test(read)) || ONLY_AS_ENTERED.test(read);
 };
 
 /** Whether a sentence says that a search came to nothing: `The archive holds nothing on Acme`. */
