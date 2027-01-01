@@ -51,7 +51,7 @@ export const Cases = casesObject({
           .obligation;
       const told = async (obligation: string) => {
         const { versions } = await looked(w, readObligation, { obligation, at: "2026-03-01" });
-        const ask = { obligation, asOf: "2026-03-20T00:00:00Z", from: null, to: null };
+        const ask = { obligation, asOf: "2026-03-20T00:00:00Z", from: "2025-06-01", to: "2026-12-31" };
         const [one] = (await looked(w, occurrencesOf, ask)).occurrences;
         return [versions.at(-1)?.dueInText, one?.state, one?.reason];
       };

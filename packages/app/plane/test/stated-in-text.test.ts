@@ -10,6 +10,7 @@ const view = heldView();
 const minutes = read(
   "Port Ellery Selectboard\nMinutes of March 9, 2026",
   "Present: Nell Achterberg, José Nuñez. Freely given.",
+  "The minutes of the last meeting were read, and the Board voted to adopt them.",
 );
 
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
