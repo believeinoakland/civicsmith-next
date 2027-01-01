@@ -7,3 +7,4 @@
 - `substrate/time` `eventWithdrawn`, `NotJoined`, `eventOf` -> none: an event that was withdrawn, or whose papers went, before it was joined to another answers by its own id as it did before, to whoever saw nothing of it then. Every package that asks `eventOf` and then `eventWithdrawn` reads it so with no change.
 - `substrate/time` `eventsUndone` -> none: `substrate/norms` asks it in the same landing, to say that a vote that had reversed another counts no more. Nobody else.
 - `substrate/time` `eventsMoved` -> none: `substrate/money` asks it in the same landing, so that a detector works its figures out anew once events were joined. Nobody else.
+- `substrate/time` `eventMovesSeen`, `CascadeReach` -> none: of an event that stays another one to a member than the one it was joined to, neither tells by its id what befell that other since. Who asks by a kept id reads it so with no change.
