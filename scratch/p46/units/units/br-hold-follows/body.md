@@ -1,0 +1,7 @@
+**What is removed because a document was goes the way that the document went (`5qbxm3`), and a case's owners hear of no movement that only another project's paper made.**
+
+- An AI's words in proposals, members' notes on a re-evaluation, and a passage in a letter that was sent now follow the document that they came of: under a litigation hold into a locked copy that is found by that document and destroyed with its own, and for good where the document went for good. Before, such words could stay locked after the document itself was destroyed, or stay in a letter while a hold covered the letter. `WordsForgetter` of `kernel/work` is told the document; who forgets asks by `askedToForget`.
+- The evidence drawn into a draft's review copy was destroyed with no locked copy. It goes now as what it quotes went. What it rested on is remembered while a locked copy stands, and asked once a day: once anything else that it quotes was destroyed, so is the copy. One function, `whatWent` of `slice/case-checks`, answers the way for a prepared case and for a review copy.
+- That a member looked again at what only another project's paper did no longer tells every owner that "the finding moved": the case is judged again and stands where it comes out alike. So it is of a connection that the project's own papers don't have, once a further paper moves it that neither the case carries nor all the project may see.
+
+Who must act: `docs/engineering/slices/port/owed/br-hold-follows.md`.
