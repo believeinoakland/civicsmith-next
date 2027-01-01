@@ -152,7 +152,25 @@ test("a field that draws a property goes on showing it, and a linked file is nam
   const head = latin(word.find(({ name }) => name === "word/header1.xml")!.data);
   assert.match(head, /<w:instrText>ADDIN<\/w:instrText>.*Bylaw 12.*w:instr="ADDIN"><w:r><w:t>Draft/);
 
-  const quoted = (name: string) => `&apos;file:///home/Colt/${name}.ods&apos;#$Data`;
+  const mark = (kind: string, held = "") => `<w:r><w:fldChar w:fldCharType="${kind}">${held}</w:fldChar></w:r>`;
+  const told = (text: string, el = "instrText") => `<w:r><w:${el}>${text}</w:${el}></w:r>`;
+  const field = (held: string, ...parts: string[]) =>
+    `${mark("begin", held)}${parts.join("")}${mark("separate")}<w:r><w:t>Shown</w:t></w:r>${mark("end")}`;
+  const footer = (data: string, link: string, page: string, gone: string) =>
+    `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${field(data, link)}${field("", page)}${gone}</w:ftr>`;
+  const given = footer(
+    "<w:fldData>Q29sdA==</w:fldData>",
+    told('LINK "C:\\\\Us') + told('ers\\\\Colt"'),
+    told("PA") + told("GE"),
+    told('LINK "C:\\\\Colt"', "delInstrText"),
+  );
+  const parted = partsOf(await copy(docx({ extra: [{ name: "word/footer1.xml", data: given }] })));
+  assert.equal(
+    latin(parted.find(({ name }) => name === "word/footer1.xml")!.data),
+    footer("", told("ADDIN") + told(""), told("PA") + told("GE"), told("ADDIN", "delInstrText")),
+  );
+
+  const quoted = (name: string) => `&apos;file:///home/O&apos;&apos;Colt/${name}.ods&apos;#$Data`;
   const styles =
     '<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0">' +
     `<text:p>About <text:title>Bylaw 12</text:title>.</text:p><table:table-cell table:formula="of:=[${quoted("a")}.A1]+[${quoted("b")}.A1]"/><table:table table:name="${quoted("b")}"/></office:document-styles>`;

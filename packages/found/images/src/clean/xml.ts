@@ -204,6 +204,9 @@ export interface XmlRules {
   }[];
   /** Elements whose text, up to the next tag, gives way to `to` where it passes; to nothing where that is longer. */
   readonly textWhen?: readonly { readonly el: QName; readonly when: (text: string) => boolean; readonly to: Written }[];
+  /** The element, and its attribute, that says where a field begins and ends: between the two, what follows a text that
+   *  gave way is more of the same instruction, and is emptied. A field inside another is judged by itself. */
+  readonly fieldMark?: { readonly el: QName; readonly attr: string };
   readonly drop?: readonly {
     readonly el: QName;
     readonly when: (attrs: Readonly<Record<string, string>>) => boolean;
@@ -244,7 +247,16 @@ export async function editXml(
 }
 
 async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: string, scan: Scan): Promise<Uint8Array> {
-  const { remove = [], empty = [], attrs = [], drop = [], removeNs = [], textWhen = [], unwrap = [] } = rules;
+  const {
+    remove = [],
+    empty = [],
+    attrs = [],
+    drop = [],
+    removeNs = [],
+    textWhen = [],
+    unwrap = [],
+    fieldMark,
+  } = rules;
   const wholeNs = new Set<string | null>(removeNs);
   const removeSet = new Set(remove.map(key)),
     emptySet = new Set(empty.map(key)),
@@ -256,10 +268,14 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
       ...remove,
       ...empty,
       ...unwrap,
+      ...(fieldMark ? [fieldMark.el] : []),
       ...[...drop, ...textWhen].map((r) => r.el),
       ...attrs.flatMap((r) => (r.el ? [r.el] : [])),
     ].map((x) => x[1]),
   );
+  const markEl = fieldMark ? key(fieldMark.el) : null;
+  // The fields that stand open, the innermost last: whether the instruction of each gave way.
+  const open: boolean[] = [];
   const attrLocals = new Set(attrs.map((r) => r.attr[1]));
   const prefixes = new Map<string, string>();
   const nsOf = (prefix: string): string | null => URI_NS.get(prefixes.get(prefix) ?? "") ?? null;
@@ -404,16 +420,26 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
         }
         put(t.self ? "/>" : ">");
       }
+      if (el && el === markEl) {
+        const mark = t.attrs.find((a) => split(a.name)[1] === fieldMark?.attr);
+        const said = mark && str(d, mark.vs, mark.ve);
+        if (said === "begin") open.push(false);
+        else if (said === "end") open.pop();
+      }
       const told = el ? textBy.get(el) : undefined;
       if (el && (emptySet.has(el) || told) && !t.self) {
         const next = idx(LT, t.end);
         const text = told ? str(d, t.end, next < 0 ? d.length : next) : "";
-        if (told && (text === told.to || !told.when(text))) continue;
+        const isMore = told !== undefined && open.at(-1) === true;
+        if (told && !isMore) {
+          if (text === told.to || !told.when(text)) continue;
+          if (open.length > 0) open[open.length - 1] = true;
+        }
         const room = next < 0 ? 0 : Math.min(d.length, next + TAG_MAX);
         const gt = next < 0 ? -1 : idx(GT, next, room);
         if (next !== t.end || d[next + 1] !== SLASH || gt < 0 || str(d, next + 2, gt).trim() !== t.name) {
           changed = true;
-          if (told && told.to.length <= text.length) put(told.to);
+          if (told && !isMore && told.to.length <= text.length) put(told.to);
           skip = { name: t.name, depth: 1, keepEnd: true };
         }
       }

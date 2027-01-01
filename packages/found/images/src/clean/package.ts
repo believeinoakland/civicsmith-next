@@ -243,11 +243,15 @@ function ownRules(
         ...named(["cr", "reactionInfo"], ["dateUtc"], null),
         ...named(["cr", "user"], ["userId", "userName", "userProvider"]),
       ],
-      textWhen: [{ el: ["w", "instrText"], when: isOfFile, to: AS_SHOWN }],
+      // The second is that of a field taken out while changes were tracked.
+      textWhen: ["instrText", "delInstrText"].map((el) => ({ el: ["w", el], when: isOfFile, to: AS_SHOWN })),
+      fieldMark: { el: ["w", "fldChar"], attr: "fldCharType" },
       remove: [
         // A box that repeats one of the file's properties would be filled anew from it, and so stand empty.
         ["w", "dataBinding"],
         ["w15", "dataBinding"],
+        // What a program keeps with a field and no page shows: of a link, its address once more.
+        ["w", "fldData"],
         ["w", "rsid"],
         ...(/^word\/(?:glossary\/)?settings\.xml$/.test(n)
           ? ([
@@ -341,8 +345,8 @@ const ODF_OF_FILE = (
   .split(" ")
   .map((one): QName => ["text", one]);
 /** A formula names a linked file by its whole address, and so does the sheet on which its values are kept: a number in
- *  its place, the same wherever the part names the file. */
-const LINKED_FILE = /(&apos;|')(file:(?:(?!\1)[^"<>])*)\1(?=#)/gi;
+ *  its place, the same wherever the part names the file. An apostrophe in the address stands twice, or after a stroke. */
+const LINKED_FILE = /(&apos;|')(file:(?:\1\1|\\\1|(?!\\?\1)[^"<>])*)\1(?=#)/gi;
 function linkedFiles(): XmlRules["attrs"] {
   const numbers = new Map<string, number>();
   const value = (v: string): string =>
