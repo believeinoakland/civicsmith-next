@@ -3406,7 +3406,7 @@ export const REFUSALS = {
   ],
   not_one_figure: [
     "These figures can't be recorded as one amount: what their sources say of them differs.",
-    "Compare what is named here. If they are separate amounts, say that instead.",
+    "Compare what is named here. Nothing more need be said of them, unless one was entered wrongly.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [

@@ -38,14 +38,19 @@ export type ReadItem = {
   readonly isSaid: boolean;
   readonly repairs: Repairs;
   readonly findings: readonly Finding[];
+  /** The words that stood behind its choice and were cut off, and all that was said with them. */
+  readonly remark?: Remark;
 };
+type Remark = { readonly words: string; readonly said: string };
+/** A field that no element has the name of, and whether answers were taken out of it. */
+export type Stray = { readonly name: string; readonly value: JsonValue; readonly holds: boolean };
 type Fields = { readonly [name: string]: JsonValue };
 export const isFields = (value: JsonValue | undefined): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const isList = (value: JsonValue | undefined): value is readonly JsonValue[] => Array.isArray(value);
 const isDigit = (sign: string | undefined): boolean => sign !== undefined && /\d/.test(sign);
 /** A name without case, spaces, marks or brackets, but for those between two digits: "P1.1" is a sentence, and not "P11". */
-const bare = (text: string): string =>
+export const bare = (text: string): string =>
   text
     .toLowerCase()
     .replace(/[‘’]/g, "'")
@@ -59,7 +64,7 @@ const isEmpty = (value: JsonValue | undefined): boolean =>
   (isList(value) && value.length === 0);
 
 /** Whether a value has more lists and objects within each other than an answer may. Level by level, so that no depth stops it. */
-function isTooDeep(value: JsonValue): boolean {
+export function isTooDeep(value: JsonValue): boolean {
   let level = [value];
   for (let deep = 0; deep <= MOST_DEEP; deep++) {
     level = level.flatMap((one) => (typeof one === "object" && one !== null ? Object.values(one) : []));
@@ -133,7 +138,7 @@ function jsonOf(reply: string, repairs: Tally): JsonValue | undefined {
   return first.value;
 }
 
-type Part = { readonly value: JsonValue; readonly findings: readonly Finding[] };
+type Part = { readonly value: JsonValue; readonly findings: readonly Finding[]; readonly remark?: Remark };
 const good = (value: JsonValue): Part => ({ value, findings: [] });
 const bad = (value: JsonValue, finding: Finding): Part => ({ value, findings: [finding] });
 
@@ -179,9 +184,11 @@ function choiceOf(shape: Extract<Shape, { is: "choice" }>, given: JsonValue | un
   // The choice first, and then a remark on it. No word stands before it, in whatever script.
   if (one !== undefined) {
     const lead = new RegExp(`^[\\s"'*_\`(]*${literally(one)}\\s*(?:[(:;,.–—]|-(?![\\p{L}\\p{N}]))`, "iu").exec(said);
-    if (lead !== null && !isTakenBack(said.slice(lead[0].length))) {
+    const behind = said.slice(lead?.[0].length);
+    if (lead !== null && !isTakenBack(behind)) {
       count(repairs, "spelling");
-      return good(one);
+      const words = inLine(behind).replace(/\)$/, "");
+      return /[\p{L}\p{N}]/u.test(words) ? { ...good(one), remark: { words, said } } : good(one);
     }
   }
   return bad(null, said.trim() === "" ? { code: "not_offered" } : { code: "not_offered", words: said });
@@ -326,7 +333,7 @@ function partsOf(parts: Extract<Shape, { is: "parts" }>["parts"], given: JsonVal
 
 type Item = { readonly id: string; readonly shape: Shape };
 /** A field that nobody asked for, within which answers may stand. */
-type Around = { readonly name: string; readonly within: Around | null; holds: boolean };
+type Around = Omit<Stray, "holds"> & { readonly within: Around | null; holds: boolean };
 
 /** The answers of a reply by their elements, and what it says beside them. */
 class Reply {
@@ -336,6 +343,8 @@ class Reply {
   /** What stands under an element's name further in than its answer, or under a name that holds its own, as "P1 corrected". */
   private readonly further = new Map<string, JsonValue[]>();
   readonly spelled = new Set<string>();
+  /** The fields around the answers, and the outermost of those that hold none. */
+  readonly strays: Stray[] = [];
   readonly beside = { [LEFT_OPEN]: new Map<string, string>(), [KEPT]: new Map<string, string>() };
   private readonly items: readonly Item[];
   private readonly isAgain: boolean;
@@ -452,14 +461,17 @@ class Reply {
           for (const [name, one] of Object.entries(value)) {
             if (this.isBeside(name, one) || put(name, one, within)) continue;
             putBeside(name, one);
-            const field: Around = { name, within, holds: false };
+            const field: Around = { name, value: one, within, holds: false };
             fields.push(field);
             if (typeof one === "object") inner.push({ value: one, within: field });
           }
       }
       level = inner;
     }
-    for (const { holds } of fields) count(this.repairs, holds ? "unwrapped" : "field_dropped");
+    for (const { name, value, within, holds } of fields) {
+      count(this.repairs, holds ? "unwrapped" : "field_dropped");
+      if (within?.holds !== false) this.strays.push({ name, value, holds });
+    }
   }
   /** Takes the one element's answer that came without its id. */
   takeOnly({ id }: Item, whole: JsonValue): void {
@@ -516,7 +528,7 @@ export function readReply(
   reply: string,
   items: readonly Item[],
   isAgain: boolean,
-): { readonly items: ReadonlyMap<string, ReadItem>; readonly repairs: Repairs } {
+): { readonly items: ReadonlyMap<string, ReadItem>; readonly strays: readonly Stray[]; readonly repairs: Repairs } {
   const repairs: Tally = {};
   const read = new Reply(items, isAgain, repairs);
   const whole = jsonOf(reply, repairs);
@@ -525,5 +537,5 @@ export function readReply(
     if (only !== undefined && others.length === 0 && isOnly(only, whole)) read.takeOnly(only, whole);
     else read.takeAll(whole);
   }
-  return { items: new Map(items.map((item) => [item.id, read.itemOf(item)])), repairs };
+  return { items: new Map(items.map((item) => [item.id, read.itemOf(item)])), strays: read.strays, repairs };
 }

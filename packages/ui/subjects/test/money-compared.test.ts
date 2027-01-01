@@ -46,7 +46,8 @@ test("what two figures differ in is told as the one against the other, a plan as
   assert.equal(says("screen.money.against"), 3);
   assert.deepEqual([says("money.encumbered"), says("screen.money.no-money-moved")], [1, 1]);
   assert.equal(text.match(/"is":"day"/g)?.length, 2);
-  assert.equal(says("money-sums.told_apart"), 1);
+  // Of another phase and stage they can never be one amount, so nothing is waited for.
+  assert.deepEqual([says("screen.money.never-one"), says("money-sums.told_apart")], [1, 0]);
 });
 
 const CHECK = {

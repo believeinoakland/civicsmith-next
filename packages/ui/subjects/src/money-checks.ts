@@ -28,7 +28,17 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { overSaid } from "./calculation-figures.ts";
-import { amountOf, type Called, type ChecksAt, type ChecksRead, checkKey, type MoneyView } from "./money-page.ts";
+import {
+  amountDoubt,
+  amountOf,
+  type Called,
+  type ChecksAt,
+  type ChecksRead,
+  checkKey,
+  countedDoubt,
+  doubtsOf,
+  type MoneyView,
+} from "./money-page.ts";
 import { STANDINGS, standingBrief } from "./money-standing.ts";
 import { figureNamed, figureParts, oneOrTwo, orderSaid, periodBrief, sourceOf, TAKEN_MOST } from "./money-states.ts";
 import { atTimes, dateShown, figureText, gapless, inLine, menuAtOnce, moneyAt, note, removedSaid } from "./parts.ts";
@@ -114,7 +124,7 @@ function waiting(waits: readonly WaitsOn[], { at, known, chosen, choose }: Choos
               key: `${at}-${fact}`,
               mark: withIcon("money"),
               words: strong(link(moneyAt(fact), called(amountOf({ figure })))),
-              beneath: [standingBrief(standing), sourceOf(known, fact), orderSaid(of, one.states)],
+              beneath: [standingBrief(standing), sourceOf(known, fact), orderSaid(of, one.states), amountDoubt(of)],
               end: press({
                 key: "count",
                 label: "screen.money.count-this",
@@ -338,7 +348,7 @@ function untiedSaid({ labels }: Called, untied: readonly string[]): ViewPart {
         return inLine(
           link(moneyAt(id), label === null ? said("screen.money.another-figure") : called(label.figure)),
           said(codeWord("money", "encumbered")),
-          label === null ? null : periodBrief(label.period),
+          ...(label === null ? [] : [periodBrief(label.period), ...doubtsOf(label)]),
         );
       }),
     ),
@@ -376,6 +386,8 @@ function checkOn(
             : [...comparedSaid(one.check, one.compared), said(LEVELS[one.noticed.level])],
       }),
     ),
+    // No sum is told of one that is open.
+    isOpen ? null : countedDoubt(one.counted, known.labels),
     untiedSaid(known, one.untied ?? []),
     removedSaid(
       [

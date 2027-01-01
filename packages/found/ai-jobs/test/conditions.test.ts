@@ -87,7 +87,7 @@ test("what can't be read, or can't be carried out on its column, goes back, and 
     { column: "A", test: "resembles", value: "Parks" },
     { column: "A", test: "is", value: null },
     { column: "A", test: "is", value: ["Parks", "Zoo"] },
-    { column: "A", test: "read", value: "x".repeat(301) },
+    { column: "A", test: "read", value: "x".repeat(601) },
     { ...parks, not: true },
   ];
   for (const given of unread) {
@@ -96,6 +96,8 @@ test("what can't be read, or can't be carried out on its column, goes back, and 
     const told = words.length > 300 ? `${words.slice(0, 299)}…` : words;
     assert.deepEqual([value, findings], [null, [{ code: "not_offered", words: told }]]);
   }
+  const longest = one("A", "read", "x".repeat(600));
+  assert.deepEqual(conditions.always([longest]), { value: [longest], repairs: [], findings: [] });
   /** With what stands of it all the same. */
   const atFault: readonly (readonly [JsonValue, Condition | null])[] = [
     [{ column: "B", test: "more than", value: "many" }, null],

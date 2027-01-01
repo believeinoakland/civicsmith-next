@@ -30,6 +30,7 @@ import {
   together,
   undetermined,
   type View,
+  type ViewPart,
 } from "@civicsmith/ui-shell";
 import { type Found, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
@@ -46,6 +47,7 @@ import {
   type Names,
   named,
   namedWith,
+  note,
   passageNamed,
   type Turned,
 } from "./parts.ts";
@@ -417,6 +419,27 @@ export const latest = (acts: readonly SetAct[], fact: string): SetAct | null =>
 
 /** A figure as its source prints it, or in full where it doesn't say how that was. */
 export const amountOf = ({ figure }: Pick<MoneyFact, "figure">): string => figure.asRead ?? figureText(figure);
+type Doubted = Pick<FactLabel, "inText">;
+/** What is said at once of an amount that the words cited for it weren't found to give; nothing of any other, nor of one
+ *  that cites no passage. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const amountDoubt = ({ inText }: Doubted): View | null =>
+  inText?.amount === false ? said("screen.money.amount-not-found") : null;
+/** The same of its year or day, where they name another. */
+export const yearDoubt = ({ inText }: Doubted): View | null =>
+  inText?.period === false ? said("screen.money.year-not-found") : null;
+/** Both, for a place that gives the amount with its period. */
+export const doubtsOf = (of: Doubted): readonly View[] =>
+  [amountDoubt(of), yearDoubt(of)].filter((one) => one !== null);
+/** That a result counts amounts that weren't found, by the labels of what it counts; one not read yet counts for
+ *  nothing. */
+export function countedDoubt(counted: readonly string[], labels: FactLabels | undefined): ViewPart {
+  const ids = new Set(counted);
+  const count = (labels ?? []).filter(({ id, label }) => ids.has(id) && label?.inText?.amount === false).length;
+  return count === 0
+    ? null
+    : note(count === 1 ? "screen.money.sum-not-found-one" : { key: "screen.money.sum-not-found", values: { count } });
+}
 /** Who a side is, as the source states it: whom the record knows it as, with its fund; or the words it wrote. */
 // canon:xp2zmd — Parties, of a money fact
 export function partySaid(names: Names, party: Party): View | null {

@@ -520,7 +520,7 @@ export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyF
     const event = eventOf(state.time, ctx, target);
     if (event.ok && event.value.when !== null) return datedOn(state, ctx, event.value);
   }
-  return { ...UNDATED, when: read.value.period.period };
+  return { ...UNDATED, when: read.value.period.period, isDayUnfound: read.value.inText?.period === false };
 }
 
 /** The date the money facts of a payment discharge it on, the latest of their own dates; `null` where one is placed

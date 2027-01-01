@@ -748,6 +748,7 @@ import {
   registerHypothesisTest as moneyHypotheses,
   moneyLane,
   registerBindingResolver,
+  registerFigureReader,
   registerKeptReader as registerKeptInMoney,
   registerLineReader,
   registerMoneyExpunged,
@@ -896,6 +897,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
+import { figureReader } from "./in-figures.ts";
 import { clauseReader, dayGiven, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
@@ -1576,6 +1578,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const money = kept(startMoney({ ...moneyHolds, ...common, time, fiscalYear }));
   kept(registerMoneyExpunged(money, moneyHolds.scheduler));
   kept(registerKeptInMoney(money, (ctx) => keptFrom(text, ctx)));
+  kept(registerFigureReader(money, figureReader(text, common.view)));
   const moneySums = kept(
     startMoneySums({
       ...holds(MONEY_SUMS_PACKAGE),

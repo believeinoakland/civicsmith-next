@@ -206,7 +206,14 @@ import type {
 } from "@civicsmith/substrate-analysis";
 import type { CitedPassage, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { LikeCases } from "@civicsmith/substrate-like-cases";
-import type { FactStanding, FactUnknown, FactWithdrawn, Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type {
+  FactStanding,
+  FactUnknown,
+  FactWithdrawn,
+  FigureInText,
+  Money,
+  MoneyFactId,
+} from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms, NormUnknown, PortionNotInText, PortionUnknown } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
@@ -1229,7 +1236,7 @@ export type FigureFrom = { readonly calculation: string } | { readonly fact: str
  *  Of a fact, `standing` is how settled its source says that its figure is, with `why` where that is undetermined; and
  *  `otherStates`, whether another state of the figure is `held`; or one is `withheld`, since it would tell of a source;
  *  or `none_said`, no member having said so of a fact that the call sees. That isn't that there is none: the fact's page
- *  names those that may be.
+ *  names those that may be. `inText` is as `MoneyFact` has it.
  *
  *  `removed` tells what went of a fact's standing, or of what says which other facts are states of its figure, as
  *  `MoneyFact` and `StatesHeld` of `substrate/money` do, or of a calculation, as in a row (`Row`): the figure may have
@@ -1245,6 +1252,7 @@ export type FigureRead = {
         readonly standing: FigureStanding;
         readonly why: Extract<FactStanding, { readonly why: string }>["why"] | null;
         readonly otherStates: "held" | "withheld" | "none_said";
+        readonly inText?: FigureInText;
       }
     | null;
   readonly value: Value | null;

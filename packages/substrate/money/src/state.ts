@@ -32,6 +32,7 @@ import type { Traverse } from "@civicsmith/substrate-traverse";
 import type {
   AdoptedBinding,
   BindingResolver,
+  FigureReader,
   HypothesisTest,
   KeptReader,
   LineReader,
@@ -49,6 +50,7 @@ export type Slots = {
   bindings: BindingResolver | null;
   hypothesis: HypothesisTest | null;
   kept: KeptReader | null;
+  figures: FigureReader | null;
 };
 
 export class MoneyState {
@@ -66,7 +68,7 @@ export class MoneyState {
   flow: RelationshipKindName | null = null;
   /** Whether money has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null, kept: null };
+  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null, kept: null, figures: null };
   /** What is kept from each call, asked once for each: the answer holds for that call alone. */
   readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
   /** What the resolver of bindings said of each table to a call that isn't given all, asked once for each. */

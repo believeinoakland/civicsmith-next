@@ -117,7 +117,9 @@ export const Cases = casesObject({
     const { id } = await w.done("ann", createCalculation, computed("difference", [first, other]));
 
     const named = value(await now(w, { fact: first }));
-    const from = { fact: first, standing: "preliminary", why: null, otherStates: "none_said" };
+    // The made-up copy reads no text for money, so whether the words cited have the figure can't be told.
+    const inText = { amount: null, period: null };
+    const from = { fact: first, standing: "preliminary", why: null, otherStates: "none_said", inText };
     assert.deepEqual(named.figure.from, from);
     const sum = value(await now(w, { calculation: id }));
     const behind = sum.figure.from;

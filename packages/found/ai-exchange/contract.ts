@@ -38,7 +38,8 @@ export const EXCHANGE_VERSION: string = EXCHANGE_VERSIONImpl;
  *  names.
  *
  *  Flaws, the worst last: `held_against_proof`, it holds to an answer that the sentence it names doesn't bear out;
- *  `unclear`, it can be read in two ways; `not_offered`, it is none of the answers that could be given; `left_out`, there is
+ *  `unclear`, it can be read in two ways; `not_offered`, it is none of the answers that could be given, or something beside it
+ *  that nobody asked for may change it (`Job.unasked`); `left_out`, there is
  *  none, or two that differ; `contradicts_itself`, it doesn't go with another answer; `source_unknown`, it names a sentence
  *  that there isn't; `figure_not_read`, a figure, a day or a name in it isn't in its source. */
 // canon:tb9xc4 — Each part of an AI's answer gets codes, and neither points nor a state
@@ -211,6 +212,17 @@ export type Job = {
    *  of this reply, already put right, and those that stood. `null` where it can be more than one thing: then it is `left_out`
    *  as ever. It isn't asked of an element of which the reply says anything at all, nor of a reply without a usable answer. */
   readonly leftOut?: (id: string, given: Values) => JsonValue | null;
+  /** Which elements go back for something in a reply that nobody asked for, by their ids, or none where it changes nothing. Without
+   *  this function it is dropped, and counted as `field_dropped` or `spelling`.
+   *  `name` and `value`: a field that no element of the job has the name of, with "…" for a value nested too deep: each one out of
+   *  which answers were taken, and of the others the outermost alone; or an element's own id
+   *  with the words that stood behind its choice, as "each name once" in "count (each name once)".
+   *  `given` is as for `leftOut`. `isAround`: answers of the reply were taken out of this field, so that it may be no more than a
+   *  wrapping, as "recipe", or turn them round, as "not". Those that go back are told of it with its name, as `not_offered`, and
+   *  nothing is filled in for them. What is given for several of them is taken together. Given again without it, an answer stands.
+   *  Where the message asked for none of them, the first that it asked for goes back. It isn't asked of a reply without a usable
+   *  answer, nor of one to a `Later`. */
+  readonly unasked?: (name: string, value: JsonValue, given: Values, isAround: boolean) => readonly string[];
   /** A sentence's own words by its number, or `null` where there is none of that number. It is asked of any text at all. */
   readonly cite: (at: string) => string | null;
   /** Puts right in an answer, to an element of the job or of its `later`, what the source itself settles, and says by which
@@ -255,6 +267,8 @@ export type Version = {
   readonly repairs: Repairs;
   /** What reading it found. What the job's check finds depends on the other answers too, and is worked out anew each time. */
   readonly read: readonly Finding[];
+  /** What it goes back for that nobody asked for (`Job.unasked`). */
+  readonly unasked?: readonly Finding[];
   /** What the AI said beside it that the sources leave open. */
   readonly open: string | null;
   /** The version before it from which the program kept parts, by its place, or `null`. */

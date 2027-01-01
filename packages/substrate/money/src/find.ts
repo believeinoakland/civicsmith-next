@@ -37,6 +37,7 @@ import {
   readingGrade,
   withdrawnOf,
 } from "./facts.ts";
+import { inTextOf } from "./in-text.ts";
 import { markOf, unprinted, unwritten } from "./kept.ts";
 import { rowNow, validityOf } from "./period.ts";
 import { json, text, textOrNull } from "./shapes.ts";
@@ -126,7 +127,8 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
   ) as [Party, Party];
   const figure = isKept ? unprinted(figureOf(row)) : figureOf(row);
   // Beside the figure as printed its digits need say no more; without it they say whether they are approximate.
-  const mark = isKept ? markOf(figure) : "";
+  const isPrinted = inTextOf(row).inText?.amount !== false;
+  const mark = isKept || !isPrinted ? markOf(figure) : "";
   const buys = isKept || row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
   const { period, fiscal } = json<AccountingPeriod>(row.period);
   const concerned = () => concernsSeen(state, ctx, id);
@@ -192,7 +194,8 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
           ...("low" in figure
             ? { amount_low: `${mark}${figure.low}`, amount_high: `${mark}${figure.high}` }
             : { amount: `${mark}${signed(figure)}` }),
-          as_printed: figure.asRead,
+          // What its passage wasn't found to print stands as its digits alone.
+          as_printed: isPrinted ? figure.asRead : undefined,
           currency: text(row.currency),
           kind: text(row.kind),
           phase: text(row.phase),
