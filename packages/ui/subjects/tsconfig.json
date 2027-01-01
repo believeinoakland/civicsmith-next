@@ -62,6 +62,9 @@
       "path": "../../slice/register-list"
     },
     {
+      "path": "../../slice/success-records"
+    },
+    {
       "path": "../../substrate/analysis"
     },
     {
