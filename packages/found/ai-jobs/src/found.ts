@@ -1,7 +1,7 @@
 // What a job's check finds, and what is told of an answer once the exchange is over.
 
 import { type Finding, inLine, type JsonValue } from "@civicsmith/found-ai-exchange";
-import type { AiWords, Fault, Quote } from "../contract.ts";
+import type { AiWords, Fault, Quote, ResultFault } from "../contract.ts";
 
 /** What a check gathers, by the elements' ids. */
 export class Findings extends Map<string, readonly Finding[]> {
@@ -46,6 +46,10 @@ export const listIn = (value: JsonValue, name: string): readonly string[] => {
 export const aiWords = (words: string | null): AiWords | null =>
   words === null || inLine(words) === "" ? null : { byAi: words };
 
+/** What a result itself says of an answer. `other`: the caller's id of what it doesn't go with, or the name of a part. */
+export const faultOf = (code: ResultFault, other: string | null = null): Fault => ({
+  ...{ code, ways: null, other, quotes: [] },
+});
 /** A number or letter by which an AI is told a sentence, a count or a column. */
 const isMark = (way: string): boolean => /^[A-Z]\d*(?:\.\d+)?$/.test(way);
 /** What is said of an answer, in the caller's own ids. The AI's words at fault aren't told: a figure that no source has isn't

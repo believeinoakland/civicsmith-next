@@ -2,9 +2,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { begin, type Message, next, outcomeOf, take } from "@civicsmith/found-ai-exchange";
+import { begin, next } from "@civicsmith/found-ai-exchange";
 import { type DayKind, type Document, ruleBesideRecord } from "../contract.ts";
 import { countsOtherwise, dayLimitIn } from "../src/day-limit.ts";
+import { drive, inTurn, onlyJob } from "./driven.ts";
 import { HANDED, pinOf } from "./pin.ts";
 
 const RULES: Document = {
@@ -39,18 +40,10 @@ function made(changed: Partial<Input> = {}) {
   assert.ok(job.ok);
   return job;
 }
-/** Drives a job to its end, each message answered in turn, and the last answer given again as often as it is asked for. */
+/** Drives a matter of one message to its end, each message answered in turn. */
 function driven(changed: Partial<Input>, ...replies: readonly unknown[]) {
-  const { job, resultOf } = made(changed);
-  let state = begin(job);
-  const sent: Message[] = [];
-  for (let message = next(job, state); message !== null; message = next(job, state)) {
-    sent.push(message);
-    state = take(job, state, message.id, JSON.stringify(replies[Math.min(sent.length, replies.length) - 1]));
-  }
-  const outcome = outcomeOf(job, state);
-  assert.ok(outcome !== null);
-  return { sent, outcome, ...resultOf(outcome) };
+  const { sent, first, result } = drive(made(changed), inTurn(...replies));
+  return { sent, outcome: first[0] ?? null, ...result };
 }
 const quote = ({ id, text }: Document, words: string) => ({ document: id, from: text.indexOf(words), text: words });
 const [LIMIT, EXCEPTION, SENDING] = [
@@ -63,14 +56,13 @@ const [FILED, CLOSED, DONE] = [
   quote(MINUTES, "The building was closed until 14 March 2042."),
   quote(MINUTES, "The board decided the appeal on 20 March 2042."),
 ];
-const AGAINST = { code: "held", ways: null, other: "count", quotes: [LIMIT, EXCEPTION] };
 const OPEN = { label: "open", rule: [], record: [], count: "none" };
 
-const QUESTION = `Each of R1 and R2 names one thing on which a rule lays something down. The rule stands in P1. What was done stands in P2. Set the one beside the other, for a member to go on from: this is a comparison and no finding. Give each row one label. aligns: the record shows that what was done agrees with what the rule asks on this, and so too where the rule makes an exception, or lets its limit go, for just such a case as the record shows. diverges: the record shows that what was done differs from what the rule asks on this, and nothing in the rule excepts it. open: the record doesn't tell what was done on this. For each row that isn't open give every sentence that its label rests on. In "rule" give each sentence of the rule that settles it, and the exception where it is that which settles it, with the time or the condition in it; of a sentence that runs over to the next page, the part that has the time or the condition is enough. In "record" give each sentence of the record that shows what was done, with its day where a day matters; where an exception settles it, give also each that shows that the case is one of the exception. Give nothing for a row that is open. Count no days yourself: the program has counted them. In "count" give, for each row whose label rests on how many days lie between two days, a count that shows it. Where the rule says days alone, they are calendar days. For business days, these are the holidays: 2042-03-17.`;
+const QUESTION = `Each of R1 and R2 names one thing on which a rule lays something down. The rule stands in P1. What was done stands in P2. Set the one beside the other, for a member to go on from: this is a comparison and no finding. Give each row one label. aligns: the record shows that what was done agrees with what the rule asks on this, and so too where the rule makes an exception, or lets its limit go, for just such a case as the record shows. diverges: the record shows that what was done differs from what the rule asks on this, and nothing in the rule excepts it. open: the record doesn't tell what was done on this. For each row that isn't open give every sentence that its label rests on. In "rule" give each sentence of the rule that settles it, and the exception where it is that which settles it, with the time or the condition in it; of a sentence that runs over to the next page, the part that has the time or the condition is enough. In "record" give each sentence of the record that shows what was done, with its day where a day matters; where an exception settles it, give instead each that shows that the case is one of the exception, and what was done may stand beside them. For a row that is open give the sentences of the rule alone. Count no days yourself: the program has counted them. In "count" give, for each row whose label rests on how many days lie between two days, a count that shows it. Where the rule says days alone, they are calendar days. For business days, these are the holidays: 2042-03-17.`;
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("the first message, to the letter, and the version that its words have", () => {
-  const { job } = made();
+  const job = onlyJob(made());
   assert.equal(
     next(job, begin(job))?.said,
     `${QUESTION}
@@ -103,10 +95,10 @@ Answer with one JSON object and nothing else, with exactly these fields:
   );
   assert.deepEqual(
     [job.version, pinOf(job, new Map([["R2", OPEN]]))],
-    ["1", "3721a891b4f508edb5cc628c5a573d10fc7910d9cadaf962a83a47dcd2beb29d"],
+    ["2", "b4f1d8de803d033f51e48b74989190e2a63f374fe0e805e608ea0ae02320feeb"],
   );
   // Where no business days are counted, the AI is told of none.
-  const calendar = made({ holidays: null }).job.asks(null);
+  const calendar = onlyJob(made({ holidays: null })).asks(null);
   assert.ok(calendar.includes("D3 from 2042-03-14 to 2042-03-20: 6 calendar days"));
   assert.ok(!calendar.includes("holidays") && !calendar.includes("D4"));
 });
@@ -119,7 +111,7 @@ test("where an exception decides, every sentence that shows it is in the result;
   };
   const taken = { R2: { label: "diverges", rule: ["P1.3"], record: ["P2.3"], count: "none" } };
   const { sent, outcome, points } = driven({}, first, taken);
-  assert.deepEqual([outcome.ended, sent.map(({ purpose }) => purpose)], ["met", ["first", "open_again"]]);
+  assert.deepEqual([outcome?.ended, sent.map(({ purpose }) => purpose)], ["met", ["first", "open_again"]]);
   const again = sent[1]?.said ?? "";
   assert.ok(again.startsWith("R2 names one thing on which a rule lays something down."));
   assert.ok(
@@ -133,8 +125,8 @@ test("where an exception decides, every sentence that shows it is in the result;
     {
       ...{ point: "pt-a", label: "aligns", rule: [LIMIT, EXCEPTION], record: [FILED, CLOSED, DONE] },
       count: { from: "2042-03-03", to: "2042-03-20", days: 17, kind: "calendar" },
-      // The member is told that the days go against the label, though another sentence of the rule may let them.
-      ...{ faults: [AGAINST], open: null },
+      // The days go against the label. Another sentence of the rule may let them, so that nothing is said of it.
+      ...{ faults: [], open: null },
     },
     { ...{ point: "pt-b", label: "diverges", rule: [SENDING], record: [DONE] }, ...nothing },
     // Nobody was asked about a point without a word.
@@ -142,13 +134,13 @@ test("where an exception decides, every sentence that shows it is in the result;
   ]);
   // An answer without a sentence of both doesn't take the place of "open".
   const refused = driven({}, first, { R2: { ...taken.R2, record: [] } });
-  assert.deepEqual(refused.points[1], { ...{ point: "pt-b", label: "open", rule: [], record: [] }, ...nothing });
+  assert.deepEqual(refused.points[1], { ...{ point: "pt-b", label: "open", rule: [SENDING], record: [] }, ...nothing });
 });
 test("no point left open is as usual as several, which are asked about once more together", () => {
   const appeal = { label: "aligns", rule: ["P1.1", "P1.2"], record: ["P2.1", "P2.2", "P2.3"], count: "D3" };
   const sending = { label: "diverges", rule: ["P1.3"], record: ["P2.3"], count: "none" };
   const none = driven({}, { R1: appeal, R2: sending });
-  assert.deepEqual([none.sent.length, none.outcome.ended], [1, "met"]);
+  assert.deepEqual([none.sent.length, none.outcome?.ended], [1, "met"]);
   const several = driven({}, { R1: OPEN, R2: OPEN }, { R1: appeal, R2: OPEN });
   assert.deepEqual(
     several.sent.map(({ purpose }) => purpose),
@@ -176,7 +168,7 @@ test("a label that its count is against goes back, and the exception may then be
   );
   assert.deepEqual(
     [points[0]?.label, points[0]?.rule, points[0]?.record, points[0]?.faults],
-    ["aligns", [LIMIT, EXCEPTION], [FILED, CLOSED, DONE], [AGAINST]],
+    ["aligns", [LIMIT, EXCEPTION], [FILED, CLOSED, DONE], []],
   );
 });
 test("a sentence in the wrong list, a count of the wrong kind of days, and a day without its sentence, are put right", () => {
@@ -185,7 +177,7 @@ test("a sentence in the wrong list, a count of the wrong kind of days, and a day
     { R1: { label: "aligns", rule: ["P2.3", "P1.3"], record: ["P1.3"], count: "D5" } },
   );
   assert.equal(sent.length, 1);
-  assert.deepEqual(outcome.putRight, {
+  assert.deepEqual(outcome?.putRight, {
     form: { put_in_its_place: 1 },
     source: { count_of_its_days: 1, filled_from_source: 1 },
   });
@@ -209,7 +201,7 @@ test("where the rule itself says which days it means, no count is changed or hel
   assert.deepEqual([countsOtherwise(business), countsOtherwise("Holidays are excluded in the count.")], [false, true]);
 });
 test("what the program proves of an answer, and what it leaves alone", () => {
-  const { job } = made();
+  const job = onlyJob(made());
   const found = (label: string, rule: readonly string[], record: readonly string[], count: string | null) =>
     (job.check(new Map([["R1", { label, rule, record, count }]])).get("R1") ?? []).map(({ code, at, parts }) => [
       code,
@@ -266,7 +258,7 @@ test("no word of a reply is in the result but as the AI's own", () => {
   });
   assert.ok(!rest.includes("zebra"), rest);
   assert.deepEqual(own, ["zebra open"]);
-  assert.deepEqual([points[0]?.label, points[0]?.faults.map(({ code }) => code)], ["aligns", ["not_settled", "held"]]);
+  assert.deepEqual([points[0]?.label, points[0]?.faults.map(({ code }) => code)], ["aligns", ["not_settled"]]);
 });
 test("a sentence that isn't there is told, and days are shown only beside a sentence that has them", () => {
   // Two sentences have the day of the filing, so that the program can't say which was meant.
@@ -308,16 +300,14 @@ test("a label with no sentence of the record isn't told", () => {
 test("nobody is asked where there is nothing to compare, and too much is refused before a day is counted", () => {
   for (const changed of [{ record: [{ ...MINUTES, text: "\u200b" }] }, { rule: [] }, { points: [] }]) {
     const { sent, outcome, points } = driven(changed);
-    assert.deepEqual([sent, outcome.ended], [[], "met"]);
+    assert.deepEqual([sent, outcome], [[], null]);
     assert.ok(points.every(({ label }) => label === null));
   }
+  // 325 pairs of days, each counted in calendar and in business days.
   const days = Array.from({ length: 26 }, (_, n) => `It met on ${n + 1} March 2042.`).join(" ");
   const never = (): never => assert.fail("a day was counted");
   const tooMany = ruleBesideRecord(HANDED, { ...MATTER, record: [{ ...MINUTES, text: days }], countDays: never });
-  assert.deepEqual(tooMany, { ok: false, code: "job_too_large", what: "counts", most: 300 });
-  const points = Array.from({ length: 21 }, (_, n) => ({ ...SENT, id: String(n) }));
-  const tooLong = ruleBesideRecord(HANDED, { ...MATTER, points });
-  assert.deepEqual(tooLong, { ok: false, code: "job_too_large", what: "points", most: 20 });
+  assert.deepEqual(tooMany, { ok: false, code: "job_too_large", what: "counts", most: 300, many: 650 });
   assert.throws(() => made({ points: [SENT, SENT] }), /one id/);
   assert.throws(() => made({ record: [RULES] }), /one id/);
 });

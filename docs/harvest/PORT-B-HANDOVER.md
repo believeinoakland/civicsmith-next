@@ -1,75 +1,78 @@
-# Port B: where it stands (31 December 2026, 22:03 UTC)
+# Port B: where it stands (1 January 2027, 00:12 UTC)
 
-For a session that starts with nothing but this repository. Port B #21 (`session_01RAN5emLqXA4pxo2NbwYpqX`) followed Port B #20, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stopped at half of its context. Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model, money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
+For a session that starts with nothing but this repository. Port B #22 (`session_01RAN5eoMw4fbEMeUfsYXoMG`) followed Port B #21, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stopped at half of its context. Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model, money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
 **Before anything else:** `bash docs/harvest/setup/check.sh`. If it doesn't answer for the canon, no code lands.
 
-**No AI is asked anything,** not even a made-up question (item [1337](rulings/1337.md)). Bob, 31 December 2026, to Arch #39: "Additional rounds aren't justified until we've refined the sample questions to be non-biased." Building goes on. `JOBS_OFFERED` in `found/ai-jobs` stays empty and `3axwg0` closed: no team is offered a job through the exchange. In every sample question exactly one paper was "both", one point open, one sentence moved, one gone and one new, so code and tests take none and several as ordinary.
+**No AI is asked anything here,** not even a made-up question (item [1337](rulings/1337.md)). Runs on Opus are Arch's (item 1353). `JOBS_OFFERED` in `found/ai-jobs` stays empty and `3axwg0` closed: no team is offered a job through the exchange. None, one and several are ordinary everywhere. **The questions that Arch drew for tests are held back:** nobody who builds or reads the gate or the jobs opens the store's material, its questions, keys or words; what is lacking is asked of Arch.
 
-**The hold of item [1313](rulings/1313.md) has ended for what the design of the five jobs settles** (Arch; items [1327](rulings/1327.md), [1329](rulings/1329.md), [1330](rulings/1330.md), [1332](rulings/1332.md)). For everything else in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*` it stands, and is Arch's.
+**The order** (Arch #39 and Port #42, 31 December 2026): what the first internal walk found goes first, each package in one branch; then the test gate; then the Assistant's use of the jobs. The rest of like cases and of what a government is held to waits until Arch says so (item [1255](rulings/1255.md)). The case's packages are Port's. Items are numbered by Arch alone. Port #42 is `session_01RAN5ekF5xozhH8J6vGDZy6`; Arch #39 was handing over to Arch #40, who hadn't written by then.
 
-**The order** is Bob's (item [1255](rulings/1255.md)): the open notices **from the bottom up**, flaws first within each layer. The rest of like cases and of what a government is held to waits until after the first internal walk, which Port #41 runs. The case's packages are Port's. Items are numbered by Arch alone.
-
-`b18-<x>` to `b21-<x>` below are folders under `scratch/port-b21/units/` on branch **claude/port-b21-scratch**. What came last stands at the end of `scratch/port-b21/runs/todo-port-b21.md` there, which governs where it is newer than this page.
+`b18-<x>` to `b22-<x>` below are folders under `scratch/port-b22/units/` on branch **claude/port-b22-scratch**. What came last stands at the end of `scratch/port-b22/runs/todo-port-b22.md` there, which governs where it is newer than this page. In every unit's folder `paper-read.md` governs over `paper.md`, and neither is drawn again.
 
 **Merging is allowed.** Asked whether Port B may merge its own later pull requests, Bob typed to Port B #17 on 30 December 2026: "Why are you asking to merge? You have standing approval to do development." So its own, each read by somebody else and green on today's `main`, are merged by `bg.sh` without asking him. Should the permission check refuse one, it is left alone and Bob is told in one line.
 
-## What has landed
+## What has landed (31 December 2026)
 
-**Nothing built is left to land.** Landed on 31 December 2026:
+- 1407 (item 1351): 9c, what rests on a paper that is gone.
+- 1419: `found/ai-jobs` in parts, in its new form (item [1344](rulings/1344.md)), with the six faults of `nbj8vvx65`.
+- 1420: `nw8ate8de`, whom a rule binds: having issued an order or a standard is no ground.
 
-- 1389: a team's own lasting Cloudflare key (item [1301](rulings/1301.md)).
-- 1393: what a hold kept of an AI's words goes a day after the last hold has ended, in six packages (item [1336](rulings/1336.md)).
-- 1397: the names of places in documents, step A of `n8qqnrppr`, with `nvm8dm6fc`, `nm3f4yw4a` and `nnyvf4vgz`.
-- 1400: as 1393, for `slice/following` and `slice/filings`; expunging a document no longer destroys an AI's reason that a hold elsewhere must keep (`nezh5pfq5`, in `slice/filings` and `slice/sweeps`); and a covered property goes from a copy under every name that the file has it by (`nv39mc0m0`).
-- 1401: `found/ai-exchange` and `found/ai-jobs`, new, with the five jobs: a rule beside the record, another account, two editions, evidence for and against, working from a table. Nothing uses them yet. Left as it is, and told to the member: a record with more than about 25 days gets no comparison. Its findings: `b21-jobs/read-last.md`.
+**To tell Arch #40 at once,** if #22 hasn't: `scratch/port-b22/runs/for-arch40.md`, above all the request for the tried words of the tables (`b22-tables/paper-read.md`, §9), without which piece B can't be finished.
+
+## Built and not on main
+
+All pushed, each read but "guides" and the gate, which only their writers have read. **Port #42's joint goes onto `main` first** (agreed 1 January 2027, 00:01 UTC; it says when), and no code is merged before it, so that its `ci` runs once. Then, in this order:
+
+1. **1418, "replies"** (claude/sm-b22-replies, 05e8c7d56d): sound, its suites green, open. Take main in, types, push, then `bg.sh 1418 <b22-replies/ids.txt>`. **After it is merged** raise `b22-walk2/notice-ui-question.md` again: it was joined into `n8j5b8n0x`, which closes with it.
+2. **Tables, piece A** (claude/sm-b22-tables, b019d9e045): sound, suites green. `open22.sh tables`, `bg.sh <pr>`, no ids.
+3. "money", "guides" and the gate, as beneath.
 
 ## Then, in order
 
-`b21-assistant/paper-read.md` governs 2 to 5; its §7 overrules `b21-exchange/paper-read.md` §6.1, and what neither paper-read names holds as its `paper.md` has it. Item [1338](rulings/1338.md) goes before both.
+1. **"money"** (claude/sm-b22-money 4eb6b1da30): built and read; waits for Port's joint (claude/br-walk-joint). Then one new worker does `b22-money/left.md` alone: main in (**trap:** the joint has the find words in `find-screens.ts` with the old texts; `r1-kept.py check` must say "0 not kept"), reads bf6e7d2e2c and 4eb6b1da30, which only their writer has read, draws Port's marks by `mark.md`, brings old cases up to date, types, suites once. Another reads the marks. `ids.txt` closes eight. **Raise with the landing, not before:** `notice-ui-find.md`, `-ui-action`, `-ui-matter`, `-ui-settings`, `-ui-entry`, `-substrate-money` (Port #42 builds matter, settings and entry already, and has the texts). Needless runs so far: 2.
+2. **"guides"** (claude/sm-b22-guides, on top of "replies"): the guides find their button, item [1354](rulings/1354.md), and the home's focus. Built at 570606e8dc (+506 −145), its own new files green, nobody but its writer has read it. Once the joint and 1418 are on main: main in, a reader (who weighs the three points of `pr.md`), the suites of `b22-guides/left.md`, landing with `ne0ck4bea`. `nbmr4bwz5` closes with "subjects-1", which gives `ui/subjects` its `opens`.
+3. **The walk's second round,** `b22-walk2/paper-read.md`: "reads" (two looks in `substrate/time` and `substrate/calendar`, 100 lines) after Port's joint; "subjects-1" (590) after joint, money and guides; "tie-item" (50) after money; "subjects-2" (620) after reads and subjects-1. Port's ten rows (`people-left.md`) are drawn in.
+4. **"unfound",** after Port's joint and "replies": no date of an action or a plan calls anybody overdue by a day that isn't in its passage (`b22-money/words-left.md`, 12, and `words-reading-5.md`): `slice/action-dates` and `slice/plans` by one reader of days, a slot in `app/plane`, `slice/filings`. A paper first, read blind. Look too what `slice/understanding`'s item for a duty past its date says of such a day.
+5. **`ngr6pbg2n`** (`ui/find` with a small read in `substrate/ties`): its own paper; free once the joint is on main.
+6. **F1, two editions through the gate** (claude/sm-b22-gate; `b22-gate/paper-read.md`). Built at 68c11a7c72 (+1162 −90, half of it tests), its own new files green. It needs main taken in, a reader who weighs the four points at the head of `b22-gate/left.md` and `pr.md` (the version's form, `throughExchange` of 0 of 0, the sizes of later messages, that today's items are the same to the byte), the suites of `left.md`, then landing with `ns711nf6g`. It also runs in `ci` what never ran here (`fleet/ai-tester` `anew.test.ts`). When it is on main, Arch is told in a few commands how a run is made on a stand-in.
+7. **Tables** (`b22-tables/paper-read.md`): A, the small form (above, built and read); B1 and B2, conditions and names to read, once Arch has handed over the tried words; C, their way through the gate, after F1 and B2.
+8. **F2** (another account and the check as a function; the `says` of a sentence that the check leaves standing stays) and **F3** (the step in `fleet/agent`): after F1, before 9.
+9. **9a and 9b:** the driver of the exchange in `slice/assistant`, for two editions and another account. `b21-assistant/paper-read.md` §1 to §6, changed by `b22-parts/paper-read.md` §5 (`finds`, lists of jobs). With them `nb130nq5g` (an AI kept from a project is still given an earlier answer that rests on its gone paper).
+10. **`n8qqnrppr`, step B:** a new paper that answers the five reasons in `b21-places/paper-read.md`, section 3; and `readExtent`'s contract (a comment's number may stand though no field holds it).
+11. **What is then left and ours,** flaws first, asked of Port and Arch before it is begun.
 
-1. **9c: `n7dwgtf13` and `nbtmhyvq1`** (`slice/assistant`: a gone paper that was limited to several projects). Ready, some 150 lines, nothing of the exchange in it (§8). It changes `app/plane` `src/named.ts`, which is shared: tell Port first. Both notices close; for a gone rule a flaw notice on `seeing` takes their place.
-2. **F: `found/ai-gate` with `fleet/agent`,** one unit, landed as one, after the five jobs. Ready (§7). The gate asks through the exchange only the jobs that it is handed, and is handed `JOBS_OFFERED`. An answer whose form the program put right counts as without fault, and how many were put right stands beside the result (item [1333](rulings/1333.md)). **Two things came after the paper,** by item 1338 (3); §7 has neither. (a) The gate scores what is left after `slice/answer-check`, and Arch #39 settled how: `found/ai-gate` doesn't call it. Its contract takes the check as a function from whoever runs the gate (an answer in; out what is left for a member, with what was withheld), and the caller above both hands over `slice/answer-check`'s own. The result names that a check was given, and a test whose answers hold an AI's own words isn't scored without one. Nothing moves down a tier. (b) Two editions gets a form of its own. Draw both, and have them read blind. `n7hc53vkf` and `n0tbg9zbq` (`fleet/agent`) are open: look whether the unit bears on them.
-3. **9a: the driver of the exchange in `slice/assistant`,** with `slice/run-kinds` and `slice/answer-check`, for two editions; some 800 lines (§2 to §6). **9b: another account;** some 250 lines (§1, §5). They land together. The check isn't loosened: a member gets the documents' own sentences, and the AI's sentence only where the check lets it stand; a reply without it is whole.
-4. **`n8qqnrppr`, step B** (`element`, `name`, `part` and `sheet` of a place are still kept as sent). Free, by Arch, since the design is decided. But it wasn't sound as drawn: the reader's five reasons stand in `b21-places/paper-read.md`, section 3, and on the notice. So a new paper and a blind reader first. With the next landing that touches `found/passages`, the contract of `readExtent` should say that a comment's number, and that of the slide it hangs on, may stand though no field holds them.
-5. **What is then left and ours,** flaws first, asked of Port and Arch before it is begun. `b20-flaws/table.md` has every open flaw outside the case as of 31 December, 18:15 UTC: read each notice's state anew.
-6. **As soon as Port asks, before all of the above: the suites of `claude/br-walk-told`** (three things told to members who may not see them), once it is read and pushed: no suite runs at the walk's machine. The walk's notices follow, sorted by whose package they are of. `n577nt45d` is on `main` (1399).
+**Waiting, with its reason:** `nbpaxtmm3` (the splitter: approved letters would lose their marks); `nsexq9g6s` (three acts that `ctghwy` promises on the money trail); `njtpakgw0` for joining two events (no act parts them again: raised on `substrate/time`) and the word "filed" (Arch); an action linked to its case (new, some 230 lines, `OWED.md` with subjects-2); `nhgvqx727`, `nyb9fd0xk`, `nr48trbre` (acts for three of the five jobs); `nd3fwv4gz` and `nq8hwq8z2` (Port's); `nj1rr41cy` part A; `n8tz6fynh`; `ndv3ngsqk` and `nbbywq8as` (ask Arch); `claude/sm-b20-drafts`, with the case's landing. Bob's answer to `q5zt1jg71` (one word pair in a guide) holds nothing up.
 
-**Waiting, with its reason:**
-- `nhgvqx727` (`slice/determinations`, Port's), `nyb9fd0xk` (`substrate/analysis-proposals`), `nr48trbre` (`slice/citing`): three of the five jobs have no act that takes their result whole (item 1338). Built after the walk's findings are mended.
-- `nd3fwv4gz`: open for `slice/case-drafts` and `slice/review-copies` alone, Port's with the case. `nq8hwq8z2` (`slice/case-evidence`): Port's too.
-- `nj1rr41cy` (`substrate/obligations`, item 1297): its part A, a limited policy still told as firmly in force after its release, before any real team's papers.
-- `n8tz6fynh` (covered copies of PDFs with Type 1 fonts): with the case's stack; until then the copy is refused.
-- `ndv3ngsqk` (`ui/ai`) and `nbbywq8as` (`slice/assistant`: an id taken for a telephone number): the five jobs' design doesn't name them. Ask Arch whether they are free.
-- `claude/sm-b20-drafts`: with the case's landing, by Port. The lock of 1261 (`ndcgpp9s7`) and `nk11dd1v5`: as before.
-
-**Port's, not to be built again:** what a walk finds, unless Port gives it.
-
-**After the first internal walk (item 1255):** the rest of like cases and of what a government is held to, by [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md): duties step 4 (`nk11dd1v5`), the count in a project (its unit 9b: `b13-papers/unit-9b.md`; `nd557aecj`), rules asked of the assistant (`nn913fa1k`), 10a, 10b, 6, 11, 12, 13.
-
-**What the assistant and its panel don't do yet** stands under "Owes" of [`ui-ai-panel.md`](../engineering/slices/port/owed/ui-ai-panel.md). `looksTested` stays `false` until its test (Arch's) and Bob's word on `mhtmea`.
+**After Arch's word:** the rest of like cases and of what a government is held to, by [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md). **What the assistant and its panel don't do yet** stands under "Owes" of [`ui-ai-panel.md`](../engineering/slices/port/owed/ui-ai-panel.md). `looksTested` stays `false`.
 
 ## How it is run
 
-- **Take the scratch over** from claude/port-b21-scratch, `scratch/port-b21/`, into your scratch folder S: the contents of `units/` to `S/p19`, the rest to `S/p18`. Replace `/tmp/claude-0/s/967703725260/scratchpad` and the session id above by yours, but not in todo-*.md; `port-b21` in save.sh; `sm-b21` in tree-new.sh, push.sh and open21.sh. Outside `runs/`, save.sh keeps only .md, .txt, .patch and .diff. Bring worker.md and the head of later.md up to date: both still tell of item 1313's hold as it was, or of Port #40. Start saveloop.sh by setsid.
-- **No test runs that isn't needed** (item [1191](rulings/1191.md)): the rule stands at the head of `runs/worker.md`, and holds for the coordinator too. A writer runs the types and its own new small test files alone, by `pnpm once`, each case walked through the code by hand first and the package's old cases searched for what the change makes untrue. The whole suites of the changed packages run once, by `pnpm check`, after the last reader's findings are mended. No made-up value in a test is cast past its type. Main is taken in before the first run, never after. The count of needless runs goes to Arch in one line with each merge: #21 had one, in `edge/words`.
+- **Take the scratch over** from claude/port-b22-scratch, `scratch/port-b22/`, into your scratch folder S: the contents of `units/` to `S/p19`, the rest to `S/p18`. Replace `/tmp/claude-0/s/175088647311/scratchpad` and the session id above by yours, but not in todo-*.md; `port-b22` in save.sh; `sm-b22` in tree-new.sh, push.sh and open22.sh (`b22-` in it too). Outside `runs/`, save.sh keeps only .md, .txt, .patch and .diff. Bring worker.md and the head of later.md up to date: they name Port #41 and this session. Start saveloop.sh by setsid.
+- **No test runs that isn't needed** (item [1191](rulings/1191.md)): the rule stands at the head of `runs/worker.md`, and holds for the coordinator too. A writer runs the types and its own new small test files alone, by `pnpm once`, each case walked through the code by hand first and the package's old cases searched for what the change makes untrue. The whole suites of the changed packages run once, by `pnpm check`, after the last reader's findings are mended. No made-up value in a test is cast past its type. Main is taken in before the first run, never after. The count of needless runs goes to Arch in one line with each merge: #22 had 3: two in "money", one in `found/ai-jobs`.
 - **The briefs of a unit** stand in `b18-1261/`: `brief.md` (the paper), `blind.md` (its reader), `build.md` (the code), `code-read.md` (its reader). A new worker each time. **Every worker's prompt** names `runs/worker.md` first; a reader's, `read-brief.md` in `S/p19` as well. At most four workers at once. `runs/ctx.sh` tells the context of all.
-- **`runs/open21.sh <unit>`** opens a pull request from `S/p19/b21-<unit>/pr.md` (first line "# title"); with a number as second word brings its text up to date. **`runs/bg.sh <pr> <notice ids>`** lands it by item 1005 and closes the notices (the ids by commas); start it a minute after a push, by the Bash tool with run_in_background. **`land-two.sh`** (one lands, main goes into the next, that one lands) and **`land-left.sh`** (types, suites, format, "who must act", pull request, landing) are patterns for a whole landing without the coordinator.
+- **`runs/open22.sh <unit>`** opens a pull request from `S/p19/b22-<unit>/pr.md` (first line "# title"); with a number as second word brings its text up to date. **`runs/bg.sh <pr> <notice ids>`** lands it by item 1005 and closes the notices (the ids by commas); start it a minute after a push, by the Bash tool with run_in_background. **`land-two.sh`** (one lands, main goes into the next, that one lands) and **`land-left.sh`** (types, suites, format, "who must act", pull request, landing) are patterns for a whole landing without the coordinator.
 - Every commit that only its writer has read is read by somebody else before it merges; a reader's own mends too.
 - Arch alone numbers items and folds the canon: one line to it when a pull request has merged, and one to Port with the screens that change.
 - The packages of the main chain aren't changed (the list is in worker.md) but by agreement: what is needed there is a notice. `edge/words` and `app/plane` are shared.
 
 ## Learned here
 
+**By #22**
+- **Never `git fetch --depth`** in the shared clone: it cut the history under four branches. `git fetch origin <branch>`, or `--shallow-since=2026-12-20`.
+- **Every first reading found something that weighs, eight of eight,** and three of three last readings too. The drawing of a mend was itself untrue more often than its code: a paper read blind saved whole builds.
+- **A builder is full at about 400,000 tokens after some 900 lines with cases:** split a unit of more than that between builders by package, one after the other.
+- **`canon notice` joins a new flaw into an open one on the same item:** raise what rests on a landing after it, or it closes with it.
+- **`edge/words` `screens.ts` is at the compiler's limit (TS7056):** a group of words goes into a file of its own, as `money-screens.ts`.
+- **Made-up lists assume an order:** two of the needless runs were a made-up answer without a field, and rows expected in the order of random ids.
+- **Ask Port and Arch to settle what they say differently** before code, not after; papers go on meanwhile.
+
 **By #21**
-- **`biome ci --changed --since=origin/main` before every pull request:** 1389 was red for the padding of two tables in packages' CLAUDE.md.
-- **`runs/words-all.mjs <worktree>` names every barred word at once;** the test of `edge/words` stops at the first, which cost the one needless run.
-- **After a merge beneath, take main in before the list starts.** The runner stops otherwise, before anything ran, and nothing is lost.
-- **Every one of nine readings around an AI's replies found something that weighs:** evidence against a claim was read as for it, and "shall" turned to "may" wasn't shown. So these are read until a reading finds nothing.
-- **A mend larger than the notice foresaw was wrong, and the smaller one safer** (`nnyvf4vgz`: a closed list of names, not the document's reading).
-- **Sample questions put their own shape into code:** "exactly one" came from them and not from the work. Ask of each count what none and several do.
-- **A text for a first message is held against the one that was tried,** line by line: the drawer had changed words without saying so.
-- **Arch's word: use workers more.** What a worker can read, draw, join or land isn't done in the coordinator's context.
+- **`biome ci --changed --since=origin/main` before every pull request.** `runs/words-all.mjs <worktree>` names every barred word at once.
+- **After a merge beneath, take main in before the list starts.**
+- **Sample questions put their own shape into code.** A text for a first message is held against the one that was tried, line by line.
+- **A mend larger than the notice foresaw was wrong, and the smaller one safer.**
+- **Use workers more:** what a worker can read, draw, join or land isn't done in the coordinator's context.
 
 **From before, and still true**
 - **A contract is read blind on paper before its code.** A drawer adds more than was asked: the reader looks for that too. A worker with a paper larger than asked stops and says so.

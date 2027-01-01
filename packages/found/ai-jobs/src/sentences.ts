@@ -14,7 +14,11 @@ export type Sentence = {
   readonly to: number;
   /** Whether it is a piece of a longer one, which was cut. */
   readonly isCut: boolean;
+  /** Where the sentence stands that it is a piece of, or that it is. */
+  readonly whole: { readonly from: number; readonly to: number };
 };
+/** A sentence before it has a number, which it gets in the message that it stands in. */
+export type Unnumbered = Omit<Sentence, "at">;
 
 /** The longest that an AI is shown under one number. */
 const LONGEST = 1500;
@@ -64,7 +68,7 @@ function endsIn(text: string): readonly number[] {
   return [...new Set([...lines, ...stops, text.length])].sort((one, other) => one - other);
 }
 
-type Run = Pick<Sentence, "from" | "to" | "isCut">;
+type Run = Omit<Unnumbered, "line">;
 /** So many signs after a space say how high it sorts. */
 const NEXT = 30;
 /** Where a run that is too long is cut: at the space of its second half whose next words sort highest, the last of those alike.
@@ -89,22 +93,44 @@ function runsOf(text: string, begin: number, end: number): readonly Run[] {
   const to = begin + whole.trimEnd().length;
   let from = end - whole.trimStart().length;
   const isCut = to - from > LONGEST;
+  const all = { from, to };
   const runs: Run[] = [];
   while (to - from > LONGEST) {
     const next = cutIn(text, from);
-    runs.push({ from, to: from + text.slice(from, next).trimEnd().length, isCut });
+    runs.push({ from, to: from + text.slice(from, next).trimEnd().length, isCut, whole: all });
     for (from = next; /\s/.test(text[from] ?? ""); ) from++;
   }
-  return from < to ? [...runs, { from, to, isCut }] : runs;
+  return from < to ? [...runs, { from, to, isCut, whole: all }] : runs;
 }
 
-/** A text's sentences in their order. `atOf` gives the number of each, from 1. */
+/** A text's sentences in their order. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
-export function sentencesOf(text: string, atOf: (number: number) => string): readonly Sentence[] {
+export function sentencesIn(text: string): readonly Unnumbered[] {
   const ends = endsIn(text);
   return ends
     .flatMap((end, n) => runsOf(text, ends[n - 1] ?? 0, end))
     .map((run) => ({ ...run, line: inLine(text.slice(run.from, run.to)) }))
-    .filter(({ line }) => line !== "")
-    .map((one, n) => ({ ...one, at: atOf(n + 1) }));
+    .filter(({ line }) => line !== "");
 }
+/** The same, each with its number, which `atOf` gives, from 1. */
+export const sentencesOf = (text: string, atOf: (number: number) => string): readonly Sentence[] =>
+  sentencesIn(text).map((one, n) => ({ ...one, at: atOf(n + 1) }));
+
+const NAMED_HEADING =
+  /^(?:(?:Section|SECTION|Sec\.|SEC\.|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Division|DIVISION|Title|TITLE)\s+(?:\d|[IVXLC]+\b)|§)/;
+/** The white space before a place in a text, back to the last word, or `null` where no word stands before it. */
+function gapBefore(text: string, at: number): string | null {
+  const before = text.slice(0, at).trimEnd();
+  return before === "" ? null : text.slice(before.length, at);
+}
+/** Whether a sentence of a text is a heading, before which a long text may be cut: it begins its line, and is named as a section
+ *  is, or is short, begins with a capital or a number, and has no stop at its end. */
+export function isHeading(text: string, { from, line }: Unnumbered): boolean {
+  if (gapBefore(text, from)?.includes("\n") === false) return false;
+  return (
+    NAMED_HEADING.test(line) || (line.length <= 80 && /^["'“‘([]*[\p{Lu}\p{N}]/u.test(line) && !/[.!?:;,]$/.test(line))
+  );
+}
+/** Whether an empty line stands before a sentence. */
+export const isAfterEmptyLine = (text: string, { from }: Unnumbered): boolean =>
+  /\n[^\S\n]*\n/.test(gapBefore(text, from) ?? "");

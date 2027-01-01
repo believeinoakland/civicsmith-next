@@ -30,22 +30,31 @@ const byLine = (all: readonly Marked[]): ReadonlyMap<string, readonly string[]> 
   }
   return places;
 };
+/** How many of the numbers stand in the longest row of rising ones that ends with each. All are different. */
+function endingWith(places: readonly number[]): readonly number[] {
+  /** The least number with which a row of each length ends, so far. */
+  const least: number[] = [];
+  return places.map((place) => {
+    let [from, to] = [0, least.length];
+    while (from < to) {
+      const middle = (from + to) >> 1;
+      if ((least[middle] ?? 0) < place) from = middle + 1;
+      else to = middle;
+    }
+    least[from] = place;
+    return from + 1;
+  });
+}
 /** Of numbers that are all different, which are in every longest row of rising ones (`same`), and which are in none (`moved`). */
 function risingOf(places: readonly number[]): readonly ("same" | "moved" | null)[] {
-  const before = places.map(() => 1);
-  const after = places.map(() => 1);
-  const place = (n: number): number => places[n] ?? 0;
-  for (let n = 0; n < places.length; n++)
-    for (let m = 0; m < n; m++) if (place(m) < place(n)) before[n] = Math.max(before[n] ?? 1, (before[m] ?? 1) + 1);
-  for (let n = places.length - 1; n >= 0; n--)
-    for (let m = n + 1; m < places.length; m++)
-      if (place(m) > place(n)) after[n] = Math.max(after[n] ?? 1, (after[m] ?? 1) + 1);
-  const longest = Math.max(0, ...before);
-  const isIn = places.map((_, n) => (before[n] ?? 0) + (after[n] ?? 0) - 1 === longest);
-  return places.map((_, n) => {
-    if (!isIn[n]) return "moved";
-    return places.every((_, m) => m === n || !isIn[m] || before[m] !== before[n]) ? "same" : null;
-  });
+  const before = endingWith(places);
+  const after = endingWith(places.map((place) => -place).reverse()).toReversed();
+  const longest = before.reduce((most, one) => Math.max(most, one), 0);
+  const isIn = before.map((one, n) => one + (after[n] ?? 0) - 1 === longest);
+  /** How many could stand at each place of such a row. */
+  const many = new Map<number, number>();
+  for (const [n, one] of before.entries()) if (isIn[n]) many.set(one, (many.get(one) ?? 0) + 1);
+  return before.map((one, n) => (!isIn[n] ? "moved" : many.get(one) === 1 ? "same" : null));
 }
 /** Which sentences two editions share. The most of them that stand in the same order in both weren't moved. Of two that
  *  changed places, nobody can say which was. */
@@ -84,7 +93,7 @@ export function sharedBy(first: readonly Marked[], second: readonly Marked[]): S
   };
 }
 
-type Place = { readonly from: number; readonly to: number };
+export type Place = { readonly from: number; readonly to: number };
 /** Where words stand in a sentence, from the start of one to the end of one. */
 function placeOf(sentence: string, words: string): Place | null {
   for (let at = sentence.indexOf(words); at >= 0 && words !== ""; at = sentence.indexOf(words, at + 1)) {
@@ -128,10 +137,10 @@ function tokensOf(text: string): readonly Token[] {
   return found;
 }
 type Apart = readonly (readonly [Place, Place])[];
-/** The places at which two sentences differ by their words, each as it stands in both; one of the two may be empty. Capitals
- *  and stops alone make no place, unless every sign counts (`isExact`). The work is that of one word of the first by one of the second, and neither is longer than
- *  what an AI is shown under one number. */
-function placesApart(a: readonly Token[], b: readonly Token[], isExact: boolean): Apart {
+/** From which word to before which of each sentence they differ. */
+type Run = { readonly a: [number, number]; readonly b: [number, number] };
+/** Where two sentences differ, by the places of their words. The work is that of one word of the first by one of the second. */
+function runsIn(a: readonly Token[], b: readonly Token[], isExact: boolean): readonly Run[] {
   const numbers = new Map<string, number>();
   const numbered = (all: readonly Token[]): readonly number[] =>
     all.map(({ words }) => {
@@ -148,7 +157,6 @@ function placesApart(a: readonly Token[], b: readonly Token[], isExact: boolean)
   for (let n = a.length - 1; n >= 0; n--)
     for (let m = b.length - 1; m >= 0; m--)
       most[n * wide + m] = ofA[n] === ofB[m] ? at(n + 1, m + 1) + 1 : Math.max(at(n + 1, m), at(n, m + 1));
-  type Run = { readonly a: [number, number]; readonly b: [number, number] };
   const runs: Run[] = [];
   let run: Run | null = null;
   for (let n = 0, m = 0; n < a.length || m < b.length; ) {
@@ -166,6 +174,10 @@ function placesApart(a: readonly Token[], b: readonly Token[], isExact: boolean)
     if (m >= b.length || (n < a.length && at(n + 1, m) >= at(n, m + 1))) run.a[1] = ++n;
     else run.b[1] = ++m;
   }
+  return runs;
+}
+/** The same runs as places in the two sentences, each as it stands in both; one of the two may be empty. */
+function placesOf(a: readonly Token[], b: readonly Token[], runs: readonly Run[], isExact: boolean): Apart {
   const placed = (all: readonly Token[], [from, to]: readonly [number, number]): Place => {
     const words = all.slice(from, to).filter(({ isWord }) => isExact || isWord);
     const start = words[0]?.from ?? all[from]?.from ?? all.at(-1)?.to ?? 0;
@@ -176,20 +188,66 @@ function placesApart(a: readonly Token[], b: readonly Token[], isExact: boolean)
     .filter(([one, two]) => one.from < one.to || two.from < two.to);
 }
 
+/** The places at which two sentences differ by their words. Capitals and stops alone make no place, unless every sign counts
+ *  (`isExact`). Neither sentence is longer than what an AI is shown under one number. */
+const placesApart = (a: readonly Token[], b: readonly Token[], isExact: boolean): Apart =>
+  placesOf(a, b, runsIn(a, b, isExact), isExact);
+
+export type Differ = { readonly was: string; readonly now: string };
 /** Every place at which two sentences differ, to the letter: capitals, signs and stops too, but not spaces beside a stop. One
- *  of the two is `""` where words were only put in or left out. `isCut`: one of them is a piece of a longer sentence. Then
- *  `null` where they don't begin and end alike: what lacks there may stand in the next piece. */
-export function wordsApart(
-  first: string,
-  second: string,
-  isCut: boolean,
-): readonly { readonly was: string; readonly now: string }[] | null {
-  const [a, b] = [tokensOf(first), tokensOf(second)];
-  if (isCut && (a[0]?.words !== b[0]?.words || a.at(-1)?.words !== b.at(-1)?.words)) return null;
-  return placesApart(a, b, true).map(([one, two]) => ({
+ *  of the two is `""` where words were only put in or left out. */
+export const wordsApart = (first: string, second: string): readonly Differ[] =>
+  placesApart(tokensOf(first), tokensOf(second), true).map(([one, two]) => ({
     was: first.slice(one.from, one.to),
     now: second.slice(two.from, two.to),
   }));
+
+/** The most pairs of words that are held against each other, of sentences that an AI is shown in pieces. */
+const MOST_PAIRS = 4_000_000;
+/** Where two sentences differ of which one at least is shown in pieces. `isOne`: too much differs to find each place, so that all
+ *  between what both begin with and what both end with is one place, and may hold words that both have. */
+export type LongApart = {
+  readonly first: string;
+  readonly second: string;
+  readonly places: Apart;
+  readonly isOne: boolean;
+};
+export function longApart(first: string, second: string): LongApart {
+  const [a, b] = [tokensOf(first), tokensOf(second)];
+  const least = Math.min(a.length, b.length);
+  let [begin, end] = [0, 0];
+  while (begin < least && a[begin]?.words === b[begin]?.words) begin++;
+  while (begin + end < least && a.at(-1 - end)?.words === b.at(-1 - end)?.words) end++;
+  const [ofA, ofB] = [a.slice(begin, a.length - end), b.slice(begin, b.length - end)];
+  const isOne = ofA.length * ofB.length > MOST_PAIRS;
+  const runs: readonly Run[] = isOne ? [{ a: [0, ofA.length], b: [0, ofB.length] }] : runsIn(ofA, ofB, true);
+  const behind = ([from, to]: readonly [number, number]): [number, number] => [from + begin, to + begin];
+  const placed = runs.map((run) => ({ a: behind(run.a), b: behind(run.b) }));
+  return { first, second, places: placesOf(a, b, placed, true), isOne };
+}
+/** A piece of the first sentence, with the piece of the second that is said to stand for it, or `null` where none of that
+ *  sentence is. */
+export type Pieces = { readonly own: Place; readonly as: Place | null };
+/** What of it is told beside one of the first sentence's pieces: every place that touches it. Words that were only put in are
+ *  told once: beside the piece in which they come in, at a cut beside the one before it where the second edition has them in
+ *  what stands for that one, and at the very end beside the last. */
+export function touching({ first, second, places, isOne }: LongApart, pieces: readonly Pieces[], n: number): Differ[] {
+  const piece = pieces[n];
+  if (piece === undefined) return [];
+  const { own, as } = piece;
+  return places.flatMap(([one, two]) => {
+    if (one.from === one.to) {
+      const begun = pieces.findLastIndex(({ own: { from } }) => from <= one.from);
+      const before = pieces[begun]?.own.from === one.from ? (pieces[begun - 1]?.as ?? null) : null;
+      const isBefore = before !== null && before.from <= two.from && two.from < before.to;
+      if (n !== (isBefore ? begun - 1 : begun)) return [];
+    } else if (one.from >= own.to || one.to <= own.from) return [];
+    if (!isOne) return [{ was: first.slice(one.from, one.to), now: second.slice(two.from, two.to) }];
+    const within = (text: string, all: Place, part: Place | null): string =>
+      part === null ? "" : text.slice(Math.max(all.from, part.from), Math.min(all.to, part.to)).trim();
+    const [was, now] = [within(first, one, own), within(second, two, as)];
+    return was === now ? [] : [{ was, now }];
+  });
 }
 
 type Given = readonly [string | null, string | null];

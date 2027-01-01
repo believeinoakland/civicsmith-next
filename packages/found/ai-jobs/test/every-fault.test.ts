@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { anotherAccount, ruleBesideRecord } from "../contract.ts";
+import { onlyJob } from "./driven.ts";
 import { HANDED } from "./pin.ts";
 
 const paper = (id: string, text: string) => ({ id, title: id, text });
@@ -13,9 +14,8 @@ test("two papers that don't go with the answer, and two days that nothing named 
     ...{ claim: "The roof leaks", rests: ["a"] },
     read: [paper("a", "The floor is wet."), paper("b", "It rained in."), paper("c", "A pipe broke.")],
   });
-  assert.ok(account.ok);
   const answer = { outcome: "answered", text: "A window stood open.", at: ["P2.1", "P3.1"] };
-  const found = account.job.check(
+  const found = onlyJob(account).check(
     new Map<string, string | typeof answer>([
       ["P2", "nothing"],
       ["P3", "nothing"],
@@ -36,10 +36,9 @@ test("two papers that don't go with the answer, and two days that nothing named 
     points: [{ id: "p", words: "Whether it was heard soon" }],
     ...{ countDays: () => 6, holidays: null },
   });
-  assert.ok(rule.ok);
   const row = { label: "aligns", rule: ["P1.1"], record: ["P2.3"], count: "D1" };
   assert.deepEqual(
-    rule.job
+    onlyJob(rule)
       .check(new Map([["R1", row]]))
       .get("R1")
       ?.map(({ says }) => says),
