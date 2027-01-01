@@ -109,7 +109,8 @@ async function run(folder: string, port: number): Promise<void> {
       process.exit(0);
     });
   };
-  process.on("SIGTERM", end).on("SIGINT", end);
+  // Miniflare ends this process by itself at either, before what it holds is closed; and another copy may go on from here.
+  for (const told of ["SIGTERM", "SIGINT"] as const) process.removeAllListeners(told).on(told, end);
 }
 
 async function up(name: string, how: readonly string[]): Promise<void> {
