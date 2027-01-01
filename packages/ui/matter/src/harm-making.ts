@@ -26,6 +26,7 @@ import { type MatterView, wording } from "./matter-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import { asked, choosingAtOnce, courtBefore, small, valueIn } from "./parts.ts";
 import type { HarmMade } from "./telling-seen.ts";
+import { besideChosen, besideFound } from "./told-apart.ts";
 
 type States = Taken<"recordConsequence">["states"];
 
@@ -59,6 +60,7 @@ const choosing = <Code extends string>(
 
 /** Whom or what it reached. A person is one that a passage of a document names. */
 // canon:34yx72 — A consequence states who or what was affected, the measure and the period
+// canon:b2hfhj — There is one entity per person across every role and every source
 // canon:1rd2xv — A harmed party may be a person, the record names a harmed person a document names, and a source or whistleblower stays protected
 function whom(view: MatterView, made: HarmMade): readonly (View | null)[] {
   const remake = remakeOf(view, made);
@@ -87,24 +89,27 @@ function whom(view: MatterView, made: HarmMade): readonly (View | null)[] {
     affected === null
       ? null
       : entity !== null
-        ? chosenRow("who", entity.shown, () => remake({ entity: null }))
+        ? chosenRow("who", entity.shown, () => remake({ entity: null }), besideChosen(view.readings.whoApart))
         : lookingFor({
             slot: "who",
             label: isNamed ? "screen.matter.look-who" : "screen.matter.look-who-held",
             looking: made.looking,
             look: (looking) => remake({ looking }),
             found: view.readings.subjects,
-            all: ({ items, next }) => ({
-              offered: items
-                .filter(({ kind }) => isFit(affected, String(kind)))
-                .map(({ id, label, kind }) => ({
-                  key: String(id),
-                  shown: strong(called(label)),
-                  says: said(codeWord("entities", kind)),
-                  take: () => remake({ looking: null, entity: { id: String(id), shown: called(label) } }),
-                })),
-              isWhole: next === null,
-            }),
+            all: (found) => {
+              const beside = besideFound(found);
+              return {
+                offered: found.items
+                  .filter(({ kind }) => isFit(affected, String(kind)))
+                  .map((one) => ({
+                    key: String(one.id),
+                    shown: strong(called(one.label)),
+                    says: beside(one),
+                    take: () => remake({ looking: null, entity: { id: String(one.id), shown: called(one.label) } }),
+                  })),
+                isWhole: found.next === null,
+              };
+            },
           }),
     affected !== "person"
       ? null

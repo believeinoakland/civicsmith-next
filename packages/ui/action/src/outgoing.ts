@@ -4,17 +4,29 @@
 
 import { codeWord, say } from "@civicsmith/edge-words";
 import type { FaceLine } from "@civicsmith/slice-filings";
-import { called, day, expunged, moment, type Phrase, said, together, type View, written } from "@civicsmith/ui-shell";
+import {
+  called,
+  day,
+  expunged,
+  identifier,
+  moment,
+  type Phrase,
+  said,
+  together,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
 import type { DueTold } from "./due.ts";
 import type { Answer } from "./ops.ts";
 import type { Approval, Exhibit } from "./text-seen.ts";
 
 /** A piece of a printed line: words of Civicsmith's; words that people wrote, `null` once they were removed for good; a
- *  name or a code; a day; or an instant. */
+ *  name or a code; a fingerprint, which a machine checks; a day; or an instant. */
 export type Bit =
   | { readonly word: Phrase }
   | { readonly theirs: string | null }
   | { readonly name: string }
+  | { readonly id: string }
   | { readonly day: string }
   | { readonly at: string };
 export type Printed = readonly Bit[];
@@ -29,9 +41,11 @@ const bitShown = (bit: Bit): View =>
         : written(bit.theirs)
       : "name" in bit
         ? called(bit.name)
-        : "day" in bit
-          ? day(bit.day)
-          : moment(bit.at);
+        : "id" in bit
+          ? identifier(bit.id)
+          : "day" in bit
+            ? day(bit.day)
+            : moment(bit.at);
 /** A printed line on the page. */
 export const lineShown = (bits: Printed): View =>
   together(...bits.flatMap((bit, nth) => (nth === 0 ? [bitShown(bit)] : [called(" "), bitShown(bit)])));
@@ -44,9 +58,11 @@ const bitTold = (bit: Bit): string =>
       ? (bit.theirs ?? plain("screen.letter.words-gone"))
       : "name" in bit
         ? bit.name
-        : "day" in bit
-          ? bit.day
-          : bit.at.slice(0, 10);
+        : "id" in bit
+          ? bit.id
+          : "day" in bit
+            ? bit.day
+            : bit.at.slice(0, 10);
 /** The same in the file. */
 export const lineTold = (bits: Printed): string => bits.map(bitTold).join(" ");
 
@@ -183,7 +199,9 @@ export function stamped({ stamp }: Pick<Approval, "stamp">): readonly Printed[] 
         ],
     [
       word("screen.letter.digest"),
-      sha256 === null ? word("screen.letter.digest-gone") : { name: `${String(sha256)} (${Number(bytes)})` },
+      ...(sha256 === null
+        ? [word("screen.letter.digest-gone")]
+        : [{ id: String(sha256) }, { name: `(${Number(bytes)})` }]),
     ],
   ];
 }

@@ -849,7 +849,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.approved-by-member": { en: "Approved by {member}" },
   "screen.send.as-approved": { en: "The document you recorded holds the words that were approved." },
   "screen.send.as-approved-untold": {
-    en: "because the words of the document sent could not be compared with those approved",
+    en: "because the words that were approved weren't found in the document sent, or couldn't be looked for there",
   },
   "screen.send.as-lawyer": { en: "as a lawyer" },
   "screen.send.asked-here": { en: "What you asked for here:" },
@@ -906,6 +906,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.cannot-approve": { en: "This can't be approved yet:" },
   "screen.send.cannot-prepare": { en: "No letter can be prepared yet:" },
   "screen.send.change": { en: "Change the letter" },
+  "screen.send.change-kept": {
+    en: "What you write here doesn't show in the words above until it is kept.",
+  },
   "screen.send.change-means": {
     en: "Opens its words and its blanks. Nothing changes until you keep the next version.",
   },
@@ -1079,6 +1082,12 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.put-in": { en: "Offer this version" },
   "screen.send.put-on": { en: "Put this on the sentence" },
   "screen.send.put-on-means": { en: "Holds it for the next version. Nothing is recorded until you keep that." },
+  "screen.send.reads-blanks": {
+    en: "Where “[UNFILLED: ...]” stands, the template has a blank, for what each letter says there.",
+  },
+  "screen.send.reads-filled": {
+    en: "Marked words were filled in where the letter has a blank. Where “[UNFILLED: ...]” stands, a blank is still open.",
+  },
   "screen.send.recorded-by": { en: "recorded by {member}" },
   "screen.send.resolved-anew": { en: "Something else was pointed out since. Look at it again." },
   "screen.send.resolved-stands": { en: "A member said why it stays:" },
@@ -1116,6 +1125,7 @@ export const ACTION_SCREEN_WORDS = {
     protected: true,
   },
   "screen.send.sent": { en: "Record that you sent it" },
+  "screen.send.sent-add": { en: "Add it to your team's record, in another tab" },
   "screen.send.sent-by-approver": { en: "Only a member who approved this version can record that they sent it." },
   "screen.send.sent-document": {
     en: "Add what you sent to your team's record first, exactly as it went, and choose it here.",
@@ -1196,6 +1206,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.the-letter": { en: "The letter" },
   "screen.send.title": { en: "Start and send" },
   "screen.send.unchecked": { en: "It can't be checked for you, since something it cites is" },
+  "screen.send.unfilled": { en: "[UNFILLED: {name}]" },
   "screen.send.unresolved": { en: "Nobody has said yet what becomes of this." },
   "screen.send.unsupported": { en: "It is taken to state a fact, and cites nothing that shows it." },
   "screen.send.venue-untold": { en: "because it can't be told what is accepted where this goes" },
@@ -1221,6 +1232,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.will-say": { en: "What the action says" },
   "screen.send.with": { en: "with" },
   "screen.send.words": { en: "The words of the letter" },
+  "screen.send.words-blanks": {
+    en: "A name between double braces is a blank. Leave it as it is, and the words for it are put there.",
+  },
   "screen.send.words-help": {
     en: "What was said of a sentence goes on to the next version only while the sentence stays exactly as it was.",
   },

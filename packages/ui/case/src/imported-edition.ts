@@ -570,7 +570,7 @@ export function materials(view: ImportedView, one: Edition): View {
                 label: "screen.imported-case.complete",
                 means: "screen.imported-case.complete-means",
                 on: isOpen,
-                does: () => remember({ open: isOpen ? null : "complete", looked: "", document: null }),
+                does: () => remember({ open: isOpen ? null : "complete", looked: "", empty: false, document: null }),
               }),
             )
           : null,

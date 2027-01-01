@@ -107,6 +107,9 @@
       "path": "../../substrate/time"
     },
     {
+      "path": "../apart"
+    },
+    {
       "path": "../shell"
     }
   ]

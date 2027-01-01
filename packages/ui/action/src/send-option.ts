@@ -71,6 +71,7 @@ import {
   type StartView,
   statesOf,
 } from "./start-seen.ts";
+import { apartHere, askApart } from "./told-apart.ts";
 import { whomTo } from "./whom.ts";
 
 type Told = Answer<"beforeStartingOption">;
@@ -157,6 +158,11 @@ export function askOption(
       return {
         ...asksOfStart({ subject: project, within: null, secret: null }, kept, me, null, now, optionsTo(told, start)),
         ...(named.length > 0 && { labels: look(OPS.labelsOf, { ids: named }) }),
+        // The first is whom it speaks to; whoever holds an office isn't named here.
+        ...askApart(
+          named.slice(0, 1).map((id) => ({ id })),
+          now,
+        ),
         ...Object.fromEntries(kept.rests.map(({ kind, id }) => [`${kind}:${id}`, REST_ASKS[kind](id)])),
       } as { readonly [K in keyof (StartReads & Named)]: Ask<(StartReads & Named)[K]> };
     }),
@@ -274,6 +280,9 @@ function starting(view: OptionView, plan: Plan, option: Option, given: Bundle<To
         ? layout(
             "acts",
             optionsWhom(option, told, maybe(more.labels)),
+            ...(option.to === null ? [] : subjectsOf(option.to as Addressee).slice(0, 1)).map((id) =>
+              apartHere(more, id),
+            ),
             press({
               key: "whom",
               label: "screen.send.whom-else",

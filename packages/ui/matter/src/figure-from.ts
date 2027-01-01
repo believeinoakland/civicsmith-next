@@ -27,8 +27,9 @@ import type { MatterView } from "./matter-seen.ts";
 import type { Answer } from "./ops.ts";
 import { asked, choicesOf, choosingAtOnce, line, lineApart, small, space, valueIn, wentFrom, whenOf } from "./parts.ts";
 import { valueShown } from "./rule.ts";
-import { type FigureMade, type FigureSeeking, MONEY_OF, NO_FIGURE, namedByFacts } from "./telling-seen.ts";
+import { type FigureMade, type FigureSeeking, isListed, MONEY_OF, NO_FIGURE, namedByFacts } from "./telling-seen.ts";
 import { documentNamed, entityNamed, type Things, thingsOf } from "./things.ts";
+import { besideChosen, besideFound } from "./told-apart.ts";
 
 // ---- where one comes from ----
 
@@ -161,7 +162,7 @@ const factPage = (view: MatterView, made: Choosing, remake: Remake, take: (figur
             said(
               !isFirst
                 ? "screen.matter.no-more-facts"
-                : made.factsFrom === null
+                : made.factsFrom === null || made.factsFrom.words === ""
                   ? "screen.matter.no-money-fact"
                   : { key: "screen.matter.no-money-fact-from", values: { year: made.factsFrom.words } },
             ),
@@ -204,7 +205,8 @@ const factPage = (view: MatterView, made: Choosing, remake: Remake, take: (figur
     );
   });
 /** From which year on the facts are listed: the list begins with the oldest, so the latest of a big body's are found by
- *  this. A year begins in the team's zone, and in UTC where the team stated none. */
+ *  this; a press with nothing written lists them all, and says what to write. A year begins in the team's zone, and in UTC
+ *  where the team stated none. */
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
 function yearToChoose(view: MatterView, made: Choosing, remake: Remake): View {
   const { factsFrom } = made;
@@ -223,7 +225,7 @@ function yearToChoose(view: MatterView, made: Choosing, remake: Remake): View {
           const words = typed(name).trim();
           const zone = valueIn(view.readings.zone)?.zone ?? "UTC";
           const period = /^\d{4}$/.test(words) ? { period: { value: `${words}/..`, precision: "edtf", zone } } : null;
-          remake({ factsFrom: words === "" ? null : { words, period }, factsAfter: null });
+          remake({ factsFrom: { words, period }, factsAfter: null });
         },
       }),
     ),
@@ -239,6 +241,7 @@ function yearToChoose(view: MatterView, made: Choosing, remake: Remake): View {
   );
 }
 /** Whose money, and then which fact about it. */
+// canon:b2hfhj — There is one entity per person across every role and every source
 function factToChoose(view: MatterView, made: Choosing, remake: Remake, take: (figure: FigureMade) => void): View {
   const { looking, moneyOf } = made;
   if (moneyOf === null)
@@ -248,22 +251,35 @@ function factToChoose(view: MatterView, made: Choosing, remake: Remake, take: (f
       looking,
       look: (to) => remake({ looking: to }),
       found: view.readings.subjects,
-      all: ({ items, next }) => ({
-        offered: items.map(({ id, label, kind }) => ({
-          key: String(id),
-          shown: strong(called(label)),
-          says: said(codeWord("entities", kind)),
-          take: () => remake({ looking: null, moneyOf: { id: String(id), shown: called(label) }, factsAfter: null }),
-        })),
-        isWhole: next === null,
-      }),
+      all: (found) => {
+        const beside = besideFound(found);
+        return {
+          offered: found.items.map((one) => ({
+            key: String(one.id),
+            shown: strong(called(one.label)),
+            says: beside(one),
+            take: () =>
+              remake({
+                looking: null,
+                moneyOf: { id: String(one.id), shown: called(one.label) },
+                factsAfter: null,
+              }),
+          })),
+          isWhole: found.next === null,
+        };
+      },
     });
   return layout(
     "stack",
-    chosenRow(MONEY_OF, moneyOf.shown, () => remake({ moneyOf: null, factsAfter: null })),
+    chosenRow(
+      MONEY_OF,
+      moneyOf.shown,
+      () => remake({ moneyOf: null, factsAfter: null }),
+      besideChosen(view.readings.moneyApart),
+    ),
     yearToChoose(view, made, remake),
     strong(said("screen.matter.which-fact")),
-    made.factsFrom?.period === null ? null : factPage(view, made, remake, take),
+    isListed(made) ? factPage(view, made, remake, take) : null,
   );
 }
 function calculationToChoose(view: MatterView, made: Choosing, take: (figure: FigureMade) => void): View {

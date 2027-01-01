@@ -45,6 +45,7 @@ import { tiersSaid } from "./shown.ts";
 import { restsOn, whatItCarries } from "./start-rests.ts";
 import { type Rest, whomOf } from "./start-seen.ts";
 import { statingTier } from "./started.ts";
+import { apartHere } from "./told-apart.ts";
 import { whomTo } from "./whom.ts";
 
 type Change = Taken<"changeAction">["change"];
@@ -86,6 +87,7 @@ function several(
             row({
               key: one.id,
               words: one.name === "" ? subjectNamed(labelsHere(view), one.id) : called(one.name),
+              beneath: apartHere(readings, one.id),
               says: beside?.(one) ?? null,
               end: press({
                 key: `off-${one.id}`,

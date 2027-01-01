@@ -1,5 +1,5 @@
 // The readers the composition root gives other packages: who keeps custody, whether the caller is the founder or holds
-// contribute, whether a member is active or contributes, every active member, a member's cover, and when they last left.
+// contribute, whether a member is active or contributes, every active member, a member's cover, when they joined, and when they last left.
 // Each is read from the record at every call.
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
@@ -12,6 +12,7 @@ import type {
   FounderReader,
   LastDepartureReader,
   MemberContributesReader,
+  MemberSinceReader,
   MembersRoot,
 } from "../contract.ts";
 import { capabilitiesOf, Members } from "./state.ts";
@@ -74,4 +75,10 @@ export function contributeReader(root: MembersRoot): ContributeReader {
 export function lastDepartureReader(root: MembersRoot): LastDepartureReader {
   const auth = Members.of(root);
   return (member) => auth.member(member)?.deactivatedAt ?? null;
+}
+
+// canon:a6c3f3 — A member chooses a handle, unique across the copy
+export function memberSinceReader(root: MembersRoot): MemberSinceReader {
+  const auth = Members.of(root);
+  return (member) => auth.member(member)?.joinedAt ?? null;
 }

@@ -1,7 +1,7 @@
 // What several of these screens share: their addresses; asking for one thing and then for what it names; and how a name,
 // a document, a grade, a period and what something rests on are shown.
 
-import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
+import { findWord, type WordKey } from "@civicsmith/edge-words";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { UnitShown } from "@civicsmith/intake-text";
@@ -14,13 +14,13 @@ import type {
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
-import type { Line, LineBasis } from "@civicsmith/substrate-organisations";
+import type { LineBasis } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
+import { bandOf, dateOf, UNTOLD, type Untold, type Valid, type WhoNames } from "@civicsmith/ui-apart";
 import {
   type Ask,
   type Choice,
   called,
-  day,
   each,
   field,
   fold,
@@ -31,7 +31,6 @@ import {
   itemClass,
   layout,
   look,
-  moment,
   type Phrase,
   press,
   type Reading,
@@ -50,6 +49,23 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
+
+// How people, offices, organizations and dates are named is said once, in `ui/apart`, which tells them apart by it.
+export {
+  dateOf,
+  dateShown,
+  documentsOf,
+  endsOf,
+  entityNamed,
+  entityThing,
+  kindWord,
+  labelSaid,
+  period,
+  periodSaid,
+  sortOf,
+  today,
+  UNTOLD,
+} from "@civicsmith/ui-apart";
 
 export type IconName = Parameters<typeof withIcon>[0];
 /** How finely nothing at all is said: a space between two views. */
@@ -162,14 +178,9 @@ export function only<T, U>(reading: Reading<T> | undefined, take: (value: T) => 
   return value === null ? { is: "waiting" } : { is: "read", value };
 }
 
-/** Why something named can't be shown yet: it is still being asked for; or it could not be read. */
-type Untold = "waiting" | "unread";
 /** What the record calls the things an answer names by their ids alone. */
-export type Names = {
-  /** An entity's name and kind; `null` where the registry has none by that id. */
-  readonly entity: (id: string) => { readonly label: string; readonly kind: EntityKind } | Untold | null;
-  /** A document, or an event, as it is held; `unseen` where it isn't there for the member to see. */
-  readonly document: (id: string) => HeldDocument | Untold | "unseen";
+export type Names = WhoNames & {
+  /** An event as it is held; `unseen` where it isn't there for the member to see. */
   readonly event: (id: string) => EventHeld | Untold | "unseen";
   /** The published numbers of an entity, where they were asked for. */
   readonly numbers?: (id: string) => readonly string[];
@@ -397,17 +408,6 @@ export const namesFrom = (more: Readonly<Record<string, Reading<unknown>>>): Nam
 });
 export const LABELS = "labels";
 
-/** The day it is now where the member is, as the ops that read a day take it. */
-export function today(now: () => number): {
-  readonly value: string;
-  readonly precision: "day";
-  readonly zone: string;
-} {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
-  return { value: parts.format(now()), precision: "day", zone };
-}
-
 /** A day, a month or a year, as `2022-03-15`, `2022-03` or `2022`. */
 export const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
 /** A date as it was written, as the ops of `substrate/time` take it: a day in the zone of their place, or a month or a
@@ -524,11 +524,6 @@ export function spanGiven(
 
 // ---- names ----
 
-const ORGANIZATIONS: readonly EntityKind[] = ["institution", "body", "movement"];
-/** What this screen treats a thing as: a person, an organization, an office, or another thing the record follows. */
-export const sortOf = (kind: EntityKind): "person" | "organization" | "office" | "other" =>
-  kind === "person" || kind === "office" ? kind : ORGANIZATIONS.includes(kind) ? "organization" : "other";
-
 const ICONS: Readonly<Record<EntityKind, IconName>> = {
   person: "subject",
   institution: "group",
@@ -543,40 +538,15 @@ const ICONS: Readonly<Record<EntityKind, IconName>> = {
   proceeding: "case",
 };
 export const iconOf = (kind: EntityKind): IconName => ICONS[kind];
-export const kindWord = (kind: EntityKind): View => said(codeWord("entities", kind));
-
-/** Names an entity by what is known of it, with a card that says what it is. */
-export const entityThing = (
-  { id, label, kind }: Pick<Entity, "id" | "label" | "kind">,
-  card: readonly ViewPart[] = [],
-): View => thing({ kind: "entity", id, name: called(label), card: [kindWord(kind), ...card] });
-/** What is said in place of a name that isn't known yet. */
-export const UNTOLD = {
-  waiting: "screen.subject.name-waiting",
-  unread: "screen.subject.name-unread",
-} as const satisfies Readonly<Record<Untold, WordKey>>;
-/** Names an entity that something else names. */
-export function entityNamed(names: Names, id: string): View {
-  const known = names.entity(id);
-  if (typeof known === "string") return said(UNTOLD[known]);
-  return known === null ? said("screen.subject.no-name") : entityThing({ id: id as Entity["id"], ...known });
-}
 /** What something the record names is called, as plain text, where it is known. */
 export const labelIn = (names: Names, id: string): string | null => {
   const known = names.entity(id);
   return typeof known === "string" || known === null ? null : known.label;
 };
-/** The same, with what stands in the name's place where it isn't known, for a list to choose from. */
-export function labelSaid(names: Names, id: string): View {
-  const known = names.entity(id);
-  if (typeof known === "string") return said(UNTOLD[known]);
-  return known === null ? said("screen.subject.no-name") : called(known.label);
-}
-
 /** What a document is called: its name, or the address it is of. */
 export const documentName = ({ name, address }: Pick<HeldDocument, "name" | "address">): View =>
   name !== null ? called(name) : address !== null ? identifier(address) : said("screen.subject.document-no-name");
-export function documentNamed(names: Names, id: string): View {
+export function documentNamed(names: Pick<Names, "document">, id: string): View {
   const held = names.document(id);
   return typeof held === "string" ? documentUntold(held) : documentThing(id, held);
 }
@@ -586,7 +556,7 @@ const documentUntold = (why: Untold | "unseen"): View =>
 export const documentThing = (id: string, held: HeldDocument): View =>
   thing({ kind: "document", id, name: documentName(held), card: [said("screen.subject.document-card")] });
 /** The same in plain words, for a list to choose from. */
-export function documentSaid(names: Names, id: string): View {
+export function documentSaid(names: Pick<Names, "document">, id: string): View {
   const held = names.document(id);
   return typeof held === "string" ? documentUntold(held) : documentName(held);
 }
@@ -625,7 +595,10 @@ export function placeSaid(extent: {
     : called(extent.ref);
 }
 /** A passage: its document, and where in it, or that this could not be checked. */
-export const passageNamed = (names: Names, { document, extent, ...held }: CitedPassage & Unchecked): View =>
+export const passageNamed = (
+  names: Pick<Names, "document">,
+  { document, extent, ...held }: CitedPassage & Unchecked,
+): View =>
   inLine(
     extent.kind === "document"
       ? documentNamed(names, document)
@@ -727,7 +700,7 @@ export const spaceWord = (space: SchemeIdentifier["space"]): View => said(SPACES
 
 /** What a line rests on: a passage, a place's own list, a row of a source's own system, or somebody's word. */
 // canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
-export function basisOf(names: Names, basis: LineBasis): View {
+export function basisOf(names: Pick<Names, "document">, basis: LineBasis): View {
   if ("passage" in basis) return passageNamed(names, basis.passage);
   if ("rule" in basis) return said("screen.subject.from-places");
   if ("sourceRow" in basis)
@@ -737,59 +710,6 @@ export function basisOf(names: Names, basis: LineBasis): View {
     gapless,
     written(basis.testimony.statement),
   );
-}
-/** The documents a line names, for their names. */
-export const documentsOf = ({ basis }: Pick<Line, "basis">): readonly string[] =>
-  "passage" in basis ? [basis.passage.document] : [];
-/** The entities at a line's two ends. */
-export const endsOf = ({ from, to }: Pick<Line, "from" | "to">): readonly string[] =>
-  "entity" in from ? [from.entity, to.entity] : [to.entity];
-
-type Valid = Line["valid"];
-type Bound = Valid["valid"]["from"];
-/** A bound's date as it is held, and `null` where none is known: none is stated, or the event that sets it has none. */
-export function dateOf(bound: Bound): string | null {
-  if (bound === null || typeof bound === "string") return bound;
-  if (typeof bound.value === "string") return bound.value;
-  const at = bound.at ?? null;
-  return at === null ? null : typeof at === "string" ? at : at.value;
-}
-
-/** One end of a date as a source gives it: the day, month or year, and how sure the source is of it. */
-type Edge = { readonly on: string; readonly doubt: string };
-/** What a date written as `found/civil-time` holds a band says: its two ends, each `null` where the band is open there
- *  and `unknown` where it ends on a day that isn't known; or `null` for a form that isn't read here. */
-type Band = { readonly from: Edge | "unknown" | null; readonly to: Edge | "unknown" | null; readonly one: boolean };
-const EDGE = /^(\d{4})(?:-(\d{2}|XX))?(?:-(\d{2}|XX))?([?~%])?$/;
-function edgeOf(text: string): Edge | null {
-  const [, year, month, date, doubt = ""] = EDGE.exec(text) ?? [];
-  if (year === undefined || (month !== undefined && Number(month) > 12)) return null;
-  return {
-    on: [year, month, date]
-      .slice(0, month === "XX" ? 1 : date === "XX" ? 2 : 3)
-      .filter(Boolean)
-      .join("-"),
-    doubt,
-  };
-}
-function bandOf(value: string): Band | null {
-  const [from, to, ...rest] = value.split("/");
-  if (from === undefined || rest.length > 0) return null;
-  if (to === undefined) {
-    const [, digits, doubt = ""] = /^(\d{2}XX|\d{3}X)([?~%])?$/.exec(value) ?? [];
-    if (digits !== undefined)
-      return {
-        from: { on: digits.replaceAll("X", "0"), doubt },
-        to: { on: digits.replaceAll("X", "9"), doubt },
-        one: false,
-      };
-    const edge = edgeOf(value);
-    return edge === null ? null : { from: edge, to: edge, one: true };
-  }
-  const end = (text: string): Edge | "unknown" | null | undefined =>
-    text === ".." ? null : text === "" ? "unknown" : (edgeOf(text) ?? undefined);
-  const [first, last] = [end(from), end(to)];
-  return first === undefined || last === undefined ? null : { from: first, to: last, one: false };
 }
 /** The first and the last day a date may be, to set beside another's as text; open or unknown ends reach past any day.
  *  `null` where the date is of a form that isn't read here. */
@@ -820,62 +740,6 @@ export function wholeDaysOf(value: string): { readonly start: string | null; rea
 }
 const INSTANT_OR_TIME = /^\d{4}-\d{2}-\d{2}T/;
 
-const DOUBTS: Readonly<Record<string, WordKey>> = {
-  "~": "screen.subject.date-about",
-  "?": "screen.subject.date-perhaps",
-  "%": "screen.subject.date-perhaps-about",
-};
-const edgeSaid = ({ on, doubt }: Edge): View =>
-  DOUBTS[doubt] === undefined ? day(on) : together(said(DOUBTS[doubt]), gapless, day(on));
-const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
-/** Shows a date, written out: an instant by its time in the team's zone, since the day it fell on turns on that; and one
- *  that is only about then, one of several, or open at an end, as that. */
-// canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
-export function dateShown(date: string): View {
-  if (INSTANT.test(date)) return moment(date);
-  const band = bandOf(date);
-  if (band === null) return day(date);
-  const { from, to, one } = band;
-  if (one && from !== null && from !== "unknown") return edgeSaid(from);
-  if (from === null || from === "unknown")
-    return to === null || to === "unknown"
-      ? called(date)
-      : together(
-          edgeSaid(to),
-          gapless,
-          said(from === null ? "screen.subject.date-or-earlier" : "screen.subject.date-start-unknown"),
-        );
-  if (to === null || to === "unknown")
-    return together(
-      edgeSaid(from),
-      gapless,
-      said(to === null ? "screen.subject.date-or-later" : "screen.subject.date-end-unknown"),
-    );
-  return together(edgeSaid(from), called(" – "), edgeSaid(to));
-}
-/** When something held: from when, and until when. An end that isn't stated is said to be so, and never read as "now". */
-// canon:gje7x7 — Undetermined
-export function period({ valid }: Valid): View {
-  const [from, to] = [dateOf(valid.from), dateOf(valid.to)];
-  if (from === null && to === null)
-    return together(
-      said("screen.subject.when-held"),
-      gapless,
-      undetermined(said(byEvent(valid.from) || byEvent(valid.to) ? "screen.subject.event-undated" : NO_DATES)),
-    );
-  return periodSaid({ valid });
-}
-/** The same in plain words, for a list to choose from, where nothing explains itself. */
-export function periodSaid({ valid }: Valid): View {
-  const [from, to] = [dateOf(valid.from), dateOf(valid.to)];
-  const start = byEvent(valid.from) ? "screen.subject.start-by-event" : "screen.subject.no-start";
-  const end = byEvent(valid.to) ? "screen.subject.end-by-event" : "screen.subject.no-end";
-  if (from === null && to === null) return together(said(start), called(", "), said(end));
-  if (from !== null && to !== null) return together(dateShown(from), called(" – "), dateShown(to));
-  return from !== null
-    ? together(said("screen.subject.from"), gapless, dateShown(from), called(", "), said(end))
-    : together(said("screen.subject.until"), gapless, dateShown(to as string), called(", "), said(start));
-}
 /** Two bounds within a sentence: from the one until the other; `null` for one that isn't stated, which is said. */
 export const fromUntil = (from: View | null, to: View | null): View => {
   const start = from === null ? null : together(said("screen.subject.from"), gapless, from);
@@ -884,10 +748,6 @@ export const fromUntil = (from: View | null, to: View | null): View => {
   if (start === null) return together(end ?? noStart, called(", "), end === null ? noEnd : noStart);
   return end === null ? together(start, called(", "), noEnd) : together(start, gapless, end);
 };
-const NO_DATES = "screen.subject.no-dates";
-/** Whether an event is stated to set a bound: where that event has no day, the bound is stated and its day isn't known. */
-const byEvent = (bound: Bound): boolean =>
-  bound !== null && typeof bound !== "string" && (bound.event ?? null) !== null;
 /** Puts what has dates in order, the latest first, and what has none last. */
 export const latestFirst = <T extends { readonly valid: Valid }>(all: readonly T[]): readonly T[] =>
   all.toSorted((one, other) =>

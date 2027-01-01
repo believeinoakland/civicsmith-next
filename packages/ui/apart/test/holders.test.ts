@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { HolderAt, Line } from "@civicsmith/substrate-organisations";
 import { keysIn, together } from "@civicsmith/ui-shell";
-import { whoSaid } from "../src/people-rows.ts";
+import { whoSaid } from "../contract.ts";
 
 const line = (id: string, from: string, since: string): Line => ({
   ...{ id: id as Line["id"], kind: "holds", from: { entity: from as never }, to: { entity: "ENT-9" as never } },
@@ -21,7 +21,6 @@ const said = (at: HolderAt) => {
       names: {
         entity: (id) => ({ label: `Named ${id}`, kind: "person" }),
         document: () => "unseen",
-        event: () => "unseen",
       },
     }),
   );
