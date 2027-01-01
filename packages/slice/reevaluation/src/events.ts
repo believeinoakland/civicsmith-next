@@ -27,6 +27,7 @@ const TELLS: Readonly<Record<FlagEvent["cause"], readonly C.CauseCode[]>> = {
   substantive_annotation: OF_A_QUESTION,
   date_moved: [],
   participant_corrected: [],
+  event_withdrawn: [],
 };
 /** The cause an event is by itself, where no condition tells of it and a leg still names what it happened to. */
 const ITSELF: Readonly<Partial<Record<FlagEvent["cause"], C.CauseCode>>> = {

@@ -116,7 +116,7 @@ export type TimeStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what time is given (its work hold already bound with `TIME_WORK_KIND`); registers its event id kind as a row
- *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed, and a withdrawn one still, for whoever
+ *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed, or withdrawn, for whoever
  *  could see it), its relationship kinds, its
  *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and two consumers with
  *  `kernel/scheduler`; provides every op below; and returns the handle, or refuses. Called once, at startup.
@@ -763,13 +763,14 @@ export type CascadeLimit = "other_scope";
  *  team-wide one; and each such fact as `other_scope` (`unreached`), whether or not anything rests on it there, since no
  *  project's scope is read here: the owners of what those hold replay the cascade from the record's feed
  *  (`cascadesSetOff`). A joining and a splitting set off `participant_corrected` too, over each event read with somebody
- *  more or fewer, and a parting always, over both.
+ *  more or fewer, and a parting always, over both; and a joining `event_withdrawn`, over one that states
+ *  what was withdrawn from the other.
  *
  *  An event's date moves where what somebody read as its when, or what it gives to what is dated by it (`dateGiven`), is
  *  another now, or none: it is canceled or put off, or stands again, or is given a first day; for all, or only for those
  *  who see the attestations that tell it. Whichever act moves it sets the cascade off in its own transaction, once over
- *  the event and once over each absorbed into it; one that moves it for nobody sets off none, and a withdrawal and its undoing always
- *  set off `event_withdrawn`, and no other. Where an attestation hidden
+ *  the event and once over each absorbed into it; one that moves it for nobody sets off none. A withdrawal and its undoing set
+ *  off `event_withdrawn` alone. Where an attestation hidden
  *  from the caller alone moved it, the act's answer holds nothing of it. Who could see a document that was purged is not
  *  known afterward, so a purge moves a date where it would for somebody who saw any of them. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -939,7 +940,7 @@ export const bringEventBack: Op<
   ArgumentsMalformed | NotAMember | EventUnknown,
   "authored"
 > = acts.bringEventBack;
-/** That an attestation was withdrawn as recorded by mistake: by whom, when and why. */
+/** Who withdrew an attestation as recorded by mistake, when and why. */
 export type EventWithdrawal = PutRightBy & { readonly attestation: AttestationId; readonly reason: string };
 /** Takes an event by any id it goes by, and answers the withdrawn attestations by which the call would see it, where it
  *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's

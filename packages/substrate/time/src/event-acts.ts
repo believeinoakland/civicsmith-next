@@ -95,7 +95,7 @@ import {
   WHEN,
   WITHIN,
 } from "./tables.ts";
-import { cameToRead } from "./took-part.ts";
+import { cameToRead, statedNoMore } from "./took-part.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
 /** An event as an act that may have moved its date answers it. */
@@ -731,6 +731,8 @@ export async function mergeEventsRun(
     const gained = [
       ...cameToRead(state, tx, ctx, keptBy, { own: keep, others: absorb, isToJoin: true }),
       ...cameToRead(state, tx, ctx, absorbedBy, { own: absorb, others: keep, isToJoin: true }),
+      ...statedNoMore(state, tx, ctx, keptBy, { own: keep, others: absorb }),
+      ...statedNoMore(state, tx, ctx, absorbedBy, { own: absorb, others: keep }),
     ];
     keepPieces(state, tx, keep, absorb);
     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for

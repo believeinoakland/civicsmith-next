@@ -94,6 +94,7 @@ const TOLD_BY_SOURCE: Readonly<Record<HeldFlagEvent["cause"], boolean>> = {
   substantive_annotation: true,
   date_moved: false,
   participant_corrected: false,
+  event_withdrawn: false,
 };
 /** Whether the call may not be told of an event though it sees what that happened to: an act on another question, where
  *  what that was on is withheld from it; or what time set off, as a day that moved or a participant corrected, by a

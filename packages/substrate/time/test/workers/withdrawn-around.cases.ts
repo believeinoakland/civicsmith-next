@@ -24,10 +24,12 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  cascadesFed,
   document,
   entity,
   event,
   expungeDocument,
+  finding,
   onPage,
   PROJECT_A,
   refusedWith,
@@ -115,6 +117,33 @@ export const Cases = casesObject({
     assert.equal(eventListed(w.time, ann, one.id), null);
     assert.deepEqual(read(), before);
   },
+
+  // canon:c8rw4e — The member corrects a wrong match going forward, with notice
+  "joined again with the one it was split from, it states no more what was withdrawn from that, and who rests on it is told":
+    async (s) => {
+      const w = await world(s);
+      const { ann, bo } = w.ctx;
+      const where = { stated: "Room 2" };
+      const one = await held(w, testimony("I was in the room.", "2026-12-05"), { where });
+      await wrote(w, attest, { event: one.id, attestation: await stating(w, document(w, true), "2026-12-05") });
+      const third = await wrote(w, attest, { event: one.id, attestation: testimony("I heard.", "2026-12-05") });
+      const given = { event: one.id, attestations: [idOf(third, 2)], reason: "They are two." };
+      const { split } = await wrote(w, splitEvent, given);
+      await wrote(w, withdrawEvent, { event: one.id, reason }, bo);
+      assert.deepEqual(eventListed(w.time, ann, split.id)?.where, where);
+      const resting = finding(w, [split.id]);
+      const count = cascadesFed(w).length;
+      const joining = { keep: split.id, absorb: one.id, reason: "They are one after all." };
+      const { event: joined, cascade } = await wrote(w, mergeEvents, joining);
+      assert.deepEqual([joined.where, cascade.flagged], [null, [resting]]);
+      const fed = cascadesFed(w).slice(count);
+      assert.deepEqual(
+        fed.filter(([cause]) => cause === "event_withdrawn"),
+        [["event_withdrawn", split.id]],
+      );
+      const { event: back } = await wrote(w, bringEventBack, { event: split.id }, bo);
+      assert.deepEqual(back.where, where);
+    },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "what is split from an event states nothing that was withdrawn from it before": async (s) => {

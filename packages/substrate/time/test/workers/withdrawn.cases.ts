@@ -88,7 +88,12 @@ export const Cases = casesObject({
       const attestation = vote.attestations[0]?.id ?? assert.fail("it is attested");
       await wrote(w, addParticipant, { event: vote.id, entity: person, role: "voted", attestation, vote: "aye" });
       await wrote(w, aliasAct, { act: "ACT-9", event: vote.id, reason: "Its old number." });
-      await wrote(w, setStatus, { event: vote.id, status: "canceled", attestation: testimony("It was called off.") }, bo);
+      await wrote(
+        w,
+        setStatus,
+        { event: vote.id, status: "canceled", attestation: testimony("It was called off.") },
+        bo,
+      );
       const inner = await held(w, testimony("It was said there."), { kind: "statement", within: vote.id });
       const third = await event(w, "statement", "2026-12-06");
       const say = { from: third.id, to: vote.id, kind: "within", attestation: testimony("It says so.") };
@@ -245,7 +250,10 @@ export const Cases = casesObject({
       await wrote(w, withdrawEvent, { event: one.id, reason: "So was the other." }, admin);
       assert.deepEqual([day(ann), day(eve), day(admin)], [null, null, null]);
       const why = (ctx: CallContext) => eventWithdrawn(w.time, ctx, one.id).map((each) => each.reason);
-      assert.deepEqual([why(ann), why(eve), why(admin)], [[reason], ["So was the other."], [reason, "So was the other."]]);
+      assert.deepEqual(
+        [why(ann), why(eve), why(admin)],
+        [[reason], ["So was the other."], [reason, "So was the other."]],
+      );
       const page = async (ctx: CallContext) =>
         value(await act(w, eventPutRight, { event: one.id }, ctx)).withdrawn?.reason ?? null;
       assert.deepEqual([await page(ann), await page(admin)], [reason, "So was the other."]);
