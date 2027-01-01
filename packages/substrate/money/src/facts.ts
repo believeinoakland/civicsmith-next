@@ -18,6 +18,7 @@ import {
   type Event,
   type EventId,
   type EventWithdrawal,
+  eventIdsSeen,
   eventOf,
   eventWithdrawn,
   knownBy,
@@ -312,13 +313,14 @@ export function factsNamed(state: MoneyState, targets: readonly string[]): reado
 }
 
 /** The facts that concern any of these, as `factsNamed`, for a call: an event by every id of those joined into it, of which
- *  the call finds no fact by one that it isn't told of (`eventTold`). */
+ *  the call finds no fact by one that it didn't know when the fact was kept by it. One that was withdrawn since, or
+ *  whose paper went, is looked for by all its ids still, as one never joined is by its own: else a payment that counted
+ *  would count no more. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: readonly string[]): readonly string[] {
   const joined = targets.filter(isEvent).flatMap((target) => {
-    const event = eventOf(state.time, ctx, target);
-    const others = event.ok ? event.value.aliases.filter(isEvent) : [];
-    return event.ok && others.length > 0 ? [{ target, ids: [event.value.id, ...others] as readonly string[] }] : [];
+    const ids: readonly string[] = eventIdsSeen(state.time, ctx, target as Id<string>).map(({ id }) => id);
+    return ids.length > 1 ? [{ target, ids }] : [];
   });
   const isJoined = (target: string) => joined.some((one) => one.target === target);
   const found = new Set(
@@ -329,7 +331,11 @@ export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: reado
   );
   for (const { ids } of joined)
     for (const fact of factsNamed(state, ids))
-      if (concernsKept(state, fact).some((kept) => ids.includes(kept.id) && eventTold(state, ctx, kept) !== null))
+      if (
+        concernsKept(state, fact).some(
+          ({ id, at }) => ids.includes(id) && knownBy(state.time, ctx, id as Id<string>, at).length > 0,
+        )
+      )
         found.add(fact);
   return [...found];
 }
