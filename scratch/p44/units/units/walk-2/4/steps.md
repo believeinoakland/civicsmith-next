@@ -1,0 +1,20 @@
+# Story 4, second walk (copy s4, main c8aa3b89c5). Written as it went.
+- 1.1 Ann, Add: "Add this file" with nothing said: "Say how you got it first", then "Say who or where it came from first". WORKS. a1, a2
+- 1.2 letter-nell-orrin.pdf by file, B: "Captured. Capture B". WORKS. a3-0
+- 1.3 from-the-harbour-office.zip: captured; Archive lists both files, filed and held for review. WORKS. a3-1
+- 1.4 empty.txt: taken; the page doesn't say that it is empty: finding 1. a4-empty
+- 1.5 infected: taken in, held back, words not shown on the document, original not opened, safe view only; Add itself says only "Captured": finding 2. a4-infected, a4-file
+- 1.6 told-at-the-harbour-office.docx "Keep it to this project": kept to Pier 7, "You hold it in confidence". WORKS. a3-told
+- 1.7 the same letter once more: "Your team already holds this. The file is the same, byte for byte." with the link to the first. WORKS. a3-again
+- 2.1 Gil adds the same file as Ann's limited one: "Captured", a document of his own (INFO-…j5cw); once more: told that his own is held; nothing of Ann's (8vc2p7). WORKS. b1-gil-0, b1-gil-1
+- 1.8 recording of 18 MB, broken off after part 1 of 3: "did not answer, so whether this was done isn't certain"; on return "Uploads that were broken off … 1 of 3 parts sent … Will be dropped on January 8". No file chosen, another size: told. The same file: goes on and is captured whole, one document. "Stop the upload": gone, nothing in Held. WORKS (g2rnmv). A different file of the same size: nothing told, finding 3. c1-broken, c1-back, c4-goon
+- 1.9 broken-off list, wrong file etc.: see 1.8.
+- 3.1 Somebody: the doorbell: two with one phrase, one without; what happens next, receipt, name for the sender. WORKS. d2-*
+- 3.2 Ann, Inbox: safe view, moved in for Pier 7 with a reason, "Moved in for Pier 7"; sort by project and by phrase WORKS (C6 is mended). d4-moved
+- 3.3 by sender: "came with the same secret phrase. That shows only that whoever sent it had the phrase." WORKS; the row has no name of the file: finding 5.
+- 3.4 Held, everyone's: each row named, with who and project. WORKS. d5-held
+- 5.1 Ben: a covered copy of letter-nell-orrin.pdf (Type 1 fonts): made; "22 Bollard Row, Port Ellery" is in no stream, text or string of the file; bar over the whole line. WORKS. own/draft-1-original, pic-draft-1-original-1.png
+- 5.2 a name that stands twice: refused with the wrong reason, finding 4-3; both covered: made, gone from title, author and bookmark too. own/ivo-0-0-original
+- 5.3 a whole page covered: the words stay in the file's author and subject: **finding 4-1, WEIGHT 1**; an address line: 4-2
+- 5.4 Ben approves; the copy gets its own page, says "a copy with parts covered", by kind and reason. WORKS. f6-nell
+- 5.5 Ann's limited paper, its copy opened to the team: Gil sees no name, no origin, the original reads as none. WORKS, but for the file itself (4-1). f9-gil

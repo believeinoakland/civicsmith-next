@@ -1,0 +1,6 @@
+(node:6905) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ turbo /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck --filter=@civicsmith/slice-contradiction --filter=@civicsmith/slice-question-reading --filter=@civicsmith/slice-reevaluation --filter=@civicsmith/slice-case-words --filter=@civicsmith/slice-case-document --filter=@civicsmith/slice-case-checks --filter=@civicsmith/edge-words --filter=@civicsmith/ui-published --filter=@civicsmith/ui-case
+

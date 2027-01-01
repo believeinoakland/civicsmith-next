@@ -1,0 +1,3 @@
+const h=await who("cleo"); await h.page.locator("aside.cs-dock summary").filter({hasText:"What it searched"}).click(); await h.page.locator("aside.cs-dock summary").filter({hasText:"How much it did"}).click(); await dock(h,2500,"What it searched");
+await h.page.locator("aside.cs-dock a",{hasText:"roads/potholes"}).first().click(); await h.quiet(); say(h.page.url()); await main(h,null,1500); await dock(h,500); await h.shot("d5-passage",true);
+say(await h.page.evaluate("[...document.querySelectorAll('mark,[data-marked],.cs-mark,[aria-current]')].map(x=>x.tagName+':'+x.innerText.slice(0,120)).join(' / ')"));
