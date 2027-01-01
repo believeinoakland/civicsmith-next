@@ -1,0 +1,119 @@
+{
+ "reason": "Harvest map §6 item 1387 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in the pull request of claude/br-case-holds: what a case says of its papers and whose word it rests on. It carries out Bob's items 1099, 1158, 1300 and 1348.",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "g7b99s",
+   "body": "That something wasn't done, such as a vote, a notice or a declaration, counts as shown only where the record named for it is held complete for the days in question, or its keeper says so in writing. Otherwise the answer is not known, and Civicsmith says which records are held, for which days, and what is missing. Every outcome names the records it rests on and their last day.\n\nThe keeper's writing counts only for the days that it surely speaks of, and these must be every day asked for, and none past the day that the paper bears. Its words on time are read by a few settled forms, such as \"by\" or \"as of\" a day, \"from\" one day \"to\" another, and \"to date\". A paper with no word of time speaks of every day to its own. One that speaks of a single meeting, or of time in any other way, leaves the answer not known, and Civicsmith says why.\n\nA paper of the keeper's that wasn't fetched from the keeper's own site, but was handed to a member, counts as the keeper's word once that member says from whom they have it and since what day, and a second member has looked at the paper and agrees. Whatever is then stated says beside it that it rests on a certificate which the team says it was given, by whom and on what day; so does a published case. In a team of one nobody can agree, so such a paper doesn't count. One that two members vouched for goes on counting when the team has since shrunk to one. Whoever gave such a word can take it back, and any member can take back that of one who has left. Both words fall where the document's file is another. A paper whose source the team doesn't name can't be vouched for so, and no case rests on one. What shows that something was done never counts by being handed over.",
+   "note": "Item 1348, built. What is added is the session's (item 1387). By which words a keeper's paper counts for which days, taking a word back, the unnamed source, and what shows that something was done: each asks for more than the ruling does. That a paper two members vouched for still counts once the team has shrunk to one was decided while Bob was away, and is asked of him in the viewer as qj4b7pbe2. If he disagrees, that one sentence goes."
+  },
+  {
+   "op": "source",
+   "key": "g7b99s",
+   "document": "docs/harvest/rulings/1387.md",
+   "locator": "§6 item 1387"
+  },
+  {
+   "op": "edit",
+   "key": "1g7jyk",
+   "body": "A case may describe that a law, or another norm, is left open to interpretation. It states as fact, each with its passage:\n\n- the norm's own words that are open, and in what ways they can be read, where somebody has said so;\n- that the team's record holds no binding text or court decision that settles them, and never that none exists. This is the team's own word, with the day on which a member says it, since no program can work it out;\n- what the office did under them, and what a document says of how the office reads them;\n- who wrote the norm: an office mostly has no say in what the law is, and its murkiness burdens the office as it does the public. Where the body itself wrote the norm, that is said;\n- who gained by what was done and who bore the cost, where evidence shows it.\n\nIt claims no motive. What a document says of one is quoted as that document's words. Each such statement needs something in the case that shows it. All of it stands apart beside its rule, marked as the team's and not Civicsmith's, and changes no outcome. Where the case doesn't tell how the office reads the words, it says so.",
+   "note": "Item 1158, built: whose word it is that nothing settles the words, what the case says where no reading by the office is told, and where such statements stand (item 1387, the session's)."
+  },
+  {
+   "op": "source",
+   "key": "1g7jyk",
+   "document": "docs/harvest/rulings/1387.md",
+   "locator": "§6 item 1387"
+  },
+  {
+   "op": "edit",
+   "key": "1ps0f1",
+   "body": "A publisher may edit everything that is proposed for a case. Before signing, Civicsmith goes through the text as it then stands. It refuses a statement marked as fact that no evidence supports, and shows each opinion that seems to make a claim, and each sentence marked as fact that seems to judge or to ask something in its own words. It shows too each statement on a rule's open words that seems to say what somebody knew, wanted or hid, or what the rule is for, which it may only quote. The publisher corrects the text, or confirms how it is marked, and only then signs. Any later edit starts the review again. It is asked of every case, one without an opinion too.\n\nAn opinion that Civicsmith only suspects of making a claim isn't refused for that: the publisher's confirmation settles it. One that says somebody broke or followed a rule is refused, and so is a reviewer's comment that says it. No check finds every claim put as an opinion, and Civicsmith says so where the publisher confirms. No second member's confirmation is needed.",
+   "note": "Items 1158 and 1387, built: what is shown to the publisher of the statements on a rule's open words. That a motive is never claimed stays."
+  },
+  {
+   "op": "source",
+   "key": "1ps0f1",
+   "document": "docs/harvest/rulings/1387.md",
+   "locator": "§6 item 1387"
+  },
+  {
+   "op": "edit",
+   "key": "xnw2z7",
+   "body": "Where a norm's words are left open, a case may suggest that an office kept to what can be checked and yet went against what the norm is for: that it isn't following the spirit of the law. This is a proposed reading of its own kind, beside \"broken\" and \"followed\", and is never called a breach.\n\n- **Its form** is that of a proposed determination: an AI or a member draws it up, with all the evidence for and against it, equally prominent. It counts for nothing until a member agrees by an explicit act. Wherever it is shown it is marked as a proposed reading that a member agreed to. It is never Civicsmith's own statement, nor a sentence of a member's own.\n- **What it measures against** is what the norm is for, shown by a passage: the norm's own statement of its purpose, or what those who made it put on record. Neither a member nor an AI presumes it. Where no passage shows it, the case describes what is open and suggests nothing of the spirit.\n- **Where it may stand:** beside the outcome \"followed\" of the part that can be checked, with what wasn't looked at, or beside \"no measure\". Never where the norm asked nothing of the act.\n- **What it never says:** anything of motive, guilt or a person's character. What the office gained and what the people bore are shown by evidence.\n- **In a letter or a filing** it stands only where a case states it, of the same act and the same norm.\n\nBy itself it makes no finding one against an office. Two teams may publish opposite readings of the same norm's spirit, each marked as an interpretation. (Not built yet.)",
+   "note": "Item 1158: nothing of this entry is built, and it didn't say so. What the same item allows a case to say of a law's open words is built, and stands in the entry beside it."
+  },
+  {
+   "op": "edit",
+   "key": "6mfsp9",
+   "body": "Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, and the document was public, nothing in it is covered for that, neither the names nor the facts, whether or not they are material to the case. A person's home address or phone number that it prints stays in sight there too.\n\nWhere it wasn't public, as when somebody gave it to the team or it is confidential, it isn't published, with names covered or without, and leaves with no review copy either. The case may name it as support for a finding, by a fingerprint sealed with a secret that the team keeps, with nothing quoted from it. Nothing is worked out from it for the case: no figure, no event and no outcome of a rule. No finding rests on it alone, and a standard beside it isn't counted as other evidence. A case that does more with it is refused. A register's file that somebody gave with no address where it was published, or that was fetched signed in, counts as such a list.\n\nA document was public where anybody could get it: its maker published it, it stands in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it. Whoever put it there doesn't matter: a leak and a newspaper's copy count too. No member is asked to confirm it.\n\nCivicsmith itself finds this only of what the team's copy fetched without signing in, at an address it keeps whole, or what came so in an archive file or with a page. It stays so when the page is gone. A link that holds a key, or by which somebody shares a file of theirs, doesn't show it by itself, since perhaps only those who were given it can find it.\n\nWhere a document isn't found so, the member who prepares the case may say where anybody can get it: a web address, or an office that gives it to anybody who asks. It then counts as public. Civicsmith checks neither, and the case's owners are shown each such document before they sign, with who said it and where. Until then it counts as not public, and whoever looks through it says whether it lists private persons so. Nothing is preselected, no program guesses, and without an answer the look isn't kept. In a review copy nothing is quoted from a document of the case that wasn't public until a member has looked through it.\n\nA photo or a scan of such a list counts as one. Whoever checks a photo that wasn't public says whether it shows one, or where anybody can get it.\n\nOn a case's docket too, whoever files or brings a document may say where anybody can get it, and an owner is told who said so, and where, before they sign. On that word alone it goes with every person's home address and phone number that it prints covered, and the docket tells where anybody can get the original, and never who said so. Whoever files or brings the document is asked too what stands in it of anyone's home, and until they answer it waits. There they stay in sight only where Civicsmith itself finds that the document was public.",
+   "note": "Item 1300, built. What is asked beside the word is the session's way of carrying it out (item 1387): it holds more back and lets nothing more out."
+  },
+  {
+   "op": "source",
+   "key": "6mfsp9",
+   "document": "docs/harvest/rulings/1387.md",
+   "locator": "§6 item 1387"
+  },
+  {
+   "op": "edit",
+   "key": "vkn739",
+   "body": "No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.\n\nWhile a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.\n\nA person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. A phone number or a street address in them holds the case back, wherever it comes from, until it is taken out or a member says that it is an office's, an organization's or a place's, or no such thing at all. It is the same with one in a member's observation or signed account that the case carries: it isn't covered there, and the member writes another. One written in a form that Civicsmith doesn't know isn't found. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. On a docket each is covered too in a document that was public by a member's word alone, and not as Civicsmith itself finds. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.\n\nThe phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.",
+   "note": "Item 1300 is built."
+  },
+  {
+   "op": "edit",
+   "key": "k8jkfx",
+   "body": "A photo that a case relies on and that wasn't public, such as the team's own, is carried only as a copy in which the areas members marked are covered, a person's home address or phone number among them; one that was public is shown as it is, faces and number plates included; one that wasn't public and shows a list of private persons with their race, ethnicity, sex, age or the like isn't carried; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A public photo keeps its color profile, without which it isn't shown rightly, but not the profile's name, maker, device or date. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered where the document wasn't public. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. A person's home address or phone number is covered on a docket, in a photo too, also where a member's word alone says that it was public, and not as Civicsmith itself finds. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.",
+   "note": "Item 1300 is built, for a photo too: it goes in a copy of its own with the marked home details covered."
+  },
+  {
+   "op": "edit",
+   "key": "ks0v6g",
+   "body": "The one judge of a document that is to go on a published case's public docket, whether a filing rests on it or an owner brings it. It is told as what the document goes, on which case's docket and from whom, and knows of no filing. It answers what keeps the document back; the copy in which it would go; and what the entry then states of it: the copy's fingerprint, where the document came from, its grade, its archive copy, and where, as a member said, anybody can get the original. Of a document that the team adds, what holds it back for a person's home address or phone number, or as a list of private persons, is judged here alone. It holds no table and no op, and reads all of it anew each time. What a filing has against itself is `slice/docket`'s, which stands above it.",
+   "note": "The package is built (items 528 and 1300)."
+  },
+  {
+   "op": "edit",
+   "key": "4wkpe7",
+   "body": "What members file about a published case, by which arrival each response came, whether its sender withdrew it, how each filing stands, and whether it, or a document the team adds, may be published. What waits before it is filed, and who has standing to send it, is `slice/docket-inbox`'s, and what an owner signs is `slice/docket-signing`'s. Whether a document may go out, and in which copy, it asks of `slice/docket-documents`.",
+   "note": "The package it asks is built (items 528 and 1300)."
+  },
+  {
+   "op": "edit",
+   "key": "w6sevv",
+   "body": "If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.\n\nThis holds too where the record not shown tells otherwise than the project's own papers whether, or on what day, the law or the order behind a duty that the finding cites had ended.\n\nIt holds too where the record not shown tells otherwise than the project's own papers whether a rule that the case speaks of was in force on the day, this version of it or another, or whether it bound the office.\n\nIt holds too where the record not shown tells otherwise when the act was that the case judges, or whether it took place; whether another law was in force by which the act is judged; whether, or when, a duty that the finding cites was owed; or when an event was that the case tells of, on its timeline or as what met a duty or used a power, or whether it took place. Where such a record makes no difference to what the case says, nobody is told that there is one.",
+   "note": "Technical, the session's (item 1387), as items 1304 and 1305 were: the same sentence is said of four things more, and never whose record it is. That a record which changes nothing is told to nobody is new here."
+  },
+  {
+   "op": "source",
+   "key": "w6sevv",
+   "document": "docs/harvest/rulings/1387.md",
+   "locator": "§6 item 1387"
+  },
+  {
+   "op": "edit",
+   "key": "5amcbs",
+   "body": "When a file inside a captured archive can be cut out unambiguously, it is filed as a capture of its own under its own digest, and carries the archive's grade and co-attestation unchanged: \"never stronger, never weaker.\" Where the archive goes with a case, a file cut from it that has no timestamp of its own, or only a later one, shows the one that the team holds over the archive, said to be the archive's. Where the archive stays behind, the case tells nothing of that timestamp, and one of the file's own is asked for. Nor does it where the source is withheld.",
+   "note": "Technical, the session's (item 1387): a case now shows the timestamp held over the archive. Before, it said less than was so."
+  },
+  {
+   "op": "source",
+   "key": "5amcbs",
+   "document": "docs/harvest/rulings/1387.md",
+   "locator": "§6 item 1387"
+  },
+  {
+   "op": "edit",
+   "key": "c4q48b",
+   "body": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure, told as what it was: the norm followed by a later act, or the act undone by the office, never one as the other. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it. An act undone is told by the words of the office's own document and the day that the document gives. That the document is the office's, and is about this act, is said to be the team's word. Where that document can't go with the case, or its words or its day don't show in what goes, the case states the breach all the same and says nothing of the undoing, and the owner is told.",
+   "note": "Items 1099 and 1387, built: how a case tells an act undone, and what it does where the office's document can't go with it."
+  },
+  {
+   "op": "source",
+   "key": "c4q48b",
+   "document": "docs/harvest/rulings/1387.md",
+   "locator": "§6 item 1387"
+  }
+ ]
+}

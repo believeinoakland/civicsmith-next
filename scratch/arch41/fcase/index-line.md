@@ -1,0 +1,1 @@
+- **1387** [A case says whose word its papers rest on, a litigation hold refuses only whoever may see it, and what was joined or entered by mistake is undone](rulings/1387.md). 1 January 2027, a session, under Bob's delegation
