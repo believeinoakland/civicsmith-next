@@ -121,3 +121,8 @@
 - 13:01 ARCH's four points: p19/b28-last/brief.md (1-3) for a LAST MENDER when a place is free; words of events_joined told to the join worker; norms' silence: b28-raised/norms-silent.md.
 - raised: norms InForceAnswer (silence on a withdrawn repeal).
 - 13:01 ARCH: I stand at 45%: finish 1395's JOIN, begin nothing new; PORT B #29 STARTS THE LIST. After 1395: unit 7 (shell, with br-save-once), then 9, 10 by the notices' order.
+- 13:05 SCREEN OUT + figures JOINED: f548f8fe3e. join-screen 2b9f768f79 for Port (read? its screen b9748019b was read by twice's reader). LAST MENDER going (tree sm-b28-last); next old-ui searcher (tree ready).
+- 13:06 OLD-SLICE: nothing untrue, no commit. OLD-UI (+ tool, dist, app by count) going. Still going: old-low, second reader in keepers, last mender.
+- 13:08 OLD-LOW joined (one sure failure mended, analysis fence). Left: keepers' second reader, last mender + its reader, old-ui.
+- 13:11 OLD-UI: nothing untrue. Drafting the handover (tree sm-b28-handover).
+- 13:14 LAST MENDS BUILT a39730f678, READER going. Handover page + PROMPT-PORT-B29.md drafted (@HOUR@ @JOINT@ @COUNT@; list.md to write).

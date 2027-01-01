@@ -1,0 +1,642 @@
+diff --git a/packages/app/plane/src/compose.ts b/packages/app/plane/src/compose.ts
+index b8e9a528ee..3aec2de6c4 100644
+--- a/packages/app/plane/src/compose.ts
++++ b/packages/app/plane/src/compose.ts
+@@ -873,4 +873,5 @@ import {
+   eventsOutside,
+   eventsResting,
++  knownBy,
+   ownDaysOf,
+   registerDayReader,
+@@ -2078,4 +2079,5 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+       obligations,
+       stands: (asked) => stands(asked),
++      knewEvent: (ctx, event, at) => knownBy(time, ctx, event, at).length > 0,
+     }),
+   );
+diff --git a/packages/slice/understanding/contract.ts b/packages/slice/understanding/contract.ts
+index 65f3775eb6..19c01ff8da 100644
+--- a/packages/slice/understanding/contract.ts
++++ b/packages/slice/understanding/contract.ts
+@@ -222,5 +222,7 @@ export type DemandKindReader = () => readonly string[];
+  *  which alone says who may see one; authority's readers, of which `hidden` alone says whether a project is hidden now;
+  *  the root's reader of how whatever the record names stands with whoever sees none of some projects (`standsOutside`
+- *  of `kernel/passages`), and that of every project, by which it is told to whom a row is limited; the kinds of lawful
++ *  of `kernel/passages`), and that of every project, by which it is told to whom a row is limited; whether a call
++ *  knew an event by an id of it, before that was joined to another or by then (`knownBy` of `substrate/time`), without
++ *  which what names the one would be told to whoever sees the other; the kinds of lawful
+  *  demand; the team's jurisdiction, in whose zone the days a search asks are read; the clock and the randomness; and the
+  *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, by which a row
+@@ -255,4 +257,5 @@ export type UnderstandingStart = {
+   readonly stands: OutsideReader;
+   readonly everyProject: EveryProjectReader;
++  readonly knewEvent: (ctx: CallContext, event: Id<string>, at: Instant) => boolean;
+   readonly demandKinds: DemandKindReader;
+   readonly jurisdiction: () => Jurisdiction;
+diff --git a/packages/substrate/datasets/src/class-of.ts b/packages/substrate/datasets/src/class-of.ts
+index aab741c271..8739e7726b 100644
+--- a/packages/substrate/datasets/src/class-of.ts
++++ b/packages/substrate/datasets/src/class-of.ts
+@@ -16,5 +16,5 @@ import {
+ } from "@civicsmith/substrate-organisations";
+ import { localitiesFor } from "@civicsmith/substrate-people";
+-import { dateGiven, type Event } from "@civicsmith/substrate-time";
++import { dateGiven, type Event, eventOf, knownBy } from "@civicsmith/substrate-time";
+ import type { ClassBy, Column, TableKey } from "../contract.ts";
+ import { type Cell, joined, NONE_HELD, NOT_STATED } from "./acts-table.ts";
+@@ -245,8 +245,19 @@ export function relationships(state: DatasetsState, ctx: CallContext, stated: St
+     return lines;
+   };
+-  const seenBy = (line: Line): readonly string[] => {
++  /** Each way to see a line, by the ids it takes: of an event that others were joined into, with the documents by which the
++   *  call knew it as the line was recorded, since whoever sees the others alone is told nothing of the line. */
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  const seenBy = (line: Line): readonly (readonly string[])[] => {
+     const by = lineSeenBy(state.organisations, line.id);
+     if (by === null) throw new TypeError("datasets: a line seen is not held");
+-    return [...by.documents, ...by.events];
++    return by.events.reduce<readonly (readonly string[])[]>(
++      (ways, id) => {
++        const event = eventOf(state.time, ctx, id);
++        if (event.ok && !event.value.aliases.some((one) => one.startsWith("EVT-"))) return ways;
++        const known = knownBy(state.time, ctx, id, by.at);
++        return ways.flatMap((way) => known.map((documents) => [...way, ...documents]));
++      },
++      [[...by.documents, ...by.events]],
++    );
+   };
+   return (event: Event, subjects: readonly EntityId[], others: readonly EntityId[]): Cell => {
+@@ -261,7 +272,7 @@ export function relationships(state: DatasetsState, ctx: CallContext, stated: St
+     const { held, unsure } = onDay(state, between, event);
+     const kinds = [...new Set(held.map(({ kind }) => kind))];
+-    for (const kind of kinds) stated.byAny(held.filter((line) => line.kind === kind).map(seenBy));
++    for (const kind of kinds) stated.byAny(held.filter((line) => line.kind === kind).flatMap(seenBy));
+     if (kinds.length > 0) return joined(kinds);
+-    stated.byAny(unsure.map(seenBy));
++    stated.byAny(unsure.flatMap(seenBy));
+     return unsure.length > 0 ? NOT_SETTLED : NONE_HELD;
+   };
+diff --git a/packages/substrate/datasets/src/datasets.ts b/packages/substrate/datasets/src/datasets.ts
+index 827e050b6f..ebc2738d2e 100644
+--- a/packages/substrate/datasets/src/datasets.ts
++++ b/packages/substrate/datasets/src/datasets.ts
+@@ -95,5 +95,5 @@ import {
+ import { holdStandIn, secretOf, throughStandIns } from "./stand-in.ts";
+ import { type DatasetsState, isMember, runIn } from "./state.ts";
+-import { type PowerRests, type Rests, restSeen, restsSeen } from "./stated.ts";
++import { type PowerRests, type Rests, restsSeen } from "./stated.ts";
+ import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
+ 
+@@ -472,5 +472,6 @@ const placesOf = (state: DatasetsState, row: Row): readonly Place[] => heldList(
+ 
+ /** The held table of a key, when the call may see it: its first declaration the call may see, a captured table
+- *  following its document's sight and a frozen table of acts its events' and that of what states each thing its rows
++ *  following its document's sight and a frozen table of acts its events' (each is among `rests`) and that of what states
++ *  each thing its rows
+  *  tell of them. A table is never withheld because a capture the call may not see holds the same bytes. */
+ // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+@@ -536,5 +537,5 @@ export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): bo
+   const office = frozenOf(row)?.of === "uses" ? (frozenOf(row) as { office: string | null }).office : null;
+   if (office !== null && !entityOf(state.entities, ctx, office).ok) return false;
+-  return restsSeen(state, ctx, uses, at) && uses.events.every((event) => restSeen(state, ctx, event, at, []));
++  return restsSeen(state, ctx, uses, at);
+ }
+ 
+diff --git a/packages/substrate/datasets/src/stated.ts b/packages/substrate/datasets/src/stated.ts
+index d2761815d0..4fb86fbd93 100644
+--- a/packages/substrate/datasets/src/stated.ts
++++ b/packages/substrate/datasets/src/stated.ts
+@@ -14,4 +14,5 @@ import {
+   datedFactOf,
+   type Event,
++  eventKnownAs,
+   eventOf,
+   eventsListed,
+@@ -150,7 +151,9 @@ export class Stated {
+   }
+ 
+-  /** A value told by what an id names. */
++  /** A value told by what an id names: an event by the id that whoever makes the table knows it by, so that they see their
++   *  table still once two events that were joined are parted. The table's own cells name the one that stands, for everybody
++   *  alike. */
+   by(id: string): void {
+-    this.#hold([[id]]);
++    this.#hold([[isEvent(id) ? eventKnownAs(this.#state.time, this.#ctx, id as Id<string>) : id]]);
+   }
+ 
+diff --git a/packages/substrate/office-acts/contract.ts b/packages/substrate/office-acts/contract.ts
+index 03f5fd08f0..8d6b62ccb4 100644
+--- a/packages/substrate/office-acts/contract.ts
++++ b/packages/substrate/office-acts/contract.ts
+@@ -29,5 +29,7 @@
+ // obligation and that event, since the key is made of the event's id and is another once that is merged; of any other,
+ // of the obligation and the key. An event is known by the id it stands under: of two merged, what was said of either is
+-// said of the one, and after a split it stays with the event that keeps the id. An office that grants a thing and denies
++// said of the one, to whoever knew the event by the id it was said of, before they were merged or by when it was said, and
++// after a split it stays with the event that keeps the id. It is held by the id that who said it knows the event by, so
++// that it is theirs still once the two are parted. An office that grants a thing and denies
+ // another has done two acts, each with its event. Asked by a power, an act is there while the
+ // event is linked to that power as its use; an occurrence, while the obligation gives it, which it doesn't of a day on
+diff --git a/packages/substrate/office-acts/src/reading.ts b/packages/substrate/office-acts/src/reading.ts
+index 93b79e3de7..db7d835c8d 100644
+--- a/packages/substrate/office-acts/src/reading.ts
++++ b/packages/substrate/office-acts/src/reading.ts
+@@ -9,5 +9,5 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
+-import { eventDocuments } from "@civicsmith/substrate-time";
++import { type EventId, eventDocuments, eventKnownAs, eventListed, knownBy } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import { parseRead } from "./declare.ts";
+@@ -33,4 +33,9 @@ export type Sight = {
+   /** Whether the call sees the document, and what was read of it at that instant still stands. */
+   readonly shows: (document: string, at: Instant) => boolean;
++  /** Whether the call knew an event by the id that something kept of it at that instant names it by, before any joining or
++   *  by then; of an event that none was joined into, whoever sees it did. Nothing is asked where no event is named. */
++  readonly knew: (event: unknown, at: Instant) => boolean;
++  /** The id that the call knows an event by. */
++  readonly called: (event: EventId) => EventId;
+   /** Whether a passage lies in a text kept inside the team. */
+   readonly isKept: (passage: CitedPassage) => boolean;
+@@ -44,8 +49,11 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
+   const seen = new Map<string, boolean>();
+   const standing = new Map<string, boolean>();
++  const alone = new Map<string, boolean>();
++  const known = new Map<string, boolean>();
++  const { time } = state.given;
+   const once = (memo: Map<string, boolean>, key: string, ask: () => boolean): boolean => {
+-    const known = memo.get(key) ?? ask();
+-    memo.set(key, known);
+-    return known;
++    const answer = memo.get(key) ?? ask();
++    memo.set(key, answer);
++    return answer;
+   };
+   // While the slot is empty nothing says which texts are kept, so all are.
+@@ -61,4 +69,13 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
+       once(seen, document, () => state.document(ctx, document) !== null) &&
+       once(standing, `${document} ${at}`, () => state.stands(document, at)),
++    knew: (named, at) => {
++      if (named === null) return true;
++      const event = text(named) as Id<string>;
++      const isAlone = () => eventListed(time, ctx, event)?.aliases.some((one) => one.startsWith("EVT-")) === false;
++      return (
++        once(alone, event, isAlone) || once(known, `${event} ${at}`, () => knownBy(time, ctx, event, at).length > 0)
++      );
++    },
++    called: (event) => eventKnownAs(time, ctx, event),
+     isKept,
+     gives: (passage) => isGivenAll(ctx) || !isKept(passage),
+@@ -100,7 +117,10 @@ export function rowsOf(state: ActsState, acts: readonly Act[]): (act: Act) => re
+ const inOrder = (rows: readonly Row[]): readonly Row[] => [...rows].sort((a, b) => Number(a.seq) - Number(b.seq));
+ 
+-/** Whether a row counts for the call: it still says something, and the call sees what it was read in. */
++/** Whether a row counts for the call: it still says something, the call knew the event by the id it was said of, and sees
++ *  what it was read in. */
+ export const isShown = (sight: Sight, row: Row): boolean =>
+-  row.says !== null && sight.shows(text(row.document), text(row.at) as Instant);
++  row.says !== null &&
++  sight.knew(row.event, text(row.at) as Instant) &&
++  sight.shows(text(row.document), text(row.at) as Instant);
+ 
+ /** A row as the call reads it. */
+@@ -195,5 +215,10 @@ function actRead(state: ActsState, ctx: CallContext, sight: Sight, act: Act, row
+       : null,
+     withdrawn,
+-    removed: removedFrom(state, ctx, held, rows),
++    removed: removedFrom(
++      state,
++      ctx,
++      held,
++      rows.filter((row) => sight.knew(row.event, text(row.at) as Instant)),
++    ),
+   };
+ }
+diff --git a/packages/substrate/office-acts/src/stating.ts b/packages/substrate/office-acts/src/stating.ts
+index e103045cf0..ed078d1138 100644
+--- a/packages/substrate/office-acts/src/stating.ts
++++ b/packages/substrate/office-acts/src/stating.ts
+@@ -6,5 +6,5 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import { allocateId, type Row, type SqlValue, sql, type Transaction } from "@civicsmith/kernel-store";
+ import type { DocumentNotInUse } from "@civicsmith/substrate-entities";
+-import { eventDocuments } from "@civicsmith/substrate-time";
++import { eventDocuments, eventKnownAs } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import { cited, notInUse } from "./citing.ts";
+@@ -38,5 +38,6 @@ type Saying = Pick<Row, "part" | "says" | "document"> & Partial<Record<Beside, S
+ type Beside = "words" | "cites" | "unchecked" | "in_text" | "said_by" | "decided" | "until_day" | "proposal";
+ 
+-/** Writes a row said of an act, by the caller and now, and answers it as it is held. */
++/** Writes a row said of an act, by the caller and now, of its event by the id they know it by, so that what they said is
++ *  theirs still once two events that were joined are parted; and answers it as it is held. */
+ function write(state: ActsState, tx: Transaction, ctx: CallContext, act: Act, saying: Saying): Row {
+   const { held } = act;
+@@ -44,5 +45,6 @@ function write(state: ActsState, tx: Transaction, ctx: CallContext, act: Act, sa
+   const [office, obligation, occurrence] =
+     "office" in held ? [held.office, null, null] : [null, held.obligation, held.occurrence];
+-  const event = "office" in held ? held.event : held.startedBy;
++  const of = "office" in held ? held.event : held.startedBy;
++  const event = of === null ? null : eventKnownAs(state.given.time, ctx, of);
+   const at = state.nowOf(text(saying.document));
+   const beside = (name: Beside): SqlValue => saying[name] ?? null;
+diff --git a/packages/substrate/office-acts/src/told.ts b/packages/substrate/office-acts/src/told.ts
+index 398a99d29d..ef525f271d 100644
+--- a/packages/substrate/office-acts/src/told.ts
++++ b/packages/substrate/office-acts/src/told.ts
+@@ -15,5 +15,5 @@ import { type ActsState, seesProject } from "./state.ts";
+ 
+ /** What a proposal's row proposes, as it is held, where the call may see it but for its act: its project, its document as
+- *  it was read, and its words. It reads `project`, `proposal` and `made_at`. */
++ *  it was read, and its words; and knew the act's event by the id held, which is told by the one it knows. It reads `project`, `proposal` and `made_at`. */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+@@ -22,5 +22,9 @@ export function proposedIn(ctx: CallContext, sight: Sight, row: Row): StatementP
+   if (project !== null && !seesProject(ctx, project)) return null;
+   const proposal = json<StatementProposal | null>(row.proposal);
+-  return proposal !== null && isGiven(sight, proposal.cites, row.made_at) ? proposal : null;
++  if (proposal === null || !isGiven(sight, proposal.cites, row.made_at)) return null;
++  const { act } = proposal;
++  if (!("event" in act)) return proposal;
++  if (!sight.knew(act.event, text(row.made_at) as Instant)) return null;
++  return { ...proposal, act: { ...act, event: sight.called(act.event) } };
+ }
+ 
+diff --git a/packages/substrate/office-acts/src/uptake.ts b/packages/substrate/office-acts/src/uptake.ts
+index b827387809..096e1d93a5 100644
+--- a/packages/substrate/office-acts/src/uptake.ts
++++ b/packages/substrate/office-acts/src/uptake.ts
+@@ -33,5 +33,7 @@ export function takeUp(state: ActsState, tx: Transaction, ctx: CallContext, taki
+   const told = isUntaken(row) ? tellingTo(state, ctx, sightOf(state, ctx))(row) : null;
+   if (row === undefined || told === null) return false;
+-  const kept = keptOf(json<StatementProposal>(row.proposal), told.proposal, taking.uptake);
++  // Its act is the one that was proposed, though they know its event by another id: that alone is no edit.
++  const held = { ...json<StatementProposal>(row.proposal), act: told.proposal.act };
++  const kept = keptOf(held, told.proposal, taking.uptake);
+   runIn(
+     tx,
+diff --git a/packages/substrate/organisation-forms/contract.ts b/packages/substrate/organisation-forms/contract.ts
+index c86697c72b..f832ea0635 100644
+--- a/packages/substrate/organisation-forms/contract.ts
++++ b/packages/substrate/organisation-forms/contract.ts
+@@ -503,5 +503,6 @@ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more:
+  *  whether the document it was seen by was purged since, or took it along, as it does from the moment it is expunged or
+  *  its file gives way, so that nobody might see it. That of a line
+- *  held is judged by the document, which it names still. */
++ *  held is judged by the document, which it names still. `at` is when a line held was recorded, by which who knew those
++ *  events by these ids is asked (`knownBy` of `substrate/time`), and `null` of one expunged. */
+ // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+ export type LineSeenBy = {
+@@ -510,4 +511,5 @@ export type LineSeenBy = {
+   readonly documents: readonly Id<string>[];
+   readonly events: readonly Id<string>[];
++  readonly at: Instant | null;
+ };
+ 
+diff --git a/packages/substrate/organisations/src/above.ts b/packages/substrate/organisations/src/above.ts
+index dd8d6d1cfa..fa0986c88a 100644
+--- a/packages/substrate/organisations/src/above.ts
++++ b/packages/substrate/organisations/src/above.ts
+@@ -131,5 +131,10 @@ export function lineSeenBy(organisations: Organisations, line: Id<string>): Line
+     if (isTie(row)) return null;
+     const isHeld = lineStands(row, state.standing());
+-    return { held: isHeld, purged: !isHeld, ...(isHeld ? seenBy(row) : tookToSee(row)) };
++    return {
++      held: isHeld,
++      purged: !isHeld,
++      ...(isHeld ? seenBy(row) : tookToSee(row)),
++      at: isHeld ? (text(row.made_at) as Instant) : null,
++    };
+   }
+   const [kept] = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE line = ${line}`);
+@@ -144,4 +149,4 @@ export function seenByRemoved(state: OrgState, kept: Row): LineSeenBy {
+     .rows(sql`SELECT document FROM ${LINE_REMOVED_DOCUMENT} WHERE line = ${text(kept.line)}`)
+     .map((one) => text(one.document) as Id<string>);
+-  return { held: false, purged: documents.length < Number(kept.cited), documents, events: json(kept.events) };
++  return { held: false, purged: documents.length < Number(kept.cited), documents, events: json(kept.events), at: null };
+ }
+diff --git a/packages/substrate/organisations/src/line-acts.ts b/packages/substrate/organisations/src/line-acts.ts
+index 2c9f0dba54..c88a8e0107 100644
+--- a/packages/substrate/organisations/src/line-acts.ts
++++ b/packages/substrate/organisations/src/line-acts.ts
+@@ -43,5 +43,5 @@ import { isObject, json, markFits, memberReason, pageLimit, text } from "./shape
+ import { type OrgState, runIn } from "./state.ts";
+ import { LINE, LINE_GIVEN } from "./tables.ts";
+-import { type HeldValidity, validityGiven } from "./validity.ts";
++import { asKnown, type HeldValidity, validityGiven } from "./validity.ts";
+ 
+ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+@@ -128,10 +128,11 @@ function saidOf({ valid }: HeldValidity): string {
+ 
+ /** Whether a row states what the line held from it states: its kind, ends, role, capacity and validity. The validity is
+- *  compared as stated, not judged again: an event bounding it may since have moved, and the row says what it said. */
+-function isAsHeld(state: OrgState, held: Row, row: Readonly<Record<string, unknown>>): boolean {
++ *  compared as stated, not judged again: an event bounding it may since have moved, and the row says what it said; and
++ *  two ids of one event say the same. */
++function isAsHeld(state: OrgState, ctx: CallContext, held: Row, row: Readonly<Record<string, unknown>>): boolean {
+   const valid = validityGiven(state, row.valid);
+   return (
+     valid !== null &&
+-    saidOf(valid) === saidOf(json<HeldValidity>(held.valid)) &&
++    saidOf(asKnown(state, ctx, valid)) === saidOf(asKnown(state, ctx, json<HeldValidity>(held.valid))) &&
+     row.kind === held.kind &&
+     row.from === held.from_entity &&
+@@ -212,5 +213,5 @@ export async function importSourceLinesRun(
+     out.push(...done.flatMap(({ isWritten, answer }) => (isWritten && answer !== null ? [answer] : [])));
+     const last = done.at(-1);
+-    if (last !== undefined && isAsHeld(state, last.line, row)) {
++    if (last !== undefined && isAsHeld(state, ctx, last.line, row)) {
+       if (last.answer === null) out.push({ key, refused: "event_unknown", detail: null });
+       else if (!last.isWritten) out.push(last.answer);
+@@ -227,5 +228,5 @@ export async function importSourceLinesRun(
+     }
+     const withdrawal = held === undefined ? null : withdrawalOf(state, held);
+-    if (held !== undefined && withdrawal?.replacedBy === undefined && isAsHeld(state, held, row)) {
++    if (held !== undefined && withdrawal?.replacedBy === undefined && isAsHeld(state, ctx, held, row)) {
+       const line = text(held.id) as LineId;
+       if (mark !== null)
+@@ -244,5 +245,5 @@ export async function importSourceLinesRun(
+     if (removed.length > 0) {
+       const isSeen = removed.every((one) =>
+-        seenByRemoved(state, one).events.every((event) => sawEvent(state, ctx, event)),
++        seenByRemoved(state, one).events.every((event) => sawEvent(state, ctx, event, null)),
+       );
+       out.push({ key, refused: isSeen ? "line_expunged" : "event_unknown", detail: null });
+diff --git a/packages/substrate/organisations/src/lines.ts b/packages/substrate/organisations/src/lines.ts
+index f89af43fa4..b641434225 100644
+--- a/packages/substrate/organisations/src/lines.ts
++++ b/packages/substrate/organisations/src/lines.ts
+@@ -386,4 +386,8 @@ export function withdrawalOf(state: OrgState, line: Row): Line["withdrawn"] {
+ }
+ 
++/** A line's validity as the call reads it, by its row. */
++const validityOf = (state: OrgState, ctx: CallContext, { valid, made_at }: Row) =>
++  resolveValidity(state, ctx, json<HeldValidity>(valid), text(made_at) as Instant);
++
+ /** A line's withdrawal as the call reads it, naming the line that took its place only where the call may see that one: a
+  *  source's row cites no document, so by the events that bound it. */
+@@ -392,6 +396,6 @@ function withdrawalSeen(state: OrgState, ctx: CallContext, line: Row): Line["wit
+   const withdrawal = withdrawalOf(state, line);
+   if (withdrawal?.replacedBy === undefined) return withdrawal;
+-  const [row] = state.rows(sql`SELECT valid FROM ${LINE} WHERE id = ${withdrawal.replacedBy}`);
+-  if (row !== undefined && resolveValidity(state, ctx, json<HeldValidity>(row.valid)) !== null) return withdrawal;
++  const [row] = state.rows(sql`SELECT valid, made_at FROM ${LINE} WHERE id = ${withdrawal.replacedBy}`);
++  if (row !== undefined && validityOf(state, ctx, row) !== null) return withdrawal;
+   const { replacedBy: _, ...rest } = withdrawal;
+   return rest;
+@@ -405,5 +409,5 @@ export const lineStands = (row: Row, stands: Standing): boolean =>
+ /** A line as the call reads it, or `null` where the call may not see it: a declared tie only to its member and
+  *  administrators; any other line only while what it was read from stands, and where the call sees the document its
+- *  passage lies in and every event bounding it. A read of many lines gives all of them one `stands`. */
++ *  passage lies in and every event bounding it, which it knew by the id held (`resolveValidity`). A read of many lines gives all of them one `stands`. */
+ // canon:ttfbje — A member's ties are seen by that member and by administrators
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+@@ -420,5 +424,5 @@ export function lineView(
+   } else if (row.document !== null && !state.sees(ctx, text(row.document))) return null;
+   if (!lineStands(row, stands)) return null;
+-  const valid = resolveValidity(state, ctx, json<HeldValidity>(row.valid));
++  const valid = validityOf(state, ctx, row);
+   if (valid === null) return null;
+   const id = text(row.id);
+diff --git a/packages/substrate/organisations/src/notes.ts b/packages/substrate/organisations/src/notes.ts
+index 5aadd49b2d..5e12f38fc8 100644
+--- a/packages/substrate/organisations/src/notes.ts
++++ b/packages/substrate/organisations/src/notes.ts
+@@ -37,5 +37,5 @@ const keeps = (state: OrgState): KeepsNotes => ({
+   record: state.record,
+   tables: EXPUNGED,
+-  sees: (ctx, event) => sawEvent(state, ctx, event),
++  sees: (ctx, event) => sawEvent(state, ctx, event, null),
+ });
+ 
+@@ -58,5 +58,5 @@ function boundsGone(state: OrgState, ctx: CallContext, row: Row, about: NotedFie
+   const { documents, events } = seenBy(row);
+   if (events.length === 0 || !documents.every((one) => state.sees(ctx, one))) return [];
+-  if (!events.every((one) => sawEvent(state, ctx, one))) return [];
++  if (!events.every((one) => sawEvent(state, ctx, one, text(row.made_at) as Instant))) return [];
+   return [...new Set(events)].flatMap((event) => eventsRemoved(state.time, ctx, { event }, about));
+ }
+diff --git a/packages/substrate/organisations/src/removed.ts b/packages/substrate/organisations/src/removed.ts
+index 1c3308fa3c..ccbe2efca7 100644
+--- a/packages/substrate/organisations/src/removed.ts
++++ b/packages/substrate/organisations/src/removed.ts
+@@ -1,10 +1,10 @@
+ // What is told of a line removed for good: that it was, to whoever might have seen it; and, for the package that keeps
+ // the litigation holds, that an expunging went on under one.
+-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
++import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import { expungedSeen } from "@civicsmith/kernel-record";
+ import { type ExpungeGround, sql, tombstones, tombstonesFor } from "@civicsmith/kernel-store";
+ import type { Page } from "@civicsmith/substrate-entities";
+-import { eventAttestedOnce, eventOf } from "@civicsmith/substrate-time";
++import { eventOf, knownBy } from "@civicsmith/substrate-time";
+ import type { ExpungedDespiteHold, Organisations, RemovedForGood, UnderHoldPosition } from "../contract.ts";
+ import { seenByRemoved } from "./above.ts";
+@@ -15,4 +15,5 @@ import { pageLimit, text } from "./shapes.ts";
+ import { OrgState } from "./state.ts";
+ import { EXPUNGED, LINE, LINE_REMOVED, MEMBER_TIE, PROPOSAL } from "./tables.ts";
++import { knewEvent } from "./validity.ts";
+ 
+ /** Whether the call sees a document that something removed was seen by, or, where the document is itself gone, would
+@@ -23,16 +24,16 @@ const mightSee = (state: OrgState, ctx: CallContext, document: Id<string>): bool
+   state.sees(ctx, document) || expungedSeen(state.record, ctx, document) !== null;
+ 
+-/** Whether the call sees an event; one whose day is to be worked out again is seen still. */
+-function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
++/** Whether the call sees an event, one whose day is to be worked out again too, or saw it till what attested it went,
++ *  where it sees the documents of any one attestation of it still, or could as they went: and knew it by that id, by when
++ *  the line was recorded or, where that is kept no more, before any joining. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function sawEvent(state: OrgState, ctx: CallContext, event: Id<string>, at: Instant | null): boolean {
+   const read = eventOf(state.time, ctx, event);
+-  return read.ok || read.code === "when_stale";
++  if (read.ok || read.code === "when_stale") return knewEvent(state, ctx, read, event, at);
++  return knownBy(state.time, ctx, event, at).some(
++    (on) => on.length > 0 && on.every((one) => mightSee(state, ctx, one)),
++  );
+ }
+ 
+-/** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
+- *  attestation of it still, or could as they went. */
+-export const sawEvent = (state: OrgState, ctx: CallContext, event: Id<string>): boolean =>
+-  seesEvent(state, ctx, event) ||
+-  eventAttestedOnce(state.time, event).some((on) => on.length > 0 && on.every((one) => mightSee(state, ctx, one)));
+-
+ /** What a ground names: the court order, or the kind of demand. */
+ const namedBy = (ground: ExpungeGround): string | null =>
+@@ -60,5 +61,5 @@ export async function linesRemovedOfRun(
+     const { purged, documents, events } = seenByRemoved(state, row);
+     if (purged || !documents.every((one) => mightSee(state, ctx, one))) continue;
+-    if (!events.every((one) => sawEvent(state, ctx, one))) continue;
++    if (!events.every((one) => sawEvent(state, ctx, one, null))) continue;
+     // The ground, the member and the instant stand on the tombstone alone, whose key holds the line's id.
+     const left = must(tombstonesFor(state.store, LINE, { id: text(row.line) }, 0, 1), "a line's tombstone");
+diff --git a/packages/substrate/organisations/src/validity.ts b/packages/substrate/organisations/src/validity.ts
+index b61f8f6867..e21e2c511e 100644
+--- a/packages/substrate/organisations/src/validity.ts
++++ b/packages/substrate/organisations/src/validity.ts
+@@ -11,7 +11,8 @@ import {
+   type When,
+ } from "@civicsmith/found-civil-time";
++import type { Id, Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import type { AsJson } from "@civicsmith/substrate-entities";
+-import { dateGiven, type Event, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
++import { dateGiven, type Event, eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
+ import { asJson, isObject } from "./shapes.ts";
+ import type { OrgState } from "./state.ts";
+@@ -86,4 +87,30 @@ export function validityGiven(state: OrgState, given: unknown): HeldValidity | n
+ }
+ 
++type EventRead = ReturnType<typeof eventOf>;
++/** Whether an event as read is one that no other was joined into. */
++const isAlone = (read: EventRead): boolean => read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"));
++
++/** Whether the call, which read an event so, knew it by the id that something kept names it by, before any joining or by
++ *  when that was kept (`null` of what is gone, whose time is kept no more). Of an event that none was joined into, whoever sees it did.
++ *  Whether the call sees the event now is asked beside it. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const knewEvent = (
++  state: OrgState,
++  ctx: CallContext,
++  read: EventRead,
++  id: string,
++  at: Instant | null,
++): boolean => isAlone(read) || knownBy(state.time, ctx, id as Id<string>, at).length > 0;
++
++/** A validity with each event that bounds it by the id that the call knows it by, so that what a member records is theirs
++ *  still once two events that were joined are parted. */
++export function asKnown(state: OrgState, ctx: CallContext, { valid }: HeldValidity): HeldValidity {
++  const known = (bound: HeldBound): HeldBound =>
++    bound === null || typeof bound === "string"
++      ? bound
++      : { ...bound, event: eventKnownAs(state.time, ctx, bound.event as Id<string>) };
++  return { valid: { ...valid, from: known(valid.from), to: known(valid.to) } };
++}
++
+ /** Takes a validity from outside, and answers it as held with the events it names, or why it is refused: not of the
+  *  form (`validityGiven`), or its end before its start (`validity_malformed`); or an event unknown, unseen, or not of a
+@@ -111,21 +138,29 @@ export function judgeValidity(
+   const [start, end] = [ends[0] ?? null, ends[1] ?? null];
+   if (start !== null && end !== null && compare(start, end) === "after") return "validity_malformed";
+-  return { held, events };
++  return { held: asKnown(state, ctx, held), events };
+ }
+ 
+-/** A held validity as a read answers it: each event bound with its "when" as the call reads it, or `null` where an
+- *  event is not seen, since what rests on an unseen event is withheld whole. One whose day is being worked out again, and
++/** A held validity as a read answers it, given when it was recorded: each event bound with its "when" as the call reads
++ *  it, by the id that the call knows it by; or `null` where an event is not seen, or the call didn't know it by the id held,
++ *  since what rests on an unseen event is withheld whole. One whose day is being worked out again, and
+  *  one of which all that the call saw was withdrawn, bounds it still, by no day known. */
+ // canon:8ghvb1 — Undetermined is a first-class answer
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+-export function resolveValidity(state: OrgState, ctx: CallContext, held: HeldValidity): AsJson<Validity> | null {
++export function resolveValidity(
++  state: OrgState,
++  ctx: CallContext,
++  held: HeldValidity,
++  recorded: Instant,
++): AsJson<Validity> | null {
+   const side = (bound: HeldBound): Validity["valid"]["from"] | undefined => {
+     if (bound === null || typeof bound === "string") return bound;
+     const event = eventOf(state.time, ctx, bound.event);
++    if (!knewEvent(state, ctx, event, bound.event, recorded)) return undefined;
++    const id = isAlone(event) ? bound.event : eventKnownAs(state.time, ctx, bound.event as Id<string>);
+     if (!event.ok) {
+       const isHeld = event.code === "when_stale" || eventWithdrawn(state.time, ctx, bound.event).length > 0;
+-      return isHeld ? { event: bound.event, edge: bound.edge, at: null } : undefined;
++      return isHeld ? { event: id, edge: bound.edge, at: null } : undefined;
+     }
+-    return { event: bound.event, edge: bound.edge, at: whenOf(event.value) };
++    return { event: id, edge: bound.edge, at: whenOf(event.value) };
+   };
+   const from = side(held.valid.from);
+diff --git a/packages/substrate/people/src/notes.ts b/packages/substrate/people/src/notes.ts
+index ab4e3fafd6..4694763b1e 100644
+--- a/packages/substrate/people/src/notes.ts
++++ b/packages/substrate/people/src/notes.ts
+@@ -33,5 +33,5 @@ const keeps = (state: PeopleState): KeepsNotes => ({
+   tables: EXPUNGED,
+   sees: (ctx, id) =>
+-    state.sees(ctx, id) || lineSaw(state, ctx, lineSeenBy(state.organisations, id)) || eventSaw(state, ctx, id),
++    state.sees(ctx, id) || lineSaw(state, ctx, lineSeenBy(state.organisations, id)) || eventSaw(state, ctx, id, null),
+ });
+ 
+diff --git a/packages/substrate/people/src/sight.ts b/packages/substrate/people/src/sight.ts
+index 5183928bb0..c3ab08f749 100644
+--- a/packages/substrate/people/src/sight.ts
++++ b/packages/substrate/people/src/sight.ts
+@@ -1,9 +1,9 @@
+ // What a call may see: an entity, and what a claim or something since removed was seen by.
+-import type { Id } from "@civicsmith/kernel-grammar";
++import type { Id, Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { expungedSeen } from "@civicsmith/kernel-record";
+ import { type Entity, entityOf } from "@civicsmith/substrate-entities";
+-import { lineSeenBy } from "@civicsmith/substrate-organisations";
+-import { eventAttestedOnce, eventOf } from "@civicsmith/substrate-time";
++import { type LineSeenBy, lineSeenBy } from "@civicsmith/substrate-organisations";
++import { eventOf, knownBy } from "@civicsmith/substrate-time";
+ import type { PeopleState } from "./state.ts";
+ 
+@@ -20,17 +20,24 @@ export function personOf(state: PeopleState, ctx: CallContext, id: unknown): Ent
+ }
+ 
+-/** Whether the call may see an event, one whose when is stale included. */
+-const eventSeen = (state: PeopleState, ctx: CallContext, id: string): boolean => {
++/** By which documents the call knew an event by the id that something kept names it by, before any joining or by when that
++ *  was kept: `null` of what is gone, whose time is kept no more. */
++const knewBy = (state: PeopleState, ctx: CallContext, id: string, at: Instant | null) =>
++  knownBy(state.time, ctx, id as Id<string>, at);
++
++/** Whether the call may see an event, one whose when is stale included, and knew it by that id; of an event that none was
++ *  joined into, whoever sees it did. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++const eventSeen = (state: PeopleState, ctx: CallContext, id: string, at: Instant | null): boolean => {
+   const event = eventOf(state.time, ctx, id);
+-  return event.ok || event.code === "when_stale";
++  if (!event.ok && event.code !== "when_stale") return false;
++  const isAlone = event.ok && !event.value.aliases.some((one) => one.startsWith("EVT-"));
++  return isAlone || knewBy(state, ctx, id, at).length > 0;
+ };
+ 
+ /** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
+- *  attestation of it still, or could as they went. */
+-export const eventSaw = (state: PeopleState, ctx: CallContext, id: string): boolean =>
+-  eventSeen(state, ctx, id) ||
+-  eventAttestedOnce(state.time, id as Id<string>).some(
+-    (on) => on.length > 0 && on.every((one) => seenWhenHeld(state, ctx, one)),
+-  );
++ *  attestation of it still, or could as they went; and knew it by that id. */
++export const eventSaw = (state: PeopleState, ctx: CallContext, id: string, at: Instant | null): boolean =>
++  eventSeen(state, ctx, id, at) ||
++  knewBy(state, ctx, id, at).some((on) => on.length > 0 && on.every((one) => seenWhenHeld(state, ctx, one)));
+ 
+ /** Whether the call may see a document by which something since removed was seen: one held, as the record judges it; one
+@@ -52,14 +59,14 @@ export const sawAll = (state: PeopleState, ctx: CallContext, by: SeenBy): boolea
+   !by.purged &&
+   by.documents.every((document) => seenWhenHeld(state, ctx, document)) &&
+-  by.events.every((event) => eventSeen(state, ctx, event));
++  by.events.every((event) => eventSeen(state, ctx, event, null));
+ 
+ /** Whether the call sees a line, given what it is seen by, or saw it till what attested an event that bounds it went: by
+  *  this is judged who is told what went, and never what is shown. */
+ // canon:tnxf4b — The removal of cited material is never silent
+-export const lineSaw = (state: PeopleState, ctx: CallContext, by: SeenBy | null): boolean =>
++export const lineSaw = (state: PeopleState, ctx: CallContext, by: LineSeenBy | null): boolean =>
+   by !== null &&
+   !by.purged &&
+   by.documents.every((one) => seenWhenHeld(state, ctx, one)) &&
+-  by.events.every((one) => eventSaw(state, ctx, one));
++  by.events.every((one) => eventSaw(state, ctx, one, by.at));
+ 
+ /** Whether the call may see a line that a claim names, held or since expunged; never what is no line. */
+@@ -70,4 +77,6 @@ export function lineSeen(state: PeopleState, ctx: CallContext, line: string): bo
+   if (by === null) return false;
+   if (!by.held) return sawAll(state, ctx, by);
+-  return by.documents.every((one) => state.sees(ctx, one)) && by.events.every((one) => eventSeen(state, ctx, one));
++  return (
++    by.documents.every((one) => state.sees(ctx, one)) && by.events.every((one) => eventSeen(state, ctx, one, by.at))
++  );
+ }
