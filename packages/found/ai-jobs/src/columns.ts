@@ -1,6 +1,7 @@
 // What an AI is told of a table's columns: by their form alone what their cells are, how many are empty and how many differ, from
-// where to where they go, and some of them. Every word is one that was tried (`ai-table-words.md`, part c), but for a column
-// without a filled cell, which was never sent. Lines that only add up others count for nothing in it.
+// where to where they go, and some of them. Every word is one that was tried (`ai-table-words.md`, part c), but for two that were
+// never sent: a column without a filled cell, and how many cells are empty in one of numbers or identifiers. Lines that only add
+// up others count for nothing in it.
 
 import { compareDecimals, type Decimal } from "@civicsmith/found-calc";
 import type { Cell, Table } from "./table.ts";
