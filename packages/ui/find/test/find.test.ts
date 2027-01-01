@@ -619,10 +619,11 @@ test("a chain whose dates don't settle the day is never said to hold", () => {
 // canon:87nzj6 — The member opens a question from a chain; no finding rests on a declared or hunch step
 test("a chain that stands twice on the screen is acted on where the member opened it alone", () => {
   const step = hop("REL-1", "ENT-1", "ENT-2", GRADED);
+  const path = { hops: [step], grade: null, lead: false, undetermined: false };
   const { acts } = drawn(explore, {
     subject: "ENT-1",
-    memory: { trail: ["ENT-1", "ENT-2"], steps: { "ENT-2": [step] }, asking: "built REL-1" },
-    readings: { around: walked({ paths: [{ hops: [step], grade: null, lead: false, undetermined: false }] }) },
+    memory: { trail: ["ENT-1", "ENT-2"], steps: { "ENT-2": [step] }, asking: { at: "built REL-1", path } },
+    readings: { around: walked({ paths: [path] }) },
   });
   assert.deepEqual(acts, ["open_question"]);
 });
