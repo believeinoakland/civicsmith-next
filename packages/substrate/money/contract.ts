@@ -650,6 +650,8 @@ export type MoneyFact = {
   readonly source: FactSource;
   /** Absent of one that cites no passage. */
   readonly inText?: FigureInText;
+  /** `inText` of the fact that one read from another rests on in the end; absent where that one cites no passage. */
+  readonly beneath?: FigureInText;
   readonly method: ReadingMethod;
   readonly grade: MoneyGrade;
   readonly attestations: readonly FigureAttestation[];
@@ -1126,6 +1128,7 @@ export type FactLabel = {
   readonly period: AccountingPeriod;
   readonly withdrawn: boolean;
   readonly inText?: FigureInText;
+  readonly beneath?: FigureInText;
   readonly membersOnly?: true;
 };
 
@@ -1331,6 +1334,7 @@ export type FigureState = {
   readonly place: number | null;
   readonly laterThan: readonly MoneyFactId[];
   readonly inText?: FigureInText;
+  readonly beneath?: FigureInText;
   readonly membersOnly?: true;
 };
 

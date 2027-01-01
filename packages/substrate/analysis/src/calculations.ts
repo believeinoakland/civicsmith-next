@@ -427,8 +427,29 @@ export async function readRun(
     : accept(calculationTold(state, ctx, calculationOf(state, ctx, row)));
 }
 
-/** Answers a page of the calculations naming a project as focus, or an input, that the call may see whole, in the
- *  order made. A project the caller has not joined is answered as one naming nothing: an empty page. */
+/** The rows, the newest first, of the calculations made before one (`before`, its number) that name a project as focus,
+ *  or any of some inputs, or of every one. Only what a page is made by is read here: each is read whole as it is shown. */
+function calculationsBefore(
+  state: AnalysisState,
+  before: number,
+  focus: string | null,
+  inputs: readonly string[] | null,
+): readonly Row[] {
+  if (focus !== null)
+    return state.rows(
+      sql`SELECT id, seq, made_at FROM ${CALCULATION} WHERE focus = ${focus} AND seq < ${before} ORDER BY seq DESC`,
+    );
+  if (inputs === null)
+    return state.rows(sql`SELECT id, seq, made_at FROM ${CALCULATION} WHERE seq < ${before} ORDER BY seq DESC`);
+  const refs = JSON.stringify(inputs.map((one) => notedBy(state, one)));
+  return state.rows(
+    sql`SELECT id, seq, made_at FROM ${CALCULATION} WHERE id IN (SELECT calculation FROM ${CALC_INPUT} WHERE ref IN (SELECT value FROM json_each(${refs}))) AND seq < ${before} ORDER BY seq DESC`,
+  );
+}
+
+/** Answers a page of the calculations that the call may see whole, the newest first: those naming a project as focus, or
+ *  any of some inputs, or every one. A project the caller has not joined is answered as one naming nothing: an empty
+ *  page. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export async function calculationsOfRun(
@@ -438,31 +459,35 @@ export async function calculationsOfRun(
 ): Answer<CalculationPage, "arguments_malformed" | "position_malformed"> {
   const args = parseCalculationsOf(given);
   if (!args.ok) return args;
-  const { focus, input } = args.value;
+  const { focus } = args.value;
+  const inputs = inputsSought(args.value.input);
   const limit = wholeIn(args.value.limit, 1, PAGE_MAX);
-  if (limit === null || (focus === null) === (input === null)) return refuse("arguments_malformed");
+  if (limit === null || inputs === "malformed" || (focus !== null && inputs !== null))
+    return refuse("arguments_malformed");
   // A position is the last calculation's own id, never its number, which would tell how many were made before it.
   // canon:m3nb22 — A count is a disclosure
   const last = args.value.after === null ? null : calculationRow(state, ctx, args.value.after);
   if (last === null && args.value.after !== null) return refuse("position_malformed");
-  const after = Number(last?.seq ?? 0);
   if (focus !== null && !seesProject(ctx, focus)) return accept({ items: [], next: null, removed: [] });
-  const rows =
-    focus !== null
-      ? state.rows(sql`SELECT * FROM ${CALCULATION} WHERE focus = ${focus} AND seq > ${after} ORDER BY seq`)
-      : state.rows(
-          sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${notedBy(state, input ?? "")} AND c.seq > ${after} ORDER BY c.seq`,
-        );
+  const rows = calculationsBefore(state, Number(last?.seq ?? Number.MAX_SAFE_INTEGER), focus, inputs);
   // The first page tells it of the whole list.
   // canon:tnxf4b — The removal of cited material is never silent
   const removed = last === null ? calculationsRemoved(state, ctx, rows) : [];
   const items: Calculation[] = [];
-  for (const row of rows) {
-    if (calculationRow(state, ctx, text(row.id)) === null) continue;
+  for (const { id } of rows) {
+    const row = calculationRow(state, ctx, text(id));
+    if (row === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null, removed });
     items.push(calculationTold(state, ctx, calculationOf(state, ctx, row)));
   }
   return accept({ items, next: null, removed });
+}
+
+/** The inputs that a list of calculations is asked by: one, several, or `null` for none. */
+function inputsSought(input: unknown): readonly string[] | null | "malformed" {
+  if (input === null) return null;
+  const all: readonly unknown[] = Array.isArray(input) ? input : [input];
+  return all.length > 0 && all.every((one) => typeof one === "string") ? all : "malformed";
 }
 
 /** A figure as a spreadsheet cell: its signed value, or, for a range, both its ends as text, which no formula takes for
