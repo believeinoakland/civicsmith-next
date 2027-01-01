@@ -1208,8 +1208,8 @@ export const findStanding: (
 // ---- for the package that tells whom material bears on ----
 
 /** Which entities one document names: each, of any kind, once, with the name of its that was met, by a reference its
- *  reading resolved to it and nobody reported wrong, else as one that stands whole in the text; or `null`, where `was`
- *  says that nothing changed. `stands` is a digest of the text, the references and the registry's names. */
+ *  reading resolved to it and nobody reported wrong, else as a name of its that stands whole in the text; or `null`,
+ *  where `was` says that nothing changed. `stands` is a digest of the text, the references and the registry's names. */
 export type SubjectsNamed = {
   readonly document: Id<string>;
   readonly stands: string;
@@ -1373,8 +1373,8 @@ export const releaseSelection: Op<
 
 /** Takes the handle, the call's context and a selection's id as given from outside, and returns every thing in it as
  *  the call may see it now, in the order it was picked, with what changed; or refuses. It is for the package whose act
- *  lands on the set, which by its stated mode goes on, reports or refuses where the set moved (`setMoved`). It holds
- *  the selection no longer. */
+ *  lands on the set, which by its stated mode goes on, reports or refuses where the set moved (`setMoved`). Its
+ *  term stays as it was. */
 // canon:wfdzn6 — A selection is held by the system, not by the client
 // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
 // canon:58xw4m — Two shapes of selection: a held selection with an expiry and drift detection, and an enumerated set

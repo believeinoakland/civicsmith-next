@@ -184,13 +184,18 @@ export function excerptAround(text: string, { from, to }: Span): Excerpt {
   const shown = excerptAt(near, tokensOf(near), [{ from: from - begins, to: to - begins }]);
   return { ...shown, cutBefore: shown.cutBefore || begins > 0, cutAfter: shown.cutAfter || ends < text.length };
 }
-/** A text's words around the first of some places in it. */
+/** A text's words around the first of some places in it: that one whole, where an excerpt holds it, so what stands before
+ *  a long one is the less. */
 function excerptAt(text: string, tokens: readonly Token[], spans: readonly Span[]): Excerpt {
   const first = spans[0]?.from ?? 0;
-  const before =
-    text.length <= EXCERPT_MAX ? 0 : Math.max(0, Math.min(first - EXCERPT_MAX / 4, text.length - EXCERPT_MAX));
+  const last = spans[0]?.to ?? first;
+  const lead = Math.max(0, Math.min(EXCERPT_MAX / 4, EXCERPT_MAX - (last - first)));
+  const before = text.length <= EXCERPT_MAX ? 0 : Math.max(0, Math.min(first - lead, text.length - EXCERPT_MAX));
   const from = before === 0 ? 0 : Math.min(first, tokens.find((token) => token.from >= before)?.from ?? first);
-  const to = tokens.reduce((end, token) => (token.to <= from + EXCERPT_MAX ? Math.max(end, token.to) : end), from);
+  const to = tokens.reduce(
+    (end, token) => (token.to <= from + EXCERPT_MAX ? Math.max(end, token.to) : end),
+    last <= from + EXCERPT_MAX ? Math.max(from, last) : from,
+  );
   const end = text.length <= from + EXCERPT_MAX ? text.length : to === from ? from + EXCERPT_MAX : to;
   const matches: Span[] = [];
   for (const span of spans) {

@@ -36,4 +36,27 @@ export const Cases = casesObject({
     assert.ok(around.text.includes("No vote was taken on it that night.") && around.text.length <= 300);
     assert.deepEqual([around.cutBefore, around.cutAfter], [true, true]);
   },
+
+  // canon:r36beb — "Find in this", and browse
+  "a match nearly as long as an excerpt is shown whole among the words that still have room": async (state, env) => {
+    const w = await world(state, env);
+    const rule = `The office shall publish ${"every report of the harbor and ".repeat(7)}its minutes (each year).`;
+    assert.ok(rule.length > 225 && rule.length < 300);
+    const text = `${"The quay stood. ".repeat(30)}${rule} ${"The pier was looked at. ".repeat(30).trim()}\n`;
+    const document = await w.read(text, { name: "rules.txt" });
+    await w.settle();
+    const { matches } = await w.done("ann", findInThis, {
+      ask: { within: { in: "documents", documents: [document] }, kinds: ["requirements"], term: null },
+      after: null,
+      limit: 20,
+    });
+    const [one, ...more] = matches;
+    const around = one?.around ?? assert.fail("it has words around it");
+    assert.equal(more.length, 0);
+    assert.deepEqual(
+      around.matches.map(({ from, to }) => around.text.slice(from, to)),
+      [one?.words],
+    );
+    assert.ok(one?.words.startsWith("The office shall") && one.words.length > 225 && around.text.length <= 300);
+  },
 });

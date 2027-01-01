@@ -173,6 +173,8 @@ export async function openAccount(
     put(
       sql`UPDATE ${ACCOUNT} SET open_projects = ${since("projects")}, open_members = ${since("members")} WHERE account = ${account}`,
     );
+    // A member's own is opened to nobody: it stands on a project's list by its loan, which this doesn't end.
+    if (owner.kind === "member") return;
     if (!to.projects) putLeft(put, account, ctx.caller, "project:%");
     if (!to.members) putLeft(put, account, ctx.caller, "member:%");
   });
