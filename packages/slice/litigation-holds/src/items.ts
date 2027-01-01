@@ -225,7 +225,8 @@ const ofHold = <K extends string>(
   };
   return { order: raisedAt(state, at, key), item: item as Item };
 };
-/** What is still to be said of a hold from before a sentence was asked for, to whoever placed it; and, in a copy put
+/** What is still to be said of a hold with no sentence, from before one was asked for or since it was removed, to whoever
+ *  placed it; and, in a copy put
  *  back, where what was locked for one stayed, to them and to the administrators who see it. */
 function wanting(state: State, ctx: CallContext, holds: readonly HeldHold[]): readonly Raised[] {
   const putBack = putBackAt(state) as Instant | null;
@@ -233,7 +234,7 @@ function wanting(state: State, ctx: CallContext, holds: readonly HeldHold[]): re
     if (hold.released !== null || !isTold(ctx, [hold]) || !onAllowed(state, ctx, hold.on, "look")) return [];
     const { by, at } = hold.placed;
     const all: Raised[] = [];
-    if (by === ctx.caller && sentenceOf(state, hold.hold) === null)
+    if (by === ctx.caller && (sentenceOf(state, hold.hold)?.words ?? null) === null)
       all.push(ofHold(state, { kind: DISPUTE, key: `dispute/${hold.hold}`, hold, code: "dispute_unsaid", at }, {}));
     if (putBack !== null && at <= putBack)
       all.push(
@@ -246,11 +247,12 @@ function wanting(state: State, ctx: CallContext, holds: readonly HeldHold[]): re
     return all;
   });
 }
-/** What a member was told of disputes, and that one is over: the sentence, and nothing of what the hold is on. */
+/** What a member was named to be told of disputes, and that one is over: the sentence, and nothing of what the hold is on.
+ *  Whoever placed a hold needs no telling of it. */
 function disputes(state: State, ctx: CallContext): readonly Raised[] {
   if (ctx.class !== "interface") return [];
-  return toldOf(state, ctx.caller, false).flatMap(({ held, dispute, since }): Raised[] => {
-    if (dispute === null) return [];
+  return toldOf(state, ctx.caller, false).flatMap(({ held, dispute, since, isNamed }): Raised[] => {
+    if (dispute === null || !isNamed) return [];
     const { placed, released: ended } = held;
     const more = (code: "asked_to_keep" | "dispute_over") => {
       const said = {

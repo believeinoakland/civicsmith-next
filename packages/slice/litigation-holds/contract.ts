@@ -68,10 +68,12 @@
 // | anything else | `locked`: it is out of sight at once, and the store keeps a copy that nobody can open |
 //
 // That everybody who sees a thing may see a hold is so where the hold is on something of no project, or is on that very
-// case; or where the thing is of the hold's project and of no other, and a document is limited to it besides. What is its
-// owner's alone is told by the package that holds it; or by the place: it was made in a project that was its creator's own
-// matter ever since, and never to be seen outside (`aloneIn`). Of a thing known by the place alone an answer may name
-// something else of the same act, and a schedule asks nobody: it is then locked.
+// case; or where the thing is of the hold's project and of no other, and is limited to it or held in its own scope: a
+// question opened to the team isn't. Who counts as told of a dispute: each member named, and whoever placed the hold.
+// What is its owner's alone is told by the package that holds it; or by the place: it was made in a project that was its
+// creator's own matter ever since, and never to be seen outside or before, as in the inbox (`aloneIn`). Of a thing known
+// by the place alone an answer that names nothing of it is heard for one minute, as of the act sent again after it, and
+// locks it; and so does a schedule, which asks nobody.
 //
 // What is unlawful to hold, a court orders gone or a listed demand names goes for good, hold or none.
 //
@@ -260,8 +262,8 @@ export type CaseReader = (
  *  bound with `LITIGATION_HOLDS_ITEMS`; its hold on questions it opens; the handles of actions, the docket, the
  *  drafts of cases and the cases prepared; the reader of cases; authority's readers; the kinds of lawful demand; the
  *  team's jurisdiction, in whose zone the day of an act is read; whose matter alone a project has been since it was
- *  made (`aloneIn`): hidden ever since, joined by nobody but its creator, whom it answers, and with nothing of it
- *  published, else `null`; the context of the scheduler's own calls, which
+ *  made (`aloneIn`): hidden ever since, joined by nobody but its creator, whom it answers, with nothing of it
+ *  published, and with none of the things given seen by others before, else `null`; the context of the scheduler's own calls, which
  *  sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type LitigationHoldsStart = {
@@ -283,7 +285,7 @@ export type LitigationHoldsStart = {
   readonly activeMember: ActiveMemberReader;
   readonly demandKinds: DemandKindReader;
   readonly jurisdiction: () => Jurisdiction;
-  readonly aloneIn: (project: Id<string>) => Actor | null;
+  readonly aloneIn: (project: Id<string>, things: readonly Id<string>[]) => Actor | null;
   readonly whole: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -550,7 +552,7 @@ export const tellOfHold: Op<
 > = tellOfHoldImpl;
 
 /** Takes a hold that the call may see, and answers the sentence on what its dispute is about, `null` for one from before
- *  it was asked for; and who was told, and when. A member's own session alone. */
+ *  it was asked for; and who was named to be told, and when. A member's own session alone. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const holdDispute: Op<
   { readonly hold: string },
@@ -563,8 +565,8 @@ export const holdDispute: Op<
   "look"
 > = holdDisputeImpl;
 
-/** Answers the disputes that stand of which the caller was told: the sentence, who placed the hold and since when they
- *  know. It names nothing of what a hold is on; its id is for `sayItBears` alone, and opens no hold. A member's own
+/** Answers the disputes that stand of which the caller was told, or whose hold they placed: the sentence, who placed it
+ *  and since when they know. It names nothing of what a hold is on; its id is for `sayItBears` alone, and opens no hold. A member's own
  *  session alone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -920,7 +922,7 @@ export type HoldUnsaidCode = "hold_unsaid";
  *  come with a code: `by`, who released the hold or removed the thing. */
 export type HoldToldCode =
   "hold_released" | "removed_under_hold" | "removed_by_unsaid" | "locked_under_hold" | "left_with_copy";
-/** What an item says about a hold placed before its dispute was asked for: that it is still to be said. */
+/** What an item says about a hold with no sentence on its dispute: that it is still to be said. */
 export type DisputeUnsaidCode = "dispute_unsaid";
 /** What an item says to whoever was told of a dispute: what they are asked to keep things about. The values: `about`, the
  *  sentence; `by`, who placed the hold; and `since`, the day they were told. */
@@ -940,7 +942,8 @@ export type DisputeOverCode = "dispute_over";
  *  that it happened, by whom and when. A Status too, to whoever placed a hold, of what it covers that went out of sight
  *  and is locked; and to them and the administrators who see it, in a copy put back.
  *
- *  A To-do, to whoever placed a hold from before its dispute was asked for. And to each member told of a dispute one
+ *  A To-do, to whoever placed a hold with no sentence on its dispute, from before one was asked for or since it was
+ *  removed. And to each member told of a dispute one
  *  while it stands, and a Status once it is over: with the sentence, and nothing of what the hold is on. */
 // canon:7vkb7r — Litigation hold
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

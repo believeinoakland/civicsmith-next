@@ -38,20 +38,24 @@ export type ToldHold = {
   readonly dispute: string | null;
   /** Since when they know. */
   readonly since: Telling["at"];
+  /** Whether they were named to be told, and didn't only place it. */
+  readonly isNamed: boolean;
 };
-/** The holds that a member was told of: those that stand, or every one. */
+/** The holds that a member knows of: those they were named to be told of, and those they placed; that stand, or every
+ *  one. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export function toldOf(state: State, member: Actor, standingOnly = true): readonly ToldHold[] {
   const since = new Map(
     state
       .rows(sql`SELECT thing, min(at) AS at FROM ${TOLD} WHERE member = ${member} GROUP BY thing`)
       .map(({ thing, at }) => [String(thing), String(at) as Telling["at"]] as const),
   );
-  if (since.size === 0) return [];
   return holdsHeld(state, { standing: standingOnly }).flatMap((held) => {
-    const at = since.get(held.hold);
-    return at === undefined
-      ? []
-      : [{ hold: held.hold, held, dispute: sentenceOf(state, held.hold)?.words ?? null, since: at }];
+    const { hold, placed } = held;
+    const named = since.get(hold);
+    const at = placed.by === member ? placed.at : named;
+    if (at === undefined) return [];
+    return [{ hold, held, dispute: sentenceOf(state, hold)?.words ?? null, since: at, isNamed: named !== undefined }];
   });
 }
 

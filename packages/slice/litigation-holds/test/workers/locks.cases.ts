@@ -5,6 +5,7 @@ import { isLocked, type LockAsked, registerLocks } from "@civicsmith/kernel-stor
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
   askedToKeep,
@@ -56,25 +57,30 @@ export const Cases = casesObject({
         await paper("limited", TIPS),
         await paper("mine", MINE),
       ];
-      const all = [TIPS, DUES, ours, free, loose, limited, null] as const;
+      // It is asked in the project, and the whole team may see it.
+      const asked = await opened(w, "Was it signed?", { project: TIPS });
+      const all = [TIPS, DUES, ours, free, loose, limited, asked, null] as const;
       const each = () => Promise.all(all.map((one) => judge(one)));
       assert.ok((await each()).every((one) => one === "no_hold"));
 
       const onTips = await placed(w, { project: TIPS });
       const [covered, locked] = ["covered", "locked"] as const;
-      assert.deepEqual(await each(), [covered, locked, covered, locked, locked, covered, locked]);
+      assert.deepEqual(await each(), [covered, locked, covered, locked, locked, covered, locked, locked]);
       assert.equal(await judge(null, { about: [ours] }), covered);
 
       // A matter that was its creator's alone ever since; and one of which that can't be told.
       assert.deepEqual([await judge(MINE), await judge(hidden)], [locked, locked]);
-      aloneOf(w).set(MINE, "ann" as never);
+      aloneOf(w).set(MINE, "bo" as never);
       assert.deepEqual([await judge(MINE), await judge(hidden)], ["free", "free"]);
+      // Whoever placed a hold is asked of their own things too.
+      aloneOf(w).set(MINE, "ann" as never);
+      assert.equal(await judge(hidden), "unknown");
       // It was limited to the matter only after others could see it.
       assert.equal(await judge(mine), locked);
       await release(w, onTips);
 
       await placed(w, { action: free });
-      assert.deepEqual(await each(), [locked, locked, locked, covered, locked, locked, locked]);
+      assert.deepEqual(await each(), [locked, locked, locked, covered, locked, locked, locked, locked]);
       await placed(w, { action: hidden });
       assert.equal(await judge(hidden), covered);
     },
@@ -125,10 +131,13 @@ export const Cases = casesObject({
     );
     await saysOf(w, "cy", ["both", "note"], no);
     assert.deepEqual([await of("both"), await of("note"), await of("other")], ["locked", "free", "unknown"]);
-    // What is theirs by its place may go by another name in the act, and is then kept; so is what goes on a schedule.
+    // What is theirs by its place may go by another name in the act that is sent again at once, and is then kept; so is
+    // what goes on a schedule. Of the next thing they are asked.
     aloneOf(w).set(MINE, "cy" as never);
     assert.equal(await judge(MINE), "locked");
-    w.clock.advance(11 * MINUTES);
+    w.clock.advance(2 * MINUTES);
+    assert.deepEqual([await of("note"), await judge(MINE)], ["free", "unknown"]);
+    w.clock.advance(9 * MINUTES);
     assert.deepEqual(
       [await of("note"), await judge(MINE), await judge(MINE, { ground: null })],
       ["unknown", "unknown", "locked"],
@@ -146,6 +155,8 @@ export const Cases = casesObject({
       ["dispute_over", "The lease of the pier"],
     ]);
     assert.deepEqual(await codes(w, "dee"), []);
+    // Whoever placed a hold needs no telling of its dispute.
+    assert.ok((await codes(w, "ann")).every(([code]) => code === "hold_released"));
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

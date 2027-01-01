@@ -29,7 +29,7 @@ export async function destroyRun(state: State, ctx: CallContext, args: ArgsOf<ty
   if (!isSaid) return refuse("ground_incomplete");
   if (ground.ground === "lawful_demand" && !state.given.demandKinds().includes(ground.demandKind))
     return refuse("demand_kind_unlisted");
-  if (args.of.trim() === "" || WIDE.test(args.of)) return refuse("too_wide", concerning(args.of));
+  if (WIDE.test(args.of)) return refuse("too_wide", concerning(args.of));
   state.transact(ctx, (tx) => {
     destroyLocked(tx, args.of, ground, ctx.caller);
     // That it was asked for stays, whether or not anything was locked.

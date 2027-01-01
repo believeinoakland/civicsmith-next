@@ -46,7 +46,14 @@ import {
   registerReasonKept,
   startGathering,
 } from "@civicsmith/intake-gathering";
-import { INBOX_PACKAGE, inboxLocked, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
+import {
+  INBOX_PACKAGE,
+  inboxLocked,
+  itemsKnown,
+  SOURCES_ITEMS,
+  startInbox,
+  waitingFile,
+} from "@civicsmith/intake-inbox";
 import {
   INTERPRETATION_PACKAGE,
   laterAmong,
@@ -882,7 +889,7 @@ import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
-import { aloneIn, casesOf, hasPublished, removedFrom } from "./holds.ts";
+import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom } from "./holds.ts";
 import { clauseReader, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
@@ -2658,7 +2665,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       stances,
       cases: casesOf(publication, preparing),
-      aloneIn: aloneIn({ ...common, isPublished: hasPublished(publication) }),
+      aloneIn: aloneIn({
+        ...{ ...common, isPublished: hasPublished(publication) },
+        cameToAll: (thing) => itemsKnown(inbox, { document: thing }).length > 0,
+      }),
     }),
   );
   const dates = kept(
@@ -2864,6 +2874,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerLocks(bound.store, lockJudge(litigation)));
   kept(registerLeftWordsTakers(litigation, () => leftWordsTakers(bound.work)));
   kept(registerRemovedUnderHold(litigation, "kernel/store", removedFrom(holds(LITIGATION_HOLDS_PACKAGE).store)));
+  // The store expunges no published file, so of those their package tells.
+  kept(registerRemovedUnderHold(litigation, "slice/publication", publishedRemoved(publication)));
 
   // ---- the slots: what one package makes for another ----
 

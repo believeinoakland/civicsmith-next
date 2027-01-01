@@ -4,7 +4,7 @@
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type IdKind, parseId } from "@civicsmith/kernel-grammar";
 import { bundleHistory, wholeRestriction } from "@civicsmith/kernel-record";
-import { type Actor, type LockAsked, type LockJudged, sql } from "@civicsmith/kernel-store";
+import { type Actor, type LockAsked, type LockJudged, type Row, sql } from "@civicsmith/kernel-store";
 import { ACTION_ID, ENTRY_ID } from "@civicsmith/slice-action";
 import { FILING_ID } from "@civicsmith/slice-docket";
 import { CASE_KIND } from "@civicsmith/slice-publication";
@@ -18,6 +18,13 @@ import { toldOf } from "./told.ts";
 
 const is = (kind: IdKind<string>, id: string): boolean => parseId(kind, id).ok;
 
+/** What the record says of a bundle that every project's scope reaches, or `null` for what is none: a project, a row that a
+ *  package registered, or what a project's own scope holds, which whoever sees the project sees. */
+function madeForAll({ given: { record, whole } }: State, thing: string) {
+  const history = bundleHistory(record, whole(), thing as Id<string>, 0, 1);
+  return history.ok ? history.value : null;
+}
+
 /** Whether everybody who sees a thing may see what a hold is on, so that a refusal tells nobody of a hold they can't
  *  open. What can't be told is no. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -27,7 +34,9 @@ function isOpenTo(state: State, thing: string, { projects, every }: Place, { on,
   if (project === null) return true;
   if (projects.size !== 1 || !projects.has(project)) return false;
   const limited = wholeRestriction(state.given.record, thing as Id<string>);
-  return limited === null ? !is(INFORMATION_ID, thing) : limited.every((one) => one === project);
+  // One that nothing limits is the whole team's to see, though it belongs to a project, as a question opened to the team.
+  if (limited === null) return !is(INFORMATION_ID, thing) && madeForAll(state, thing) === null;
+  return limited.every((one) => one === project);
 }
 
 /** Whether a thing was made in a project, and was never to be seen outside it. */
@@ -38,12 +47,11 @@ function isMadeIn(state: State, thing: string, { projects, every }: Place, proje
   if ([ACTION_ID, ENTRY_ID, PRESSURE_ID].some((kind) => is(kind, thing))) return true;
   // Others read these: whoever was told of a hold, and whoever sees the published case of a filing.
   if ([HOLD_ID, FILING_ID].some((kind) => is(kind, thing))) return false;
-  const { record, whole } = state.given;
-  const history = bundleHistory(record, whole(), thing as Id<string>, 0, 1);
+  const made = madeForAll(state, thing);
   // Its project is known, and it is in no scope of the whole team: so it is in the project's own.
-  if (!history.ok) return true;
-  const { releases, restrictions } = history.value;
-  const limited = wholeRestriction(record, thing as Id<string>);
+  if (made === null) return true;
+  const { releases, restrictions } = made;
+  const limited = wholeRestriction(state.given.record, thing as Id<string>);
   return (
     releases.length === 0 &&
     restrictions.length === 0 &&
@@ -61,14 +69,16 @@ type Own = { readonly member: Actor; readonly things: readonly string[]; readonl
 function ownByPlace(state: State, things: readonly string[], places: readonly Place[]): Own | null {
   const [project, ...more] = new Set(places.flatMap(({ projects }) => [...projects]));
   if (project === undefined || more.length > 0) return null;
-  const member = state.given.aloneIn(project as Id<string>);
+  const member = state.given.aloneIn(project as Id<string>, things as readonly Id<string>[]);
   const isOwn =
     member !== null && things.every((thing, n) => isMadeIn(state, thing, places[n] as Place, project as Id<string>));
   return isOwn ? { member, things: [...things, project], isNamed: false } : null;
 }
 
-/** For how long what a member said is heard. */
+/** For how long what a member said is heard; and for how long where it names nothing of the thing, when it is of the act
+ *  that is sent again right after it, and no longer of the next. */
 const HEARD = 10 * 60_000;
+const HEARD_UNNAMED = 60_000;
 /** What becomes of a member's own thing, by what they were told and what they said of it. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function heard(state: State, { member, things, isNamed }: Own, isScheduled: boolean): LockJudged {
@@ -77,15 +87,17 @@ function heard(state: State, { member, things, isNamed }: Own, isScheduled: bool
   // Of one whose sentence is gone they can't be asked.
   if (told.some(({ dispute }) => dispute === null)) return "locked";
   const now = state.given.clock.now();
+  const within = (most: number) => (one: Row) => now - Date.parse(String(one.at)) <= most;
   const said = state
     .rows(sql`SELECT thing, hold, bears, at FROM ${BEARS} WHERE member = ${member}`)
-    .filter(({ hold, at }) => now - Date.parse(String(at)) <= HEARD && told.some((one) => one.hold === hold));
+    .filter(within(HEARD))
+    .filter(({ hold }) => told.some((one) => one.hold === hold));
   const ofIt = said.filter(({ thing }) => things.includes(String(thing)));
   if (ofIt.some(({ bears }) => Number(bears) === 1)) return "locked";
   const isWhole = (some: typeof said) => told.every((one) => some.some(({ hold }) => hold === one.hold));
   if (isWhole(ofIt)) return "free";
   // Nobody is there to be asked; or they were, and what they answered can't be told to be of this.
-  if (!isNamed && (isScheduled || isWhole(said))) return "locked";
+  if (!isNamed && (isScheduled || isWhole(said.filter(within(HEARD_UNNAMED))))) return "locked";
   return "unknown";
 }
 

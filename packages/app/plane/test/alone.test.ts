@@ -15,8 +15,9 @@ const alone = (more: Partial<AloneGiven> = {}) =>
     owners: () => ({ owners: [ann], active: [ann] }),
     joinedSince: () => MADE as Instant,
     isPublished: () => false,
+    cameToAll: () => false,
     ...more,
-  })(PROJECT);
+  })(PROJECT, [PROJECT]);
 
 // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -26,6 +27,7 @@ test("a project is one member's alone only where nobody else could ever see into
   assert.equal(alone({ hidden: () => ({ hidden: false, lastHidden: MADE as Instant }) }), null, "opened since");
   assert.equal(alone({ ownMatter: () => false }), null, "joined by another");
   assert.equal(alone({ isPublished: () => true }), null, "with a case published");
+  assert.equal(alone({ cameToAll: () => true }), null, "with a thing that came by the inbox");
   // The reader of a member's own matter says yes of an id that names no project.
   assert.equal(alone({ owners: () => null, hidden: () => null, joinedSince: () => null }), null, "no such project");
 });
