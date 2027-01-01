@@ -13,3 +13,18 @@ Ben, after Ann vouched for a second paper under a question already answered "No"
 "…and your team has no word that counts on who gave it: one has to name a day no earlier than the paper's own, and no later than the one on which this copy came in". Nobody had said anything yet. It reads as if somebody had, and wrongly.
 
 ## A-5. Document: "WHAT CITES IT: No question that you can see rests on it" for the certificate on which an outcome rests. Weight 4
+
+## A-6. Project: "Draw on a question from elsewhere" finds no question at all. Weight 2
+Ann, project's page, "Words in the question": "mooring fee", "limit", "Pier 7", "closed in August": each time "Nothing that was searched matches …". Find finds both questions by the same words. Seen: the page asks `search` with `lanes: ["team"]` and gets `hits: []`. Tried with five words, over ten minutes after the seed's questions were made. So a question of another project can't be drawn on by the screens.
+
+## A-7. Project: a question asked here and concluded before the project drew on it is nowhere on the project's page. Weight 3
+"Asked here, and not drawn on yet" lists open questions only (`ui/projects/src/project-seen.ts:244`, `askedIn(["open"])`). Concluded, the question is gone from the page, and A-6 shuts the other way: its own page under the project says "Have it draw on the question first", with no button. Way out: reopen it, draw on it, conclude again.
+
+## A-8. Case and Publish: of a finding's claim the refused word isn't named. Weight 3
+"The decking was to cost £75,000, and the mooring fee was set on 14 December 2026." (finding 2): "A finding gives a quotation, date, figure or name that none of its evidence has." and no more, in Case and in Publish. Of a sentence the same page does name it: "“£75,000” is in nothing cited here." (1394 has "A refused name, number or day is named".)
+
+## A-9. Case: what can be cited is told apart by numbers only. Weight 3
+"Cite something else" lists "A calculation · CALC-2027-s67msrkuv5y2hsht" and "A calculation · CALC-2027-gvwif9z7srw5xiei", without the name each calculation has, and over twenty rows "A search · What the record already says · January 1, 2027 at 9:32 AM", alike but for the minute, without what was searched for.
+
+## A-10. Case: "Open the act, where this can be mended" leads to a page where it can't be. Weight 3
+An outcome left out "because … bylaw-1231.docx. The case doesn't say who gave it" and three more papers: the one way offered is the act in Matter. It is mended on each document's own page ("Say more about this"), and the papers' names there are no links.

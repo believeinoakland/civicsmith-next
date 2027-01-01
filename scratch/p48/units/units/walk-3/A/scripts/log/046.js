@@ -1,0 +1,1 @@
+const ann=await who("ann"); await reasoned(ann,/^Accept this calculation/,"Added up from the figure."); await citeIn(ann,Q2,"what the decking was to cost","what the decking was to cost"); await ann.go(Q2); await open(ann,"Write another reading"); await cut(ann,"Write another reading","Ask for ways",2500); await fields(ann,"Write another",1800);

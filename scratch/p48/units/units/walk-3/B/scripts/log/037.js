@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(SEND); await sents(ann); await slow(ann,9000); await cut(ann,"Everything prepared",  "Printed above",900); const t=await txt(ann); say(t.slice(t.indexOf("APPROVE IT"),t.indexOf("APPROVE IT")+2500)); await fields(ann,"Change the letter",2500); say(await ann.shot("05-approved"));

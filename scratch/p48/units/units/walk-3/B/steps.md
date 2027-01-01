@@ -1,2 +1,5 @@
 # Walker B, steps (copy `hold`, item 1396's head b6804f9ba9, 1 January 2027, from 13:42 UTC)
 1. Ann and Ben, Matter: certificate to both questions, who gave it, second member: **Not followed**. Works (as Walker A's 1-2).
+2. Ann, project > Start an action ("complaint under the bylaws", to the Selectboard, resting on the determination), how careful to be, Start and send. Works. The statement "the rule was not followed" can go outside only once a case states it: said at once.
+3. Ann, a letter of her own words: "broke P.E.B.L. § 21", "is a liar", "violate" in a question, and a quotation that cites nothing: each marked beside its sentence and at "Approve it", with a way out in words; approving held back. The quotation stands once the document is recorded as received and cited by its sentence. Works.
+4. Ann: the quoting sentence cites the received paper and stands; a file's name alone bears nothing out ("14" of "14 Capstan Street 555 0142 complaint.txt" told as in nothing it cites). Version 5 approved "As the team"; the file, stamp, fingerprint and "Record that you sent it" follow. Works.

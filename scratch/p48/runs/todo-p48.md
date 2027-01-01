@@ -11,3 +11,6 @@
 - 13:41 Arch: 1397's clause folded at its landing; the paper beside an act's number into 1397 if small. NEXT SLOT: units/br-split-filings/task-read-3.md. THEN a reader of natqnx4sn + nd1p0d39q (br-rest-after).
 - 13:44 From Port B #29: determinations changed.ts:384 opened + hearsLine (+ two small, w3) given to the writer of after-1395. standsOn mend goes into 1395 if read in time; then the screen may land with 1396.
 - 13:46 br-rest-after 726db20980 (natqnx4sn, also in letters; nd1p0d39q; 3 comments). STARTED its reader (also: 'never paid' borne out by a search). NEXT SLOT: br-split-filings/task-read-3.md.
+- 13:49 1395's head 41187f27fe; standsOn mend coming into it; the final head is taken into br-after-1395 once, when it is on main.
+- 13:59 br-rest-after READ 2, d579289631 (w1-2 more by the same door, mended; nd1p0d39q clean). STARTED reader 3 of that commit. Then: br-split-filings/task-read-3.md.
+- 14:04 Arch is #44: session_01RAN5enZaWunbJ1uh59TzGN.

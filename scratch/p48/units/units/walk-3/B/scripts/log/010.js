@@ -1,0 +1,1 @@
+const ann=await who("ann"); say(await ann.page.getByLabel(/^The words of the letter/).first().inputValue()); await btn(ann,"Begin this letter"); await slow(ann,1500); await yes(ann); await slow(ann,2500); await main(ann,"PREPARE A LETTER",6000); await fields(ann,"A chance to put",3500);say(await ann.shot("02-letter"));
