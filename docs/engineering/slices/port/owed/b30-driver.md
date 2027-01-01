@@ -9,7 +9,3 @@ The second landing of item 1407: the driver in `slice/assistant`, for the trial'
 - `slice/answer-check` `RunResult`, `resultWithout` -> none: an answer may have `searched`, which only `slice/assistant`'s driver gives, and no result of today has; `ui/ai` shows it with the lines under the answer. `slice/run-kinds` and `slice/run-web` only name other types.
 - `slice/assistant` `AssistantStart` -> none: `jobs` is optional, and `app/plane` doesn't give it.
 - `found/ai-jobs` `*` -> none: `withNext` is new, and `slice/assistant` asks it here.
-
-## Still owed
-
-- `edge/words`, `ui/ai`: the lines under such an answer (`AnswerSearched`); until then the panel shows its sentences alone, and no team gets one.

@@ -52,6 +52,7 @@ import {
 } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
+import { papersShown, searchedShown } from "./searched.ts";
 import { type StatedRead, statedShown } from "./stated.ts";
 import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
 
@@ -560,16 +561,22 @@ export function resultShown(result: Result, turn: Turn, at: Speaking): View | nu
 function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
   const nothing = result.withheld.length > 0 ? none : said("screen.assistant.gave-nothing");
   switch (result.is) {
-    case "answer":
+    case "answer": {
+      // An answer that an AI wrote has nothing of it. And whoever may see less than the run read is told that something was left
+      // out, and nothing more.
+      const { searched = { withheld: true } } = result;
+      const shown = spokenShown(result.sentences, at);
       return layout(
         "stack",
-        ...(result.sentences.length === 0 ? [paragraph(none)] : spokenShown(result.sentences, at)),
+        ...(shown.length === 0 ? [paragraph(none)] : "withheld" in searched ? shown : papersShown(shown, searched)),
+        "withheld" in searched ? null : searchedShown(searched),
         result.legal ? layout("small", said("screen.assistant.legal")) : null,
         result.asksBack === null
           ? null
           : paragraph(strong(said("screen.assistant.asks-back")), space, spoken(result.asksBack)),
         offersShown(result.offers, at),
       );
+    }
     case "note":
       return layout(
         "stack",

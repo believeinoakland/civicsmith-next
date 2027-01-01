@@ -137,7 +137,11 @@ import {
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
-import { answerCheck } from "./slice-answer-check.ts";
+import {
+  answerCheck,
+  answerCheckAnswerSearchedAnswers,
+  answerCheckAnswerSearchedNotesWhy,
+} from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
 import { assistant, assistantNewsNotRead, assistantRunEndWhy, assistantRunWaitFor } from "./slice-assistant.ts";
 import { basisUnmet } from "./slice-basis.ts";
@@ -461,6 +465,8 @@ export const VOCABULARIES = {
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
   "answer-check": answerCheck,
+  "answer-check.answer-searched.answers": answerCheckAnswerSearchedAnswers,
+  "answer-check.answer-searched.notes.why": answerCheckAnswerSearchedNotesWhy,
   assistant,
   "assistant.run-wait.for": assistantRunWaitFor,
   "assistant.run-end.why": assistantRunEndWhy,
