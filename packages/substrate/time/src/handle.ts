@@ -182,15 +182,17 @@ export const knownBy = (
   ctx: CallContext,
   id: Id<string>,
   at: Instant | null,
+  as: Id<string> = id,
 ): readonly (readonly Id<string>[])[] =>
-  knownThrough(TimeState.of(time).serve(), ctx, id, at).map((one) => one.documents);
+  knownThrough(TimeState.of(time).serve(), ctx, id, at, as).map((one) => one.documents);
 
 export const knownByEach = (
   time: Time,
   ctx: CallContext,
   id: Id<string>,
   at: Instant | null,
-): readonly KnownThrough[] => knownThrough(TimeState.of(time).serve(), ctx, id, at);
+  as: Id<string> = id,
+): readonly KnownThrough[] => knownThrough(TimeState.of(time).serve(), ctx, id, at, as);
 
 export const eventKnownAs = (time: Time, ctx: CallContext, id: Id<string>): EventId =>
   knownAs(TimeState.of(time).serve(), ctx, id);

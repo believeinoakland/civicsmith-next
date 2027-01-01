@@ -284,14 +284,22 @@ export async function eventPutRightRun(
         },
       ];
     });
+  /** Whether the call sees something of what an event had as it was parted, by the number of what was told of the other. */
+  const sawParted = (id: string, n: number): boolean =>
+    state
+      .rows(sql`SELECT id FROM ${PIECE} WHERE event = ${id} AND what = 'seen_by' AND n = ${n}`)
+      .some((row) => attestationIdSeen(state, ctx, text(row.id)));
   const parted = state
     .rows(
-      sql`SELECT seq, other, reason, author, made_at FROM ${CHANGE} WHERE event = ${then?.id ?? event} AND kind IN ('parted_out', 'parted_from') ORDER BY seq`,
+      sql`SELECT seq, kind, other, reason, author, made_at FROM ${CHANGE} WHERE event = ${then?.id ?? event} AND kind IN ('parted_out', 'parted_from') ORDER BY seq`,
     )
-    .filter(({ seq, other }) =>
-      state
-        .rows(sql`SELECT id FROM ${PIECE} WHERE event = ${text(other)} AND what = 'seen_by' AND n = ${Number(seq)}`)
-        .some(({ id }) => attestationIdSeen(state, ctx, text(id))),
+    .filter(({ seq, other }) => sawParted(text(other), Number(seq)))
+    // Nor is it told of one of which the call saw nothing then, as where the two are joined once more; and of an event
+    // withdrawn for the call, a parting since would tell that another reads it still. The two are told of one after the other.
+    .filter(({ seq, kind, made_at }) =>
+      then === null
+        ? sawParted(event, Number(seq) + (kind === "parted_out" ? 1 : -1))
+        : Date.parse(text(made_at)) <= then.at,
     )
     .map((row) => ({ event: text(row.other) as EventId, ...madeBy(row), reason: text(row.reason) }));
   return accept({

@@ -129,7 +129,9 @@ const isBeforeAny = ({ joined }: IdSeen, since: Instant | null): boolean =>
 
 /** By which documents the call knew an event by this id of it, before any joining or by an instant, for each attestation
  *  by which it did, and when that one was withdrawn: whoever it is none for is told nothing that was kept by that id then.
- *  A removal keeps that instant. Of one withdrawn by somebody, whoever sees it was told so by `eventWithdrawn` too. */
+ *  A removal keeps that instant. Of one withdrawn by somebody, whoever sees it was told so by `eventWithdrawn` too.
+ *  Asked `as` told of the event that another id of it stands for to the call, where this one is apart from that
+ *  (`sidesOf`), it goes by what the call knew of that one: what was kept since the two were joined is of both. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function knownThrough(
@@ -137,8 +139,9 @@ export function knownThrough(
   ctx: CallContext,
   id: string,
   at: Instant | null,
+  as: string = id,
 ): readonly KnownThrough[] {
-  const one = idsSeenBy(state, ctx, id).find((known) => known.id === id);
+  const one = idsSeenBy(state, ctx, as).find((known) => known.id === id);
   if (one === undefined) return [];
   // Of an event of one attestation nothing is said by each, since whoever sees the event sees that one.
   if (one.by.length === 0)

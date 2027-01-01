@@ -328,7 +328,8 @@ export function factsNamed(state: MoneyState, targets: readonly string[]): reado
 }
 
 /** The facts that concern any of these, as `factsNamed`, for a call: an event by every id of those joined into it, of which
- *  the call finds no fact by one that it didn't know when the fact was kept by it. One that was withdrawn since, or
+ *  the call finds no fact by one that it didn't know when the fact was kept by it, nor what was kept of one that was
+ *  another event to it as the two were joined. One that was withdrawn since, or
  *  whose paper went, is looked for by all its ids still, as one never joined is by its own: else a payment that counted
  *  would count no more. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -344,11 +345,12 @@ export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: reado
       targets.filter((target) => !isJoined(target)),
     ),
   );
-  for (const { ids } of joined)
+  for (const { target, ids } of joined)
     for (const fact of factsNamed(state, ids))
       if (
         concernsKept(state, fact).some(
-          ({ id, at }) => ids.includes(id) && knownBy(state.time, ctx, id as Id<string>, at).length > 0,
+          ({ id, at }) =>
+            ids.includes(id) && knownBy(state.time, ctx, id as Id<string>, at, target as Id<string>).length > 0,
         )
       )
         found.add(fact);
