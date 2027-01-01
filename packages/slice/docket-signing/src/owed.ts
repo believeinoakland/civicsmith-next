@@ -11,7 +11,7 @@ import {
   type FilingDue,
   filingsOwed,
 } from "@civicsmith/slice-docket";
-import { type EditionRef, numbersOf } from "@civicsmith/slice-public-docket";
+import { docketEntryAt, type EditionRef, numbersOf } from "@civicsmith/slice-public-docket";
 import {
   CASE_KIND,
   editionAsSigned,
@@ -95,15 +95,34 @@ async function conflictsOf(state: State, ctx: CallContext, ref: EditionRef, find
   }
 }
 
+/** One of these: what is known of the entries that answered it and were taken back, and the entry that says otherwise of
+ *  one that is borne out again, `null` for any other. */
+type Other = {
+  readonly late: C.LateDisclosure;
+  readonly answered: Exclude<ReturnType<typeof answeredOn>, "answered">;
+  readonly entry: number | null;
+};
 /** What a signing of an edition today would have to disclose, conflicts left out, and no entry does, `isWhole` being
  *  `false` where not all of that can be told, as while nobody registered who tells it. `answered` is what is known of those
- *  that did and were taken back. */
+ *  that did and were taken back. Of what the record bears out, only where the docket's last word on it, of that edition,
+ *  says otherwise: `entry` is that one. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
 async function othersOf(state: State, ctx: CallContext, ref: EditionRef) {
   const told = (await state.lateDisclosures?.(ctx, ref)) ?? null;
-  const others = (told ?? []).flatMap((one) => {
+  const others = (told ?? []).flatMap((one): readonly Other[] => {
     if (one === null || one === "acceptance_ended") return [];
     const answered = answeredOn(state, ref.case, { late: one.key, of: one.of });
-    return answered === "answered" ? [] : [{ late: { ...one, since: later(answered.until, one.since) }, answered }];
+    if (answered === "answered") return [];
+    const late = { ...one, since: later(answered.until, one.since) };
+    if (one.stated?.reads !== "borne_out") return [{ late, answered, entry: null }];
+    const { otherwise } = answered;
+    if (otherwise === null || otherwise.edition !== ref.edition) return [];
+    const { entry } = otherwise;
+    // A copy put back may lack the entry itself, and then nothing tells when it was public.
+    const placed = docketEntryAt(state.given.publicDocket, ref.case, entry);
+    const since = later(placed.ok ? placed.value.publishedAt : null, late.since);
+    return [{ late: { ...late, since }, answered, entry }];
   });
   const hasEnded = told?.includes("acceptance_ended") === true;
   const isUnread = (told === null || hasEnded) && state.lateDisclosures !== null;
@@ -151,10 +170,11 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
   // Its giver may give a key a later `since` than it first had, and nothing keeps that one: whichever it is, any
   // disclosure of which it isn't known what it answered may be of it, but for one before the last that did.
   const unsure = await Unsure.seenBy(state, ctx, ref.case);
-  for (const { late, answered } of others) {
+  for (const { late, answered, entry } of others) {
     const { since } = late;
     const mayBeDisclosed = unsure?.disclosing(null, answered.after) ?? false;
-    owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since });
+    const base = { owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since } as const;
+    owed.push(entry === null ? base : { ...base, entry });
   }
   return { owed, untold, isUnread };
 }

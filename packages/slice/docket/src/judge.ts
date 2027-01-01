@@ -90,7 +90,11 @@ function fromRefused(
   const malformed = textRefused("from", from.name);
   if (malformed !== null) return malformed;
   const facts = [fieldFact("from"), editionFact(edition.ref.edition)];
-  if (from.who === "subject") return names(edition.signed, from.name) ? null : refuse("not_named_in_case", { facts });
+  if (from.who === "subject") {
+    if (names(edition.signed, from.name)) return null;
+    const isAnyNamed = subjectsOf(edition.signed).some((one) => one !== "");
+    return refuse(isAnyNamed ? "not_named_in_case" : "edition_names_nobody", { facts });
+  }
   if (from.who === "other") return null;
   const { docket } = state.given;
   const refused = refuse("no_standing", { facts: [fieldFact("from"), { name: "entry", value: from.grant }] });

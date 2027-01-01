@@ -619,14 +619,18 @@ const editionLines = (say: Say, edition: CitedEdition): readonly string[] => [
 /** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
 const NO_SHEET = "csv";
 /** The place an extent addresses, from the fields its address is made of and a checker looks in, each counted as a
- *  reader counts. Its label, which another wrote, stands beside this and never in its place. */
+ *  reader counts. Its label, which another wrote, stands beside this and never in its place. `isShort`: as a sentence
+ *  names it, by its page alone, without the numbers that only a program finds it by. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
-function placeWords(say: Say, extent: Extent): string {
-  const page = (index: number): string => say("label.place_page", { number: index + 1 });
+function placeWords(say: Say, extent: Extent, isShort = false): string {
+  const page = (index: number): string =>
+    say(isShort ? "label.place_page_alone" : "label.place_page", { number: index + 1 });
   const area = (rect: Rect | undefined): readonly string[] =>
-    rect === undefined ? [] : [say("label.place_area", { x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] })];
+    rect === undefined || isShort
+      ? []
+      : [say("label.place_area", { x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] })];
   const run = (number: number | undefined): readonly string[] =>
-    number === undefined ? [] : [say("label.place_run", { number })];
+    number === undefined || isShort ? [] : [say("label.place_run", { number })];
   const parts = (): readonly string[] => {
     switch (extent.kind) {
       case "document":
@@ -673,7 +677,7 @@ function placeWords(say: Say, extent: Extent): string {
           say(`label.place_${extent.item}`),
           ...(extent.name === null ? [] : [say("label.place_named", { name: extent.name })]),
           say("label.place_ordinal", { number: extent.n + 1, part: extent.part }),
-          ...(extent.at === null ? [] : [placeWords(say, extent.at)]),
+          ...(extent.at === null ? [] : [placeWords(say, extent.at, isShort)]),
         ];
     }
   };
@@ -942,7 +946,10 @@ const ruleTeller = (teller: Teller): RuleTeller => ({
     const material = teller.material(sha256);
     return material !== undefined && isUnnamed(material);
   },
-  place: (extent) => placeWords(teller.say, extent),
+  place: (extent) => {
+    const [at, exact] = [placeWords(teller.say, extent, true), placeWords(teller.say, extent)];
+    return { at, exact: exact === at ? null : exact };
+  },
   shown: (by) => teller.shown(by),
 });
 
@@ -2236,10 +2243,14 @@ export const standingWord = (standing: DisclosedContradiction["standing"], at: C
     : standing === "not_shown" && at.to === "timeline"
       ? ("contradiction.event_not_shown" as const)
       : (`contradiction.${standing}` as const);
-/** What is said beside an amount that the words cited for it were found not to have. */
+/** What is said beside an amount that the words cited for it, or for the figure it rests on, were found not to have. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export const notInText = (say: Say, { notInText: isNot }: CarriedSide): readonly string[] =>
-  isNot === true ? [say("contradiction.not_in_text")] : [];
+export const notInText = (say: Say, side: CarriedSide): readonly string[] =>
+  side.notInText === true
+    ? [say("contradiction.not_in_text")]
+    : side.beneathNotInText === true
+      ? [say("contradiction.not_in_text_beneath")]
+      : [];
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed

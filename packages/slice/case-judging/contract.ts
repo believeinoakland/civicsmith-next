@@ -914,8 +914,9 @@ export type HourToldBy =
  *  `null` where it is not that, and all of them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
  *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. `said`, of
- *  `sentence_fact_not_cited` alone and else left out: the words of the sentence, or of the outcome or the determination,
- *  that are in nothing it cites (`SentenceFault.said`). They are the case's own, and it is told of what the case gives and
+ *  `sentence_fact_not_cited`, `claim_not_shown` and `words_not_shown` alone and else left out: the words of the
+ *  sentence, the outcome or the determination that are in nothing it cites (`SentenceFault.said`); or the first found of
+ *  the claim, the title, or what is said of a contradiction or a calculation, for which it is refused. They are the case's own, and it is told of what the case gives and
  *  of nothing else that a team holds; but whoever is shown a case with words covered isn't told them. */
 export type CheckFault = {
   readonly check: DocumentCheck;
