@@ -21,3 +21,4 @@ const Q2="/app/question/INQ-2027-ac09zctl8kx2z317";
 const MON="/app/money/MSR-2027-0002";
 const CAL2="/app/calculation/CALC-2027-gvwif9z7srw5xiei";
 const D2=P+"/DRAFT-2027-vzj5oxh7pz7xvmxk", C2="/app/case/"+D2, PUB2="/app/publish/"+D2, RC2="/app/review-copy/"+D2;
+const ACT2="ACTN-2027-k1etajb0en3slxp4", SEND2="/app/start-and-send/"+ACT2;

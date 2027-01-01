@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,/^complaint under the bylaws ·/); await slow(ann,3000); await cut(ann,"Which template","WHAT IT RESTS ON, AND",6000); const ta=ann.page.getByLabel(/^The words of the letter/).first(); if(await ta.count()) say("WORDS:",await ta.inputValue()); await fields(ann,"complaint under the bylaws ·",1500);

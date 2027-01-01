@@ -6,7 +6,6 @@ n3c0gjmjc closes
 nqt8arjt3 closes
 n2hhqjfbn closes
 nnvftvyn6 closes
-nak7qjn3r closes
 n409stcen closes
 npfks11af closes
 n8hqp1eqq closes
@@ -21,7 +20,6 @@ n6ba6t6mm closes
 nc7vnpwmp closes
 njz8zvetm closes
 nhw3530kb closes
-n8kzxc041 closes
 nnz9q7yhm closes
 njd6rvhbe closes
 n5vcgqv59 closes
@@ -56,3 +54,6 @@ ntm1xc9ep stays open: met by nobody here (other owners aren't told of a withdraw
 n7eg2jjah stays open: met by nobody here (ui/case docket)
 (no id given) stays open: the report of br-outcome-says on ui/entry `setup`, days cut in UTC
 neeqy4a3f, nvsfk24j6: look mended by the code and weren't judged again
+
+nak7qjn3r stays open: its first parts are met by 1396; the third walk's part (an edition's breach that reads otherwise is told to no owner) is item 1399's
+n8kzxc041 stays open: its first parts are met by 1396; third-walk parts came into it

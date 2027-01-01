@@ -30,3 +30,8 @@
 - 14:49 LAST READER done: bdd3373d9a (br-after-1395, norm-answers), 6bc42326b9 (br-rest-after, case-judging): read them, merge into br-joint-1396 once A has ended.
 - 14:49 bdd3373d9a and 6bc42326b9 READ by Port #48: right. READINGS ARE CLOSED; no further hunt in asking.ts.
 - 14:49 ARCH #44: take the JOINING SCREEN out of br-joint-1396 (own branch; lands with Port B's mend in substrate/time); Port B's mends in the six packages stay. Next unit ITEM 1399: A-14, A-17, A-15, A-6, A-18 + weight 3 in the same files (its whole message: what each should be; see units/br-1399/task.md). Bob is back since ~14:40.
+- 14:50 claude/br-joint-1396-c: joint + both last mends + screen reverted; types green. At the end: merge br-joint-1396 (A's mends) and -b (B's) into it; br-joint-1396-c becomes the head.
+- 14:50 1395 = PR 1466, head 1b5bc1336a, list green, in ci; then main into br-joint-1396-c, once.
+- 14:52 old-cases B done, c7c31c27a0 (1 sure failure, words; read by Port #48), joined into -c. STARTED 1399's drawing (br-1399/design.md).
+- 14:56 Walker A's 18 filed (units/walk-3/notices.md). nak7qjn3r, n8kzxc041 STAY OPEN at the landing (ids.txt put right).
+- 14:57 WALKER B DONE (units/walk-3/B: 0 w1, 3 w2, 5 w3, 2 w4 lists); filing worker goes on with them; B-7, B-8 asked of Arch.
