@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Tab } from "./chromium.ts";
 import { button, done, here, MADE, opened, press, q, receipt, session, shows, type, word } from "./desk.ts";
-import { described, no, yes } from "./program.ts";
+import { described, no, type Told, yes } from "./program.ts";
 
 const ASKED = "[role=alertdialog]";
 const STAY = `${ASKED} [data-first]`;
@@ -107,7 +107,10 @@ test("words that the member wrote are asked about until an act has taken them, a
 
   // The question goes as soon as an act that was under way has taken them.
   let release = (): void => {};
-  here.answers.set("create_entity", () => new Promise((resolve) => (release = () => resolve(receipt(MADE)))));
+  const answer = new Promise<Told>((resolve) => {
+    release = () => resolve(receipt(MADE));
+  });
+  here.answers.set("create_entity", () => answer);
   await tab.run(press(button("create_entity")));
   await tab.run(go("/app/rows"));
   await tab.until(isAsked(TYPED));
@@ -127,7 +130,10 @@ test("what is missing goes as it is given, and an act that asks no reason here h
   await tab.until(missing);
   await tab.run(type("#field-note", "A pier"));
   await tab.until(`!(${missing})`);
-  assert.equal(await tab.run(q(`${button("create_project")} .w`)), null);
+  assert.equal(
+    await tab.run(`${q(button("create_project"))} !== null && ${q(`${button("create_project")} .w`)} === null`),
+    true,
+  );
   await done(tab);
 });
 
