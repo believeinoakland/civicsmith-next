@@ -177,6 +177,14 @@ export const declareProgression: typeof C.declareProgression = authoredOp(
 export const parseReadProgression = parser<Args<typeof C.readProgression>>({ key: "text", version: "number?" });
 export const readProgression: typeof C.readProgression = lookOp("read_progression", parseReadProgression);
 
+export const parseProgressions = parser<Args<typeof C.progressions>>({
+  kind: "text?",
+  after: "text?",
+  limit: "number",
+});
+// A page's own read: the assistant finds a progression by a search.
+export const progressions: typeof C.progressions = lookOp("progressions", parseProgressions, ["interface"]);
+
 export const parsePlace = parser<Args<typeof C.placeInStage>>({
   progression: "text",
   entity: "text",

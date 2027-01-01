@@ -74,8 +74,10 @@ export async function structureAtRun(
 }
 
 /** Who held an office on a date, over its `holds` lines alone: the one line that covers the date; or undetermined,
- *  naming every line read, those that cover the date and those that may before the rest, where none covers it, two cover it, a line may cover it but its validity neither includes
- *  nor excludes the date (a line whose end is not stated, read after its start), or the read was cut. */
+ *  naming every line read, those that cover the date and those that may before the rest, where none covers it, two
+ *  cover it, a line may cover it but its validity neither includes nor excludes the date, or the read was cut. Where all
+ *  that leaves it open is that lines which began by the date state no end, that is the reason, with those lines whole. */
+// canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
 // canon:0nexhf — From a name to a holder
@@ -96,12 +98,21 @@ export function holderFor(
   const named = [...new Set([...covering, ...read.lines.map((line) => line.id)])];
   const [only] = held;
   const removed = holderGone(state, ctx, entity.id, held);
-  type Why = Extract<HolderAt, { readonly holder: null }>["undetermined"];
+  type Why = Exclude<Extract<HolderAt, { readonly holder: null }>["undetermined"], "end_unstated">;
   const no = (undetermined: Why) => accept({ holder: null, undetermined, lines: named, removed });
   if (read.more) return no("read_truncated");
   if (only !== undefined && held.length === 1 && undetermined.length === 0 && "entity" in only.from)
     return accept({ holder: only.from.entity, line: only, removed });
   if (held.length > 1) return no("lines_overlap");
+  // That an end is unstated is the first reason only of a line whose start is stated and lies by the day.
+  if (held.length === 0 && undetermined.length > 0 && undetermined.every(({ why }) => why === "end_unstated"))
+    return accept({
+      holder: null,
+      undetermined: "end_unstated",
+      begun: undetermined.map(({ line }) => line),
+      lines: named,
+      removed,
+    });
   return no(undetermined.length > 0 ? "line_undetermined" : "no_line_covers");
 }
 

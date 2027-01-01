@@ -24,10 +24,19 @@ import { type Answer, OPS } from "./ops.ts";
 import { asked, joined, line, space, titled } from "./parts.ts";
 import type { QueueView } from "./queue-seen.ts";
 
-/** Muting one item, `null` for a to-do, which nobody can mute. */
+/** Muting one item, `null` for a to-do, which nobody can mute. One told to the member by name that asks nothing of them,
+ *  that somebody administers no more, is cleared so once they have seen it, and the act is called that. */
 // canon:x3vv2s — A mute is personal, per item or per kind within a case, and a To-do cannot be muted
-export const muting = ({ id, class: of }: Item): View | null =>
-  of === "to_do" ? null : act(OPS.muteItem, { key: id, tone: "quiet", args: () => ({ item: id }) });
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+export const muting = ({ id, kind, class: of }: Item): View | null =>
+  of === "to_do"
+    ? null
+    : act(OPS.muteItem, {
+        key: id,
+        tone: "quiet",
+        ...(kind === "administrator_ended" && { label: "screen.queue.seen" }),
+        args: () => ({ item: id }),
+      });
 
 /** Putting a question or a project off to a day, and muting kinds of item under it, of those that stand there now. */
 // canon:xmg6pv — A member may snooze a case until a local date or an instant; a snooze changes no item

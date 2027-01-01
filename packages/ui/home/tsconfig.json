@@ -17,6 +17,9 @@
       "path": "../../intake/review"
     },
     {
+      "path": "../../intake/text"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -105,6 +108,9 @@
     },
     {
       "path": "../../slice/watches"
+    },
+    {
+      "path": "../../substrate/obligations"
     },
     {
       "path": "../feed"

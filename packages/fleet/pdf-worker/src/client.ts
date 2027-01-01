@@ -57,16 +57,31 @@ const isCount = (value: unknown): value is number => Number.isSafeInteger(value)
 
 const isBuild = (value: unknown): value is string | null => value === null || typeof value === "string";
 
+/** Whether these may be where the lines of a text stand: one for each, and none for a blank one alone. */
+const isPlaces = (value: unknown, text: string): value is NonNullable<PageText["lines"]> => {
+  const lines = text.split("\n");
+  return (
+    Array.isArray(value) &&
+    value.length === lines.length &&
+    lines.every((line, at) => {
+      const place: unknown = value[at];
+      if (!/\S/u.test(line)) return place === null;
+      return Array.isArray(place) && place.length === 4 && place.every((one) => Number.isFinite(one));
+    })
+  );
+};
+
 function pageOf(value: unknown): PageText | null {
   if (!isFields(value)) return null;
-  const { page, text, unread, undetermined } = value;
+  const { page, text, lines, unread, undetermined } = value;
   if (!isCount(page) || typeof text !== "string") return null;
   if (unread !== null && !isOneOf(pageUnread, unread)) return null;
   if (undetermined !== null && !isCount(undetermined)) return null;
   // A page holds text or says why it holds none, never both and never neither.
   if (unread === null ? text.trim() === "" : text !== "") return null;
   if ((unread === "page-unreadable" || unread === "page-over-bound") && undetermined !== null) return null;
-  return { page, text, unread, undetermined };
+  if (lines !== undefined && !isPlaces(lines, text)) return null;
+  return { page, text, ...(lines !== undefined && { lines }), unread, undetermined };
 }
 
 function pagesReadOf(answer: Fields, request: ReadRequest): PagesRead | null {

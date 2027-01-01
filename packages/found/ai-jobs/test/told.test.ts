@@ -64,7 +64,7 @@ test("a table's rows are told as a sum only where each stands in it once, and wh
   const SUM = { group: "none", take: "sum", of: "B", sort: "none", order: "none" };
   const told = (keeps: readonly number[], recipe: { readonly [part: string]: string } = {}) => {
     const rows = cells.map((_, n) => [`r0${n + 1}`, keeps.includes(n + 1) ? "keep" : "leave"]);
-    const first = { A: "category", B: "count", ...Object.fromEntries(rows), ...SUM, ...recipe };
+    const first = { ...Object.fromEntries(rows), ...SUM, ...recipe };
     const { came, notCarried, twice } = drive(made, ({ purpose }) =>
       purpose === "result" ? { stands: "yes" } : first,
     ).result;
@@ -83,8 +83,8 @@ test("a table's rows are told as a sum only where each stands in it once, and wh
   const byAnother = { group: "A", take: "count", of: "none", sort: "B", order: "up" };
   assert.deepEqual(told([1, 2], byAnother), [null, "order_not_of_groups", []]);
 
-  const { columns, came, notCarried } = drive(made, () => undefined).result;
-  assert.deepEqual([columns[0]?.faults, came, notCarried], [[fault("not_reached", null)], null, "not_answered"]);
+  const { rows, came, notCarried } = drive(made, () => undefined).result;
+  assert.deepEqual([rows[0]?.faults, came, notCarried], [[fault("not_reached", null)], null, "not_answered"]);
 });
 
 test("where a long text may be cut, and the sentence that a piece is of", () => {

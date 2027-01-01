@@ -300,7 +300,8 @@ function choices(view: FindView): View {
             takes: {
               one: [
                 { value: EVERYTHING, words: said("screen.find.any-theme") },
-                ...themes.value.items.map(({ id, name }) => ({ value: id, words: called(name) })),
+                // Two themes may have one name, and the test tells which is which.
+                ...themes.value.items.map(({ id, name, test }) => ({ value: id, words: called(`${name}: ${test}`) })),
               ],
             },
             choices: "menu",

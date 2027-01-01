@@ -127,12 +127,14 @@ export function setsIncluding(
 function periodsNow(state: MoneyState, whole: () => CallContext): readonly AccountingPeriod[] {
   const held = state
     .rows(
-      sql`SELECT DISTINCT period FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL ORDER BY period`,
+      sql`SELECT DISTINCT period, method FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL ORDER BY period, method`,
     )
     .filter(rowUndetermined);
   if (held.length === 0) return [];
   const ctx = whole();
-  return held.map((row) => periodNow(state, ctx, { period: json(row.period), start: null, end: null }).period);
+  return held.map(
+    (row) => periodNow(state, ctx, { period: json(row.period), start: null, end: null }, text(row.method)).period,
+  );
 }
 
 /** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn or gone

@@ -45,7 +45,7 @@ type Owned = Pick<
   | "stateReading"
   | "withdrawStated"
 > &
-  Pick<typeof text, "besideText" | "pagesOf" | "picturesOf" | "readText" | "readingsOf" | "unreadOf"> &
+  Pick<typeof text, "besideText" | "linesOf" | "pagesOf" | "picturesOf" | "readText" | "readingsOf" | "unreadOf"> &
   Pick<typeof acquisition, "readAgain" | "rereadCost" | "textOf" | "transcribePages" | "transcriptionCost"> &
   Pick<
     typeof review,
@@ -125,7 +125,7 @@ type Owned = Pick<
     "adoptNewerCopy" | "citeLeg" | "keepCited" | "newerCopiesNoticed" | "readVersion" | "versionsOf"
   > &
   Pick<typeof inquiry, "personsNamed"> &
-  Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
+  Pick<typeof questionReading, "questionHistory" | "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
   Pick<typeof watches, "limitedBearings" | "limitedLook" | "setLimitedLooks"> &
   Pick<typeof datasets, "tablesRemoved"> &
@@ -133,7 +133,7 @@ type Owned = Pick<
     typeof entities,
     "labelsOf" | "referencesRemoved" | "reportWrongResolution" | "resolutionsFor" | "subjectsNamed" | "testify"
   > &
-  Pick<typeof money, "factsRemoved"> &
+  Pick<typeof money, "factLabelsOf" | "factsFromPassage" | "factsRemoved"> &
   Pick<typeof time, "datesRemoved"> &
   Pick<
     typeof ties,
@@ -184,6 +184,8 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   documentsNaming: opRef("find_documents_naming"),
   exploreRespect: opRef("explore_respect"),
   expungeDocument: opRef("expunge_document"),
+  factLabelsOf: opRef("money_fact_labels"),
+  factsFromPassage: opRef("money_facts_from_passage"),
   factsRemoved: opRef("money_facts_removed"),
   fileOnItsOwn: opRef("file_on_its_own"),
   flagCandidate: opRef("flag_candidate"),
@@ -199,6 +201,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   limitedDocuments: opRef("limited_documents"),
   limitedLook: opRef("limited_look"),
   limitToProjects: opRef("limit_to_projects"),
+  linesOf: opRef("lines_of"),
   linksOf: opRef("links_of"),
   linkVerdicts: opRef("link_verdicts"),
   markCitable: opRef("mark_citable"),
@@ -223,6 +226,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   picturesOf: opRef("pictures_of"),
   placeInTheme: opRef("place_in_theme"),
   projectStanding: opRef("project_standing"),
+  questionHistory: opRef("question_history"),
   questions: opRef("questions"),
   readAgain: opRef("read_again"),
   readCandidate: opRef("read_candidate"),

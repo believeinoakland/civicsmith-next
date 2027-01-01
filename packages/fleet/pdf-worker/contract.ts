@@ -66,12 +66,18 @@ export type PageUnread =
  *  `undetermined` counts the characters the page's content shows whose code nothing in the file, nor the engine, gives a
  *  character for, wherever they are placed. They are left out of the text and never given as the glyph's number. It is
  *  null when it cannot be told: the page was not reached, or some of its text is in a font the engine could not open.
- *  What a page lost where its content is damaged is not counted. */
+ *  What a page lost where its content is damaged is not counted.
+ *
+ *  `lines` says where the lines of the text stand, as `LinesPlaced` of `found/formats-pdf` does: for each, as its line
+ *  feeds part it, the rectangle in the page's own space, left, bottom, right and top, from a quarter of the letters' size
+ *  under the baseline to three quarters above it and from the first letter to the last; `null` for a line of white space.
+ *  It is left out where that of any line cannot be told, or there are over 2,000, and by a worker of an earlier build. */
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
 // canon:8ghvb1 — Undetermined is a first-class answer
 export interface PageText {
   readonly page: number;
   readonly text: string;
+  readonly lines?: readonly (readonly [number, number, number, number] | null)[];
   readonly unread: PageUnread | null;
   readonly undetermined: number | null;
 }

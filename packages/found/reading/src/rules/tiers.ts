@@ -104,7 +104,7 @@ function admittedBy({ text, undetermined }: LadderPage): number {
 
 /** A page as the PDF worker gives it: its text, and the characters it could not decode and left out of the text, `null`
  *  where it cannot tell. */
-type WorkerPage = { readonly page: number; readonly text: string; readonly undetermined: number | null };
+type WorkerPage = Pick<LadderPage, "page" | "text" | "lines"> & { readonly undetermined: number | null };
 
 /** Whether tier 2's text of a page takes tier 1's place. The first condition is what each tier says it failed on; the
  *  second is a fact about the texts, and can only withhold the award. A count tier 2 cannot tell is never taken for the
@@ -125,6 +125,10 @@ function undecodedIn(page: number, text: string): readonly Marker[] {
   return count === 0 ? [] : [{ page, reason: "unmapped-code", font: null, codes: "", count }];
 }
 
+/** Where a page's lines stand, where its reader told it. */
+const linesOf = ({ lines }: Pick<LadderPage, "lines">): Pick<LadderPage, "lines"> =>
+  lines === undefined ? {} : { lines };
+
 const byNumber = (a: LadderPage, b: LadderPage): number => a.page - b.page;
 
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
@@ -138,11 +142,18 @@ export function mergePdfWorker(pages: readonly LadderPage[], answer: readonly Wo
     const { text } = given;
     won.push(page.page);
     const pictures = page.undetermined.filter((mark) => ofPicture(mark.reason) !== null);
-    return { page: page.page, text, undetermined: [...undecodedIn(page.page, text), ...pictures] };
+    return { page: page.page, text, ...linesOf(given), undetermined: [...undecodedIn(page.page, text), ...pictures] };
   });
   const adopted = [...offered]
     .filter(([page]) => !held.has(page))
-    .map(([page, { text }]): LadderPage => ({ page, text, undetermined: undecodedIn(page, text) }));
+    .map(
+      ([page, given]): LadderPage => ({
+        page,
+        text: given.text,
+        ...linesOf(given),
+        undetermined: undecodedIn(page, given.text),
+      }),
+    );
   const ofTier2 = new Set([...won, ...adopted.map((page) => page.page)]);
   const all = [...merged, ...adopted].sort(byNumber);
   // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text

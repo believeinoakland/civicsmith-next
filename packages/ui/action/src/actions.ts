@@ -42,10 +42,11 @@ import {
 const PASSED = {
   us: "screen.actions.passed-us",
   them: "screen.actions.passed-them",
+  replied: "screen.actions.passed-them-replied",
   undetermined: "screen.actions.passed-nobody",
 } as const;
-/** The dates that passed with nothing recorded, by whose they are. Counted only where one read gave them all; one alone
- *  leads to its action. */
+/** The dates that passed and are still open, by whose they are, those of theirs with a reply recorded apart.
+ *  Counted only where one read gave them all; one alone leads to its action. */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 function pressing({ readings: { passed }, address }: DashboardView): View | null {
   if (isUnread(passed)) return small(said("screen.project-dashboard.pressing-unread"));
@@ -53,8 +54,10 @@ function pressing({ readings: { passed }, address }: DashboardView): View | null
   const here = screenAddress(AT.actions, { subject: address.subject });
   if (passed.value.next !== null) return note(said("screen.actions.passed-many"));
   return cannotWait(
-    (["us", "them", "undetermined"] as const).map((whose) => {
-      const [first, ...others] = passed.value.items.filter(({ owedBy }) => owedBy === whose);
+    (["us", "them", "replied", "undetermined"] as const).map((whose) => {
+      const [first, ...others] = passed.value.items.filter(
+        ({ owedBy, replied }) => whose === (owedBy === "them" && replied !== null ? "replied" : owedBy),
+      );
       return {
         count: first === undefined ? 0 : others.length + 1,
         words: said(PASSED[whose]),

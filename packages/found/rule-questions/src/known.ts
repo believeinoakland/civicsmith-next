@@ -3,7 +3,8 @@
 // while one wrongly made can't be told from a right one. The words are this package's own, by language; of a language
 // that has none here nothing is read.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { RuleQuestion } from "../contract.ts";
+import type { Day, RuleQuestion } from "../contract.ts";
+import { before, nextDay } from "./days.ts";
 import { folded, hits } from "./phrases.ts";
 
 export type Stretch = { readonly start: number; readonly end: number };
@@ -100,7 +101,17 @@ const WORDS: Readonly<Record<Purpose, { readonly words: readonly string[]; reado
     ),
   },
   // A letter that speaks of a meeting, an item or a motion tells of that one alone.
-  kept: { words: split("vote votes that between"), said: phrases("at any meeting", "at no meeting", "on it") },
+  kept: {
+    words: split("vote votes that between"),
+    said: phrases(
+      "at any meeting",
+      "at no meeting",
+      "on it",
+      // Its own day, past which no writing tells anything.
+      "(?:as of|by|through|until|up to|to) (?:the date (?:of this (?:letter|certificate|answer)|hereof)|this (?:date|day))",
+      "to date",
+    ),
+  },
   dayOf: { words: [...HEADED, ...OFFICES, ...FILED], said: phrases("approved minutes", "city hall") },
 };
 
@@ -445,7 +456,11 @@ const SETS = new Map<Purpose, ReadonlySet<string>>(
  *  keeper's letter on one item. */
 const UNSURE: Partial<Readonly<Record<Purpose, RegExp>>> = {
   told: whole(String.raw`to\s+(?:have|has|had|be|was|were|is|are|vote)`, "iu"),
-  kept: whole("items?", "iu"),
+  // Or on one year, "in 2025-26", whose days nobody reads off it.
+  kept: whole(
+    String.raw`items?|(?:in|for|during|of|by|to|until|till|through|before|since|from)\s+(?:the\s+)?(?:19|20)\p{N}{2}\s*[-–—]\s*(?:\p{N}{2}|\p{N}{4})(?!-\p{N})`,
+    "iu",
+  ),
   // The price of one item is a part of what the contract is for.
   paid: whole(String.raw`items?\s+\p{N}+`, "iu"),
 };
@@ -585,19 +600,60 @@ export function dayOfDeed(text: string, { start, end }: Stretch, own: Own): bool
   return mine.some((h) => h.end <= start && h.end >= at);
 }
 
-const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
+/** A day as a sentence gives it; `null` for one that can't be told. */
+type DayThere = Stretch & { readonly value: Day | null };
+const ITS_WEEKDAY = String.raw`(?:the\s+)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day[,\s]\s*)?`;
 const TO = String.raw`(?:up\s+)?(?:to|until|till)`;
+const INCLUDING = String.raw`(?:up\s+)?through(?:\s+and\s+including)?|${TO}\s+and\s+including`;
 const BOUND = new RegExp(
-  String.raw`(?<!\p{L})(?:(?<with>by|as\s+of|on\s+or\s+before|(?:up\s+)?through|${TO}\s+and\s+including)|before|prior\s+to|${TO})\s+(?:the\s+)?(?:${WEEKDAY}[,\s]\s*)?$`,
+  String.raw`(?<!\p{L})(?:(?<with>by|as\s+of|on\s+or\s+(?:before|prior\s+to)|${INCLUDING})|before|prior\s+to|${TO})\s+${ITS_WEEKDAY}$`,
   "iu",
 );
+/** An hour right after a day: what is said then doesn't hold for the whole of it. */
+const HOUR_NEXT = /^(?:T|[,;]?\s*\(?(?:at\s+)?)\d/u;
 /** The words right before a day by which a keeper's writing says that something wasn't done in all the days before it, and
- *  whether they take in the day itself: "by", "as of", "on or before", "through" and "up to and including" do. "Before"
- *  doesn't, and "until" and "to" may not, so they are taken as if they didn't: "until 3 March" may even mean that it was
- *  done that day. `null` where no such words lead to it. */
-export function boundOf(text: string, at: number): { readonly start: number; readonly withDay: boolean } | null {
-  const m = BOUND.exec(text.slice(0, at));
-  return m && { start: m.index, withDay: m.groups?.with !== undefined };
+ *  whether they take in the day itself: "by", "as of", "on or before", "through" and "up to and including" do, where no
+ *  hour follows it. "Before" doesn't, and "until" and "to" may not, so they are taken as if they didn't: "until 3 March"
+ *  may even mean that it was done that day. `null` where no such words lead to it. */
+export function boundOf(
+  text: string,
+  { start, end }: Stretch,
+): { readonly start: number; readonly withDay: boolean } | null {
+  const m = BOUND.exec(text.slice(0, start));
+  return m && { start: m.index, withDay: m.groups?.with !== undefined && !HOUR_NEXT.test(text.slice(end)) };
+}
+
+const SPAN_FROM = new RegExp(
+  String.raw`(?<!\p{L})(?:from(?:\s+and\s+including)?|(?<between>between))\s+${ITS_WEEKDAY}$`,
+  "iu",
+);
+const SPAN_TO = new RegExp(String.raw`^,?\s*(?:(?<with>${INCLUDING})|${TO}|(?<and>and))\s+${ITS_WEEKDAY}$`, "iu");
+const INCLUSIVE = /^,?\s*\(?(?:both\s+)?(?:(?:days|dates)\s+)?inclusive\)?(?!\p{L})/iu;
+/** The spans of days that a keeper's writing names, "from 1 May 2017 to 1 September 2026" or "between" the two, each with
+ *  the first and the last day that it surely holds. "From" takes its day in, and its end is taken as `boundOf` takes it;
+ *  "between" may take in neither of its two, unless "inclusive" stands after them. */
+export function spansOf(
+  text: string,
+  days: readonly DayThere[],
+): readonly (Stretch & { readonly from: Day; readonly to: Day })[] {
+  return days.flatMap((one, i) => {
+    const next = days[i + 1];
+    if (!next || one.value === null || next.value === null) return [];
+    const from = SPAN_FROM.exec(text.slice(0, one.start));
+    const to = SPAN_TO.exec(text.slice(one.end, next.start));
+    const between = from?.groups?.between !== undefined;
+    if (!from || !to || between !== (to.groups?.and !== undefined)) return [];
+    const after = text.slice(next.end);
+    const both = INCLUSIVE.exec(after)?.[0];
+    const withLast = both !== undefined || (to.groups?.with !== undefined && !HOUR_NEXT.test(after));
+    return [
+      {
+        ...{ start: from.index, end: next.end + (both?.length ?? 0) },
+        from: between && both === undefined ? nextDay(one.value) : one.value,
+        to: withLast ? next.value : before(next.value, 1, "days"),
+      },
+    ];
+  });
 }
 
 /** What may stand between the words that call an amount or a day so and it. */

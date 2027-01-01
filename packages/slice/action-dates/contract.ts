@@ -265,6 +265,7 @@ import {
   ACTION_DATES_READINGS as ACTION_DATES_READINGSImpl,
   actionDatesRebuild as actionDatesRebuildImpl,
 } from "./src/readings.ts";
+import { repliesAfter as repliesAfterImpl } from "./src/replied.ts";
 import { startActionDates as startActionDatesImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -512,7 +513,7 @@ export type DateSourceEnded = { readonly norm: NormId; readonly portion?: Portio
 /** A dated entry as it is read: what is due; its basis and the date worked out from it, with how it was counted and
  *  whether the calendar it was counted on was confirmed; whether the law sets it, as the due date itself says; whose it
  *  is; the law it cites; how it stands, that the law it rests on ended before its day (rule: a date whose law ended), or
- *  `null`, and on what day it was met; the step whose day it stands for, or `null`; the
+ *  `null`, and on what day it was met; that a reply is recorded (`replied`); the step whose day it stands for, or `null`; the
  *  occurrence of an adopted obligation that is told in its place to this caller when the date passes, or `null` (rule:
  *  who tells of a date); who stated it and whether the machine or a rule proposed it; the day the caller asked to be
  *  reminded, theirs alone, or `null`; and whether anything of it is withheld from the call. Where that is the passage
@@ -522,7 +523,13 @@ export type DateSourceEnded = { readonly norm: NormId; readonly portion?: Portio
  *
  *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter, or a document, removed since, and
  *  the day (`Event.removed` of `substrate/time`): the date may then be counted from an older day of it. It is empty for
- *  anybody else, for a date that goes by no event, and where the event is withheld; and nothing keeps it. */
+ *  anybody else, for a date that goes by no event, and where the event is withheld; and nothing keeps it.
+ *
+ *  `replied` says, of a date that stands `overdue` and isn't the team's own, that a reply is recorded that may have
+ *  brought what was due (rule: which replies come after a letter): one that may have come after the letter that carries the
+ *  date and after the one that states it, and is neither. `on` is the day of the last, and `null` where the day of any of
+ *  them isn't known, since that may be the last. Else it is `null`. It tells no more than the action's correspondence does to the
+ *  same call, and says nothing of whether the reply brought it, which is a member's word (`settleClock`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:7gta01 — Clock
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
@@ -542,6 +549,7 @@ export type ClockShown = {
   readonly stands: ClockStands;
   readonly ended: DateSourceEnded | null;
   readonly metOn: string | null;
+  readonly replied: { readonly on: string | null } | null;
   readonly why: Written | null;
   readonly step: StepId | null;
   readonly toldBy: { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey } | null;
@@ -814,6 +822,19 @@ export const actionWhole: (
 // canon:7gta01 — Clock
 export type ClockHeld = Omit<ClockShown, "toldBy">;
 
+/** Takes the entries of one action, in the order things happened, and one of them, a letter, or `null`; and returns the
+ *  replies that stand and may have come after it, as far as their days tell, whichever letter each is said to answer; of
+ *  no letter, or one that isn't among them, every reply (rule: which replies come after a letter).
+ *
+ *  Which replies come after a letter: one that answers it, by its own words or as `slice/action` tells it; one of the
+ *  very same day that stands after it in the order given; and any other that may have come later than the first moment
+ *  the letter may have been sent. One whose day isn't known may have. It is a reply whoever wrote it for the addressee,
+ *  and where nobody can say whose words it holds; but what was found elsewhere as the words of somebody named who isn't
+ *  the addressee is none. */
+// canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
+export const repliesAfter: (entries: readonly EntryShown[], sending: EntryId | null) => readonly EntryShown[] =
+  repliesAfterImpl;
+
 /** Takes the handle, the call's context and a date's id from outside, and returns the date, or refuses. It answers
  *  at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -1072,10 +1093,12 @@ export const datesExpungedUnderHold: (
 
 // ---- what members are told ----
 
-/** What an item about a date that passed says: that no reply is recorded by it; that something the team owed is not
- *  recorded as done; or that it passed, its owner not being stated. Each comes with `day`, the latest day it might have
- *  fallen on. */
-export type DatePassedCode = "no_reply_by" | "ours_not_done" | "date_passed";
+/** What an item about a date that passed says: of one owed to the team, that no reply is recorded; or that one is, which
+ *  may have brought what was due (`replied` of `ClockShown`), with `came`, the day of the last, or `_undated` where that can't be
+ *  told; that something the team owed is not recorded as done; or that it passed, its owner not being stated. Each comes
+ *  with `day`, the latest day it might have fallen on. */
+export type DatePassedCode =
+  ("no_reply_by" | "reply_recorded" | "reply_recorded_undated") | ("ours_not_done" | "date_passed");
 
 /** How the item of a date that passed says the date was worked out, by its basis. Counted by a rule of the law, with
  *  `from`, the day or days it was counted from, and `citation`, the rule's; or before an event, with `from`, the day of
@@ -1121,7 +1144,7 @@ export type SourceEndedCode =
  *  whoever is told of the action (`toldOfAction` of `slice/action`). None is raised where an adopted obligation's
  *  own item tells it to that member (rule: who tells of a date), for a date of an action that has ended, or where
  *  the date can't be told. It offers `recordReceived` and `settleClock`, and `recordNoResponse` and `askFromAction`
- *  of `slice/action`. It stands for a step's own day too, which is then told once.
+ *  of `slice/action`; where a reply is recorded (`replied` of `ClockShown`), `settleClock` first and no silence. It stands for a step's own day too, which is then told once.
  *
  *  A To-do for each reminder whose day has come, to the member who asked for it alone, though its action has ended.
  *  It leaves by `remindMe`, or by itself (rule: how a reminder stands).

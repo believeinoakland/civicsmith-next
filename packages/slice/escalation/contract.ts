@@ -587,7 +587,7 @@ export type Attached = {
   readonly norms: readonly { readonly norm: NormId; readonly portion: PortionPath | null }[];
   readonly office: OfficeStanding | null;
   readonly states: readonly StatementShown[];
-  readonly dates: readonly Omit<ClockHeld, "action" | "reminder">[];
+  readonly dates: readonly Omit<ClockHeld, "action" | "reminder" | "replied">[];
 };
 /** Takes an attachment as it would be made, but for its reason, and answers every code it would be refused with; how
  *  the office addressed stands to the purpose, or `null`; the offices the record says oversee the one that acted, each
@@ -635,9 +635,10 @@ export type NotEvaluating = "not_evaluating";
  *  own words, to an action attached here. One judged before may be judged again. */
 export type ResponseRefused = "response_refused";
 /** `none` is found, and it is not so as far as the caller may see: a reply waits (rule: which replies wait), which the
- *  items name; or of no sending of an attached action that nobody answered does a recorded silence, or a date the
- *  office owes that passed for certain (`overdue`), say that nothing came by the clock. One whose addressee owes no
- *  reply never counts. */
+ *  items name; or of no sending of an attached action after which no reply came in the office's own words
+ *  (`repliesAfter` of `slice/action-dates`), whichever letter one is said to answer, does a recorded silence, or a date
+ *  the office owes that passed for certain (`overdue`), say that nothing came by the clock. A date that
+ *  names no letter says so only where no such reply came at all. One whose addressee owes no reply never counts. */
 // canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 export type NotUnanswered = "not_unanswered";

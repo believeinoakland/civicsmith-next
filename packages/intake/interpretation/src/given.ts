@@ -138,15 +138,18 @@ export class TextGiven {
     const piece = at === null ? undefined : this.pieces[at];
     return piece === undefined ? null : { place: piece.place, at: offset - piece.from };
   }
-  /** The text of each page, for a document that has them. */
+  /** The text of each page, for a document that has them: its runs joined, and the lines of a part of it each on its
+   *  own. */
   pages(): readonly string[] {
     const pages: string[] = [];
+    let before: Extent | null = null;
     let page: number | null = null;
     for (const { place, from, to } of this.pieces) {
       if (place.kind !== "pdf-page") return [];
       const words = this.text.slice(from, to);
-      if (place.page === page) pages.push((pages.pop() ?? "") + words);
+      if (place.page === page) pages.push(`${pages.pop() ?? ""}${wordsBetween(before, place)}${words}`);
       else pages.push(words);
+      before = place;
       page = place.page;
     }
     return pages;

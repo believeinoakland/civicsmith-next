@@ -3,15 +3,25 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answer, contracts, laid, work } from "./support.ts";
 
-/** How the question of the vote reads by the clerk's letter of 2 April 2026, where the act was on one day. */
-function read(words: string, act: string) {
-  const letter = laid("k", "letter", words, { doc: { dated: SIGNED } });
+/** How the question of the vote reads by the clerk's letter, of 2 April 2026 unless told otherwise, where the act was on one
+ *  day. The record is looked at from two months before that. */
+function read(words: string, act: string, dated = SIGNED) {
+  const letter = laid("k", "letter", words, { doc: { dated } });
   const by = { act: { first: act, last: act } };
   const one = work(contracts(), [answer("vote", { keeper: [letter] })], { by }).reads[1];
   return one?.reads === "no" ? "no" : one?.why.join();
 }
 const [DAY_BEFORE, SIGNED, MARCH] = ["2026-04-01", "2026-04-02", "2026-03-10"];
-const WITH = ["by", "as of", "on or before", "through", "up through", "up to and including", "until and including"];
+const WITH = [
+  "by",
+  "as of",
+  "on or before",
+  "through",
+  "through and including",
+  "on or prior to",
+  "up to and including",
+  "until and including",
+];
 const WITHOUT = ["before", "prior to", "until", "till", "to", "up to", "up until"];
 
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -51,4 +61,77 @@ test("the words that bound a day are known beside a day alone", () => {
     "The council took no vote on it until it was approved.",
   ])
     assert.notEqual(read(words, MARCH), "no", words);
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a day that an hour follows, a year and the writing's own day are taken for no more than they say", () => {
+  for (const words of ["by 2 April 2026 at 9 a.m.", "as of 2 April 2026, 9:00 a.m."])
+    assert.deepEqual(
+      [
+        read(`The council took no vote on it ${words}`, DAY_BEFORE),
+        read(`The council took no vote on it ${words}`, SIGNED),
+      ],
+      ["no", "other_day"],
+      words,
+    );
+  assert.equal(read("The council took no vote on it in 2025-26.", MARCH), "words_unknown");
+  assert.equal(read("As of the date of this letter, the council took no vote on it.", MARCH), "no");
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a span that a keeper's writing names counts only where it holds every day looked at", () => {
+  const none = (span: string) => `${span} the council took no vote on it.`;
+  // The days looked at run from 10 January to 10 March 2026.
+  const cases: readonly (readonly [words: string, reads: string])[] = [
+    [none("From 1 May 2017 to 11 March 2026"), "no"],
+    [none("From Monday, 1 May 2017, up to and including Tuesday, 10 March 2026,"), "no"],
+    [none("Between 1 May 2017 and 11 March 2026"), "no"],
+    ["The council took no vote on it between 9 January 2026 and 11 March 2026.", "no"],
+    // Its end, by the word that leads to it.
+    [none("From 1 May 2017 through 10 March 2026"), "no"],
+    [none("From 1 May 2017 through 10 March 2026 at 9 a.m."), "other_day"],
+    [none("From 1 May 2017 to 10 March 2026"), "other_day"],
+    [none("From 1 May 2017 to 10 March 2026, inclusive,"), "no"],
+    [none("Between 1 May 2017 and 10 March 2026"), "other_day"],
+    // Its beginning.
+    [none("From 10 January 2026 to 11 March 2026"), "no"],
+    [none("From 11 January 2026 to 11 March 2026"), "other_day"],
+    [none("Between 10 January 2026 and 11 March 2026"), "other_day"],
+    [none("Between 10 January 2026 and 10 March 2026 (inclusive)"), "no"],
+    // Two together.
+    [none("From 1 January 2026 to 1 February 2026 and from 31 January 2026 to 11 March 2026"), "no"],
+    [none("From 1 January 2026 to 1 February 2026 and from 2 February 2026 to 11 March 2026"), "other_day"],
+    // A day besides, a span the wrong way round, and one of something else.
+    [none("From 1 May 2017 to 11 March 2026, by 1 April 2026,"), "other_day"],
+    [none("From 11 March 2026 to 1 May 2017"), "other_day"],
+    ["The council took no vote on it. The contract was from 1 May 2017 to 11 March 2026.", "other_day"],
+  ];
+  for (const [words, reads] of cases) assert.equal(read(words, MARCH), reads, words);
+  // Nor does it reach past the day that the writing bears.
+  assert.equal(read(none("From 1 May 2017 to 1 September 2026"), "2026-04-03"), "other_day");
+  assert.equal(read(none("From 1 May 2017 to 1 September 2026"), "2026-08-31", "2026-09-01"), "no");
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("where the first day looked at isn't known a span tells nothing, and a bound alone does", () => {
+  const made = contracts();
+  const questions = made.questions.map((q) =>
+    q.takes.kind === "vote" && q.takes.absence
+      ? {
+          ...q,
+          takes: {
+            ...q.takes,
+            absence: { ...q.takes.absence, from: { the: "question" as const, question: "emergency" } },
+          },
+        }
+      : q,
+  );
+  const list = { ...made, questions };
+  const why = (words: string) => {
+    const letter = laid("k", "letter", words, { doc: { dated: SIGNED } });
+    return work(list, [answer("vote", { keeper: [letter] })]).reads.find((r) => r.question === "vote");
+  };
+  const span = why("From 1 May 2017 to 1 April 2026 the council took no vote on it.");
+  assert.deepEqual([span?.reads, span?.gave.map((g) => g.why)], ["not_known", ["against_unknown"]]);
+  assert.equal(why("By 1 April 2026 the council took no vote on it.")?.reads, "no");
 });

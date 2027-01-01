@@ -77,7 +77,8 @@ function awardEvents(
 }
 
 /** The facts a contract's sides are read over: committed at its award, committed by its change orders, paid, and what was
- *  adopted for its award. */
+ *  adopted for its award; and, for no side, those committed on the contract that concern no award or change order of it
+ *  that the call may see. */
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 export function contractFacts(
@@ -89,6 +90,7 @@ export function contractFacts(
   readonly orders: FactsGiven;
   readonly paid: FactsGiven;
   readonly adopted: () => FactsGiven;
+  readonly untied: () => readonly MoneyFact[];
   readonly cut: boolean;
 } {
   const { awards, orders, awardsGone, ordersGone, cut } = awardEvents(state, ctx, contract);
@@ -97,11 +99,14 @@ export function contractFacts(
   const award = withRemoved(on(awards, "actual", "encumbered"), awardsGone);
   const atAward = new Set(award.facts.map(({ id }) => id));
   const ordered = withRemoved(on(orders, "actual", "encumbered"), ordersGone);
+  const tied = new Set([...atAward, ...ordered.facts.map(({ id }) => id)]);
   return {
     award,
     orders: { ...ordered, facts: ordered.facts.filter(({ id }) => !atAward.has(id)) },
     paid: together(on([contract], "actual", "paid"), factsAttributed(state.money, ctx, contract)),
     adopted: () => withRemoved(on(awards, "adopted", null), awardsGone),
+    // Whether the call may not see one of them is told to nobody: no side reads them.
+    untied: () => on([contract], "actual", "encumbered").facts.filter(({ id }) => !tied.has(id)),
     cut,
   };
 }

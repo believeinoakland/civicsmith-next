@@ -11,7 +11,7 @@
 import type { RecordedStep, ScriptInUse } from "@civicsmith/slice-wizard-scripts";
 import { type About, type GuideDesk, look, type Reading, type ScreenDesk } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { OWN, ofTeam, type Step, type Wizard } from "./parts.ts";
+import { OWN, offeredTo, ofTeam, type Step, type Wizard } from "./parts.ts";
 
 /** What a thing's id begins with, for each kind that a step's screen can be about. */
 const PREFIXES = {
@@ -174,14 +174,19 @@ export class Walker {
   get now(): Memory {
     return this.#now;
   }
+  /** Every wizard that can be started by whoever is signed in, as they stand now. */
+  #offered(): readonly Wizard[] {
+    const me = this.#desk?.me() ?? null;
+    return [...OWN, ...this.#now.team].filter((one) => one.begins !== null && offeredTo(me, one));
+  }
   /** The wizard of an id that can be started, or `null`. */
   find(wizard: string): Wizard | null {
-    return [...OWN, ...this.#now.team].find((one) => one.wizard === wizard && one.begins !== null) ?? null;
+    return this.#offered().find((one) => one.wizard === wizard) ?? null;
   }
   /** Those that start at a screen. */
   // canon:p6cndm — Wherever wizards begin, a standard mark in a standard place: hover shows them and how often members finish them; a click starts or records one
   through(screen: string): readonly Wizard[] {
-    return [...OWN, ...this.#now.team].filter((one) => one.starts === screen && one.begins !== null);
+    return this.#offered().filter((one) => one.starts === screen);
   }
   /** Lists those that start at a screen, to start one of or record another from there. */
   offer(screen: string): void {

@@ -12,6 +12,7 @@ import {
   itemClass,
   layout,
   link,
+  moment,
   origin,
   paragraph,
   type RowParts,
@@ -100,7 +101,12 @@ function named({ subject, instances, homes }: Item, refs: readonly Ref[]): View 
   const more = things.length - Math.min(shown.length, NAMED);
   return joined([
     ...shown.slice(0, NAMED),
-    more === 0 ? null : said({ key: "screen.queue.and-more", values: { count: more } }),
+    more === 0
+      ? null
+      : said({
+          key: shown.length === 0 ? "screen.queue.with-no-name" : "screen.queue.and-more",
+          values: { count: more },
+        }),
   ]);
 }
 
@@ -168,6 +174,9 @@ type Move = "ours" | "theirs" | "administrators" | "nobody";
 const MOVES: Readonly<Record<string, Move>> = {
   "action_date_passed.no_reply_by": "theirs",
   "action_date_passed.ours_not_done": "ours",
+  // Whether the reply brought what was due is for a member to say.
+  "action_date_passed.reply_recorded": "ours",
+  "action_date_passed.reply_recorded_undated": "ours",
   check_untaken: "nobody",
   milestone_overdue: "ours",
   // Its members are told too, and only an administrator can act.
@@ -347,6 +356,10 @@ function sinceUntold(reader: Reader, { kind, summary, detail, raisedUnknown: why
   );
 }
 
+/** The kinds that tell on what day something came about, where others say how long they have waited. */
+// canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
+const DATED = ["administrator_ended"];
+
 export type ItemDrawn = {
   /** The question or project the row stands under, which it then doesn't name again. */
   readonly within: string | null;
@@ -392,7 +405,7 @@ export function itemRow(
         ? said(wordsOf("action_date_passed")?.says("own_window") ?? "screen.queue.how-untold")
         : null,
       ...[alsoUnder(item, within)].flat(),
-      item.raised === null ? sinceUntold(reader, item) : age(item.raised),
+      item.raised === null ? sinceUntold(reader, item) : (DATED.includes(kind) ? moment : age)(item.raised),
     ],
     says: [
       acts ?? null,

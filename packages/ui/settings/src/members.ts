@@ -475,6 +475,15 @@ const administrators = (view: Members, count: number): View => {
 const counted = (all: readonly RosterEntry[]): number =>
   all.filter(({ active, administrator }) => active && administrator).length;
 
+/** Who was voted out on this visit, with what is still to be done then; `null` once the roster shows that they administer
+ *  again. */
+// canon:z6c0h1 — Removing an administrator also means replacing the hosting credential
+function removedHere({ memory: { removed } }: Members, all: Reading<AdministratorReads["roster"]>): View | null {
+  const isBack =
+    all.is === "read" && all.value.given.some(({ member, administrator }) => member === removed && administrator);
+  return removed === null || isBack ? null : removedSaid(removed);
+}
+
 /** All the members, for an administrator. */
 const everyone = (view: Members): View => {
   const all = read(view, "roster");
@@ -496,7 +505,7 @@ const everyone = (view: Members): View => {
     // canon:hd52ne — One administrator is enough
     count === 1 ? layout("note", said("screen.members.one-administrator")) : null,
     state(all, ({ given }) => roster(view, given, counted(given))),
-    view.memory.removed === null ? null : removedSaid(view.memory.removed),
+    removedHere(view, all),
     openVotes(view),
     section("screen.members.invitations", invitations(view)),
     inviting(view),
