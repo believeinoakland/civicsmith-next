@@ -384,8 +384,8 @@ export const CHANGE = table(
 );
 
 /** What each joining took from the event it absorbed (`event`), by which the two can be parted again: ids and numbers
- *  alone, kept in the joining's transaction (`keepPieces`) and gone once they are parted, but for `concern` and
- *  `within`. `what` says of what a row is:
+ *  alone, kept in the joining's transaction (`keepPieces`) and gone once they are parted, but for `concern`,
+ *  `within` and `seen_by`. `what` says of what a row is:
  *  - `mark` and `relation_mark`: the last attestation and the last relation held then (`n`); `id` is the event kept.
  *  - `attestation` and `alias`: one of its own, by id.
  *  - `stated`: a statement of its kind, its status or its place, by its number, which a later joining changes here too.
@@ -396,7 +396,9 @@ export const CHANGE = table(
  *  - `stated_kept`: a statement the kept event had by an attestation of the absorbed one, as after a split, which stays
  *    with it.
  *  - `relation`: one at it, withdrawn or not, with the end that was its (`other`), `from` or `to`; `both` where this
- *    joining withdrew it, until a parting has it stand again. */
+ *    joining withdrew it, until a parting has it stand again.
+ *  - `seen_by`: an attestation that one of two events had once they were parted, with the number of the other's change
+ *    that tells of it (`n`). */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const PIECE = table(
   "joined_piece",

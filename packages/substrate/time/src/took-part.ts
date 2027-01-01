@@ -8,7 +8,7 @@ import { attestationIdSeen } from "./events.ts";
 import { documentsHeld, readersAmong } from "./moves-seen.ts";
 import { text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { PARTICIPANT } from "./tables.ts";
+import { ATTESTATION, PARTICIPANT } from "./tables.ts";
 
 /** Those who stand in an event, each with the documents that whoever reads them there sees. */
 const standingIn = (state: TimeState, tx: Transaction, event: EventId) =>
@@ -20,8 +20,19 @@ const standingIn = (state: TimeState, tx: Transaction, event: EventId) =>
     return documents === null ? [] : [{ who: [entity, role, vote].join("\n"), by: text(attestation), documents }];
   });
 
+/** Whoever sees something of an event, by the documents of each of its attestations. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const readersOfEvent = (state: TimeState, tx: Transaction, event: EventId) =>
+  readersAmong(
+    runIn(tx, sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event}`).flatMap(({ id }) => {
+      const documents = documentsHeld(state, text(id), tx);
+      return documents === null ? [] : [documents];
+    }),
+  ).by;
+
 /** What is told to whoever cites an event by one of the ids, where somebody took part in the others' event whom its own
- *  doesn't name to all who read them there; nothing where there is nobody such. */
+ *  doesn't name to all who read them there; nothing where there is nobody such. As it is about to be joined
+ *  (`isToJoin`), it is told to nobody who saw nothing of it: to them no event was ever read with others. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function cameToRead(
@@ -29,7 +40,7 @@ export function cameToRead(
   tx: Transaction,
   ctx: CallContext,
   ids: readonly EventId[],
-  { own, others }: { readonly own: EventId; readonly others: EventId },
+  { own, others, isToJoin }: { readonly own: EventId; readonly others: EventId; readonly isToJoin: boolean },
 ): readonly Moved[] {
   const named = standingIn(state, tx, own);
   const news = standingIn(state, tx, others).filter(
@@ -38,6 +49,9 @@ export function cameToRead(
   );
   if (news.length === 0) return [];
   const isTold = news.some(({ by }) => attestationIdSeen(state, ctx, by, tx));
-  const readers = readersAmong(news.map(({ documents }) => documents));
+  const readers = {
+    ...readersAmong(news.map(({ documents }) => documents)),
+    ...(isToJoin ? { among: readersOfEvent(state, tx, own) } : {}),
+  };
   return [{ event: own, ids, cause: "participant_corrected", isTold, readers }];
 }

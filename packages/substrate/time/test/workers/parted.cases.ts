@@ -13,11 +13,13 @@ import {
   eventMovesSeen,
   eventPutRight,
   holdEvent,
+  importSourceRows,
   mergeEvents,
   partEvents,
   readEvent,
   relateEvents,
   setStatus,
+  splitEvent,
 } from "../../contract.ts";
 import { RELATION } from "../../src/tables.ts";
 import {
@@ -58,6 +60,19 @@ const held = (w: World, kind: string, more: object) =>
     ...{ where: null, concerns: [], within: null, ...more },
   });
 const lastOf = (ids: readonly { readonly id: string }[]): string => ids.at(-1)?.id ?? assert.fail("none is held");
+
+/** Whom the last act's cascades over an event are told to, Ann and then Bo, by the cause of each. */
+function toldOf(w: World, source: string) {
+  const all = value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades;
+  const last = all.at(-1)?.at;
+  const of = all.filter((change) => change.at === last && change.event.source === (source as Id<string>));
+  return Object.fromEntries(
+    of.map(({ event: { source, cause }, at }) => [
+      cause,
+      [w.ctx.ann, w.ctx.bo].flatMap((ctx) => eventMovesSeen(w.time, ctx, [{ source, at, cause }])),
+    ]),
+  );
+}
 
 export const Cases = casesObject({
   // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -165,7 +180,7 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    const { ann, bo } = w.ctx;
+    const { bo } = w.ctx;
     const [kept, taken, other] = [await event(w), await event(w), await event(w)];
     await wrote(w, mergeEvents, { keep: kept.id, absorb: taken.id, reason: JOINED });
     const [one, two, apart] = [kept, taken, other].map(({ id }) => finding(w, [id]));
@@ -179,15 +194,6 @@ export const Cases = casesObject({
 
     const papers = document(w, true);
     const cited = { datedFact: (await datedFact(w, papers, "2026-12-03")).id, passage: null };
-    /** Whom the cascades of the last act over an event are told to. */
-    const told = (source: string) => {
-      const all = value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades;
-      const last = all.at(-1)?.at;
-      const of = all.filter((change) => change.at === last && change.event.source === (source as Id<string>));
-      const asked = of.map(({ at }) => ({ source: source as Id<string>, at }));
-      assert.ok(asked.length > 0);
-      return [ann, bo].map((ctx) => [...new Set(eventMovesSeen(w.time, ctx, asked))]);
-    };
     const hidden = await held(w, "meeting", { attestation: cited });
     await wrote(w, mergeEvents, { keep: kept.id, absorb: hidden.id, reason: JOINED });
     for (const id of [hidden.id, taken.id, "EVT-2026-zzzzzzzzzzzzzzzz"])
@@ -195,13 +201,16 @@ export const Cases = casesObject({
     assert.deepEqual(value(await act(w, eventPutRight, { event: kept.id }, bo)).joined, []);
     w.clock.advance(1000);
     await wrote(w, partEvents, { event: hidden.id, theirs: [], reason: MISTAKE });
+    assert.deepEqual(toldOf(w, kept.id), { participant_corrected: ["seen", "withheld"] });
     assert.deepEqual(
-      [told(kept.id), told(hidden.id)],
-      [
-        [["seen"], ["withheld"]],
-        [["seen"], ["withheld"]],
-      ],
+      toldOf(w, hidden.id),
+      { date_moved: ["seen", "withheld"], participant_corrected: ["seen", "withheld"] },
+      "nor is he told that what he never saw lost the other's day",
     );
+    const partedFrom = async (ctx = w.ctx.ann) =>
+      value(await act(w, eventPutRight, { event: kept.id }, ctx)).parted.map((one) => one.event);
+    await wrote(w, mergeEvents, { keep: other.id, absorb: hidden.id, reason: JOINED });
+    assert.deepEqual([await partedFrom(), await partedFrom(bo)], [[taken.id, hidden.id], [taken.id]]);
 
     // Of both he sees something, and a paper that he may not see gave the day, which moved for Ann alone.
     const [undated, half] = [await event(w, "meeting", null), await event(w, "meeting", null)];
@@ -210,9 +219,97 @@ export const Cases = casesObject({
     w.clock.advance(1000);
     const parted = await wrote(w, partEvents, { event: half.id, theirs: [], reason: MISTAKE }, bo);
     assert.equal(parted.parted?.attestations.length, 1);
-    assert.deepEqual(told(undated.id), [["seen"], ["withheld"]], "no day is said to have moved that he never read");
+    assert.deepEqual(
+      toldOf(w, undated.id),
+      { date_moved: ["seen", "withheld"], participant_corrected: ["seen", "seen"] },
+      "no day is said to have moved that he never read",
+    );
     const read = value(await act(w, readEvent, { event: half.id }));
     assert.deepEqual([read.attestations.length, read.when?.value], [2, "2026-12-03"], "the hidden paper went along");
+  },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a day that moved is told to whoever read it, though who came to be read there is known by a hidden paper alone":
+    async (s) => {
+      const w = await world(s);
+      const [undated, dated] = [await event(w, "meeting", null), await event(w, "meeting", "2026-12-05")];
+      const papers = document(w, true);
+      const cited = { datedFact: (await datedFact(w, papers, "2026-12-03")).id, passage: null };
+      const attestation = lastOf((await wrote(w, attest, { event: dated.id, attestation: cited })).attestations);
+      const person = await entity(w, "person", "Sam Ortiz");
+      await wrote(w, addParticipant, { event: dated.id, entity: person, role: "present", attestation, vote: null });
+      w.clock.advance(1000);
+      await wrote(w, mergeEvents, { keep: undated.id, absorb: dated.id, reason: JOINED });
+      assert.deepEqual(toldOf(w, undated.id), {
+        date_moved: ["seen", "seen"],
+        participant_corrected: ["seen", "withheld"],
+      });
+
+      // Of the one that is kept Bo saw nothing before, so nobody came to be read in it for him.
+      const hidden = await held(w, "meeting", { attestation: cited });
+      const open = await event(w, "meeting", "2026-12-07");
+      const said = open.attestations[0]?.id;
+      await wrote(w, addParticipant, {
+        event: open.id,
+        entity: person,
+        role: "present",
+        attestation: said,
+        vote: null,
+      });
+      w.clock.advance(1000);
+      await wrote(w, mergeEvents, { keep: hidden.id, absorb: open.id, reason: JOINED });
+      assert.deepEqual(toldOf(w, hidden.id), {
+        date_moved: ["withheld", "withheld"],
+        participant_corrected: ["seen", "withheld"],
+      });
+    },
+
+  // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+  "one split from another keeps to its own, joined with a third, and the other to its own": async (s) => {
+    const w = await world(s);
+    for (const isKept of [true, false]) {
+      const [a, c] = [await event(w, "vote"), await event(w, "vote", "2026-12-07")];
+      const off = { event: c.id, status: "canceled", attestation: testimony("It was called off.") };
+      const attestations = [lastOf((await wrote(w, setStatus, off)).attestations)];
+      const { split: b } = await wrote(w, splitEvent, { event: c.id, attestations, reason: "They are two." });
+      const ids = [a.id, b.id, c.id];
+      const before = await standing(s, w, ids);
+      await wrote(w, mergeEvents, { keep: a.id, absorb: b.id, reason: JOINED });
+      const [keep, absorb] = isKept ? [c.id, a.id] : [a.id, c.id];
+      await wrote(w, mergeEvents, { keep, absorb, reason: JOINED });
+      for (const id of [b.id, absorb]) await wrote(w, partEvents, { event: id, theirs: [], reason: MISTAKE });
+      assert.deepEqual(await standing(s, w, ids), before);
+    }
+  },
+
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "what a source's row says while two are joined is of the one that it names, once they are parted": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const give = async (...rows: readonly (readonly [string, string | null])[]) => {
+      const given = rows.map(([key, within]) => ({
+        ...{ system: "legistar", key, kind: "meeting", date: "2026-12-08", within },
+      }));
+      return (await wrote(w, importSourceRows, { body: council, from: "2026-12-01", to: "2026-12-31", rows: given }))
+        .written;
+    };
+    const [one = "", two = "", outer = ""] = await give(["E-1", null], ["E-2", null], ["E-3", null]);
+    await wrote(w, mergeEvents, { keep: one, absorb: two, reason: JOINED });
+    const [item = ""] = await give(["E-2", "E-3"], ["I-7", "E-2"]);
+    const third = await event(w);
+    await wrote(w, mergeEvents, { keep: third.id, absorb: one, reason: JOINED });
+    const withins = async () => {
+      const found = [];
+      for (const id of [item, two, one, third.id]) found.push(value(await act(w, readEvent, { event: id })).within);
+      return found;
+    };
+    assert.deepEqual(await withins(), [third.id, outer, outer, outer]);
+    await wrote(w, partEvents, { event: two, theirs: [], reason: MISTAKE });
+    assert.deepEqual(await withins(), [two, outer, null, null]);
+    await wrote(w, partEvents, { event: one, theirs: [], reason: MISTAKE });
+    assert.deepEqual(await withins(), [two, outer, null, null]);
   },
 
   // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale

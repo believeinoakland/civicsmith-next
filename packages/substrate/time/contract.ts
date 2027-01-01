@@ -30,7 +30,7 @@ import type {
   RestingReader,
   StandsOutside,
 } from "@civicsmith/kernel-passages";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import type { CascadeEvent, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -1538,11 +1538,11 @@ export type ChangesSeen<Handle, Change> = (
 ) => readonly ("seen" | "withheld")[];
 
 /** Answers, as `ChangesSeen` says, of cascades that time set off (`CascadeReach`), each by its source, an event or a
- *  participant, and its instant. A moved date is seen by whoever may see all by which somebody who could read the event
+ *  participant, its instant and, if given, its cause. A moved date is seen by whoever may see all by which somebody who could read the event
  *  then read it as moved, though by more that they may see now it did not move; and by whoever it moved for by what they
  *  may see now. To one who saw nothing of the event before, its first day is none that moved. A corrected participant is
- *  seen by whoever sees the attestation that named them. Of several at one instant one is enough, or one
- *  of each cause where there are both, as at a parting. One brought to another
+ *  seen by whoever sees the attestation that named them. Of several at one instant one is enough, or, where no cause
+ *  is given and there are both, as at a parting, one of each. One brought to another
  *  scope by a replay is asked by `at` of its `CascadeSetOff`; `TimeStart` has to give the clock that the record was made
  *  with.
  *
@@ -1550,8 +1550,10 @@ export type ChangesSeen<Handle, Change> = (
  *  one put the event off or canceled it, with no day and no word. No deletion, expunging or purge removes that, and a
  *  copy of a team's record brings it along. A cascade set off before time kept this is `withheld` from everybody. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export const eventMovesSeen: ChangesSeen<Time, { readonly source: Id<string>; readonly at: Instant }> =
-  eventMovesSeenImpl;
+export const eventMovesSeen: ChangesSeen<
+  Time,
+  { readonly source: Id<string>; readonly at: Instant; readonly cause?: CascadeEvent["cause"] }
+> = eventMovesSeenImpl;
 
 /** A place in the feed of relations between events: it only increases, with the clock, past a copy put back too. */
 export type EventRelationPosition = Branded<number, "EventRelationPosition">;

@@ -725,8 +725,8 @@ export async function mergeEventsRun(
     // Each date is told by the ids that gave it until now.
     const [keptBy, absorbedBy] = [idsOfEvent(tx, keep), idsOfEvent(tx, absorb)];
     const gained = [
-      ...cameToRead(state, tx, ctx, keptBy, { own: keep, others: absorb }),
-      ...cameToRead(state, tx, ctx, absorbedBy, { own: absorb, others: keep }),
+      ...cameToRead(state, tx, ctx, keptBy, { own: keep, others: absorb, isToJoin: true }),
+      ...cameToRead(state, tx, ctx, absorbedBy, { own: absorb, others: keep, isToJoin: true }),
     ];
     keepPieces(state, tx, keep, absorb);
     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
@@ -872,7 +872,7 @@ export async function splitEventRun(
       return id;
     };
     const { done: id, cascade } = telling(state, tx, ctx, event, split, (other) =>
-      cameToRead(state, tx, ctx, idsOfEvent(tx, event), { own: event, others: other }),
+      cameToRead(state, tx, ctx, idsOfEvent(tx, event), { own: event, others: other, isToJoin: false }),
     );
     return accept({ id, cascade });
   });

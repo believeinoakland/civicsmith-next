@@ -11,7 +11,7 @@ import { accept, refuse } from "./outcome.ts";
 import { joiningOf, sinceSeen } from "./pieces.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { CHANGE, PARTICIPANT } from "./tables.ts";
+import { CHANGE, PARTICIPANT, PIECE } from "./tables.ts";
 
 const madeBy = (row: Row) => ({ by: text(row.author) as Actor, at: text(row.made_at) as Instant });
 
@@ -64,9 +64,13 @@ export async function eventPutRightRun(
     });
   const parted = state
     .rows(
-      sql`SELECT other, reason, author, made_at FROM ${CHANGE} WHERE event = ${event} AND kind IN ('parted_out', 'parted_from') ORDER BY seq`,
+      sql`SELECT seq, other, reason, author, made_at FROM ${CHANGE} WHERE event = ${event} AND kind IN ('parted_out', 'parted_from') ORDER BY seq`,
     )
-    .filter(({ other }) => seenStanding(state, ctx, other) !== null)
+    .filter(({ seq, other }) =>
+      state
+        .rows(sql`SELECT id FROM ${PIECE} WHERE event = ${text(other)} AND what = 'seen_by' AND n = ${Number(seq)}`)
+        .some(({ id }) => attestationIdSeen(state, ctx, text(id))),
+    )
     .map((row) => ({ event: text(row.other) as EventId, ...madeBy(row), reason: text(row.reason) }));
   return accept({ participants, joined, parted });
 }
