@@ -64,3 +64,11 @@
 - 15:26 1399-b slices BUILT b6303c187c (1 avoidable; 1019+375 lines). STARTED reader 1b.
 - 15:28 CONTEXT 46%: NOTHING NEW. cure-beside and owners-told PASSED; group 1 of 11 runs. Handover being drafted (claude/port48-handover). Left for #49 of 1399: readers 1a/1b's results, small-counts.md (builder, after both), step U (screens: builder 1 ui/matter, ui/published, ui/subjects; builder 2 ui/projects, ui/document, then on 1398 ui/action, ui/question, ui/find), the join, readings, old cases, one list after 1398; then 1409, then X.
 - 15:30 1399-a READ 1, 2a80f26ad6 (five w2 mended in 41e283cdf3). STARTED a short reader of that commit. ASKED Arch: a paper removed for good under a published outcome: owners told? (recommended yes; fellByPaper).
+- 15:30 Arch: removed for good IS told (br-1399/task.md, end): #49 builds it. n0np4jq45, ng7d9h8cg close with the landing. Start #49 in the environment Civicsmith and send Arch its id.
+- 15:31 1398's screens READ: claude/sm-b29-rest f9c3dea7e1: the base for 1399's step U.
+- 15:32 Canon folds need "owes" since 15:33 UTC (PR 1470, item 1408): for each entry changed, added or retired and each implements link {"package","asks"} or []. For #49's page.
+- 15:33 HANDOVER DRAFTED 17f9d48e80 (marks HANDOFF.md:41, :58). body.md's footer is last again.
+- 15:34 BOB, in chat to Port #48, about 15:37 UTC: "Your context is 48% and your session depth quite high. Prepare a prompt for me to refresh you when you're ready." So BOB STARTS #49 HIMSELF; I start none. The list ends after group 2 (groups.txt cut; whole in runs/groups.txt); #49 goes on from group 3.
+- 15:35 1399-a READ 2, f01c7b110d (two w2 mended, read by nobody else; no case). For Arch (w3): undetermined disclosed, broken disclosed, undetermined again: the docket's last word stays 'broken' and nobody is told.
+- 15:37 1399-b READ 1, 862f499edd (w2: a quotation in an earlier version or an uncited sentence stayed; mended 87b9f8d2f2). BOTH f01c7b110d (a) and 87b9f8d2f2 (b) need a SHORT reader. Four questions sent to Arch (br-1399/task.md, end).
+- 15:38 GROUPS 1 AND 2 PASSED; the list ended there by design. #49 goes on with runs/groups.txt (11 groups). Handover: pull request 1473. Hourly task deleted. Port #48 ends; Bob starts #49.

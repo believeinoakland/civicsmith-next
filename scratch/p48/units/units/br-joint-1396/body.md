@@ -134,10 +134,6 @@ Not done: a case may state a determination of a hidden event once that is joined
 ### What the code does NOT do
 - a case doesn't carry a document for a number that was read in it, and says of a name or a day of an act nowhere which document tells it; nobody is told where no owner sees the cure; a letter may go before an owner reads.
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01RAN5emgnaMJQgx3JXzuvE6
-
 ### Who still owes something, by entry (item 1408)
 Only what is known; nothing was read anew for this list.
 - `8vc2p7`: slice/norm-answers (src/list.ts:744) and slice/case-checks (src/bound.ts:81) ask the day of an act by the whole record, which errs only to "not known". slice/case-check-forms (`RuleUnshown`) and slice/case-drafts (`DraftEvent`) tell of an event once it is joined; substrate/time (`readEvent`) answers by the id of a hidden event. All are due before the screen that joins events.
@@ -147,3 +143,7 @@ Only what is known; nothing was read anew for this list.
 - `33kt9c`: slice/filings lets an approved letter stand with a quotation of a removed document, and ui/action says "bears it out" of what wasn't tested (`nvmz6sak3`, `n5ck463gh`; item 1399).
 - `e7r034`: ui/matter says "withheld" where an event was withdrawn (in `ncxmcpcwh`).
 - `s9p9w3`, `7tkt9r`, `x4f8n3`, `m8t6ry`, `qd3qzv`, and every other entry of both parts: none.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01RAN5emgnaMJQgx3JXzuvE6
