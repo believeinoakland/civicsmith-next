@@ -73,6 +73,20 @@ test("the first member says who gave the paper, the second agrees to that very w
   assert.deepEqual(argsOf(own.view, "take_back_handed"), word);
 });
 
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("where an office is said to have given the paper already, it is shown and the day alone is asked", () => {
+  const office = "the Town Clerk's office";
+  const made = { nth: 0, looking: null, place: "question STD-1 7.2 amount", of: PAIR, question: "amount" };
+  const open = { ...made, does: "handed", document: "INFO-2" };
+  const { view, says } = matterOf({ ...NOTHING, known: office, maySay: true }, { open });
+  assert.ok(says("screen.matter.handed-known") && !says("screen.matter.handed-from"));
+  assert.deepEqual(argsOf(view, "say_handed"), { missing: "screen.matter.handed-day-needed" });
+  assert.deepEqual(argsOf(view, "say_handed", { "handed-day-0": "2026-03-11" }), {
+    ...{ ...PAIR, document: "INFO-2", from: office, on: "2026-03-11" },
+  });
+});
+
 // canon:t624x6 — A team of one
 test("in a team of one, and of a source that isn't named, the page says why nobody can vouch for a paper, and offers nothing", () => {
   const alone = matterOf({ ...NOTHING, closed: "team_of_one" });

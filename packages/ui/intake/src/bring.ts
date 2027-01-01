@@ -29,6 +29,7 @@ import {
   another,
   type CameBy,
   forWhich,
+  type GaveBy,
   isKept,
   keptToProject,
   named,
@@ -43,6 +44,8 @@ import { clockTyped, instantOf } from "./when.ts";
 /** The size of each part of an upload but its last, as capture takes them. */
 const PART: typeof UPLOAD_PART_BYTES = 8_388_608;
 const MEBIBYTE = 1_048_576;
+/** The longest name of an office, as `isOfficeName` of `kernel/provenance` takes one. */
+const OFFICE_MOST = 200;
 /** The largest file of each kind that is taken in: `CAPTURE_LIMITS`, to which the test holds these. */
 export const LIMITS: Pick<CaptureLimits, "pdf" | "text" | "other" | "sheet" | "image" | "archive" | "documentPages"> = {
   pdf: 100 * MEBIBYTE,
@@ -60,6 +63,14 @@ const CAME: readonly { readonly value: CameBy; readonly words: Phrase }[] = [
   { value: "sent", words: "screen.add.came-sent" },
   { value: "downloaded", words: "screen.add.came-downloaded" },
 ];
+/** Who gave them what they were handed or sent. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+const GAVE: readonly { readonly value: GaveBy; readonly words: Phrase }[] = [
+  { value: "office", words: "screen.add.gave-office" },
+  { value: "person", words: "screen.add.gave-person" },
+  { value: "no_one", words: "screen.add.gave-no-one" },
+];
 export const LETTERS: Readonly<Record<ReceivedLetter, Phrase>> = { B: "screen.add.letter-b", C: "screen.add.letter-c" };
 
 // ---- what the member says of it ----
@@ -71,6 +82,33 @@ function whence(view: Adding): View | null {
   const line = (name: string, label: Phrase, help?: Phrase): View =>
     field({ name: named(view, name), label, takes: "line", ownWords: true, ...(help !== undefined && { help }) });
   const from = line("from", "screen.add.from", "screen.add.from-help");
+  const { gaveBy } = view.memory;
+  const gave = together(
+    field({
+      name: named(view, "gave-by"),
+      label: "screen.add.gave",
+      takes: { one: GAVE.map(({ value, words }) => ({ value, words: said(words) })) },
+      choices: "plain",
+      atOnce: {
+        stands: gaveBy ?? "",
+        choose: (chosen) => view.remember({ gaveBy: GAVE.find(({ value }) => value === chosen)?.value ?? null }),
+      },
+    }),
+    // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+    gaveBy === "person" ? layout("note", said("screen.add.gave-person-says")) : null,
+    gaveBy === "office"
+      ? field({
+          name: named(view, "office"),
+          label: "screen.add.office",
+          help: "screen.add.office-help",
+          takes: "line",
+          ownWords: true,
+          most: OFFICE_MOST,
+        })
+      : gaveBy === null
+        ? null
+        : from,
+  );
   switch (view.memory.cameBy) {
     case null:
       return null;
@@ -91,11 +129,11 @@ function whence(view: Adding): View | null {
     case "handed":
       return together(
         earlierMissing(view.readings.parts),
-        from,
+        gave,
         line("custody", "screen.add.custody", "screen.add.custody-help"),
       );
     case "sent":
-      return together(earlierMissing(view.readings.parts), from);
+      return together(earlierMissing(view.readings.parts), gave);
     case "downloaded":
       return together(
         layout("note", said("screen.add.downloaded-better")),
@@ -118,13 +156,22 @@ function arrivalOf(view: Adding, { typed }: Given): Arguments<Arrival> | Missing
     if (attestation === "") return { missing: "screen.add.attestation-needed" };
     return { came: "in_person", madeAt: instantOf(on, clock), deviceOrSetting, custody, attestation };
   }
-  if (from === "") return { missing: "screen.add.from-needed" };
-  if (view.memory.cameBy === "handed") {
-    const custody = given("custody");
-    return custody === "" ? { missing: "screen.add.custody-needed" } : { came: "given", from, where: { custody } };
+  if (view.memory.cameBy === "downloaded") {
+    const address = given("at");
+    // Nobody gave what a website offers to everyone.
+    return from === ""
+      ? { missing: "screen.add.from-needed" }
+      : { came: "given", from, where: address === "" ? null : { address }, gave: "no_one" };
   }
-  const address = given("at");
-  return { came: "given", from, where: address === "" ? null : { address } };
+  const { gaveBy: gave } = view.memory;
+  if (gave === null) return { missing: "screen.add.gave-needed" };
+  const whom = gave === "office" ? given("office") : from;
+  if (whom === "") return { missing: gave === "office" ? "screen.add.office-needed" : "screen.add.from-needed" };
+  if (view.memory.cameBy === "sent") return { came: "given", from: whom, where: null, gave };
+  const custody = given("custody");
+  return custody === ""
+    ? { missing: "screen.add.custody-needed" }
+    : { came: "given", from: whom, where: { custody }, gave };
 }
 
 /** Whether a file may be kept to a project: one that says it was published at an address is not. */

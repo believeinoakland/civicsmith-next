@@ -69,38 +69,84 @@ type Arrival = Reads["arrivals"]["arrivals"][number];
 /** Who gave one arrival, apart from the member who brought it in, whose name is told to nobody here. That no person gave
  *  it says neither that the team captured it nor whose it is, so what came with another team's case says that. */
 // canon:a91wgz — Document
-const arrivalRow = (view: DocumentView, held: HeldDocument, { arrived, own, gave, source }: Arrival): RowParts => ({
-  key: `arrival-${arrived}`,
-  mark: withIcon("capture"),
-  words: together(said("screen.document.came-in"), space, moment(arrived)),
-  beneath: [
-    gave === "person"
-      ? said("screen.document.given-by-person")
-      : gave === "no_one"
-        ? said(held.grade.rests === "imported" ? "screen.document.came-with-case" : "screen.document.given-by-no-one")
-        : said("screen.document.giver-unstated"),
-    own ? said("screen.document.you-brought-it") : null,
-  ],
-  ...(source !== null && {
-    end: thing({
-      kind: "source",
-      id: source,
-      name: said("screen.document.its-source"),
-      card: [said("screen.document.source-card")],
+const arrivalRow = (view: DocumentView, held: HeldDocument, arrival: Arrival): RowParts => {
+  const { document, arrived, own, source, wrote } = arrival;
+  return {
+    key: `arrival-${arrived}`,
+    mark: withIcon("capture"),
+    words: together(said("screen.document.came-in"), space, moment(arrived)),
+    beneath: [
+      giverSaid(held, arrival),
+      own ? said("screen.document.you-brought-it") : null,
+      document === held.document
+        ? null
+        : together(said("screen.document.came-in-another"), space, documentAt(document, "screen.document.held-copy")),
+    ],
+    ...(source !== null && {
+      end: thing({
+        kind: "source",
+        id: source,
+        name: said("screen.document.its-source"),
+        card: [said("screen.document.source-card")],
+      }),
     }),
-  }),
-  says: arrivalActs(view, held, { arrived, own, gave }),
-});
+    says: together(writtenThen(wrote), arrivalActs(view, held, arrival)),
+  };
+};
+/** Who gave an arrival. That the member said a person did, as they brought it in, names no source: who is still to be
+ *  said. */
+function giverSaid(held: HeldDocument, { gave, office, wrote }: Arrival): View {
+  switch (gave) {
+    case "person":
+      return said("screen.document.given-by-person");
+    case "office":
+      return together(said("screen.document.given-by-office"), space, written(office ?? ""));
+    case "no_one":
+      return said(
+        held.grade.rests === "imported" ? "screen.document.came-with-case" : "screen.document.given-by-no-one",
+      );
+    case "unstated":
+      return said(
+        wrote !== null && wrote !== "not_carried" && wrote.gave === "person"
+          ? "screen.document.giver-a-person"
+          : "screen.document.giver-unstated",
+      );
+  }
+}
+/** What was written of an arrival as it came in, for whoever sees the document, a second member who looks at a paper that
+ *  an office handed over among them. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+// canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+function writtenThen(wrote: Arrival["wrote"]): View | null {
+  if (wrote === null) return null;
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  if (wrote === "not_carried") return layout("note", said(codeWord("sources", wrote)));
+  const { from, custody, made } = wrote;
+  return together(
+    layout("small", said("screen.document.wrote-then")),
+    facts([
+      ...(from === null ? [] : ([["screen.document.wrote-from", written(from)]] as const)),
+      ...(custody === null ? [] : ([["screen.document.wrote-custody", written(custody)]] as const)),
+      ...(made === null
+        ? []
+        : ([
+            ["screen.document.wrote-made", moment(made.at)],
+            ["screen.document.wrote-setting", written(made.deviceOrSetting)],
+            ["screen.document.wrote-word", written(made.attestation)],
+          ] as const)),
+    ]),
+  );
+}
 
 /** Who gave an arrival, as the member who brought it in says; and marking their own as a paid service's result. */
 // canon:a91wgz — Document
 function arrivalActs(
   { address, memory, remember, offers, readings }: DocumentView,
-  { address: at }: HeldDocument,
-  { arrived, own, gave }: Pick<Arrival, "arrived" | "own" | "gave">,
+  { address: at, document: here }: HeldDocument,
+  // It is said of the document that it is an arrival of, which of a file cut from an archive is the archive.
+  { document, arrived, own, gave }: Arrival,
 ): View | null {
-  const document = address.subject;
-  if (!own || document === null || !(offers(OPS.recordGiver) || offers(OPS.markPaidResult))) return null;
+  if (!own || address.subject === null || !(offers(OPS.recordGiver) || offers(OPS.markPaidResult))) return null;
   const opened = memory.open?.is === "arrival" && memory.open.at === arrived;
   const kept = at === null || !URL.canParse(at) ? null : new URL(at);
   return layout(
@@ -128,12 +174,21 @@ function arrivalActs(
               label: "screen.document.giver",
               takes: {
                 one: [
+                  { value: "office", words: said("screen.add.gave-office") },
                   { value: "someone_new", words: said("screen.document.giver-new") },
                   { value: "source", words: said("screen.document.giver-known") },
                   { value: "no_one", words: said("screen.document.giver-no-one") },
                 ],
               },
               choices: "plain",
+            }),
+            field({
+              name: "giver-office",
+              label: "screen.document.giver-office",
+              help: "screen.add.office-help",
+              takes: "line",
+              ownWords: true,
+              most: 200,
             }),
             field({
               name: "giver-page",
@@ -146,24 +201,29 @@ function arrivalActs(
               key: arrived,
               args: ({ chosen, typed, reason }) => {
                 const giver = chosen("giver");
-                const source = /SRC-[0-9A-Za-z]+/.exec(typed("giver-page"))?.[0];
-                if (giver === null) return { missing: "screen.document.giver-needed" };
-                if (giver === "source" && source === undefined) return { missing: "screen.document.giver-page-needed" };
-                return {
-                  document,
-                  arrived,
-                  giver:
-                    giver === "source" && source !== undefined
-                      ? { source }
-                      : giver === "no_one"
-                        ? ("no_one" as const)
-                        : ("someone_new" as const),
-                  reason,
-                };
+                const source = /SRC-[0-9A-Za-z]+(?:-[0-9A-Za-z]+)*/.exec(typed("giver-page"))?.[0];
+                const office = typed("giver-office").trim();
+                const as = (
+                  by: { readonly source: string } | { readonly office: string } | "someone_new" | "no_one",
+                ) => ({
+                  ...{ document, arrived, giver: by, reason },
+                });
+                switch (giver) {
+                  case null:
+                    return { missing: "screen.document.giver-needed" };
+                  case "office":
+                    return office === "" ? { missing: "screen.document.giver-office-needed" } : as({ office });
+                  case "source":
+                    return source === undefined ? { missing: "screen.document.giver-page-needed" } : as({ source });
+                  case "no_one":
+                    return as("no_one");
+                  default:
+                    return as("someone_new");
+                }
               },
             }),
           ),
-          gave === "person" || at === null
+          gave === "person" || at === null || document !== here
             ? null
             : form(
                 layout("note", said("screen.document.paid-says")),

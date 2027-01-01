@@ -1,7 +1,20 @@
 // How a paper that the record's keeper wrote reached the team, where the list takes it only as had from the body itself: from
 // whom and when, by whose word, and who looked at it and agrees; and the form and the acts for these words.
 
-import { act, field, form, layout, paragraph, press, said, strong, subsection, type View } from "@civicsmith/ui-shell";
+import {
+  act,
+  field,
+  form,
+  layout,
+  paragraph,
+  press,
+  said,
+  strong,
+  subsection,
+  together,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
 import { naming, type Of } from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
 import { leavingForm } from "./laying.ts";
@@ -37,7 +50,10 @@ export function handedShown(of: Of, laid: Laid): View | null {
     strong(said("screen.matter.handed")),
     word === null
       ? closed === null
-        ? small(said("screen.matter.handed-unsaid"))
+        ? together(
+            small(said("screen.matter.handed-unsaid")),
+            handed.known === null ? null : paragraph(said("screen.matter.handed-known"), space, written(handed.known)),
+          )
         : null
       : paragraph(
           line(
@@ -78,9 +94,15 @@ export function handedShown(of: Of, laid: Laid): View | null {
   );
 }
 
-/** The form for it: from whom, and the day. What was written as the file came in stands in no field. */
+/** The office that is said to have given a paper laid already, `null` for none. */
+const officeKnown = (question: Of["question"], document: string): string | null =>
+  question.laid.find(({ documents, handed }) => handed?.known != null && String(documents[0]?.document) === document)
+    ?.handed?.known ?? null;
+
+/** The form for it: from whom, and the day; the day alone where an office is said to have given it. What was written as the file came in stands in no field. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function handedForm({ view, known: { things } }: Of, made: HandedMade): View {
+export function handedForm({ view, question, known: { things } }: Of, made: HandedMade): View {
+  const office = officeKnown(question, made.document);
   const court = courtBefore(view.readings.court, "say_handed");
   const [whom, day] = [fieldOf(made, "handed-from"), fieldOf(made, "handed-day")];
   return subsection(
@@ -88,14 +110,17 @@ export function handedForm({ view, known: { things } }: Of, made: HandedMade): V
     form(
       layout("note", said("screen.matter.say-handed-says")),
       small(documentNamed(things, made.document)),
-      field({
-        name: whom,
-        label: "screen.matter.handed-from",
-        help: "screen.matter.handed-from-help",
-        takes: "line",
-        ownWords: true,
-        most: 200,
-      }),
+      office === null
+        ? field({
+            name: whom,
+            label: "screen.matter.handed-from",
+            help: "screen.matter.handed-from-help",
+            takes: "line",
+            ownWords: true,
+            most: 200,
+          })
+        : paragraph(said("screen.matter.handed-known"), space, written(office)),
+      small(said(office === null ? "screen.matter.handed-kept" : "screen.matter.handed-known-says")),
       field({ name: day, label: "screen.matter.handed-day", takes: "day" }),
       court.note,
       layout(
@@ -105,7 +130,7 @@ export function handedForm({ view, known: { things } }: Of, made: HandedMade): V
           tone: "primary",
           ...court.after,
           args: ({ typed }) => {
-            const [from, on] = [typed(whom).trim(), typed(day).trim()];
+            const [from, on] = [office ?? typed(whom).trim(), typed(day).trim()];
             if (from === "") return { missing: "screen.matter.handed-from-needed" };
             if (on === "") return { missing: "screen.matter.handed-day-needed" };
             return { ...made.of, document: made.document, from, on };

@@ -620,7 +620,10 @@ test("an address is watched by the team's setting on public archives, said in wo
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 test("whoever says who gave a document is warned that earlier withdrawals may be missing, once a copy was put back", () => {
-  const arrival = { arrived: AT, own: true, gave: "unstated", source: null };
+  const arrival = {
+    ...{ document: "INFO-1", arrived: AT, own: true },
+    ...{ gave: "unstated", source: null, office: null, wrote: null },
+  };
   const copy = { copy: "c", kind: "reduced", taken: AT, putBack: AT, kept: false, opened: null };
   const warned = (...copies: readonly object[]) =>
     drawn(document, {

@@ -99,7 +99,7 @@ import type {
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { Provenance } from "@civicsmith/kernel-provenance";
+import type { GivenAs, Provenance } from "@civicsmith/kernel-provenance";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -434,12 +434,14 @@ export const recordGiver: Op<
   "authored"
 > = recordGiverImpl;
 
-/** What the member who brought an arrival in wrote of it then: from whom or where it came; who had held it, `null` where
+/** What the member who brought an arrival in said of it then: whether an office, a person or nobody gave it, `null` where
+ *  they weren't asked; from whom or where it came; who had held it, `null` where
  *  that says the same; and, of a record made or obtained in person, when, with what or where, and their word. Whoever
  *  sees the document reads it. It may name whoever gave it, so nothing of it is told outside. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
 // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
 export type ArrivalWrote = {
+  readonly gave: GivenAs | null;
   readonly from: string | null;
   readonly custody: string | null;
   readonly made: { readonly at: Instant; readonly deviceOrSetting: string; readonly attestation: string } | null;

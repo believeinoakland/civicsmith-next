@@ -98,7 +98,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const document = await w.bring("ann", "a certificate", said("Jane, a friend", "person"));
     const arrived = at(w.clock.now());
-    const wrote = { from: "Jane, a friend", custody: "only me", made: null };
+    const wrote = { gave: "person", from: "Jane, a friend", custody: "only me", made: null };
     const seen = async () => (await w.sourcesOf("cy", document)).arrivals;
     const alike = { document, arrived, own: false, source: null, wrote };
     assert.deepEqual(await seen(), [{ ...alike, gave: "unstated", office: null }]);

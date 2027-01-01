@@ -114,8 +114,9 @@ function writtenOf(state: SourcesState, document: string, at: Instant): ArrivalG
   const { source, custody, made, isHere } = stated;
   if (!isHere) return "not_carried";
   const from = source?.source === "stated" ? source.giver : null;
+  const gave = (source?.source === "stated" ? source.gave : null) ?? null;
   // A knock's sender wrote nothing here, and its receipt's id is no word of anybody's.
-  return from === null && made === null ? null : { from, custody: custody === from ? null : custody, made };
+  return from === null && made === null ? null : { gave, from, custody: custody === from ? null : custody, made };
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
