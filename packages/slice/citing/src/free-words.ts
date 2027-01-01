@@ -2,12 +2,13 @@
 // that the AI's run had read is expunged.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, askHold, expunge, type Row, sql, type Transaction, tombstonesFor } from "@civicsmith/kernel-store";
+import { type Actor, askHoldOf, expunge, type Row, sql, type Transaction, tombstonesFor } from "@civicsmith/kernel-store";
 import {
   freeWordsOf,
   type LeftWordsTaker,
   proposalsTold,
   type Uptake,
+  askedToForget,
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
@@ -137,8 +138,9 @@ export function putAgain(tx: Transaction, row: Row, { proposal, sent, aside, tak
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const forgetVersionWords =
   (state: State): WordsForgetter =>
-  ({ by, from }, { ground, by: member }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by, from }, on) => {
+    const { ground, by: member } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.transact(null, (tx) => {
         const went = new Set<string>();
         for (const one of rowsOf(
@@ -175,6 +177,7 @@ export const forgetVersionWords =
         return accept(went.size > 0);
       }),
     );
+  };
 
 /** Whose act left an account so, by the tombstone it has of that; this package's own name for one left before each had
  *  one. */

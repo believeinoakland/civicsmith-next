@@ -374,12 +374,13 @@ export type PassageRemoved = {
  *  bytes of the file that went is told that they were removed elsewhere, on what ground and the day (`WITHHOLDING_ITEMS`),
  *  and never of this document; on the confidential ground nobody is. Told with them, and once, is whoever may act on one
  *  that holds a file that went from this document before on the confidential ground, since what goes now stood in that
- *  file too. The litigation
- *  hold is asked of the document that stays: while one covers it, or can't be asked, a passage of a document expunged as
- *  confidential goes from it no more than any other named with it, nothing is changed, and the caller asks again later;
- *  on the other grounds it goes, and `expungedUnderHold` tells of it. The calling package has seen that the words given
+ *  file too. It goes the way
+ *  that the document went whose act is followed, whatever hold covers the letter: for good, or, while a litigation hold
+ *  stands, with a locked copy of the letter as it was, which is found by that document. Before locks are registered a
+ *  hold on the letter stops it, nothing is changed, and the caller asks again later. On a ground that no hold stops it
+ *  is destroyed, and `expungedUnderHold` tells of it. The calling package has seen that the words given
  *  are the document's and hold nothing of what goes, and that each passage is of the document it names. To name another
- *  would destroy it by an act that was not its own, which a hold on the letter may not have let through. To name no passage, or to leave out one that went before, is a
+ *  would destroy it by an act that was not its own. To name no passage, or to leave out one that went before, is a
  *  defect and throws. A published edition stays as it is. A file that waits outside
  *  the record with the bytes that went is told of by nobody here; of a document expunged whole
  *  `documentsGone` tells of one. For `slice/filings`, whose letters are filled from documents. */
@@ -444,9 +445,8 @@ export type NothingWent = "nothing_went";
  *  team's copy stays, by which those bytes brought in again are answered as this document's and not kept, as before, and
  *  which no answer tells. The copy is made anew with the same words and days, its head without the digest: so all that
  *  was read in the copy goes and is read again, and what cites the document is flagged, as in `removePassage`. It is a
- *  consequence of the acts by which the passages went, on the ground and by the member of the first that no hold stops:
- *  while a litigation hold covers the document, or can't be asked, and all of them were confidential, nothing is changed
- *  and the caller asks again later; on another ground it goes, and `expungedUnderHold` tells of it. Nobody else is told.
+ *  consequence of the acts by which the passages went, on the ground and by the member of the first that no hold stops,
+ *  and goes the way that that one's document did, as in `removePassage`. Nobody else is told.
  *  It answers the documents that may hold the passage still, as `PassageRemoved` does: a file cut from the letter, or a
  *  redacted copy of it, is a document of its own. The digest that such a one's receipt had of the letter goes in the same
  *  commit, by the letter's hold, and the receipt says that this file went, and the day (`SourceStated` of
@@ -1300,8 +1300,8 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  request itself, and its place in the folder of that address.
  *
  *  It is no expunging, whose grounds are not asked, but destroys as one does: while any litigation hold stands in the
- *  team, or none can be asked about, it is refused, as one on the confidential ground is, since the words kept with a
- *  look belong to no document a hold could be asked of. */
+ *  team, a locked copy of what it takes stays, since the words kept with a look belong to no document a hold could be
+ *  asked of; and where none can be asked about, it is refused. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const cutPaidAddress: (

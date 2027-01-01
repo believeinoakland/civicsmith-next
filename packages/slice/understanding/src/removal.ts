@@ -278,13 +278,13 @@ const cutsOfRun = (state: State, by: string, from: Instant): readonly Cut[] =>
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const forgetProposedWords =
   (state: State): WordsForgetter =>
-  async ({ by: proposer, from }, { ground, by }) => {
+  async ({ by: proposer, from }, on) => {
     let went = false;
     const judge = () => accept(cutsOfRun(state, proposer, from));
     const done = await removeAsking<never>(
       state,
       null,
-      { ground, by, isWholeTeam: true },
+      { ...on, isWholeTeam: true },
       judge,
       (_tx, _over, cuts) => {
         went = cuts.length > 0;

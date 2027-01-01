@@ -2,10 +2,10 @@
 // litigation hold keeps waits in `leaving`, and is answered to nobody meanwhile (`actRead`).
 
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -67,13 +67,16 @@ export async function removeLeaving(state: State, before: Instant): Promise<bool
   let went = false;
   const all = state.rows(sql`SELECT * FROM ${LEAVING} WHERE tried IS NULL OR tried <= ${before} ORDER BY id`);
   for (const { id, ground, by_actor } of all) {
-    const done = await askHold(state.given.store, EVERYTHING, (hold) =>
+    const on = readBack<ExpungeGround>(ground);
+    // They go the way that what they may repeat went.
+    const asking = { over: EVERYTHING, ground: on.ground, follows: String(id) as Id<string> };
+    const done = await askHoldOf(state.given.store, asking, (hold) =>
       state.transact(null, (tx) => {
         const removed = removeNotes(
           state,
           tx,
           notesOn(state, String(id)),
-          readBack<ExpungeGround>(ground),
+          on,
           by_actor as Actor,
           hold,
         );

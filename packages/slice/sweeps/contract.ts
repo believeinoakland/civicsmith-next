@@ -219,7 +219,7 @@ export type SweepsConsumer =
  *  what a sweep covers; with provenance and the log who may see a sweep; with withholding a forgetter
  *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer, and keeps no
  *  words of one whose file alone goes, and by which why it was proposed to watch it goes, but for an AI's own words,
- *  with why another member set them aside: expunged as confidential, those stay while any hold stands in the team; with
+ *  with why another member set them aside: those go a moment later, the way that the document went; with
  *  work what removes an AI's words for good (`WordsForgetter`); registers its consumers (`SweepsConsumer`) and the
  *  producers of `SWEEPS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, after `startOperations` of `slice/operations`. Nothing

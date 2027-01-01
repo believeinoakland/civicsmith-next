@@ -620,9 +620,10 @@ export type ForgettingRows = {
 /** Takes a package's store, what its writes are attributed to and what takes its words away, and returns what it gives to
  *  `kernel/work` as its `WordsForgetter`. `forget` is given by whom something was proposed and from which instant on, and
  *  removes what it finds of that by `ForgettingRows`, all of it in one transaction; it waits for nothing, and finds
- *  nothing where it ran before. The hold is asked of the whole store, since the rows are of whatever document or of none
- *  and what went was another document: for a ground of confidentiality nothing goes while any hold stands, and it is
- *  answered by what it was kept. A package that uses it names its tables in its feed of what went on under a hold
+ *  nothing where it ran before. The rows are of whatever document or of none, so the hold is asked of the whole store; and
+ *  where it is told what document this `follows`, they go the way that that one went, for good or into a locked copy
+ *  that is found by it, and wait for nothing once locks are registered. Before, or where it isn't told, a hold that
+ *  stops them is answered. A package that uses it names its tables in its feed of what went on under a hold
  *  (`despiteHold`). */
 // canon:2fvj3r — Expunging
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -632,7 +633,7 @@ export const forgetsWords: (given: {
   readonly forget: (tx: Transaction, of: { readonly by: string; readonly from: Instant }, rows: ForgettingRows) => void;
 }) => (
   of: { readonly by: string; readonly from: Instant },
-  on: { readonly ground: ExpungeGround; readonly by: Attribution["actor"] },
+  on: { readonly ground: ExpungeGround; readonly by: Attribution["actor"]; readonly follows?: Id<string> },
 ) => Promise<Outcome<boolean, GroundIncomplete | HoldInPlace | HoldUnknown>> = forgetsWordsImpl;
 
 /** One of a package's expungings that went on while a hold stood, or could not be asked: its position in the package's

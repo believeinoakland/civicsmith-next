@@ -1,10 +1,10 @@
 // Removing for good what an AI wrote, once something that its run had read is expunged: rows of whatever document, by an
-// expunging of the package's own in one transaction, by the hold's answer for the whole store.
+// expunging of the package's own in one transaction, the way that the document went.
 // canon:2fvj3r — Expunging
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import { askHold, expunge, type Row, type TableDeclaration, transact } from "@civicsmith/kernel-store";
+import { askHoldOf, expunge, type Row, type TableDeclaration, transact } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { addAgain } from "./expunged.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -21,8 +21,9 @@ class Stopped extends Error {
 
 export const forgetsWords: typeof C.forgetsWords =
   ({ store, producedBy, forget }) =>
-  (of, { ground, by }) =>
-    askHold(store, { form: "whole" }, (hold) =>
+  (of, { ground, by, follows }) => {
+    const asking = { over: { form: "whole" }, ground: ground.ground, ...(follows && { follows }) } as const;
+    return askHoldOf(store, asking, (hold) =>
       transact(store, { producedBy, actor: by }, (tx): Outcome<boolean, Kept> => {
         let went = false;
         const take = (table: TableDeclaration, key: Row): void => {
@@ -52,3 +53,4 @@ export const forgetsWords: typeof C.forgetsWords =
         return accept(went);
       }),
     );
+  };
