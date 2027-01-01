@@ -3,7 +3,7 @@
 // (`gather`); then the entry is composed (`compose`), which waits for nothing, asks everything afresh and can be asked
 // again in the turn that places it; and last the owner is told what it does (`tell`).
 
-import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { contactFinder, contactsInName } from "@civicsmith/found-jurisdictions";
 import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import { docketStatement } from "@civicsmith/found-signatures";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
@@ -645,9 +645,12 @@ const originalIn = (body: EntryBody): readonly OriginalAt[] =>
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function contactsIn(state: State, body: EntryBody): C.EntryTold["contacts"] {
   const finder = contactFinder(state.given.jurisdiction().view);
-  const found = wordsIn(body).flatMap(([where, words]) =>
-    finder.in(words).map(({ is, from, to }) => ({ is, in: where, words: words.slice(from, to) })),
-  );
+  const found = wordsIn(body).flatMap(([where, words]) => {
+    const look = (text: string) =>
+      finder.in(text).map(({ is, from, to }) => ({ is, in: where, words: text.slice(from, to) }));
+    // Where a document came from, or can be got, may be an address whose words no blanks part.
+    return where === "origin" || where === "original" ? contactsInName(words, look) : look(words);
+  });
   return { found, readsStreets: finder.readsStreets };
 }
 /** The persons whom the team's own words in an entry may name, whoever of the team wrote them. */
