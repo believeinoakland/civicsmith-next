@@ -1,11 +1,11 @@
-# Left of (e) to (g) of item 1415
-Built and pushed on claude/sm-b31-after, origin/main taken in (73ea8bdbc). To come: a reader, for these and for (a) to (d), then the suites, once.
+# Left of item 1415
+Built, read and mended on claude/sm-b31-after, head f1a1f981e5, origin/main taken in (1907cdbd4). To come: the suites, once, then the pull request with landing.md.
 
 ## To run, once
-The list of ../b31-after/left.md stands as it is: pnpm check packages/substrate/time packages/found/ai-jobs packages/slice/answer-check packages/slice/run-kinds packages/slice/assistant packages/edge/words packages/ui/ai packages/fleet/agent
-- Passed by `pnpm once` on the code as it stands: set-apart.test.ts of found/ai-jobs, slice/assistant and ui/ai. Types of these three, slice/answer-check and edge/words too. app/plane's types weren't run: it reads neither `AnswerSearched` nor `AnswerFromRecord`.
-- Every pass of found/ai-jobs, slice/assistant and ui/ai from before no longer counts, since their code changed.
-- Changed old files not run: those under "Old cases changed" in pr.md. The two pins were computed by test/pin.ts on the cases' own data, and not by running the files.
+`pnpm check $(grep -v '^$' /tmp/claude-0/s/462171663200/scratchpad/p19/b31-after/suites.txt)`: the nine packages that the whole landing changes. The list is right as it stands.
+- Passed by `pnpm once` on the code as it stands: set-apart and former-order of found/ai-jobs; set-apart and next-shown of ui/ai; set-apart of slice/assistant ran before the last mends of found/ai-jobs, which it has only a type of.
+- Types after the mends: found/ai-jobs and ui/ai. In found/ai-jobs' contract a comment alone changed.
+- Changed old files not run: those under "Old cases changed" in landing.md.
 
 ## Needless runs
 None.
