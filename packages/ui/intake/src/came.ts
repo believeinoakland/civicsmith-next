@@ -30,16 +30,19 @@ import { AT, documentAt, gradeOf, sizeOf } from "./parts.ts";
 const space = called(" ");
 
 /** What the safety check says of a file that was just added, where it says anything to know at once: that it is held back,
- *  and why; or that the check hasn't ended. */
+ *  and why; or that the check hasn't ended, or couldn't clear it. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 function checkedSo(safety: Reading<FileSafetyShown | undefined>, document: string): View | null {
   if (safety.is !== "read" || safety.value === undefined) return null;
   const { use } = safety.value;
   if (use.use !== "held") return null;
   const isFound = use.why === "scan_hold";
+  const isAwaited = use.why === "awaiting_scan";
   return row({
-    mark: withIcon(isFound ? "refused" : "clock"),
-    words: strong(said(isFound ? "screen.add.held-back" : "screen.add.not-checked")),
+    mark: withIcon(isAwaited ? "clock" : "refused"),
+    words: strong(
+      said(isFound ? "screen.add.held-back" : isAwaited ? "screen.add.not-checked" : codeWord("file-safety", use.why)),
+    ),
     beneath: said(isFound ? "screen.add.held-back-says" : "screen.add.not-checked-says"),
     end: link(screenAddress(AT.file, { subject: document }), said("screen.file.see")),
   });

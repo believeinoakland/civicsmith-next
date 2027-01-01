@@ -14,11 +14,11 @@ export const GOES_OUT_SCREEN_WORDS = {
   },
   "screen.add.held-back": { en: "It is held back: the safety check found a threat in it" },
   "screen.add.held-back-says": {
-    en: "Nobody can open, search or cite it until a member has looked at what was found and released it.",
+    en: "Nobody can open, search or cite it until it is released. Its page says what was found, and who can release it.",
   },
   "screen.add.leave-account-means": { en: "Closes this. The account stays as it is." },
   "screen.add.not-checked": { en: "Its safety check hasn't ended" },
-  "screen.add.not-checked-says": { en: "Until it has, the file can't be read, searched or cited." },
+  "screen.add.not-checked-says": { en: "Until it is cleared, the file can't be read, searched or cited." },
   "screen.add.not-same-file": {
     en: "That is not the same file, though it has the same size. Nothing was sent, and this upload still waits. Choose the file that you began with, or stop this upload and add the other one by itself.",
   },
