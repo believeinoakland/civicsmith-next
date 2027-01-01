@@ -157,6 +157,9 @@ export function neighboursOf(
     const name = names.relations[text(row.kind) as EventRelationKind];
     const cites = citesOf(state, ctx, row);
     if (!wanted(name) || cites === null) continue;
+    // Told only to who sees both its events, as `relationsOfEvents` and a search tell it.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    if (![row.from_event, row.to_event].every((end) => eventSeen(state, ctx, text(end)))) continue;
     add(
       name,
       relationship(text(row.id), text(row.from_event), text(row.to_event), name, gradeRead(row.grade, row), cites, at),

@@ -1,7 +1,10 @@
 // A link between events is withdrawn by whoever sees it, and to nobody else is there one.
 import assert from "node:assert/strict";
+import { neighbours } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { holdEvent, relateEvents, relationsOfEvents, withdrawEventRelation } from "../../contract.ts";
+import { holdEvent, relateEvents, relationsOfEvents, TIME_PACKAGE, withdrawEventRelation } from "../../contract.ts";
 import { act, datedFact, document, event, refusedWith, testimony, value, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
@@ -33,6 +36,14 @@ export const Cases = casesObject({
       const standing = async () =>
         value(await act(w, relationsOfEvents, { events: [vote, signing] })).map(({ id }) => id);
       assert.deepEqual(await standing(), links);
+
+      // Explore tells of none either: not from the event that Bo sees, and not by the id of the one that they don't.
+      const walked = (node: string, ctx: CallContext) => {
+        const ask = { node: node as Id<string>, kinds: null, at: null, after: null, limit: 10 };
+        return value(neighbours(w.reader, ctx, TIME_PACKAGE.name, ask)).items.map(({ id }) => id);
+      };
+      for (const node of [vote, signing, hidden]) assert.deepEqual(walked(node, w.ctx.bo), []);
+      assert.deepEqual(walked(signing, w.ctx.ann).sort(), links.slice(0, 2).sort());
 
       const open = await relate(vote, signing, word);
       await wrote(w, withdrawEventRelation, { relation: open, reason }, w.ctx.bo);
