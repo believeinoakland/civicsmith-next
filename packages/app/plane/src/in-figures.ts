@@ -36,9 +36,9 @@ type Amount = {
   readonly isBelow: boolean;
   readonly currency: string | null | undefined;
 };
-/** A number of a text, with its signs and its scale word, and whether it may be an amount: a year, a date, a share of a
- *  hundred and a part of an identifier are none. */
-type Numbered = Span & Amount & { readonly mayBe: boolean };
+/** A number of a text, with its signs and its scale word; whether it is digits alone; and whether it may be an amount: a
+ *  year, a date, a share of a hundred and a part of an identifier are none. */
+type Numbered = Span & Amount & { readonly isBare: boolean; readonly mayBe: boolean };
 
 /** Whether anything of some spans stands where another does, by one look at each for however many are asked. */
 function standing(spans: readonly Span[]): (one: Span) => boolean {
@@ -168,7 +168,7 @@ function numbersIn(text: string, { dates, periods }: Matchers, month: string): r
       !/^[^\S\n]?[%\u2030]/u.test(after()) &&
       !(isBare && (YEAR.test(digits) || isPart || isOfTime));
     const currency = marks.length > 1 && new Set(marks).size > 1 ? null : marks[0];
-    return [{ start, end, value: read.value, isBelow, currency, mayBe }];
+    return [{ start, end, value: read.value, isBelow, currency, isBare, mayBe }];
   });
 }
 
@@ -221,9 +221,13 @@ function mayState(value: string, [low, high]: readonly [string, string]): boolea
     (by) => isWithin(shifted(value, by), low, high) || isWithin(value, shifted(low, by), shifted(high, by)),
   );
 }
-/** The digits of a figure, one after another, without the noughts at the end of a part smaller than one. */
+/** The digits of a figure, one after another, without the noughts at the end of a part smaller than one, and without those
+ *  before it, which a source that prints "95p" has none of. */
 const digitsOf = (value: string): string =>
-  (value.includes(".") ? value.replace(/\.?0+$/u, "") : value).replace(/\D/gu, "");
+  (value.includes(".") ? value.replace(/\.?0+$/u, "") : value).replace(/\D/gu, "").replace(/^0+(?=\d)/u, "");
+/** A number in a form that no reader here takes for what it is: with its power of ten ("1.5E+06"), or parts of one that a
+ *  stroke parts ("3/4"). */
+const UNREAD = /\d[Ee][+-]?\d|(?<![\d/])\d\/[2-9](?![\d/])/u;
 
 /** Digits in groups, whatever parts them and whatever is glued to them, and a part smaller than one after a comma. */
 const GROUPED = /(?<![\d.,])\d{1,3}(?:['\u2019.,\s]\d{2,3})+(?!\d)/gu;
@@ -264,6 +268,8 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
   numbers.forEach((one, place) => {
     const next = numbers[place + 1];
     if (next === undefined || !joins.test(text.slice(one.end, next.start))) return;
+    // Digits alone that are no amounts are none together either, as two parts of an account's number, or two years.
+    if ([one, next].every(({ isBare, mayBe }) => isBare && !mayBe)) return;
     const range = parseFigure(`${text.slice(one.start, one.end)} to ${text.slice(next.start, next.end)}`);
     if (range.ok && range.precision === "range") given.push(...amountsOf(range));
   });
@@ -281,7 +287,8 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
   const isCounted = ofWords([...words.numbers, ...words.other_numbers]).test(text);
   /** Whether all that stands there is known for what it is, and something there is an amount. */
   const isSure = (): boolean => {
-    if (!isWhole || !isRead || text.includes(ODD) || /(?!\d)\p{Nd}|\p{Script=Han}/u.test(text)) return false;
+    if (!isWhole || !isRead || text.includes(ODD) || UNREAD.test(text) || /(?!\d)\p{Nd}|\p{Script=Han}/u.test(text))
+      return false;
     const isSpoken = standing(spans);
     const isLeftOver = [...text.matchAll(ofWords(words.magnitudes))].some(
       ({ index, 0: word }) => word.length > 2 && !isSpoken({ start: index, end: index + word.length }),
@@ -371,8 +378,8 @@ export function givesPeriod(read: Read, stated: AccountingPeriod, view: View): b
   const isSure = (pair: Pair): boolean => {
     if (!pair.follow || pair.mayBeMonth || !(pair.isInFull || isFiscal(pair))) return false;
     const before = text.slice(text.lastIndexOf("\n", pair.start - 1) + 1, pair.start);
-    const isAlone = before.trim() === "" && /^[^\S\n]*(?:\n|$)/u.test(text.slice(pair.end));
-    return isAlone || isFiscal(pair) || yearWord.test(before) || isInForm(pair);
+    // Two years alone in a cell may be the number of a resolution or a contract, whose heading stands elsewhere.
+    return isFiscal(pair) || yearWord.test(before) || isInForm(pair);
   };
   let [rest, from] = ["", 0];
   for (const { start, end } of pairs) {
@@ -380,8 +387,11 @@ export function givesPeriod(read: Read, stated: AccountingPeriod, view: View): b
     from = end;
   }
   rest += text.slice(from);
+  // A stretch of years ("2025-26 to 2028-29") has those between its ends too.
+  const firsts = pairs.map((pair) => pair.first);
   const mayNameIt =
-    pairs.some((pair) => !pair.follow || pair.first === first) ||
+    pairs.some((pair) => !pair.follow) ||
+    (Math.min(...firsts) <= first && first <= Math.max(...firsts)) ||
     [first, first + 1].some((year) => {
       const [century, own] = [String(year).slice(0, 2), String(year).slice(2)];
       return new RegExp(`(?<!\\d|\\d[.,])(?:${century})?${own}(?!\\d|[.,]\\d)`, "u").test(rest);
