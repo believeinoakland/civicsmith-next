@@ -1,5 +1,5 @@
 # Left
-- Part 2: paper.md waits for its reader. Then: the field in contract.ts, `resultOf` calls `groupProofs` with the names kept (one_group first), three sentences in edge/words, CLAUDE.md's "Given again the last two stand".
+- Arch's count over the stored answers, on the head of claude/sm-b24-rows, before it joins the landing: how often a right answer now goes back, and for which names (`src/unasked.ts` of found/ai-jobs).
+- The fold of `b7szx9` (pr.md).
 # To run
-- packages/found/ai-jobs, once, by the last reader (only test/nothing-dropped.test.ts ran; the types passed). Old cases that the change touched are up to date.
-- packages/edge/words: only once part 2 is built.
+- packages/found/ai-exchange, packages/found/ai-jobs and packages/edge/words, once each, at the joint (the last reader ran no suite). Run and passed here: the new files, test/nothing-dropped.test.ts, and edge/words/test/recipe-words.test.ts. Types passed for all packages that use the two contracts, before the last mend of src/rounds.ts; those of ai-exchange and ai-jobs after it too.

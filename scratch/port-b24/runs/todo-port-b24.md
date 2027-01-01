@@ -155,3 +155,8 @@
 - 04:30 Port #44 takes n018fy9zm (whatMoved) + ngb2rr4r5 on claude/br-case-words (from sm-b24-figures), to land AFTER ours
 - 04:31 ARCH: if claude/br-case-words (#44: n018fy9zm + ngb2rr4r5) is read before our runs, take it INTO our landing
 - 04:32 #25 writes Port #44 a line BEFORE the list of suites starts; if br-case-words isn't read by then, don't wait
+- 04:36 figures WHOLE BUILT 7f2510eb42 (has joint + br-case-holds in), 0 needless; LAST READER going (read-2.md). To raise after its reading: notice-resting-figure, notice-differing-figures (W3)
+- 04:42 joint 15aaf32d22 (copy + joined + 1442's head c6c02e882b in; rulings to 96, 13 folds); same worker joins time now
+- 04:46 rows WHOLE BUILT 15a044aa88 (1 needless at most, half: wrong expected value beside a real fault; TOTAL #24 stays 6, say '6, and one run that failed on a real fault and a guessed value'); LAST READER going (read-3.md); THEN send Arch the head for its count, THEN join
+- 04:52 figures SOUND 982aa67789 (read by me): READY TO JOIN (last but rows). Raised: MoneyFact x2, FiguresWait, InputRef. Left to raise after landing: n4.md (tie), notice-split.md. nygr4g9e9 + nsexq9g6s + ngzzwgsts may close with the landing (nsexq9g6s once n4 is raised)
+- 04:56 rows SOUND as mended b3d452c742 (that ONE commit wants another reader: #25); head sent to ARCH for the count. Only the joiner of time still runs

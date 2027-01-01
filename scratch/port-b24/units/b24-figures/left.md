@@ -12,5 +12,7 @@ Not covered by a case: the new columns and the item of slice/export (its old cas
 
 - No case draws: the mark on a duty's limit, in the picture of Person, among the figures to bring in, on one set aside, and on an adjustment; each is one call of `amountDoubt` or `doubtsOf`. Nor the link of a payment's day to the Timeline by its address.
 
+- The last reader (982aa67789) changed words of Money trail, ui/subjects money-figures.ts, money-states.ts, due-limits.ts; the types of edge/words and ui/subjects passed, and figure-in-text.test.ts ran once more, alone, and passed. The suites above stay due, none more.
+
 ## Notices to raise
-The six texts beside this file, and the question for Arch in pr.md. ids.txt: nygr4g9e9 and nsexq9g6s are whole only with the texts raised that pr.md names beside each.
+The eight texts beside this file, and the question for Arch in pr.md. ids.txt: nygr4g9e9 and nsexq9g6s are whole only with the texts raised that pr.md names beside each.
