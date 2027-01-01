@@ -2228,6 +2228,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1365** [Who stops being an administrator is told so, and so are the administrators who are left](rulings/1365.md). 1 January 2027, Bob
 - **1366** [What tells who a protected source is stays out of a lawyer's file, as in a newsroom](rulings/1366.md). 1 January 2027, Bob
 - **1367** [The jobs on tables and on two editions are built in the words of the second round, and the program tells which column was taken](rulings/1367.md). 1 January 2027, a session, under Bob's delegation
+- **1368** [The order in which the seven areas of AI work are brought near 100%](rulings/1368.md). 1 January 2027, Bob
+- **1369** [Nobody judges test answers for now that no program can judge](rulings/1369.md). 1 January 2027, Bob
+- **1370** [Why table questions are answered wrongly, and what the program proves by itself](rulings/1370.md). 1 January 2027, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
