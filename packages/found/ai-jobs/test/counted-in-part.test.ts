@@ -26,7 +26,7 @@ const some = (
 ) =>
   drive(
     answerFromRecord(HANDED, { question: QUESTION, papers, before }),
-    inTurn({ answers: "some", sentences, differ, not_answered: LEFT }),
+    inTurn({ answers: "some", sentences, differ, replaced_or_same: [], not_answered: LEFT }),
   ).result;
 const COUNTED = { from: "2051-06-30", to: "2051-10-09", days: 101 };
 

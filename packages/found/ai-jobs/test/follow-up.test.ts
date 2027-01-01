@@ -20,7 +20,7 @@ const before = (...quotes: FormerQuestion["quotes"]): FormerQuestion => ({ quest
 const made = (former: FormerQuestion | null, papers = PAPERS) =>
   answerFromRecord(HANDED, { question: QUESTION, papers, before: null, former });
 const reply = (answers: string, sentences: readonly string[], left = "") => ({
-  ...{ answers, sentences, differ: [], not_answered: left },
+  ...{ answers, sentences, differ: [], replaced_or_same: [], not_answered: left },
 });
 /** What stands behind the question. */
 const behind = (shown: string, end: string) => `A member asks of the team's papers:

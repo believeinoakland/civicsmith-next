@@ -16,7 +16,13 @@ const asked = (papers: readonly RecordPaper[], differ: readonly string[], before
     pages.flatMap(({ text }) => text.split("\n\n").map((_, n) => `P${p + 1}.${n + 1}`)),
   );
   // A line that differs is named too.
-  const reply = { answers: "all", sentences: [...new Set([...sentences, ...differ])], differ, not_answered: "" };
+  const reply = {
+    answers: "all",
+    sentences: [...new Set([...sentences, ...differ])],
+    differ,
+    replaced_or_same: [],
+    not_answered: "",
+  };
   return drive(answerFromRecord(HANDED, { question, papers, before }), inTurn(reply)).result;
 };
 

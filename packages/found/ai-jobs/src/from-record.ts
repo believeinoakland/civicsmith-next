@@ -10,6 +10,7 @@ import {
   isFlaw,
   type Job,
   type JsonValue,
+  type Repair,
   type Shape,
   standsIn,
 } from "@civicsmith/found-ai-exchange";
@@ -68,8 +69,19 @@ const formOf = (fields: readonly string[]): string =>
 /** The one thing asked: how far the lines answer, which they are, and which differ hold only together. */
 const ANSWER = "answer";
 const FAR = ["all", "some", "none"] as const;
-/** The field for those that another line there replaces or says too. */
+/** The field for those that another line there replaces or says too. Nothing hangs on it: what is amiss in it alone is put right or
+ *  left out, and unsettles nothing else. */
 const MARK = "replaced_or_same";
+/** The numbers in such a list, as they were given, one text with several cut into them; what has more words than a number stays as it
+ *  stands, and is the number of no line. */
+const numbersIn = (given: readonly string[]): readonly string[] => [
+  ...new Set(
+    given
+      .flatMap((one) => one.split(/[,;&]|\band\b/))
+      .map((one) => /^\W*(?:sentence )?(P\d+(?:\.\d+)?)\W*$/.exec(one)?.[1] ?? one.trim())
+      .filter((one) => one !== ""),
+  ),
+];
 /** Whether a text of a reply is one name, as the exchange itself cuts them out of a list. Each such name is taken, also that of a line
  *  that there isn't: so the job's own check finds it, as a fault of the whole answer. Found by the exchange it would be one of the list
  *  alone, and the list of the next reply would stand beside the "answers" of this one. */
@@ -81,6 +93,8 @@ const SHAPE: Shape = {
     answers: { is: "choice", of: FAR },
     sentences: { is: "sentences", known: isName },
     differ: { is: "sentences", known: isName },
+    // The exchange finds no fault with a text there, whatever it says: `mend` reads it.
+    [MARK]: { is: "sentences", known: () => true },
     // Nothing hangs on it: it is shown where its words stand in the question, and else left out.
     not_answered: { is: "text", atWill: true },
   },
@@ -286,14 +300,28 @@ export function answerFromRecord(
     asks: (again) => (again === null ? `${asked}\n\n${formOf(fields)}` : asked),
     cite: (at) => lines.get(at)?.line ?? null,
     mend(_, value) {
-      const { answers, sentences, differ, left } = saidOf(value);
+      const said = saidOf(value);
+      const { answers, left } = said;
       // The program shows each title beside its sentences. Alone, a paper's number names no sentence, and goes back.
       const withoutTitles = (some: readonly string[]): readonly string[] =>
         some.some((at) => lines.has(at)) ? some.filter((at) => !numbers.has(at)) : some;
-      const own = { sentences: withoutTitles(sentences), differ: withoutTitles(differ) };
-      return own.sentences.length + own.differ.length < sentences.length + differ.length
-        ? { value: { answers, ...own, not_answered: left }, repairs: ["idle_part_dropped"] }
-        : { value, repairs: [] };
+      const [sentences, differ] = [withoutTitles(said.sentences), withoutTitles(said.differ)];
+      const marked = numbersIn(said.apart);
+      // Where "sentences" names no line, one that is only set apart doesn't stand for an answer.
+      const apart = sentences.some((at) => lines.has(at))
+        ? marked.filter((at) => lines.has(at) && !differ.includes(at))
+        : [];
+      const missing = apart.filter((at) => !sentences.includes(at));
+      const isLess = (now: readonly string[], then: readonly string[]): boolean => now.length < then.length;
+      const isDropped = isLess(sentences, said.sentences) || isLess(differ, said.differ) || isLess(apart, marked);
+      const repairs: readonly Repair[] = [
+        ...(isDropped ? (["idle_part_dropped"] as const) : []),
+        ...(missing.length > 0 ? (["put_in_its_place"] as const) : []),
+        ...(JSON.stringify(marked) === JSON.stringify(said.apart) ? [] : (["spelling"] as const)),
+      ];
+      if (repairs.length === 0) return { value, repairs };
+      const mended = { answers, sentences: [...sentences, ...missing], differ, [MARK]: apart, not_answered: left };
+      return { value: mended, repairs };
     },
     check(values) {
       const found = new Findings();
@@ -307,7 +335,10 @@ export function answerFromRecord(
   };
 
   function resultOf([came]: readonly Came[]): AnswerFromRecord {
-    const answer = answersOf(job, came)(ANSWER);
+    const given = answersOf(job, came)(ANSWER);
+    const isOfMark = ({ parts }: (typeof given.findings)[number]): boolean =>
+      parts?.every((part) => part === MARK) === true;
+    const answer = { ...given, findings: given.findings.filter((one) => !isOfMark(one)) };
     const said = saidOf(answer.value);
     const wrong = wrongIn(said, lines);
     const all = new Sentences();

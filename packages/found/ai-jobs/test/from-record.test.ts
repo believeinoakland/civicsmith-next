@@ -20,7 +20,7 @@ function run(question: string, papers: readonly RecordPaper[], ...replies: reado
   return { sent, outcome: first[0] ?? null, result };
 }
 const reply = (answers: string, sentences: readonly string[], differ: readonly string[] = [], left = "") => ({
-  ...{ answers, sentences, differ, not_answered: left },
+  ...{ answers, sentences, differ, replaced_or_same: [], not_answered: left },
 });
 const textsOf = ({ sentences }: AnswerFromRecord) => sentences.map(({ text }) => text);
 const NOTHING_ELSE = { apart: [], notAnswered: [], counted: null, mayBeMore: false, faults: [], open: null };
