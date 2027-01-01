@@ -1075,14 +1075,16 @@ export const setActionProposalAside: Op<
  *  goes by its own package's act, and pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of
  *  `slice/litigation-holds`.
  *
- *  A litigation hold stops the confidential ground alone, and only where it covers the action (`slice/litigation-holds`;
- *  rule: what is covered, and what is locked), or that can't be told. Under any other the words are out of sight at once
- *  and, as a rule, a locked copy stays, which the answer doesn't say. A machine's own words in a proposal that no member made theirs, and why
- *  one was set aside, may rest on something else that its run had read, so for them the whole team's holds are asked: they
+ *  A litigation hold stops the confidential ground alone, and only where it covers the action, which it does
+ *  only where everybody who sees the action may see the hold too (`slice/litigation-holds`; rule: what is covered, and what is
+ *  locked), or that can't be told. Under any other the words are out of sight at once and, as a rule, a locked copy
+ *  stays, which the answer doesn't say. A machine's own words in a proposal that no member made theirs, and why one
+ *  was set aside, may rest on something else that its run had read, so for them the whole team's holds are asked: they
  *  go with the rest, and are locked with it. Where those can't be read they stay: the act is refused by that where the
- *  caller may be told all of them, whether they named the proposal or what was taken up from it; of any other what they
- *  were told goes, and nothing says that the rest stays; it goes once no hold stands (`LeftWordsTaker` of `kernel/work`). What is named of several actions goes action by action, each in one commit,
- *  and every hold is asked before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
+ *  caller may be told all of them, whether they named the proposal or what was taken up from it; of any other what
+ *  they were told goes, and nothing says that the rest stays; it goes once no hold stands (`LeftWordsTaker` of
+ *  `kernel/work`). What is named of several actions goes action by action, each in one commit, and every hold is asked
+ *  before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
  *  repeated after an interruption. The act's own reason can't be cut later, so one that begins with a web address is
  *  `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1282,7 +1284,7 @@ export const registerReplyFollower: (dates: ActionDates, follower: ReplyFollower
   registerReplyFollowerImpl;
 
 /** Whether the text at a passage gives a date's day: `false` only where it was read whole and doesn't, and `null` where
- *  that can't be told. It answers at once. */
+ *  that can't be told, as where it fails. It answers at once. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type DayGiven = (ctx: CallContext, passage: CitedPassage, date: DateTime) => boolean | null;
 /** Takes the handle and what tells that, which the composition root gives, and registers it; there is one. Until it is,

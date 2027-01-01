@@ -931,9 +931,9 @@ export const removeStepCost: Op<
  *  more share the step and none is hidden. With a hidden one among them nobody is told. What was told is answered only
  *  while every project named in it still shares the step and none of them is hidden: when one stops sharing or is made
  *  hidden, it is withdrawn whole, messages and all, from everybody alike, and does not come back if that project shares
- *  the step again: its owners are told anew. What nobody can read again is cleared within a day; under a
- *  litigation hold a locked copy of it stays, and where the holds can't be read it waits.
- *  A hidden project that joins afterwards changes nothing of it. */
+ *  the step again: its owners are told anew. What nobody can read again is cleared within a day; under a litigation
+ *  hold a locked copy of it stays, and where the holds can't be read it waits. A hidden project that joins afterwards
+ *  changes nothing of it. */
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 export type SharedCost = {
@@ -1200,12 +1200,12 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  (`expungeWords`), and then show here no more. The history keeps why; where an owner's message is among what goes, which
  *  is no act on the step, it does not.
  *
- *  A litigation hold stops the confidential ground alone, and only where it covers the project the step is placed in
- *  (`slice/litigation-holds`; rule: what is covered, and what is locked), or the holds can't be read. Under any other, and
- *  for a step placed in none, the words are out of sight at once and, as a rule, a locked copy stays, which the answer
- *  doesn't say. Why an AI
- *  proposed the step, which no member made theirs, with why that was set aside, goes with the rest and is locked with it;
- *  beneath words named, where the holds can't be read, it bars the act where the caller is told it.
+ *  A litigation hold stops the confidential ground alone, and only where it covers the project the step is placed in,
+ *  which it does only where everybody who sees the step may see the hold too (`slice/litigation-holds`; rule: what is covered,
+ *  and what is locked), or the holds can't be read. Under any other, and for a step placed in none, the words are out
+ *  of sight at once and, as a rule, a locked copy stays, which the answer doesn't say. Why an AI proposed the step,
+ *  which no member made theirs, with why that was set aside, goes with the rest and is locked with it; beneath words
+ *  named, where the holds can't be read, it bars the act where the caller is told it.
  *  Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
