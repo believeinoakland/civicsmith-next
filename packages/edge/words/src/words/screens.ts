@@ -11518,6 +11518,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.unconfirmed": {
     en: "This was written before the last edition was published. Confirm it for this one, or change it.",
   },
+  "screen.case.cleaned-without": {
+    en: "The copy leaves out the file's title, any digital signature and whatever else it says of itself. If it is a PDF, its bookmarks and the descriptions for people who can't see the page are gone too. The team holds the original.",
+  },
   "screen.case.confirm": { en: "Confirm it for this edition" },
   "screen.case.again-last": { en: "What the last edition said" },
   "screen.case.again-say": { en: "Where all of it is still true of this edition, you can say the same again." },
