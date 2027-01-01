@@ -128,3 +128,8 @@
 - 05:25 figures paper READ (paper-read.md governs: A 290+290, B 45+55; no grade D). BUILDER 1 going on sm-b24-figures (from twice 8e71973bf3). To raise: case conflict sentence (W1, Port), case calculations (W2), objective's total (W3), tieToEvent
 - 05:28 PORT'S YES for figures A-3 (determinations, contradiction-acts, export). Port #44 takes the W1 case notice behind the joint: raise b24-figures/notice-case-conflict.md as soon as it stands
 - 05:36 RAISED notice-case-conflict (slice/contradiction SideShown, W1, Port #44's)
+- 05:42 joined + time READ. joined BUILDER going (commits 1+2; sm-b24-joined on twice). time: nzpp82m2f, nxs9vwebt, n1sw3n99y READY TO BUILD after joined commit 1 (take withdrawEventRelation's sight along); nb4fhdsha (withdrawing an event) NOT in this landing: to be redrawn (tell Arch). Then joining/parting (twice-join, 2 commits by b24-twice/paper-read.md). Raised 4: measured, Match reason, aliases, relation sight
+- 05:50 told2 BUILT 3ade9a44e1 (3 of 4; nem8qtj4x on paper), 0 needless; READER going
+- 05:58 told2 SOUND + nem8qtj4x built: 8a50054441 (being read by me)
+- 06:02 told2 READY (8a50054441 read by me): join it after the joint stands. unit 6 DRAWER going (b24-copy/paper.md). Left without notice: empty press in ui/case (Port), ui/settings x4, ui/intake source.ts, ui/matter figure-from.ts
+- 06:08 unit 6 paper ready (30 lines; line said of EVERY copy, by 5871np): one worker reads blind + builds on sm-b24-copy; I read the code
