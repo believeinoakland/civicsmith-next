@@ -192,6 +192,11 @@ const leftBy = ({ isWhole, found, papers }: Extract<Searched, { readonly ok: tru
         unread: found.flatMap(({ document, place, title, isRead }) => (isRead ? [] : [{ document, place, title }])),
         read: papers.flatMap(({ document, pages }) => pages.map(({ place }) => keyOf({ document, place }))),
       };
+/** Whether the run may look at anything more. Without that no AI is asked for words that nobody could search by. */
+const mayLookOn = (state: State, run: AtWork): boolean => {
+  const { looks, pages } = leftOf(state, run);
+  return looks > 0 && pages > 0;
+};
 /** What was looked through in both. The words that an AI thought of are marked as its own, and one of them that wasn't searched
  *  counts as a search not made. */
 const lookedFurther = ({ words, notRead }: LookedThrough, further: Further, read: readonly RecordPaper[]) => ({
@@ -222,10 +227,7 @@ async function looksFurther(
     came.sentences.reduce((sum, { text }) => sum + ROOM.sizeOf("", text), 0);
   const room = { ...ROOM, documents: PAPERS - named.length, text: CHARACTERS - taken };
   // It takes what the first one left of the run's looks, and no more: to find nothing else is no bound that ends the run.
-  const mayLook = () => {
-    const { looks, pages } = leftOf(state, run);
-    return looks > 0 && pages > 0;
-  };
+  const mayLook = () => mayLookOn(state, run);
   let further: Further;
   try {
     const by = recordLooks(state, ctx, held, run);
@@ -273,7 +275,7 @@ export async function prepares(
     const came = kept.first?.came ?? cameOf(state, run, kept, null);
     const result = resultOf(state, ctx, run, kept, came);
     // With no page found for any of its words the whole question is left open, and no AI was asked of it.
-    if (kept.stage === "first" && kept.left !== null && run.work.short === null)
+    if (kept.stage === "first" && kept.left !== null && run.work.short === null && mayLookOn(state, run))
       return keeps(
         state,
         held,
@@ -340,9 +342,17 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
     return { came: "sent_back", writes: (tx) => putWords(tx, run, answer, "exchange", on) };
   }
   const isOver = after.ended !== null;
-  const came = cameOf(state, run, kept, after);
+  const said = cameOf(state, run, kept, after);
+  const { first } = kept;
+  // A second message that came to nothing more, and doesn't say how far all of it answers, takes nothing from the first answer.
+  const isIdle =
+    isOver && first !== null && said.answers === null && said.sentences.length === first.came.sentences.length;
+  // It said that no line answers: what was left open still is, by all the pages. Else nobody can tell what the new pages hold.
+  const isStill = isIdle && said.faults.length === 0;
+  const came = isStill ? first.came : said;
   const isOpen = came.answers === "some" || came.answers === "none";
-  const looksOn = isOver && kept.stage === "first" && isOpen && kept.left !== null && run.work.short === null;
+  const mayGoOn = kept.left !== null && run.work.short === null && mayLookOn(state, run);
+  const looksOn = isOver && kept.stage === "first" && isOpen && mayGoOn;
   const result = resultOf(state, ctx, run, kept, came);
   return {
     came: isOver && !looksOn ? "done" : "sent_back",
@@ -352,7 +362,7 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
         : { ...kept, state: after };
       putWords(tx, run, answer, "exchange", on);
       // Until the second answer is whole the first one stands, whatever stops the run.
-      if (isOver || kept.stage === "first") putWords(tx, run, answer, "result", result);
+      if (kept.stage === "first" || (isOver && (!isIdle || isStill))) putWords(tx, run, answer, "result", result);
     },
   };
 }
@@ -360,6 +370,8 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
  *  check has no list for a word, or that it rests on nothing read, is what other words are asked for. */
 // canon:8hbfjw — The assistant never infers a cause
 function isShown(state: State, run: AtWork, word: string): boolean {
+  // The check tells of the first sentence alone that fails, and what is no phrase isn't what was asked for.
+  if (/[.!?;:]\s/u.test(word)) return false;
   const asked = [questionOf(state, run)];
   const why = checkJoiningWords(word, { read: [], asked, accuses: state.given.accuses });
   return why === null || why === "language_unlisted" || why === "rests_on_nothing";

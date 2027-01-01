@@ -45,7 +45,7 @@ const SENTENCES = ["It cost $5,000.", "Audit | 5,500", "It cost $6,000."].map(qu
 const drawn = (over: object) => keysOf(null, { why: "finished" }, answered({ sentences: SENTENCES, ...over }));
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
-test("above sentences that differ stands that they do, beneath one what it is, and under them how far they answer and by which words", () => {
+test("beneath sentences that differ stands that they do, and what one is, and under them how far they answer and by which words", () => {
   const searched: AnswerSearched = {
     ...{ ...WHOLE, answers: "some", notAnswered: ["who paid"], differ: [0, 2], mayBeMore: true },
     notes: [{ at: 1, why: "table_row" }],

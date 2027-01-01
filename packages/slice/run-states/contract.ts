@@ -18,7 +18,8 @@ import type { Bar } from "@civicsmith/slice-basis";
 import type { LensStamp } from "@civicsmith/slice-bias";
 
 /** The conditions a run was formed under: its part, and the version of the instructions its AI was told, one but where
- *  the main program was renewed while the run went on, and then each in turn, with the digest of what an asking package
+ *  the main program was renewed while the run went on, and then each in turn, as of a question asked as a job each job by its
+ *  name and version; with the digest of what an asking package
  *  had its AI told in their place; the lens in force; the question as it stood, for a run over one, by a digest of its
  *  words that only this copy can make again, so that two runs show whether it was the same; the bar of the project,
  *  `null` where it has none, and `withheld` from a member who may no longer read the project; the run it does again; and

@@ -6,24 +6,19 @@ import type { AnswerSearched } from "@civicsmith/slice-answer-check";
 import { called, day, layout, paragraph, said, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
-/** The sentences as they are shown, each with what it is beneath it; and above those that give one thing differently, that they do,
- *  once for those that stand one after another. They keep the papers' order, since a heading stands before its row. */
+/** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
+ *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
+ *  a heading stands before its row. */
 export function papersShown(shown: readonly View[], { differ, notes }: AnswerSearched): readonly View[] {
-  return shown.flatMap((one, at) => {
-    const isFirst = differ.includes(at) && !differ.includes(at - 1);
-    const what = notes.filter((note) => note.at === at);
-    return [
-      ...(isFirst
-        ? [paragraph(said(differ.length === 1 ? "screen.assistant.paper-differs" : "screen.assistant.papers-differ"))]
-        : []),
-      what.length === 0
-        ? one
-        : layout(
-            "stack",
-            one,
-            ...what.map(({ why }) => layout("small", said(codeWord("answer-check.answer-searched.notes.why", why)))),
-          ),
+  const differs = said(differ.length === 1 ? "screen.assistant.paper-differs" : "screen.assistant.papers-differ");
+  return shown.map((one, at) => {
+    const beneath = [
+      ...(differ.includes(at) ? [differs] : []),
+      ...notes
+        .filter((note) => note.at === at)
+        .map(({ why }) => said(codeWord("answer-check.answer-searched.notes.why", why))),
     ];
+    return beneath.length === 0 ? one : layout("stack", one, ...beneath.map((words) => layout("small", words)));
   });
 }
 
