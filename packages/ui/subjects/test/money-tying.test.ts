@@ -79,6 +79,14 @@ test("the first event with a day says when a figure's money moved, and no later 
   assert.deepEqual(untold(page({})), [1, 0, 0, 0]);
 });
 
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+test("a figure whose event was withdrawn says when it can be parted from it, and to nobody who couldn't see that event", () => {
+  const says = (more: Partial<MoneyFact>) => page(more).says("screen.money.tie-withdrawn");
+  assert.equal(says({ dayWithdrawn: true }), 1);
+  assert.equal(says({}), 0);
+  assert.equal(says({ dayWithdrawn: true, withdrawn: { by: BY, at: AT, reason: "Misread." } }), 0);
+});
+
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 test("each event of a figure can be taken back, whoever named it, and a tie is told as the member's who made it", () => {
   const drawn = page(

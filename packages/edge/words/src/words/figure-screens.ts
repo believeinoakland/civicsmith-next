@@ -55,6 +55,9 @@ export const FIGURE_SCREEN_WORDS = {
   "screen.money.tie-whose-help": {
     en: "This figure names nobody, so choose somebody or something that the event concerned.",
   },
+  "screen.money.tie-withdrawn": {
+    en: "An event that this figure was tied to was withdrawn. The figure can be parted from it only once that event is brought back, but you can tie it to another event now.",
+  },
   "screen.money.tied-by": { en: "Tied by {member}" },
   "screen.money.year-not-found": {
     en: "The words cited for it, as they were read, name another year or day. This one is what a member entered.",
