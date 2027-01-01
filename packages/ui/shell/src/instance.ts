@@ -4,7 +4,7 @@
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { ActNeeds } from "@civicsmith/kernel-ops";
 import type { Address, Ask, DeviceKnown, Liking, Reading, ScreenView } from "../contract.ts";
-import { type ActDesk, Acts } from "./acts.ts";
+import { type ActDesk, Acts, type AlsoAnswered } from "./acts.ts";
 import { GivenHere } from "./given.ts";
 import { keptFor } from "./kept.ts";
 import type { Picture } from "./kit/lines.ts";
@@ -24,9 +24,9 @@ import type { HeldScreen } from "./screen.ts";
 import { type Content, contentOf, type Offers, type Sizes } from "./view.ts";
 import { mayGoUnsaid } from "./weight.ts";
 
-/** One thing asked: the ask as last drawn, which drawing that was, what came of it, and whether the last time it was
- *  asked it was not answered, so that it is to be asked again. */
-type Asked = { ask: HeldAsk; same: string; turn: number; drawn: number; came: Came | null; owed: boolean };
+/** One thing asked: the ask as last drawn, which drawing that was, the how manieth of all that was asked here it was the
+ *  last time, what came of it, and whether that time it was not answered, so that it is to be asked again. */
+type Asked = { ask: HeldAsk; same: string; turn: number; nth: number; drawn: number; came: Came | null; owed: boolean };
 
 /** What an instance needs of the interface it stands in. */
 export type Surroundings = {
@@ -74,6 +74,9 @@ export class Instance {
   readonly #asked = new Map<string, Asked>();
   #memory: object;
   #drawing = 0;
+  #asks = 0;
+  /** What an act's own answer has just given, while everything else is asked again. */
+  #answered: readonly Asked[] = [];
   #ended = false;
   readonly #ends: () => void;
 
@@ -96,10 +99,16 @@ export class Instance {
       given: (own) => this.given.given(own),
       needsOf: (target) =>
         this.#reading(`${NEEDS}${target.kind} ${target.id}`, needs(target)) as Reading<readonly ActNeeds[]>,
-      settled: (op) => {
+      settled: (op, also) => {
         this.given.forgetSecrets();
-        at.acting.settled(op);
+        this.#answered = also === null ? [] : this.#take(also);
+        try {
+          at.acting.settled(op);
+        } finally {
+          this.#answered = [];
+        }
       },
+      asks: () => this.#asks,
       reread: at.acting.settled,
     });
     const me = at.me();
@@ -182,7 +191,7 @@ export class Instance {
     const same = sameAs(ask);
     let asked = this.#asked.get(name);
     if (asked?.same !== same) {
-      asked = { ask, same, turn: 0, drawn: 0, came: null, owed: false };
+      asked = { ask, same, turn: 0, nth: 0, drawn: 0, came: null, owed: false };
       this.#asked.set(name, asked);
       void this.#ask(asked);
     }
@@ -198,6 +207,8 @@ export class Instance {
 
   async #ask(asked: Asked): Promise<void> {
     asked.turn += 1;
+    this.#asks += 1;
+    asked.nth = this.#asks;
     const { turn } = asked;
     const came = await this.#at.program.ask(asked.ask.request);
     if (this.#ended || asked.turn !== turn) return;
@@ -210,11 +221,26 @@ export class Instance {
     this.#at.redraw();
   }
 
+  /** Puts what an act answered in the place of what the screen asked, and answers which that is. What was asked again
+   *  since the act was sent is left alone: that one may tell of more. */
+  #take({ ask, answer, since }: AlsoAnswered): readonly Asked[] {
+    const same = sameAs(held(ask));
+    const its = [...this.#asked.values()].filter((one) => one.same === same && one.nth <= since);
+    for (const asked of its) {
+      // What still comes of the time before is dropped.
+      asked.turn += 1;
+      asked.owed = false;
+      asked.came = { is: "read", value: answer };
+    }
+    return its;
+  }
+
   /** Asks again: everything; what is kept fresh; or what was not answered. What is known stands until the answer comes. */
   refresh(which: "all" | "live" | "unanswered"): void {
     for (const [name, asked] of this.#asked) {
       if (which === "live" && !asked.ask.live) continue;
       if (which === "unanswered" && !asked.owed) continue;
+      if (this.#answered.includes(asked)) continue;
       // What an object's acts need is asked as they are drawn: those no longer drawn are let go.
       // What a screen asks is read just before it is drawn, and so counts as of the drawing before.
       const last = name.startsWith(NEEDS) ? this.#drawing : name.startsWith(EACH) ? this.#drawing - 1 : asked.drawn;

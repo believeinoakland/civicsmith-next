@@ -110,6 +110,10 @@ const unlessStopped = (error: unknown): void => {
   if (!(error instanceof Stopped)) throw error;
 };
 
+/** What an act's answer gave of something the screen asks (`answers`), and how much the screen had asked as the act was
+ *  sent. */
+export type AlsoAnswered = NonNullable<ReturnType<NonNullable<AnyActOptions["answers"]>>> & { readonly since: number };
+
 /** What the acts of one screen are pressed against. */
 export type ActDesk = {
   readonly program: Program;
@@ -119,8 +123,10 @@ export type ActDesk = {
   readonly phone: () => boolean;
   readonly moment: (at: string) => string;
   readonly redraw: () => void;
-  /** After an act was answered: everything the screen reads is read again. */
-  readonly settled: (op: string) => void;
+  /** After an act was answered: everything the screen reads is read again, but what the answer itself gave of it. */
+  readonly settled: (op: string, also: AlsoAnswered | null) => void;
+  /** How much the screen has asked until now. */
+  readonly asks: () => number;
   /** The same after an act that was not done though a step of it was; what the member typed in secret stays. */
   readonly reread: (op: string) => void;
   readonly sessionOver: () => void;
@@ -716,6 +722,7 @@ export class Acts {
     let came: Came;
     let by: OpDescription | null = op;
     let whole = true;
+    let since = 0;
     let args = made.args;
     try {
       if (options.first !== undefined) {
@@ -741,6 +748,7 @@ export class Acts {
         if (said.is !== "read") throw new Stopped(op.name, said, null);
         at.bearing = null;
       }
+      since = this.#desk.asks();
       came = await this.#desk.program.send(
         op.name,
         args,
@@ -767,7 +775,7 @@ export class Acts {
       }
     }
     at.busy = false;
-    this.#came(key, at, { op, by, whole, args }, options, came);
+    this.#came(key, at, { op, by, whole, args, since }, options, came);
   }
 
   /** Sends an act for each of several, and tells of them together: what was refused, and where the program stopped
@@ -831,6 +839,7 @@ export class Acts {
       by,
       whole,
       args,
+      since = null,
       refused = null,
       cut = null,
     }: {
@@ -838,6 +847,8 @@ export class Acts {
       readonly by: OpDescription | null;
       readonly whole: boolean;
       readonly args: unknown;
+      /** How much the screen had asked as the act was sent; of one sent for each of several it is not told. */
+      readonly since?: number | null;
       /** Of an act sent for each of several: those refused, and where it was cut short. */
       readonly refused?: Standing["itemsRefused"] | null;
       readonly cut?: Standing["cut"];
@@ -894,6 +905,8 @@ export class Acts {
     }
     if (options.ends === true) return this.#desk.signedOut();
     (options.then as ((answer: unknown) => void) | undefined)?.(came.value);
-    this.#desk.settled(op.name);
+    const answers = options.answers as ((answer: unknown) => Omit<AlsoAnswered, "since"> | null) | undefined;
+    const also = since === null ? null : (answers?.(came.value) ?? null);
+    this.#desk.settled(op.name, also === null || since === null ? null : { ...also, since });
   }
 }

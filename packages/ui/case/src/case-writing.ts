@@ -16,7 +16,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import type { CaseView, Draft, Memory, Writing } from "./case-seen.ts";
-import { draftOf, projectOf } from "./case-seen.ts";
+import { checkToo, draftOf, projectOf } from "./case-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import { byAndWhen, formDone, line, small, space, told } from "./parts.ts";
 
@@ -60,6 +60,7 @@ export function saving(
           };
     },
     ...told(view, OPS.writeDraft),
+    ...checkToo(view),
     ...(form !== undefined && { then: () => view.remember(left(view, form)) }),
   });
 }
