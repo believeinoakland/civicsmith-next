@@ -56,18 +56,18 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const other = ["b.txt", bytesOf("The clerk read the lease aloud.")] as const;
-      const archive = await archived(w, "files", [LEASE, other]);
+      const archive = await archived(w, "files", [LEASE, other], "?access_token=x1");
       const [cut = "", beside = ""] = archive.cut;
       const asked = at(w.clock.now());
       const token = stamped(w, archive, "over the archive", { asked });
       const draft = await draftOn(w, [{ question: await finding(w, [cut]) }]);
       await lookThrough(w, draft, cut);
-      // While nobody looked through its other file the archive stays behind, and nothing is told of it.
+      // It wasn't public: while nobody looked through it and its other file it stays behind, and nothing is told of it.
       const without = await told(w, draft, cut);
       assert.deepEqual([without.confirmed.overArchive, tokensOf(without)], [null, []]);
       assert.equal(JSON.stringify(without).includes(archive.capture), false);
 
-      await lookThrough(w, draft, beside);
+      for (const document of [beside, archive.document]) await lookThrough(w, draft, document);
       const one = await told(w, draft, cut);
       const stands = { by: "timestamp", over: "container", authority: "A stand-in", at: asked, token };
       assert.deepEqual([one.confirmed.overArchive, one.confirmed.shown, tokensOf(one)], [stands, [], [token]]);

@@ -116,6 +116,7 @@ const DATES = {
   issued: true,
   published: true,
   received: true,
+  filed: true,
   hearing: true,
   period_covered: true,
   edited: true,

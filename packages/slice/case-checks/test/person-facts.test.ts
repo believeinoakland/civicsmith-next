@@ -8,8 +8,10 @@ import { addressGiven } from "../src/quoted.ts";
 
 const HOME = "1221 Oak Street";
 const says = `She lives at ${HOME}.`;
-/** A digest, an id and an amount in which ten digits run as a telephone number's do. */
+/** A digest, an id and an amount, and the keys of two findings and of a duty as it fell due, in which ten digits run as a
+ *  telephone number's do. */
 const [DIGEST, ID, AMOUNT] = [`${"ab".repeat(27)}5105550142`, "INQ-2026-abc5105550142xyz", "2215550142"];
+const KEYS = ["inq-2026-abc5105550142xyz", `q-${"ab".repeat(7)}5105550142`, `OCC-${"ab".repeat(11)}5105550142`];
 const NOTHING = { chain: [], materials: [], calculations: [], determinations: [], outcomes: [], statements: {} };
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -64,6 +66,7 @@ test("an address is found in each place where a member wrote, and in no quotatio
   for (const its of [
     { findings: [{ sha256: DIGEST }], chain: [{ key: "f", inquiry: ID, legs: [] }] },
     { calculations: [{ resultKey: DIGEST, results: { output: { figure: { value: AMOUNT, asRead: AMOUNT } } } }] },
+    ...KEYS.map((key) => ({ findings: [{ key }], ...leg({ target: { kind: "occurrence", occurrence: key } }) })),
     leg({ passages: [{ quoted: says }], standard: { title: says, text: says } }),
     rule({ says, words: says, questions: [{ asks: says, quotes: [says] }], rows: [{ requires: says }] }),
     rule({ worked: { reads: [{ gave: [{ sentences: [says] }] }] } }),

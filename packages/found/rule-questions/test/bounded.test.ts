@@ -191,3 +191,61 @@ test("what clerks write of days reads as far as it says, and gives a true reason
   ];
   for (const [words, reads] of cases) assert.equal(read(words, MARCH), reads, words);
 });
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("the days that letters in the United States name in short are read, and the first of a span is of the year of its last", () => {
+  const none = (words: string) => `The council took no vote on it ${words}.`;
+  // The days looked at run from 10 January to 10 March 2026; the letter bears 2 April 2026.
+  const cases: readonly (readonly [words: string, reads: string])[] = [
+    [none("between January 1 and March 11, 2026"), "no"],
+    [none("between January 1 and March 10, 2026"), "other_day"],
+    [none("between January 10 and March 11, 2026"), "other_day"],
+    [none("from Jan. 1 through Mar. 10, 2026"), "no"],
+    [none("from 1 January to 11 March 2026"), "no"],
+    // It would come after the last.
+    [none("between November 1 and March 11, 2026"), "day_unsettled"],
+    [none("since January 1"), "day_unsettled"],
+    [none("by Mar. 10, 2026"), "no"],
+    [none("by Mar 10, 2026"), "no"],
+    [none("by Mar. 9, 2026"), "other_day"],
+    ["As of Apr. 2, 2026, the council took no vote on it.", "no"],
+    [none("on Mar. 10, 2026"), "other_day"],
+    [none("by Mar. 10"), "day_unsettled"],
+  ];
+  for (const [words, reads] of cases) assert.equal(read(words, MARCH), reads, words);
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a word of time that no settled form uses up keeps a keeper's writing from counting", () => {
+  const cases: readonly (readonly [words: string, reads: string])[] = [
+    // Beside a bound that would do alone.
+    ["On Tuesday the council took no vote on it by 11 March 2026.", "other_day"],
+    ["By 1 April 2026 the council took no vote on it before 11 March 2026.", "day_unsettled"],
+    ["The council took no vote on it by 11 March 2026. The contract was by 1 April 2026.", "day_unsettled"],
+    ["The council took no vote on it from 1 May 2017 and 11 March 2026.", "day_unsettled"],
+    // Numbers that may be months, days or years.
+    ["The council took no vote on it on 03-10.", "words_unknown"],
+    ["The council took no vote on it in 01-2026.", "words_unknown"],
+    ["The council took no vote on it in 2026.", "words_unknown"],
+    ["The council took no vote on the contract year 2026.", "words_unknown"],
+    ["The council took no vote on the contract FY 2026.", "words_unknown"],
+    ["The council took no vote on it in March 2026.", "day_unsettled"],
+    ["The council took no vote on 24-118.", "no"],
+  ];
+  for (const [words, reads] of cases) assert.equal(read(words, MARCH), reads, words);
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a day that only a line's end parts from its sentence isn't the letter's own, and a vote told of beside is not passed over", () => {
+  // The letter bears 2 April 2026.
+  const cases: readonly (readonly [words: string, reads: string])[] = [
+    ["The council took no vote on it on\n2 April 2026.", "other_day"],
+    ["2 April 2026,\nthe council took no vote on it.", "other_day"],
+    ["The council took no vote on it.\nApril 2, 2026", "no"],
+    ["The council took no vote on it. The council had a vote on the contract.", "words_unknown"],
+    ["The council took no vote on the contract and had the vote on the agreement.", "words_unknown"],
+    // The month written first, where the day goes first: 11 March, and not 3 November, a day to come.
+    ["The council took no vote on it by 3/11/2026.", "day_unsettled"],
+  ];
+  for (const [words, reads] of cases) assert.equal(read(words, MARCH), reads, words);
+});
