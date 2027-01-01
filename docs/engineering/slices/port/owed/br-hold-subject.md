@@ -4,8 +4,7 @@
 
 ## Must act
 
-- `kernel/store` `OwnerLocked` -> none: who answers whether a person gave a document has a type of its own, `OwnerGiven`. All else that changed there is comments; what is new is `askHoldOf` and the other items on locked copies, and where no judge of locks is registered every older item answers as before.
-- `kernel/store` `writesSoFar`, `obtainStorageObject`, `LeavesLocked`, `LockedRow` -> none: comments alone.
+- `kernel/store` `*` -> none: the older items changed in their comments alone. What is new is `askHoldOf` and the other items on locked copies, and `OwnerGiven`; where no judge of locks is registered, every older item answers as before.
 - `intake/captured-files` `startCapturedFiles` -> none: comments alone. A file that a locked copy names keeps its bytes.
 - `intake/inbox` `inboxLocked` -> none: it answers `OwnerGiven`, which is an `OwnerLocked` with one answer more.
 - `intake/inbox` `DISCARDS_KEPT_DAYS`, `startInbox` -> none: what was discarded goes on its day under a hold too, and leaves a locked copy.
