@@ -9,6 +9,7 @@ import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
 import type { DraftFact } from "@civicsmith/slice-case-drafts";
 import { contactsOutside } from "@civicsmith/slice-review-copies";
+import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import type { Found } from "./checks.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
 import { accountsOf, type Observed } from "./observed.ts";
@@ -39,10 +40,12 @@ export const factStood = ({ key, fact, why, cites }: DraftFact) => ({
 
 /** Where a member words a calculation, or a column of it is named. */
 const WORDED: ReadonlySet<string> = new Set(["question", "terms", "methodNote", "disclosed"]);
-/** What no reader takes for words, though its digits may run as those of a telephone number do: a digest or an id
- *  anywhere, and a calculation's figure. One with a plus before it is written as a number with its country's code. */
+/** What no reader takes for words, though its digits may run as those of a telephone number do: a digest, an id, a
+ *  finding's key (`findingKey`) or a duty's as it fell due anywhere, and a calculation's figure. One with a plus before it
+ *  is written as a number with its country's code. */
 const isCode = (text: string, path: readonly string[]): boolean =>
-  /^(?:[\da-f]{64}|[A-Z]{2,}-\d{4}-[a-z\d]{16})$/.test(text) ||
+  /^(?:[\da-f]{64}|[A-Z]{2,}-\d{4}-[a-z\d]{16}|[a-z]{2,}-\d{4}-[a-z\d]{16}|q-[\da-f]{24})$/.test(text) ||
+  isOccurrenceKey(text) ||
   (path[0] === "calculations" &&
     !WORDED.has(path[1] ?? "") &&
     path.at(-1) !== "name" &&

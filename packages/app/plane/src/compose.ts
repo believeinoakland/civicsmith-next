@@ -244,6 +244,7 @@ import {
   ACTION_DATES_PACKAGE,
   ACTION_WORK,
   datesResting,
+  registerDayReader as registerDayInDates,
   registerReplyFollower,
   startActionDates,
 } from "@civicsmith/slice-action-dates";
@@ -895,7 +896,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
-import { clauseReader, dayReader, statedReader } from "./in-text.ts";
+import { clauseReader, dayGiven, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -2717,6 +2718,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   actionsMade = actions;
   datesMade = dates;
+  kept(registerDayInDates(dates, dayGiven(text, common.view)));
   for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches, signing: signingCases }))
     kept(register());
   const escalations = kept(
@@ -2897,7 +2899,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   kept(registerLocks(bound.store, lockJudge(litigation)));
   kept(registerLeftWordsTakers(litigation, () => leftWordsTakers(bound.work)));
-  kept(registerRemovedUnderHold(litigation, "kernel/store", removedFrom(holds(LITIGATION_HOLDS_PACKAGE).store)));
+  kept(registerRemovedUnderHold(litigation, "kernel/store", removedFrom(storeOf(LITIGATION_HOLDS_PACKAGE))));
   // The store expunges no published file, so of those their package tells.
   kept(registerRemovedUnderHold(litigation, "slice/publication", publishedRemoved(publication)));
 

@@ -63,12 +63,14 @@ export function lastDayOf({
   return said({ key, values: { path: portion } });
 }
 /** One date. One that passed is told as passed, and never that a rule wasn't followed; one whose law ended first says so,
- *  with the last day that law, or the provision of it that ended, was in force. */
+ *  with the last day that law, or the provision of it that ended, was in force; and one whose day isn't in the words cited
+ *  for it says that. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export function clockShown(
   view: MatterView,
-  { says, due, owedBy, stands, ended, metOn, removed, withheld }: Clock,
+  { says, due, isDueUnfound, owedBy, stands, ended, metOn, removed, withheld }: Clock,
 ): View {
   return layout(
     "stack",
@@ -81,8 +83,10 @@ export function clockShown(
       said(codeWord("action-dates", owedBy)),
     ),
     small(
-      due === null ? null : basisSaid(due),
+      // A day that isn't in the words cited for it is told as nobody's.
+      due === null || (isDueUnfound === true && "statedBy" in due) ? null : basisSaid(due),
       ended === null ? null : together(lastDayOf(ended), space, day(ended.lastDay)),
+      isDueUnfound === true ? said("screen.action.day-not-found") : null,
       withheld ? said("screen.projects.some-withheld") : null,
     ),
     wentFrom(view, removed),

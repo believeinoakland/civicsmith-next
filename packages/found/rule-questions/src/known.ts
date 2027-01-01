@@ -3,8 +3,7 @@
 // while one wrongly made can't be told from a right one. The words are this package's own, by language; of a language
 // that has none here nothing is read.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Day, RuleQuestion } from "../contract.ts";
-import { before, nextDay } from "./days.ts";
+import type { RuleQuestion } from "../contract.ts";
 import { folded, hits } from "./phrases.ts";
 
 export type Stretch = { readonly start: number; readonly end: number };
@@ -100,27 +99,28 @@ const WORDS: Readonly<Record<Purpose, { readonly words: readonly string[]; reado
       "to a date uncertain",
     ),
   },
-  // A letter that speaks of a meeting, an item or a motion tells of that one alone.
+  // A letter that speaks of a meeting, an item or a motion tells of that one alone. Its words of time are known only as a
+  // part of a form whose meaning is settled (`kept-days.ts`). A vote that none of the list's phrases holds is another.
   kept: {
-    words: split("vote votes that between"),
-    said: phrases(
-      "at any meeting",
-      "at no meeting",
-      "on it",
-      // Its own day, past which no writing tells anything.
-      "(?:as of|by|through|until|up to|to) (?:the date (?:of this (?:letter|certificate|answer)|hereof)|this (?:date|day))",
-      "to date",
-    ),
+    words: ["that"],
+    said: phrases("at any meeting", "at no meeting", "at any time", "on it"),
   },
   dayOf: { words: [...HEADED, ...OFFICES, ...FILED], said: phrases("approved minutes", "city hall") },
 };
 
+/** What a day or a number is named with: "the 10 March 2026 resolution". */
+export const THING = "(?:contract|agreement|resolution|ordinance|matter|bill)";
 /** Small words that are no letters of a number ("contract not 24-118"). */
 const SMALL =
   "(?:not|nor|or|if|but|per|till|each|only|with|by|for|from|upon|over|than|less|past|save|when|then|to|on|at|in|of|and|the|is|was|as)";
 /** An act's or a paper's number, a count of votes, an hour, and an item's number at the start of a line. */
 const IDS = whole(
   String.raw`items\s+\p{N}{1,3}(?:\s*(?:to|through|and|–|-)\s*\p{N}{1,3})+|(?:(?:no|number|item|items|res|ord|cons|cb|file|contract|agreement|resolution|ordinance|order|complaint|request|bill)(?!\p{L})\.?\s*(?:no(?!\p{L})\.?\s*)?[:#]?\s*)(?:(?!${SMALL}\s)\p{L}{1,4}[ -]?)?\p{N}[\p{L}\p{N}.-]*|\p{N}{2,}-\p{N}{2,}|\p{N}{4,6}\s+c\.?m\.?s|c\.m\.s|cb|res`,
+);
+/** The same in a keeper's writing, where a number that may be years, months or days ("2025-26", "01-2026", "03-10") is an
+ *  act's only right after a word that says so. */
+const KEPT_IDS = whole(
+  String.raw`(?:(?:${THING}|order|file|res|ord)(?!\p{L})\.?\s*(?:(?:no\.?|number)\s*)?[:#]?\s*|(?:no\.|number)\s*)(?:(?!fy|cy)\p{L}{1,4}-)?\p{N}[\p{L}\p{N}.-]*|(?!(?:\p{N}{2}|\p{N}{4})-(?:19|20)\p{N}{2}(?!\p{N}))\p{N}{2,}-\p{N}{3,}|\p{N}{4,6}\s+c\.?m\.?s|c\.m\.s|cb|res`,
 );
 const TALLY = whole(
   String.raw`(?:ayes?|noes?|nays?|yes|no|no\s+votes?|abstain(?:ed)?|abstentions?|absent|excused|recused|present)\s*[:,–—-]?\s*\p{N}{1,3}|\p{N}{1,2}\s*(?:-|–|to)\s*\p{N}{1,2}(?:\s*-\s*\p{N}{1,2})?|\p{N}{1,3}\s+votes?\s+to\s+\p{N}{1,3}|\p{N}{1,2}\s+(?:ayes?|noes?|nays?|absent|excused|recused)`,
@@ -399,8 +399,10 @@ export function mayGive(text: string, kind: "figure" | "day", called: boolean): 
 
 /** Words after which a line's end ends nothing. */
 const GOES_ON = whole(
-  "a an the this that of for in on at to with by and or nor not no never be been was were is are has have had if unless " +
-    "until when while as from after before than per which who",
+  split(
+    "a an the this that of for in on at to with by and or nor not no never be been was were is are has have had if " +
+      "unless until when while as from after before than per which who",
+  ).join("|"),
   "iu",
 ).source;
 const HANGS = new RegExp(`(?:${GOES_ON}|[,:(&/–—-])\\s*$`, "iu");
@@ -456,11 +458,7 @@ const SETS = new Map<Purpose, ReadonlySet<string>>(
  *  keeper's letter on one item. */
 const UNSURE: Partial<Readonly<Record<Purpose, RegExp>>> = {
   told: whole(String.raw`to\s+(?:have|has|had|be|was|were|is|are|vote)`, "iu"),
-  // Or on one year, "in 2025-26", whose days nobody reads off it.
-  kept: whole(
-    String.raw`items?|(?:in|for|during|of|by|to|until|till|through|before|since|from)\s+(?:the\s+)?(?:19|20)\p{N}{2}\s*[-–—]\s*(?:\p{N}{2}|\p{N}{4})(?!-\p{N})`,
-    "iu",
-  ),
+  kept: whole("items?", "iu"),
   // The price of one item is a part of what the contract is for.
   paid: whole(String.raw`items?\s+\p{N}+`, "iu"),
 };
@@ -543,7 +541,8 @@ export function isKnown(text: string, purpose: Purpose, own: Own, covers: readon
     seen(TALLY);
   }
   if (purpose === "undone") seen(DAY_ALONE);
-  for (const r of [WORDS[purpose].said, IDS, HOURS, NUMBERED]) seen(r);
+  const numbers = purpose === "kept" ? [KEPT_IDS] : [IDS, HOURS];
+  for (const r of [WORDS[purpose].said, ...numbers, NUMBERED]) seen(r);
   const rest = chars.join("");
   if (/[^\p{L}\p{N}\p{M}\s.,:;()'’–—\-#*•·&]/u.test(rest)) return false;
   const words = SETS.get(purpose) as ReadonlySet<string>;
@@ -598,62 +597,6 @@ export function dayOfDeed(text: string, { start, end }: Stretch, own: Own): bool
   if (!last) return true;
   const at = last.index + last[0].length;
   return mine.some((h) => h.end <= start && h.end >= at);
-}
-
-/** A day as a sentence gives it; `null` for one that can't be told. */
-type DayThere = Stretch & { readonly value: Day | null };
-const ITS_WEEKDAY = String.raw`(?:the\s+)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day[,\s]\s*)?`;
-const TO = String.raw`(?:up\s+)?(?:to|until|till)`;
-const INCLUDING = String.raw`(?:up\s+)?through(?:\s+and\s+including)?|${TO}\s+and\s+including`;
-const BOUND = new RegExp(
-  String.raw`(?<!\p{L})(?:(?<with>by|as\s+of|on\s+or\s+(?:before|prior\s+to)|${INCLUDING})|before|prior\s+to|${TO})\s+${ITS_WEEKDAY}$`,
-  "iu",
-);
-/** An hour right after a day: what is said then doesn't hold for the whole of it. */
-const HOUR_NEXT = /^(?:T|[,;]?\s*\(?(?:at\s+)?)\d/u;
-/** The words right before a day by which a keeper's writing says that something wasn't done in all the days before it, and
- *  whether they take in the day itself: "by", "as of", "on or before", "through" and "up to and including" do, where no
- *  hour follows it. "Before" doesn't, and "until" and "to" may not, so they are taken as if they didn't: "until 3 March"
- *  may even mean that it was done that day. `null` where no such words lead to it. */
-export function boundOf(
-  text: string,
-  { start, end }: Stretch,
-): { readonly start: number; readonly withDay: boolean } | null {
-  const m = BOUND.exec(text.slice(0, start));
-  return m && { start: m.index, withDay: m.groups?.with !== undefined && !HOUR_NEXT.test(text.slice(end)) };
-}
-
-const SPAN_FROM = new RegExp(
-  String.raw`(?<!\p{L})(?:from(?:\s+and\s+including)?|(?<between>between))\s+${ITS_WEEKDAY}$`,
-  "iu",
-);
-const SPAN_TO = new RegExp(String.raw`^,?\s*(?:(?<with>${INCLUDING})|${TO}|(?<and>and))\s+${ITS_WEEKDAY}$`, "iu");
-const INCLUSIVE = /^,?\s*\(?(?:both\s+)?(?:(?:days|dates)\s+)?inclusive\)?(?!\p{L})/iu;
-/** The spans of days that a keeper's writing names, "from 1 May 2017 to 1 September 2026" or "between" the two, each with
- *  the first and the last day that it surely holds. "From" takes its day in, and its end is taken as `boundOf` takes it;
- *  "between" may take in neither of its two, unless "inclusive" stands after them. */
-export function spansOf(
-  text: string,
-  days: readonly DayThere[],
-): readonly (Stretch & { readonly from: Day; readonly to: Day })[] {
-  return days.flatMap((one, i) => {
-    const next = days[i + 1];
-    if (!next || one.value === null || next.value === null) return [];
-    const from = SPAN_FROM.exec(text.slice(0, one.start));
-    const to = SPAN_TO.exec(text.slice(one.end, next.start));
-    const between = from?.groups?.between !== undefined;
-    if (!from || !to || between !== (to.groups?.and !== undefined)) return [];
-    const after = text.slice(next.end);
-    const both = INCLUSIVE.exec(after)?.[0];
-    const withLast = both !== undefined || (to.groups?.with !== undefined && !HOUR_NEXT.test(after));
-    return [
-      {
-        ...{ start: from.index, end: next.end + (both?.length ?? 0) },
-        from: between && both === undefined ? nextDay(one.value) : one.value,
-        to: withLast ? next.value : before(next.value, 1, "days"),
-      },
-    ];
-  });
 }
 
 /** What may stand between the words that call an amount or a day so and it. */

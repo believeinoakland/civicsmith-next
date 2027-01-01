@@ -109,7 +109,7 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   const filled = new Set<string>(fillsHeld(state, version).flatMap((one) => (one.value === null ? [] : [one.blank])));
   const open = blanksIn(words ?? "").filter((name) => !filled.has(name));
   if (open.length > 0) give("blank_open", [], open);
-  if (answerAsked(text.purpose) && !answerDayStands(state, of)) give("answer_day_missing");
+  if (answerAsked(text.purpose) && !answerDayStands(asking, of)) give("answer_day_missing");
   if (!stake.ok) give("stake_unread");
   return refusals;
 }

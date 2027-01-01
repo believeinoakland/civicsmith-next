@@ -63,16 +63,23 @@ async function clear(state: StandingState): Promise<number> {
     const id = String(question);
     const asked = questionNow(state, id);
     if (asked === null) continue;
-    const asking = () => askingOf(questionNow(state, id) ?? asked);
-    await askHoldOf(state.given.store, asking, (hold, isJudged) =>
-      state.write((tx) => {
-        const q = questionNow(state, id);
-        if (q === null || !isGone(state, q)) return;
-        // Nobody is there to say whether what is a member's alone bears on a dispute, so it goes on its day.
-        if (!isKept(hold) || (isJudged && isAlone(q))) removeQuestion(state, tx, q);
-        else keepQuestion(tx, q, now + DAY);
-      }),
-    );
+    const clears = (own: boolean) =>
+      askHoldOf(
+        state.given.store,
+        () => askingOf(questionNow(state, id) ?? asked, own),
+        (hold, isJudged) =>
+          state.write((tx) => {
+            const q = questionNow(state, id);
+            if (q === null || !isGone(state, q)) return true;
+            if (!isKept(hold)) removeQuestion(state, tx, q);
+            else if (own && isJudged && isAlone(q)) return false;
+            else keepQuestion(tx, q, now + DAY);
+            return true;
+          }),
+      );
+    // Its member was told of a dispute, and nobody is there to say whether it bears on that: it goes on its day all the
+    // same, and leaves a locked copy. Where the holds can't be read, it is kept unsaid.
+    if (!(await clears(true))) await clears(false);
   }
   return old.length;
 }

@@ -20,7 +20,7 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
+import { chooseSource, chooseWhom, lookAtSector, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, DATE, note, sortOf } from "./parts.ts";
 import {
@@ -342,6 +342,7 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
       ? null
       : together(
           fields(chosen),
+          "line" in chosen && chosen.line === "acts_for" ? lookAtSector(memory.whom.state.chosen) : null,
           dates(key),
           word
             ? field({

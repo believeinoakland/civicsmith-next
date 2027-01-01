@@ -13,6 +13,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import {
+  askedToKeep,
   litigationHolds,
   PACKAGE_NAME,
   placeHold,
@@ -274,7 +275,9 @@ function disputes(state: State, ctx: CallContext): readonly Raised[] {
           ofHold(
             state,
             { kind: OVER, key: `over/${held.hold}`, hold: held, code: "dispute_over", at: ended.at },
-            more("dispute_over"),
+            // Beside it stands what they are still asked to keep.
+            // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+            { ...more("dispute_over"), options: [{ op: askedToKeep, on: null }] },
           ),
         ];
   });

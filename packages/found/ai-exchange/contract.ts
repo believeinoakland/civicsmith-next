@@ -79,6 +79,9 @@ export type Finding = {
   readonly parts?: readonly string[];
   /** No sentence can show it otherwise, so that the AI can't hold to its answer. */
   readonly isFirm?: true;
+  /** It is told once. The same answer given again, with or without a sentence for it, isn't sent back for it any more: it
+   *  stands, or with `isFirm` it stays a flaw. In other exact words (`says`) it is another fault, told once itself. */
+  readonly isOnce?: true;
 };
 
 // ---- what is put right ----
@@ -125,7 +128,10 @@ export type Repairs = { readonly [R in Repair]?: number };
  *  - `text`: the AI's own words, which nothing here judges or shortens; in a part `""` where none came, or `null` with
  *    `orNone`. With `atWill`, in a part, nothing hangs on it: whatever came that is no one text is `""`, and no fault.
  *  - `parts`: each part by its name, all of them there, each by its own shape. Where the reply gives one text in place of the
- *    parts, it is the first part's, unless it could be another's too. */
+ *    parts, it is the first part's, unless it could be another's too.
+ *  - `own`: an answer that no other shape has, read by the job itself. `read` is given anything that a reply holds, `null` and
+ *    a hostile value too, but none nested too deep. It is pure, never throws, names no `parts` in what it finds, and gives back
+ *    unchanged, with no repair, a value it gave once. */
 export type Shape =
   | {
       readonly is: "choice";
@@ -135,7 +141,14 @@ export type Shape =
     }
   | { readonly is: "sentences"; readonly known: (at: string) => boolean; readonly of?: string }
   | { readonly is: "text"; readonly orNone?: true; readonly atWill?: true }
-  | { readonly is: "parts"; readonly parts: { readonly [name: string]: Shape } };
+  | { readonly is: "parts"; readonly parts: { readonly [name: string]: Shape } }
+  | { readonly is: "own"; readonly read: (given: JsonValue) => OwnRead };
+/** What a job's own reading makes of an answer. `value` is `null` where nothing usable came, and else never `null`. */
+export type OwnRead = {
+  readonly value: JsonValue;
+  readonly repairs: readonly FormRepair[];
+  readonly findings: readonly Finding[];
+};
 
 /** One thing to be answered. What holds only together, as a label with its sentences, is one element. Two ids of a job differ
  *  by more than case, spaces, marks and brackets, and none is "kept" or "left open", which are fields of a reply. */
@@ -191,6 +204,13 @@ export type Job = {
   readonly asks: (
     again: { readonly ids: readonly string[]; readonly way: Way; readonly best: Values } | null,
   ) => string;
+  /** `asks(null)` itself says how to answer, in words that were tried so: no form is put behind the first message. What is asked
+   *  again has the form of `formOf` as in every job, and `asks` then leaves its own out. */
+  readonly hasForm?: true;
+  /** What an element that a reply left out, or gave as `null`, can only be by the answers that stand beside it: `given` has those
+   *  of this reply, already put right, and those that stood. `null` where it can be more than one thing: then it is `left_out`
+   *  as ever. It isn't asked of an element of which the reply says anything at all, nor of a reply without a usable answer. */
+  readonly leftOut?: (id: string, given: Values) => JsonValue | null;
   /** A sentence's own words by its number, or `null` where there is none of that number. It is asked of any text at all. */
   readonly cite: (at: string) => string | null;
   /** Puts right in an answer, to an element of the job or of its `later`, what the source itself settles, and says by which

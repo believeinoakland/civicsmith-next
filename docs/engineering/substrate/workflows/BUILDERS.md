@@ -16,6 +16,14 @@ Every package is built by the workflow (`units.js`); the [README](README.md) say
 
 **Tests:** a test or check runs only if something it rests on has changed since it last passed. One test file or check program is run by `pnpm once <file> [arguments]`, and a finished package by `pnpm check <folder>`, once, after its last change; both look in the record of passes first ([`tools/build-cache`](../../../../tools/build-cache/README.md)). Nothing is run by hand past it (`node --test`, `turbo`), nor "to be sure" after a join or before a handoff.
 
+**Lists in other packages that a change must bring up to date.** Their tests go through every package, so each runs by `pnpm once`, before `ci`, where the change touches what it lists:
+
+| What is added | The list | Its test |
+|---|---|---|
+| A `Branded<object, ...>` or `Branded<{ ... }, ...>` type in a kernel contract | a handle: both patterns of `tools/lint/handles.grit`; plain data: `DATA` in the test itself | `test/lint.test.ts` in `tools/checks` |
+| A type with codes, in any contract | the words in `edge/words` `src/words/codes`; or `test/read.ts` (whose words it has), or `test/unmet-types.ts` (why nobody meets it) | `test/bound.test.ts` in `edge/words` |
+| An op that a screen asks, of a package it didn't ask before | the owners in that screen's case that calls `misnamed` | that test file of the `ui` package |
+
 For writing a contract and for drawing a split:
 
 12. **Each fact has one holder** (497). List the facts that the contract asks for in more than one place (who gave this, which document is this, may this be shown), and name for each the one place that answers; everything else asks there.

@@ -30,8 +30,9 @@ import { accept, limitOf, refuse, textOf } from "./values.ts";
 
 /** The dated entry that comes next or passed longest ago: the first of those still running that has a day. */
 async function nextOf(eyes: Eyes, action: ActionId): Promise<C.ClockShown | null> {
-  const first = inOrder(eyes, [action]).find(({ reading }) =>
-    ["pending", "possibly_overdue", "overdue"].includes(reading.stands),
+  const first = inOrder(eyes, [action]).find(
+    ({ reading: { stands, days } }) =>
+      ["pending", "possibly_overdue", "overdue"].includes(stands) || (stands === "undetermined" && days !== null),
   );
   return first === undefined ? null : clockShown(eyes, first.date);
 }

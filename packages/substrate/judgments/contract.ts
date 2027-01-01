@@ -77,6 +77,7 @@ import {
   LINK_KINDS as LINK_KINDSImpl,
   linkJudgment as linkJudgmentImpl,
   NUMBER_MAX as NUMBER_MAXImpl,
+  proceedingPutRight as proceedingPutRightImpl,
   proceedings as proceedingsImpl,
   REPORTERS_MAX as REPORTERS_MAXImpl,
   readJudgment as readJudgmentImpl,
@@ -85,6 +86,7 @@ import {
   registerProceeding as registerProceedingImpl,
   stillStanding as stillStandingImpl,
   TREATMENTS as TREATMENTSImpl,
+  withdrawProceeding as withdrawProceedingImpl,
 } from "./src/declare.ts";
 import {
   judgmentsExpungedUnderHold as judgmentsExpungedUnderHoldImpl,
@@ -348,7 +350,7 @@ export const registerProceeding: Op<
 
 /** Takes a proceeding with a facet, the same fields and a reason, and records the corrected facet, as the caller's
  *  act; every earlier facet is kept with who recorded it, when and why it changed. What the caller isn't given of the
- *  facet is replaced like the rest, by what they state. */
+ *  facet is replaced like the rest, by what they state. One withdrawn as entered twice stands again. */
 export const correctProceeding: Op<
   {
     readonly proceeding: string;
@@ -371,6 +373,40 @@ export const correctProceeding: Op<
   | ProceedingAbsent,
   "authored"
 > = correctProceedingImpl;
+
+/** One of the two proceedings is withdrawn already. */
+export type ProceedingWithdrawn = "proceeding_withdrawn";
+
+/** What members put right of a proceeding: that it was withdrawn as entered twice, for which, by whom, when and why
+ *  (`null` where it stands), and which others are withdrawn for it. */
+export type ProceedingPutRight = {
+  readonly withdrawn: {
+    readonly stands: EntityId;
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly reason: string;
+  } | null;
+  readonly also: readonly EntityId[];
+};
+
+/** Takes a proceeding that was entered twice, the other one that stands and a reason, and withdraws it, as the caller's
+ *  act. `proceedings` leaves it out from then on. Its parties, judgments and duties stay with it, and every other read
+ *  answers it as before. `correctProceeding` takes this back. */
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+export const withdrawProceeding: Op<
+  { readonly proceeding: string; readonly stands: string; readonly reason: string },
+  ProceedingPutRight,
+  ArgumentsMalformed | NotAMember | TextMalformed | EntityUnknown | ProceedingAbsent | ProceedingWithdrawn,
+  "authored"
+> = withdrawProceedingImpl;
+
+/** Takes a proceeding and answers that, for members alone. */
+export const proceedingPutRight: Op<
+  { readonly proceeding: string },
+  ProceedingPutRight,
+  ArgumentsMalformed | EntityUnknown | ProceedingAbsent,
+  "look"
+> = proceedingPutRightImpl;
 
 /** A proceeding as read: its facet, its parties on the date asked (organisations' lines), and the judgments made in it
  *  that the viewer may see, in the order they were declared. Nothing of a register is stored or answered here: a
@@ -406,7 +442,7 @@ export const proceedingOf: (
 ) => Outcome<ProceedingFacet, EntityUnknown | ProceedingAbsent> = proceedingOfImpl;
 
 /** Takes a forum (or `null`), a kind (or `null`), a position (a proceeding listed) and a limit (at most 200), and
- *  answers a page of proceedings' facets, in the order their facets were registered. */
+ *  answers a page of proceedings' facets, in the order their facets were registered, without those withdrawn. */
 export const proceedings: Op<
   {
     readonly forum: string | null;

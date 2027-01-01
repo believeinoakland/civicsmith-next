@@ -43,7 +43,7 @@ import type { DrawnRead } from "./calculation-draw.ts";
 import type { FileRead, TablesRead } from "./calculation-tables.ts";
 import { type Looking, NOWHERE, type Source } from "./choosing.ts";
 import type { FactLabels } from "./money-page.ts";
-import type { OPS } from "./ops.ts";
+import { OPS } from "./ops.ts";
 import {
   type Bundle,
   calculationAt,
@@ -324,13 +324,24 @@ export const ofAddress = (subject: string | null): Of => {
   return subject.startsWith("MSR-") ? { of: "trail", id: subject } : { of: "calculation", id: subject };
 };
 
+/** The acts that stand in a form, for a guide that looks for one. */
+const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }[]>>> = {
+  work: [OPS.createCalculation],
+  draw: [OPS.recordDraw],
+  table: [OPS.declareTable],
+};
+/** Opens a form; `leads` are the acts that stand in none here and that this form is the first step to. */
 export const opens = (
   view: CalculationView,
   name: FormName,
   label: Parameters<typeof formButton>[3],
   primary = false,
+  leads: readonly { readonly name: string }[] = [],
 ): View =>
-  formButton(view.memory.form, (form) => view.remember({ ...cleared(view.memory), form }), name, label, primary);
+  formButton(view.memory.form, (form) => view.remember({ ...cleared(view.memory), form }), name, label, primary, [
+    ...(ACTS[name] ?? []),
+    ...leads,
+  ]);
 
 /** What stands of a result, or of a table, that is for the team alone or can go into nothing: the first that holds. */
 // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team

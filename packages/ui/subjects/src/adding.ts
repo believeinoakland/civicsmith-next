@@ -1,6 +1,6 @@
 // Entering somebody or something for the record to follow, for People.
 
-import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
+import type { Entity, EntityKind } from "@civicsmith/substrate-entities";
 import {
   act,
   type Choice,
@@ -17,8 +17,9 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { apartIn, apartSaid, type Found } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { entityThing, iconOf, kindWord, note } from "./parts.ts";
+import { entityNamed, entityThing, iconOf, kindWord, note } from "./parts.ts";
 
 /** What can be entered here, by whether something other than a person or an organization is looked at. A court case is
  *  entered where its court and its number are asked for, so it is not among them. */
@@ -43,26 +44,42 @@ const KINDS: Readonly<Record<"whom" | "anything", readonly (readonly [EntityKind
   ],
 };
 
+/** What is said of those with a like name, by what is being entered, and how each is named, leading to it. */
+type Near = {
+  readonly near: Phrase;
+  readonly none: "screen.people.near-none" | "screen.proceeding.near-none";
+  readonly unread: Phrase;
+  readonly named: (one: Entity) => View;
+};
+const ANYBODY: Near = {
+  near: "screen.people.near",
+  none: "screen.people.near-none",
+  unread: "screen.people.near-unread",
+  named: (one) => entityThing(one),
+};
 /** Those that already have a name like the one typed, so that nobody is entered twice. */
 // canon:b2hfhj — There is one entity per person across every role and every source
-function alreadyThere(near: Reading<Page<Entity>> | undefined, words: string): View | null {
+export function alreadyThere(near: Reading<Found> | undefined, words: string, of: Near = ANYBODY): View | null {
   if (near === undefined || near.is === "waiting") return null;
-  if (near.is !== "read") return note("screen.people.near-unread");
+  if (near.is !== "read") return note(of.unread);
   const { items, next } = near.value;
+  const alike = apartIn(near.value);
   return items.length === 0
-    ? note({ key: "screen.people.near-none", values: { words } })
+    ? note({ key: of.none, values: { words } })
     : together(
-        note("screen.people.near"),
+        note(of.near),
         layout(
           "sheet",
-          ...items.map((one) =>
-            row({
+          ...items.map((one) => {
+            const apart = alike.get(one.id);
+            return row({
               key: one.id,
               mark: withIcon(iconOf(one.kind)),
-              words: strong(entityThing(one)),
+              words: strong(of.named(one)),
               end: kindWord(one.kind),
-            }),
-          ),
+              ...(apart !== undefined && { beneath: apartSaid(apart, entityNamed) }),
+            });
+          }),
         ),
         next === null ? null : note("screen.people.near-more"),
       );
@@ -70,7 +87,7 @@ function alreadyThere(near: Reading<Page<Entity>> | undefined, words: string): V
 
 export const adding = (given: {
   readonly anything: boolean;
-  readonly near: Reading<Page<Entity>> | undefined;
+  readonly near: Reading<Found> | undefined;
   /** The words those were looked for by. */
   readonly nearTo: string;
   readonly typed: (name: string) => void;

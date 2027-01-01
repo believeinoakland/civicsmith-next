@@ -15,11 +15,13 @@ import type { Norm } from "@civicsmith/substrate-norms";
 import type { Arising, ObligationName, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Timeline } from "@civicsmith/substrate-time";
 import { type Phrase, press, type RemovedFrom, type ScreenView, type View } from "@civicsmith/ui-shell";
-import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import { type Found, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import type { PlacesRead } from "./from-places.ts";
+import { OPS } from "./ops.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { KindsRead } from "./proceeding-kinds.ts";
 import { NONE_QUOTED, type Quoting, type StatusesRead } from "./response-statuses.ts";
+import type { Relations } from "./standard-page.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
@@ -42,6 +44,10 @@ export type Memory = Quoting & {
   readonly from: DutyFrom | "";
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
+  /** The name typed for a case to be entered, and the number typed for one to be registered with the court it stands at
+   *  already, once typing pauses: what the record holds of either is shown before another is entered. */
+  readonly near: string;
+  readonly numbered: { readonly number: string; readonly forum: string | null };
   /** The pages turned to: of the list, and of a proceeding's registers and its decisions. */
   readonly turned: Turned;
   readonly turnedFollows: Turned;
@@ -59,7 +65,8 @@ export type Judged = {
 };
 /** The register of a follow; or, of another kind of thing, none. */
 export const registerIn = ({ subject }: Follow): string | null => ("address" in subject ? subject.address : null);
-export type JudgedAsked = { readonly stands: StandingAnswer } | { readonly cites: CitationsJudged };
+export type JudgedAsked =
+  { readonly stands: StandingAnswer } | { readonly cites: CitationsJudged } | { readonly links: Relations };
 export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type OrdersAsked =
   | { readonly ahead: Occurrences }
@@ -67,6 +74,9 @@ export type OrdersAsked =
   | { readonly labels: readonly Label[] };
 export type Reads = {
   readonly list?: Page<Entity>;
+  readonly near?: Found;
+  /** The cases of the court chosen, once a number was typed. */
+  readonly sameCourt?: Named<Page<ProceedingFacet>>;
   /** The court and number of those that have them. */
   readonly facets?: Page<ProceedingFacet>;
   /** The kinds the team's places list. */
@@ -85,7 +95,7 @@ export type Reads = {
   readonly reported?: SearchAnswer;
   readonly laws?: Page<Law>;
   readonly law?: NormRead;
-} & PlacesRead & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
+} & PlacesRead & { readonly [K in WhomKey as `whom-${K}`]?: Found } & {
     readonly [K in `about-${string}`]?: EventsRead;
   };
 export type ProceedingView = ScreenView<Reads, Memory>;
@@ -107,6 +117,8 @@ export const BEGUN: Memory = {
   from: "",
   ...NONE_QUOTED,
   law: NOWHERE,
+  near: "",
+  numbered: { number: "", forum: null },
   turned: [],
   turnedFollows: [],
   turnedDecisions: [],
@@ -123,11 +135,19 @@ export const recorded = ({ form, made, turnedFollows, turnedDecisions }: Memory)
   turnedDecisions,
 });
 
+/** The acts that stand in a form, for a guide that looks for one. */
+const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }[]>>> = {
+  party: [OPS.recordLine],
+  register: [OPS.followSubject],
+  order: [OPS.declareObligation],
+  link: [OPS.linkJudgment],
+};
 /** Opens a form, or closes the one that stands open. */
 export const opens = ({ memory, remember }: ProceedingView, name: FormName, label: Phrase): View =>
   press({
     key: `open-${name}`,
     label: memory.form === name ? "screen.timeline.close-form" : label,
     means: memory.form === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
+    ...(memory.form !== name && ACTS[name] !== undefined && { opens: ACTS[name] }),
     does: () => remember({ ...recorded(memory), form: memory.form === name ? "" : name }),
   });

@@ -5,6 +5,7 @@ import { linkCure } from "@civicsmith/slice-breach-effects";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES } from "@civicsmith/world";
 import { limit } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, readsOf } from "./given.ts";
@@ -19,7 +20,8 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const its = await breach(w);
-      const { document: letter, piece } = await canceled(w, { on: "2024-08-04", by: its.office });
+      const { document: letter } = await canceled(w, { on: "2024-08-04", by: its.office });
+      const piece = await passage(w, letter, 0);
       const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone: piece }, why: null };
       const { cure } = (await w.done("ann", linkCure, linking)).cure;
       const { carried } = (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried;

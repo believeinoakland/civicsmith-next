@@ -124,6 +124,8 @@ test("nothing the document states is left out of the edition, however long", () 
   const doc = apart(everyForm()) as CaseDocument;
   assert.ok(minute > 20 && count > 70_030);
   const text = read(editionOf(doc));
+  // The same with its sums as the document holds them, which the page writes with their thousands apart.
+  const plain = text.replace(/(?<=\d),(?=\d{3}(?!\d))/gu, "");
   // What a reader is told in other words, or by the place a thing has in the page.
   const codes = new Set([
     "is",
@@ -182,7 +184,8 @@ test("nothing the document states is left out of the edition, however long", () 
         value !== "" &&
         value !== "unrecorded" &&
         value !== "says_of_a_rule" &&
-        !text.includes(value)
+        !text.includes(value) &&
+        !plain.includes(value)
       )
         missing.push(path);
     } else if (typeof value === "number") {

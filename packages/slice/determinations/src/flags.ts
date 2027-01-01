@@ -72,7 +72,8 @@ const isTold =
     const { state, ctx } = eyes;
     const { time, reading } = state.given;
     const { source, cause, at } = one;
-    if (isOfTime(one)) return !eyes.tellsOfSource(source) && eventMovesSeen(time, ctx, [{ source, at }])[0] === "seen";
+    if (isOfTime(one))
+      return !eyes.tellsOfSource(source) && eventMovesSeen(time, ctx, [{ source, at, cause }])[0] === "seen";
     if (!eyes.sees(source)) return false;
     const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
     return !isAct || movesSeen(reading, ctx, source, [at])[0] === "seen";
