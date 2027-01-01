@@ -6,13 +6,18 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import {
   type InForceAnswer,
+  type InForceUndone,
+  isTakenBack,
   type Norm,
   type NormId,
   portionsOf,
+  takenBack,
+  undoneOn,
   type VersionInForce,
   versionInForce,
   withdrawnPapers,
 } from "@civicsmith/substrate-norms";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
 import { within } from "./shapes.ts";
@@ -85,6 +90,10 @@ export type Force = {
   readonly isSilent: (norm: NormId) => boolean;
   /** What the call is told went from any of these, as each was asked. */
   readonly removed: () => readonly RemovedNote[];
+  /** Whether what a fact rests on was taken back by the day, by these events that it names. */
+  readonly isTakenBack: (events: readonly EventId[]) => boolean;
+  /** What counts no more of what had borne on any of these, or on those events, as each was asked. */
+  readonly undone: () => InForceUndone;
 };
 
 export function forceOn(
@@ -96,10 +105,12 @@ export function forceOn(
 ): Force {
   const isSilent = (norm: NormId): boolean => without.has(norm) || silent.has(norm);
   const asked = new Map<string, VersionInForce>();
+  const asks: Parameters<typeof undoneOn>[2][] = [];
   const read = (key: string, ask: Omit<Parameters<typeof versionInForce>[2], "date">): VersionInForce => {
     const known =
       asked.get(key) ??
       must(versionInForce(state.given.norms, ctx, { ...ask, date, uncounted: without }), "a version's in-force answer");
+    if (!asked.has(key)) asks.push({ path: null, ...ask, date });
     asked.set(key, known);
     return known;
   };
@@ -120,5 +131,13 @@ export function forceOn(
       return first;
     },
     removed: () => [...asked.values()].flatMap(({ answer }) => answer.removed ?? []),
+    isTakenBack: (events) => {
+      asks.push({ events, date });
+      return isTakenBack(takenBack(state.given.norms, ctx, events), date, without);
+    },
+    undone: () => {
+      const each = asks.flatMap((ask) => must(undoneOn(state.given.norms, ctx, ask), "what counts no more"));
+      return [...new Map(each.map((one) => [one.event, one])).values()];
+    },
   };
 }

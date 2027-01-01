@@ -33,7 +33,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   norm_in_force_at: {
     purpose:
-      "Find what was in force on a date: whether a norm was, or which version of an instrument. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.",
+      "Find what was in force on a date: whether a norm was, or which version of an instrument. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left. `undone` names later events that had reversed or amended a vote or another event behind the norm, or behind another version of it, and when they were withdrawn as recorded by mistake: say that they count no more, and not which version they bore on.",
     args: record("A norm or an instrument, and the date.", {
       norm: orNull(text("The norm's id; null where an instrument is given.")),
       instrument: orNull(text("The instrument's key; null where a norm is given.")),

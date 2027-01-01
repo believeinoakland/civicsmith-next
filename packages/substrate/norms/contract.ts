@@ -994,7 +994,7 @@ export const isTakenBack: (all: readonly Undoing[], date: string, uncounted: Rea
  *  repealed (unless it had moved by then), moved and overridden with it, and undetermined once it was amended; one
  *  around it, or of which the numbering doesn't tell, is undetermined by any of these, and so is the whole, `asRule`.
  *  Here and below, a portion, an override and a known-through record of a text kept inside the team are read in the
- *  scheduler's call as in a member's (`portionOf`). */
+ *  scheduler's call as in a member's (`portionOf`). What was withdrawn of a vote is told by `undoneOn` alone. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
 export const inForce: (
@@ -1055,7 +1055,30 @@ export const inForceTurns: (
   ask: Pick<InForceAsk, "path" | "asRule"> & { readonly norm: NormId },
 ) => Outcome<{ readonly days: readonly string[] }, NormUnknown | PortionUnknown> = inforce.inForceTurns;
 
-/** Answers as `inForce` does, of a norm or an instrument. */
+/** Later events that count no more for the call, since all that it could see of them was withdrawn as recorded by mistake:
+ *  each, by the id that the call knew it by, and when the last of that was withdrawn. Each had reversed or amended an event
+ *  behind what was asked about, or behind another version that competes with it, and may have left the answer open on the
+ *  day asked. Only a call that could see the event and its
+ *  link is told (`eventsUndone` of `substrate/time`). Who withdrew it, and why, `eventPutRight` there tells members. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type InForceUndone = readonly { readonly event: EventId; readonly at: Instant }[];
+
+/** What `inForceAt` answers: how the norm stood; and, absent where there is none, `undone`, of what the norm, or
+ *  another version of it that competes, was enacted by, starts at, or was ended or overridden by, as far as that reaches
+ *  what is asked. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+export type InForceTold = InForceAnswer & { readonly undone?: InForceUndone };
+
+/** Answers what `InForceTold.undone` tells of the same asking, or the same of the events given on that day, empty where
+ *  there is none, for a package that hands on an in-force answer: `inForce` and the reads beside it don't tell it. Never
+ *  kept, and never compared by. */
+export const undoneOn: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: InForceAsk | { readonly events: readonly EventId[]; readonly date: string },
+) => Outcome<InForceUndone, NormUnknown | PortionUnknown | DateMalformed> = inforce.undoneOn;
+
+/** Answers as `inForce` does, of a norm or an instrument, with what counts no more. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 export const inForceAt: Op<
   {
@@ -1064,7 +1087,7 @@ export const inForceAt: Op<
     readonly path: string | null;
     readonly date: string;
   },
-  InForceAnswer,
+  InForceTold,
   ArgumentsMalformed | NormUnknown | PortionUnknown | DateMalformed,
   "look"
 > = core.inForceAt;

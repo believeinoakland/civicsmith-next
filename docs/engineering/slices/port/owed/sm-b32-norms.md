@@ -12,3 +12,8 @@ Item 1418, by [`norm-forms.md`](../../splits/norm-forms.md).
 - `substrate/organisations` `expunge` -> none: its comment alone, brought up to what the code does (`nd472nkfm`).
 - `substrate/people` `expungeOfPerson` -> none: its comment alone (`nqpvcpgcg`).
 - `substrate/obligation-forms` `Occurrence` -> none: its comment alone (`n47q82fds`).
+- `substrate/norms` `inForceAt` -> none: it answers `InForceTold`, whose `undone` is new and may be missing. `slice/bias` and `ui/subjects` ask it, and go on as they did.
+- `substrate/norms` `InForceTold`, `InForceUndone`, `undoneOn` -> `substrate/obligations`, `ui/subjects`: new. A duty's `sourceInForce` and its page hand on an in-force answer that doesn't say which later vote counts no more; they ask `undoneOn` beside it (`nz1gv0k33`).
+- `substrate/norms` `inForce` -> none: its comment alone.
+- `substrate/law` `ProvisionReading` -> none: `undone` and `relatedUndone` are new and may be missing.
+- `substrate/norm-binding` `bindsAt`, `BindsAtTold` -> none: `undone` is new and may be missing.

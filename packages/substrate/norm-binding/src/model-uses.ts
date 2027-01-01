@@ -28,7 +28,7 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
   },
   norm_binds_at: {
     purpose:
-      "Find whether a norm, the whole of it, bound a body on a date. Where only a part of it was taken in, or how much isn't recorded, the answer is undetermined: never say then that the body has to follow it, or didn't. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.",
+      "Find whether a norm, the whole of it, bound a body on a date. Where only a part of it was taken in, or how much isn't recorded, the answer is undetermined: never say then that the body has to follow it, or didn't. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left. `undone` names later events that had reversed or amended what an adoption, a norm or a law rests on, and when they were withdrawn as recorded by mistake: say that they count no more.",
     args: record("The norm, the body and the date.", {
       norm,
       body: text("The body's entity id."),
