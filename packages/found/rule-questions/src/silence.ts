@@ -13,7 +13,7 @@ import type {
   Shown,
 } from "../contract.ts";
 import { nextDay, possible } from "./days.ts";
-import { CARRYING, countDenies, DAY_BARE, mayTell, type Own } from "./known.ts";
+import { boundOf, CARRYING, countDenies, DAY_BARE, mayTell, type Own } from "./known.ts";
 import { documentCode, type Read, unknownIn } from "./passages.ts";
 import { folded, type Hit, hits, othersAlike, termStands } from "./phrases.ts";
 import type { Reader } from "./reader.ts";
@@ -184,9 +184,9 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
 }
 
 const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
-/** Whether a keeper's words speak of one day alone: "on 3 March 2026 the council took no vote", or "on Tuesday". Of the
- *  words known here, "by" and "to" alone reach over the days before. Any other day is taken as a meeting's, as in "took no
- *  vote on it (3 March 2026)", but for the writing's own, set apart as a letter's date is. */
+/** Whether a keeper's words speak of one day alone: "on 3 March 2026 the council took no vote", or "on Tuesday". Only words
+ *  that bound a day (`boundOf`) reach over the days before. Any other day is taken as a meeting's, as in "took no vote on it
+ *  (3 March 2026)", but for the writing's own, set apart as a letter's date is. */
 function ofOneDay(
   text: string,
   days: readonly { readonly value: Day | null; readonly start: number; readonly end: number }[],
@@ -195,13 +195,23 @@ function ofOneDay(
   let rest = text;
   for (const d of days) {
     const before = text.slice(0, d.start).replace(new RegExp(String.raw`${WEEKDAY}[,\s]*$`, "iu"), "");
-    if (!/(?<!\p{L})(?:by|to)\s+(?:the\s+)?$/iu.test(before)) {
+    if (boundOf(text, d.start) === null) {
       if (d.value !== dated || /^\s*[:,]\s*\p{L}/u.test(text.slice(d.end))) return true;
       if (/(?<!\p{L})(?:on|of|at|in|for|with|the|this|that)\s*$/iu.test(before)) return true;
     }
     rest = rest.slice(0, before.length) + " ".repeat(d.end - before.length) + rest.slice(d.end);
   }
   return new RegExp(String.raw`(?<!\p{L})${WEEKDAY}`, "iu").test(rest);
+}
+
+/** Whether what is said with a day holds for the last day looked at: "before 3 March" says nothing of the 3rd itself. */
+function reaches(
+  text: string,
+  { value, start }: { readonly value: Day | null; readonly start: number },
+  last: Day,
+): boolean {
+  if (value === null) return false;
+  return value > last || (value === last && boundOf(text, start)?.withDay !== false);
 }
 
 /** What a writing of the keeper's says by itself, whatever its days: why it tells nothing, `null` where it says in the
@@ -267,7 +277,7 @@ export function silenceOf(a: Asked): Silence {
         const days = all.map((d) => d.value);
         if (days.includes(null)) off = "day_unsettled";
         else if (ofOneDay(k.shows.words, all, k.of.dated)) off = "other_day";
-        else if (days.some((d) => (d as Day) < last)) off = "other_day";
+        else if (all.some((d) => !reaches(k.shows.words, d, last))) off = "other_day";
         else if (
           a.reader
             .sentences(k.shows.words, own)

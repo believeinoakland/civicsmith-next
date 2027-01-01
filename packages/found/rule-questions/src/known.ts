@@ -100,7 +100,7 @@ const WORDS: Readonly<Record<Purpose, { readonly words: readonly string[]; reado
     ),
   },
   // A letter that speaks of a meeting, an item or a motion tells of that one alone.
-  kept: { words: split("vote votes that between"), said: phrases("at any meeting", "at no meeting") },
+  kept: { words: split("vote votes that between"), said: phrases("at any meeting", "at no meeting", "on it") },
   dayOf: { words: [...HEADED, ...OFFICES, ...FILED], said: phrases("approved minutes", "city hall") },
 };
 
@@ -583,6 +583,21 @@ export function dayOfDeed(text: string, { start, end }: Stretch, own: Own): bool
   if (!last) return true;
   const at = last.index + last[0].length;
   return mine.some((h) => h.end <= start && h.end >= at);
+}
+
+const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
+const TO = String.raw`(?:up\s+)?(?:to|until|till)`;
+const BOUND = new RegExp(
+  String.raw`(?<!\p{L})(?:(?<with>by|as\s+of|on\s+or\s+before|(?:up\s+)?through|${TO}\s+and\s+including)|before|prior\s+to|${TO})\s+(?:the\s+)?(?:${WEEKDAY}[,\s]\s*)?$`,
+  "iu",
+);
+/** The words right before a day by which a keeper's writing says that something wasn't done in all the days before it, and
+ *  whether they take in the day itself: "by", "as of", "on or before", "through" and "up to and including" do. "Before"
+ *  doesn't, and "until" and "to" may not, so they are taken as if they didn't: "until 3 March" may even mean that it was
+ *  done that day. `null` where no such words lead to it. */
+export function boundOf(text: string, at: number): { readonly start: number; readonly withDay: boolean } | null {
+  const m = BOUND.exec(text.slice(0, at));
+  return m && { start: m.index, withDay: m.groups?.with !== undefined };
 }
 
 /** What may stand between the words that call an amount or a day so and it. */
