@@ -44,3 +44,4 @@
 - 18:34 Handoff and #50's prompt drafted on claude/nifty-cerf-9aflwh (not pushed: main takes no documents before 1478). @@TIME@@ to fill.
 - 18:41 ARCH: I'm at 42%, nothing new. Merge 1478, tell Port B #31 and Arch, handover ready. START #50 ONLY WHEN ARCH WRITES that 1399 is taken up again.
 - 18:55 1478 MERGED (1217b1f19a, 18:53 UTC). Arch and Port B #31 told. Handover: pull request 1479. Then: wait for Arch's word to start #50; NOTHING ELSE.
+- 18:55 Handover 1479 merged. WAITING for Arch's word to start #50.
