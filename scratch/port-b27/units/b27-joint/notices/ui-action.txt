@@ -1,0 +1,86 @@
+nbpaxtmm3  flaw  requestRecords  (open)
+  from: report by vm:27330 2026-12-31T22:19:11.637Z; report by vm:28755 2027-01-01T03:21:51.168Z
+      First internal walk, G11, G12, G13.
+      1. Weight 3. "Do they owe your team a reply?": "Yes" pressed right after typing a name is marked, and unmarked by itself within 2.5 seconds. Twice; once the request was started so, and says "nobody has said whether they owe your team a reply". On that answer hangs whether their silence can be recorded. Likely cause: the page drawn anew when the typing has been judged (src/start-judged.ts, `paused`) from what stood before the press. Look at every form that remembers as typing pauses.
+      2. Weight 3. The starter letter: "... asks for the records described below", and describes none; what was typed under "What records you want" isn't in it, and "Approve it" says "Nothing stands in the way." The template is the made-up town's; that the page doesn't tell it is the page's. Should: the words asked for go into the letter, or it is said that they aren't in it. Seen once.
+      3. Weight 4. "under Test Stat." / "§ 1.100, Ellery Watch asks ..." as two sentences, each "It states a fact and cites nothing that shows it", said also of a request ("Please post a notice"). Cause: slice/filings src/splitting.ts takes the point of "Stat." for an end. Seen once.
+      
+      On ui/action `requestRecords`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. Each seen once; the first four are in the code as well.
+      
+      **F14. Weight 3.** A template, and "Change the letter", show a newcomer raw "{{addressee_role}}", "{{laws}}", "{{team}}". Should: the letter as it reads, with what was filled in marked, and in the field where a member writes a word on what the marks are. src/text-prepare.ts:316.
+      **F16. Weight 3.** "Record that you sent it": "Add what you sent to your team's record first, exactly as it went, and choose it here.", and no link to Add. edge/words action-screens.ts:1120.
+      **F13. Weight 4.** The language of the letter has to be typed or picked ("Say which language it is written in first."), though this team reads English alone. Should: the member's own language stands there and can be changed. src/text-prepare.ts:187 to 196 begins it only from an earlier version. Look at the canon's words on defaults (jszacq).
+      **F15. Weight 4.** Sent with another wording, it says "Undetermined, because the words of the document sent could not be compared with those approved". They were compared and weren't the same; slice/filings `asApproved` never says "no", by design. Should: a reason that covers both, such as that the words approved weren't found in it, or that it couldn't be compared. edge/words action-screens.ts:850.
+      **F33. Weight 4.** On a phone the page scrolls sideways (452 of 390 points): "Fingerprint of the stamped text (SHA-256)" in the approval doesn't wrap.
+
+nt8h26t51  requirement  7vkb7r  Litigation hold  (open)
+  change c5a9n2ya3: Harvest map §6 item 1363 (Bob, 1 January 2027, 00:26:12 UTC, in the viewer, on qdgzh260m: "As recommended."): two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed.
+  change cmm6bvdgb: Harvest map §6 item 1371 (Bob, 1 January 2027, 01:21 UTC, in the viewer, on qjm6rwwz7: "As recommended."): a complete copy doesn't carry the copies that a hold keeps locked.
+  change ca3rn6afa: Harvest map §6 item 1349 (Bob, 31 December 2026, 22:42 UTC, in the viewer, on qwpb2eabb: "As recommended."): a litigation hold goes by the subject of its dispute, as now built, with what items 1363 and 1371 (Bob, 1 January 2027, "As recommended." on qdgzh260m and qjm6rwwz7) say of locked copies. How it is built is the sessions', under Bob's delegation of technical questions, items 208 and 243.
+    body before:
+      A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach. Where a legal threat needs none, a member says so with a reason, and nobody is asked again; a hold can still be placed later.
+      
+      **Acts:** Place the hold, with a reason; Say that no hold is needed, with a reason; Release the hold, with a reason; Record pressure from elsewhere; Help me write this.
+    body now:
+      A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach. Where a legal threat needs none, a member says so with a reason, and nobody is asked again; a hold can still be placed later. No copy of the team carries the copies that a hold keeps locked, so the screen says: "Keep this Civicsmith until the hold ends." It says too that a locked copy isn't encrypted, and that whoever holds the hosting account can read the storage.
+      
+      **Acts:** Place the hold, with a reason, what the dispute is about in one sentence, and who is told of it; Word that sentence anew, or tell more members; Say that no hold is needed, with a reason; Release the hold, with a reason; Ask that the locked copies be taken out for a lawyer, with a reason (not built yet); Agree to that, as an administrator, with a password (not built yet); Record pressure from elsewhere; Help me write this.
+  cited at: packages/ui/action/CLAUDE.md (package), packages/ui/action/contract.ts ((file)), packages/ui/action/src/action-pressure.ts (held), packages/ui/action/src/hold-placing.ts (placing), packages/ui/action/src/hold-pressure.ts (threats), packages/ui/action/src/hold-shown.ts (holdShown), packages/ui/action/test/action-page.test.ts (a hold is told, and one that can't be told of is never told as none), packages/ui/action/test/hold.test.ts (a legal threat that nobody answered can have a hold placed for it, or be said to need none)
+
+ngzzwgsts  flaw  action  (open)
+  from: report by vm:4903 2027-01-01T01:42:41.872Z; report by vm:28219 2027-01-01T03:21:36.159Z; report by port-45-br-1392-c-reader 2027-01-01T07:37:46.599Z
+      On ui/action `action`, kind flaw. Weight 3. The part of nbarsswsf (first internal walk, A11 and G18) that lies here; it goes with G18 in nnxmg3vdk.
+      `HolderAt` of `substrate/organisation-forms` answers `undetermined: "end_unstated"` with `begun`, the lines that began by the day and state no end. src/choosing.ts:177-179 says `screen.action.holder-untold` of it and names nobody.
+      Should: name each person of `begun` with the day their line began, and say that no end of it is stated, so that whether they still hold the office isn't known. The letter still goes to the office, and nobody is chosen for the member.
+      
+      On ui/action `action`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F20. Weight 1: untrue of an office.** A date was put on an action by hand as "A date the office or body stated itself", with a passage that doesn't name its day. Above, the page rightly says "Undetermined · December 15, 2026. A day that it goes by wasn't found in the words cited for it, as they were read." Opened beneath, "How this was worked out" says flatly: "The body itself said when this is due. It is no deadline the law sets." and "Due December 15, 2026". The office said no such thing. Made twice.
+      Way: Action > Add a date by hand > A date the office or body stated itself > a passage without a day, such as "This answers your application" > a day > Add this date > How this was worked out.
+      Should: where the day wasn't found, the working says so too, and never whose day it is (fgdedr, 9080e6, s9p9w3, item 1386).
+      Cause: src/due.ts, `workedOut`, begins with `basisSaid(told)` whatever `isDueUnfound` says; src/shown.ts:204 minds it for the line above. ui/matter draws a plan's dates by its own copy (src/clocks.ts): look there too. nhxerzkbg is the like in a plan's option, nsdpk4h9x on a duty's page.
+      
+      **F21. Weight 3, of an office.** One page says of the letter of 2 November "Undetermined, because nobody has recorded when they received it", and under its date's "How this was worked out" "Received by the office on November 2, 2026". Seen once; both sentences are in the code.
+      Way: an action with a letter sent and no receipt recorded; put on it a date the place's rule gives, typing "The day it is counted from"; open "How this was worked out".
+      Should: one of the two (6yqh7m). Either the day typed is told as what a member gave for the count, or it is recorded as the receipt as well, which the member is then told.
+      Cause: src/dating.ts puts the typed day into the date's basis as `anchor` and nowhere else; src/action-letters.ts:157 looks at the letter's own receipt alone; src/due.ts:138 words the anchor as received.
+      
+      On ui/action `action`, kind flaw. Weight 2, of named people. Read in the code by the first reader of branch c of item 1392, 1 January 2027, on 01d38abdf4; not tried.
+      Choosing whom an action speaks to, or whom it is about, offers each found by a name with its kind alone, so two people of one name stand as two rows in the same words, and the one chosen is shown by the name alone. A letter or a request can then be about the wrong person.
+      Cause: src/choosing.ts, the rows over `subjectsNamed` (`beneath: said(codeWord("entities", one.kind))`).
+      Should: beside each of those who share a name, what tells them apart, and beside the one chosen too, by `ui/apart` (`lookForWhom`, `apartIn`, `apartSaid`; `askChosen`, `chosenApart`), as y247nv has it for every screen that offers them.
+
+nsa38a19a  flaw  litigationHold  (open)
+  from: report by vm:9656 2027-01-01T07:11:37.992Z
+      On ui/action `litigationHold`, kind flaw. Walk 4 of the case, six things on one page: weight 3, 3, 4, 4, 4 and 5.
+      
+      **4-5. Weight 3.** A hold on a project doesn't cover the documents its questions and cases rest on where the whole team sees them, and nothing says so. An owner held the project, and then removed the minutes under its finding as given in confidence: not refused, and not told that it was covered. That follows the rule (zvg7vw: the records that name the project as their focus; 5qbxm3), and the copy is locked. But the page says "A hold on a project covers its actions and its cases. To cover something else as well, place another hold there.", and for a document there is no "there": a hold goes on an action, a case or a project only.
+      Should: the words say what of a document is covered and what isn't, that one which the whole team sees goes out of sight if somebody removes it, that a locked copy stays, and that whoever placed the hold isn't told of that one. Cause: `screen.hold.on-help` in edge/words, src/words/action-screens.ts:1648; what a hold reaches: slice/litigation-holds src/reach.ts, `placeIn`.
+      
+      **4-6. Weight 3.** Of a document removed for good it says "A name that could not be read just now", under "Placed for" and "Pressure from elsewhere". It won't be read later either.
+      Should: that it was removed, where the reader could have seen it. Cause: src/holding.ts, `documentNamed`, has one sentence for a reading that failed and one refused since nothing is there any more.
+      
+      **4-1. Weight 4.** After a hold is placed the form stands there filled: the sentence on the dispute, and the members ticked; so do the day, the kind and the words after pressure was recorded. The next hold would begin with the sentence and the names of the last, which another reader isn't meant to get (jszacq: nothing is prefilled).
+      Should: empty after the act, with what was done beside it. Cause: src/hold-placing.ts, `then: () => remember({ from: "", on: "" })`, and the same of `OPS.recordPressure` in src/hold-pressure.ts: the fields' names stay the same (`hold-dispute`, `hold-tell`), so what was given stays in them. ui/case does it by `formOf` and `finished`.
+      
+      **4-3. Weight 4.** Whoever may not see a project reads at its address "There is no such project that you can see.", and below it the whole form, "What the hold is on: The project: Project". Hold or none it reads alike, so nothing is told by it.
+      Should: no form for what can't be held. Cause: src/hold.ts, `draw`, calls `placing` whatever was read, and `projectHere` (src/hold-seen.ts:199) gives the address's own id as a place.
+      
+      **4-12. Weight 4.** Once a hold is released its page shows no more what the dispute was about nor who was told, though the record has both and `holdDispute` answers it, and the members told still read the sentence.
+      Cause: src/hold-placing.ts, `withHold`: `if (released !== null ...) return null` takes `telling` away with the acts.
+      
+      **4-2. Weight 5, read and not tried.** Under "Who is told of it" the reader's own name is offered, and "Nobody else" can stand ticked beside a name. Cause: src/hold-told.ts: `disputeAsked` leaves out only whoever was told before; `namedIn` drops `nobody` without a word where a name is ticked too.
+      
+      Found by walking on 1 January 2027, walk 4 of the case (a hold), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+
+ns37s79e6  requirement  v0sc9r  The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten  (open)
+  change ctx96wfq7: Harvest map §6 item 1392: words that call a person or an office corrupt, a liar or the like are refused as words on a rule are, decided by the session while Bob is away and provisional until he answers (the entry on them is provisional); and words on a rule are looked for on the docket and in bias statements too, which follows from items 990 and 995.
+    title before:
+      The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+    title now:
+      The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
+    body before:
+      The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke a rule is refused until it is rewritten. Nothing else is refused for wording alone.
+    body now:
+      The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke or followed a rule, or that calls a person or an office corrupt, a liar or the like, is refused until it is rewritten. So is one that gives itself out as Civicsmith's own statement. Nothing else is refused for wording alone.
+  cited at: packages/ui/action/src/text-sentences.ts ((file)), packages/ui/action/src/text-sentences.ts (saying), packages/ui/action/test/send.test.ts (what was said of a sentence goes on only while the words have it, and a reason that came since is looked at again)

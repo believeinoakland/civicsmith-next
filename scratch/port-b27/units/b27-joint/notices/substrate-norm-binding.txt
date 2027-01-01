@@ -1,0 +1,60 @@
+n1j6g2fpr  requirement  qnyhyj  Benchmarks, and whom a norm binds  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+    body before:
+      A policy or standard that does not bind a body is held and shown as a labeled benchmark, and a departure from it is a comparison; a law is never a benchmark by default. Every norm's read lists whom it binds and the commitments made to it under contracts.
+    body now:
+      A policy or standard that does not bind a body is held and shown as a labeled benchmark, and a departure from it is a comparison; that the body hasn't taken on a widely accepted one may itself be the issue; a law is never a benchmark by default. Every norm's read lists whom it binds and the commitments made to it under contracts.
+  cited at: (nowhere in this package)
+
+nkvjshza1  requirement  t76grp  A widely accepted standard or policy that a body hasn't taken on may be what a case is about  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  new entry:
+    title:
+      A widely accepted standard or policy that a body hasn't taken on may be what a case is about
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A widely accepted standard or policy that a body hasn't taken on may be set beside what the body does, and beside the policy it has or follows. The difference may itself be what a question, a finding or a case is about.
+  cited at: (nowhere in this package)
+
+nmts5e5jf  requirement  3j42t4  That a body should take on a standard is said only as an action a member proposes  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  new entry:
+    title:
+      That a body should take on a standard is said only as an action a member proposes
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Showing how a body's policy differs from an accepted one takes no position on what the policy should be. That the body should take the standard on is said only as an action that a member proposes.
+  cited at: (nowhere in this package)
+
+nvv9ygtc6  requirement  dvv8xn  An accepted standard is shown with who issued it and who has taken it on, each cited  (open)
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  new entry:
+    title:
+      An accepted standard is shown with who issued it and who has taken it on, each cited
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A standard or policy that a body hasn't taken on is shown with who issued it and who has taken it on, each cited, so that "widely accepted" is shown and never merely asserted. Beside it stand:
+      
+      - that the body hasn't taken it on, or that this is undetermined;
+      - whether a document shows that the body was sent it, was shown it or turned it down;
+      - where the two differ;
+      - what is documented to have followed.
+      
+      Where a case shows nobody else who has taken the standard on, it says so, and states nothing against an office by it.
+  cited at: (nowhere in this package)

@@ -1,0 +1,560 @@
++++ b/packages/kernel/members/src/access.ts
+@@ -97,3 +97,4 @@ const EVENTS: Readonly<
+ 
+ function actsSince(auth: Members, since: Instant): readonly Act[] {
+@@ -101,3 +102,4 @@ function actsSince(auth: Members, since: Instant): readonly Act[] {
+   const invited = auth.rows(
+-    sql`SELECT * FROM ${INVITATIONS} WHERE through = 'invitation' AND administrator = 0 AND made_at > ${since}`,
++    sql`SELECT * FROM ${INVITATIONS} WHERE through = 'invitation' AND administrator = 0 AND state <> 'withdrawn'
++      AND made_at > ${since}`,
+   );
+@@ -172,46 +174,45 @@ function endedFor(auth: Members, reader: MemberRow, since: Instant): readonly It
+   const told = new Set<string>();
+-  const alone = auth.administrators().length === 1;
+-  return auth
+-    .rows(
+-      sql`SELECT entry, member, event, reason, at FROM ${MEMBER_EVENTS}
+-        WHERE event IN ('administrator_removed', 'stepped_down') AND at > ${since}
+-        ORDER BY at DESC, coalesce(place, write_order) DESC`,
+-    )
+-    .flatMap((row): readonly Item<C.AdministratorEndedCode>[] => {
+-      const member = row.member as Actor;
+-      const isOwn = member === reader.member;
+-      if (told.has(member) || !(isOwn || reader.administrator) || auth.member(member)?.administrator !== false)
+-        return [];
+-      told.add(member);
+-      const isVote = row.event === "administrator_removed";
+-      const code = isOwn ? (isVote ? "you_voted_out" : "you_stepped_down") : isVote ? "voted_out" : "stepped_down";
+-      const summary = { code, values: { who: member } } as const;
+-      const about = { kind: "member", id: member as string as Id<string> };
+-      return [
+-        {
+-          kind: ADMINISTRATOR_ENDED_ITEMS[0],
+-          key: String(row.entry),
+-          subject: { ...about, title: member },
+-          instances: [],
+-          case: "installation",
+-          summary,
+-          detail: isOwn
+-            ? !isVote
+-              ? summary
+-              : row.reason === null
+-                ? { code: "vote_reason_expunged", values: {} }
+-                : { code: "vote_reason", values: { reason: String(row.reason) } }
+-            : alone
+-              ? { code: "only_administrator", values: {} }
+-              : summary,
+-          basis: { rests: [about], derivation: null },
+-          door: null,
+-          options: [],
+-          raised: { at: row.at as Instant },
+-          deadline: null,
+-          addressed: [{ to: "member", member: reader.member }],
+-        },
+-      ];
+-    });
++  const ends = auth.rows(
++    sql`SELECT entry, member, event, reason, at FROM ${MEMBER_EVENTS}
++      WHERE event IN ('administrator_removed', 'stepped_down') AND at > ${since}
++      ORDER BY at DESC, coalesce(place, write_order) DESC`,
++  );
++  const alone = auth.administrators().length === 1 ? ends[0]?.entry : undefined;
++  return ends.flatMap((row): readonly Item<C.AdministratorEndedCode>[] => {
++    const member = row.member as Actor;
++    const isOwn = member === reader.member;
++    if (told.has(member) || !(isOwn || reader.administrator) || auth.member(member)?.administrator !== false) return [];
++    told.add(member);
++    const isVote = row.event === "administrator_removed";
++    const code = isOwn ? (isVote ? "you_voted_out" : "you_stepped_down") : isVote ? "voted_out" : "stepped_down";
++    const summary = { code, values: { who: member } } as const;
++    const about = { kind: "member", id: member as string as Id<string> };
++    return [
++      {
++        kind: ADMINISTRATOR_ENDED_ITEMS[0],
++        key: String(row.entry),
++        subject: { ...about, title: member },
++        instances: [],
++        case: "installation",
++        summary,
++        detail: isOwn
++          ? !isVote
++            ? summary
++            : row.reason === null
++              ? { code: "vote_reason_expunged", values: {} }
++              : { code: "vote_reason", values: { reason: String(row.reason) } }
++          : row.entry === alone
++            ? { code: "only_administrator", values: {} }
++            : summary,
++        basis: { rests: [about], derivation: null },
++        door: null,
++        options: [],
++        raised: { at: row.at as Instant },
++        deadline: null,
++        addressed: [{ to: "member", member: reader.member }],
++      },
++    ];
++  });
+ }
+@@ -219,6 +220,6 @@ function endedFor(auth: Members, reader: MemberRow, since: Instant): readonly It
+-type Told = (auth: Members, reader: MemberRow, since: Instant) => readonly Item[];
++export type Told = (auth: Members, reader: MemberRow, since: Instant) => readonly Item[];
+ 
+-function telling(
++export function telling(
+   root: C.MembersRoot,
+@@ -226,3 +227,3 @@ function telling(
+   name: string,
+-  raises: typeof C.ACCESS_ITEMS | typeof C.ADMINISTRATOR_ENDED_ITEMS,
++  raises: typeof C.ACCESS_ITEMS | typeof C.ADMINISTRATOR_ENDED_ITEMS | typeof C.COVER_GIVEN_ITEMS,
+   told: Told,
++++ b/packages/kernel/members/src/administrators.ts
+@@ -25,3 +25,3 @@ import { accept, refuse } from "./outcome.ts";
+ import { exec, Members } from "./state.ts";
+-import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
++import { ADDITIONS, CANDIDATES, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
+ import { WORKING } from "./values.ts";
+@@ -35,3 +35,6 @@ function openAddition(auth: Members, candidate: Candidate): string | null {
+       ? auth.one(sql`SELECT addition FROM ${ADDITIONS} WHERE member = ${candidate.member} AND state = 'open'`)
+-      : auth.one(sql`SELECT addition FROM ${ADDITIONS} WHERE cover = ${candidate.cover} AND state = 'open'`);
++      : auth.one(
++          sql`SELECT a.addition FROM ${ADDITIONS} AS a JOIN ${CANDIDATES} AS c ON c.addition = a.addition
++            WHERE c.cover = ${candidate.cover} AND a.state = 'open'`,
++        );
+   return row === null ? null : String(row.addition);
+@@ -62,6 +65,8 @@ function additionFor(auth: Members, tx: Transaction, candidate: Candidate, by: A
+     tx,
+-    sql`INSERT INTO ${ADDITIONS} (addition, member, cover, proposed_by, state, made_at) VALUES (${addition},
+-      ${"member" in candidate ? candidate.member : null}, ${"cover" in candidate ? candidate.cover : null}, ${by},
+-      'open', ${auth.now()})`,
++    sql`INSERT INTO ${ADDITIONS} (addition, member, proposed_by, state, made_at) VALUES (${addition},
++      ${"member" in candidate ? candidate.member : null}, ${by}, 'open', ${auth.now()})`,
+   );
++  if ("cover" in candidate)
++    exec(tx, sql`INSERT INTO ${CANDIDATES} (addition, cover) VALUES (${addition}, ${candidate.cover})`);
+   return addition;
+@@ -145,4 +150,7 @@ function openBallots(auth: Members): readonly AdministratorBallot[] {
+   const proposed = auth
+-    .rows(sql`SELECT * FROM ${ADDITIONS} WHERE state = 'open' ORDER BY made_at, addition`)
+-    .filter((row) => row.member === null || auth.member(String(row.member))?.active === true)
++    .rows(
++      sql`SELECT a.addition, a.member, a.proposed_by, a.made_at, c.cover FROM ${ADDITIONS} AS a
++        LEFT JOIN ${CANDIDATES} AS c ON c.addition = a.addition WHERE a.state = 'open' ORDER BY a.made_at, a.addition`,
++    )
++    .filter((row) => (row.member === null ? row.cover !== null : auth.member(String(row.member))?.active === true))
+     .map(
++++ b/packages/kernel/members/src/args.ts
+@@ -106,2 +106,9 @@ export function memberAndLabel(input: unknown): Outcome<ArgsOf<typeof C.confirmE
+ 
++export function memberAndCover(input: unknown): Outcome<ArgsOf<typeof C.giveCover>, Malformed> {
++  const field = fieldsOf(input);
++  const member = memberOf(field?.("member"));
++  const cover = coverOf(field?.("cover"));
++  return member === null || cover === null ? malformed() : accept({ member, cover });
++}
++
+ export function pairingArgs(input: unknown): Outcome<ArgsOf<typeof C.setPairingPublished>, Malformed> {
++++ b/packages/kernel/members/src/asked.ts
+@@ -2,3 +2,2 @@
+ import type { Outcome } from "@civicsmith/kernel-grammar";
+-import { sql } from "@civicsmith/kernel-store";
+ import type { MemberRostered, MemberStanding, MembersAsked } from "../contract.ts";
+@@ -7,4 +6,3 @@ import { factsOf } from "./members.ts";
+ import { accept, refuse } from "./outcome.ts";
+-import { capabilitiesOf, type MemberRow, type Members, memberOf, type Session } from "./state.ts";
+-import { MEMBERS } from "./tables.ts";
++import { capabilitiesOf, type MemberRow, type Members, type Session } from "./state.ts";
+ 
+@@ -22,3 +20,3 @@ const ofSession = <C extends string>(session: Outcome<Session, C>): Outcome<Memb
+ 
+@@ -43,4 +41,3 @@ export const askedOf = (auth: Members): MembersAsked => ({
+   administering: (ctx) => ofSession(auth.administrator(ctx)),
+-  rostered: () =>
+-    auth.rows(sql`SELECT * FROM ${MEMBERS} ORDER BY member`).map((row) => rosteredOf(auth, memberOf(row))),
++  rostered: () => auth.everyone().map((row) => rosteredOf(auth, row)),
+   grounded: (ground) => {
+new file mode 100644
++++ b/packages/kernel/members/src/covers.ts
+@@ -0,0 +1,243 @@
++import { type Id, type Instant, parseInstant } from "@civicsmith/kernel-grammar";
++import { declareItemKind, type Item } from "@civicsmith/kernel-notice";
++import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
++import { type Actor, type LockedRow, parseActor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
++import type * as C from "../contract.ts";
++import { type Told, telling } from "./access.ts";
++import * as args from "./args.ts";
++import { provide, type Unprovided } from "./declare.ts";
++import * as H from "./handles.ts";
++import { accept, refuse } from "./outcome.ts";
++import { exec, Members } from "./state.ts";
++import { ADDITIONS, CANDIDATES, COVERS, INVITATIONS, MEMBERS, PACKAGE_NAME } from "./tables.ts";
++import { coverOf, labelKey } from "./values.ts";
++
++const SYSTEM: Actor = (() => {
++  const named = parseActor(PACKAGE_NAME);
++  if (!named.ok) throw new TypeError("members: the package's own name is not a name");
++  return named.value;
++})();
++
++
++const isLeft = (auth: Members): boolean =>
++  auth.one(
++    sql`SELECT 1 AS held WHERE EXISTS (SELECT 1 FROM ${MEMBERS} AS m WHERE m.cover <> '')
++      OR EXISTS (SELECT 1 FROM ${ADDITIONS} AS a WHERE a.cover IS NOT NULL OR (a.state = 'open' AND a.member IS NULL
++        AND a.addition NOT IN (SELECT c.addition FROM ${CANDIDATES} AS c)))`,
++  ) !== null;
++
++function setApart(auth: Members): void {
++  if (!isLeft(auth)) return;
++  auth.write(SYSTEM, (tx) => {
++    exec(
++      tx,
++      sql`INSERT INTO ${COVERS} (member, cover) SELECT m.member, m.cover FROM ${MEMBERS} AS m
++        WHERE m.cover <> '' AND m.founder = 0 ON CONFLICT (member) DO NOTHING`,
++    );
++    exec(tx, sql`UPDATE ${MEMBERS} SET cover = '' WHERE cover <> ''`);
++    exec(
++      tx,
++      sql`INSERT INTO ${CANDIDATES} (addition, cover) SELECT a.addition, a.cover FROM ${ADDITIONS} AS a
++        WHERE a.cover IS NOT NULL AND (a.state = 'open' OR a.invitation IN (SELECT i.invitation
++          FROM ${INVITATIONS} AS i WHERE i.state = 'open')) ON CONFLICT (addition) DO NOTHING`,
++    );
++    exec(tx, sql`UPDATE ${ADDITIONS} SET cover = NULL WHERE cover IS NOT NULL`);
++    exec(
++      tx,
++      sql`UPDATE ${ADDITIONS} SET state = 'done', closed_at = ${auth.now()} WHERE state = 'open' AND member IS NULL
++        AND addition NOT IN (SELECT c.addition FROM ${CANDIDATES} AS c)`,
++    );
++    return accept(true);
++  });
++}
++
++export const membersRebuild: typeof C.membersRebuild = (root) => {
++  const auth = Members.of(root);
++  return {
++    owner: PACKAGE_NAME,
++    tables: [],
++    rebuild: () => {
++      setApart(auth);
++      return null;
++    },
++  };
++};
++
++
++const COLUMNS = ["member", "cover", "given_by", "given_at"];
++
++function administers(auth: Members, ctx: CallContext): boolean {
++  if (ctx.class !== "interface" || (ctx.session === null && !ctx.away)) return false;
++  const member = auth.member(ctx.caller);
++  return member?.active === true && member.administrator;
++}
++
++type Held = {
++  readonly member: string;
++  readonly cover: string;
++  readonly given_by: string | null;
++  readonly given_at: string | null;
++};
++
++function isHeldByAnother(auth: Members, member: string, cover: string, had: readonly Held[] = []): boolean {
++  const key = labelKey(cover);
++  const before = new Set(had.filter((one) => labelKey(one.cover) === key).map((one) => one.member));
++  return auth
++    .everyone()
++    .some(
++      (one) => one.member !== member && !before.has(one.member) && one.cover !== null && labelKey(one.cover) === key,
++    );
++}
++
++function heldFrom({ table, row }: LockedRow): Held | null {
++  const { member, cover, given_by: by, given_at: at } = row;
++  const isRead =
++    table === COVERS.name &&
++    Object.keys(row).length === COLUMNS.length &&
++    COLUMNS.every((column) => column in row) &&
++    typeof member === "string" &&
++    coverOf(cover) === cover &&
++    ((by === null && at === null) || (typeof by === "string" && by !== "" && parseInstant(at).ok));
++  return isRead ? (row as Held) : null;
++}
++
++function putBack(tx: Transaction, auth: Members, held: readonly Held[]): void {
++  for (const { member, cover, given_by: by, given_at: at } of held) {
++    const here = auth.member(member);
++    if (here === null || here.cover !== null || isHeldByAnother(auth, member, cover, held)) continue;
++    exec(tx, sql`INSERT INTO ${COVERS} (member, cover, given_by, given_at) VALUES (${member}, ${cover}, ${by}, ${at})`);
++  }
++}
++
++export const membersLocked: typeof C.membersLocked = (root) => {
++  const auth = Members.of(root);
++  return {
++    owner: PACKAGE_NAME,
++    seen: (call) =>
++      administers(auth, call)
++        ? auth
++            .rows(sql`SELECT member, cover, given_by, given_at FROM ${COVERS} ORDER BY member`)
++            .map((row: Row) => ({ table: COVERS.name, key: String(row.member), row }))
++        : [],
++    seesAny: (call) => administers(auth, call) && auth.one(sql`SELECT 1 AS held FROM ${COVERS} LIMIT 1`) !== null,
++    expungings: () => 0,
++    putBack: (rows) => {
++      const read = rows.map(heldFrom).filter((held) => held !== null);
++      auth.write(SYSTEM, (tx) => {
++        putBack(tx, auth, read);
++        return accept(true);
++      });
++      return rows.length - read.length;
++    },
++  };
++};
++
++
++function isAnothers(auth: Members, member: Actor, cover: C.Cover): boolean {
++  const key = labelKey(cover);
++  const named = auth.rows(
++    sql`SELECT cover FROM ${INVITATIONS} WHERE (member IS NOT NULL AND member <> ${member})
++        OR (state = 'open' AND expires_at > ${auth.now()})
++      UNION ALL SELECT c.cover FROM ${CANDIDATES} AS c JOIN ${ADDITIONS} AS a ON a.addition = c.addition
++        WHERE a.state = 'open'`,
++  );
++  return isHeldByAnother(auth, member, cover) || named.some((row) => labelKey(String(row.cover)) === key);
++}
++
++export const provideCovers = (auth: Members, pkg: PackageOps): Unprovided | null =>
++  provide(pkg, H.giveCover, args.memberAndCover, (ctx, { member, cover }) => {
++    const admin = auth.administrator(ctx);
++    if (!admin.ok) return admin;
++    const target = auth.member(member);
++    if (target === null) return refuse("member_absent");
++    if (target.cover !== null) return refuse("cover_held");
++    if (isAnothers(auth, member, cover)) return refuse("cover_taken");
++    const by = admin.value.member.member;
++    return auth.write(by, (tx) => {
++      exec(
++        tx,
++        sql`INSERT INTO ${COVERS} (member, cover, given_by, given_at) VALUES (${member}, ${cover}, ${by}, ${auth.now()})`,
++      );
++      exec(
++        tx,
++        sql`UPDATE ${MEMBERS} SET pairing_member = nullif(pairing_member, 1),
++          pairing_administrator = nullif(pairing_administrator, 1) WHERE member = ${member}`,
++      );
++      return accept({ member });
++    });
++  });
++
++export const COVER_GIVEN_ITEMS: typeof C.COVER_GIVEN_ITEMS = (() => {
++  const kind = declareItemKind<C.CoverGivenCode>({
++    owner: PACKAGE_NAME,
++    name: "cover_given",
++    id: "access-3",
++    class: "noticed",
++    setAside: false,
++    aboutBody: false,
++    machineWork: false,
++    says: ["cover_given", "cover_who_sees"],
++  });
++  if (!kind.ok) throw new TypeError(`members: its kind of item is refused (${kind.code})`);
++  return Object.freeze([kind.value] as const);
++})();
++
++const givenTo: Told = (auth, { member }, since) =>
++  auth
++    .rows(
++      sql`SELECT cover, given_by, given_at FROM ${COVERS} WHERE member = ${member} AND given_by IS NOT NULL
++        AND given_at > ${since}`,
++    )
++    .map((row): Item<C.CoverGivenCode> => {
++      const about = { kind: "member", id: member as string as Id<string> };
++      return {
++        kind: COVER_GIVEN_ITEMS[0],
++        key: String(row.given_at),
++        subject: { ...about, title: member },
++        instances: [],
++        case: "installation",
++        summary: { code: "cover_given", values: { by: String(row.given_by), cover: String(row.cover) } },
++        detail: { code: "cover_who_sees", values: {} },
++        basis: { rests: [about], derivation: null },
++        door: null,
++        options: [],
++        raised: { at: row.given_at as Instant },
++        deadline: null,
++        addressed: [{ to: "member", member }],
++      };
++    });
++
++export const registerCoverGivenItems: typeof C.registerCoverGivenItems = (root, items) =>
++  telling(root, items, "cover_given", COVER_GIVEN_ITEMS, givenTo);
++++ b/packages/kernel/members/src/handles.ts
+@@ -133,2 +133,10 @@ export const setPairingPublished: typeof C.setPairingPublished = authoredOp({
+ 
++export const giveCover: typeof C.giveCover = authoredOp({
++  name: "give_cover",
++  classes: SESSION,
++  weight: TERMINAL,
++  parse: args.memberAndCover,
++});
++
+ export const recordHostingHolder: typeof C.recordHostingHolder = authoredOp({
++++ b/packages/kernel/members/src/members.ts
+@@ -36,3 +36,5 @@ import {
+   ADDITIONS,
++  CANDIDATES,
+   CLAIM,
++  COVERS,
+   EXPERTISE,
+@@ -99,3 +101,5 @@ export function awaitNewcomer(auth: Members, tx: Transaction, by: Actor): void {
+         WHERE invitation = ${String(invitation)} AND NOT EXISTS (SELECT 1 FROM ${ADDITIONS} AS other
+-          WHERE other.cover = ${ADDITIONS}.cover AND other.state = 'open')`,
++          JOIN ${CANDIDATES} AS theirs ON theirs.addition = other.addition
++          JOIN ${CANDIDATES} AS its ON its.cover = theirs.cover
++          WHERE its.addition = ${ADDITIONS}.addition AND other.state = 'open')`,
+     );
+@@ -160,3 +164,4 @@ type NewMember = {
+   readonly member: Actor;
+-  readonly cover: string;
++  readonly cover: string | null;
+   readonly administrator: boolean;
+@@ -172,3 +177,3 @@ function writeMember(auth: Members, tx: Transaction, made: NewMember): void {
+     sql`INSERT INTO ${MEMBERS} (member, active, cover, administrator, founder, capabilities, invited_by, through,
+-      joined_at) VALUES (${made.member}, 1, ${made.cover}, ${made.administrator ? 1 : 0},
++      joined_at) VALUES (${made.member}, 1, '', ${made.administrator ? 1 : 0},
+       ${made.founder ? 1 : 0}, ${JSON.stringify(made.administrator ? WORKING : made.capabilities)}, ${made.invitedBy},
+@@ -176,2 +181,3 @@ function writeMember(auth: Members, tx: Transaction, made: NewMember): void {
+   );
++  if (made.cover !== null) exec(tx, sql`INSERT INTO ${COVERS} (member, cover) VALUES (${made.member}, ${made.cover})`);
+   recordEvent(auth, tx, made.member, made.founder ? "claimed" : "enrolled", made.member);
+@@ -437,2 +443,8 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
+             if (live.administrator) {
++              exec(
++                tx,
++                sql`DELETE FROM ${CANDIDATES} WHERE addition IN (SELECT a.addition FROM ${ADDITIONS} AS a
++                  WHERE a.invitation = ${live.invitation})`,
++              );
+               recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
+@@ -476,3 +488,3 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
+             member,
+-            cover: member,
++            cover: null,
+             administrator: true,
++++ b/packages/kernel/members/src/readers.ts
+@@ -1,3 +1,3 @@
+@@ -14,2 +14,3 @@ import type {
+   MemberContributesReader,
++  MemberSinceReader,
+   MembersRoot,
+@@ -17,3 +18,3 @@ import type {
+ import { capabilitiesOf, Members } from "./state.ts";
+-import { MEMBERS } from "./tables.ts";
++import { COVERS, MEMBERS } from "./tables.ts";
+ 
+@@ -50,3 +51,8 @@ export function coverReader(root: MembersRoot): CoverReader {
+   const auth = Members.of(root);
+-  return (member) => (auth.member(member)?.cover as Cover | undefined) ?? null;
++  return (member, at) => {
++    const cover = (auth.member(member)?.cover as Cover | undefined) ?? null;
++    if (cover === null || at === undefined) return cover;
++    const given = auth.one(sql`SELECT given_at FROM ${COVERS} WHERE member = ${member}`)?.given_at ?? null;
++    return given !== null && String(given) > at ? null : cover;
++  };
+ }
+@@ -77 +83,7 @@ export function lastDepartureReader(root: MembersRoot): LastDepartureReader {
+ }
++
++export function memberSinceReader(root: MembersRoot): MemberSinceReader {
++  const auth = Members.of(root);
++  return (member) => auth.member(member)?.joinedAt ?? null;
++}
++++ b/packages/kernel/members/src/start.ts
+@@ -21,2 +21,3 @@ import { provideAdministrators } from "./administrators.ts";
+ import { askedOf } from "./asked.ts";
++import { provideCovers } from "./covers.ts";
+ import { provideDoors } from "./doors.ts";
+@@ -39,2 +40,3 @@ export function startMembers(
+     provideAdministrators(auth, ops) ??
++    provideCovers(auth, ops) ??
+     provideDoors(auth, ops) ??
++++ b/packages/kernel/members/src/state.ts
+@@ -35,3 +35,3 @@ import type {
+ import { accept, refuse } from "./outcome.ts";
+-import { MEMBERS, PRODUCED_BY } from "./tables.ts";
++import { COVERS, MEMBERS, PRODUCED_BY } from "./tables.ts";
+ import { CAPABILITIES, WORKING } from "./values.ts";
+@@ -42,3 +42,4 @@ export type MemberRow = {
+   readonly active: boolean;
+-  readonly cover: string;
++  readonly cover: string | null;
+   readonly administrator: boolean;
+@@ -62,2 +63,11 @@ export function workingIn(text: unknown): readonly WorkingCapability[] {
+ 
++function coverIn({ member, founder, cover, held }: Row): string | null {
++  const kept = held ?? cover;
++  if (typeof kept === "string" && kept !== "") return kept;
++  return Number(founder) === 1 ? String(member) : null;
++}
++
+ export function memberOf(row: Row): MemberRow {
+@@ -66,3 +76,3 @@ export function memberOf(row: Row): MemberRow {
+     active: Number(row.active) === 1,
+-    cover: String(row.cover),
++    cover: coverIn(row),
+     administrator: Number(row.administrator) === 1,
+@@ -164,3 +174,6 @@ export class Members {
+   member(handle: string): MemberRow | null {
+-    const row = this.one(sql`SELECT * FROM ${MEMBERS} WHERE member = ${handle}`);
++    const row = this.one(
++      sql`SELECT m.*, c.cover AS held FROM ${MEMBERS} AS m LEFT JOIN ${COVERS} AS c ON c.member = m.member
++        WHERE m.member = ${handle}`,
++    );
+     return row === null ? null : memberOf(row);
+@@ -168,2 +181,10 @@ export class Members {
+ 
++  everyone(): readonly MemberRow[] {
++    return this.rows(
++      sql`SELECT m.*, c.cover AS held FROM ${MEMBERS} AS m LEFT JOIN ${COVERS} AS c ON c.member = m.member
++        ORDER BY m.member`,
++    ).map(memberOf);
++  }
++
++++ b/packages/kernel/members/src/tables.ts
+@@ -59,3 +59,5 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
+ 
+@@ -86,2 +88,20 @@ export const MEMBERS = table({
+ 
++export const COVERS = table({
++  name: "covers",
++  mode: "mutable",
++  key: ["member"],
++  purge: "exempt",
++  exportClass: "leaves_locked",
++  bundleColumn: null,
++  migrations: created((t) => [
++    sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, cover TEXT NOT NULL, given_by TEXT, given_at TEXT)`,
++  ]),
++});
++
+@@ -148,3 +168,6 @@ export const EXPERTISE = table({
+ 
+ export const ADDITIONS = table({
+@@ -162,2 +185,15 @@ export const ADDITIONS = table({
+ 
++export const CANDIDATES = table({
++  name: "candidates",
++  mode: "mutable",
++  key: ["addition"],
++  purge: "exempt",
++  exportClass: "never",
++  bundleColumn: null,
++  migrations: created((t) => [sql`CREATE TABLE ${t} (addition TEXT PRIMARY KEY, cover TEXT NOT NULL)`]),
++});
++
+ export const ENDORSEMENTS = table({
+@@ -270,2 +306,3 @@ export const MEMBERS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
+     MEMBERS,
++    COVERS,
+     INVITATIONS,
+@@ -275,2 +312,3 @@ export const MEMBERS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
+     ADDITIONS,
++    CANDIDATES,
+     ENDORSEMENTS,

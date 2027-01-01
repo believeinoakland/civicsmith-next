@@ -1,0 +1,160 @@
+ncsyx5jcb  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  change c9vhetyp2: Harvest map §6 item 1318 (Bob, 31 December 2026, 16:51:35 UTC, in the canon viewer, on qv5na3bvp: "As recommended."): a letter says nothing of a record not shown that tells otherwise how a rule stood, and only the approving member who may see it is warned.
+    title before:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+      
+      Where a record that only some members may see tells otherwise how the rule stood, a letter or a filing doesn't say so. Before a member approves it, they are warned if they may see that record themselves, and they decide whether the statement stays. A member who may not see it isn't told that there is one.
+  cited at: packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/before.ts (beforeStartingRun), packages/slice/action-dates/src/outward.ts (tellsOfBreach), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.what only asked for evidence is an act once it carries that a rule was not followed)
+
+n6avepr8k  requirement  w98yh3  That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  new entry:
+    title:
+      That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      It may be proposed that a named government act broke a named rule, or that it followed it. The rule may be a law, a policy, a court decision, a standard, a convention or the like. This is a proposed determination: a proposed interpretation of the facts, marked as that wherever it is shown.
+      
+      - **Who proposes:** an AI, or a member by hand, in the same form and on the same terms. Nothing here needs an AI. A member's proposal is no claim of their own that somebody broke a rule.
+      - **What it shows:** every piece of evidence in the project's record that was found for it and against it, each cited, with the two sides equally prominent. Where none was found against it, that is said.
+      - **Who agrees:** a member, by an explicit act of their own on that one proposal as it stands, recorded with their handle. It is never agreed to by default, in bulk, by silence or by a machine credential, and no AI agrees to its own proposal or to another AI's. The member may turn it down instead.
+      - **What it counts for:** nothing, until a member agrees. What carries it then is the evidence and the member's agreement, not who drew it up. It is never the determination that Civicsmith states by fixed steps. Where those steps show whether the act followed the rule, or that the rule asked nothing of it, that outcome stands.
+      - **Where it may stand once agreed to:** in the team's record, and in a published case, a letter or another action, with all the evidence for and against it. A reader is always shown that it is a proposed reading that a member agreed to, that it is no outcome of the fixed steps, and, where an AI helped, that one did.
+      - **What it never says:** anything of motive, cause, guilt or a person's character.
+      
+      Two teams may so publish opposite proposed determinations on the same act, each marked as an interpretation.
+  cited at: (nowhere in this package)
+
+nhha4ejby  requirement  edrpre  Who does what in Action: the member, the assistant and the system  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    body before:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+    body now:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; may draw up by hand a proposal that a rule was broken or followed; agrees to such a proposal, an AI's or a member's, or turns it down; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes that an act broke or followed a rule, with all the evidence for and against; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+  cited at: packages/slice/action-dates/contract.ts (ActionProposal), packages/slice/action-dates/contract.ts ((file))
+
+nstdvekpm  requirement  xnw2z7  That an office kept to a law's words and not to its spirit may be suggested, as a proposed reading that a member agreed to, and never as a breach  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+  change cvrk78w81: Harvest map §6 item 1387 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in the pull request of claude/br-case-holds: what a case says of its papers and whose word it rests on. It carries out Bob's items 1099, 1158, 1300 and 1348.
+  new entry:
+    title:
+      That an office kept to a law's words and not to its spirit may be suggested, as a proposed reading that a member agreed to, and never as a breach
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      An office can keep to a rule and still take advantage of what it leaves open.
+    body:
+      Where a norm's words are left open, a case may suggest that an office kept to what can be checked and yet went against what the norm is for: that it isn't following the spirit of the law. This is a proposed reading of its own kind, beside "broken" and "followed", and is never called a breach.
+      
+      - **Its form** is that of a proposed determination: an AI or a member draws it up, with all the evidence for and against it, equally prominent. It counts for nothing until a member agrees by an explicit act. Wherever it is shown it is marked as a proposed reading that a member agreed to. It is never Civicsmith's own statement, nor a sentence of a member's own.
+      - **What it measures against** is what the norm is for, shown by a passage: the norm's own statement of its purpose, or what those who made it put on record. Neither a member nor an AI presumes it. Where no passage shows it, the case describes what is open and suggests nothing of the spirit.
+      - **Where it may stand:** beside the outcome "followed" of the part that can be checked, with what wasn't looked at, or beside "no measure". Never where the norm asked nothing of the act.
+      - **What it never says:** anything of motive, guilt or a person's character. What the office gained and what the people bore are shown by evidence.
+      - **In a letter or a filing** it stands only where a case states it, of the same act and the same norm.
+      
+      By itself it makes no finding one against an office. Two teams may publish opposite readings of the same norm's spirit, each marked as an interpretation. (Not built yet.)
+  cited at: (nowhere in this package)
+
+nc53f0kxn  requirement  5qbxm3  A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it  (open)
+  change cj3kagad7: Harvest map §6 item 1336 (sessions, under Bob's delegation of technical questions, items 208 and 243, 31 December 2026; none of it his words), as built in pull request 1393: what a litigation hold kept of an AI's own words, where a member who isn't told them removed the rest, goes for good once the last hold in the team has ended.
+  change cke5at13x: Harvest map §6 item 1341 (31 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what a litigation hold keeps of an AI's words about a document that is expunged, and by which names a file's property is covered, as built in pull request 1400.
+  change cs9f5zpby: Harvest map §6 item 1349 (Bob, 31 December 2026, 22:42 UTC, in the viewer, on qwpb2eabb: "As recommended."): a litigation hold goes by the subject of its dispute.
+  change c5a9n2ya3: Harvest map §6 item 1363 (Bob, 1 January 2027, 00:26:12 UTC, in the viewer, on qdgzh260m: "As recommended."): two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed.
+  change cvehbz4rf: Harvest map §6 item 1366 (Bob, 1 January 2027, in chat, on q9gsnxsnk: "As a newsroom does").
+  change ca3rn6afa: Harvest map §6 item 1349 (Bob, 31 December 2026, 22:42 UTC, in the viewer, on qwpb2eabb: "As recommended."): a litigation hold goes by the subject of its dispute, as now built, with what items 1363 and 1371 (Bob, 1 January 2027, "As recommended." on qdgzh260m and qjm6rwwz7) say of locked copies. How it is built is the sessions', under Bob's delegation of technical questions, items 208 and 243.
+    body before:
+      While a litigation hold covers the material, an expunging on the ground that it is confidential is refused until the hold is released. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What belongs to no document, project, action or case, such as a line, a fact about a person, a link to a source, a lead, the words kept with a look, or an item in the inbox, counts as covered while any hold stands in the team, since the hold cannot be told not to cover it. So do an AI's own words in a proposal that rest on something other than the document it is about: while any hold stands they are kept, and shown to nobody who may not see all that they rest on.
+    body now:
+      While a litigation hold covers the material, and everybody who sees the material may see what the hold is on, an expunging on the ground that it is confidential is refused until the hold is released. It is refused too where the holds can't be read. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold where everybody who sees the material may see it. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What only its owner ever saw is theirs to remove for good, unless they were told of a hold and say that the thing bears on it. Then it goes out of sight, and a locked copy stays. Whoever placed a hold counts as told of it. Anything else that is expunged as confidential goes out of sight at once, for everybody, while any hold stands in the team, and a locked copy stays until a day after the last hold has ended. So nobody learns by a refusal of a hold that they may not see. Whoever placed a hold is told, as a rule, when something that it covers went out of sight so. What is removed because a document was goes the way that the document went. One constant sentence, the same whether or not a hold stands, says that a locked copy may stay, and that a lawyer may read it. (Not built yet: that a lawyer may read it.) An AI's own words, and a member's reason for setting its proposal aside, go with the rest and are locked with it.
+      
+      For a court or a lawyer, two members together take such locked copies out. Whoever placed the hold asks, with a reason, and an administrator agrees, with their password. Civicsmith then writes one locked file for the lawyer, with every locked copy of the time of that hold. What tells who a protected source is stays out of it, and stays kept, locked. Inside the file the lawyer finds how many such things are held back, and nothing of what they are; the two are told only that the file may leave such things out. The members who may see that source are told that a file was made, and each may hand what they may see of it to the lawyer themselves, in a locked file of its own. Neither of the two sees on a screen what is in it, and the record keeps who took it out, when and why. Nobody opens a locked copy in Civicsmith in any other way. (Not built yet: until then nobody can take one out through Civicsmith.)
+  cited at: packages/slice/action-dates/CLAUDE.md (package), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/expunging.ts (removeIn), packages/slice/action-dates/src/expunging.ts (expungeRun), packages/slice/action-dates/src/expunging.ts ((file)), packages/slice/action-dates/src/readers.ts (datesExpungedUnderHold), packages/slice/action-dates/src/resting.ts ((file)), packages/slice/action-dates/src/resting.ts ((file)), packages/slice/action-dates/src/tables.ts ((file)), packages/slice/action-dates/test/workers/free-words.cases.ts (Cases.what a run wrote from an instant on goes for good once something it had read is expunged, and what a member took stays), packages/slice/action-dates/test/workers/free-words.cases.ts (Cases.an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go), packages/slice/action-dates/test/workers/free-words.cases.ts (Cases.whoever had set aside an AI's proposal that another removes reads the same of it, whether a hold keeps why they did or not), packages/slice/action-dates/test/workers/left-words.cases.ts (Cases.what a hold kept as a member removed the rest goes once none stands, in their name, and nobody who isn't told it sees that), packages/slice/action-dates/test/workers/removed.cases.ts (Cases.words of an action go by one act wherever they show, and what happened stays), packages/slice/action-dates/test/workers/removed.cases.ts (Cases.a letter is sent, answered with a threat, held, its date met, and a word of it removed)
+
+nfaek133w  flaw  isDateUnfound  (open)
+  from: report by vm:19147 2027-01-01T02:57:29.499Z; report by vm:28622 2027-01-01T08:27:08.686Z
+      Weight 1: untrue of an office. Bears on slice/plans too, which asks the same function. Found by reading, in the blind reading of the mend of nvjre4zx7; nothing was run.
+      
+      A date whose day isn't in the words cited for it can read "overdue" again, and everybody on the action is told, though the cited paper is still held and still lacks the day.
+      
+      Whether a passage gives the day is asked anew at each read, and only "it was read whole, and the day isn't there" counts. That answer turns into "can't be told" when:
+      
+      1. the page is read again by a machine. Of words that a machine read nothing is ever found missing (`app/plane/src/in-text.ts`, `textAt`). A member who reads that the day wasn't found in the words "as they were read" is likely to ask for just that;
+      2. the paper is taken out of use by a later scan, for a finding or a warning, or because its bytes changed. Files in use are scanned again each week.
+      
+      "Can't be told" changes nothing by the rule of item 1386, so the date goes by its day again. The team did nothing but look more closely, and its pages then say that the office is late.
+      
+      What was mended for an expunged paper doesn't help: there nobody can look any more, here anybody can.
+      
+      A way to mend it: keep the last plain answer (the day is there, or it isn't) beside the date, for that passage and that day, and go by it while the paper is held and it can't be told now. A new plain answer takes its place. It goes with the paper once that is expunged, where the rule for a paper that is gone already answers. `substrate/obligations` keeps its own in this way (`due_in_text`, `askDueInText`). Cost: a stored value with a migration, written as a date is stated and as the consumer looks at it, and the same for the dates of a plan's options; dates of before have none until they are next looked at.
+      
+      Not a mend: to count a paper under a scan hold as gone. It can still be opened in safe view, and a scanner's false alarm would hush a lateness that the record shows.
+      
+      Weight 1: untrue of an office. What is left of `nfaek133w`, which is met for every date still to be told and for the dates of a plan's options. Found by reading; nothing was run.
+      
+      Since the unit sm-b26-unfound2 the consumer keeps, at each look, whether the passage that an open date cites gives its day, and that holds while the text can't be read. It doesn't reach these, each of which can still read "Overdue" or "Met late" by a day that its paper was plainly found not to give, once the paper can't be read any more:
+      
+      1. A date whose passing was told already, or that stood undetermined, on a team with no other date to come that something may move. It is looked at only after as long again as that had stood: of a date told two months ago the next look may be two months away. A member has its page typed out, reads "Undetermined", asks a machine to read the page anew, and the date reads "Overdue" again until the day is there to be read. Nobody is told a second time; the page says it.
+      2. A date recorded as met after its day, whose paper is found to lack that day only later. It reads "Met" while the paper can be read and "Met late" when it can't, for good, since nobody looks at a settled date.
+      3. A date put on an action for the first time while its paper can't be read, where the option that the action was started from knows that the day is missing. The plan says so and the action says "Overdue", and tells everybody on it. Where a machine read the page anew, no later look can tell either, so it stays so until somebody reads the page.
+      4. A date of an action that ended: no look goes to it until the action goes on.
+      
+      Ways to mend it: look each day at every date not waived that cites a paper, told, met or of an ended action alike, which costs one wake a day for a team that has one (the daily round of `slice/plans` costs the same for its dates); and let `stateClock` be told by `slice/plans` what the option's date of the same passage and day is kept as, as `isDayMissing` of `src/write.ts` already asks of the other dates of the action.
+
+n6esn0db2  requirement  v0sc9r  The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten  (open)
+  change ctx96wfq7: Harvest map §6 item 1392: words that call a person or an office corrupt, a liar or the like are refused as words on a rule are, decided by the session while Bob is away and provisional until he answers (the entry on them is provisional); and words on a rule are looked for on the docket and in bias statements too, which follows from items 990 and 995.
+    title before:
+      The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+    title now:
+      The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
+    body before:
+      The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke a rule is refused until it is rewritten. Nothing else is refused for wording alone.
+    body now:
+      The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke or followed a rule, or that calls a person or an office corrupt, a liar or the like, is refused until it is rewritten. So is one that gives itself out as Civicsmith's own statement. Nothing else is refused for wording alone.
+  cited at: (nowhere in this package)
+
+nfg5my6xm  flaw  ClockStands  (open)
+  from: report by vm:4300 2027-01-01T08:29:17.152Z
+      Weight 1: untrue of an office. What is left of `nfaek133w`, which is met for every date still to be told and for the dates of a plan's options. Found by reading; nothing was run.
+      
+      Since the unit sm-b26-unfound2 the consumer keeps, at each look, whether the passage that an open date cites gives its day, and that holds while the text can't be read. It doesn't reach these, each of which can still read "Overdue" or "Met late" by a day that its paper was plainly found not to give, once the paper can't be read any more:
+      
+      1. A date whose passing was told already, or that stood undetermined, on a team with no other date to come that something may move. It is looked at only after as long again as that had stood: of a date told two months ago the next look may be two months away. A member has its page typed out, reads "Undetermined", asks a machine to read the page anew, and the date reads "Overdue" again until the day is there to be read. Nobody is told a second time; the page says it.
+      2. A date recorded as met after its day, whose paper is found to lack that day only later. It reads "Met" while the paper can be read and "Met late" when it can't, for good, since nobody looks at a settled date.
+      3. A date put on an action for the first time while its paper can't be read, where the option that the action was started from knows that the day is missing. The plan says so and the action says "Overdue", and tells everybody on it. Where a machine read the page anew, no later look can tell either, so it stays so until somebody reads the page.
+      4. A date of an action that ended: no look goes to it until the action goes on.
+      
+      Ways to mend it: look each day at every date not waived that cites a paper, told, met or of an ended action alike, which costs one wake a day for a team that has one (the daily round of `slice/plans` costs the same for its dates); and let `stateClock` be told by `slice/plans` what the option's date of the same passage and day is kept as, as `isDayMissing` of `src/write.ts` already asks of the other dates of the action.

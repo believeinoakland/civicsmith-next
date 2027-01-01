@@ -1,0 +1,526 @@
++++ b/packages/substrate/obligations/src/came.ts
+@@ -11,6 +11,6 @@ import type { ObligationsState } from "./state.ts";
+ 
+-export type Came = "yes" | "no" | "unsure";
++export type Came = "yes" | "no" | "unsure" | "withdrawn";
+ 
+@@ -19,5 +19,5 @@ export type Came = "yes" | "no" | "unsure";
+-function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: string): Came {
++function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: string): Exclude<Came, "withdrawn"> {
+   const span = when === null ? null : bounds(when);
+   if (when === null || span === null || "refused" in span) return "yes";
+@@ -33,5 +33,10 @@ function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: st
+-function cameOn(state: ObligationsState, { when, isDayUnfound }: ReturnType<typeof matchDate>, asOf: string): Came {
++function cameOn(
++  state: ObligationsState,
++  { when, isDayUnfound, isWithdrawn }: ReturnType<typeof matchDate>,
++  asOf: string,
++): Came {
++  if (isWithdrawn === true) return "withdrawn";
+   const came = cameBy(state, when, asOf);
+   return came === "no" && isDayUnfound ? "unsure" : came;
+@@ -70,5 +75,5 @@ export function matchCame(
+     return from.length === 0 && came === "unsure" ? "yes" : came;
+   });
+-  return (["no", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
++  return (["no", "withdrawn", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
+ }
+ 
++++ b/packages/substrate/obligations/src/declare.ts
+@@ -252,4 +252,7 @@ export const parseArising = parser<Args<typeof C.arisingIn>>({ matters: "list",
+ export const arisingIn: typeof C.arisingIn = lookOp("obligations_arising_in", parseArising);
+ 
++export const parseStartedByEvent = parser<Args<typeof C.startedByEvent>>({ event: "text", asOf: "text" });
++export const startedByEvent: typeof C.startedByEvent = lookOp("occurrences_started_by_event", parseStartedByEvent);
++
+ 
++++ b/packages/substrate/obligations/src/force.ts
+@@ -25,4 +25,5 @@ import { bindingBehind, type NormSource, type Owed } from "./displaced.ts";
+ import { actsOn, endedBy, endingNorms, endReader } from "./ended.ts";
+ import { type Gone, goneSeen, inForceOn, periodOf, turnsOf } from "./held.ts";
++import { isWithdrawn } from "./occurrences.ts";
+ import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
+ import { addDays, canonical, isObject } from "./shapes.ts";
+@@ -80,7 +81,11 @@ const holdsBy = ({ answer }: InForceAnswer): Force["holds"] =>
+   answer === "in_force" ? "yes" : answer === "undetermined" ? "unsure" : "no";
+ 
+-export type ForceReader = ((days: Days) => Force) & { readonly ended: ReturnType<typeof endReader> };
++export type ForceReader = ((days: Days) => Force) & {
++  readonly ended: ReturnType<typeof endReader>;
++  readonly withdrawn: (days: Days) => boolean;
++};
+ 
+@@ -120,5 +125,37 @@ export function forceReader(state: ObligationsState, ctx: CallContext, { source,
+     return { read: untold ?? { source: one.source, answer }, holds: "unsure" };
+   };
+-  return Object.assign(over, { ended: endReader(state, ctx, source, on) });
++  const known = new Map<string, boolean>();
++  const turnsOfOther = new Map<string, readonly string[]>();
++  let ending: readonly NormId[] | null = null;
++  const turnsBeside = (given: NormSource, reads: readonly InForceRead[]): ReadonlySet<string> => {
++    turns ??= turnsFor(state, ctx, given, obligor);
++    ending ??= endedBy(state, ctx, given.norm, new Map());
++    const named = reads.flatMap((read) => ("answer" in read ? (normsIn(read.answer.reason) as readonly NormId[]) : []));
++    const all = new Set(turns);
++    for (const norm of new Set([...ending, ...named])) {
++      const own = turnsOfOther.get(norm) ?? turnsOf(state, ctx, { norm, path: given.path });
++      turnsOfOther.set(norm, own);
++      for (const day of own) all.add(day);
++    }
++    return all;
++  };
++  const withdrawn = (days: Days): boolean => {
++    if (!isNorm(source)) return false;
++    const { read, holds } = over(days);
++    if (holds === "yes") return false;
++    const reads = daysAsked(days, () => turns ?? []).map(on);
++    const all = [...turnsBeside(source, reads)];
++    const at = (day: string | null) => (day === null ? null : all.filter((one) => one <= day).length);
++    const key = canonical([reads, at(days.earliest), at(days.latest)]);
++    const isBehind =
++      known.get(key) ?? forceBehind(state, ctx, { source, obligor }, read, days, true).withdrawn.length > 0;
++    known.set(key, isBehind);
++    return isBehind;
++  };
++  return Object.assign(over, { ended: endReader(state, ctx, source, on), withdrawn });
+ }
+ 
+@@ -166,4 +203,6 @@ export function forceBehind(
+   readonly norms: readonly string[];
+   readonly events: readonly DatedBy[];
++  readonly withdrawn: readonly string[];
+   readonly portions: readonly PortionAt[];
+@@ -173,5 +212,5 @@ export function forceBehind(
+   const events = new Set<string>();
+   const listed = state.listedBy(ctx);
+-  if (!("answer" in read)) return { documents, norms: beside, events: [], portions: [] };
++  if (!("answer" in read)) return { documents, norms: beside, events: [], withdrawn: [], portions: [] };
+   const portions: PortionAt[] = [];
+   const dates = daysAsked(days, () => turnsFor(state, ctx, source, obligor));
+@@ -399,6 +438,9 @@ export function forceBehind(
+     for (const one of known.ok ? known.value : []) if (one.withdrawn === null) documents.push(one.source.document);
+   }
++  const named = idsIn(answers);
++  const withdrawn = named.filter((id) => id.startsWith("EVT-") && !events.has(id) && isWithdrawn(state, ctx, id));
+   const dated = [...events].sort().flatMap((id) => {
+     const event = eventOf(state.time, ctx, id);
++    if (!event.ok && isWithdrawn(state, ctx, id)) withdrawn.push(id);
+     return event.ok ? [datedBy(event.value)] : [];
+   });
+@@ -407,6 +449,7 @@ export function forceBehind(
+   return {
+     documents: [...new Set(documents)].sort(),
+-    norms: [...new Set([...beside, ...idsIn(answers)])].sort(),
++    norms: [...new Set([...beside, ...named])].sort(),
+     events: dated,
++    withdrawn: [...new Set(withdrawn)].sort(),
+     portions,
+   };
++++ b/packages/substrate/obligations/src/lines.ts
+@@ -14,6 +14,6 @@ import type { ObligationFields, OccurrenceTrigger } from "../contract.ts";
+ import { attestedIn, isDayIn } from "./behind.ts";
+ import { withSight } from "./force.ts";
+-import { limitsOfEvent } from "./occurrences.ts";
+-import { type DatedBy, datedBeside, datedBy, eventSeen } from "./rests.ts";
++import { isWithdrawn, limitsOfEvent, limitsOnce } from "./occurrences.ts";
++import { type DatedBy, datedBy, datingSeen } from "./rests.ts";
+ import type { ObligationsState } from "./state.ts";
+ 
+@@ -138,5 +138,5 @@ export function linesPassed(
+   return passed.flatMap(({ line, dated }) => {
+     const own = lineSeenBy(state.organisations, line as Id<string>)?.documents ?? [];
+-    return dated.filter((one) => !isDayIn(state, ctx, one, own));
++    return dated.filter((one) => isWithdrawn(state, ctx, one.event) || !isDayIn(state, ctx, one, own));
+   });
+ }
+@@ -150,5 +150,5 @@ export function lineSeen(state: ObligationsState, ctx: CallContext, { line, date
+     !by.purged &&
+     by.documents.every((one) => state.sees(ctx, one)) &&
+-    dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))
++    dated.every((one) => datingSeen(state, ctx, one))
+   );
+ }
+@@ -172,5 +172,5 @@ export const limitsOfLine = (state: ObligationsState, whole: CallContext, { line
+   ...dated.flatMap(({ event }) => {
+     const read = eventOf(state.time, whole, event);
+-    return read.ok ? limitsOfEvent(state, read.value) : [];
++    return limitsOnce(state, whole, event, read.ok ? limitsOfEvent(state, read.value) : []);
+   }),
+ ];
++++ b/packages/substrate/obligations/src/model-uses.ts
+@@ -104,4 +104,12 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
+     }),
+   },
++  occurrences_started_by_event: {
++    purpose:
++      "Read which obligations an event set running, as far as you may see them, with what each requires, and whether what it started is overdue or was last recorded so. `occurrences_of` tells what about that is in doubt.",
++    args: record("The event and the instant.", {
++      event: text("The event's id."),
++      asOf: text("The instant they are read as of, as YYYY-MM-DDTHH:MM:SSZ."),
++    }),
++  },
+   obligations_arising_in: {
+     purpose:
++++ b/packages/substrate/obligations/src/occurrence-at.ts
+@@ -2,5 +2,5 @@
+ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
++import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import { sql } from "@civicsmith/kernel-store";
+ import { clauseAt } from "@civicsmith/substrate-contracts";
+@@ -14,4 +14,5 @@ import type {
+   ObligationId,
+   OccurrenceGround,
++  OccurrenceKey,
+   OccurrenceRead,
+   OccurrenceTrigger,
+@@ -21,7 +22,8 @@ import type {
+   StartedOccurrences,
+ } from "../contract.ts";
++import { parseStartedByEvent } from "./declare.ts";
+ import { forceReader } from "./force.ts";
+ import { fieldsOf, type Held, seenHeld } from "./held.ts";
+-import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
++import { itemOf, itemTrigger, ofEvent, triggerNamed } from "./named.ts";
+ import {
+   afterWithdrawal,
+@@ -227,2 +229,53 @@ export function startedByRun(
+   return accept({ asOf, started, unread });
+ }
++
++export async function startedByEventRun(
++  state: ObligationsState,
++  ctx: CallContext,
++  given: unknown,
++): Promise<
++  Outcome<
++    readonly {
++      readonly obligation: ObligationId;
++      readonly act: string;
++      readonly occurrence: OccurrenceKey;
++      readonly overdue: boolean;
++    }[],
++    "arguments_malformed" | "date_malformed" | "event_unknown",
++    OffendingItems
++  >
++> {
++  const args = parseStartedByEvent(given);
++  if (!args.ok) return args;
++  const asOf = instantOf(args.value.asOf);
++  if (asOf === null) return refuse("date_malformed");
++  const event = eventOf(state.time, ctx, args.value.event);
++  if (!event.ok) return refuse("event_unknown");
++  const rows = state.rows(
++    sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE json_extract(v.fields, '$.trigger.kind') = 'event' AND json_extract(v.fields, '$.trigger.eventKind') = ${event.value.kind} ORDER BY o.id`,
++  );
++  return accept(
++    rows.flatMap((row) => {
++      const held = seenHeld(state, ctx, row.id);
++      if (held === null) return [];
++      const { trigger, resting } = ofEvent(state, ctx, held, event.value.id);
++      if (trigger === null) return [];
++      const fields = fieldsOf(held);
++      if (afterWithdrawal(state, ctx, fields, trigger, resting, textOrNull(held.row.withdrawn_at))) return [];
++      const { none, occurrence } = derivedOf(state, ctx, held, trigger, resting, asOf);
++      if (none !== null) return [];
++      return [
++        {
++          obligation: text(held.row.id) as ObligationId,
++          act: fields.performance.act,
++          occurrence: occurrence.key,
++          overdue: [occurrence.state, occurrence.transitions.at(-1)?.state].includes("overdue"),
++        },
++      ];
++    }),
++  );
++}
++++ b/packages/substrate/obligations/src/occurrences.ts
+@@ -14,5 +14,5 @@ import {
+   setBy,
+ } from "@civicsmith/found-civil-time";
+-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
++import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+ import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
+ import type { RemovedNote } from "@civicsmith/kernel-passages";
+@@ -20,5 +20,5 @@ import { type Row, sql } from "@civicsmith/kernel-store";
+ import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
+ import type { AsJson } from "@civicsmith/substrate-entities";
+-import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
++import { concernsWithdrawn, factOf, type MoneyFactId } from "@civicsmith/substrate-money";
+ import { dueAsked, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+ import {
+@@ -29,8 +29,10 @@ import {
+   type EventKind,
+   type EventStatus,
++  eventAttestedOnce,
+   eventIdsConcerning,
+   eventOf,
+   eventsConcerning,
+   eventsFor,
++  eventWithdrawn,
+   isDayUnfound,
+   type LimitedTo,
+@@ -65,5 +67,5 @@ import { matchesRemoved, oneEach } from "./matched.ts";
+ import { type Governing, governingOf, matchesOf } from "./matches.ts";
+ import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
+-import { addDays, dayBand, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
++import { addDays, canonical, dayBand, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
+ import { type ObligationsState } from "./state.ts";
+ import { TRANSITION, VERSION } from "./tables.ts";
+@@ -328,4 +330,23 @@ export function limitsOfEvent(state: ObligationsState, { attestations, statusBy
+ }
+ 
++export function limitsOnce(state: ObligationsState, whole: CallContext, id: string, own: LimitedTo): LimitedTo {
++  const held = eventAttestedOnce(state.time, id as Id<string>).filter((on) =>
++    on.every((one) => state.sees(whole, one)),
++  );
++  const known = new Set(own.map((one) => canonical(one)));
++  const others = held.flat().flatMap((one) => limitedTo(state.time, one));
++  const beside = new Map(others.map((one) => [canonical(one), one]));
++  return [...own, ...[...beside].flatMap(([key, one]) => (known.has(key) ? [] : [one]))];
++}
++
++export const isWithdrawn = (state: ObligationsState, ctx: CallContext, id: string): boolean =>
++  eventWithdrawn(state.time, ctx, id).length > 0;
++
+ export type Instance =
+@@ -498,5 +519,5 @@ function metState(
+ type DatedRead = {
+   readonly when: AsJson<DateTime> | null;
+@@ -504,6 +525,8 @@ type DatedRead = {
+   readonly isDayUnfound: boolean;
+   readonly isLastFound?: boolean;
++  readonly isWithdrawn?: true;
+ };
+ const UNDATED: DatedRead = { when: null, from: [], isDayUnfound: false };
++const WITHDRAWN: DatedRead = { ...UNDATED, isWithdrawn: true };
+ const datedOn = (state: ObligationsState, ctx: CallContext, event: Event): DatedRead => ({
+   ...{ when: placeOf(event), from: [datedBy(event)], isDayUnfound: isDayUnfound(state.time, ctx, event) },
+@@ -511,14 +534,19 @@ const datedOn = (state: ObligationsState, ctx: CallContext, event: Event): Dated
+ 
+ export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId, by = ctx): DatedRead {
+   const read = factOf(state.money, by, fact);
+   if (!read.ok) return UNDATED;
++  const withdrawn = concernsWithdrawn(state.money, ctx, fact);
+   for (const target of read.value.concerns) {
+     if (!target.startsWith("EVT-")) continue;
+     const event = eventOf(state.time, ctx, target);
+-    if (event.ok && event.value.when !== null) return datedOn(state, ctx, event.value);
++    if (!event.ok || event.value.when === null) continue;
++    return withdrawn.every(({ before }) => before.includes(target)) ? datedOn(state, ctx, event.value) : WITHDRAWN;
+   }
++  if (withdrawn.length > 0) return WITHDRAWN;
+   return { ...UNDATED, when: read.value.period.period, isDayUnfound: read.value.inText?.period === false };
+ }
+@@ -540,4 +568,5 @@ function paymentDate(
+     from.push(...read.from);
+     isUnfound ||= read.isDayUnfound;
++    if (read.isWithdrawn === true) return { ...WITHDRAWN, from };
+     if (read.when === null) return { ...UNDATED, from };
+     const span = bounds(read.when);
+@@ -560,10 +589,12 @@ export function matchDate(state: ObligationsState, ctx: CallContext, match: Name
+   if (match.event === null) return paymentDate(state, ctx, match.payment ?? [], by);
+   const event = eventOf(state.time, ctx, match.event);
+-  return event.ok ? datedOn(state, ctx, event.value) : UNDATED;
++  if (event.ok) return datedOn(state, ctx, event.value);
++  return isWithdrawn(state, ctx, match.event) ? WITHDRAWN : UNDATED;
+ }
+ 
+ export function matchSeen(state: ObligationsState, ctx: CallContext, match: Named): boolean {
+-  if (match.event !== null) return eventOf(state.time, ctx, match.event).ok;
++  if (match.event !== null) return eventOf(state.time, ctx, match.event).ok || isWithdrawn(state, ctx, match.event);
+   if (match.payment !== null) return match.payment.every((fact) => factOf(state.money, ctx, fact).ok);
+   return true;
+@@ -759,5 +790,6 @@ export type Standing = {
+@@ -860,12 +892,16 @@ export function deriveOccurrence(
+       value !== null &&
+       overdueOn({ due: value, at: until, side: "body" }) !== "overdue";
+-    if (read !== null && met !== null && !isLateSince) return { ...its, met: read.when, ...met };
++    const isWithdrawnLate = came === "withdrawn" && met?.state === "met_late";
++    if (read !== null && met !== null && !isLateSince && !isWithdrawnLate) return { ...its, met: read.when, ...met };
+     if (value === null) return { ...its, state: "undetermined", reason: dueReason ?? "due_not_computed" } as const;
+     const over = overdueOn({ due: value, at: until, side: "body" });
+     if (over === "not_overdue") return { ...its, state: "pending", reason: null } as const;
+-    if (over === "overdue" && match !== null && came === "unsure" && measured === undefined) {
++    const isUntold = came === "withdrawn" || (came === "unsure" && measured === undefined);
++    if (over === "overdue" && match !== null && isUntold) {
+       const { from } = matchDate(state, own, match, sight(match) ?? own);
+       const unsure = { ...on, match: matchRests(match, true), dated: from };
+-      return { ...unsure, state: "undetermined", reason: "match_unsure" } as const;
++      const reason = came === "withdrawn" ? "event_withdrawn" : "match_unsure";
++      return { ...unsure, state: "undetermined", reason } as const;
+     }
+@@ -884,5 +920,10 @@ export function deriveOccurrence(
+   const today = dayOf(state, asOf);
+   const days = setOffOn(trigger, due);
+-  const dueFrom = dueDays(due)?.earliest ?? null;
++  const dueOn = dueDays(due);
++  const dueFrom = dueOn?.earliest ?? null;
++  const isSourceWithdrawn = (reader: SourceForce): boolean =>
++    [days, dueOn].some((on) => on !== null && reader.withdrawn(on));
+   const by = (reader: SourceForce, lies: Lies | null, { state: stands, ...met }: ReturnType<typeof datesBy>) => {
+@@ -899,8 +940,11 @@ export function deriveOccurrence(
+       ? isSettled || stands === "overdue" || (ended !== null && stands === "pending")
+       : met.isMetUnfound && isSettled;
++    const isLate = stands === "overdue" || stands === "met_late";
++    const isCalledLate = isLate && why === null && !isByUnfound && none === null && ended === null;
++    const isWithdrawn = isCalledLate && isSourceWithdrawn(reader);
+     return {
+       none,
+-      stands: why === null && !isByUnfound ? stands : "undetermined",
+-      reason: why ?? (isByUnfound ? "due_day_not_found" : met.reason),
++      stands: why === null && !isByUnfound && !isWithdrawn ? stands : "undetermined",
++      reason: why ?? (isByUnfound ? "due_day_not_found" : isWithdrawn ? "event_withdrawn" : met.reason),
+       byAmount: why !== null,
+       sourceEnded: wasMet || isDueUnfound ? null : ended,
++++ b/packages/substrate/obligations/src/rests.ts
+@@ -24,4 +24,5 @@ import {
+   type EventId,
+   eventOf,
++  eventWithdrawn,
+   type LimitedTo,
+   limitedTo,
+@@ -55,4 +56,6 @@ import {
+   evidenceFor,
+   governingMatch,
++  isWithdrawn,
++  limitsOnce,
+   type MatchSight,
+   matchDate,
+@@ -178,4 +181,15 @@ export const datedBeside = ({ governing, putOffBy }: DatedBy): EventBeside => ({
+ });
+ 
++export function datingSeen(state: ObligationsState, ctx: CallContext, one: DatedBy): boolean {
++  if (eventSeen(state, ctx, one.event, datedBeside(one))) return true;
++  const withdrawn = eventWithdrawn(state.time, ctx, one.event);
++  const isOne = (by: AttestationId | null) => by === null || withdrawn.some(({ attestation }) => attestation === by);
++  return withdrawn.length > 0 && isOne(one.governing) && isOne(one.putOffBy);
++}
++
+ export const matchRests = (match: Match | null, isUnsure = false): Rests["match"] =>
+@@ -310,5 +324,5 @@ export function metSeen(
+     by !== null &&
+     (match === null || matchSeen(state, by, match)) &&
+-    dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one))) &&
++    dated.every((one) => datingSeen(state, ctx, one)) &&
+     lines.every((one) => lineSeen(state, ctx, one))
+   );
+@@ -356,5 +370,5 @@ function lateStands(
+   if (match === null || came === "no") return rests.match === null || rests.match.isTakenBack === true;
+-  if (came === "unsure") return rests.match === null && rests.evidence !== null;
++  if (came === "unsure" || came === "withdrawn") return rests.match === null && rests.evidence !== null;
+   const isSame = match.exception === null && sameMatch(matchRests(match), rests.match);
+   return isSame && canonical(matchDate(state, ctx, match).from) === canonical(rests.dated ?? []);
+@@ -467,5 +481,6 @@ export type Said = Pick<Rests, "match" | "evidence"> & {
+   readonly isCalledOff: boolean;
+   readonly isBetween: boolean;
+   readonly isDayUnfound?: boolean;
+ };
+@@ -696,5 +711,6 @@ function limitsBy(
+   const byEvent = (id: string): LimitedTo => {
+     const event = eventOf(state.time, whole, id);
+-    return event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : NOBODY;
++    if (!event.ok && !isWithdrawn(state, whole, id)) return NOBODY;
++    return limitsOnce(state, whole, id, event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : []);
+   };
+   const named = held.versions.flatMap(({ fields, at }): LimitedTo => {
+@@ -704,4 +720,6 @@ function limitsBy(
+   });
+   const trigger = json<OccurrenceTrigger>(row.trigger);
++  if (trigger.kind === "event" && !eventOf(state.time, whole, trigger.ref).ok) return SEEN_BY_NOBODY;
+   const force = rests.force ?? null;
+   const toSome = told === null ? [] : limitsTold(toldStill(state, told));
++++ b/packages/substrate/obligations/src/rule-stands.ts
+@@ -116,5 +116,5 @@ export function ruleStandsRead(
+   const captures = versions.flatMap(({ basis }) => (basis !== null && "captures" in basis ? basis.captures : []));
+   const on = [
+-    ...[...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)],
++    ...[...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event), ...behind.withdrawn],
+     ...captures.map(({ document }) => document),
+     ...portionsIn(state, ctx, behind.portions),
++++ b/packages/substrate/obligations/src/stands-on.ts
+@@ -59,5 +59,5 @@ export function standsOnRead(
+     if (source.kind !== "norm" && source.kind !== "court") return;
+     const behind = forceBehind(state, ctx, { source, obligor }, read, asked, withEnd);
+-    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)]);
++    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event), ...behind.withdrawn]);
+     take(portionsIn(state, ctx, behind.portions));
+   };
+@@ -126,5 +126,10 @@ export function standsOnRead(
+       (source.kind === "norm" || source.kind === "court") &&
+       mayReadEnded(state, ctx, source, dueFrom);
+-    takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, sourceEnded !== undefined || isOpen);
++    const isUntold = occurrence.reason === "event_withdrawn";
++    takeAnswer(
++      derivation.sourceInForce,
++      setOffOn(trigger, due) ?? days,
++      sourceEnded !== undefined || isOpen || isUntold,
++    );
+     if (trigger.kind === "source") take([trigger.ref]);
+     take(triggerFrom(state, ctx, obligation, occurrence, { governing, triggerSource }));
++++ b/packages/substrate/obligations/src/start.ts
+@@ -24,4 +24,5 @@ import { matchRun } from "./matching.ts";
+ import { setAgainstRun } from "./money.ts";
+ import { HUB_BOUND, neighboursOf, rederiveOf } from "./neighbours.ts";
++import { startedByEventRun } from "./occurrence-at.ts";
+ import { arisingRun, occurrencesRun } from "./occurrence-reads.ts";
+ import { accept, refuse } from "./outcome.ts";
+@@ -109,4 +110,5 @@ export function startObligations(
+     provide(D.transitionsOf, transitionsRun),
+     provide(D.arisingIn, arisingRun),
++    provide(D.startedByEvent, startedByEventRun),
+     provide(D.setAgainst, setAgainstRun),
+     provide(D.powersOf, powersRun),
++++ b/packages/substrate/obligations/src/transitions.ts
+@@ -9,5 +9,5 @@ import { append, type Row, type Statement, sql, type Transaction } from "@civics
+ import type { DueDate, LiveDeadline } from "@civicsmith/substrate-calendar";
+ import type { Page } from "@civicsmith/substrate-entities";
+-import { factOf } from "@civicsmith/substrate-money";
++import { concernsWithdrawn, factOf } from "@civicsmith/substrate-money";
+ import type { Norm } from "@civicsmith/substrate-norms";
+ import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+@@ -47,4 +47,5 @@ import {
+   isWithin,
+   limitsOfEvent,
++  limitsOnce,
+   type MatchSight,
+   type Measured,
+@@ -150,5 +151,5 @@ function limitsOfMatches(
+     events.add(id);
+     const event = eventOf(state.time, whole, id);
+-    return event.ok ? limitsOfEvent(state, event.value) : [];
++    return limitsOnce(state, whole, id, event.ok ? limitsOfEvent(state, event.value) : []);
+   };
+   const limits = matches.flatMap((match): LimitedTo => {
+@@ -157,5 +158,8 @@ function limitsOfMatches(
+     const dating = facts.flatMap((id) => {
+       const fact = factOf(state.money, whole, id);
+-      return fact.ok ? fact.value.concerns.filter((one) => one.startsWith("EVT-")).flatMap(byEvent) : [];
++      const withdrawn = concernsWithdrawn(state.money, whole, id).map(({ event }) => event);
++      const concerned = fact.ok ? fact.value.concerns.filter((one) => one.startsWith("EVT-")) : [];
++      return [...concerned, ...withdrawn].flatMap(byEvent);
+     });
+     const within = withSight(whole, own.flat());
+@@ -578,5 +582,5 @@ async function recordPart(
+           isDayUnfound:
+             reached === "undetermined" &&
+-            standing.reason === "due_day_not_found" &&
++            (standing.reason === "due_day_not_found" || standing.reason === "event_withdrawn") &&
+             (comesAt(its.occurrence.due as unknown as DueDate) ?? 0) <= Date.parse(asOf),
+         };
++++ b/packages/substrate/obligations/src/whom.ts
+@@ -22,5 +22,5 @@ import { bindingBehind, type NormSource, type Owed } from "./displaced.ts";
+ import { endingNorms } from "./ended.ts";
+ import type { ForceRests } from "./force.ts";
+-import { matchSeen } from "./occurrences.ts";
++import { limitsOnce, matchSeen } from "./occurrences.ts";
+ import { idsIn, type Rests } from "./rests.ts";
+ import { canonical, json } from "./shapes.ts";
+@@ -222,5 +222,6 @@ export function limitsBehind(
+     if (event.ok) for (const one of event.value.attestations) named.add(one.id);
+   }
+-  const limits = [...named].flatMap((id) => limitedTo(state.time, id as Id<string>));
++  const own = [...named].flatMap((id) => limitedTo(state.time, id as Id<string>));
++  const limits = [...own, ...[...events].flatMap((id) => limitsOnce(state, whole, id, []))];
+   return [...new Map(limits.map((one) => [canonical(one), one])).values()];
+ }
