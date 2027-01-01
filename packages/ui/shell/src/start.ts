@@ -21,13 +21,14 @@ import type {
   SignsIn,
   TeamShown,
 } from "../contract.ts";
+import type { Did } from "./acts.ts";
 import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
 import { broughtIn } from "./brought.ts";
 import { daysBetween } from "./days.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
 import { calledOutside, type FrameState, framed, leaveAsked, lockedOver, type Panelled } from "./frame.ts";
-import { type Did, Instance, type Surroundings } from "./instance.ts";
+import { Instance, type Surroundings } from "./instance.ts";
 import { couldNotRead, empty, loading, refusal } from "./kit/states.ts";
 import { ROOT, TIP_BOX } from "./page.ts";
 import { keyOf, patch } from "./patch.ts";
@@ -180,9 +181,8 @@ class Running {
   #away: Away | null = null;
   /** What the member did last by which the page is read again, and whether that has taken long enough to say so. */
   #reread: { readonly did: Did; isLate: boolean } | null = null;
-  /** The question asked of a member who is leaving: what it says, how they leave, and where the keyboard was. */
-  #asking: { readonly says: readonly Phrase[]; readonly leave: () => void; readonly from: Element | null } | null =
-    null;
+  /** The question asked of a member who is leaving: how they leave, and where the keyboard was. */
+  #asking: { readonly leave: () => void; readonly from: Element | null } | null = null;
   /** Whether the page is being left on the member's word or by the shell itself, so that nothing asks of it again. */
   #isLeaving = false;
   #retrying = false;
@@ -309,7 +309,15 @@ class Running {
     window.addEventListener(
       "beforeunload",
       (event) => {
-        if (!this.#isLeaving && this.#holdsAny) event.preventDefault();
+        if (!this.#isLeaving && this.#losing(true).length > 0) event.preventDefault();
+      },
+      { signal },
+    );
+    // A page that was left may be come back to as it stood.
+    window.addEventListener(
+      "pageshow",
+      () => {
+        this.#isLeaving = false;
       },
       { signal },
     );
@@ -391,7 +399,8 @@ class Running {
   async #loadAnew(isNeeded: () => boolean): Promise<void> {
     const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} });
     // Whatever would be lost by it is waited for: whoever asked for this tries again.
-    if (!this.#ended && came.is !== "unreached" && isNeeded() && !this.#holdsAny) this.#window.location.reload();
+    if (!this.#ended && came.is !== "unreached" && isNeeded() && this.#losing(true).length === 0)
+      this.#window.location.reload();
   }
 
   // ---- who is here ----
@@ -768,27 +777,23 @@ class Running {
 
   // ---- leaving what would be lost ----
 
-  /** What would be lost if the member left the screen before them: a text shown only now, or words of theirs. Of a page
-   *  that was taken away for safety, nothing is. */
-  get #holds(): readonly Phrase[] {
-    const here = this.#away === null ? this.#here : null;
+  /** What would be lost if the member left the screen before them, as it is said to them: a text shown only now, or words
+   *  of theirs. Where the whole page goes (`isWhole`), the dock's panels go with it, which stay as a screen is left for
+   *  another. Of a page that was taken away for safety, or whose member is not known to be there still, nothing is. */
+  #losing(isWhole = this.#linked): readonly Phrase[] {
+    if (this.#away !== null || this.#unknown !== null) return [];
+    const going = isWhole ? [this.#here, this.#panels.assistant, this.#panels.guide] : [this.#here];
     return [
-      ...(here?.given.holdsOnce === true ? (["screen.shell.leave-once"] as const) : []),
-      ...(here?.holdsWords === true ? (["screen.shell.leave-typed"] as const) : []),
+      ...(going.some((one) => one?.given.holdsOnce) ? (["screen.shell.leave-once"] as const) : []),
+      ...(going.some((one) => one?.holdsWords) ? (["screen.shell.leave-typed"] as const) : []),
     ];
-  }
-  /** The same where the whole page goes, and the dock's panels with it, which stay as a screen is left for another. */
-  get #holdsAny(): boolean {
-    const panels = this.#away === null ? [this.#panels.assistant, this.#panels.guide] : [];
-    return this.#holds.length > 0 || panels.some((one) => one !== null && (one.given.holdsOnce || one.holdsWords));
   }
   /** Asks a member whether to leave, where something would be lost, and answers whether they are asked. */
   #asks(leave: () => void): boolean {
-    const says = this.#holds;
-    if (says.length === 0) return false;
+    if (this.#losing().length === 0) return false;
     this.#tips.close();
     this.#menuOpen = false;
-    this.#asking = { says, leave, from: this.#asking?.from ?? this.#window.document.activeElement };
+    this.#asking = { leave, from: this.#asking?.from ?? this.#window.document.activeElement };
     this.#redraw();
     return true;
   }
@@ -1423,6 +1428,9 @@ class Running {
           : here === null
             ? this.#nothingThere()
             : content;
+    // Said as it is now: an act under way may have taken the words meanwhile, and then nothing is asked any more.
+    const says = this.#asking === null ? [] : this.#losing();
+    if (says.length === 0) this.#asking = null;
     const called = view === null ? null : (screen?.named?.(view) ?? null);
     const title = screen === null ? null : called === null ? sayIt(screen.title) : contentOf(called);
     const panel = this.#panel();
@@ -1482,13 +1490,12 @@ class Running {
         signOut: () => void this.#signOut("signed_out"),
       },
     };
-    const asking = this.#asking;
     const drawn = draw(
       several(
         framed(state, this.#window.innerWidth),
-        ...(asking === null
+        ...(this.#asking === null
           ? []
-          : [leaveAsked({ says: asking.says, stay: () => this.#stays(), leave: () => this.#leaves() })]),
+          : [leaveAsked({ says, stay: () => this.#stays(), leave: () => this.#leaves() })]),
       ),
       wordsAlone(this.#say, (value) => value.toLocaleString(this.#language)),
     );

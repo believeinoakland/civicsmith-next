@@ -4,7 +4,7 @@
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { ActNeeds } from "@civicsmith/kernel-ops";
 import type { Address, Ask, DeviceKnown, Liking, Reading, ScreenView } from "../contract.ts";
-import { type ActDesk, Acts, type AlsoAnswered } from "./acts.ts";
+import { type ActDesk, Acts, type AlsoAnswered, type Did } from "./acts.ts";
 import { GivenHere } from "./given.ts";
 import { keptFor } from "./kept.ts";
 import type { Picture } from "./kit/lines.ts";
@@ -38,8 +38,6 @@ type Asked = {
   owed: boolean;
   again: "no" | "asked" | "missed";
 };
-/** What the member did, by which everything is read again: an act, a part of one that was then not done, or a look. */
-export type Did = "act" | "part" | "look";
 
 /** What an instance needs of the interface it stands in. */
 export type Surroundings = {
@@ -112,12 +110,13 @@ export class Instance {
       given: (own) => this.given.given(own),
       needsOf: (target) =>
         this.#reading(`${NEEDS}${target.kind} ${target.id}`, needs(target)) as Reading<readonly ActNeeds[]>,
+      isForWords: (name) => this.given.isForWords(name),
       took: (words) => this.given.took(words),
-      settled: (also, isLook) => {
+      settled: (also, did) => {
         this.given.forgetSecrets();
         this.#answered = also === null ? [] : this.#take(also);
         try {
-          at.acting.settled(isLook ? "look" : "act");
+          at.acting.settled(did);
         } finally {
           this.#answered = [];
         }

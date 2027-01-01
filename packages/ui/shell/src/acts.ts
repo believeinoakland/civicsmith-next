@@ -118,6 +118,9 @@ const unlessStopped = (error: unknown): void => {
  *  sent. */
 export type AlsoAnswered = NonNullable<ReturnType<NonNullable<AnyActOptions["answers"]>>> & { readonly since: number };
 
+/** What the member did, by which everything is read again: an act, one of which a part was not done, or a look. */
+export type Did = "act" | "part" | "look";
+
 /** What the acts of one screen are pressed against. */
 export type ActDesk = {
   readonly program: Program;
@@ -128,8 +131,10 @@ export type ActDesk = {
   readonly moment: (at: string) => string;
   readonly redraw: () => void;
   /** After an act was answered: everything the screen reads is read again, but what the answer itself gave of it. */
-  readonly settled: (also: AlsoAnswered | null, isLook: boolean) => void;
-  /** Before that, what an act that changed something took from the screen's fields, by their names. */
+  readonly settled: (also: AlsoAnswered | null, did: Did) => void;
+  /** Whether a field of the screen's is for words of the member's own: a password never is. */
+  readonly isForWords: (name: string) => boolean;
+  /** Before that, what an act that changed something took from those fields, by their names. */
   readonly took: (words: ReadonlyMap<string, string>) => void;
   /** How much the screen has asked until now. */
   readonly asks: () => number;
@@ -673,7 +678,7 @@ export class Acts {
   }
 
   /** The arguments of an act, or what is missing; whether the reason the member gave was taken for them, and what was
-   *  taken from the screen's fields, by their names. */
+   *  taken from the screen's fields for words, by their names. */
   #argsOf(
     at: Standing,
     options: AnyActOptions,
@@ -691,7 +696,7 @@ export class Acts {
     const own = this.#desk.given({ reason, password });
     const typed = (name: string): string => {
       const is = own.typed(name);
-      words.set(name, is);
+      if (this.#desk.isForWords(name)) words.set(name, is);
       return is;
     };
     const given = Object.defineProperty({ ...own, typed }, "reason", {
@@ -910,7 +915,7 @@ export class Acts {
       readonly by: OpDescription | null;
       readonly whole: boolean;
       readonly args: unknown;
-      /** What was taken from the screen's fields, by their names. */
+      /** What was taken from the screen's fields for words, by their names. */
       readonly words: ReadonlyMap<string, string>;
       /** How much the screen had asked as the act was sent; of one sent for each of several, or with a step after
        *  it by which its answer may be old, it is not told. */
@@ -975,6 +980,10 @@ export class Acts {
     (options.then as ((answer: unknown) => void) | undefined)?.(came.value);
     const answers = options.answers as ((answer: unknown) => Omit<AlsoAnswered, "since"> | null) | undefined;
     const also = since === null ? null : (answers?.(came.value) ?? null);
-    this.#desk.settled(also === null || since === null ? null : { ...also, since }, op.nature === "look");
+    const isWhole = now.itemsRefused.length === 0 && cut === null;
+    this.#desk.settled(
+      also === null || since === null ? null : { ...also, since },
+      op.nature === "look" ? "look" : isWhole ? "act" : "part",
+    );
   }
 }

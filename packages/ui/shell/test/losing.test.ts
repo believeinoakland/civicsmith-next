@@ -105,9 +105,15 @@ test("words that the member wrote are asked about until an act has taken them, a
   await tab.until(isAsked(TYPED));
   await stays(tab);
 
-  here.answers.set("create_entity", () => receipt(MADE));
+  // The question goes as soon as an act that was under way has taken them.
+  let release = (): void => {};
+  here.answers.set("create_entity", () => new Promise((resolve) => (release = () => resolve(receipt(MADE)))));
   await tab.run(press(button("create_entity")));
+  await tab.run(go("/app/rows"));
+  await tab.until(isAsked(TYPED));
+  release();
   await tab.until(shows("December 23, 2026"));
+  await tab.until(`${q(ASKED)} === null`);
   await tab.run(go("/app/rows"));
   assert.equal(await tab.run(at("/app/rows")), true);
   await done(tab);

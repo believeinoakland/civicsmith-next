@@ -111,9 +111,13 @@ export class GivenHere {
       return this.#theirs.has(name) && now.trim() !== "" && now !== starts && now !== this.#kept.get(name);
     });
   }
-  /** Notes what an answered act took, by the names of the fields; only of those for words, so never a password. */
+  /** Whether a field of that name stands here for words of the member's own, which a password never is. */
+  isForWords(name: string): boolean {
+    return this.#stands.words.has(name);
+  }
+  /** Notes what an answered act took of those, by the names of the fields. */
   took(words: ReadonlyMap<string, string>): void {
-    for (const [name, is] of words) if (this.#stands.words.has(name)) this.#kept.set(name, is);
+    for (const [name, is] of words) this.#kept.set(name, is);
   }
 
   /** Puts right what a drawing cannot say, in the part of the page this screen is drawn in: a field drawn anew holds the

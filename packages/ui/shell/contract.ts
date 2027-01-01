@@ -1031,7 +1031,8 @@ export type FieldOptions = {
   readonly suggests?: readonly { readonly value: string; readonly words: View }[];
 };
 /** A field. What is in it, a file included, is kept through redraws and a lock, and goes when the member leaves the
- *  screen, after one question where words of theirs aren't kept. A draft that comes once the member has written something is not put in its place. */
+ *  screen, after one question where words of theirs aren't kept. A draft that comes once the member has written something
+ *  is not put in its place. */
 export const field: (options: FieldOptions) => View = fieldImpl;
 
 /** Fields and the act they are for: Enter in one of them presses the primary act among what is given. */
@@ -1593,7 +1594,7 @@ export type Guide = {
 // ---- the whole ----
 
 /** What the frame says of the team: its name and its logo's address, each `null` where it has none; and the short name by
- *  which an address shows it, `null` where that can't be told. The name stands in words beside a logo. Without one the
+ *  which an address shows it, `null` where that can't be told. The name stands in words beside a logo. Without a name the
  *  short name stands in its place at the head of the public and setup pages, and in what the page states to Civicsmith's
  *  browser tool (`TEAM_MARK` of `tool/browser-capture`); the working frame says that there is no name yet. */
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
@@ -1633,8 +1634,8 @@ export type Browser = { readonly window: Window & typeof globalThis; readonly no
 export type Interface = { readonly go: (address: string) => void; readonly end: () => void };
 
 /** Takes the browser and the parts, and starts the interface in the page `pageHtml` wrote. Two screens with one id, one
- *  place, one landmark or one kind they open, or that one address could open with nothing to choose between them, throw. Of two an address could open, the one with more words of its own is meant: `question/new` before
- *  `question/:subject`.
+ *  place, one landmark or one kind they open, or that one address could open with nothing to choose between them, throw.
+ *  Of two an address could open, the one with more words of its own is meant: `question/new` before `question/:subject`.
  *
  *  **What comes later.** With a `rest` and no screen yet for an address, the page says that it is loading. All is there
  *  before anything of a signed-in member's is drawn. No word is shown as its key, or left out; a refusal whose words
