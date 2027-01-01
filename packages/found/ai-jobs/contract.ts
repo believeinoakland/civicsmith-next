@@ -22,6 +22,7 @@ import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { carriedOut as carriedOutImpl } from "./src/carried-again.ts";
 import { daysToGoBy as daysToGoByImpl } from "./src/days-gone-by.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
+import { numbersOfMatters as numbersOfMattersImpl } from "./src/matter-numbers.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
 import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
 import { tableRecipe as tableRecipeImpl } from "./src/table-recipe.ts";
@@ -530,3 +531,11 @@ export const carriedOut: (
   recipe: ProposedRecipe,
   keeps: (column: number, looksFor: string, cell: string) => boolean | null,
 ) => { readonly came: CameOut | null; readonly notCarried: NotCarried | null } = carriedOutImpl;
+
+// ---- a question answered from the record ----
+
+/** The numbers that contracts and cases go by in a text, each once and as it stands there: letters with figures, or figures
+ *  alone, where "contract", "case", "number" or the like stands beside them. Without such a word "AB-1204" may be a form, a part
+ *  or a road, and isn't given. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+export const numbersOfMatters: (text: string) => readonly string[] = numbersOfMattersImpl;
