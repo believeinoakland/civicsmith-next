@@ -13,6 +13,7 @@ import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
+import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
@@ -14362,6 +14363,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
+    | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
@@ -14376,6 +14378,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
+  typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
@@ -14386,6 +14389,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...MONEY_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
+  ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,

@@ -13,6 +13,7 @@ import * as inquiry from "@civicsmith/slice-inquiry";
 import * as looks from "@civicsmith/slice-looks";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as registerImports from "@civicsmith/slice-register-imports";
+import * as registerList from "@civicsmith/slice-register-list";
 import * as registering from "@civicsmith/slice-registers";
 import * as standing from "@civicsmith/slice-standing";
 import * as watches from "@civicsmith/slice-watches";
@@ -100,6 +101,7 @@ test("each op is asked for by its own name", () => {
     ...citing,
     ...questionReading,
     ...registerImports,
+    ...registerList,
     ...datasets,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
