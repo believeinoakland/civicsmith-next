@@ -209,12 +209,12 @@ test("CSV, plain text and HTML without a data:image URI answer clean, with nothi
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 test("a web page loses who wrote it, with what and when, in the encoding it is in, and keeps every other byte", async () => {
   const page = (own: string, script = "") =>
-    `<!DOCTYPE html><html><head><meta charset="x">${own}<title><!-- a title --></title>${script}` +
-    '<meta name="description" content="The budget"><style><!-- p{} --></style></head><body><p>Caf\xe9</p></body></html>';
+    `<!DOCTYPE html><html><head><meta charset="x">${own}<title></title>${script}` +
+    '<meta name="viewport" content="width=9"><style><!-- p{} --></style></head><body><p>Caf\xe9</p></body></html>';
   const own =
     '<!--[if gte mso 9]><xml><o:LastAuthor>Ann</o:LastAuthor></xml><![endif]--><meta name=Generator content="Word">' +
     "<xml><o:Author>Ann</o:Author></xml><link rel=File-List href=a_files/filelist.xml>" +
-    '<meta property="article:modified_time" content="2026-01-06T22:14:00Z">';
+    '<meta property="article:modified_time" content="2026-01-06T22:14:00Z"><meta name="description" content="Of Ann">';
   const record = '<script type="application/ld+json">{"author":"Ann"}</script>';
   for (const encode of [
     (s: string) => new Uint8Array(Buffer.from(s, "latin1")),
@@ -250,7 +250,7 @@ test("a comment ends where a browser ends it, and an island that never ends take
   assert.equal(Buffer.from(r.bytes).toString(), "<html><p>a</p><p>b</p><p>d</p><xml><p>e</p></html>");
 });
 
-test("a comment that another alone names, its window and a field's box lose who made them and when", async () => {
+test("a comment that another alone names, its window and a field's box lose who made them and when, and what the field is called", async () => {
   const told = "/Rect [0 0 5 5] /T (COMMENTERSECRET) /M (D:20260106)";
   const r = await copy(
     pdf({
@@ -263,7 +263,7 @@ test("a comment that another alone names, its window and a field's box lose who 
       ],
     }),
   );
-  assert.ok(!has(r.bytes, "COMMENTERSECRET") && !has(r.bytes, "D:20260106") && has(r.bytes, "<6E616D65>"));
+  assert.ok(!has(r.bytes, "COMMENTERSECRET") && !has(r.bytes, "D:20260106") && !has(r.bytes, "<6E616D65>"));
 });
 
 test("a copy answers its bytes, its format and the counts of images stripped and left unchanged", async () => {
@@ -802,7 +802,7 @@ test("embedded-media: a video or audio part, a PDF RichMedia, 3D, screen or soun
 // ---- what is removed ----
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-test("a PDF copy: no trailer /Info, no catalog XMP or /Perms, no annotation /T, /M or /CreationDate (a widget's field name kept), no signer, the field unsigned", async () => {
+test("a PDF copy: no trailer /Info, no catalog XMP or /Perms, no annotation /T, /M or /CreationDate (a number in the place of a widget's field name), no signer, the field unsigned", async () => {
   const r = await copy(
     pdf({
       page: "/Annots [9 0 R 10 0 R << /Type /Annot /Subtype /Text /Rect [0 0 5 5] /T (COMMENTERSECRET) /Contents (Check this) >>]",
@@ -822,7 +822,7 @@ test("a PDF copy: no trailer /Info, no catalog XMP or /Perms, no annotation /T, 
   assert.equal(catalog.Metadata, undefined);
   assert.equal(catalog.Perms, undefined);
   const widget = dicts.find((m) => nameIs(m.Subtype, "Widget"))!;
-  assert.equal(latin((widget.T as { raw: Uint8Array }).raw), "Signature1");
+  assert.match(latin((widget.T as { raw: Uint8Array }).raw), /^Field-\d+-1$/);
   assert.equal(widget.V, undefined);
   assert.equal(widget.M, undefined);
   const notes = dicts.filter((m) => nameIs(m.Subtype, "Text"));
@@ -842,12 +842,9 @@ test("a PDF copy: no trailer /Info, no catalog XMP or /Perms, no annotation /T, 
 test("a .docx copy: core and app properties emptied, custom.xml removed with its relationship and override, comment and change authors and dates emptied, their text kept", async () => {
   const r = await copy(docx());
   const core = latin(part(r.bytes, "docProps/core.xml").data);
-  assert.ok(core.includes("<dc:title>Minutes</dc:title>"));
-  for (const t of ["dc:creator", "cp:lastModifiedBy", "cp:revision", "dcterms:created", "dcterms:modified"])
-    assert.ok(!core.includes(`<${t}`), t);
   const app = latin(part(r.bytes, "docProps/app.xml").data);
-  for (const t of ["Application", "AppVersion", "Company", "Manager", "Template", "TotalTime"])
-    assert.ok(!app.includes(`<${t}>`), t);
+  assert.match(core, /<cp:coreProperties [^<>]*\/>$/);
+  assert.match(app, /<Properties [^<>]*\/>$/);
   assert.ok(!partsOf(r.bytes).some((p) => p.name === "docProps/custom.xml"));
   assert.ok(!latin(part(r.bytes, "_rels/.rels").data).includes("custom.xml"));
   assert.ok(!latin(part(r.bytes, "[Content_Types].xml").data).includes("custom.xml"));
@@ -1060,24 +1057,11 @@ test("an ODF comment's date in words, and its initials under LibreOffice's older
   assert.ok(content.includes("Check this figure"));
 });
 
-test("an ODF copy: meta.xml's named fields removed and the part kept, annotations' and changes' creator and date emptied, their text kept", async () => {
+test("an ODF copy: meta.xml kept with nothing stated in it, annotations' and changes' creator and date emptied, their text kept", async () => {
   for (const f of ["odt", "ods", "odp"] as const) {
     const r = await copy(odf(f));
     const meta = latin(part(r.bytes, "meta.xml").data);
-    assert.ok(meta.includes("<dc:title>Minutes</dc:title>") && meta.includes("document-statistic"));
-    for (const t of [
-      "meta:initial-creator",
-      "meta:generator",
-      "meta:template",
-      "meta:editing-cycles",
-      "meta:editing-duration",
-      "meta:creation-date",
-      "meta:print",
-      "meta:user-defined",
-      "dc:creator",
-      "dc:date",
-    ])
-      assert.ok(!meta.includes(`<${t}`), `${f} ${t}`);
+    assert.match(meta, /<office:document-meta [^<>]*><office:meta\/><\/office:document-meta>$/, f);
     const content = latin(part(r.bytes, "content.xml").data);
     assert.ok(content.includes("<dc:creator></dc:creator>") && content.includes("Check th"), f);
   }
@@ -1101,22 +1085,18 @@ test("an ODF copy drops settings.xml's printer name and printer setup items, und
 });
 
 test("the edits find a namespace by the prefix the part declares, in either quote and in UTF-16, leaving every other byte", async () => {
-  const core =
-    '<?xml version="1.0"?><p:coreProperties xmlns:p=\'http://schemas.openxmlformats.org/package/2006/metadata/core-properties\' xmlns:d="http://purl.org/dc/elements/1.1/"><!-- <d:creator>kept comment</d:creator> --><d:title>T</d:title><d:creator>AUTHORSECRET</d:creator><![CDATA[<d:creator>x</d:creator>]]></p:coreProperties>';
-  const utf16 = new Uint8Array([0xff, 0xfe, ...Buffer.from(core, "utf16le")]);
-  for (const data of [enc(core), utf16]) {
-    const parts = partsOf(docx({ meta: false })).map((p) => ({
-      name: p.name,
-      data: p.name === "docProps/core.xml" ? data : p.data,
-    }));
-    const r = await copy(makeZip(parts));
-    const out = part(r.bytes, "docProps/core.xml").data;
+  const settings =
+    "<?xml version=\"1.0\"?><d:settings xmlns:d='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><!-- <d:docVars>kept comment</d:docVars> --><d:zoom/><d:docVars>AUTHORSECRET</d:docVars><![CDATA[<d:docVars>x</d:docVars>]]></d:settings>";
+  const utf16 = new Uint8Array([0xff, 0xfe, ...Buffer.from(settings, "utf16le")]);
+  for (const data of [enc(settings), utf16]) {
+    const r = await copy(docx({ meta: false, extra: [{ name: "word/settings.xml", data }] }));
+    const out = part(r.bytes, "word/settings.xml").data;
     const text = out[0] === 0xff ? Buffer.from(out.subarray(2)).toString("utf16le") : latin(out);
     assert.ok(!text.includes("AUTHORSECRET"));
     assert.ok(
-      text.includes("<!-- <d:creator>kept comment</d:creator> -->") &&
-        text.includes("<![CDATA[<d:creator>x</d:creator>]]>") &&
-        text.includes("<d:title>T</d:title>"),
+      text.includes("<!-- <d:docVars>kept comment</d:docVars> -->") &&
+        text.includes("<![CDATA[<d:docVars>x</d:docVars>]]>") &&
+        text.includes("<d:zoom/>"),
     );
   }
 });

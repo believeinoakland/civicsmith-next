@@ -1,7 +1,7 @@
-// A web page's copy: its bytes as they are, less what tells who wrote it, with which program and when, none of which it
-// shows. Comments go whole (a page that an office program saved holds its properties in one), and so do the parts such a
-// program keeps for itself, the page's record of itself for programs, and every description of it but those by which a
-// browser shows it or a search names it.
+// A web page's copy: its bytes as they are, less what it says of itself and doesn't show: who wrote it, with which program
+// and when, what it is called and what it is about. Comments go whole (a page that an office program saved holds its
+// properties in one), and so do the parts such a program keeps for itself, the page's record of itself for programs, its
+// title, and every description of it but those by which a browser shows it.
 
 /** The elements whose content is no markup. */
 const RAW = /^(?:script|style|textarea|title|xmp|noembed|noframes|iframe)$/;
@@ -10,7 +10,7 @@ const RAW_END: ReadonlyMap<string, RegExp> = new Map(
 );
 /** The descriptions kept, by their name or by what they stand for. */
 const KEPT =
-  /^(?:content-type|content-language|content-security-policy|x-ua-compatible|default-style|refresh|viewport|color-scheme|theme-color|referrer|robots|description|keywords|title|(?:og|twitter):(?:title|description|type|url|image|image:(?:alt|width|height|type)|site_name|locale|card))$/i;
+  /^(?:content-type|content-language|content-security-policy|x-ua-compatible|default-style|refresh|viewport|color-scheme|theme-color|referrer|robots)$/i;
 /** The links by which an office program finds a page's other parts, and one that names its author. */
 const LINKED = /^(?:author|file-list|edit-time-data|ole-?object-data|preview|theme-?data|colorschememapping)$/i;
 /** A comment's end, as browsers have it. */
@@ -102,7 +102,10 @@ export function* untoldIn(s: string): Generator<{ readonly from: number; readonl
       if (local === "script" && /^application\/ld\+json/i.test(valueOf(tag, /^type$/i) ?? "")) {
         at = tagEnd(s, close + 2);
         yield { from, to: at };
-      } else at = close;
+      } else {
+        if (local === "title" && s.slice(at, close).trim() !== "") yield { from: at, to: close };
+        at = close;
+      }
     }
   }
 }

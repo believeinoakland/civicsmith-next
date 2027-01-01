@@ -754,12 +754,17 @@ export interface Cleaned {
 
 /**
  * A member's document cleaned of its hidden details, its format judged from its bytes alone: a PDF's latest revision
- * rewritten whole without its document and object metadata, signatures or earlier revisions; an office or ODF package
- * copied part by part without its authors, the dates its program recorded, custom properties, logs of who edited it and
+ * rewritten whole without its document and object metadata, signatures or earlier revisions, nor anything else that it
+ * says and no page shows: bookmarks, texts for those who can't see a page, the words before its pages' numbers, scripts,
+ * links to other files, and the names of its form's fields, layers and places, for which a number stands or to which a link leads
+ * without them; an office or ODF package
+ * copied part by part without any of its properties, its title and subject among them, its writers' names, the dates its program recorded, logs of who edited it and
  * printer settings, a date its format requires being written as the first of January 1980 at midnight; every embedded
  * image stripped or refused; a web page's bytes as they are without its comments, the properties an office program left in
- * it, its record of itself for programs, and every description of it but those that say how it is shown or found. Text
- * carries nothing to remove. The document's and each part's size are judged first.
+ * it, its record of itself for programs, its title, and every description of it but those that say how it is shown. Text
+ * carries nothing to remove. A PDF's copy is opened and read again, and refused as `document-unreadable` where any of this is
+ * still in it. Not taken out, since a reader of the document is given them: a picture's description in an office file or a
+ * web page, and the names of sheets, styles and bookmarks. The document's and each part's size are judged first.
  */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in

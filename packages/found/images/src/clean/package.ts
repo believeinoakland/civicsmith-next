@@ -39,6 +39,49 @@ const REMOVED_PART = (n: string): boolean =>
 const named = (el: QName, attrs: readonly string[], value: "" | typeof FIXED_DATE | null = "") =>
   attrs.map((a) => ({ el, attr: ["", a] as const, value }));
 
+// The parts that state a file's properties, each written anew without one, whatever it said: no page shows them, and who
+// gave a document, or whom it is about, is often named in its title or its subject. So nothing of them is to be looked for
+// in the copy.
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const NO_CORE = utf8(
+  `${XML_HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"/>`,
+);
+const NO_APP = utf8(
+  `${XML_HEAD}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"/>`,
+);
+const NO_META = utf8(
+  `${XML_HEAD}<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" office:version="1.2"><office:meta/></office:document-meta>`,
+);
+
+/** Whether a part of a package's properties states any: a text, or a remark. OpenDocument's states some by attributes. */
+function statesAny(bytes: Uint8Array, without: Uint8Array): boolean {
+  if (without === NO_META) return latin1(bytes) !== latin1(NO_META);
+  const s = latin1(bytes).replace(/^(?:\xef\xbb\xbf)?<\?xml[^>]*\?>/, "");
+  return /<[!?]/.test(s) || /\S/.test(s.replace(/<[^>]*>/g, ""));
+}
+
+const RELATIONSHIP = /<(?:[\w.-]+:)?Relationship(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+/** The parts that state a package's properties, each with what stands in its place: by their names, and by what the
+ *  package's own list says of one that stands elsewhere. */
+function propertiesIn(family: "ooxml" | "odf", rels: Uint8Array | null): (name: string) => Uint8Array | null {
+  const called = new Map<string, Uint8Array>();
+  for (const [tag] of rels === null ? [] : latin1(rels).matchAll(RELATIONSHIP)) {
+    const target = /\sTarget\s*=\s*["']([^"']*)["']/.exec(tag)?.[1];
+    const made = /\/metadata\/core-properties["']/i.test(tag)
+      ? NO_CORE
+      : /\/extended-?properties["']/i.test(tag)
+        ? NO_APP
+        : null;
+    if (target !== undefined && made !== null) called.set(resolvePath("", target).toLowerCase(), made);
+  }
+  return (name) => {
+    const small = name.toLowerCase();
+    if (family === "odf") return small === "meta.xml" ? NO_META : null;
+    if (small === corePropertiesPart.toLowerCase()) return NO_CORE;
+    return small === "docprops/app.xml" ? NO_APP : (called.get(small) ?? null);
+  };
+}
+
 // The edits for one part of an OOXML package, or null when it holds none. `dropped` holds the relationship ids of this
 // part (or, for a `.rels` part, of its source) whose targets are removed.
 function ooxmlRules(
@@ -55,21 +98,6 @@ function ooxmlRules(
 }
 
 function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRules | null {
-  if (name === corePropertiesPart)
-    return {
-      remove: [
-        ["dc", "creator"],
-        ["cp", "lastModifiedBy"],
-        ["cp", "revision"],
-        ["cp", "lastPrinted"],
-        ["dcterms", "created"],
-        ["dcterms", "modified"],
-      ],
-    };
-  if (name === "docProps/app.xml")
-    return {
-      remove: ["Application", "AppVersion", "Company", "Manager", "Template", "TotalTime"].map((l): QName => ["ep", l]),
-    };
   if (name === "[Content_Types].xml" && removed.size)
     return { drop: [{ el: ["ct", "Override"], when: (a) => removed.has(normalizePartName(a.PartName ?? "")) }] };
   if (n === "word/_rels/settings.xml.rels")
@@ -106,7 +134,13 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
         ...named(["cr", "reactionInfo"], ["dateUtc"], null),
         ...named(["cr", "user"], ["userId", "userName", "userProvider"]),
       ],
-      remove: n === "word/settings.xml" ? [["w", "attachedTemplate"]] : [],
+      remove:
+        n === "word/settings.xml"
+          ? [
+              ["w", "attachedTemplate"],
+              ["w", "docVars"],
+            ]
+          : [],
     };
   if (n === "ppt/commentauthors.xml")
     return {
@@ -168,24 +202,6 @@ const isPrinterItem = ([k, v]: [string, string]): boolean =>
 
 // The edits for one part of an ODF package, or null.
 function odfRules(name: string): XmlRules | null {
-  if (name === "meta.xml")
-    return {
-      remove: [
-        ...[
-          "initial-creator",
-          "generator",
-          "template",
-          "editing-cycles",
-          "editing-duration",
-          "creation-date",
-          "print-date",
-          "printed-by",
-          "user-defined",
-        ].map((l): QName => ["meta", l]),
-        ["dc", "creator"],
-        ["dc", "date"],
-      ],
-    };
   // The printer's name and its driver's setup, which carries the name again, are the ODF printer settings.
   if (name === "settings.xml")
     return {
@@ -472,6 +488,8 @@ export async function cleanPackage(
   const images = { stripped: 0, unchanged: 0 };
   const parts: ZipPart[] = [];
   let changed = removed.size > 0;
+  const rootRels = family === "ooxml" && names.has("_rels/.rels") ? await readPart(d, c, "_rels/.rels") : null;
+  const propertiesOf = propertiesIn(family, rootRels?.ok ? rootRels.bytes : null);
   for (const e of c.entries) {
     const n = normalizePartName(e.name);
     if (removed.has(n)) continue;
@@ -486,7 +504,10 @@ export async function cleanPackage(
     const media = n.endsWith("/") ? null : mediaKind(bytes);
     if (media) throw refusedAt("embedded-media", "part-media", { part: n, media });
     const kind = n.endsWith("/") ? null : imageKind(bytes);
-    if (kind) {
+    const without = propertiesOf(n);
+    if (without) {
+      if (statesAny(bytes, without)) bytes = without;
+    } else if (kind) {
       const out = await cleanImage(bytes, kind, n, CLEAN_MAX_PART_BYTES, scan);
       if (out.changed) {
         bytes = out.bytes;

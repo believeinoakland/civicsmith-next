@@ -745,12 +745,12 @@ export function docx({ extra = [] as ZipEntry[], images = true, meta = true } = 
           { name: "word/media/image2.png", data: png({ meta }) },
         ]
       : []),
-    { name: "docProps/core.xml", data: meta ? CORE : CORE.replace(/<dc:creator>.*<\/dcterms:modified>/, "") },
+    { name: "docProps/core.xml", data: meta ? CORE : CORE.replace(/<dc:title>.*<\/dcterms:modified>/, "") },
     {
       name: "docProps/app.xml",
       data: meta
         ? APP("Word")
-        : `${XML}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Pages>1</Pages></Properties>`,
+        : `${XML}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"></Properties>`,
     },
     ...(meta ? [{ name: "docProps/custom.xml", data: CUSTOM }] : []),
     ...extra,
