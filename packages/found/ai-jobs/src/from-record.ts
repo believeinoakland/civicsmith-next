@@ -215,23 +215,30 @@ function leftOf(question: string, left: string): readonly string[] {
   return [...new Set(words.split(/ ?(?:\.{3}|…) ?/))].filter((one) => standsIn(question, one));
 }
 
-/** The lines of a message that a member was shown for the question before: each is a quote of that answer whole, or one of the two
- *  that stand there as one quote, a sentence and the next. A line that only has the same words in it was never shown. */
+/** The lines of a message that a member was shown for the question before, in the order of the quotes, which is that in which they were
+ *  shown, so that "the second one" is found: each is a quote of that answer whole, or one of the two that stand there as one quote, a
+ *  sentence and the next. A line that only has the same words in it was never shown. */
 function shownBefore(quotes: FormerQuestion["quotes"], lines: ReadonlyMap<string, Line>): readonly string[] {
   const all = [...lines.values()];
-  const wanted = new Set(quotes.map(({ paper, text }) => `${paper}\n${inLine(text)}`));
-  const isShown = ({ paper, line }: Line): boolean => wanted.has(`${paper}\n${line}`);
+  const wanted = quotes.map(({ paper, text }) => `${paper}\n${inLine(text)}`);
+  const placesOf = (paper: string, line: string): readonly number[] => {
+    const place = wanted.indexOf(`${paper}\n${line}`);
+    return place === -1 ? [] : [place];
+  };
   return all
-    .filter((one, n) => {
-      const [before, after] = [all[n - 1], all[n + 1]];
-      const isWith = (first: Line | undefined, second: Line | undefined): boolean =>
-        first !== undefined &&
-        second !== undefined &&
-        first.paper === second.paper &&
-        first.address === second.address &&
-        isShown({ ...first, line: `${first.line} ${second.line}` });
-      return isShown(one) || isWith(before, one) || isWith(one, after);
+    .flatMap((one, n) => {
+      const withOther = (first: Line | undefined, second: Line | undefined): readonly number[] =>
+        first !== undefined && second !== undefined && first.paper === second.paper && first.address === second.address
+          ? placesOf(first.paper, `${first.line} ${second.line}`)
+          : [];
+      const [place] = [
+        ...placesOf(one.paper, one.line),
+        ...withOther(all[n - 1], one),
+        ...withOther(one, all[n + 1]),
+      ].sort((a, b) => a - b);
+      return place === undefined ? [] : [{ at: one.at, place }];
     })
+    .sort((one, other) => one.place - other.place)
     .map(({ at }) => at);
 }
 

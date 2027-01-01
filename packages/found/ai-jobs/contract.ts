@@ -604,8 +604,8 @@ export type FormerQuestion = {
  *  both: what either named stands, and how far it all answers is the second's.
  *
  *  `former`: the question before this one, where there is one. An AI is told its words and, by their numbers, those lines of this very
- *  message that were shown for it; a quote that is no line here is told to nobody. Only the new question is answered: nothing of a
- *  result goes by the former one. */
+ *  message that were shown for it, in the order of `quotes`, which is to be the order shown; a quote that is no line here is told to
+ *  nobody. Only the new question is answered: nothing of a result goes by the former one. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const answerFromRecord: (
   handed: Handed,
