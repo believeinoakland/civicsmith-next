@@ -66,7 +66,7 @@
 //
 // An event that the draft leaves out of the timeline, or that a sentence cites, is the one that it is now, though it was
 // joined to another since; but of one of which the project had no paper left by then, each removed or withdrawn, the draft
-// says nothing, and what it was joined to is told as if nothing had been kept of it (`eventLost` of `slice/norm-answers`).
+// says nothing, and what it was joined to is told as if nothing had been kept of it.
 //
 // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
 // public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since

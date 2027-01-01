@@ -1,11 +1,11 @@
 // Events and documents as the whole team sees them, whoever asks: what `teamTime` answers, each read as though time held
 // nothing but the attestations open to every member.
-import type { DateTime } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { EventId, EventKind, TeamDocument, TeamEvent, TeamTime } from "../contract.ts";
+import { standingTo } from "./apart.ts";
 import { plain } from "./dates.ts";
 import {
   attestationSeen,
@@ -17,6 +17,7 @@ import {
   deriveWhen,
   entityHeld,
   eventIdOf,
+  isUnfoundAmong,
   linkedEvents,
   seenStanding,
   standing,
@@ -43,7 +44,7 @@ function answersSeen(state: TimeState, ctx: CallContext, event: EventId): readon
 // canon:m3nb22 — A count is a disclosure
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: readonly string[]): TeamEvent | null {
-  const event = standing(open, id);
+  const event = standingTo(open, ctx, id);
   if (event === null) return null;
   const seen = attestationsSeen(open, ctx, event);
   if (seen.length === 0) return null;
@@ -56,16 +57,7 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: read
   const putOffFrom =
     status === null ? [] : daysPutOffFrom(open, ctx, event, dateGiven({ putOff, status, when: held }), zones);
   // As `isDayUnfound` of `src/handle.ts` judges an event that a call reads.
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const isGiven = (id: string): boolean => rows.has(id) && rows.get(id)?.in_text !== 0;
-  const asText = (one: DateTime): string => canonicalJson(plain(one) as unknown as JsonValue);
-  const isSame = (one: DateTime): boolean => when !== null && asText(one) === asText(when);
-  const isDayUnfound =
-    governing !== null &&
-    !isGiven(governing) &&
-    !dated.some(
-      (one) => one.form === "dated_fact" && isGiven(one.id) && rows.get(one.id)?.stale === null && isSame(one.when),
-    );
+  const isDayUnfound = isUnfoundAmong(seen, dated, { governing, when });
   let namesUnseen = false;
   const named = (ids: readonly string[]): readonly string[] => {
     const shown = ids.flatMap((one) => {
@@ -128,8 +120,7 @@ export function teamTimeOf(state: TimeState, ctx: CallContext, zones: readonly s
     // By what is open to the team alone, so that whoever asks is told the same.
     // canon:m3nb22 — A count is a disclosure
     withdrawn: once((id) => {
-      const stands = event(id) === null ? standing(open, id) : null;
-      return stands !== null && withdrawnSeen(open, ctx, stands).length > 0;
+      return event(id) === null && withdrawnSeen(open, ctx, id).length > 0;
     }),
   };
 }

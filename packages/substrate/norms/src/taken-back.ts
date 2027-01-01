@@ -7,11 +7,22 @@ import {
   type NeighboursCursor,
   type NeighboursPage,
   neighbours,
+  type RelationshipId,
 } from "@civicsmith/kernel-dimension";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { type EventId, eventKinds, eventOf, TIME_PACKAGE, type Time } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  type Event,
+  type EventId,
+  eventKinds,
+  eventOf,
+  eventsUndone,
+  TIME_PACKAGE,
+  type Time,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { basisSeen, boundSeen, type PeriodHeld, successorOf } from "./norms.ts";
 import { type Asked, isLeftOut, WHOLE } from "./portions.ts";
@@ -52,21 +63,46 @@ const standingOf = (state: NormsState, ctx: CallContext, events: readonly EventI
   ),
 ];
 
+/** What took an event back, as `ofEvents` tells it; `undoneAt`, of one that counts no more for the call, is when the last
+ *  that the call could see of it was withdrawn. */
+type Took = C.Undoing & { readonly undoneAt?: Instant };
+/** How what took an event back is read: as it stands, or with what counts no more beside it. */
+export type Taking = (state: NormsState, ctx: CallContext, event: EventId) => readonly Took[];
+
+/** One that took an event back: its first day, and whether it was canceled, by the event as the call reads it. */
+const tookBack = (one: C.TakenBack, by: Event): Took => {
+  const when = dateGiven(by);
+  const from = when === null ? null : dayBand(when).earliest;
+  return { ...one, next: null, from, ...(by.status === "canceled" && { isCanceled: true }) };
+};
+
+/** What the record says reversed or amended the event, as it stands. */
+const standing: Taking = (state, ctx, event) =>
+  state.given.takenBackBy(ctx, event).flatMap((one) => {
+    const by = eventOf(state.given.time, ctx, one.event);
+    return by.ok ? [tookBack(one, by.value)] : [];
+  });
+
+/** The same, and beside it each that did and counts no more for the call, by its own id in place of its relation's, which
+ *  nothing tells. */
+export const withUndone: Taking = (state, ctx, event) => [
+  ...standing(state, ctx, event),
+  ...eventsUndone(state.given.time, ctx, event).map(({ was, at }) => ({
+    ...tookBack({ relation: was.id as string as RelationshipId, event: was.id, documents: [] }, was),
+    undoneAt: at,
+  })),
+];
+
 /** What the record says reversed or amended any of these events, one that was canceled marked so: it took nothing back, but
  *  whoever doesn't see what says that it was canceled reads otherwise, so whoever keeps an answer has to name it. How much of what was decided
  *  one takes back, and from when, isn't said by that, so none ends anything for certain. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export function ofEvents(state: NormsState, ctx: CallContext, events: readonly EventId[]): readonly C.Undoing[] {
-  const { time, takenBackBy: read } = state.given;
-  const all = standingOf(state, ctx, events).flatMap((one) => read(ctx, one));
-  return all.flatMap((one) => {
-    const by = eventOf(time, ctx, one.event);
-    if (!by.ok) return [];
-    const when = state.whenOf(ctx, one.event);
-    const from = when === null ? null : dayBand(when).earliest;
-    return [{ ...one, next: null, from, ...(by.value.status === "canceled" ? { isCanceled: true } : {}) }];
-  });
-}
+export const ofEvents = (
+  state: NormsState,
+  ctx: CallContext,
+  events: readonly EventId[],
+  taking: Taking = standing,
+): readonly Took[] => standingOf(state, ctx, events).flatMap((one) => taking(state, ctx, one));
 
 /** The events at which a norm starts or by which it was enacted, as the call may read them. */
 function enactedAt(state: NormsState, ctx: CallContext, row: Row): readonly EventId[] {
@@ -80,9 +116,14 @@ function enactedAt(state: NormsState, ctx: CallContext, row: Row): readonly Even
 }
 
 /** What took back the vote that enacted a norm or at which it starts, with its next version beside one that enacted that. */
-export function enactmentTakenBack(state: NormsState, ctx: CallContext, row: Row): readonly C.Undoing[] {
+export function enactmentTakenBack(
+  state: NormsState,
+  ctx: CallContext,
+  row: Row,
+  taking: Taking = standing,
+): readonly Took[] {
   const events = enactedAt(state, ctx, row);
-  const all = events.length === 0 ? [] : ofEvents(state, ctx, events);
+  const all = events.length === 0 ? [] : ofEvents(state, ctx, events, taking);
   if (all.length === 0) return [];
   const next = successorOf(state, ctx, text(row.id));
   const its = next === null ? null : state.normRow(ctx, next);
@@ -129,13 +170,14 @@ export function endTakenBack(
   row: Row,
   { event, by }: { readonly event: string | null; readonly by: string | null },
   asked: Asked,
-): readonly C.Undoing[] {
+  taking: Taking = standing,
+): readonly Took[] {
   const acting = by === null || isLeftOut(asked, by) ? null : state.normRow(ctx, by);
   const events = [
     ...(event === null ? [] : [event as EventId]),
     ...(acting === null ? [] : enactedAt(state, ctx, acting)),
   ];
-  const all = events.length === 0 ? [] : ofEvents(state, ctx, events);
+  const all = events.length === 0 ? [] : ofEvents(state, ctx, events, taking);
   if (all.length === 0) return [];
   const endedBy = standingOf(state, ctx, events);
   const others = othersOf(state, ctx, row)
@@ -144,10 +186,10 @@ export function endTakenBack(
   const inChain = others
     .filter(({ made }) => made.some((at) => endedBy.includes(at)))
     .flatMap(({ one }) =>
-      enactmentTakenBack(state, ctx, one).map((its) => ({ ...its, link: text(one.id) as C.NormId })),
+      enactmentTakenBack(state, ctx, one, taking).map((its) => ({ ...its, link: text(one.id) as C.NormId })),
     )
     .filter(({ next }) => next !== null);
-  return all.flatMap((undoing): readonly C.Undoing[] => {
+  return all.flatMap((undoing): readonly Took[] => {
     const told = inChain.find(({ relation }) => relation === undoing.relation);
     const later =
       told === undefined
@@ -156,7 +198,7 @@ export function endTakenBack(
     const until = later === null ? null : startedBy(state, ctx, later, asked);
     if (told !== undefined) return [until === null ? told : { ...told, until }];
     if (later === null || until === null) return [undoing];
-    const again = undoing.isCanceled === true ? [] : enactmentTakenBack(state, ctx, later);
+    const again = undoing.isCanceled === true ? [] : enactmentTakenBack(state, ctx, later, taking);
     return [
       { ...undoing, next: text(later.id) as C.NormId, until },
       ...again.map((one) => ({ ...one, after: undoing.relation })),
@@ -165,9 +207,15 @@ export function endTakenBack(
 }
 
 /** The same of the end that a norm states, where that is an event. */
-export function statedEndTakenBack(state: NormsState, ctx: CallContext, row: Row): readonly C.Undoing[] {
+export function statedEndTakenBack(
+  state: NormsState,
+  ctx: CallContext,
+  row: Row,
+  taking: Taking = standing,
+): readonly Took[] {
   const end = boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row));
-  return end.stated && "event" in end ? endTakenBack(state, ctx, row, { event: end.event, by: null }, WHOLE) : [];
+  if (!end.stated || !("event" in end)) return [];
+  return endTakenBack(state, ctx, row, { event: end.event, by: null }, WHOLE, taking);
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -197,3 +245,13 @@ export const signOn = (
   { uncounted = NONE }: Pick<Asked, "uncounted">,
   date: string,
 ): C.Undoing | null => all.find(isSign(date, uncounted)) ?? null;
+
+/** Those of these that count no more, each event once, which would leave it open on the day if they did. */
+export const undoneAmong = (all: readonly Took[], date: string): C.InForceUndone => {
+  const signs = all.filter(isSign(date, NONE));
+  return [
+    ...new Map(
+      signs.flatMap(({ event, undoneAt }) => (undoneAt === undefined ? [] : [[event, { event, at: undoneAt }]])),
+    ).values(),
+  ];
+};

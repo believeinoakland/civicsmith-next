@@ -166,9 +166,9 @@ function standings(state: NormsState, ctx: CallContext, held: C.Held): C.Passage
   });
 }
 
-/** The norm's detail as the call may read it, its named parts withheld by `normDetailSeen`: what every read answers
- *  and every validator is shown of it. */
-export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonValue =>
+/** The norm's detail as the call may read it, its named parts withheld by `normDetailSeen`, and whether the limit of its
+ *  target was found. */
+const detailTold = (state: NormsState, ctx: CallContext, row: Row) =>
   normDetailSeen(
     state,
     ctx,
@@ -178,6 +178,10 @@ export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonV
     textStanding(state, row),
     textReadable(state, ctx, text(row.kind), json(row.detail)),
   );
+
+/** The detail alone: what every validator is shown of it. */
+export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonValue =>
+  detailTold(state, ctx, row).detail;
 
 /** The passages a norm was declared on whose place could not be told, as the call may read them: none of the held text
  *  where that is kept from the caller. */
@@ -224,7 +228,7 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     inquiry:
       inquiry !== null && heldAndVisible(state.record, ctx, inquiry as Id<string>).ok ? (inquiry as Id<string>) : null,
     notPublic: notPublicOf(state, ctx, row),
-    detail: normDetail(state, ctx, row),
+    ...detailTold(state, ctx, row),
     passages: standings(state, ctx, held),
     placeUndetermined: undeterminedSeen(state, ctx, row),
     removed: normRemoved(state, ctx, row),

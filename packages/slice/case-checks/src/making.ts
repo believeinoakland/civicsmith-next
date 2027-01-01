@@ -21,7 +21,6 @@ import {
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, TimelineItem, Travels } from "@civicsmith/slice-case-facts";
 import type { SideShown } from "@civicsmith/slice-contradiction";
-import { eventLost } from "@civicsmith/slice-norm-answers";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
@@ -31,7 +30,7 @@ import type { EndApart, EndedDuty, LawApart } from "./ended.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
 import type { MeasuredLeg } from "./rule-apart.ts";
-import { opensOf, ownSightOfRules } from "./seen.ts";
+import { eventLost, opensOf, ownSightOfRules } from "./seen.ts";
 import type { Judgement } from "./settling.ts";
 import type { Thing } from "./standing.ts";
 import type { How, State } from "./state.ts";
@@ -223,8 +222,7 @@ export class Making {
   eventNow = (id: string): string => eventListed(this.state.given.time, this.ctx, id as Id<string>)?.id ?? id;
   /** Whether the project had no paper left of the event that it knew by this id, as somebody who sees more joined that to one
    *  that the case may tell of: what the draft says of it is of no event then. */
-  isEventLost = (id: string): boolean =>
-    eventLost(this.state.given.answers, ownSightOfRules(this.state, this.project), id);
+  isEventLost = (id: string): boolean => eventLost(this.state, ownSightOfRules(this.state, this.project), id);
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;

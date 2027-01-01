@@ -171,7 +171,7 @@ import {
   officeActsExpungedUnderHold as officeActsExpungedUnderHoldImpl,
   officeActsFollowExpunged as officeActsFollowExpungedImpl,
 } from "./src/expunged.ts";
-import { saidOfActs as saidOfActsImpl } from "./src/reading.ts";
+import { saidOfActs as saidOfActsImpl, statementKnownBy as statementKnownByImpl } from "./src/reading.ts";
 import { OFFICE_ACTS_READINGS as OFFICE_ACTS_READINGSImpl } from "./src/readings.ts";
 import { officeActsResting as officeActsRestingImpl } from "./src/resting.ts";
 import { PARTS as ACT_PARTSImpl, DECIDED as DECISIONSImpl, SAID as SAID_BYImpl } from "./src/shapes.ts";
@@ -581,12 +581,26 @@ export const readOfficeActs: Op<
  *  names. An event is taken by any id it answers to, one merged into another since too; a key is as the occurrence has it
  *  now. An act whose event or obligation the call may not see reads as one of which nobody looked. A cell that shows
  *  any of it rests on the document of each statement, or word that none is there, it is made of, and is kept inside the
- *  team where one says `membersOnly`; a "none stated" is of the documents named, and is told with them. Made to be read by `substrate/datasets`,
+ *  team where one says `membersOnly`; a "none stated" is of the documents named, and is told with them; each also on how
+ *  its event was known (`statementKnownBy`). Made to be read by `substrate/datasets`,
  *  for the reason and the decision in a frozen table. */
 // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const saidOfActs: (acts: OfficeActs, ctx: CallContext, of: readonly ActHeld[]) => readonly ActRead[] =
   saidOfActsImpl;
+
+/** Takes the ids of statements, and of words that none is there, as `saidOfActs` answered them to the same call, and
+ *  answers of each whose event was joined to another the ways by which the call knew that event as it was said: each way
+ *  the documents that it takes, any one way being enough (`knownBy` of `substrate/time`). One that isn't among them is told
+ *  to whoever sees its document. A table that shows any of it rests on a way too, since whoever knew the other event alone
+ *  isn't told of it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const statementKnownBy: (
+  acts: OfficeActs,
+  ctx: CallContext,
+  ids: readonly StatementId[],
+) => ReadonlyMap<StatementId, readonly (readonly Id<string>[])[]> = statementKnownByImpl;
 
 // ---- asking what a document says ----
 

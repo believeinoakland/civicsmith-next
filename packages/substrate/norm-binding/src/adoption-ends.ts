@@ -4,7 +4,7 @@
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
-import { isTakenBack, type NormId, takenBack } from "@civicsmith/substrate-norms";
+import type { NormId } from "@civicsmith/substrate-norms";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { areEditions, othersAdopted } from "./editions.ts";
@@ -91,9 +91,7 @@ export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { da
     const { event } = json<{ readonly event?: EventId }>(other.start);
     return isSign({ from: event !== undefined && without.has(event) ? null : from });
   };
-  const isDoubted =
-    laterEditions(state, ctx, row).some(isOther) ||
-    isTakenBack(takenBack(state.given.norms, ctx, adoptionEvents(row)), date, without);
+  const isDoubted = force.isTakenBack(adoptionEvents(row)) || laterEditions(state, ctx, row).some(isOther);
   return isDoubted ? "not_known" : "holds";
 }
 

@@ -151,10 +151,17 @@ export class Stated {
   }
 
   /** A value told by what an id names: an event by the id that whoever makes the table knows it by, so that they see their
-   *  table still once two events that were joined are parted. The table's own cells name the one that stands, for everybody
-   *  alike. */
+   *  table still once two events that were joined are parted, where it names no other. */
   by(id: string): void {
     this.#hold([[isEvent(id) ? eventKnownAs(this.#state.time, this.#ctx, id as Id<string>) : id]]);
+  }
+
+  /** An event that a cell names, which is the one that stands, for everybody alike: where whoever makes the table knows it
+   *  by another id, it is told by both, so that once the two are parted nobody reads there the id of one they never knew. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  named(event: string): void {
+    this.by(event);
+    this.#hold([[event]]);
   }
 
   /** A value told by any one of these, each the ids it takes to see it. One that takes none, as a member's testimony, is
