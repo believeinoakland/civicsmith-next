@@ -247,8 +247,8 @@ export type LitigationHoldId = Id<"LHOLD">;
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type LitigationHolds = Branded<object, "LitigationHolds">;
 
-/** Answers the case an id names, with its project, where the call may see it, or `null`: one published, or one prepared
- *  for publication in the project named. The composition root makes it from `slice/publication`'s `publishedCases` and
+/** Answers the case an id names, with its project, where the call may see it, or `null`: one published, with the title of
+ *  its newest edition, by which an item about a hold on it is named, or one prepared for publication in the project named. The composition root makes it from `slice/publication`'s `publishedCases` and
  *  `slice/case-preparation`'s `preparedCaseSeen`. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -256,7 +256,7 @@ export type CaseReader = (
   ctx: CallContext,
   project: unknown,
   id: unknown,
-) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
+) => { readonly case: Id<"CASE">; readonly project: Id<string>; readonly title?: string } | null;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler and items,
  *  bound with `LITIGATION_HOLDS_ITEMS`; its hold on questions it opens; the handles of actions, the docket, the
@@ -919,7 +919,8 @@ export type HoldUnsaidCode = "hold_unsaid";
 /** What an item about a hold says: that it was released; that something was removed while one stood, as unlawful to
  *  hold, by a member's own judgment; the same where who removed it isn't said; that something it covers went out of sight
  *  as given in confidence, and is locked; or that this is a copy put back, without what was locked for it. The values that
- *  come with a code: `by`, who released the hold or removed the thing. */
+ *  come with a code: `by`, who released the hold or removed the thing; and, for a reader who may see the hold, `on`, what
+ *  kind of thing it is on, as the fields of `HoldOn` are called. */
 export type HoldToldCode =
   "hold_released" | "removed_under_hold" | "removed_by_unsaid" | "locked_under_hold" | "left_with_copy";
 /** What an item says about a hold with no sentence on its dispute: that it is still to be said. */
@@ -944,7 +945,11 @@ export type DisputeOverCode = "dispute_over";
  *
  *  A To-do, to whoever placed a hold with no sentence on its dispute, from before one was asked for or since it was
  *  removed. And to each member told of a dispute one
- *  while it stands, and a Status once it is over: with the sentence, and nothing of what the hold is on. */
+ *  while it stands, and a Status once it is over: with the sentence, and nothing of what the hold is on.
+ *
+ *  Any other about a hold that its reader may see stands under the project, where the reader may see that, and has as its
+ *  subject's title the name of the action, or of the published case, that the hold is on; so has one about a threat by
+ *  where it came. */
 // canon:7vkb7r — Litigation hold
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with

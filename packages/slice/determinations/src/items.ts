@@ -1,5 +1,5 @@
 // What members are told: that a determination reads undetermined, and why; and that the outcome of a norm of one came to be
-// another. What is shown is worked out for its reader as they ask; the notes that the consumer keeps (`FELL`, `RESTATED`)
+// another. What they are told of a paper handed over stands in `handed-waits.ts`. What is shown is worked out for its reader as they ask; the notes that the consumer keeps (`FELL`, `RESTATED`)
 // say only of which determinations, and since when.
 import { type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import { type Addressed, declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
@@ -10,6 +10,7 @@ import { partOf, readFor } from "./answers.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { reevaluate, supersede } from "./determining.ts";
 import { determinationSeen, type Eyes } from "./eyes.ts";
+import { HANDED_WAITS } from "./handed-waits.ts";
 import { type DeterminationKept, latestLook, supersededBy } from "./kept.ts";
 import { pageOf } from "./pages.ts";
 import { normKey } from "./spelling.ts";
@@ -57,7 +58,11 @@ const OUTCOME_MOVED = must(
   }),
   "the kind of item for a determination of which the outcome of a norm came to be another",
 );
-export const DETERMINATIONS_ITEMS: typeof C.DETERMINATIONS_ITEMS = Object.freeze([LOOK_AGAIN, OUTCOME_MOVED] as const);
+export const DETERMINATIONS_ITEMS: typeof C.DETERMINATIONS_ITEMS = Object.freeze([
+  LOOK_AGAIN,
+  OUTCOME_MOVED,
+  HANDED_WAITS,
+] as const);
 
 /** The member who looked at it last, while they take part in its project; else its active owners, or nobody yet. */
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
@@ -129,7 +134,7 @@ function tellsMoved(eyes: Eyes, kept: DeterminationKept, looked: string, n: numb
 // canon:m3nb22 — A count is a disclosure
 export const producer = (state: State): ItemProducerSpec => ({
   name: "determinations",
-  raises: DETERMINATIONS_ITEMS,
+  raises: [LOOK_AGAIN, OUTCOME_MOVED],
   async read(ctx, after, limit) {
     const show = ({ is, n, determination, act, at }: NotedRow) => {
       const seen = determinationSeen(state, ctx, determination);

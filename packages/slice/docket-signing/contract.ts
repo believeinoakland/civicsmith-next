@@ -1227,6 +1227,10 @@ export type StillPublishedCode = "unlawful_still_published" | "ordered_still_pub
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type StillHeldCode = "unlawful_still_held";
 
+/** What an item about a withdrawal says: that another owner withdrew one edition, or every one through the newest, with
+ *  `by`, `edition` and the `entry`; and the reason it published, which goes with one of them and is never said alone. */
+export type CaseWithdrawnCode = "edition_withdrawn" | "editions_withdrawn" | "withdrawal_reason";
+
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each addressed
  *  to owners goes to the owners of the case's project as they stand when it is read, and is seen by them alone. No item
  *  of any kind names a project, a document or a filing that its reader may not see.
@@ -1280,7 +1284,11 @@ export type StillHeldCode = "unlawful_still_held";
  *  of `intake/capture` says is told, and seen only by who may see the document. Where those are projects' owners it
  *  names to each caller only the projects they see, and isn't shown to one who sees none of them. It names the ground
  *  and the day, and offers `expungeDocument` of `intake/withholding`; it leaves by the general "resolve", and by itself
- *  once the document is gone. */
+ *  once the document is gone.
+ *
+ *  A Status for each withdrawal, to the owners but the one who signed it: who withdrew which editions, when, and the
+ *  reason published. It asks for nothing and leads to the docket (`placings`); it leaves once a later edition is
+ *  published. Of an entry of which a copy put back doesn't tell who signed it there is none. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
@@ -1296,6 +1304,7 @@ export const DOCKET_SIGNING_ITEMS: readonly [
   ItemKind<StillPublishedCode>,
   ItemKind<StillHeldCode>,
   ItemKind<EntryMissingCode>,
+  ItemKind<CaseWithdrawnCode>,
 ] = DOCKET_SIGNING_ITEMSImpl;
 
 // ---- removing what may not be held ----

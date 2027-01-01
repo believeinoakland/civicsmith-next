@@ -91,6 +91,17 @@ function allSee(state: State, document: string, copy: string): boolean {
   return its != null && its.every((project) => copys.includes(project));
 }
 
+/** The documents of which a copy may take the place of what a filing rests on: that one; and of a copy, the document the
+ *  filing was made on and each that the copy in force was made from, where the call may see it, so that a better copy of
+ *  the same original takes a worse one's place. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function originalsOf(state: State, ctx: CallContext, held: Held): ReadonlySet<string> {
+  const now = held.stated.document;
+  if (now === null) return new Set();
+  const made = arrivalsOf(state.given.capturing, now).flatMap(({ came, from }) => (came === "redacted" ? from : []));
+  const before = [held.document, ...made].filter((one) => one !== null && holdsDocument(state, ctx, one));
+  return new Set([now, ...before.flatMap((one) => one ?? [])]);
+}
 /** The document a filing rests on once it is stated anew, or why the copy given can't stand in its place. A copy that a
  *  purge took leaves the first document to be copied again. */
 // canon:yq4kcs — Only the submitter redacts its own material
@@ -108,17 +119,21 @@ function restsOn(
   const unseen = documentRefused(state, ctx, held.kind, copy, "copy");
   if (unseen !== null) return unseen;
   const its = copy as InformationId;
-  const from = purged ? held.document : now;
+  const before = purged ? held.document : now;
   const unfit = refuse("copy_not_fitting", { items: [its] });
-  const made = arrivalsOf(state.given.capturing, its).some((one) => one.came === "redacted" && one.from === from);
-  if (from === null || !made || !allSee(state, from, its)) return unfit;
+  const of = purged ? new Set<string>(before === null ? [] : [before]) : originalsOf(state, ctx, held);
+  const made = arrivalsOf(state.given.capturing, its).flatMap(({ came, from }) =>
+    came === "redacted" && from !== null && of.has(from) ? [from] : [],
+  );
+  // Nobody who sees the filing now may lose sight of it.
+  if (before === null || its === now || made.length === 0 || !allSee(state, before, its)) return unfit;
   if (held.kind === "response") {
     // It is what was sent only where it came by the very arrival that the response is kept to have come by.
     const by = held.came?.arrival ?? null;
     const sent = by !== null && tellable(state, ctx, its).arrivals.some(({ arrival }) => arrival === by);
     return sent ? accept(its) : unfit;
   }
-  return copyRefused(state, ctx, held.kind, its, new Set(keys.has(from) ? [from] : [])) ?? accept(its);
+  return copyRefused(state, ctx, held.kind, its, new Set(made.filter((one) => keys.has(one)))) ?? accept(its);
 }
 
 type Restated = Answer<typeof C.restateFiling>;

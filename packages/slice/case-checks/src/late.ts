@@ -1,5 +1,5 @@
 // What a case already published would have to disclose were it signed today and does not: of each calculation it rests
-// on and of each finding of another team's. Conflicts in the record the docket asks for itself.
+// on, of each finding of another team's, and of each outcome it states. Conflicts in the record the docket asks for itself.
 import { canonicalJson, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
@@ -17,9 +17,9 @@ type Ctx = Parameters<LateDisclosures>[0];
 type Late = readonly LateDisclosure[] | null;
 const late = (
   code: C.LateDisclosureCode,
-  values: Readonly<Record<string, string | number>>,
+  values: LateDisclosure["values"],
   since: Instant,
-  ids: readonly (string | number)[] = Object.values(values),
+  ids: LateDisclosure["values"][string][] = Object.values(values),
 ): LateDisclosure => ({
   // The code with the ids alone: the same each time, whatever the words or the instant come to be.
   key: [code, ...ids].join(" "),
@@ -69,6 +69,13 @@ export const lateDisclosuresOf =
         if (told === null) return null;
         found.push(...told);
       }
+    if (document.outcomes.length > 0) {
+      // Who determined what, and what came of it, is the second slot's to tell. Until it is filled nobody can.
+      const over = (await state.determinations?.over(ctx, document.project, at)) ?? null;
+      if (over === null) return null;
+      for (const { carried, is, why, determination, since } of over)
+        found.push(late("outcome_over", { is, why, determination }, since, [carried]));
+    }
     return found;
   };
 

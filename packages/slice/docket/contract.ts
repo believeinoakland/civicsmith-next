@@ -859,7 +859,7 @@ export type FilingMoved = "filing_moved";
 export type FilingSettled = "filing_settled";
 
 /** Takes a filing, how it stood when read, what it is now to state, why it is changed, and a redacted copy of its
- *  document that is to stand in that one's place from now on, or `null` to leave the document; and states it so. What
+ *  document, or of the original of that one (`CopyNotFitting`), that is to stand in its place from now on, or `null` to leave the document; and states it so. What
  *  it stated before stays in the record, as does the arrival a response came by. Where a copy takes the document's
  *  place, all that is stated from then on, its own reason and note among it, and why it was changed are told to whoever
  *  may see the copy; a reason or a note given before is told only to a call that may see the document it was given on,
@@ -900,8 +900,9 @@ export type KindFixed = "kind_fixed";
 
 /** What a filing is to rest on, or the copy that is to stand in its document's place, is no redacted copy that it may
  *  rest on.
- *  - *In a document's place* (`restateFiling`), whatever the filing is: it is no redacted copy of that document,
- *    however else the same bytes came, or not all who may see the document may see the copy, so that the filing would
+ *  - *In a document's place* (`restateFiling`), whatever the filing is: it is no redacted copy of that document, nor,
+ *    where that is a copy itself, of one it was made from or that the filing was made on, which the caller may see,
+ *    however else the same bytes came; or not all who may see the document may see the copy, so that the filing would
  *    go out of the others' sight. One made from several documents goes by what was taken out of that one.
  *  - *A response, a statement or a reaction,* whether from the start or in its document's place, rests on no redacted
  *    copy that the team made, and on no file cut from one, though only who it is from leaves anything out of it. What
