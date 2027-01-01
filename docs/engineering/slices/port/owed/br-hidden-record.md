@@ -29,3 +29,5 @@
 - `slice/case-checks` `CaseChecksStart` -> none: `app/plane` and the tests' worlds of `slice/case-preparation`, `slice/case-signing` and `slice/success-records` give `answers` and `calendar` in this change.
 - `slice/case-facts` `InputFigures` -> none: `workedOut` may be left out; `slice/case-checks` states it and `slice/case-document` goes by it in this change.
 - `slice/case-words` `FixedLabel` -> none: `held_beyond`, `held_only`, `held_unlooked` and `held_unplaced` are new; `slice/case-document` says them in this change.
+- `slice/renditions` `carry` -> none: `covers` is asked of an archive too, for the names in it; `slice/case-evidence` answers by a member's look at it in this change, and `slice/docket-documents` answers as of everything that there is nothing to cover.
+- `slice/case-evidence` `HomeDetailsShown` -> none: `holds` is new; `ui/case` shows it in this change.

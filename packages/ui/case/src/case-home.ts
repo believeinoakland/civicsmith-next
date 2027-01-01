@@ -322,7 +322,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   // What is ticked is of this document as it was shown: another's, or what somebody else said since, begins anew.
   const of = `${formOf(view, `home-${looking.document}`)}-found-${shown.shown}`;
   const may = isIn(view) && contributes(view);
-  const { checked: before, unread, unheaded, readsStreets, notLookedThrough, publicBy, lists } = shown;
+  const { checked: before, unread, unheaded, readsStreets, notLookedThrough, holds, publicBy, lists } = shown;
   const isAsked = publicBy?.by !== "record";
   const saidPublic =
     publicBy?.by === "member" ? line(said("screen.case.home-public-said"), called(gotAt(publicBy.where))) : null;
@@ -355,6 +355,14 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
       ? null
       : layout("note", said("screen.case.home-not-looked"), space, said(codeWord("redaction", notLookedThrough))),
     readsStreets || notLookedThrough !== null ? null : layout("note", said("screen.case.home-no-streets")),
+    holds === null
+      ? null
+      : layout(
+          "stack",
+          small(said("screen.case.home-holds")),
+          holds.whole ? null : layout("note", said("screen.case.home-holds-part")),
+          list(holds.names.map((name) => called(name))),
+        ),
     unread.length === 0
       ? null
       : layout(

@@ -161,7 +161,7 @@ export async function materialIn(
       .join("\n");
   const looks = lookedAt();
   const travels = new Map<string, Carried | null>();
-  // Each document asked of a member's look: beside those of the case, every file of an archive that one was cut from.
+  // Each document asked of a member's look: beside those of the case, every archive that one was cut from, and its files.
   const lookedFor = new Set<Id<string>>();
   for (let at = 0; at < seen.length; at += CONTENT_PAGE_MAX) {
     const some = seen.slice(at, at + CONTENT_PAGE_MAX);
@@ -215,12 +215,13 @@ export async function materialIn(
       vouching(one.id),
     ),
   );
-  // The other files of the archive that travels with a document, which may travel only while each reads as it does.
+  // The archive that travels with a document, and its other files: it may travel only while each reads as it does.
   const beside = (document: Id<string>, container: Sha256Hex | null): readonly Id<string>[] => {
     if (container === null) return [];
     const archive = archiveOf(state, ctx, document, container);
     return [...lookedFor].filter(
-      (one) => one !== document && archive !== null && behindOf(state, one, "unpacked").includes(archive),
+      (one) =>
+        one !== document && archive !== null && (one === archive || behindOf(state, one, "unpacked").includes(archive)),
     );
   };
   return { materials, days: days as C.DaysKept, pins: pinsOf(state, draft, materials, began, beside, isUncited) };

@@ -1155,7 +1155,9 @@ export type ShownMoved = "shown_moved";
  *  by what the document counts as public, `null` for not: the record, or a member, with where they say anybody can get it; whether a
  *  member said that it lists private persons by race or the like, `null` where nobody was asked;
  *  where figures may be telephone numbers under a heading that nothing read (`HeadingUnread` of `slice/renditions`);
- *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who
+ *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; of an
+ *  archive, in `holds`, the name of each file in it, with its folders, which goes with it and which the member looks through,
+ *  and whether that is all of them, `null` for any other; who
  *  last checked it for this draft and when, `null` where nobody has as it stands; and the copy that would travel
  *  (`slice/renditions`), `null` where nothing is covered or none could be made, and why. `shown` is given back with an
  *  act on it. */
@@ -1172,12 +1174,13 @@ export type HomeDetailsShown = {
   readonly unheaded: AsData<PrintedDetails["unheaded"]>;
   readonly readsStreets: boolean;
   readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
+  readonly holds: { readonly names: readonly string[]; readonly whole: boolean } | null;
   readonly checked: { readonly by: Actor; readonly at: Instant } | null;
   readonly copy: AsData<CoveredCopy> | null;
   readonly cannot: AsData<CoverUnmade> | null;
 };
-/** Takes a draft and a document that its case would carry, or that an archive it would carry holds, and answers what of
- *  a person was found in it and how it stands. It goes by the document's own file (`printedDetails` of
+/** Takes a draft and a document that its case would carry, or that an archive it would carry holds, or an archive that one
+ *  of these was cut from, and answers what of a person was found in it and how it stands. It goes by the document's own file (`printedDetails` of
  *  `slice/renditions`). A photo's people, and whether it shows such a list, are its marks' (`photoMarks` of `slice/renditions`), and an observation is its
  *  author's own words: neither is a document here. Admitted to a session of a member who has joined the project and may
  *  see the document. */
@@ -1212,7 +1215,9 @@ export type AddressMalformed = "address_malformed";
  *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
  *  the place of the check before it. A document that could not be looked
  *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
- *  cover: it then travels as it is, and a mark in it is refused. It holds for this draft, and a next
+ *  cover: it then travels as it is, and a mark in it is refused. So is an archive, for the names, folders and comments in
+ *  it, and each archive in that by itself: unchecked, what was cut from it goes without it, and one cited as itself waits.
+ *  One not all of whose names are known is `files_unavailable`. It holds for this draft, and a next
  *  edition's is asked anew; a case already prepared with another copy is void. The document is not changed, and what one
  *  project covers in it is told to no other. Admitted to a session of a member who has joined the project and holds
  *  contribute. Rung: reversible. */

@@ -12900,6 +12900,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
+  "screen.case.home-holds": {
+    en: "The names of the files in this archive, with their folders, go out with it. Read them yourself, and what was written into the archive beside the files, its comments, which aren't shown here. Where somebody's home address or telephone number stands there, don't save this: the files cut from it then go along without it.",
+  },
+  "screen.case.home-holds-part": {
+    en: "Not all that is in this archive is known, so this can't be saved.",
+  },
   "screen.case.home-no-place": {
     en: "It can't be covered by itself. Mark where it stands, below: each address or number by an area of its own, or the whole page.",
   },

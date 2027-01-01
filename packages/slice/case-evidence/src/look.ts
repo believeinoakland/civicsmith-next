@@ -19,12 +19,13 @@ import { nameOf } from "./declare.ts";
 import { askedOf, contributorOn, doorFor } from "./door.ts";
 import { isPhoto, materialIn } from "./material.ts";
 import { behindOf, isObservation, reachIn, seesMaterial } from "./reach.ts";
-import { type Look, lookActOf, lookOf, readingNow, saidBefore } from "./said.ts";
+import { type Look, lookActOf, lookOf, namesInside, readingNow, saidBefore } from "./said.ts";
 import { type Here, moved, runIn, type State } from "./state.ts";
 import { LOOK } from "./tables.ts";
 import { accept, asJson, json, refuse, refuseFor } from "./values.ts";
 
-/** Whether a draft's case would carry a document, or an archive that holds it, as the caller may see. A photo's people
+/** Whether a draft's case would carry a document, or an archive that holds it or that one of its documents was cut from, as
+ *  the caller may see. A photo's people
  *  are its marks', an observation is its author's own words, and a register's file never travels: none is looked
  *  through here. */
 async function carries(state: State, ctx: CallContext, door: Here, id: string): Promise<Id<string> | null> {
@@ -39,7 +40,8 @@ async function carries(state: State, ctx: CallContext, door: Here, id: string): 
       : document;
   }
   const archives = new Set(seen.flatMap((one) => [one, ...behindOf(state, one, "unpacked")]));
-  if (!behindOf(state, document, "unpacked").some((archive) => archives.has(archive))) return null;
+  const isHeld = archives.has(document) || behindOf(state, document, "unpacked").some((one) => archives.has(one));
+  if (!isHeld) return null;
   const [travels] = await carry(state.given.renditions, ctx, [document], () => null);
   return travels == null || isPhoto(travels) || travels.as === "register_extract" ? null : document;
 }
@@ -102,6 +104,7 @@ function shownBy(
     unheaded: told.unheaded,
     readsStreets: told.readsStreets,
     notLookedThrough: why,
+    holds: namesInside(state, document),
     checked: look === null ? null : { by: look.by, at: look.at },
     copy,
     cannot,
@@ -202,6 +205,8 @@ export async function checkRun(
   if (!stands.ok) return stands;
   const { document, read, shown } = stands.value;
   if (shown.shown !== args.shown) return refuse("shown_moved");
+  // Nobody can say of names that weren't shown that no person's home stands in them.
+  if (shown.holds?.whole === false) return refuse("files_unavailable");
   const { project, here } = door.value;
   const known = new Set(read.told.details.map(({ key }) => key));
   const strange = args.notPersonal.findIndex((key) => !known.has(key));

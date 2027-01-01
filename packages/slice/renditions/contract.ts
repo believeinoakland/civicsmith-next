@@ -820,7 +820,7 @@ export const howItTravels: Op<
 /** Takes the handle, the call's context, at most `CONTENT_PAGE_MAX` (`slice/content`) documents, what the case
  *  covers in each, and whether it is for a public docket, left out for a case; and returns how each travels, in the order asked, `null` for one the call may not see or that has no
  *  capture; more than that is a defect and throws. `covers` is asked of each document that is no photo, and of each
- *  file of an archive that one was cut from: it answers what is to be covered there, none where a member looked and
+ *  archive that one was cut from, for the names, folders and comments in it, and each file and archive in that: it answers what is to be covered there, none where a member looked and
  *  there is nothing, `null` where nobody looked, and `private_list` for a list of private persons that wasn't public,
  *  which keeps an archive that holds it here too. A covered copy that is not made yet is made, and what an archive
  *  holds is kept, as **After waiting** at the head has it. On a docket a photo that is public by a member's mark alone goes

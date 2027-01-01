@@ -2,41 +2,23 @@
 // file, and that it is told nothing of any other. No authority is asked: each timestamp is put there as the team holds one.
 import assert from "node:assert/strict";
 import { ATTESTATIONS_PACKAGE } from "@civicsmith/intake-attestations";
-import { captureAddress, filesInArchive } from "@civicsmith/intake-gathering";
 import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Attribution, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, bytesOf, DAY, SECOND, value, type World } from "@civicsmith/world";
-import { bring, gatheringOf } from "@civicsmith/world/intake-capture";
-import { pagesOf } from "@civicsmith/world/intake-fetch";
+import { bring } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { draftOn } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
+import { archived } from "./archived.ts";
 import { finding, lookThrough, on, pinned } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
-import { zipped } from "./zip.ts";
 
 type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
 const told = async (w: World, draft: string, document: string): Promise<Told> => {
   const one = (await pinned(w, draft)).materials.find(({ material }) => material === document);
   return one !== undefined && "own" in one ? one : assert.fail(JSON.stringify(one));
 };
-type Files = Parameters<typeof zipped>[0];
-/** Has ann capture an archive that an address serves: itself, and what is held of each file in it. */
-async function archived(w: World, name: string, files: Files) {
-  const [address, body] = [`https://port.example/${name}.zip`, zipped(files)];
-  pagesOf(w).set(address, { type: "application/zip", body });
-  const ended = await w.done("ann", captureAddress, {
-    ...{ address, page: "as_served", archiveSave: "declined", signIn: null },
-    weighing: { classification: "fact", criticality: "supporting" },
-    purpose: { question: null, project: null },
-  });
-  await w.settle();
-  const archive = ended.outcome === "captured" ? ended.document : assert.fail(JSON.stringify(ended));
-  const { entries } = value(filesInArchive(gatheringOf(w), archive as Id<string>, null, 10));
-  const cut = entries.items.map(({ state }) => ("document" in state ? String(state.document) : assert.fail("not cut")));
-  return { document: String(archive), capture: sha256(body), cut };
-}
 /** Puts a timestamp there as held over a capture, whose token is these words; answers its token's digest. */
 function stamped(
   w: World,

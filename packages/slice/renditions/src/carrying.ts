@@ -207,7 +207,7 @@ function containerOf(asked: Asked, document: Id<string>): ContainerCarried | nul
 }
 
 /** Why an archive may not travel now, `null` where it may. What stays is told before what passes, and that nobody looked
- *  through a file of it only once nothing else keeps it. */
+ *  through it, or a file of it, only once nothing else keeps it. */
 function archiveRefused(asked: Asked, archive: Id<string>): Kept | null {
   const { state, ctx, covers, insides } = asked;
   if (isSupplied(state, archive)) return { why: "not_fetched", passes: false };
@@ -220,7 +220,10 @@ function archiveRefused(asked: Asked, archive: Id<string>): Kept | null {
   const kept = [...keptBy(state, archive, files, (one) => isUseAwaited(asked, one))];
   if (unknown !== null) kept.push({ why: "contents_unknown", passes: unknown });
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
-  const covered = covers === null ? [] : files.filter((file) => fileIs(state, file) !== "archive").map(covers);
+  // An archive goes with the names and the folders of its files, and with its own comments, and so does each archive in it:
+  // a look through one is asked for as through a file.
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  const covered = covers === null ? [] : [archive, ...files].map(covers);
   const isCovered = covered.some((cover) => cover !== null && cover.length > 0);
   if (isCovered) kept.push({ why: "holds_covered", passes: false });
   const told = kept.find(({ passes }) => !passes) ?? kept[0];
