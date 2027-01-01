@@ -9,4 +9,5 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const TIME_SCREEN_WORDS = {
   "screen.subject.grade-day-not-found": { en: "because this day wasn't found in the words cited" },
+  "screen.timeline.link-by-passage": { en: "The passage that says so is enough. A link has no day of its own." },
 } as const satisfies Record<string, ScreenWord>;
