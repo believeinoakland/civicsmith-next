@@ -1,10 +1,16 @@
-# Left of item 1348 after the first writer (1 January 2027). Branch claude/br-case, pushed. NO test run
-Built: G6, G1, G4 (the commit "found/rule-questions, slice/case-facts: a keeper's writing reads ..."). Nobody but the writer has read it.
-NOT begun: sections 2 to 5 of design.md, the certificate itself (two words, three ops, `answers_handed`, `had: { handed }`, `handed` of QuestionRead, `handing_unsaid` and `handing_unagreed`, the sentence, the case's evidence, the checker's limit and specification, ui/matter's form, ui/published). Stopped between the jobs for want of room: about 550 lines in 11 packages, two writers in turn as the paper has it.
-## Where to begin
-1. Read the lines at the head of design.md, which govern.
-2. found/rule-questions: `documentCode` (src/passages.ts) says `not_from_body` for everybody; only `keptSays` (src/silence.ts) knows that it is the keeper's writing. Let `keptSays` turn that answer into the two new codes, or none where `agreed`; nothing else may take `handed`.
-3. claude/br-rest-matter is in the branch now (ui/matter and codes/found-rule-questions.ts have its words), so its condition is met.
+# Left of item 1348 (1 January 2027, second writer). Branch claude/br-case, pushed. NO test run; types, biome, the key lists and Node's own reader are clean
+Built: all of sections 2 to 6. Nobody but the writer has read: e123f72463 (mends of the join), be86e7ccdb and what follows it.
+## Otherwise than the paper, for the reader
+- `answers_handed` has a row for each word (`agrees_to`, `over`), not one for each paper: no word is written over.
+- `startNormAnswers` takes `activeMembers` and `isSourceUnnamed` (app/plane gives both; the three worlds of tests too).
+- Ten refusal codes, all `handed_...`. `HandedShown` tells what the caller may do (`maySay`, `mayAgree`, `mayTakeBack`, `closed`).
+- `statesOf` reads `handing_unagreed` as `handing_unsaid`, or a word that waits would hold back a case that is unclear anyway.
+- slice/success-records is touched too (`handedUnnamed` of src/ruling.ts; `isUnnamed` of slice/case-checks): its suite is due by the branch anyway.
+- leaving.ts holds a keeper's paper to what it says, though nobody vouched for it, so it can't be left out as saying nothing.
+- Beside the button the upload's own words don't stand: the page says to open the paper, whose own page shows how it came in. To show them in place, ui/matter would have to read provenance, which it doesn't today.
+- slice/case-facts' contract stands at 99,975 bytes: nothing more fits without a split or a cut.
 ## Runs, when the coordinator says so
-By `once` first: found/rule-questions brought (new), questions; slice/case-facts brought (new); slice/norm-answers misled, moved (two expectations turned to `kind_not_shown`). found/rule-questions' suite is due by this alone.
-Notices: ncxmcpcwh by G6, G1, G4 (G2 and G5 came with br-rest-matter); naq0y1baa and nf4gm71te (g7b99s) wait for sections 2 to 5.
+By `once` first, new: found/rule-questions brought, handed; slice/case-facts brought, handed; slice/case-document handed; slice/norm-answers handed (workerd); ui/matter handed. Changed: found/rule-questions questions; slice/norm-answers misled, moved; slice/case-evidence duty-apart (one more case); slice/case-checks cut-rules, name-told.
+Then each package once: those of the branch, found/rule-questions, slice/success-records, slice/determinations, tool/case-checker, edge/words, ui/published, ui/matter.
+## For Arch, one fold
+The last sentence of g7b99s ("Not built yet ...") goes; section 9 of design.md has what comes with it.

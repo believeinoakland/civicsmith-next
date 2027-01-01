@@ -29,3 +29,10 @@
 - 00:23 br-hold-1 LANDING 1 BUILT WHOLE (2b66e9f0b8 8c92781448 24aed42a1f cb8644f649 unread). STARTED: their reader, who then builds LANDING 2 on claude/br-hold-2 (from br-hold-1). ui/action + ui/shell are opened by it: tell Port B #23.
 - 00:25 br-line-of-page BUILT 4ed286fd99 (10 suites). STARTED its reader, who also ends ui/document (nmp7rp071 npb8npjm0 n4shwp5br half). Two late mends of matter/projects go into br-rest-joint.
 - 00:30 br-case FIFTH READING (54dcef43f8 private path as a title), JOINED with br-rest-joint d6dbcfa2cc, 1348 begun e0538a3e5e (G6 G1 G4). STARTED: reader of the three, who builds 1348 sections 2-5.
+- 00:33 br-rest-joint READY 979a269afe (read by Port #42; waits for 1421, Port B money). STARTED br-type1 (n8tz6fynh, found/redaction).
+- 00:36 br-line-of-page READ 1532ee8271 (Port #42 too). STARTED: lines of SCANS on it. PLAN: one joint = br-rest-joint + br-line-of-page + br-type1 + a ui/find unit (sorted.md unit 4 + ngr6pbg2n if Port B #23 agrees), after money.
+- 00:38 br-type1 BUILT 49eecc78d6 (n8tz6fynh; once pdf-older, once pdf, check found/redaction). STARTED its reader, who then builds br-rest-find (n4shwp5br n5nfnn1eh n8rh445th n19fj7v6z).
+- 00:47 scans on br-line-of-page BUILT (7fad1e661d de03d98ce8). STARTED their reader, who joins br-line-of-page into br-rest-joint and reckons the suites due.
+- 00:52 1421 share 4 FAILED: edge/words say.test (avoided word "knows" in screen.person.fact-locality): mended, pushed once share 1 has ended. avoid.py holds new sentences against the lists: RUN IT on each branch before its PR. due.mjs tells which suites a change makes due.
+- 00:56 br-hold-1 READ 80d7ab590a; br-hold-2 BUILT f7e70b6665 but for two gaps. STARTED its reader, who closes them (placer counts as told: decided by Port #42).
+- 01:00 br-case: join read, 1348 BUILT WHOLE 8971a59fd8. STARTED sixth reader, who writes the landing pages (units/br-case).

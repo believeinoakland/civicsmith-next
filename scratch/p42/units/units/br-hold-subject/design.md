@@ -51,7 +51,7 @@ Two things the store settles by itself: `askHold` over the whole store from a pr
 | **Who is told** | new table `told`: hold, member, act, when; only added to |
 | **What a told member answered** | new table `bears`: member, the ids of the thing, each hold asked of and yes or no, when. In no copy, shown to nobody, cleared after a day |
 
-`place_hold` asks for the sentence and the names; "nobody else" is an answer. `tell_of_hold` (new) gives a standing hold a sentence, words it anew, or names more members. Beside the sentence stands: "Everybody you name reads this sentence, with your name. They don't learn what the hold is on. Leave out what they may not know." Beside the names: "Think of everybody who may have something about it. Whoever isn't told may remove what only they see."
+`place_hold` asks for the sentence and the names; "nobody else" is an answer. `tell_of_hold` (new) gives a standing hold a sentence, words it anew, or names more members. Beside the sentence stands: "Everybody you name reads this sentence, with your name. They don't learn what the hold is on. Leave out what they aren't meant to learn." Beside the names: "Think of everybody who may have something about it. Whoever isn't told may remove what only they see."
 
 Whoever sees what the hold is on sees all of it, as now. A told member who doesn't see that reads the sentence, who placed it, since when, and later that it ended. Their To-do says: "You are asked to keep what you have about: [sentence]. When you remove something that only you see, you are asked whether it bears on this. Changing a note keeps nothing of what stood there before." To anyone else the hold isn't there.
 
