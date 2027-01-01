@@ -105,6 +105,7 @@ import {
   checkAnswer as checkAnswerImpl,
   checkJoiningWords as checkJoiningWordsImpl,
   checkProposed as checkProposedImpl,
+  sentenceAround as sentenceAroundImpl,
 } from "./src/answer.ts";
 import { guideRules as guideRulesImpl } from "./src/guide.ts";
 import { resultWithout as resultWithoutImpl, wordsWithout as wordsWithoutImpl } from "./src/without.ts";
@@ -341,6 +342,15 @@ export const checkProposed: (
   words: readonly ProposedText[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
+
+/** Takes words given as a document's own (`quote` of `ProposedText`) and what was read, and returns all of each sentence
+ *  that they reach into, as the first document that has them is written there, its line breaks too, where they are
+ *  less than it says: what an AI whose quote is withheld as `rests_on_nothing` is to give instead, a heading above it
+ *  too. `null` where no part that was read has the words, where they stand by themselves, or where that is over 1,000
+ *  characters. Nothing that would be withheld passes by it. */
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+export const sentenceAround: (words: string, against: Pick<CheckedAgainst, "read">) => string | null =
+  sentenceAroundImpl;
 
 /** Takes what a run came to, what of its readings its member may read now, what they asked, and why they may not read
  *  the rest: that they have left the project the run was over, or, still in it, may no longer see something that it

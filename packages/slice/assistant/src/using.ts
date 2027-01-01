@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import type { LookGiven } from "@civicsmith/slice-looks";
-import type { ToolGiven, WordsOf } from "@civicsmith/slice-run-kinds";
+import type { MembersOnlyUncounted, ToolGiven, WordsOf } from "@civicsmith/slice-run-kinds";
 import { sentByRun, showDocument, tryAddress } from "@civicsmith/slice-run-web";
 import { hasCapture, keepCapture } from "./captures.ts";
 import { keepTold, mayHaveTold, noting, type ToldOf } from "./carried.ts";
@@ -247,6 +247,17 @@ function pagesOf(own: ReadInRun["own"]): number {
   return Math.min(own.parts.length, Math.max(1, Math.ceil(written / PAGE)));
 }
 
+/** How an empty look stands that left out nothing but texts for members alone. */
+const MEMBERS_ONLY: MembersOnlyUncounted = "members_only_uncounted";
+/** What a look bears out of an answer, `null` where it can't be told whether anything was there. One that left uncounted
+ *  only what members alone may read found nothing, and whoever shows a sentence on it says so beneath. */
+// canon:ej0xnp — The assistant answers only from what the team holds
+function lookedAs({ level, state, condition, subject }: LookGiven): ReadInRun["looked"] {
+  const isEmpty = state === "looked_absent" || (condition as string | null) === MEMBERS_ONLY;
+  if (state === "looked_indeterminate" && !isEmpty) return null;
+  return { level, found: !isEmpty, of: subject.kind === "entity" ? subject.entity : null };
+}
+
 /** Keeps what came of a use, where the run is still at it; what a stretch that is over brought is dropped. */
 async function kept(
   state: State,
@@ -291,14 +302,7 @@ async function kept(
           takes: call.takes as Json,
           answer: answered.value,
           own,
-          looked:
-            look === null || look.state === "looked_indeterminate"
-              ? null
-              : {
-                  level: look.level,
-                  found: look.state !== "looked_absent",
-                  of: look.subject.kind === "entity" ? look.subject.entity : null,
-                },
+          looked: look === null ? null : lookedAs(look),
         },
         call.id,
       );

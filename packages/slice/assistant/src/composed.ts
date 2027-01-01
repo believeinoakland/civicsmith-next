@@ -4,7 +4,7 @@
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 import type { StepCame } from "@civicsmith/fleet-agent";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
-import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { declareIdKind, type JsonValue, parseAnnotationId, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, describeOp } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { newDraftId } from "@civicsmith/kernel-work";
@@ -17,6 +17,7 @@ import {
   type ReadInRun,
   type RunResult,
   type SuggestedWhy,
+  sentenceAround,
 } from "@civicsmith/slice-answer-check";
 import { addressStands } from "@civicsmith/slice-run-web";
 import { FINDS_FORM, findsIn, keepFinds } from "./finds.ts";
@@ -138,17 +139,34 @@ const NOT_OF_ONE_WORD: ReadonlySet<ReturnType<typeof checkProposed>[number]> = n
   "figure_not_read",
   "address_apart",
 ]);
-/** Why what is proposed may not be, each text of it judged by itself. `handed` is what came with the work, for the op that
- *  receives it. `request` is the id that `takesOf` put in the field of that name: no word of the AI's, and by chance its
- *  digits may read as a telephone number. */
+/** Whether a text is, whole, an id by its form: a file's digest, one that `kernel/work` draws, or one of the record's. */
+function isIdByForm(words: string): boolean {
+  if (/^(?:(?:work|proposal|draft)-[0-9a-f]{32}|[0-9a-f]{64})$/u.test(words)) return true;
+  if (parseAnnotationId(words).ok) return true;
+  const prefix = words.slice(0, words.indexOf("-"));
+  return [false, true].some((slugged) => {
+    const kind = declareIdKind(prefix, "opaque", "sequential", slugged);
+    return kind.ok && parseId(kind.value, words).ok;
+  });
+}
+/** Whether a value has a text, whole and letter for letter; never a stretch within one, where anybody may have written it. */
+const hasWhole = (value: JsonValue, words: string): boolean =>
+  typeof value === "string"
+    ? value === words
+    : value !== null && typeof value === "object" && Object.values(value).some((one) => hasWhole(one, words));
+
+/** Why what is proposed may not be, each text of it judged by itself, and, where words given as a document's own are less
+ *  than what it says there, the whole that they were taken from, by which the AI gives them again. `handed` is what came
+ *  with the work, for the op that receives it. By chance the digits of an id may read as a telephone number. So that is
+ *  asked neither of `request`, the id that `takesOf` put in the field of that name, nor of any other that stands whole in
+ *  what the run read or was `given`: the rest is the AI's own, whatever it looks like. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 function wrongIn(
   takes: JsonValue,
   tool: Proposing,
   against: CheckedAgainst,
-  handed: JsonValue | null,
-  request: string | null,
-): readonly string[] {
+  { handed, request, given: had }: Handed,
+): { readonly why: readonly string[]; readonly reads: readonly string[] } {
   const codes = new Set(codesIn(toldAs(tool).takes));
   const { quotes = [], repeats = [], cells = [], named = [] } = tool.proposes;
   const isIn = (fields: readonly string[], field: string) => fields.some((name) => field.endsWith(`.${name}`));
@@ -157,17 +175,35 @@ function wrongIn(
   const texts = textsIn(takes).filter((one) => one.words.trim() !== "" && !codes.has(one.words) && !isOurs(one));
   // A cell is told by those beside it, so all of a table are judged together.
   const table = texts.filter(({ field }) => isIn(cells, field)).map(({ words }) => ({ cell: words }));
+  const isHeld = (words: string): boolean =>
+    isIdByForm(words) &&
+    (had.some((one) => hasWhole(one, words)) ||
+      against.read.some((one) => one.documents.some((id) => id === words) || hasWhole(one.answered, words)));
+  const reads = new Set<string>();
   const wrong = texts
     .filter(({ field }) => !isIn(cells, field))
     .flatMap(({ words, field }) => {
-      if (isIn(quotes, field)) return checkProposed([{ quote: words }], against);
-      if (isIn(repeats, field)) return checkProposed([{ repeats: words }], given);
-      if (isIn(named, field)) return checkProposed([{ name: words }], against);
-      const why = checkProposed([words], against);
-      return /\S\s+\S/u.test(words.trim()) ? why : why.filter((one) => !NOT_OF_ONE_WORD.has(one));
+      const judged = (): ReturnType<typeof checkProposed> => {
+        if (isIn(quotes, field)) return checkProposed([{ quote: words }], against);
+        if (isIn(repeats, field)) return checkProposed([{ repeats: words }], given);
+        if (isIn(named, field)) return checkProposed([{ name: words }], against);
+        const why = checkProposed([words], against);
+        return /\S\s+\S/u.test(words.trim()) ? why : why.filter((one) => !NOT_OF_ONE_WORD.has(one));
+      };
+      const why = judged();
+      const whole = isIn(quotes, field) && why.includes("rests_on_nothing") ? sentenceAround(words, against) : null;
+      if (whole !== null) reads.add(whole);
+      return why.includes("contact_given") && isHeld(words) ? why.filter((one) => one !== "contact_given") : why;
     });
-  return [...new Set([...wrong, ...checkProposed(table, against)])];
+  return { why: [...new Set([...wrong, ...checkProposed(table, against)])], reads: [...reads] };
 }
+/** What a run was handed: what its request asked, for the op that receives it, and its id; and all that it was given to
+ *  begin with. */
+type Handed = {
+  readonly handed: JsonValue | null;
+  readonly request: string | null;
+  readonly given: readonly JsonValue[];
+};
 
 // ---- what is made of an answer ----
 
@@ -244,16 +280,21 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
   const tools = proposingOf(state, run);
   const pass: Sent[] = [];
   const failed: Json[] = [];
+  const began = askedOf(state, run, run.work.answer);
+  const request = isObject(began?.given) ? (began.given as Shape) : {};
+  const ask = request.ask ?? null;
+  const asked = began?.asked ?? null;
+  // The id of its request it isn't to write at all.
+  const had = [ask, request.subject ?? null, run.over, asked?.is === "request" ? null : asked] as readonly JsonValue[];
   for (const one of given as readonly JsonValue[]) {
     if (!isObject(one) || typeof one.tool !== "string") return null;
     const tool = toolNamed(tools, one.tool) as Proposing | null;
     const takes = tool === null ? null : takesOf(state, run, tool, one.tool, one.takes as JsonValue);
     if (tool === null || takes === null) return null;
-    const handed = receives(state, run, one.tool) ? (askedOf(state, run, run.work.answer)?.given ?? null) : null;
-    const ask = isObject(handed) ? ((handed.ask ?? null) as JsonValue) : null;
-    const why = wrongIn(takes, tool, against, ask, run.request);
+    const handed = receives(state, run, one.tool) ? ask : null;
+    const { why, reads } = wrongIn(takes, tool, against, { handed, request: run.request, given: had });
     if (why.length === 0) pass.push({ tool: one.tool, takes });
-    else failed.push({ tool: one.tool, takes, why });
+    else failed.push({ tool: one.tool, takes, why, ...(reads.length === 0 ? {} : { reads }) });
   }
   return { pass, failed };
 }

@@ -247,13 +247,19 @@ test("a document's own words are given by the place a person reads, and a page i
 });
 
 // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
-test("that no document names somebody is a look only where all were read and nothing was left out", () => {
+test("that no document names somebody is a look only where all were read, and says whether texts for members were counted", () => {
   const asked = { entity: ENTITY, after: null, limit: 10 };
-  const look = (answer: JsonValue, more = {}) => reads("documents_naming", { ...asked, ...more }, answer).look?.state;
-  assert.equal(look({ items: [], next: null }), "looked_absent");
-  assert.equal(look({ items: [HELD], next: "more" }), "partial");
-  assert.equal(look({ items: [], next: null, membersOnly: true }), undefined);
-  assert.equal(look({ items: [], next: null }, { after: "a page" }), undefined);
+  const look = (answer: JsonValue, more = {}) => {
+    const given = reads("documents_naming", { ...asked, ...more }, answer).look;
+    return given === null ? null : [given.state, given.condition];
+  };
+  assert.deepEqual(look({ items: [], next: null }), ["looked_absent", null]);
+  assert.deepEqual(look({ items: [HELD], next: "more", membersOnly: true }), ["partial", null]);
+  // So each answer to an AI reads, whether or not a text was left out.
+  const uncounted = ["looked_indeterminate", "members_only_uncounted"];
+  assert.deepEqual(look({ items: [], next: null, membersOnly: true }), uncounted);
+  assert.equal(look({ items: [], next: "more", membersOnly: true }), null);
+  assert.equal(look({ items: [], next: null, membersOnly: true }, { after: "a page" }), null);
 });
 
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
