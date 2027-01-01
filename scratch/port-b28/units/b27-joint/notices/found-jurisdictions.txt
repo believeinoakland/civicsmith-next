@@ -1,0 +1,43 @@
+nef7ra074  requirement  9rb3br  A fault in what Civicsmith ships is reported by a short standard description that a member sends, from just before the first general release on  (open)
+  change cthr20728: Harvest map §6 item 1113 (Bob, 28 December 2026, 04:35 UTC, on qea7gb1zf, typed in chat): a copy of Civicsmith comes to write a standardized description of a flaw, of a few thousand bytes at most, dropped in some manner to civicsmith.dev; it is added just before the first general release.
+  new entry:
+    title:
+      A fault in what Civicsmith ships is reported by a short standard description that a member sends, from just before the first general release on
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A team's copy writes a standardized description of a fault in a list of questions, a law or a deadline that Civicsmith ships, and it goes to civicsmith.dev. It is a few thousand bytes at most. It holds what the faulty thing is called, its version, the question or the fact it is about, and the member's own words. The copy puts in nothing of the team or of the act that was looked at.
+      
+      The member is shown the whole of it, and sends it by an act of their own. No program sends one by itself.
+      
+      It is built just before the first general release. Until then a screen shows the list, its version and where its law was read, and offers no report.
+  cited at: (nowhere in this package)
+
+ny8ssgn1b  requirement  z9ye0f  How a fault report reaches civicsmith.dev, and who reads and keeps it, is not decided  (open)
+  change cthr20728: Harvest map §6 item 1113 (Bob, 28 December 2026, 04:35 UTC, on qea7gb1zf, typed in chat): a copy of Civicsmith comes to write a standardized description of a flaw, of a few thousand bytes at most, dropped in some manner to civicsmith.dev; it is added just before the first general release.
+  new entry:
+    title:
+      How a fault report reaches civicsmith.dev, and who reads and keeps it, is not decided
+    kind:
+      rule
+    standing:
+      open
+    status:
+      current
+    body:
+      It is not decided how a report of a fault is handed over to civicsmith.dev, nor who reads the reports and keeps them. That goes with who keeps the lists of questions. Civicsmith's own website stores nothing and holds no accounts, so a report needs an exception to that or a place of its own.
+  cited at: (nowhere in this package)
+
+n83s5dtva  flaw  phrasingKinds  (open)
+  from: report by vm:2190 2027-01-01T05:10:25.146Z
+      On found/jurisdictions `phrasingKinds`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F15, in part. Weight 3.** In a letter written for the team "The town should never lower a rent for any tenant." isn't pointed out as a policy position, though the guide's step promises it ("Read any sentence pointed out as a policy position"), and "We support ..." and "should adopt" are. And "The team asks the Selectboard to vote ..." is "taken to state a fact, and cites nothing that shows it", though it asks.
+      Way: a plan > Comment for the team > write these two sentences > the list of what is pointed out.
+      Should: a sentence of a position is pointed out (n32n8k); one that only asks isn't told as a fact.
+      Cause: the phrases of the kind `position` are few (src/languages/en.ts; slice/filings src/pointing.ts asks them), and none has "should never", "should not", "must not" or "ought to" after a body. For the second look at how slice/filings src/sentences.ts tells an asking.
+      Apart from it, and not in this notice: that "The Harbour Master is corrupt and has lied to the board." may be approved. No rule reaches it; it is put as a question.

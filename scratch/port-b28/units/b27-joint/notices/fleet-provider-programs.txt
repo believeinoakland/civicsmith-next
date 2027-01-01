@@ -1,0 +1,15 @@
+ndaa5cdqj  flaw  j5fgvq  (open)
+  from: report by vm:13159 2026-12-31T16:26:00.616Z; report by vm:3651 2026-12-31T18:45:35.756Z
+      Claude Code is offered with one of its ways of signing in only. Its row in `src/programs.ts` says `takesKey: false`, so `src/hold.ts` answers `openKey` with "way-not-offered", and the adapter names no `keyName`.
+      
+      `j5fgvq` asks that the program stay as Anthropic publishes it, "with none of its ways of signing in taken away". Anthropic's page (https://code.claude.com/docs/en/legal-and-compliance, read 31 December 2026) says that customers "may not remove, disable, or restrict any authentication method built into it (including methods that permit signing in with a Claude account or the user's own API key)". The binary is unmodified, but whoever uses it through Civicsmith can't use their own key with it.
+      
+      To mend: `takesKey: true` and `keyName` for `claude-code`; the rule in CLAUDE.md that only a key "that no model's address takes" counts gets this exception, with its reason; `slice/ai-catalog` then offers `program_key` for it, and the test that looks for a program with `takesKey` and `signInEnds` is looked at. See in the same piece of work whether signing in through Bedrock, Google Cloud or Microsoft Foundry, which the page names too, is restricted by how the program is run, and tell Arch.
+      
+      The subscription way stays exactly as it is. Before a plan is offered to a real team; not before the first walk.
+      
+      What of this notice is done, and what is left (31 December 2026, branch claude/br-lasting-key; Arch decided that the notice stays open for the rest).
+      
+      Done: Claude Code can be run by the member's own Anthropic key. `takesKey` is true, and the adapter hands the key over as `ANTHROPIC_API_KEY`. The way (`program_key`) stands on the row `anthropic-api` of dist/ai-list's plans alone, since such a key is charged by use; the two subscription rows don't offer it. Claude Code prefers a key in its environment to a sign-in (https://code.claude.com/docs/en/authentication, "Authentication precedence"), so the key is there only in a run whose account was given one, and in no subscription's; a case in test/host.test.ts holds that. An account that is out of credit is told as a limit.
+      
+      Left: Amazon Bedrock, Google Cloud and Microsoft Foundry, which Anthropic's page names among the ways too, are still closed by how the program is run. The container reaches Anthropic's hosts alone (src/reach.ts), no variable that chooses a cloud is set (`CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`), and only one value can be handed over by the form. It needs more hosts, a form for more than one value, and a row for each kind of account. Nothing asks either for a long-lived token (`CLAUDE_CODE_OAUTH_TOKEN`) or for a sign-in to a Console account. Before a plan is offered to a real team; not before the first walk.

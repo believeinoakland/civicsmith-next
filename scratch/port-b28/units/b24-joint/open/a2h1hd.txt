@@ -1,0 +1,12 @@
+nrevdhwvp  requirement  fxg4qc  Every AI run starts at a member's act, with four exceptions  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+    title before:
+      Every AI run starts at a member's act, with two exceptions
+    title now:
+      Every AI run starts at a member's act, with four exceptions
+    body before:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, and exploring that an account's owner has switched on. Nothing else opens a focus or runs AI unattended.
+    body now:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, exploring that an account's owner has switched on, the copying out of a scanned page that seems to hold a table, which an administrator can turn off for the team, and the looking through of material limited to some projects for what bears on another project's question, which an account's owner can turn off. Nothing else opens a focus or runs AI unattended.
+  cited at: packages/kernel/credentials/contract.ts ((file)), packages/kernel/credentials/contract.ts (ExploringRuns), packages/kernel/credentials/contract.ts ((file)), packages/kernel/credentials/src/ai.ts (openExploring), packages/kernel/credentials/src/ai.ts (provideAi), packages/kernel/credentials/src/handles.ts ((file)), packages/kernel/credentials/test/workers/ai.cases.ts (Cases.a member opens a run in their own call, over a question they see or a project they have joined), packages/kernel/credentials/test/workers/ai.cases.ts (Cases.exploring opens a run over a question with no session, for a member or the team, whose act is on its credential), packages/kernel/credentials/test/workers/ai.cases.ts (Cases.a run opens only under a live credential the caller minted that holds none, and never at the assistant's call)

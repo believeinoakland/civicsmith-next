@@ -1,0 +1,24 @@
+--- a/packages/substrate/time/src/ids-seen.ts
++++ b/packages/substrate/time/src/ids-seen.ts
+@@ -6,7 +6,7 @@
+ import { sql } from "@civicsmith/kernel-store";
+ import type { EventId } from "../contract.ts";
+ import { idsRead } from "./cascade.ts";
+-import { attestationsSeen, documentsOnce, standing } from "./events.ts";
++import { attestationsSeen, documentsOnce, standing, withdrawnSeen } from "./events.ts";
+ import { text } from "./shapes.ts";
+ import type { TimeState } from "./state.ts";
+ import { ATTESTATION, CHANGE, EVENT, PIECE } from "./tables.ts";
+@@ -94,8 +94,10 @@
+   };
+   const documentsOf = (row: Readonly<Record<string, unknown>>) =>
+     documentsOnce(state, text(row.id)) as readonly Id<string>[];
+-  const own = new Set(seen.map((one) => text(one.id)));
+-  const papers = new Set(seen.filter((one) => one.form === "dated_fact").map((one) => canonicalJson(documentsOf(one))));
++  // What was withdrawn of the event gives the call what was kept by that id still: nobody is late for a withdrawal.
++  const counted = [...seen, ...withdrawnSeen(state, ctx, stands)];
++  const own = new Set(counted.map((one) => text(one.id)));
++  const papers = new Set(counted.filter((one) => one.form === "dated_fact").map((one) => canonicalJson(documentsOf(one))));
+   const held = state
+     .rows(sql`SELECT id, seq FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`)
+     .map((row) => ({ id: text(row.id), seq: Number(row.seq), documents: documentsOf(row) }))

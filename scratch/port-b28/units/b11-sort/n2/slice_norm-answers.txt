@@ -1,0 +1,23 @@
+ng2cn4z21  flaw  readBeforeLaying  (open)
+  from: report by vm:16170 2026-12-27T14:51:15.059Z
+      `readBeforeLaying` names no paper of a search that couldn't be read whole. `question.missing` gives the days a record isn't held for, and `why` gives `record_incomplete`; neither says which document it was.
+      
+      `screens-answers.md` §2.3 asks of the form for a search: "A page nobody could read whole is named." `g7b99s` asks that Civicsmith say what is missing. Where one paper is held for a day, a member can tell it by the day: the form lists the paper under that day and says that none that can be read whole is held for it. Where two are held for a day, or the paper that lists the days is the one not read whole, they can't tell which to have read again.
+      
+      Suggested: the answer names each document given, but those a term alone is of, for which `searchedIn(...).through` is `part`. The caller named each of them and sees it, so nothing withheld is told. `ui/matter` then names them in `wouldRead` (`src/laying.ts`).
+      
+      Nothing false is told today and no outcome goes wrong by it. Found in the reading of unit 10b.
+
+ndeq09c47  requirement  0bwqpp  What a norm turns on is asked in one published list of questions, the same for everybody  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way.
+    body now:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too.
+      
+      Where the words need a judgment that no binding text or court has made, nobody answers that. Where such words ask for one thing beside others that can be checked, as in "within ten days, and promptly", the list names them as not looked at, for which the law gives no measure. Where the whole norm turns on them, or an exception does, the list has a question for them. If the outcome turns on that alone, it is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way, unless an exception rests on words without a measure.
+  cited at: packages/slice/norm-answers/contract.ts (ListRef)

@@ -1,0 +1,15 @@
+nd11q1182  requirement  s9p9w3  Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there  (open)
+  change c9k71m6kz: Harvest map §6 item 1388 (1 January 2027, a session, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what the second walk found, a figure told as its source's own though the passage lacks it (nygr4g9e9).
+    body before:
+      Where a member enters words as a rule's or a contract's own, a day as a document's, or a fact as what a document says of a person, the text at the passage cited is asked whether it has them. The answer is kept with what was entered: it has them, it hasn't, or that can't be told. Of a date of an action or of a plan's option it isn't kept, but asked anew each time the date is read. Nothing is refused for it, since a scan may be read wrongly.
+      
+      What wasn't found is told as the member's reading, and where it can't be told whether the text has it, that is said. "Not found" is said only of a text that was read whole, and not by a machine. (Not built yet for a day on the page of a proceeding, and for a plan's dates on the plan's own pages.)
+      
+      By a day that its passage was found not to give, nothing is told to be overdue, late or in time. A duty, and a date of an action, reads as not due yet until that day, with the doubt beside it, and as undetermined after it, with that reason. No letter and no case gives such a day, and it puts no documents in order. Where another document gives the same day, it is that document's.
+    body now:
+      Where a member enters words as a rule's or a contract's own, a day as a document's, a fact as what a document says of a person, or a figure of money with its year, the text at the passage cited is asked whether it has them. The answer is kept with what was entered: it has them, it hasn't, or that can't be told. Of a date of an action or of a plan's option it isn't kept, but asked anew each time the date is read. Nothing is refused for it, since a scan may be read wrongly.
+      
+      What wasn't found is told as the member's reading, and where it can't be told whether the text has it, that is said. "Not found" is said only of a text that was read whole, and not by a machine. Of a figure it is said only once the ways in which a source may print it were tried, and of a year only where the passage says another. (Not built yet for figures, for a day on the page of a proceeding, and for a plan's dates on the plan's own pages.)
+      
+      By a day that its passage was found not to give, nothing is told to be overdue, late or in time. A duty, and a date of an action, reads as not due yet until that day, with the doubt beside it, and as undetermined after it, with that reason. No letter and no case gives such a day, and it puts no documents in order. Where another document gives the same day, it is that document's.
+  cited at: (nowhere in this package)

@@ -1,0 +1,50 @@
+[] [ 'read_team_page', 'team_zone', 'archive_saving', 'looks_for' ] Civicsmith
+Search
+Explanations: prompt
+Queue 3
+A
+Working · not public · seen by your team's members
+Home
+Queue
+3
+Find
+Add
+Projects
+People
+Settings
+Add › Watched addresses
+See everything watched
+A watched address
+
+What your team's Civicsmith looks at by itself, and what each look found.
+
+https://oakland.example/W-1
+
+How often
+Every week, as a member set it
+How it stands
+Next look December 20, 2026 at 10:00 AM UTC
+Last look
+Never checked
+Last time the source answered
+Never checked
+Last day
+None is set
+Watched for
+The whole team
+Fetched in the name of
+ana, December 20, 2026 at 10:00 AM UTC
+How it came to be watched
+A member asked for it.
+What to keep
+The page as the site sent it
+A copy in a public web archive
+Don't ask a web archive.
+Look now
+This is watched for the whole team, so what kind of document it is settles how often. An owner can set it for an address watched for their project.
+Set a last day
+A plan or another project relies on this, so it isn't offered to be stopped here.
+EVERY LOOK
+
+This could not be read. This release of Civicsmith has no such act.
+This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.

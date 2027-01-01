@@ -1,0 +1,7 @@
+On substrate/analysis `EvidenceOf`, kind flaw. Weight 3, of a government. Nobody meets it until a screen both joins two events and names a duty's time as what a calculation measures; today none does either.
+A duty that an event set running, and that a calculation measures as met, reads as overdue once that event is joined into another (`mergeEvents` of substrate/time).
+Cause, twice. The duty's time is asked for under the key made of the id of the event that stands, and the calculation is kept under the joined one's (`occurrenceEvidence`, src/calculations.ts:883, `e.occurrence = ask.occurrence`). And `startedSeen` (src/evidence.ts, last line) compares the id kept with the ids that `eventsConcerning` answers, which are those of standing events alone; so the calculation is withheld from everybody as of something they can't see, on its own page too. After `partEvents` both are right again.
+Should: what measures the time of a joined event goes on counting for the one that stands, for whoever sees something of the joined one, and the calculation stays to be read.
+To do: obligations asks the sources for each key whose id is all the call's (`eventIdsSeen` of substrate/time, `since` null, which comes with np05e9esh); `startedSeen` takes the id kept where it is such an id of the event found. No contract text changes.
+To mind: whoever sees nothing of the joined event isn't told of the calculation by this. A calculation that joins neither stays as it is.
+Found by reading the code; nothing was run.

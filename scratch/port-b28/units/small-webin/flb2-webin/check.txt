@@ -1,0 +1,13 @@
+(node:2032) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b4-webin
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats packages/intake/text
+
+Passed: 61 tasks in 9.2 minutes
+  39 had passed before (0 from the shared cache, 39 from this machine's)
+  22 ran, 0 failed
+  slowest: @civicsmith/found-formats#test:stretches 445 s, @civicsmith/found-formats#test:many 394 s, @civicsmith/found-formats#test:pictures 279 s, @civicsmith/found-formats#test 275 s, @civicsmith/found-formats#test:long-bodies 220 s, @civicsmith/found-formats#test:many-sheets 190 s, @civicsmith/intake-text#test 103 s, @civicsmith/found-formats#test:docx 102 s
+  22 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798334231131.log
+exit 0

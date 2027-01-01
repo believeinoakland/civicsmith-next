@@ -1,0 +1,15 @@
+screen.contradiction.kind-unworded
+screen.contradiction.no-date
+screen.contradiction.no-words
+screen.document.held-unworded
+screen.document.marks-unread-because
+screen.document.newer-untold
+screen.document.not-compared
+screen.document.not-looked-for
+screen.document.passage-unread
+screen.document.pictures-untold-because
+screen.document.source-not-looked
+screen.document.transcribe-no-estimate
+screen.document.version-untold
+screen.find.later-untold
+screen.money.not-found-unread

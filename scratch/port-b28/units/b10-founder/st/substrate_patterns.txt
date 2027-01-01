@@ -1,0 +1,2 @@
+packages/substrate/patterns/src/state.ts:98 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends

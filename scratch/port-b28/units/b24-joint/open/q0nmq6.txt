@@ -1,0 +1,39 @@
+nq3es252q  flaw  graph  (open)
+  from: report by port-b-22 2026-12-31T22:39:37.164Z; report by vm:5007 2027-01-01T01:42:42.458Z
+      On ui/shell `graph` (src/kit/graph.ts), kind flaw. Weight 4. From the first internal walk, F9.
+      Way: a money trail's picture with six figures between the same two. Two lines left the frame at both sides, two amounts stood nowhere, the others couldn't be matched with their lines, and no line showed its direction.
+      ui/subjects now draws one line for each pair and direction, so six lines between two no longer come from there; any other caller can still ask for them.
+      Should: every line and every label lies within the frame, and a line shows which way it goes.
+      Cause, not proved: the frame (`viewBox`, line 416) and the bend of lines between the same two. Look there first. No line has a mark at its end.
+      
+      On ui/shell `graph` (src/kit/graph.ts), kind flaw. Weight 4. The last point of n8rh445th; read from the code.
+      Explore connections from one thing to another that is three or more steps off: the picture shows what is around the start and not the chain asked for to its end. The chain stands in words beneath.
+      Cause, two parts: 1. `placed` sets out a center, what is next to it and what is one step further (`NEAR`, `FAR`), and draws nothing beyond. 2. ui/find src/explore.ts, `around`, gives the picture the walk of two steps from the center alone (`FROM_ONE` in explore-seen.ts), also when an end is chosen; the walk between the two never reaches it.
+      Should: with an end chosen, the picture reaches it along the most direct chain (y0f0b8).
+      To do: `graph` takes a chain to draw out beyond its second ring, however long within ten steps; then `around` gives it the first path of `between`. The shell comes first: a longer walk handed to it today would be cut at the second ring and nothing would say so.
+
+nq4ypb7z0  flaw  linkBeside  (open)
+  from: report by vm:28630 2027-01-01T03:21:47.432Z
+      On ui/shell `linkBeside`, kind flaw. Weight 2. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F24, made twice.
+      A member filling in a form on Matter is offered "Open the document in another tab to mark a passage", with "What you have chosen here stays." Pressed, the document opens in the same tab, and all that was chosen in the form is gone. Since a passage that isn't marked yet can be had in no other way from there, whoever follows the page loses the form each time.
+      Way: Matter > Bring a passage > choose a document in which no passage is marked > the link.
+      Should: a link made to open beside the page opens beside it, and what was chosen stays (vq682y).
+      Cause: src/start.ts, `#followed` (from line 888), takes over each link of the program's own addresses and never looks at its `target`; `linkBeside` (src/kit/layout.ts:354) gives `_blank`. In the program's own pages only ui/matter src/choosing.ts:198 is met by it; links to other sites are let through.
+      To do: leave a link alone whose `target` is `_blank`.
+
+nem8qtj4x  flaw  searchBox  (open)
+  from: report by vm:28644 2027-01-01T03:21:47.996Z
+      On ui/shell `searchBox`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F7, in several packages, one mend here.
+      "Look for it" pressed with nothing typed does nothing at all: no word, no list. Met on Document ("The other document", "Which theme") and on Request records ("Which office").
+      Should: it says what to type, as every other act with something missing does.
+      Cause: each caller turns empty words into "nothing looked for": ui/document src/picking.ts:90, ui/action src/choosing.ts:86 to 90. By the code ui/matter src/choosing.ts:78, ui/projects src/looking.ts:116, ui/question src/citing.ts:540 and ui/subjects src/choosing.ts:101 do alike.
+      To do, as the session's: `searchBox` takes the words for "type something first", and with them given an empty press says them at the field and doesn't call `does`. Not where an empty search means "show all", as on Find, People and Themes, which give none.
+
+ntqmmjpms  flaw  ActOptions  (open)
+  from: report by vm:2402 2027-01-01T05:10:32.559Z
+      On ui/shell `ActOptions`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-3. Weight 3.** "Reasoned" stands on buttons that ask no reason, and its explanation says "You are asked why, and your reason becomes part of the record." "Add this AI", "Switch on" and "Set the limit" are done at once; "Run the test" and "Connect this account" open a box that says it again and asks for the password alone.
+      Way: AI providers > Test an AI that isn't listed > Add this AI; or Your AI > Connect this account. Five times.
+      Should: the sentence only where there is a field for the reason (w872jp).
+      Cause: src/acts.ts:358 draws the mark's sentence by the act's weight, and the field by `asksReason(op, options.reason)` (src/weight.ts:46); where a screen says `reason: "none"` the two part. Either the op takes no reason, and then it isn't of that weight, or the explanation goes by what is asked. Words: edge/words marks.ts:19.

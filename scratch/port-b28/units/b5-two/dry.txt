@@ -1,0 +1,44 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+substrate/analysis Calculation  changed, its comment alone  ← edge/words, ui/question, ui/subjects
+substrate/analysis calculationsOf  changed  ← edge/words, ui/question, ui/subjects
+substrate/analysis occurrenceEvidence  changed, its comment alone  ← edge/words, ui/question, ui/subjects, app/plane
+substrate/datasets DatasetsStart  changed, its comment alone  ← edge/words, ui/find, ui/subjects
+substrate/datasets Table  changed  ← edge/words, ui/find, ui/subjects, substrate/analysis (changed here)
+substrate/datasets ValidOn  changed  ← edge/words, ui/find, ui/subjects
+substrate/money AccountingPeriod  changed, its comment alone  ← edge/words, ui/find, slice/contradiction-acts, substrate/money-sums, substrate/obligations (changed here)
+substrate/money authorityChain  changed, its comment alone  ← edge/words, ui/find
+substrate/money factsChangedAfter  changed, its comment alone  ← edge/words, ui/find, slice/contradiction-acts, slice/contradiction, slice/projects
+substrate/money factsConcerning  changed, its comment alone  ← edge/words, ui/find, slice/projects, substrate/organisations (changed here)
+substrate/money factsOfParty  changed, its comment alone  ← edge/words, ui/find, substrate/interest-checks, substrate/obligations (changed here)
+substrate/money followFlow  changed, its comment alone  ← edge/words, ui/find
+substrate/money fundTypeOf  changed, its comment alone  ← edge/words, ui/find
+substrate/money FundTypeRead  changed, its comment alone  ← edge/words, ui/find, ui/subjects
+substrate/money MoneyStart  changed, its comment alone  ← edge/words, ui/find
+substrate/money registerBindingResolver  changed, its comment alone  ← edge/words, ui/find, app/plane, slice/contradiction-acts, slice/contradiction, substrate/analysis (changed here), substrate/datasets (changed here), substrate/obligations (changed here), substrate/organisations (changed here)
+substrate/money registerHypothesisTest  changed, its comment alone  ← edge/words, ui/find, app/plane, slice/case-drafts, slice/citing, slice/contradiction-acts, slice/contradiction, slice/export, slice/question-reading, slice/reevaluation, slice/review-copies, slice/steps, slice/watches, substrate/analysis (changed here), substrate/datasets (changed here), substrate/interest-checks, substrate/judgments, substrate/money-sums, substrate/obligations (changed here), substrate/organisations (changed here), substrate/patterns, substrate/people
+substrate/money registerKeptReader  changed, its comment alone  ← edge/words, ui/find, app/plane, slice/export, substrate/analysis (changed here), substrate/money-sums
+substrate/money registerLineReader  changed, its comment alone  ← edge/words, ui/find, app/plane, slice/case-drafts, slice/citing, slice/contradiction-acts, slice/contradiction, slice/export, slice/question-reading, slice/reevaluation, slice/review-copies, slice/steps, slice/watches, substrate/analysis (changed here), substrate/datasets (changed here), substrate/interest-checks, substrate/judgments, substrate/obligations (changed here), substrate/organisations (changed here), substrate/patterns, substrate/people
+substrate/money setAsideMoneyProposal  changed, its comment alone  ← edge/words, ui/find
+substrate/money setFundType  changed, its comment alone  ← edge/words, ui/find
+substrate/money startMoney  changed, its comment alone  ← edge/words, ui/find, app/plane, slice/case-drafts, slice/citing, slice/contradiction-acts, slice/contradiction, slice/export, slice/question-reading, slice/reevaluation, slice/review-copies, slice/steps, slice/watches, substrate/analysis (changed here), substrate/datasets (changed here), substrate/interest-checks, substrate/judgments, substrate/money-sums, substrate/obligations (changed here), substrate/organisations (changed here), substrate/patterns, substrate/people
+substrate/money TeamFiscalYearReader  changed, its comment alone  ← edge/words, ui/find, substrate/money-sums
+substrate/obligation-forms Occurrence  changed  ← substrate/obligations (changed here)
+substrate/obligations Arising  changed  ← edge/words, ui/question, ui/subjects
+substrate/obligations Obligation  changed  ← edge/words, ui/question, ui/subjects, app/plane, slice/case-checks, slice/question-reading
+substrate/obligations OccurrenceEvidence  changed  ← edge/words, ui/question, ui/subjects, substrate/analysis (changed here)
+substrate/obligations Occurrences  changed, its comment alone  ← edge/words, ui/question, ui/subjects
+substrate/obligations PowerRead  changed  ← edge/words, ui/question, ui/subjects
+substrate/obligations setAgainst  changed  ← edge/words, ui/question, ui/subjects
+substrate/obligations usesOfPower  changed  ← edge/words, ui/question, ui/subjects
+substrate/organisations RosterSource  changed  ← edge/words, ui/entry, ui/settings, ui/subjects, substrate/datasets (changed here)
+
+The merge would raise:
+contract notice on zxxx5t slice/projects: substrate/money.factsWent
+contract notice on 1jgapv slice/case-checks: substrate/obligations.OccurrenceRead, occurrenceAt
+contract notice on qkztj2 slice/question-reading: substrate/obligations.OccurrenceRead, occurrenceAt
+contract notice on 8yp0rz slice/understanding: substrate/obligations.OverdueNow, OverdueOccurrence, overdueNow
+contract notice on xqy2n0 ui/subjects: substrate/obligations.Occurrences, occurrencesOf, Arising, arisingIn
+contract notice on a76290 ui/question: substrate/obligations.Occurrences, occurrencesOf, Arising, arisingIn
+contract notice on xqy2n0 ui/subjects: substrate/datasets.Table, readTable, tablesHeld
+contract notice on xqy2n0 ui/subjects: substrate/obligations.Obligation, readObligation, PowerRead, powersOf, usesOfPower
+contract notice on xqy2n0 ui/subjects: substrate/analysis.CalculationPage, calculationsOf

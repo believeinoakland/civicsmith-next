@@ -1,0 +1,626 @@
+diff --git a/packages/substrate/time/src/event-acts.ts b/packages/substrate/time/src/event-acts.ts
+index fc211af58..dee196172 100644
+--- a/packages/substrate/time/src/event-acts.ts
++++ b/packages/substrate/time/src/event-acts.ts
+@@ -62,6 +62,7 @@ import {
+   isMember,
+   isOpen,
+   isRole,
++  keptWithout,
+   nextSeq,
+   participantOf,
+   rebuildWhen,
+@@ -69,6 +70,7 @@ import {
+   sameRelation,
+   seenStanding,
+   standing,
++  withdrawnIn,
+   withinLoops,
+ } from "./events.ts";
+ import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
+@@ -93,7 +95,7 @@ import {
+   WHEN,
+   WITHIN,
+ } from "./tables.ts";
+-import { cameToRead } from "./took-part.ts";
++import { cameToRead, statedNoMore } from "./took-part.ts";
+ import { type Taking, takeUp } from "./uptake.ts";
+ 
+ /** An event as an act that may have moved its date answers it. */
+@@ -723,18 +725,20 @@ export async function mergeEventsRun(
+   const reached = inTransaction(state, ctx, (tx) => {
+     const now = state.now();
+     for (const event of [keep, absorb]) settleFirst(state, tx, ctx, event);
+-    const [kept, absorbed] = [dateHeld(tx, keep), dateHeld(tx, absorb)];
++    const [kept, absorbed] = [dateHeld(state, tx, keep), dateHeld(state, tx, absorb)];
+     // Each date is told by the ids that gave it until now.
+     const [keptBy, absorbedBy] = [idsOfEvent(tx, keep), idsOfEvent(tx, absorb)];
+     const gained = [
+       ...cameToRead(state, tx, ctx, keptBy, { own: keep, others: absorb, isToJoin: true }),
+       ...cameToRead(state, tx, ctx, absorbedBy, { own: absorb, others: keep, isToJoin: true }),
++      ...statedNoMore(state, tx, ctx, keptBy, { own: keep, others: absorb }),
++      ...statedNoMore(state, tx, ctx, absorbedBy, { own: absorb, others: keep }),
+     ];
+     keepPieces(state, tx, keep, absorb);
+     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
+-    // it still does.
++    // it still does; so does one that was withdrawn, once it is brought back.
+     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+-    for (const { id } of [...datedInOrder(state, tx, keep)].reverse())
++    for (const { id } of [...datedInOrder(state.asBefore(), tx, keep)].reverse())
+       runIn(
+         tx,
+         sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${keep}, ${id}, ${reason}, ${ctx.caller}, ${now})`,
+@@ -794,7 +798,7 @@ export async function mergeEventsRun(
+     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);
+     logChange(state, tx, ctx, absorb, "merged_into", keep, reason);
+     rebuildWhen(state, tx, keep);
+-    const merged = dateHeld(tx, keep);
++    const merged = dateHeld(state, tx, keep);
+     const facts = [
+       ...movedEvent(keptBy, movedSince(state, tx, ctx, kept, merged)),
+       ...movedEvent(absorbedBy, movedSince(state, tx, ctx, absorbed, merged)),
+@@ -806,7 +810,7 @@ export async function mergeEventsRun(
+ }
+ 
+ /** Splits an event: the attestations named, and the participants and choices resting on them, move to a new event of
+- *  the same kind, status, place and concerns; both whens are rebuilt; where the kept event's date moves, or somebody is read in it
++ *  the same kind, status, place and concerns, as whatever wasn't withdrawn states them; both whens are rebuilt; where the kept event's date moves, or somebody is read in it
+  *  no more, the cascade is set off. */
+ // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+ export async function splitEventRun(
+@@ -845,22 +849,34 @@ export async function splitEventRun(
+     const split = (): EventId => {
+       const id = newEventId(state, tx);
+       const now = state.now();
++      // What was withdrawn from the event states nothing of the new one.
++      const withdrawn = withdrawnIn(state, event, tx);
++      const out = canonicalJson([...withdrawn]);
+       runIn(
+         tx,
+         sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) SELECT ${id}, kind, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
+       );
+       runIn(
+         tx,
+-        sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event}`,
++        sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event} AND attestation NOT IN (SELECT value FROM json_each(${out}))`,
+       );
+       runIn(
+         tx,
+-        sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${id}, larger, attestation FROM ${WITHIN} WHERE event = ${event} ORDER BY seq`,
++        sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${id}, larger, attestation FROM ${WITHIN} WHERE event = ${event} AND attestation NOT IN (SELECT value FROM json_each(${out})) ORDER BY seq`,
+       );
+       runIn(
+         tx,
+-        sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, by_row, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
++        sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, by_row, author, made_at FROM ${STATED} WHERE event = ${event} AND attestation NOT IN (SELECT value FROM json_each(${out})) ORDER BY seq`,
+       );
++      if (withdrawn.size > 0)
++        for (const { seq, put_off_from } of runIn(
++          tx,
++          sql`SELECT seq, put_off_from FROM ${STATED} WHERE event = ${id} AND put_off_from IS NOT NULL`,
++        ))
++          runIn(
++            tx,
++            sql`UPDATE ${STATED} SET put_off_from = ${keptWithout(text(put_off_from), withdrawn)} WHERE seq = ${Number(seq)}`,
++          );
+       runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
+       runIn(
+         tx,
+diff --git a/packages/substrate/time/src/events.ts b/packages/substrate/time/src/events.ts
+index 047b6ef2d..aa1b23647 100644
+--- a/packages/substrate/time/src/events.ts
++++ b/packages/substrate/time/src/events.ts
+@@ -332,7 +332,7 @@ export function sameAttestation(
+ ): AttestationId | null {
+   const row = runIn(
+     tx,
+-    sql`SELECT id, form, fact_from, passage, made_at FROM ${ATTESTATION} WHERE event = ${event} AND form = ${given.form} AND dated_fact IS ${given.datedFact} AND passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND system IS ${given.system} AND source_key IS ${given.key} AND tes
++    sql`SELECT id, form, fact_from, passage, made_at FROM ${ATTESTATION} WHERE event = ${event} AND form = ${given.form} AND dated_fact IS ${given.datedFact} AND passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND system IS ${given.system} AND source_key IS ${given.key} AND tes
+   ).find((held) => !isOutdated(state, held));
+   return row === undefined ? null : (text(row.id) as AttestationId);
+ }
+@@ -387,7 +387,8 @@ export type DatedAttestation = {
+  *  choice first, and then all in the order held. The first governs; among those a call may see, the first it sees does,
+  *  as though the event held no other. One that a purge took, with its dated fact or with the document its passage is of,
+  *  or that rests on a document marked expunged (`GONE`), or whose going has been told (`gone_told`), as is that of one read
+- *  in a file that gave way, gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. Asked `untold`, one so taken that
++ *  in a file that gave way, gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. One that was withdrawn is passed over,
++ *  as is a choice of it, until it is brought back (`countsWithdrawn`). Asked `untold`, one so taken that
+  *  nothing has told of yet stands in its place, with the day it gave, or `UNKNOWN_DAY` where that went with it. */
+ // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+ export function datedInOrder(
+@@ -399,7 +400,7 @@ export function datedInOrder(
+   const rows = rowsIn(
+     state,
+     tx,
+-    sql`SELECT a.id, a.seq, a.form, a.gone_told, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation 
++    sql`SELECT a.id, a.seq, a.form, a.gone_told, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation 
+   );
+   const dated = rows.flatMap((row): readonly DatedAttestation[] => {
+     const id = text(row.id) as AttestationId;
+@@ -556,13 +557,14 @@ function putOffFrom(
+       : [...before.slice(0, at), ...before.slice(at + 1).filter(({ seq }) => seq < own.seq), own];
+   const after: number[] = [];
+   const said: Record<string, StatusBefore> = {};
+-  // First put off with no new day, it was put off from the day it held then, whatever it was given since.
++  // First put off with no new day, it was put off from the day it held then, whatever it was given since. A status that was
++  // withdrawn is kept, for when it is brought back, and hides none before it meanwhile.
+   for (const row of runIn(
+     tx,
+-    sql`SELECT s.seq, s.value, s.put_off_from, s.attestation, a.form FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation WHERE s.event = ${event} AND s.part = 'status' ORDER BY s.seq DESC`,
++    sql`SELECT s.seq, s.value, s.put_off_from, s.attestation, a.form, CASE WHEN a.event = s.event THEN a.withdrawn_at END AS withdrawn_at FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation WHERE s.event = ${event} AND s.part = 'status' ORDER BY s.seq DESC`,
+   )) {
+     const postponed = row.value === '"postponed"';
+-    const everyCall = isOpen(row.form);
++    const everyCall = isOpen(row.form) && row.withdrawn_at === null;
+     if (everyCall && !postponed) break;
+     const kept = postponed ? putOffOf(textOrNull(row.put_off_from)) : NOTHING_KEPT;
+     Object.assign(said, kept.said);
+@@ -606,11 +608,13 @@ export function putOffWithout(kept: string, isOther: (by: string) => boolean): s
+ }
+ 
+ /** The day an event was put off from by a status that kept this, as the call may see it; `null` where, for it, the event
+- *  held none. A limited document's date is told neither by the answer nor by a change in it. */
++ *  held none. What `statedSeen` gives names nothing withdrawn from that event any more, and what was withdrawn from another,
++ *  once one with it, still gave this one its day. A limited document's date is told neither by the answer nor by a change in it. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ function dayPutOffFrom(state: TimeState, ctx: Asker, kept: string | null): DateTime | null {
+-  const given = daysThen((by) => attestationIdSeen(state, ctx, by), kept).held[0];
++  const held = state.asBefore();
++  const given = daysThen((by) => attestationIdSeen(held, ctx, by), kept).held[0];
+   return given === undefined ? null : dayGiven(state, given);
+ }
+ 
+@@ -731,14 +735,38 @@ export function outdatedBy(state: TimeState, row: Readonly<Record<string, unknow
+   );
+ }
+ 
+-/** What the call may see of an attestation: a testimony and a source's row always; any other where it sees each document
+- *  that it names (`documentsNamed`), and none was read in a file that gave way. */
++/** What the call may see of an attestation: nothing of one withdrawn as recorded by mistake, nor of one read without
++ *  `withdrawn_at`, so that a statement that forgets it hides and opens nothing; a testimony and a source's row always; any
++ *  other where it sees each document that it names (`documentsNamed`), and none was read in a file that gave way. A
++ *  statement of one event that another's attestation states, as after a split, reads the mark as `null`: it was withdrawn
++ *  from the event that holds it, and from no other. */
++// canon:c8rw4e — The member corrects a wrong match going forward, with notice
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
++  if (row.withdrawn_at !== null && !(state.countsWithdrawn && typeof row.withdrawn_at === "string")) return false;
+   const named = documentsNamed(row);
+   if (named === null) return true;
+   return named.every((one) => one !== null && state.sees(ctx, one)) && !isOutdated(state, row);
+ }
+ 
++/** The attestations of an event that were withdrawn as recorded by mistake, by which the call would see it, in the order
++ *  held. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const withdrawnSeen = (state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null = null) =>
++  attestationsSeen(state.asBefore(), ctx, id, tx).filter((att) => att.withdrawn_at !== null);
++
++/** The ids of all that were withdrawn from an event, whoever may see them. */
++export const withdrawnIn = (state: TimeState, event: EventId, tx: Transaction | null): ReadonlySet<string> =>
++  new Set(
++    rowsIn(state, tx, sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event} AND withdrawn_at IS NOT NULL`).map(
++      ({ id }) => text(id),
++    ),
++  );
++
++/** What a status keeps of the event as it was put off, as JSON, without what was withdrawn from that event. */
++export const keptWithout = (kept: string | null, withdrawn: ReadonlySet<string>): string | null =>
++  kept === null || withdrawn.size === 0 ? kept : putOffWithout(kept, (by) => withdrawn.has(by));
++
+ /** What the call may see of an event's place in time: its attestations the call sees, their ids, the one that governs
+  *  among them, as though the event held no other, and its when through it (`null` where none of them states a date); or
+  *  why the event is answered as unknown, or its when as stale (a lenient read derives it afresh). */
+@@ -774,7 +802,7 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx:
+   return rowsIn(
+     state,
+     tx,
+-    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
++    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
+   ).some((row) => attestationSeen(state, ctx, row));
+ }
+ 
+@@ -784,7 +812,7 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx:
+ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
+   const targets = state
+     .rows(
+-      sql`SELECT c.target, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
++      sql`SELECT c.target, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
+     )
+     .filter((row) => attestationSeen(state, ctx, row))
+     .map((row) => text(row.target));
+@@ -798,7 +826,7 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
+ export function detailsSeen(state: TimeState, ctx: CallContext, id: EventId): EventDetails {
+   const concerns = state
+     .rows(
+-      sql`SELECT c.target AS what, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target, a.seq`,
++      sql`SELECT c.target AS what, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.
+     )
+     .filter((row) => attestationSeen(state, ctx, row));
+   const saying = new Map(
+@@ -844,19 +872,24 @@ function statedSeen(
+   part: "kind" | "status" | "place",
+   tx: Transaction | null = null,
+ ): readonly Stated[] {
+-  return rowsIn(
++  const rows = rowsIn(
+     state,
+     tx,
+-    sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+-  )
++    sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = s.event THEN a.withdrawn_at END AS withdrawn_at FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.p
++  );
++  const isKept = !state.countsWithdrawn && rows.some((row) => row.put_off_from !== null);
++  const withdrawn = isKept ? withdrawnIn(state, id, tx) : NONE;
++  return rows
+     .filter((row) => attestationSeen(state, ctx, row))
+     .map((row) => ({
+       value: text(row.value),
+       by: text(row.attestation) as AttestationId,
+-      from: textOrNull(row.put_off_from),
++      from: keptWithout(textOrNull(row.put_off_from), withdrawn),
+     }));
+ }
+ 
++const NONE: ReadonlySet<string> = new Set();
++
+ /** An event's kind, as the latest attestation the call may see states it: the one it was held with where that states it
+  *  too. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+@@ -897,13 +930,13 @@ export function linkedEvents(
+   // event's after a split, as `concernsSeen` reads it.
+   const parts = state
+     .rows(
+-      sql`SELECT p.event, p.role, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absor
++      sql`SELECT p.event, p.role, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS 
+     )
+     .filter((row) => roles === null || roles.includes(text(row.role)));
+   const concerns =
+     roles === null
+       ? state.rows(
+-          sql`SELECT c.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
++          sql`SELECT c.event, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target
+         )
+       : [];
+   const links = [...parts, ...concerns];
+@@ -922,16 +955,20 @@ type Larger = { readonly larger: EventId; readonly related: boolean; readonly by
+ 
+ /** Every larger event an event is said to lie within by an attestation the call may see, in the order in which they are
+  *  read: those held with it, the first stated first, where the call sees that larger event too; then those of the
+- *  standing `within` relations, the latest first. */
++ *  standing `within` relations, the latest first, but for an event that the call sees no more since it was withdrawn. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ function largerSeen(state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null): readonly Larger[] {
+   return rowsIn(
+     state,
+     tx,
+-    sql`SELECT w.larger, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, 0, -r.seq, a.seq, a.form, a.passage, f.do
++    sql`SELECT w.larger, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = w.event THEN a.withdrawn_at END AS withdrawn_at FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} U
+   )
+     .filter((row) => attestationSeen(state, ctx, row))
+-    .filter((row) => Number(row.held) === 0 || seenStanding(state, ctx, row.larger, tx) !== null)
++    .filter(
++      ({ held, larger }) =>
++        seenStanding(state, ctx, larger, tx) !== null ||
++        (Number(held) === 0 && withdrawnSeen(state, ctx, text(larger) as EventId, tx).length === 0),
++    )
+     .map((row) => ({ larger: text(row.larger) as EventId, related: Number(row.held) === 0, by: Number(row.said) }));
+ }
+ 
+@@ -1116,7 +1153,8 @@ function daysBefore(
+   zone: string | null,
+   zones: readonly string[],
+ ): readonly DateTime[] {
+-  const { held, wasOff } = daysThen((by) => attestationIdSeen(state, ctx, by), stated.from);
++  const asHeld = state.asBefore();
++  const { held, wasOff } = daysThen((by) => attestationIdSeen(asHeld, ctx, by), stated.from);
+   const [first, ...rest] = held;
+   if (wasOff || first === undefined || rest.length === 0 || datedBy(state, stated.by) !== null) return [];
+   const day = dayGiven(state, first);
+@@ -1145,12 +1183,13 @@ export function offsSeen(state: TimeState, ctx: CallContext, id: EventId, whole:
+   const { when } = place;
+   const limited: Record<string, LimitedTo> = {};
+   const known = new Map<AttestationId, number | null>();
++  const asHeld = state.asBefore();
+   /** How many of the documents an attestation rests on are limited (one at least where read whole), or `null` where the
+    *  call may not see it. */
+   const limits = (by: AttestationId): number | null => {
+     const held = known.get(by);
+     if (held !== undefined) return held;
+-    const to = attestationIdSeen(state, ctx, by) ? limitedToOf(state, by) : null;
++    const to = attestationIdSeen(asHeld, ctx, by) ? limitedToOf(state, by) : null;
+     const count = to === null ? null : whole ? Math.max(1, to.length) : to.length;
+     if (to !== null && count !== 0) limited[by] = to;
+     known.set(by, count);
+diff --git a/packages/substrate/time/src/import.ts b/packages/substrate/time/src/import.ts
+index 2cb04ba11..8a0519dd6 100644
+--- a/packages/substrate/time/src/import.ts
++++ b/packages/substrate/time/src/import.ts
+@@ -284,7 +284,7 @@ function bringParticipant(
+   // canon:p80hn5 — A fact from a public document follows that document's visibility
+   const isPresent = runIn(
+     tx,
+-    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.event = ${own.event} AND (p.entity = ${entity} OR (p.stated = ${entity} AND p.attestation = ${own.attestation})) AND p.role = ${rol
++    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.event = ${own.event} AND (p.entity = ${entity} OR (p.stated = ${entity} AND p.attestation = ${own.attestation})) AN
+   ).some((row) => attestationSeen(open, ctx, row));
+   if (!isPresent && !isOut)
+     holdParticipant(state, tx, ctx, { event: own.event, entity, role, attestation: own.attestation, vote });
+@@ -386,7 +386,7 @@ export async function importSourceRowsRun(
+           was !== now;
+         settleFirst(state, tx, ctx, event);
+         const given = datedInOrder(state, tx, event);
+-        let rested = dateHeld(tx, event);
++        let rested = dateHeld(state, tx, event);
+         if (!gave.has(event)) gave.set(event, rested);
+         readPlainly(tx, text(held.id), row);
+         if (was !== now) {
+@@ -408,7 +408,7 @@ export async function importSourceRowsRun(
+         bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, dated);
+         bringPlace(state, tx, ctx, event, text(held.id) as AttestationId, row.where);
+         rebuildWhen(state, tx, event);
+-        if (movedSince(state, tx, ctx, rested, dateHeld(tx, event)).told.when)
++        if (movedSince(state, tx, ctx, rested, dateHeld(state, tx, event)).told.when)
+           eventOf.set(`${row.system}\u0000${row.key}`, { ...brought, now: { ...NOTHING_DONE, moved: true } });
+         continue;
+       }
+@@ -447,7 +447,7 @@ export async function importSourceRowsRun(
+       });
+     }
+     for (const [event, was] of gave) {
+-      const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event));
++      const movement = movedSince(state, tx, ctx, was, dateHeld(state, tx, event));
+       changed.push(...movedEvent(idsOfEvent(tx, event), movement));
+       if (movement.told.when) moved.push(event);
+       // A row that moved it and another that moved it back moved nothing together.
+diff --git a/packages/substrate/time/src/moves-seen.ts b/packages/substrate/time/src/moves-seen.ts
+index 20aad1062..e8e39362f 100644
+--- a/packages/substrate/time/src/moves-seen.ts
++++ b/packages/substrate/time/src/moves-seen.ts
+@@ -25,7 +25,7 @@ export type Readers = {
+   readonly gone?: readonly string[];
+ };
+ /** Those as they are kept, with the cause where that is not a moved date. */
+-type Kept = Readers & { readonly cause?: "participant_corrected" };
++type Kept = Readers & { readonly cause?: "participant_corrected" | "event_withdrawn" };
+ 
+ export const NOBODY: Readers = { by: [], basis: null };
+ 
+@@ -91,8 +91,8 @@ function askedOf(change: Change, all: readonly Kept[]): readonly Kept[] {
+   return asked.length > 0 ? asked : all.filter(({ cause }) => cause === undefined);
+ }
+ 
+-/** Asked with the cause, it answers of that one alone. Where an act set off both over one source and no cause is given,
+- *  which of the two is asked of can't be told, so each is told only to whoever both are told to: one whom a day moved
++/** Asked with the cause, it answers of that one alone. Where several were set off over one source at one instant and no
++ *  cause is given, which is asked of can't be told, so each is told only to whoever all are told to: one whom a day moved
+  *  for by a paper that another may not see is never told to that other. */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function eventMovesSeen(
+@@ -118,9 +118,9 @@ export function eventMovesSeen(
+   };
+   return changes.map((change) => {
+     const kept = askedOf(change, keptOf(state, change));
+-    const byCause = [kept.filter(({ cause }) => cause === undefined), kept.filter(({ cause }) => cause !== undefined)];
+-    const set = byCause.filter((some) => some.length > 0);
+-    return set.length > 0 && set.every((some) => some.some(tells)) ? "seen" : "withheld";
++    const causes = [...new Set(kept.map(({ cause }) => cause))];
++    const isTold = causes.every((one) => kept.some((other) => other.cause === one && tells(other)));
++    return causes.length > 0 && isTold ? "seen" : "withheld";
+   });
+ }
+ 
+diff --git a/packages/substrate/time/src/neighbours.ts b/packages/substrate/time/src/neighbours.ts
+index 204a872b5..04a1b16dd 100644
+--- a/packages/substrate/time/src/neighbours.ts
++++ b/packages/substrate/time/src/neighbours.ts
+@@ -114,7 +114,7 @@ export function neighboursOf(
+   const add = (name: RelationshipKindName, made: Relationship) =>
+     items.push({ order: orderOf.get(name) ?? 0, relationship: made });
+   const participations = state.rows(
+-    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a
++    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT}
+   );
+   for (const row of participations) {
+     const name = names.roles[text(row.role) as Role];
+@@ -128,7 +128,7 @@ export function neighboursOf(
+   const stated = new Set<string>();
+   if (wanted(names.concerns))
+     for (const row of state.rows(
+-      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
++      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_in
+     )) {
+       const event = text(row.event);
+       // A concern keeps the sight of the attestation stating it, as a participation does.
+@@ -152,7 +152,7 @@ export function neighboursOf(
+       );
+     }
+   for (const row of state.rows(
+-    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact
++    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_T
+   )) {
+     const name = names.relations[text(row.kind) as EventRelationKind];
+     const cites = citesOf(state, ctx, row);
+diff --git a/packages/substrate/time/src/parting.ts b/packages/substrate/time/src/parting.ts
+index 0c89a96d7..9837c3e3b 100644
+--- a/packages/substrate/time/src/parting.ts
++++ b/packages/substrate/time/src/parting.ts
+@@ -80,7 +80,7 @@ type Parting = Pick<Joining, "absorbed" | "into" | "stands" | "log"> & {
+ function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Parting): CascadeReach {
+   const { absorbed, stands, attestations, named, reason } = parting;
+   settleFirst(state, tx, ctx, stands);
+-  const was = dateHeld(tx, stands);
++  const was = dateHeld(state, tx, stands);
+   const list = canonicalJson(attestations);
+   runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = NULL WHERE id = ${absorbed}`);
+   runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${absorbed} WHERE id IN (SELECT value FROM json_each(${list}))`);
+@@ -118,9 +118,9 @@ function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Part
+   // changed for whoever could see none of what moved.
+   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+   const readers = readersAmong(attestations.map((id) => documentsOnce(state, id, tx)));
+-  const partedMoved = movedEvent(partedBy, movedSince(state, tx, ctx, was, dateHeld(tx, absorbed)));
++  const partedMoved = movedEvent(partedBy, movedSince(state, tx, ctx, was, dateHeld(state, tx, absorbed)));
+   return setOff(state, tx, ctx, [
+-    ...movedEvent(keptBy, movedSince(state, tx, ctx, was, dateHeld(tx, stands))),
++    ...movedEvent(keptBy, movedSince(state, tx, ctx, was, dateHeld(state, tx, stands))),
+     ...partedMoved.map((one) => ({ ...one, readers: { ...one.readers, among: readers.by } })),
+     { event: stands, ids: [...keptBy, ...partedBy], cause: "participant_corrected", isTold: true, readers },
+   ]);
+diff --git a/packages/substrate/time/src/resting.ts b/packages/substrate/time/src/resting.ts
+index 97168001a..f186d5b3d 100644
+--- a/packages/substrate/time/src/resting.ts
++++ b/packages/substrate/time/src/resting.ts
+@@ -48,13 +48,19 @@ class Outside {
+     return outsideTogether([gone, ...cited.map((document) => this.#document(document as Id<string>))]);
+   }
+ 
++  /** The attestations by which an event stands: those that weren't withdrawn; or, where all were, all of them, since any
++   *  may be brought back. */
++  #attested(event: string): readonly Row[] {
++    const rows = this.#state.rows(
++      sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event}`,
++    );
++    const counting = rows.filter((row) => row.withdrawn_at === null);
++    return counting.length > 0 ? counting : rows;
++  }
++
+   /** A standing event as its own attestations show it: `loses` where one goes and another keeps it seen. */
+   seen(event: string): StandsOutside {
+-    const by = this.#state
+-      .rows(
+-        sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event}`,
+-      )
+-      .map((row) => this.attestation(row));
++    const by = this.#attested(event).map((row) => this.attestation(row));
+     if (by.length === 0) return "apart";
+     if (by.includes("apart")) return by.includes("goes") ? "loses" : "apart";
+     return by.includes("goes") ? "goes" : "hidden";
+@@ -62,14 +68,17 @@ class Outside {
+ 
+   /** A standing event with everything held of it. What it concerns, its status and where, and the larger event it is
+    *  within may each rest on an attestation that a split left on another event, or name an event that goes. Its kind is
+-   *  stated by every attestation, so another it is seen by tells it. */
++   *  stated by every attestation, so another it is seen by tells it. What was withdrawn from an event that stands by
++   *  another attestation states nothing of it. */
+   event(event: string): StandsOutside {
+     const seen = this.seen(event);
+     if (seen !== "apart") return seen;
++    const isWithdrawn = this.#attested(event).some((row) => row.withdrawn_at !== null);
+     const parts = this.#state.rows(
+-      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document, a.made_at FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} AND part <> 'kind' UNION ALL SELECT attestation, larger FROM ${WITHIN} WHERE event = ${even
++      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = ${event} THEN a.withdrawn_at END AS withdrawn_at FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} AND part <> 'kind' UN
+     );
+     const lost = parts.some((part) => {
++      if (part.withdrawn_at !== null && !isWithdrawn) return false;
+       const stated = this.attestation(part);
+       if (stated !== "apart") return stated === "goes";
+       const named = part.names === null ? null : standing(this.#state, part.names);
+diff --git a/packages/substrate/time/src/start.ts b/packages/substrate/time/src/start.ts
+index be3f516d8..9e92b96ed 100644
+--- a/packages/substrate/time/src/start.ts
++++ b/packages/substrate/time/src/start.ts
+@@ -55,6 +55,7 @@ import { whenRebuild } from "./rebuild.ts";
+ import { relationshipsRemoved } from "./removed.ts";
+ import { RECORD_TYPES, searchOf } from "./searched.ts";
+ import { type KindNames, TimeState } from "./state.ts";
++import { bringEventBackRun, withdrawEventRun } from "./withdrawn.ts";
+ 
+ type Run<T extends JsonValue, C extends string> = (
+   state: TimeState,
+@@ -77,9 +78,11 @@ export function startTime(
+   const state = new TimeState(start);
+   const held: object = state;
+   const time = held as Time;
+-  const row = registerRowKind(state.record, D.EVENT_ID, (id, ctx) => eventSeen(state, ctx, id));
++  // An event, or one who took part, that was withdrawn is held as before for whoever would see it: what rests on it is
++  // told of that, and every act that names an event asks time itself whether it counts.
++  const row = registerRowKind(state.record, D.EVENT_ID, (id, ctx) => eventSeen(state.asBefore(), ctx, id));
+   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
+-  const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state, ctx, id));
++  const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state.asBefore(), ctx, id));
+   if (!part.ok) return refuse("registration_refused", { kernel: "record", kernelCode: part.code });
+   const registered = registerDimension(state.dimension, {
+     recordTypes: RECORD_TYPES,
+@@ -128,6 +131,8 @@ export function startTime(
+     provide(D.mergeEvents, mergeEventsRun),
+     provide(D.partEvents, partEventsRun),
+     provide(D.eventPutRight, eventPutRightRun),
++    provide(D.withdrawEvent, withdrawEventRun),
++    provide(D.bringEventBack, bringEventBackRun),
+     provide(D.splitEvent, splitEventRun),
+     provide(D.relateEvents, relateEventsRun),
+     provide(D.withdrawEventRelation, withdrawEventRelationRun),
+diff --git a/packages/substrate/time/src/tables.ts b/packages/substrate/time/src/tables.ts
+index 09ac62fa2..e3bb6ec1d 100644
+--- a/packages/substrate/time/src/tables.ts
++++ b/packages/substrate/time/src/tables.ts
+@@ -122,7 +122,9 @@ export const EVENT = table(
+  *  the document it was read from, its dated fact's or a passage's alone, which stays when a purge takes the fact (`null` where it did before that
+  *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when; and whether what a purge or an
+  *  expunging of what it rests on moved, or the going of a file it was read in, has been told (`gone_told`), from when it
+- *  gives no day, so that a copy put back tells of what hasn't been and of nothing twice. */
++ *  gives no day, so that a copy put back tells of what hasn't been and of nothing twice. And, where it was withdrawn as recorded by
++ *  mistake, by whom, when and why, until it is brought back: whatever reads an attestation for `attestationSeen` reads
++ *  `withdrawn_at` too, and one read without it is seen by nobody. Never of one that a source's row or a relation has. */
+ // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+ export const ATTESTATION = table(
+   "attestation",
+@@ -160,6 +162,14 @@ export const ATTESTATION = table(
+     .concat({
+       step: 5,
+       statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN gone_told INTEGER NOT NULL DEFAULT 0`],
++    })
++    .concat({
++      step: 6,
++      statements: (t) => [
++        sql`ALTER TABLE ${t} ADD COLUMN withdrawn_by TEXT`,
++        sql`ALTER TABLE ${t} ADD COLUMN withdrawn_at TEXT`,
++        sql`ALTER TABLE ${t} ADD COLUMN withdrawn_reason TEXT`,
++      ],
+     }),
+ );
+ 
+diff --git a/packages/substrate/time/src/team-time.ts b/packages/substrate/time/src/team-time.ts
+index 351a1492d..4eb9a7d9d 100644
+--- a/packages/substrate/time/src/team-time.ts
++++ b/packages/substrate/time/src/team-time.ts
+@@ -21,6 +21,7 @@ import {
+   seenStanding,
+   standing,
+   statusSeen,
++  withdrawnSeen,
+ } from "./events.ts";
+ import { OpenToTeam } from "./open-to-team.ts";
+ import { text } from "./shapes.ts";
+@@ -32,7 +33,7 @@ import { ATTESTATION, DATED_FACT, IN_TEXT, RELATION } from "./tables.ts";
+ function answersSeen(state: TimeState, ctx: CallContext, event: EventId): readonly string[] {
+   return state
+     .rows(
+-      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${event} AND r.kind = 'answers' AND r.withdrawn_at IS NULL`,
++      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${event} AND r.kind = 'answers' AND r.withdrawn_at IS NULL`,
+     )
+     .filter((row) => attestationSeen(state, ctx, row))
+     .map((row) => text(row.to_event));
+@@ -96,7 +97,7 @@ function documentIn(open: OpenToTeam, ctx: CallContext, document: Id<string>): T
+   // Each half is looked up by its own index, since a reading may ask this of thousands of documents.
+   const attests = open
+     .rows(
+-      sql`SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${DATED_FACT} f JOIN ${ATTESTATION} a ON a.dated_fact = f.id WHERE f.document = ${document} AND a.event IS NOT NULL UNION SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT
++      sql`SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${DATED_FACT} f JOIN ${ATTESTATION} a ON a.dated_fact = f.id WHERE f.document = ${document} AND a.event IS NOT NULL UNION SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${ATTES
+     )
+     .filter((row) => attestationSeen(open, ctx, row))
+     .flatMap((row) => standing(open, row.event) ?? []);
+@@ -124,5 +125,11 @@ export function teamTimeOf(state: TimeState, ctx: CallContext, zones: readonly s
+         ? []
+         : linkedEvents(open, ctx, entity, [kind], null).flatMap((id) => event(id) ?? []),
+     document: once((id) => documentIn(open, ctx, id)),
++    // By what is open to the team alone, so that whoever asks is told the same.
++    // canon:m3nb22 — A count is a disclosure
++    withdrawn: once((id) => {
++      const stands = event(id) === null ? standing(open, id) : null;
++      return stands !== null && withdrawnSeen(open, ctx, stands).length > 0;
++    }),
+   };
+ }

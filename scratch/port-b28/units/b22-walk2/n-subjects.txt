@@ -1,0 +1,125 @@
+nnftbf9vv  requirement  vnn0g9  The records about norms are append-only, and a wrong one is withdrawn with a reason  (open)
+  change ch60729rz: Harvest map §6 item 1335 (sessions, under Bob's delegation of technical questions, items 208 and 243, 31 December 2026; none of it his words), as built in pull request 1386: a provision entered wrongly can be withdrawn; whoever approves a letter (item 1318) or opens a counsel packet is told where something that they may see says otherwise of a rule in it; and a calculation is told as stale only while it reads otherwise.
+    body before:
+      Declarations, supersessions, proposals, adoptions, relations, court links, treatments, forces and in-force-through records are append-only. A declaration is corrected only by supersession. A relation, link, treatment, force or in-force-through record that is wrong is withdrawn with a reason, kept with who, when and why.
+    body now:
+      Declarations, portions, supersessions, proposals, adoptions, relations, court links, treatments, forces and in-force-through records are append-only. A declaration is corrected only by supersession. A portion, relation, link, treatment, force or in-force-through record that is wrong is withdrawn with a reason, kept with who, when and why.
+      
+      A portion that is withdrawn keeps its number, and only the same words may be entered there again. What names it is undetermined, except on a day on which the whole norm wasn't in force. Its confirmed force is withdrawn with it.
+  cited at: packages/ui/subjects/src/standard-provisions.ts (provisionsWithdrawn), packages/ui/subjects/test/withdrawn-provisions.test.ts (each provision that stands can be withdrawn, and one that was is told apart and can be entered again as it was, once)
+
+nxhy21v7r  requirement  pex8b5  Standard  (open)
+  change ch60729rz: Harvest map §6 item 1335 (sessions, under Bob's delegation of technical questions, items 208 and 243, 31 December 2026; none of it his words), as built in pull request 1386: a provision entered wrongly can be withdrawn; whoever approves a letter (item 1318) or opens a counsel packet is told where something that they may see says otherwise of a rule in it; and a calculation is told as stale only while it reads otherwise.
+    body before:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body; Enter a provision; Record a policy that overrides a provision of this one; Take up what was set aside.
+      
+      **It must show:** each provision that was entered, with its number, its passage and what was done to it. Of each thing that one rule does to another it asks which provision does it, and to what of the other. A part that can't be named is never recorded as the whole.
+      
+      It must show too what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. The list of rules can be opened for one project, with what was proposed for it.
+    body now:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body; Enter a provision; Withdraw a provision, with a reason; Enter a withdrawn provision again as it was; Record a policy that overrides a provision of this one; Take up what was set aside.
+      
+      **It must show:** each provision that was entered, with its number, its passage and what was done to it; and apart from these each that was withdrawn, with who withdrew it, when and why. Of each thing that one rule does to another it asks which provision does it, and to what of the other. A part that can't be named is never recorded as the whole.
+      
+      It must show too what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. The list of rules can be opened for one project, with what was proposed for it.
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/standard.ts ((file))
+
+nync9xtym  requirement  ca9j12  An extent names its kind and carries a form a person can read  (open)
+  change c33kw7yfz: Harvest map §6 item 1339 (31 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): the form a person reads of a place, and the name of a hidden field that a machine flags, as built in pull request 1397.
+    body before:
+      An extent names its kind and carries a form a person can read ("page 14", "cell C7"). Both are required. The human form is produced by the reader that knows the container.
+    body now:
+      An extent names its kind and carries a form a person can read ("page 14", "cell C7"). Both are required. The human form is produced by the reader that knows the container. A form that anybody else sends is kept only where the extent's own fields bear it out, and is otherwise worked out from them. Only the number of a comment, and of the slide it is on, may stand though no field holds it.
+  cited at: packages/ui/subjects/src/parts.ts ((file)), packages/ui/subjects/test/one-place.test.ts (a place is the same by its fields and not by the name it is told by)
+
+nfsry6s34  requirement  fahg3b  The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts  (open)
+  change cax66fdsm: Harvest map §6 item 1342 (31 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what a member sees of the five jobs asked through the exchange where an answer falls short or nothing fits, as built in pull request 1401.
+    body before:
+      The assistant may propose a recipe from a member's question, a table's types, or a table's structure, and may explain lint. Each is a proposal a member adopts.
+    body now:
+      The assistant may propose a recipe from a member's question, a table's types, or a table's structure, and may explain lint. Each is a proposal a member adopts. Where a member was shown what a recipe came to, one that is proposed comes out the same. What Civicsmith's recipes can't say by themselves, such as taking the first or the last row, putting words in order, or keeping rows that no column names, the member is told beside it.
+  cited at: packages/ui/subjects/src/calculation-asking.ts (askHow), packages/ui/subjects/src/calculation-proposed.ts (proposedOn)
+
+n6djvgkq5  flaw  calculation  (open)
+  from: report by vm:26625 2026-12-31T22:18:52.315Z
+      First internal walk, F7, F6, F14.
+      1. Weight 1: untrue of a government. Way: read payments-2026.csv in as a table, "Date" said to be days and each row of a day; "Work it out": From 2026-09-01, To 2026-09-30, the total of "Sum" where "Contract number" is 2026-14. Taken without a word. Stands there: "What was paid on contract 2026-14 in September 2026? A computed fact. Total. September 1, 2026 - September 30, 2026. 81,500.00 GBP." The paper has one payment in September, 36,000.00; the others are of 27 November and 4 December. The nearest to a warning is "with no exact days: 3", which isn't so either.
+      Should: a total for a stated period counts only rows that lie in it, and names what was left out; or, where the rows' days aren't known, says that they weren't looked at (55y2x9, avgcqd).
+      Cause: src/calculation-forms.ts, periodFields and periodGiven: From and To only become the calculation's `period`, a label; no step of the recipe leaves a row out, and the form doesn't say so. substrate/analysis (createCalculation) takes a period that the table's own rows lie outside of without telling it.
+      To do: where the table has a column of its rows' period, the form's recipe keeps the rows within From and To; and createCalculation tells the rows that lie outside the stated period, or refuses, so that no other way in states it either.
+      2. Weight 3. "Declare the table" with two columns that identify something (supplier number, contract number), as the form offers for every column: "The columns named do not match the cells. Field: What a column holds, given to two columns. Number: 4. Check the heading row." The names do match; what is meant is that one column alone may hold that role. Cause: substrate/datasets src/datasets.ts:195 answers `schema_refused` for several different faults, with one sentence. Should: say which column and why, and the form says beforehand that one column alone may identify the row.
+      3. Weight 4. "Draw a random sample", 500 of 200 rows: "Reason: draw_too_large." A code has no words. And a share's method shows "0.620000000000".
+
+nsexq9g6s  flaw  moneyTrail  (open)
+  from: report by vm:26765 2026-12-31T22:18:58.007Z; report by port-b-22 2026-12-31T22:39:36.972Z
+      First internal walk, F12, F13, F9, F10.
+      1. Weight 2. Way: "Read a figure" of a budget line, "Who paid" and "Who was paid" left out as the form says ("Only where the source names them. Otherwise leave it out"). "Recorded by ann", and it stands in the list for that moment. Opened again, it is nowhere: "Bring in a figure you hold" asks "Whose money is it?" and knows only a figure that names somebody; no list, Find or the document's page has it. So it can be neither put in a trail nor withdrawn, and most lines of a budget are of that kind. Should: each figure read can be included or left out, with a reason (81va3k, tkg27c), later too. To do: list the figures read of a document, or those a member read lately, wherever one is brought in; and on the document's own page.
+      2. Weight 3. Acts that the canon gives this screen and that the walker found nowhere on it, nor named as owed: "Why B, and what would raise it", "Get the city's own copy", "Ask a member who knows budgets", "Keep my reading as a hunch" (ctghwy). A figure's "Capture C" can't be pressed, though its document reads "Capture B".
+      3. Weight 4. "Where the money went, as a picture" with six figures between the same two: two lines leave the frame at both sides, two amounts stand nowhere, the others can't be matched with their lines, and no line shows which way the money goes.
+      4. Weight 4. "Bring in a figure you hold" lists two payments of GBP 36,000.00 alike, with no day (4 September and 27 November).
+      
+      On ui/subjects `moneyTrail`, kind flaw. Weight 3. What is left of part 2 of nsexq9g6s (first internal walk, F13), raised so that it can close for the rest.
+      The canon gives this screen three acts (ctghwy) that stand nowhere on it: "Get the city's own copy", "Ask a member who knows budgets" and "Keep my reading as a hunch". Nothing untrue is said for want of them, but the screen's own entry promises them.
+      To do: for each, look first for an act that exists elsewhere and can be led to with the figure or its document given (bringing in a document; asking a member; citing something in a question as a hunch). Build only what no act does. Where the canon should give up one of them, that is asked of Arch.
+
+nzd3yqekz  flaw  standard  (open)
+  from: report by vm:26779 2026-12-31T22:18:58.547Z; report by vm:23201 2026-12-31T22:45:05.987Z
+      First internal walk, F17 and part of F16. Weight 4.
+      Way: Standard, an order entered with a start and an end. Stands: "in force: April 1, 2026, November 9, 2026", and after "Check this date": "It began April 1, 2026. November 9, 2026". It reads as a list of days. Should: from April 1, 2026 until November 9, 2026 (pex8b5).
+      "Check this date" with no day chosen does nothing and says nothing.
+      
+      First internal walk, E20 and part of E23. (1 is of weight 1: untrue of a court and of a government.)
+      1. Weight 1. Way: a court case (Orrin v. City of Port Ellery) > Enter a decision or an order > the order's own page. Under "Whom it binds, and until when" stands: "Made by Marlow County Court. A rule binds the body that made it, while it is in force. Nobody else is recorded here as having adopted it, and no law as imposing it or taking it in." The paper: "The defendant shall file its answer to the complaint by 7 December 2026." It binds the City, the defendant in that same case, and not the court that made it.
+      Should: what a court or an agency decided binds whom it names and nobody by its issue (the head of substrate/norm-binding's contract says so; m2h4y2 speaks of bodies that issue rules of their own).
+      Cause: src/standard.ts, `byItself`: the row "issued" says `screen.standard.issued-binds` for every norm with an issuer, though `isDecided` stands right above and is asked only for the note on a body's parts. The same row is untrue of a standard that a body only issued, by the same head of the contract.
+      To do: of a decision, "Made by ..." alone, then that it binds whom it names, with the parties of its case and the duties held from it where there are any, and that who that is isn't recorded where there are none; of a standard only issued, that issuing it binds nobody. The forms "Record that a body adopted it" and "Record a law that makes it binding" want a look for a decision.
+      2. Weight 2. Way: the case > Link a decision to what it interprets: the order, "Applies it", Bylaw No. 1241, part 5(a). "Recorded by ann". Then the order's page and the bylaw's both say "No link to another rule is recorded.", which isn't so; it can't be withdrawn, and a second, the same, was taken beside it.
+      Should: the link is seen from both ends, with who, why, the passage and its withdrawal (zkmsah).
+      Cause: src/standard.ts:203, `askRelations` asks `norm_relations_of` for the sets `temporal` and `referential` alone, never `court_link`; `linkSaid` has the words for it already.
+      To do: ask the third set and count it before saying that there is none; the case's page: see the notice on `proceeding`.
+
+nja34w65s  flaw  person  (open)
+  from: report by vm:23291 2026-12-31T22:45:08.059Z
+      First internal walk, E8, E1, E3, E4, E9, B8, E33, E34.
+      1. Weight 2. "Claimed not the same person" and "unsure", recorded on /app/person, stand nowhere under "Same person?": "No member has said that another record is this person", and the other is offered again as if nobody had looked. So neither can be withdrawn, and a wrong one stands for good (dk21v7; 27322k "Withdraw a same-person claim"; j4vmk8). Twice, "unsure" too. Cause: src/person-same.ts reads `identityOf` alone, whose cluster holds a "not the same" only between records that are joined already (substrate/people src/identity.ts, `clusterOf`), and never an "unsure". To do: substrate/people answers every standing claim on a record (`claimsOn` has them); this page lists them, and a candidate says what was claimed of it.
+      2. Weight 3. Tobias Fenn's page: "named in no document you can see", and "No other document you can see has one of these names in what was read of it." Four documents he may see have the name, all read to the last word, and the page itself cites one. No names were looked for in them. The same of every person and body on People (9yzbj1; n8eedk). Cause: src/person-says.ts, `mayName`, and people-rows.ts, `namedIn`: "no reference was found" is told as "the name isn't there". To do: say "matched to no document yet"; "none was found with one of these names among those in which names were looked for"; offer Find with the name; and let a member say from a passage found there that it names them (`testify`), which now stands only beside a name that a program found.
+      3. Weight 3. "No other record looks like this person", with "T. Fenn" in the same list. Compared are only names letter for letter and numbers. Say so: "No other record has exactly one of these names, or a number in common" (96be7r).
+      4. Weight 3. Under a possible match: "Posts: / ENT-2026-0008". Give the office's name, and say which side is which record's (96be7r). Cause: `samePersonCandidates` gives ids; person-same.ts names none.
+      5. Weight 3. In the picture of connections an office's power ("may lease a pier") is "something owed". Cause: src/person-graph.ts:68, every DUT is `screen.explore.a-duty`. To do: the obligation's modality is asked, or a word that holds for both.
+      6. Weight 3. "Ties a member declared: None yet. A tie that no document states goes here ... Declare a tie" stands on a person's page for a member who has just declared privately, on Your ties, that he is her mother's brother. The two are different things under one name, and this one is read by the whole team, which nothing says; "my uncle" under "Why you say so" would be told to everybody (ttfbje). To do: another name ("Connections that a member states"), who reads it, and the way to Your ties for one's own.
+      7. Weight 4. A passage of a table is named "csv!A1:C3". An event's source reads "from a date that a document states" (new words on claude/br-walk-words), with no link to the document.
+
+na6e261gz  flaw  people  (open)
+  from: report by vm:23309 2026-12-31T22:45:08.438Z
+      First internal walk, E11, E17, E30.
+      1. Weight 3. Wherever somebody is chosen (who took part, the other record, with whom), two of one name look the same: "Tobias Fenn. Person / T. Fenn. Person / Tobias Fenn. Person". One is the Harbour Master, and members have said that they aren't the same. What one of them signed goes to a guess. Cause: src/choosing.ts draws label and kind alone. To do: what the row on People says of each (the post and since when); with nothing known, when it was added; the same once chosen, and in the list of those there already where somebody is entered.
+      2. Weight 3, of an office. People, and the head of an office's page: "Town Clerk, City of Port Ellery. Office. Undetermined, because no record covers that day". It doesn't say what is undetermined, so the office itself reads as in doubt. Cause: src/people-rows.ts, `whoSaid`, gives the reason with no subject. To do: "Who holds it: undetermined, because ...". Beside nbarsswsf, which mends the reason.
+      3. Weight 3. 3j471j asks for each row how many questions and projects name them, a filter by project, and those in the member's projects first. There are the documents and the day added alone. Not named in OWED.md, which speaks of the count of documents (line 102). Build it, or name it there as owed.
+
+njtpakgw0  flaw  timeline  (open)
+  from: report by vm:23327 2026-12-31T22:45:08.825Z
+      First internal walk, E13, E14, E26, E12, E15, E16, E31, E32.
+      1. Weight 2. An event can't be recorded from a document that no question cites. Way: Record an event > A document > a passage: "No date is recorded from this document yet. Record the one it states, then choose it here", which leads away to an empty form of Find in this; what was filled in is gone, and nothing leads back. There "For which question" says "You may leave this as it is", then "Choose a question above first"; then "Refused. No member has cited or asked for this document". A court's order had to be cited in a question on a rent to date its hearing. Should: "The member records an event from a cited passage" (dmcqcw), in one place, its day read there. To do, decided by the session as technical and none of it Bob's words: the form takes the day with the passage, and the event being recorded is itself what the date is asked for (`recordDatedFacts` of substrate/time wants a door for that). Among the kinds of date there is no "filed". The help "You may leave this as it is" is ui/find's (n5nfnn1eh, claude/br-walk-find).
+      2. Weight 2, of a named person. Nothing recorded of an event can be put right: who signed it, a link between two, what became of it, one entered twice. `correctParticipant`, `withdrawEventRelation`, `setStatus` and `mergeEvents` of substrate/time are asked by no screen. Should: each with its reason, on the event's page (c8rw4e).
+      3. Weight 2. A progression that was declared can't be begun: its page has only "Revise the steps", and the subject's timeline still says "Nothing here is followed through a progression yet. Define a progression". Only the typed address /app/timeline/<subject>/<progression> has "Place something in a step" (e9kx2j). OWED.md:106 names the list of progressions as owed and says that nothing is lost by it, which isn't so. To do: that list from substrate/calendar, and "Follow it through one of these".
+      4. Weight 3, of a court. A hearing of 21 January 2027 stands under "What they did" on 31 December 2026, like the filing and the order that took place. Cause: src/timeline-forms.ts, `STATUSES`: `scheduled` is "It took place, or is still to come as planned". To do: what lies ahead of today is marked "still to come".
+      5. Weight 3. "Vote. Authorizes. Signing" is recorded and stands neither on the timeline nor on the event's page, only in Explore (wmnd97). No code here reads an event's relations. To do: at both events, with its withdrawal, and a mark where what authorizes is later than what it authorizes (here by thirteen days).
+      6. Weight 3. "Is given as the cause of", on "My own word": "Refused. Something needed for this is missing or not in a form that can be read". Everything was filled in; a cause rests only on a document that states it (4gc66g). To do: don't offer one's own word there, and say why.
+      7. Weight 4. Two fields with the id `field-whom-words` on one page, so that a label points at the wrong one. "Show certain days only", from a later day until an earlier one: "That is not a date that can be read."; both are, in the wrong order.
+
+nwwdqtp4f  flaw  proceeding  (open)
+  from: report by vm:23345 2026-12-31T22:45:09.236Z
+      First internal walk, E24, E23, E19, and small ones.
+      1. Weight 2. Nothing links the team's own action to a case, from the case or from the action, though t2x4cy asks for it as the last step of f0xh6d; no code cites it, and OWED.md doesn't name it. The lane "What we did" is always empty. To do: an action says which case it belongs to (slice/action, "What it rests on", takes questions and documents alone), and it stands in the lane. If it isn't built now, name it in OWED.md.
+      2. Weight 2. "Link a decision to what it interprets" is recorded, and the case's page shows nothing of it at the order, so it was entered twice. Cause: src/proceeding.ts asks for no links; see the notice on `standard`. Before a provision is entered the form says "a decision is linked to a part" with no way to where one is entered.
+      3. Weight 3, of a court case. "Orrin v. City of Port Ellery", Marlow County Court, MC-26-0142, was registered a second time without a word; the list then holds two of it, and neither can be withdrawn or joined. A case is known by its court and number (9f155y). To do: before registering, name a case that the member may see of that court and number, and offer it; two may still be registered. How one entered twice is put right is to be settled with it.
+      4. Weight 4. A party entered wrongly is withdrawn on the party's page, which nothing here says. In the picture of connections the case is "an event".
+
+nhtyetp8k  flaw  dueDate  (open)
+  from: report by vm:23363 2026-12-31T22:45:09.614Z
+      First internal walk, the end of E22. Weight 4.
+      A duty that was withdrawn, since it had been entered with a wrong day ("This duty was withdrawn ... Withdrawn"), still has the mark "Overdue" right beneath, under "Due December 28, 2026", as if somebody were late today. The code already says of one that waited that it wasn't due at the withdrawal (src/due-date.ts, `standing`); of one that was late it says "Overdue" as of a duty that stands. Should: "It was overdue when the duty was withdrawn", without the mark of something to look into.

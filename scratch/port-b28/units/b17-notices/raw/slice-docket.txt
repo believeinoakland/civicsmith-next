@@ -1,0 +1,7 @@
+ny9m7gf7q  flaw  HomeDetailsPrinted  (open)
+  from: report by vm:1975 2026-12-29T20:53:44.689Z
+      On a docket nobody can say where anybody can get a document (item 1216, D; `6mfsp9`). `HomeDetailsPrinted` has the answers `none`, `covered`, `to_cover` and `private_list`, and a document that Civicsmith didn't itself fetch from an open address counts as not public there. So a public document that a member handed in, saved in their own browser or got at an office counter is held to what holds for one that wasn't public: its home addresses must be covered, and a list of private persons by race, sex, age or the like can't be put on the docket. Nothing that wasn't public leaves by it.
+      
+      Way round it today: have Civicsmith fetch the document at its open web address. For a paper that only an office gives there is none.
+      
+      Mend: an answer that says where anybody can get it (an address or an office, as `WhereToGet` of `slice/case-evidence`), shown with who said it to the owner before they sign, as the case's `public_by_word` is; `slice/docket-inbox`, `slice/docket-signing` and `ui/case` take it.

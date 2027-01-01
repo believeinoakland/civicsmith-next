@@ -1,0 +1,63 @@
+ncxmcpcwh  flaw  matter  (open)
+  from: report by vm:27261 2026-12-31T22:19:10.255Z; report by vm:28844 2027-01-01T03:21:53.943Z; report by vm:6368 2027-01-01T06:35:02.581Z; report by port-b26-names 2027-01-01T08:01:02.374Z; report by vm:21964 2027-01-01T08:01:31.054Z
+      First internal walk, G1, G2, G4, G5 (its words), G6. Weight 3 each.
+      1. A signed contract brought as "the signed contract", with nobody having pointed at the words that show its kind: "It gives no answer, because this isn't the kind of document that answers the question", above "Signed on 1 September 2026". Cause: found/rule-questions src/passages.ts:49 gives `not_that_document` where `marks` is empty, as for a paper of another kind. Should: a code of its own: nobody has pointed yet at the words that show its kind, with the way to do it.
+      2. One question says "Not known", "because the words don't tell the amount surely enough", and in a box beneath "YES. Read there: 72,000 GBP. Held against: 50,000 GBP". Nothing says that the box is what it would read if the rest were sure. Cause: src/answer-shown.ts:97-131. And "GBP" where the paper has the pound sign.
+      3. The statement goes on "Needed to tell: the signed contract" though the page lists it as brought. Read alone it says that the team hasn't got it. Should: that it was brought and doesn't tell it surely. Seen once.
+      4. A certificate that the clerk handed over: "only a copy that came from the public body itself counts here". What is meant is a copy fetched from an address of the body's own (slice/norm-answers src/laid.ts, hadFrom). Should say so. Whether such a certificate should count is asked of Bob on g7b99s.
+      5. The form's "What would be read there" gives another reason ("this isn't the kind of document") than the page once it is brought ("only a copy that came from the public body"). Twice. The preview should read what the bringing will.
+      
+      On ui/matter `matter`, kind flaw. Weight 4 each. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. Each seen once.
+      **F25.** "What it rests on" says "Checked on January 1, 2027" where the team's clock had 31 December. Read in the code: src/standing.ts:268 and 273 cut the day out of `checkedAt`, which is in UTC. Should: the day where the team is, as `moment` has it. ui/entry src/setup.ts:695, 710 and front.ts cut days in the same way.
+      **F26.** In the form that brings a passage, what was chosen for "The words that show what kind of document it is" stands above that heading, and the same passage can be taken twice. src/laying.ts:230, 451.
+      
+      On ui/matter `matter`, kind flaw. Walk 1 of the case, 1 January 2027, on claude/walk-case b5c490602a; the code is the same on origin/claude/sm-b25-withdraw 9bf9be138c.
+      
+      **1-10, this page's half. Weight 2.** "Look at it again", "Others, which I choose" says "Still loading" for good; no request goes out. Twice, the second time 12 seconds after opening the page anew.
+      Should: the findings to choose from, as in the form that sets an act out anew.
+      Cause: src/again.ts:119 draws `findingsToChoose`, which waits for the readings `published`, `prepared` and `imported`. Only `askMaking` asks for them (src/making-seen.ts), and it answers nothing while nothing is being made (`made === null`), as here. They are to be asked for too while `memory.others` is true. The other half, why the outcome fell and didn't come back, is on slice/determinations `findingStands`.
+      
+      **1-7, this page's half. Weight 3.** "As a case would publish it" says "Whether a case can state this depends on which of these documents may be published." Of an outcome on a finding that isn't published yet it lacks that the edition which first publishes the finding can't state it, and the next one can. The rest is on ui/case `theCase`.
+      
+      **1-2, this page's half. Weight 3.** The reason beside a clerk's paper that stops a day short should name that day and what to ask for; the answer gives no day yet: on found/rule-questions `QuestionRead`.
+      
+      On ui/matter `matter`, kind flaw. Weight 2, of a named office. Read in the code by the builder of claude/sm-b26-names, 1 January 2027; not tried. The like of what was added to n8dcah9sm that day, in the one chooser of this package that it doesn't name.
+      
+      Setting an act beside its rules begins with "whose duty" it was: an office or a body is looked for, and each found is offered by its name with its kind alone. Two offices of one name, such as the clerks of two cities, stand as two rows in the same words, and the one chosen is shown by the name alone. A determination can then be of the wrong office.
+      Cause: src/making.ts, `theAct`, over the reading `bodies`, which src/making-seen.ts asks by `subjectsNamed`.
+      Should: beside each of those who share a name, what tells them apart, and beside the one chosen too, also where it is fixed (`inPlaceOf`). src/told-apart.ts has both (`besideFound`, `besideChosen`): `bodies` asked by `lookForWhom(words, OFFICES, now, LISTED)`, and `askChosen(office.id, now)` once one is chosen; `askMaking` then takes the clock that `asks` has already.
+      
+      On ui/matter `matter`, kind flaw. Walk 2, what the office undid.
+      
+      **2-2. Weight 3.** Linking the office's own document as what undid the act is refused with "first record from that document who wrote, sent or signed it, and on what day", and nothing says where. Neither this form nor the document's page leads to the office's Timeline; the document has "Say who issued this document", which reads as just that and isn't what counts. The way is: People, the office, "Follow from here", Timeline, "Record an event", then "Add who took part".
+      Should: the refusal leads to the Timeline of the act's office, with the document given along.
+      Cause: `not_a_cure` (edge/words refusals.ts:1776) is words alone; src/cures.ts, `linking`, draws no way beside it, though it knows the office (`office` in `CureMade`).
+      
+      **2-19. Weight 3.** "As a case would publish it" says under what came of it "No harm is recorded, which doesn't say that there was none.", and nothing of the undoing, before or after it was carried. A case does publish it.
+      Should: that the office undid the act, by which document and day, as the case would say it; and where a case couldn't, why (on slice/success-records `OutcomeCarried`).
+      Cause: src/published-form.ts, `publishedForm`, is given for `effect` what harm is recorded, and no cure. On claude/br-1392-b the signed text and the public page say it at the act by one judge, `cameOf` of slice/case-words, which could serve here.
+      
+      **2-4 and 2-6, this page's part.** "The case then brings the office's document and says that the act was undone." is said where the case won't: on slice/success-records `OutcomeCarried`.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+
+njywp27kg  requirement  jszacq  Nothing is preselected, and no reason or justification is ever prefilled  (open)
+  change c2ww94mdj: Harvest map §6 item 1383 (1 January 2027, a session, under Bob's delegation of technical questions, items 208 and 243; none of it his words): a line of a PDF's page can be cited, who stops being an administrator is told so, and what a sign-in and an invitation show, as built in pull request 1434.
+    body before:
+      Nothing is preselected. No reason or justification is ever prefilled. Labeled drafts are allowed only in a member's descriptive own-words fields.
+    body now:
+      Nothing is preselected, but for a default that an entry names, which is shown and can be changed before the act. No reason or justification is ever prefilled. Labeled drafts are allowed only in a member's descriptive own-words fields.
+  cited at: packages/ui/matter/src/again.ts (inItsPlace), packages/ui/matter/src/carrying.ts (carryForm), packages/ui/matter/src/cause.ts (statingCause), packages/ui/matter/src/handed.ts (handedForm), packages/ui/matter/src/harm.ts (asItWas), packages/ui/matter/src/laying-seen.ts (foundBegun), packages/ui/matter/src/laying.ts ((file)), packages/ui/matter/src/plan-laying.ts (layingForm), packages/ui/matter/src/plan-scenarios.ts (judging), packages/ui/matter/src/plan-writing.ts (writingForm), packages/ui/matter/src/removing.ts (grounds), packages/ui/matter/src/righting.ts (rightedForm), packages/ui/matter/src/success-making.ts (openSuccess), packages/ui/matter/test/matter.test.ts (the form for a question asks for what the list takes for it, and nothing more), packages/ui/matter/test/matter.test.ts (what the assistant found is offered as its finding with no kind chosen, and is brought with its mark), packages/ui/matter/test/matter.test.ts (one recorded in another's place begins with its facts, and with no note of the earlier one), packages/ui/matter/test/matter.test.ts (one said to have come to nothing keeps its facts, is sent as zero, and begins with none of the reasons), packages/ui/matter/test/matter.test.ts (a record of what changed set out anew keeps its facts and the mark of its draft, and not what it said brought it about)
+
+n8dcah9sm  flaw  actionPlan  (open)
+  from: report by vm:8433 2027-01-01T02:47:35.624Z; report by port-45-br-1392-c-reader 2027-01-01T07:37:46.933Z
+      On ui/matter `actionPlan`, kind flaw. Weight 4.
+      Whoever lets a step of a plan wait for a duty chooses one of the times that it falls due, from a list that gives each with its day, what it is counted from and its state. "Undetermined" stands there with no why; "Overdue" also where it isn't known whether the law or order behind the duty was in force on the day that counts; and a day that wasn't found in the words cited for it stands like any other.
+      The way to it: in a plan, let a step begin with a duty, choose the duty, then "Show the times it falls due".
+      "Undetermined" is always stated with its reason (8ghvb1). The contract of `Occurrence` (substrate/obligation-forms) says that whoever shows a state whose source isn't known to have been in force shows that with it, and that a day not found in its passage is told as no law's, order's or paper's.
+      Cause: src/plan-laying.ts, the list of `occurrences` and `undated`, words `state`, `trigger.when` and `derivation.dueDate` alone; `occurrencesOf` gives it `reason`, `isDueUnfound` and `derivation.sourceInForce` too.
+      Should: after the state its reason, by `codeWord("obligations", reason)`; beside "Overdue" and "Met late", where the source's answer is "undetermined", "screen.due-date.force-beside" with why; and where `isDueUnfound` is there and the reason doesn't say it, the same words that nhxerzkbg (`OptionDate`) asks for beside the plan's other dates, with which this is best mended.
+      
+      On ui/matter `actionPlan`, kind flaw. Weight 2, of named people. Read in the code by the first reader of branch c of item 1392, 1 January 2027, on 01d38abdf4; not tried.
+      Four choosers offer each found by a name with its kind alone, so two people of one name stand as two rows in the same words, and the one chosen is shown by the name alone: whom a step speaks to (src/plan-whom.ts), who is harmed (src/harm-making.ts), whose money a figure is of (src/figure-from.ts), and who owes something in a scenario (src/plan-seen.ts, `offices`). A finding of harm can so name the wrong person.
+      Should: beside each of those who share a name, what tells them apart, and beside the one chosen too, by `ui/apart` (`lookForWhom`, `apartIn`, `apartSaid`; `askChosen`, `chosenApart`), as y247nv has it for every screen that offers them.
