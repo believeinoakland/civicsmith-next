@@ -2258,11 +2258,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1395** [Nobody is late by a day that isn't in its paper, what went with a withdrawn event is said where a member looks for it, and a figure is tied to its event afterward](rulings/1395.md). 1 January 2027, a session, under Bob's delegation
 - **1396** [What a case, a letter, a docket and a file say is so, and nobody learns by them what they may not](rulings/1396.md). 1 January 2027, a session, under Bob's delegation
 - **1397** [An owner who knows what put a breach right is sent to the letter that leaves it out, and an office is named by its published number wherever Civicsmith states what the evidence shows](rulings/1397.md). 1 January 2027, a session, under Bob's delegation
+- **1398** [After an act the page says that it is being read again, leaving asks before something is lost, a tick tells which person is meant, and a button's mark says what the act really weighs](rulings/1398.md). 1 January 2027, a session, under Bob's delegation
 - **1401** [No more walks for now: the interface to AI models and the open notices come first, for a clean build](rulings/1401.md). 1 January 2027, Bob
 - **1402** [Addresses, phone numbers and email addresses that an investigation needs are kept in the record, and published only where they are public already and material to the case](rulings/1402.md). 1 January 2027, Bob
 - **1403** [A member may not call a person or an office corrupt, a liar, a crook or the like in a conclusion, a bias statement in force, or words that leave the team](rulings/1403.md). 1 January 2027, Bob
 - **1404** [Three steps in the guides say what the page shows](rulings/1404.md). 1 January 2027, Bob
 - **1405** [A letter and a lawyer's packet don't count as published: they may give a person's home address, phone number or email address](rulings/1405.md). 1 January 2027, Bob
+- **1406** [An AI is given again only what it may still have, an AI that declines is told as that, and that nothing was found is said in one closed form](rulings/1406.md). 1 January 2027, a session, under Bob's delegation
+- **1407** [The new way of asking an AI is built for one job from end to end: a member's question is answered by the papers' own sentences. No team is offered it](rulings/1407.md). 1 January 2027, a session, under Bob's delegation
 - **1408** [Whoever lands a change names the packages that it asks something of, and only those get a notice](rulings/1408.md). 1 January 2027, Bob
 - **1410** [Until the weekly quota resets, what is begun is finished, nothing new is begun, and the rest goes into the code/AI interface](rulings/1410.md). 1 January 2027, Bob
 - **1411** [With people's addresses, phone numbers and email addresses Civicsmith does what most newsrooms do](rulings/1411.md). 1 January 2027, Bob
