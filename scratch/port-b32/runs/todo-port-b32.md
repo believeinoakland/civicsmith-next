@@ -121,3 +121,4 @@
 - 22:35 ARCH on B3's four: yes to nwqfmwbyp + n0h9wmna3 after a BLIND READING; n0rhy0qt4 nothing built, reader confirms, Arch closes; ns711nf6g waits for the gate.
 - 22:36 NORMS READ: SOUND 84c100e6b6, patch in. At the list: norm-binding's undone case passed only over a stand-in: run it with pnpm once --again="eventsUndone real beneath".
 - 22:38 MONEY READ: SOUND a60f2120c5, patch in. JOINT made: claude/sm-b32-joint d21eae3b83 (norms+money), tree /home/user/sm-b32-joint; JOINER going (b32-joint/join.md). Raised on money-sums detectorNoticedBy (raise-words.md). Still: builder 3 + reader 2 of time; then merge both into the joint, a last reader for what weighed.
+- 22:39 BOB in chat: he starts #33 himself, with the prompt (runs/START-PORT-B33.md), once I say ready. So I do NOT start it by create_session. Waiting: builder 3, reader 2, joiner.

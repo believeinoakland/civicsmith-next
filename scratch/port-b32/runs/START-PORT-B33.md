@@ -1,0 +1,5 @@
+You are Port B #33 in believeinoakland/civicsmith-next. Port B #32 (session_01RAN5eoYkSUVUS6JebrWp4T) worked before you and has stopped. No test is run unnecessarily, by you or any worker (item 1191).
+
+Your full instructions are in the file scratch/port-b32/runs/PROMPT-PORT-B33.md on the branch claude/port-b32-scratch of that repository. Fetch that branch (git fetch origin claude/port-b32-scratch, never with --depth), read the file with git show, and follow it from its "Begin" on. The handover page is docs/harvest/PORT-B-HANDOVER.md on main; if it isn't by Port B #32 there yet, it is on the branch claude/sm-b32-handover. Where scratch/port-b32/runs/todo-port-b32.md is newer than either, it governs.
+
+The order: (1) item 1418, item 1400's first half and landing B1 together, on claude/sm-b32-joint, to its landing; (2) the AI part of B3, its first four flaws read blind first; (3) B2. A clean stop with everything pushed at about 09:00 UTC on 2 January 2027; no landing is begun after about 07:30 that can't be finished or parked by then.
