@@ -1,0 +1,53 @@
+// ---- asking for what a paper says ----
+
+/** What a member asks to have read out of one paper (`seeks`): in `part`, its place in the text, or in all of it for
+ *  `null`; for a question, or of one body over a period; and the project it is for, `null` for none. */
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+export type FiguresAsked = {
+  readonly project: string | null;
+  readonly document: string;
+  readonly part: JsonValue;
+  readonly seeks: "fact";
+  readonly purpose:
+    | { readonly question: string }
+    | { readonly body: string; readonly from: string; readonly to: string };
+};
+/** The call sees no such project. */
+export type ProjectUnknown = "project_unknown";
+/** The call sees no such question or body. */
+export type PurposeUnknown = "purpose_unknown";
+/** The member sees all they named, but a run over that project, or over none, wouldn't. */
+export type OutOfReach = "out_of_reach";
+/** Some of the document's text is kept inside the team, so the assistant isn't given it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptFromAssistant = "kept_from_assistant";
+
+/** Asks for that work, answering the request's id. It writes nothing: the request goes to the member, who does the work
+ *  or starts the assistant on it, and what comes back is held apart by `proposeToMoney`. What the call may not see is
+ *  told as if there were none. Rung: reversible. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askForFigures: Op<
+  FiguresAsked,
+  { readonly request: WorkRequestId },
+  | ArgumentsMalformed
+  | NotAMember
+  | ProjectUnknown
+  | DocumentUnknown
+  | DocumentNotInUse
+  | PassageOutside
+  | PurposeUnknown
+  | KeptFromAssistant
+  | OutOfReach
+  | RouteAbsent
+  | ForeignCode,
+  "authored"
+> = declare.askForFigures;
+
+/** Whether all that a request made here names is still there for a run over that project (`null` for none) to read. The
+ *  composition root asks it, for `slice/assistant`'s `mayHandOver`. */
+export const figuresAskedStand: (
+  money: Money,
+  ctx: CallContext,
+  project: Id<string> | null,
+  ask: unknown,
+) => Promise<boolean> = declare.figuresAskedStand;

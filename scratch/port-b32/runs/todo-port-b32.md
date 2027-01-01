@@ -98,3 +98,4 @@
 - 21:57 landing.md mended by Arch's 8 points. At the merge: tell Arch (closes np4amkg8b, n15dnccge itself after folds; no needless run since #31's) and Port #50.
 - 21:58 ARCH'S ORDER: notices-order.md (PR 1488; copy p19/notices-order-46.md). Mine after 1415: B1 with 1400's first half in one landing; substrate/norms split first; FIRST a ten-line page to Arch on nn913fa1k. Joining screen in B2 after 1399. nj1rr41cy mine in B2.
 - 22:02 nn913fa1k PAGE to Arch (b32-b1/asked-page.md; recommends D). Raised on app/plane WORK_TAKEN (m3dd1t): mend in B1. DRAWERS: norms-paper, money-paper going. Blind reader of time-paper going. Builder 1 of 1400 going.
+- 22:02 ARCH: nn913fa1k in D, written into the notice. ngmcxzp3d/ntp0jstd3 go in only if the contract opens for it anyway and it is small: send the reading.
