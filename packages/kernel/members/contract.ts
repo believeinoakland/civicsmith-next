@@ -18,7 +18,9 @@
 // what leaves in the open: a complete copy of the team's record carries the covers locked, in the parts of the
 // administrators who chose a passphrase (`membersLocked`), and a reduced one carries none. A member put back without
 // theirs has none, until such a part is opened or an administrator gives them one (`giveCover`). The founder goes by
-// their own handle, and never lacks one.
+// their own handle, and never lacks one. The cover of somebody proposed as an administrator and yet to be invited never
+// leaves, as invitations don't: two copies, from before they joined and after, would tell whose it became. So in a copy put
+// back such a proposal is over.
 //
 // Rule: words about a member. The reason written with a change of a member's status, or with a vote to remove them as an
 // administrator, is kept with it. `expungeMemberWords` removes it for good and leaves the act, who did it and when,
@@ -639,7 +641,8 @@ export const registerCoverGivenItems: (
 
 /** Takes this package's hold, and returns what it offers of the covers to the package that locks a copy's parts (rule:
  *  covers): an active administrator sees every cover, and anybody else none, their own among them. What a part puts
- *  back is given to each member who is one here and has none; whoever has been given another meanwhile keeps that. */
+ *  back is given to each member who is one here and has none; whoever has been given another meanwhile keeps that, and one
+ *  that somebody else was given meanwhile is put back to nobody. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const membersLocked: (root: MembersRoot) => OwnerLocked<CallContext> = membersLockedImpl;
@@ -1048,12 +1051,14 @@ export const setPairingPublished: Op<
 /** The member has a cover. */
 export type CoverHeld = "cover_held";
 
-/** Another member has that cover, or had it. It isn't said who. */
+/** Another member has that cover, or had it, or somebody is invited, or proposed, under it. It isn't said who. */
 export type CoverTaken = "cover_taken";
 
 /** Takes a member who has no cover here (rule: covers), such as one put back from a reduced copy, and a cover, and gives
  *  it to them. It changes none that is held. It refuses one that another member has, or that the record knows they
- *  joined by, compared without regard to case and spaces. The member alone is told (`COVER_GIVEN_ITEMS`). What was
+ *  joined by, or that somebody yet to join is invited or proposed under, compared without regard to case and spaces. That
+ *  the pairing may be published was said of another cover, and is so no more until it is said again
+ *  (`setPairingPublished`); that it may not stays. The member alone is told (`COVER_GIVEN_ITEMS`). What was
  *  published under a cover they had before stays as it is. Admitted to an administrator's session. Rung: terminal: no
  *  act takes it back. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together

@@ -22,6 +22,9 @@ export const Cases = casesObject({
     const { approval } = await w.done("ann", approveText, { text, seen, credit });
     assert.deepEqual([approval.stamp.author, await author()], [credit, [credit]]);
     assert.deepEqual(w.keeps(FILINGS_PACKAGE, "Heron"), []);
+    // To a teammate, who reads whose approval it is, it is said that she went by her cover and not by which.
+    const [theirs] = (await readAs(w, text, "bo")).approvals;
+    assert.deepEqual([theirs?.by, theirs?.stamp.author], ["ann", { level: "cover", name: null }]);
     ann.cover = null;
     assert.deepEqual(await author(), [{ level: "cover", name: null }]);
   },

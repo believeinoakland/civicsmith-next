@@ -166,8 +166,9 @@ export const EXPERTISE = table({
   ]),
 });
 
-/** An administrator's addition: its candidate (a member, or a cover to invite), who proposed it, and whether done. This
- *  table leaves in the open, so the cover goes once the invitation it led to is used: from then on it is a member's. */
+/** An administrator's addition: its candidate (a member, or somebody to invite), who proposed it, and whether done. This
+ *  table leaves in the open, so the cover of somebody to invite is in `CANDIDATES` and `cover` is kept empty here: two
+ *  copies, from before they joined and after, would else tell whose it became. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export const ADDITIONS = table({
   name: "additions",
@@ -180,6 +181,19 @@ export const ADDITIONS = table({
     sql`CREATE TABLE ${t} (addition TEXT PRIMARY KEY, member TEXT, cover TEXT, proposed_by TEXT NOT NULL,
       state TEXT NOT NULL, made_at TEXT NOT NULL, closed_at TEXT, invitation TEXT)`,
   ]),
+});
+
+/** The cover of whoever an addition would invite, until they join. It never leaves, as their invitation doesn't, so in a
+ *  copy put back such an addition is over, and is proposed anew. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const CANDIDATES = table({
+  name: "candidates",
+  mode: "mutable",
+  key: ["addition"],
+  purge: "exempt",
+  exportClass: "never",
+  bundleColumn: null,
+  migrations: created((t) => [sql`CREATE TABLE ${t} (addition TEXT PRIMARY KEY, cover TEXT NOT NULL)`]),
 });
 
 export const ENDORSEMENTS = table({
@@ -296,6 +310,7 @@ export const MEMBERS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
     EXPERTISE,
     MEMBER_SETTINGS,
     ADDITIONS,
+    CANDIDATES,
     ENDORSEMENTS,
     REMOVAL_VOTES,
     HOSTING,

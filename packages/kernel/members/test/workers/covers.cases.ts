@@ -18,6 +18,7 @@ import {
   giveCover,
   inviteMember,
   MEMBERS_PACKAGE,
+  memberFacts,
   membersLocked,
   membersRebuild,
   ownFacts,
@@ -25,11 +26,12 @@ import {
   registerAccessItems,
   registerAdministratorEndedItems,
   registerCoverGivenItems,
+  setPairingPublished,
   stepDown,
   voteAdministratorRemoval,
   withdrawInvitation,
 } from "../../contract.ts";
-import { ADDITIONS, COVERS, MEMBERS } from "../../src/tables.ts";
+import { ADDITIONS, CANDIDATES, COVERS, MEMBERS } from "../../src/tables.ts";
 import { actor, DAY, PASSWORD, refusedWith, value, type world as World, world } from "./support.ts";
 
 const BY = MEMBERS_PACKAGE.name;
@@ -71,6 +73,8 @@ export const Cases = casesObject({
     await old.member("ann");
     const candidate = { cover: coverOf("cover of bea") };
     const standing = await old.done("session:fay", endorseAdministrator, { candidate });
+    const early = takeCopy(kernelStore, state, old.store, BY);
+    assert.ok(!JSON.stringify(early.rows).includes("cover of"), "nor one from before somebody invited has joined");
     const secret = standing.invitation?.secret;
     await old.done(undefined, enroll, { invitation: secret, handle: "bea", password: PASSWORD });
     const had = covers(old);
@@ -81,7 +85,7 @@ export const Cases = casesObject({
     ]);
 
     const { seen, seesAny } = membersLocked(old.root);
-    const part = seen(await old.admit("away:bea"));
+    const part = [...seen(await old.admit("away:bea"))];
     assert.deepEqual(part, [
       { table: "covers", key: "ann", row: { member: "ann", cover: "cover of ann", given_by: null, given_at: null } },
       { table: "covers", key: "bea", row: { member: "bea", cover: "cover of bea", given_by: null, given_at: null } },
@@ -103,12 +107,23 @@ export const Cases = casesObject({
       ["fay", "fay"],
     ]);
     await w.done("session:fay", giveCover, { member: actor("ann"), cover: coverOf("Given anew") });
+    // Another was given meanwhile the cover that a part has of cal, who is then given none by it.
+    await w.member("cal");
+    value(
+      transact(w.own, { producedBy: { component: BY, version: "test" }, actor: actor("fay") }, (tx) => {
+        value(run(tx, sql`DELETE FROM ${COVERS} WHERE member = 'cal'`));
+        return { ok: true, value: true };
+      }),
+    );
+    const same = { member: "cal", cover: "given  ANEW", given_by: null, given_at: null };
+    part.push({ table: "covers", key: "cal", row: same });
     const there = membersLocked(w.root);
     const odd = { table: "covers", key: "cal", row: { member: "cal", cover: "", given_by: null, given_at: null } };
     for (const _ of ["once", "again"]) assert.equal(there.putBack([...part, odd], OPENED), 1, "one can't be read");
     assert.deepEqual(covers(w), [
       ["ann", "Given anew"],
       ["bea", "cover of bea"],
+      ["cal", null],
       ["fay", "fay"],
     ]);
   },
@@ -146,10 +161,11 @@ export const Cases = casesObject({
       { member: "fay", cover: "" },
     ]);
     assert.deepEqual(w.rows(sql`SELECT member, cover FROM ${COVERS}`), [{ member: "ann", cover: "as before" }]);
-    assert.deepEqual(w.rows(sql`SELECT addition, cover FROM ${ADDITIONS} ORDER BY addition`), [
-      { addition: "open", cover: "to come" },
-      { addition: "used", cover: null },
+    assert.deepEqual(w.rows(sql`SELECT addition, cover, state FROM ${ADDITIONS} ORDER BY addition`), [
+      { addition: "open", cover: null, state: "open" },
+      { addition: "used", cover: null, state: "done" },
     ]);
+    assert.deepEqual(w.rows(sql`SELECT addition, cover FROM ${CANDIDATES}`), [{ addition: "open", cover: "to come" }]);
   },
 
   // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
@@ -176,11 +192,18 @@ export const Cases = casesObject({
     refusedWith(await give("fay", "ann", "Cover  of CAL"), "cover_taken", "one that somebody has");
     refusedWith(await give("fay", "ann", "cover of bea"), "cover_taken", "one that somebody joined by");
     refusedWith(await give("fay", "fay", "Green"), "cover_held");
+    const coming = { cover: coverOf("the neighbour"), capabilities: [] };
+    const { invitation } = await w.done("session:fay", inviteMember, coming);
+    refusedWith(await give("fay", "ann", "The Neighbour"), "cover_taken", "one that somebody is invited under");
+    await w.done("session:fay", withdrawInvitation, { invitation });
+    // Her yes was of the cover she had: nobody learns from it that she was given another.
+    await w.done("session:ann", setPairingPublished, { member: actor("ann"), published: true });
     const green = { member: actor("ann"), cover: coverOf("Green") };
     assert.deepEqual(await w.done("session:fay", giveCover, green), { member: "ann" });
     refusedWith(await give("fay", "ann", "Blue"), "cover_held");
 
     assert.equal((await w.look("session:ann", ownFacts, {})).cover, "Green");
+    assert.equal((await w.look("session:cal", memberFacts, { member: actor("ann") })).cover, null);
     // What she chose by her cover before this one was given was under another, which isn't here.
     const cover = coverReader(w.root);
     const earlier = value(parseInstant("2020-01-01T00:00:00.000Z"));

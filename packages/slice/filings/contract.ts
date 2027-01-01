@@ -877,8 +877,8 @@ export type FileLeft = Omit<OutgoingFile, "format" | "words"> & {
   readonly words: readonly (string | PassageRemoved)[];
 };
 /** A member's approval of one version: who, when, how they are credited; what they approved; `text`, the canonical JSON
- *  of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and stakes as
- *  they stood, the project's `expunged` once it was, its `name` `null` for a cover not held here; the fingerprint of the words alone, the same in every copy that
+ *  of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and stakes
+ *  then, the project's `expunged` once it was, a cover's `name` for its member alone, else `null`; the fingerprint of the words alone, the same in every copy that
  *  has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; and when and why it was taken back, or
  *  `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words
  *  the file prints, or, where only a document's passage was removed, in part, `left` being the rest; or `withheld`,

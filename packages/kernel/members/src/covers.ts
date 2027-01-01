@@ -12,7 +12,7 @@ import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { exec, Members } from "./state.ts";
-import { ADDITIONS, COVERS, INVITATIONS, MEMBERS, PACKAGE_NAME } from "./tables.ts";
+import { ADDITIONS, CANDIDATES, COVERS, INVITATIONS, MEMBERS, PACKAGE_NAME } from "./tables.ts";
 import { coverOf, labelKey } from "./values.ts";
 
 // The package's own name, which no member's handle can spell.
@@ -24,21 +24,21 @@ const SYSTEM: Actor = (() => {
 
 // ---- set apart ----
 
-/** The additions that still name a cover though their invitation is used, or can be used no more. */
-const additionsOver = (auth: Members): readonly string[] =>
-  auth
-    .rows(
-      sql`SELECT addition FROM ${ADDITIONS} WHERE state = 'done' AND cover IS NOT NULL AND (invitation IS NULL
-        OR invitation NOT IN (SELECT i.invitation FROM ${INVITATIONS} AS i WHERE i.state = 'open'))`,
-    )
-    .map((row) => String(row.addition));
+/** Whether a cover still stands in a member's row or an addition's, or an addition is open of somebody to invite whose
+ *  cover isn't here, as in a copy put back. */
+const isLeft = (auth: Members): boolean =>
+  auth.one(
+    sql`SELECT 1 AS held WHERE EXISTS (SELECT 1 FROM ${MEMBERS} AS m WHERE m.cover <> '')
+      OR EXISTS (SELECT 1 FROM ${ADDITIONS} AS a WHERE a.cover IS NOT NULL OR (a.state = 'open' AND a.member IS NULL
+        AND a.addition NOT IN (SELECT c.addition FROM ${CANDIDATES} AS c)))`,
+  ) !== null;
 
-/** Moves each cover that still stands in its member's row to `COVERS`, and empties it there, and in an addition that is
- *  over; all in one transaction, and nothing where nothing is left to move. */
+/** Moves each cover that still stands in its member's row to `COVERS`, and that of an addition whose invitation may yet be
+ *  used, or is to come, to `CANDIDATES`; empties both there; and ends an open addition of nobody that is known. All in one
+ *  transaction, and nothing where nothing is left to move. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 function setApart(auth: Members): void {
-  const over = additionsOver(auth);
-  if (over.length === 0 && auth.one(sql`SELECT 1 AS held FROM ${MEMBERS} WHERE cover <> '' LIMIT 1`) === null) return;
+  if (!isLeft(auth)) return;
   auth.write(SYSTEM, (tx) => {
     exec(
       tx,
@@ -46,7 +46,18 @@ function setApart(auth: Members): void {
         WHERE m.cover <> '' AND m.founder = 0 ON CONFLICT (member) DO NOTHING`,
     );
     exec(tx, sql`UPDATE ${MEMBERS} SET cover = '' WHERE cover <> ''`);
-    for (const addition of over) exec(tx, sql`UPDATE ${ADDITIONS} SET cover = NULL WHERE addition = ${addition}`);
+    exec(
+      tx,
+      sql`INSERT INTO ${CANDIDATES} (addition, cover) SELECT a.addition, a.cover FROM ${ADDITIONS} AS a
+        WHERE a.cover IS NOT NULL AND (a.state = 'open' OR a.invitation IN (SELECT i.invitation
+          FROM ${INVITATIONS} AS i WHERE i.state = 'open')) ON CONFLICT (addition) DO NOTHING`,
+    );
+    exec(tx, sql`UPDATE ${ADDITIONS} SET cover = NULL WHERE cover IS NOT NULL`);
+    exec(
+      tx,
+      sql`UPDATE ${ADDITIONS} SET state = 'done', closed_at = ${auth.now()} WHERE state = 'open' AND member IS NULL
+        AND addition NOT IN (SELECT c.addition FROM ${CANDIDATES} AS c)`,
+    );
     return accept(true);
   });
 }
@@ -81,6 +92,12 @@ type Held = {
   readonly given_at: string | null;
 };
 
+/** Whether somebody else has the cover here, compared without regard to case and spaces. */
+function isHeldByAnother(auth: Members, member: string, cover: string): boolean {
+  const key = labelKey(cover);
+  return auth.everyone().some((one) => one.member !== member && one.cover !== null && labelKey(one.cover) === key);
+}
+
 /** A row of a part, or `null` where it can't be read as one. */
 function heldFrom({ table, row }: LockedRow): Held | null {
   const { member, cover, given_by: by, given_at: at } = row;
@@ -94,11 +111,12 @@ function heldFrom({ table, row }: LockedRow): Held | null {
   return isRead ? (row as Held) : null;
 }
 
-/** Gives each member named the cover a part holds of them, where they are a member here and have none. */
+/** Gives each member named the cover a part holds of them, where they are a member here and have none, and nobody else has
+ *  been given that one meanwhile: no two go by one cover. */
 function putBack(tx: Transaction, auth: Members, held: readonly Held[]): void {
   for (const { member, cover, given_by: by, given_at: at } of held) {
     const here = auth.member(member);
-    if (here === null || here.cover !== null) continue;
+    if (here === null || here.cover !== null || isHeldByAnother(auth, member, cover)) continue;
     exec(tx, sql`INSERT INTO ${COVERS} (member, cover, given_by, given_at) VALUES (${member}, ${cover}, ${by}, ${at})`);
   }
 }
@@ -131,17 +149,18 @@ export const membersLocked: typeof C.membersLocked = (root) => {
 
 // ---- given to a member who has none ----
 
-/** Whether another member has or had the cover, as far as the record knows: one they have, or joined by. */
+/** Whether somebody else has or had the cover, as far as the record knows: one a member has, or joined by, or one that an
+ *  invitation still open, or an addition of somebody to invite, holds for whoever is to come. */
 // canon:c8qt8r — A cover is a distinguishing label, never a legal name
 function isAnothers(auth: Members, member: Actor, cover: C.Cover): boolean {
   const key = labelKey(cover);
-  const joined = auth.rows(
-    sql`SELECT cover FROM ${INVITATIONS} WHERE member IS NOT NULL AND member <> ${member} AND cover IS NOT NULL`,
+  const named = auth.rows(
+    sql`SELECT cover FROM ${INVITATIONS} WHERE (member IS NOT NULL AND member <> ${member})
+        OR (state = 'open' AND expires_at > ${auth.now()})
+      UNION ALL SELECT c.cover FROM ${CANDIDATES} AS c JOIN ${ADDITIONS} AS a ON a.addition = c.addition
+        WHERE a.state = 'open'`,
   );
-  return (
-    auth.everyone().some((other) => other.member !== member && other.cover !== null && labelKey(other.cover) === key) ||
-    joined.some((row) => labelKey(String(row.cover)) === key)
-  );
+  return isHeldByAnother(auth, member, cover) || named.some((row) => labelKey(String(row.cover)) === key);
 }
 
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
@@ -159,6 +178,13 @@ export const provideCovers = (auth: Members, pkg: PackageOps): Unprovided | null
       exec(
         tx,
         sql`INSERT INTO ${COVERS} (member, cover, given_by, given_at) VALUES (${member}, ${cover}, ${by}, ${auth.now()})`,
+      );
+      // That a pairing may be published was said of a cover they had before. That it may not stays.
+      // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
+      exec(
+        tx,
+        sql`UPDATE ${MEMBERS} SET pairing_member = nullif(pairing_member, 1),
+          pairing_administrator = nullif(pairing_administrator, 1) WHERE member = ${member}`,
       );
       return accept({ member });
     });

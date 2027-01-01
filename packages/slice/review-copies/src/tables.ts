@@ -71,14 +71,21 @@ const PIECES = (t: Creating): readonly Statement[] => [
 /** The evidence of each draft's copy, one row from the first act on the draft: `state` is `none`, `drawn`, `gone` once the
  *  consumer cleared it, or `too_large`. `epoch` counts how often the evidence was taken away, by which a drawing under way
  *  is overtaken. `stood` is the edition the draft was for as it was composed and `sight` the member it was drawn with,
- *  `null` until one is; `at` is when the state was reached; and `gone`, `told` and `asked` are how far the three feeds
+ *  `null` until one is; `at` is when the state was reached, and `began` when what is drawn began to be composed, `null` in
+ *  a row from before that was kept; and `gone`, `told` and `asked` are how far the three feeds
  *  were read when it began to be composed, or since. `again` is the moment, in milliseconds, at which to ask once more
  *  whether it may still be shown, where a change called for it and it could not be told; `null` where nothing is left to
  *  ask. */
 // canon:fef1ad — The outside reviewer
-export const DRAWN = table("drawn", ["draft"], "never", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, draft TEXT NOT NULL, state TEXT NOT NULL, epoch INTEGER NOT NULL, stood TEXT, sight TEXT, at TEXT NOT NULL, gone INTEGER, told INTEGER, asked INTEGER, again INTEGER, PRIMARY KEY (project, draft))`,
-]);
+export const DRAWN = table(
+  "drawn",
+  ["draft"],
+  "never",
+  (t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, draft TEXT NOT NULL, state TEXT NOT NULL, epoch INTEGER NOT NULL, stood TEXT, sight TEXT, at TEXT NOT NULL, gone INTEGER, told INTEGER, asked INTEGER, again INTEGER, PRIMARY KEY (project, draft))`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN began TEXT`],
+);
 export const DRAWN_WORDS = table("drawn_words", ["owner", "piece"], "never", PIECES);
 /** The findings the evidence states, by the key it gives each and its question, and since when the question is known to
  *  have changed. */

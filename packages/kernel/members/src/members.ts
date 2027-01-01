@@ -34,6 +34,7 @@ import { mustBeSeen, pausesOf } from "./pauses.ts";
 import { add, capabilitiesOf, digestOf, exec, type MemberRow, Members, workingIn } from "./state.ts";
 import {
   ADDITIONS,
+  CANDIDATES,
   CLAIM,
   COVERS,
   EXPERTISE,
@@ -98,7 +99,9 @@ export function awaitNewcomer(auth: Members, tx: Transaction, by: Actor): void {
       tx,
       sql`UPDATE ${ADDITIONS} SET state = 'open', closed_at = NULL, invitation = NULL
         WHERE invitation = ${String(invitation)} AND NOT EXISTS (SELECT 1 FROM ${ADDITIONS} AS other
-          WHERE other.cover = ${ADDITIONS}.cover AND other.state = 'open')`,
+          JOIN ${CANDIDATES} AS theirs ON theirs.addition = other.addition
+          JOIN ${CANDIDATES} AS its ON its.cover = theirs.cover
+          WHERE its.addition = ${ADDITIONS}.addition AND other.state = 'open')`,
     );
 }
 
@@ -439,7 +442,11 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
             });
             if (live.administrator) {
               // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
-              exec(tx, sql`UPDATE ${ADDITIONS} SET cover = NULL WHERE invitation = ${live.invitation}`);
+              exec(
+                tx,
+                sql`DELETE FROM ${CANDIDATES} WHERE addition IN (SELECT a.addition FROM ${ADDITIONS} AS a
+                  WHERE a.invitation = ${live.invitation})`,
+              );
               recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
               awaitNewcomer(auth, tx, member);
             }

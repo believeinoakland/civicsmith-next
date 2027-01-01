@@ -92,9 +92,9 @@ function dealWith(
     runIn(tx, sql`UPDATE ${DRAWN} SET again = ${again} WHERE project = ${project} AND draft = ${draft}`);
   }
   const moved = new Map<string, Instant>();
-  const drawnAt = String(row.at) as Instant;
+  const beganAt = String(row.began ?? row.at) as Instant;
   for (const change of mine)
-    if (!moved.has(change.question) && moveTold(shelf, drawnAt, change)) moved.set(change.question, change.at);
+    if (!moved.has(change.question) && moveTold(shelf, beganAt, change)) moved.set(change.question, change.at);
   for (const [question, when] of moved)
     runIn(
       tx,

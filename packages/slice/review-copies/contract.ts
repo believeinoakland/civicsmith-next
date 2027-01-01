@@ -1176,7 +1176,7 @@ export type QuestionMoved = Pick<QuestionChanged, "question" | "what" | "at">;
  *    outside: a finding or a leg by all it rests on. What was removed, destroyed or taken out of use, limited to
  *    projects this one is not among, or is of a source who withdrew, may not. So a sentence that may repeat it is
  *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw.
- *  - `moved` takes a project, when a copy of a draft of it was drawn, and what changed of the question of a finding that
+ *  - `moved` takes a project, when a copy of a draft of it began to be composed, and what changed of the question of a finding that
  *    the copy states, and answers whether all who read the copy may be told that it moved, by the project's own sight:
  *    not where it came of what only another project may see. It asks no caller and waits for nothing. `false` where it
  *    cannot tell, and so is a throw.

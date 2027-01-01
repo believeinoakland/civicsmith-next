@@ -147,6 +147,7 @@ export async function draw(shelf: Shelf, ctx: CallContext, id: C.DraftWhole["dra
   const held = draftHeld(given.drafts, shelf.project, id);
   const had = drawnRow(shelf, id);
   if (composer === null || held === null || had?.epoch !== count) return false;
+  const beganAt = shelf.state.instant();
   const began = positionsNow(shelf, had);
   const made = await composed(composer, ctx, wholeOf(shelf, held));
   const text = made === null || made === "too_large" ? null : keyOf(made);
@@ -157,7 +158,7 @@ export async function draw(shelf: Shelf, ctx: CallContext, id: C.DraftWhole["dra
     clear(tx, shelf, id);
     runIn(
       tx,
-      sql`UPDATE ${DRAWN} SET state = ${state}, stood = ${editionKey(held.stands)}, sight = ${ctx.caller}, at = ${shelf.state.instant()}, gone = ${began.gone}, told = ${began.told}, asked = ${began.asked}, again = NULL WHERE project = ${shelf.project} AND draft = ${id}`,
+      sql`UPDATE ${DRAWN} SET state = ${state}, stood = ${editionKey(held.stands)}, sight = ${ctx.caller}, at = ${shelf.state.instant()}, began = ${beganAt}, gone = ${began.gone}, told = ${began.told}, asked = ${began.asked}, again = NULL WHERE project = ${shelf.project} AND draft = ${id}`,
     );
     if (state !== "drawn" || made === null || made === "too_large") return false;
     putText(tx, shelf, DRAWN_WORDS, id, text);
@@ -230,12 +231,12 @@ export function stillStands(state: CopiesState, rests: JsonValue): boolean | nul
   }
 }
 
-/** Whether all who read a copy drawn at an instant may be told that a finding of it moved; `false` where that can't be
+/** Whether all who read a copy that began to be composed at an instant may be told that a finding of it moved; `false` where that can't be
  *  told. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function moveTold({ state, project }: Shelf, drawnAt: Instant, change: C.QuestionMoved): boolean {
+export function moveTold({ state, project }: Shelf, beganAt: Instant, change: C.QuestionMoved): boolean {
   try {
-    return state.composer?.moved(project, drawnAt, change) === true;
+    return state.composer?.moved(project, beganAt, change) === true;
   } catch {
     return false;
   }

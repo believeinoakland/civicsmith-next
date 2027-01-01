@@ -9,7 +9,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const LOW_SCREEN_WORDS = {
   "screen.account.cover-hosting": {
-    en: "Whoever holds your team's hosting account can read everything that Civicsmith keeps there, this too. A reduced copy of your team's record leaves it out. A complete one holds it locked, and only administrators can open that.",
+    en: "Whoever holds your team's hosting account can read everything that Civicsmith keeps there, this too. A reduced copy of your team's record leaves it out. A complete one holds it locked, and only administrators can open that. What went out under your cover name goes along in both, so whoever compares it with what your handle wrote or approved may still tell that it is you.",
     protected: true,
   },
   "screen.account.cover-none": {
@@ -27,13 +27,17 @@ export const LOW_SCREEN_WORDS = {
     en: "This copy was made before Civicsmith kept where something covered can still be read in it, so that isn't known. Look through the copy yourself.",
     protected: true,
   },
-  "screen.letter.cover-not-here": { en: "By a cover name that isn't held here" },
+  "screen.letter.cover-file": {
+    en: "The file to send prints the cover name of whoever approved it, so only they can take it here, while that name is held.",
+    protected: true,
+  },
+  "screen.letter.cover-not-shown": { en: "By a cover name that isn't shown here" },
   "screen.members.cover-give": { en: "Give them a cover name" },
   "screen.members.cover-give-before": {
     en: "If they had a cover name before your team moved, cases already published credit that one and go on doing so. A reduced copy of the record doesn't hold it, so it can't be looked up here. An administrator who locked a part of a complete copy brings the names back by opening it. If one may still do that, don't give a name here first, since the one you give stays.",
   },
   "screen.members.cover-give-means": {
-    en: "The member is told, and sees it on their account. Only they and administrators see it beside their handle. It can't be changed afterward.",
+    en: "The member is told, and sees it on their account. Only they and administrators see it beside their handle, unless the two are published from now on. It can't be changed afterward.",
     protected: true,
   },
   "screen.members.cover-none": { en: "None here" },

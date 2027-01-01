@@ -10,8 +10,8 @@ const second = (instant: Instant): number => Math.floor(Date.parse(instant) / 10
 
 /** What set the flag, and an act on what a question rests on or is about, are told only as the project's own sight has
  *  them: the copy shows nothing else, and what only another project may see moved nothing that it states. Any other
- *  movement is the question's own. `since` is when the copy was drawn, before which something may have come while it was
- *  being composed. A flag cleared since, of which nobody knows any more by what it was set, is told to nobody. */
+ *  movement is the question's own. `since` is when the copy began to be composed: what the flag
+ *  was set by before is in it. A flag cleared since, of which nobody knows any more by what it was set, is told to nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export function copyMoveTold(
