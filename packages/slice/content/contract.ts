@@ -133,7 +133,11 @@ import {
   observationsNamed as observationsNamedImpl,
   observationText as observationTextImpl,
 } from "./src/observing.ts";
-import { memberAccounts as memberAccountsImpl, passageReader as passageReaderImpl } from "./src/passages.ts";
+import {
+  memberAccounts as memberAccountsImpl,
+  passageReader as passageReaderImpl,
+  placeBounds as placeBoundsImpl,
+} from "./src/passages.ts";
 import { portionEarns as portionEarnsImpl } from "./src/portion.ts";
 import { CONTENT_READINGS as CONTENT_READINGSImpl, contentRebuild as contentRebuildImpl } from "./src/readings.ts";
 import {
@@ -1460,6 +1464,15 @@ export const placeInDocument: (
   PlaceFinding
 > = placeInDocumentImpl;
 
+/** Takes the handle, a document and a place in it, and returns whether the place lies in it as it is read now, the names
+ *  in the place among that, as `passageReader` judges it; or `null` where nothing can be said: it is no document that is
+ *  held, was never captured or is not read yet, or is an observation withdrawn. Internal: it applies no sight, and who
+ *  asks has seen that the call may see the document. It reads no text and makes no piece, and a document out of use is
+ *  judged as any other. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export const placeBounds: (contents: Contents, document: Id<string>, extent: Extent) => ExtentBounds | null =
+  placeBoundsImpl;
+
 /** What is known, whoever asks, of what a case would carry: that it is a register's kept file, or any other document,
  *  with the limit on the use of what stands in it, `null` for none; or that it is an observation. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -1475,7 +1488,8 @@ export const materialHeld: (contents: Contents, material: Id<string>) => Materia
 
 /** Takes the handle, and returns the reader `kernel/passages` asks whether a passage lies within a document
  *  (`registerPassageReader`): the one check that an extent resolves. A captured document is judged by the facts its
- *  reading gave (`citedFacts`), and an observation by its own words. The whole of anything held is within it. Of a
+ *  reading gave (`citedFacts`), and an observation by its own words; a part's element or an item's
+ *  name that the reading doesn't have is outside (`nameOutside`). The whole of anything held is within it. Of a
  *  document whose first reading has not ended, or whose text was cleared since, nothing is citable yet, and of an
  *  observation withdrawn, nothing is citable (`NotCitable`). A part of a document whose reading was refused is
  *  undetermined, `not_held`; so is a part of a bundle that is neither. It is given no caller and applies no sight,
