@@ -725,6 +725,7 @@ export const inboxItem: Op<
 
 /** Takes an item, whose id its sender has as their receipt's number, or a document, which stands for each item that the
  *  call may see whose file it is; and answers the items sent by people with no account, the newest first and at most 200,
+ *  each by the first 200 numbers in it,
  *  that name such a number in what their sender typed or in a plain text that they handed over, as far as the call may see
  *  them, a handled and a discarded one among them, until it is cleared. A number in any other file isn't found, nor one
  *  in an item that came before this was looked for. Whoever names it is not known to be who sent the item, and what they

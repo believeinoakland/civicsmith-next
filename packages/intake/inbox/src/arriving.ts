@@ -122,17 +122,22 @@ export function newItem(
 /** What may stand between the parts of an id that somebody typed or copied: blanks, and a dash of any kind. */
 const APART = String.raw`[\s\p{Pd}\u2212]{0,3}`;
 const NAMED = new RegExp(String.raw`(?:\bINBX${APART}|\b)(\d{4})${APART}([a-z0-9]{16})(?![a-z0-9])`, "giu");
-/** The ids of items that a sender's words name, or the plain text they handed over, each once; `null` for none. Nothing
- *  tells here whether one is held. */
+/** The most ids kept of one item. A file of nothing else would hold more than one value may, or make every reading of them
+ *  long. */
+const NAMED_MOST = 200;
+/** The ids of items that a sender's words name, or the plain text they handed over, each once, the first of them; `null`
+ *  for none. Nothing tells here whether one is held. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 function namesIn(taken: Taken | null, words: string | null): string | null {
   const isText = taken?.mediaType?.toLowerCase().startsWith("text/plain") === true;
   const all = `${words ?? ""}\n${taken !== null && isText ? textOf(taken.bytes) : ""}`;
-  const ids = [...all.matchAll(NAMED)].flatMap(([, year, core]) => {
+  const ids = new Set<string>();
+  for (const [, year, core] of all.matchAll(NAMED)) {
     const id = parseId(INBOX_ID, `INBX-${year}-${core?.toLowerCase()}`);
-    return id.ok ? [id.value] : [];
-  });
-  return ids.length === 0 ? null : [...new Set(ids)].join(" ");
+    if (id.ok) ids.add(id.value);
+    if (ids.size === NAMED_MOST) break;
+  }
+  return ids.size === 0 ? null : [...ids].join(" ");
 }
 
 /** Keeps what an item's sender gave. */

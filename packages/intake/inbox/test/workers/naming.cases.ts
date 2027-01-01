@@ -6,6 +6,25 @@ import { bytesOf, TIPS, world } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
+  "a file of nothing but numbers is taken in like any other, and the first 200 of them are found": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const nth = (n: number): string => `INBX-2026-${String(n).padStart(16, "0")}`;
+    const all = Array.from({ length: 120_000 }, (_, n) => nth(n)).join("\n");
+    const { receipt } = await w.knocked("", {
+      material: { file: bytesOf(all), name: "a.txt", mediaType: "text/plain" },
+    });
+    const naming = async (of: string) => (await w.done("ann", messagesNaming, { of })).messages;
+    assert.deepEqual(
+      [await naming(nth(0)), await naming(nth(199)), await naming(nth(200))],
+      [[receipt], [receipt], []],
+    );
+  },
+
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
   // canon:m3nb22 — A count is a disclosure
   "a message that gives a receipt's number is found by it, in its words or its note, as far as the call may see it":
     async (state, env) => {
