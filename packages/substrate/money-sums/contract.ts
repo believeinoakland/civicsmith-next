@@ -42,8 +42,11 @@
 //
 // Rule: sight. A sum is of the facts the call may see, and no caller of an op is told that one was left out for sight.
 // A check or a detector's result that read what the call may not see is withheld whole and not counted: a fact, another
-// state of its figure, the fact that it adjusts, or a fact that is named by an act on any of these. So nobody learns
-// from a result that a member said something of a fact they may not see.
+// state of its figure, the fact that it adjusts, or a fact that is named by an act on any of these; and for a detector,
+// which reads the whole record, an event, an entity or a line that any of these concerns, or that another fact of its
+// subject does which the call sees and which might be one payment with one of them but for that. So nobody learns from a
+// result that a member said something of a fact they may not see, nor that something they may not see tells two payments
+// apart. That one was withheld is told nowhere.
 
 import type {
   Figure,

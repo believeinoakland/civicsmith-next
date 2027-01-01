@@ -4,12 +4,12 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
-import { statesOf } from "@civicsmith/substrate-money";
+import { factOf, statesOf } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import type { Noticed } from "../contract.ts";
 import { seesProject } from "./acts.ts";
 import { parseDetectorResults } from "./declare.ts";
-import type { HeldNoticed } from "./detector-run.ts";
+import type { HeldNoticed, HeldRests } from "./detector-run.ts";
 import { gateOf, isStatedWhole, switchedOn, versionRow } from "./detectors.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, json, pageLimit, text } from "./shapes.ts";
@@ -44,24 +44,46 @@ function noticedStands(state: SumsState, detector: string, version: number): boo
   return row !== null && isStatedWhole(state, row);
 }
 
-/** Of the results given, those whose every fact the call may see: each it read and what that adjusts, with every other
- *  state of their figures, and every fact that an act on any of these names. A run sees the whole record, so this is asked
- *  in the reader's own sight; of all together first, and of fewer and fewer only where something is out of it. */
+/** Of the results given, those of which the call may see all that the run read: each fact and what that adjusts, with every
+ *  other state of their figures, and every fact that an act on any of these names; and what the facts concerned, by which
+ *  the run told two payments apart, of any fact that the call sees. A run sees the whole record, so this is asked in the
+ *  reader's own sight; of the facts of all together first, and of fewer and fewer only where something is out of it. One
+ *  held before it was kept what the facts concerned is shown to nobody until its next run. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function seenOf(state: SumsState, ctx: CallContext, rows: readonly Row[]): readonly Row[] {
   const seen = new Set<string>();
-  const ask = (some: readonly string[]): void => {
+  const concerns = new Map<string, readonly string[] | null>();
+  const concernsSeen = (fact: string): readonly string[] | null => {
+    const known = concerns.get(fact);
+    if (known !== undefined) return known;
+    const read = factOf(state.money, ctx, fact);
+    const told = read.ok ? read.value.concerns : null;
+    concerns.set(fact, told);
+    return told;
+  };
+  const isTold = ({ concerned }: HeldRests): boolean =>
+    concerned.every(([fact, of]) => {
+      const told = concernsSeen(fact);
+      return told === null || of.every((one) => told.includes(one));
+    });
+  const ask = (some: readonly (readonly [string, HeldRests])[]): void => {
     if (some.length === 0) return;
-    const facts = new Set(some.flatMap((rests) => json<readonly Id<string>[]>(rests)));
+    const facts = new Set<Id<string>>(some.flatMap(([, rests]) => rests.facts));
     const { held, unseen } = statesOf(state.money, ctx, [...facts]);
-    if (!unseen && !held.includes(null)) for (const rests of some) seen.add(rests);
-    else if (some.length > 1) {
+    if (!unseen && !held.includes(null)) {
+      for (const [row, rests] of some) if (isTold(rests)) seen.add(row);
+    } else if (some.length > 1) {
       const half = Math.ceil(some.length / 2);
       ask(some.slice(0, half));
       ask(some.slice(half));
     }
   };
-  ask([...new Set(rows.map((row) => text(row.rests)))]);
+  ask(
+    [...new Set(rows.map((row) => text(row.rests)))].flatMap((held) => {
+      const rests = json<HeldRests | readonly string[]>(held);
+      return "concerned" in rests ? [[held, rests] as const] : [];
+    }),
+  );
   return rows.filter((row) => seen.has(text(row.rests)));
 }
 

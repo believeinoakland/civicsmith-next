@@ -661,12 +661,13 @@ export async function issued(w: World, day: string): Promise<string> {
 }
 
 /** Holds a day that a document states as its own, drawn for an inquiry that cites it; answers the dated fact's id. */
-export async function dated(w: World, doc: string, day: string): Promise<DatedFactId> {
-  const [fact] = await wrote(w, recordDatedFacts, {
+export async function dated(w: World, doc: string, day: string, ctx: CallContext = w.ctx.ann): Promise<DatedFactId> {
+  const given = {
     document: doc,
     requestedBy: bundle(w.inquiries, w, "inquiry", true, [doc]),
     facts: [{ passage: onPage(doc), kind: "issued", value: day, method: "a member's reading", grade: "B" }],
-  });
+  };
+  const [fact] = await wrote(w, recordDatedFacts, given, ctx);
   return fact?.id ?? assert.fail("a day is held");
 }
 
