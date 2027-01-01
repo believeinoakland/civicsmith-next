@@ -43,7 +43,13 @@ import { PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
 import { takeProposals } from "./theories.ts";
 import { accept, keyOf, must, type Refusal, refuseAt } from "./values.ts";
 
-type Challenged = { readonly pin: FindingPin; readonly asked: FindingAsked; readonly rests: RestsOn };
+type Challenged = {
+  readonly pin: FindingPin;
+  readonly asked: FindingAsked;
+  readonly rests: RestsOn;
+  /** The edition that the member gave, where it isn't the one it is challenged at. */
+  readonly movedFrom?: number;
+};
 
 const each = <T>(items: readonly T[]): readonly T[] => [...new Map(items.map((item) => [keyOf(item), item])).values()];
 
@@ -92,7 +98,7 @@ async function pinsFor(
     add("action", { is: "action", action: given.action.action, project: given.action.project });
   for (const matter of given.about) add("matter", matter);
   for (const [n, findings] of challenged.entries())
-    for (const { pin, asked } of findings) add("challenged", { is: "finding", pin, asked }, String(n));
+    for (const { rests: _rests, ...finding } of findings) add("challenged", { is: "finding", ...finding }, String(n));
   for (const { from, project } of given.pressure) add("pressure", { is: "pressure", from, project });
 
   const exhibits: PieceNamed[] = [];
@@ -171,7 +177,9 @@ export async function assembleRun(state: State, ctx: CallContext, asked: C.Packe
       const one = citedNow(state.given.facts, given).asked;
       const found = await judgeFinding(state.given.determinations, ctx, first.value.project, one);
       if (!found.ok) return found as Refusal<FindingRefused>;
-      judgedHere.push({ ...found.value, asked: one });
+      // canon:t5sg25 — A citation names an edition, and is never silently redirected
+      const isMoved = given.from === "published" && one.from === "published" && given.edition !== one.edition;
+      judgedHere.push({ ...found.value, asked: one, ...(isMoved ? { movedFrom: given.edition } : {}) });
     }
     // Two spellings of one finding are that finding twice.
     const twice = overOf(
