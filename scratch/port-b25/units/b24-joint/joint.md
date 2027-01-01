@@ -41,3 +41,11 @@ Mended there: the head of the last row; a project's list showed a day that isn't
 # The fourth round: time
 - No conflict; the one file both sides changed is edge/words screens.ts (its list of word files). `"passage" in by` is asked of links alone in ui/subjects; no other package reads a link's attestation. The joint's own rows of who took part take the new grade and its doubt.
 - Mended: owed/b24-time.md is new (the merge would have raised "who must act is not stated").
+
+# The fifth round: figures
+- One conflict, edge/words screens.ts: time's and figures' word files in the same three lists; both stand. No key stands twice over all word files. figures had the joint up to `joined` in it already, so only time was new to it.
+- With unit 1: a figure's day that wasn't found goes the way of an event's (`factDate`, `due_day_not_found`); F21's "Counted from the day given for ..." stands beside a day's own mark and contradicts neither ruling 69 nor 81. An event's unfound day has no letter and a figure keeps its own: on purpose, told in ruling 106.
+- With unit 3: Money trail's "If you aren't sure of this figure" stands beside figures' "Look at the passage ..."; figure-next's cases hold.
+- With unit 4: a payment dated by an event goes by `eventOf`, which reads the event that stands once joined; its own period is asked only where no event dates it. `matchCame` with an unfound year still to come counts as come, and then reads `due_day_not_found`, neither met nor late.
+- With time: money reads events by `eventOf`, `eventKinds`, `eventsRemoved`, `eventsOutside` and `statedOrder`, none of whose shapes changed, and no link's attestation; a figure's grade rests on no grade of time's.
+- Description: 1 to 105 unchanged; figures' 1 to 20 are 106 to 125. Two migrations, not one. figures' fold of s9p9w3 took out the words "for figures" alone; the joint builds the other two as well, so all of "(Not built yet ...)" goes (fold 16). nsexq9g6s and ngzzwgsts left "met in part".

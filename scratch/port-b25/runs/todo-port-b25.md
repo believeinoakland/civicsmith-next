@@ -164,3 +164,8 @@
 - 04:43 PORT B #25 STARTED: session_01RAN5eozWUs8LzmyuzDH9K9. 1444 merged. Arch + Port #44 told. #24 STOPS; nothing of its runs
 - 04:50 PORT B #25 began; scratch taken over
 - 04:55 four workers: joiner (figures into sm-b24-joint), reader of rows b3d452c742, drawer nb4fhdsha (b25-withdraw/paper.md, then BLIND read), builder nj72bxp31 (b25-find). Watching 1442 in the background. Arch counts rows
+- 04:46 ARCH: landing = item 1390. rows MAY JOIN (136 replies, none newly back). looksFor limit 300 -> 600 in found/ai-jobs if nothing hangs on it, ONE case. PORT builds redactFile x2 (W1) on claude/br-cover from the joint; landing WAITS for it (half a day at most, else tell Arch) and for br-case-words. I owe Port the joint's settled head
+- 04:56 rows: read-4 mended (5e3afd6888), I added eaa66f005 (limit 600 as ruling 16; "or" around "always" goes back); THIRD READER on both commits; then JOIN rows into the joint (conflicts known: edge/words CLAUDE.md, screens.ts)
+- 04:57 find: paper decided (mends 1-6, no tally:false); new worker reads blind and builds on claude/sm-b25-find; then a code reader, then join. Notice nj72bxp31 closes only after the next trial
+- 05:01 rows SOUND 4dc60cc5d (last commit read by me): JOIN once the figures joiner ends. ARCH ASKED: keep "not": false dropped (ruling 4)? No landing before the answer. After landing raise: an "or" holding a list or a wrapped recipe around "always" is unwrapped (same on main)
+- 05:03 ARCH: YES to 'not': false dropped (name it among the decisions). nj72bxp31: no trial; CLOSE WITH THE LANDING on the count of reads

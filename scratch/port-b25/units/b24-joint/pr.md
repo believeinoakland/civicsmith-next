@@ -1,6 +1,6 @@
 What can't be told is said so, what waits leads on, and nothing is said to leave the team that stays (units 1 to 7 of the open notices)
 
-Ten pieces of work that were built and read apart, joined, and three smaller mends. They rest on "a case that is told of what moved" (claude/br-case-holds).
+Eleven pieces of work that were built and read apart, joined, and three smaller mends. They rest on "a case that is told of what moved" (claude/br-case-holds).
 
 ## What a member sees
 - **A day that isn't in its paper** is told so beside a duty, in a proceeding's orders, in the lists of times of a plan and a question, at a plan's dates and in how an action's date was worked out, and is then nobody's: no law's, body's or contract's. An AI is told the same of a deadline.
@@ -26,6 +26,9 @@ Ten pieces of work that were built and read apart, joined, and three smaller men
 - **After a correction** the page says: "Whatever in a project rests on this is marked there too, a little later. This is said after every such change, whether or not there is anything."
 - **A link that the caller can't see can't be withdrawn** by an id they have from somewhere: `part_unknown`, as one never held.
 - **Explore tells a link only to who sees both its events**, as the list of links and a search do already. It asked only for what the link rests on, so an open paper or a member's word gave away the id of an event that a limited letter alone attests.
+- **A figure of money, or its year, that its passage doesn't have** is told as a member's wherever it stands: "This amount wasn't found in the words cited for it, as they were read. It is what a member entered." A result says how many such figures it counts; no duty is set running or cleared by one, and no payment is called late or in time by such a day. Nothing is refused, and no grade changes.
+- **Money trail asks for no answer that can't be given:** two figures of another kind, stage, currency or way of counting are never offered as one amount; a payment that no event dates says what is missing and leads to the Timeline; withdrawn figures are counted apart.
+- **The day a date is counted from** is told as the day given for the count, and no longer as the day on which the office received it.
 
 ## Decided, as rulings, each with its tradeoff (sessions, under Bob's delegation of technical questions; none of it his words)
 
@@ -160,6 +163,36 @@ Ten pieces of work that were built and read apart, joined, and three smaller men
 104. **A link's own word has no day either.** The form asked "When it was" there too, which nothing ever read.
 105. **The notice after a correction tells nothing of whether anything rests on it** (8vc2p7). By words alone: what the cascade does is unchanged, and the contract says outright that `other_scope` comes of every such change.
 
+### A figure that its passage doesn't have
+106. **The grade stays C or B, and the answer stands beside the figure** (gf8az9, qqjv86). Not found doesn't change how a figure was taken in. So a figure differs here from a day, which has no letter where its passage doesn't give it (ruling 97). *Tradeoff:* whoever reads the grade alone isn't told.
+107. **It is asked once and kept.** A worse or a better reading later, an attestation and a hold change nothing; a figure is then read in again. With a document expunged it goes too. *Tradeoff:* a true amount that a broken layer of text hides stays "not found" whoever vouches for it, until it is read in again from a better passage.
+108. **"Not found" is said of an amount only where every number there was read and none may be it.** The text was read whole, by no machine, with nothing hidden, in the language whose words are held; at least one number stands there that could be an amount; and nothing leaves a doubt: another sign or currency; the same digits anywhere in the passage, one after another; a thousand, a hundred thousand, a million and so on times or through; digits that a space, a comma, a line or a glued letter parts, tried as one number; a rounded figure's own range; a word of scale or an amount in words that belongs to no number read; a sign for a half, a fraction ("3/4") or a power of ten ("1.5E+06"); digits or numerals of another script. A date, a pair of years, a share of a hundred, a bare 1700 to 2199, a length of time, a day beside its month and parts of an identifier are no amounts, nor are two such parts a range. *Tradeoff:* some wrong keys read "can't be told", as three zeros too many, or a small figure whose digit stands in another number.
+109. **Of a year, only where the passage names another surely**: two years that follow on, after "FY" or a word for a year, or in a form of the place's papers; not two years alone in their line or cell, which may be the number of a resolution or a contract; never with a slash and a second part up to 12; and not where any pair that doesn't follow on stands there, or either of the figure's two years, in four digits or two, nor where the figure's year lies between two that stand there ("2025-26 to 2028-29"). Of a day, as for an event. A band of days shorter than some eleven months, a figure of one calendar year and a label without a year are never "not found". *Tradeoff:* most lines of a budget have their year in a heading, and read "can't be told"; so does a wrong year beside a column headed by two years alone.
+110. **Of some lines of a page that lack an amount or a day, the page is asked too**; where it has it, it can't be told. Of a year it isn't, since other years stand there as a rule.
+111. **The words cited with no number that could be an amount**, as a row's label, can't be told of. The paper isn't searched for it.
+112. **No duty is set running, and none is cleared, by an amount, or a limit, that wasn't found**: `undetermined`, `amount_unsettled`, in place of within and of outside. A payment on a day that wasn't found is neither late nor in time: `due_day_not_found`, as an event's.
+113. **No machine pairs two amounts for one payment where one wasn't found.** A member still may set them against each other.
+114. **It is told to whoever a source's words are kept from too.** It says something of the amount entered, which they are given, and none of the paper's words.
+115. **A figure that rests on another figure, a table's row and a proposal still open are not asked**, and carry no answer. One recorded before this reads `null` twice.
+116. **`read_money_fact`, `money_of` and `money_fact_labels` each say what `inText` means, and to say whose word it is** (commit f0137a6108). Settled by Arch under item 1315: it lands with the rest. Of a table's row and a figure that rests on another nothing is said, as no `inText` stands there. *Tradeoff:* some more words in each look; their share of a part's looks in its budget (src/tools.ts of `app/plane`) wasn't measured anew.
+
+**Found by chance, and left so** (nothing is then said): the same number in another row or column of a passage that takes in several; a fund's or an account's number with the amount's value. **Doubted though true, and left so:** the cell cited is a label with a number in it ("Fund 1010") and the amount stands in the next one; what is said is then true of "the words cited for it". So too an amount told as a dozen, in shillings, in lakh wholly in words, or in a letter that a file's own text has for a digit ("$l,500") where nothing says that a machine read it, if another amount stands there. A wrong key of exactly three zeros reads "can't be told".
+
+Two years alone in a cell name none surely (ruling 109). "nine thousand pounds" reads "can't be told" wherever the place's words hold no name of its currency, as none does today; "nine thousand dollars" is found.
+
+### Figures on the screens
+117. **"Wasn't found" stands at once beside the figure; "can't be told" only in the opened row**, as undetermined, with why. It reads "This amount wasn't found in the words cited for it, as they were read. It is what a member entered.", and of a year or day that the words name another. The opened row then says to look at the passage, and to withdraw the figure and read it in again if it was entered wrongly. That others may vouch isn't offered: a vouching lifts nothing. *Tradeoff:* whoever never opens a row isn't told that a figure couldn't be looked for.
+118. **Where only the amount is given, only the amount's doubt is**: another state, an adjustment, one set aside, a duty's limit, where it stands and where it is chosen, a document's list, a side of a contradiction, a determination's and a success's figure. Where its period stands beside it, both.
+119. **A result says how many of the figures it counts weren't found**, above what it counted, in Money trail's checks and in Calculation: "The result rests on what members entered." A check that is undetermined gives no result, and says nothing. Only amounts are counted so, by the labels that were read; Calculation lists the first 100 of an input and goes by those.
+120. **Money trail no longer says that a figure is its source's own**: its first sentence, what the columns Amount and Period mean, what a figure is, and a period whose dates can't be told ("Its period is given as ..."). True of a figure that was found too.
+121. **Of a side whose label could not be read, a contradiction's page says so**, since the amount stands there as the side's words.
+122. **Two figures of another kind, phase, stage or currency, or counted in two stated ways, get no button and aren't called undetermined**: the page says that they are never recorded as one amount and may still belong to one contract, and what differs stands beneath. Where a member said already that they are two, "one amount" isn't offered either, there and in the opened row, where two stated ways of counting are known only of a figure that was read with its source, since a label doesn't tell it. A period or a side that differs keeps both buttons. *Tradeoff:* two such figures keep no record of being looked at. Two picked in the table still have the act; its refusal now asks for nothing more.
+123. **A payment that no event dates says "because you can see no event tied to this figure that says when the money moved".** That is true where none is recorded, where one is recorded and not tied, where it has no day, and where the member may not see it: money leaves that one out of what it answers, so the page can't know of it, and hidden and absent read the same (8vc2p7). Opened, where its period is one day, that day stands there with what to do and the way to the Timeline.
+124. **A trail's heading counts the withdrawn apart** ("figures included: 7, 2 of them withdrawn"), only where every included figure was read, so not past 100. The list of trails says how many were included, as before.
+125. **The day a date is counted from is told as the day given for the count** (F21): "Counted from the day given for when the office received it:", and so for sent and served, in `ui/action` and on How this date was worked out. It is so whether the day was typed or is a recorded receipt.
+
+**No mark, and told untruly by silence:** a figure that rests on one that wasn't found (ruling 115; a notice of its own); and figures set beside each other while a calculation waits for a choice (a notice of its own); a figure that Find lists, by its digits beside its document (a notice of its own). Another way in, not asked at all: a figure typed into a calculation with its passage (a notice of its own).
+
 ## Why nothing leaves, later either
 - **A copy held already:** src/hand-over.ts, `beginOwnBrowser`, writes one ticket and what the member's browser presents, and asks nobody. `takeHandOver` only reads and spends the ticket. No web archive is asked for such a copy, which came neither fetched by Civicsmith nor imported (`savable`, intake/attestations src/saves.ts). What files it is a second press, as before; its stamp is ruling 52.
 - **Counts:** `sendCounts` (slice/ai-use src/counts.ts) is the one place that sends them, and returns where they aren't shared. Days that ended and weren't sent go neither then nor after sharing begins again, since only calls after the new beginning are counted (`chosen.at`).
@@ -191,9 +224,11 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 - More that stays inside: `intake/member-sign-ins` `beginHeldCopy`; `slice/ai-use` `stopSharingCounts` (`shareCounts` takes nothing); `slice/ai-catalog` `keepTestResults` (`sendTestResults` takes the test alone). A comment alone in `tool/browser-capture`.
 - `slice/export` `LacksCode`: one code more, `held_copies`. `substrate/time` `eventIdsSeen` is new, between packages alone; a relation may rest on `{ passage }` alone (`AttestationGiven`, `RelationRead`), and `DatedFact.grade` is C of a member's own reading that its passage gives. What the acts of `substrate/time` and `substrate/obligations` refuse with is named once; none refuses otherwise.
 - `slice/action-dates` `ActionListed`: `next` may be a date with no day; `deadlinesFile`: its words.
-- One migration: a column that may be empty, `day_missing`, on `clock` of `slice/action-dates`.
-- Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,964, `slice/plans` 99,814, `substrate/time` 99,787, `substrate/obligations` 99,323. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
-- Nobody must act: docs/engineering/slices/port/owed/ b24-copy, b24-joined, b24-late, b24-leads, b24-picture, b24-time, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
+- `substrate/money`: `FigureInText`, `FigureReader` and `registerFigureReader` are new, and `inText?` on `MoneyFact`, `FactLabel` and `FigureState`; `slice/determinations` `FigureRead` has it too. `app/plane` fills the slot (src/in-figures.ts) and depends on `found/calc`. A search gives an amount that wasn't found no longer as `as_printed`. `slice/export` has two columns more, `amount_in_text` and `period_in_text`, and `inText` in an item: `yes`, `no`, `undetermined`, nothing for a figure that cites no passage.
+- Two migrations, each a column that may be empty: `day_missing` on `clock` of `slice/action-dates`, and `in_text` on `fact` of `substrate/money`.
+- Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,964, `substrate/money` 99,869, `slice/plans` 99,814, `substrate/time` 99,787, `slice/determinations` 99,737, `substrate/obligations` 99,323. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
+- `substrate/money` was brought from 100,910 bytes to 99,869: its type imports are taken by file, and of `recordFact`'s text two parts of a sentence went that stand at `AccountingPeriod`: by whose fiscal year a label is placed, and that a fact whose year can't be read is held, with why.
+- Nobody must act: docs/engineering/slices/port/owed/ b24-copy, b24-figures, b24-joined, b24-late, b24-leads, b24-picture, b24-time, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
 
 ## Asked of Arch: the folds in the canon
 1. `s9p9w3`, first paragraph: in place of "Of a date of an action or of a plan's option it isn't kept, but asked anew each time the date is read.": "**Of a date of an action or of a plan's option it is asked anew each time the date is read; that the passage didn't give the day as the date was stated is kept with it, and holds while the paper is held and it can't be told.**"
@@ -211,8 +246,12 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 13. `nee22w`, at its end: "A match stays with the event that it was made of, and counts for the one that this was joined into."
 14. Beside `a864g2` (which is of events): "A relation between events, which has no day, may rest on the passage that states it alone. Read once, it is C."
 15. Beside `s9p9w3`, with 1 and 2: "A member's own reading of a day, found in the words cited, is a single reading, C. One not found there, or where that can't be told, is undetermined and says which."
+16. `s9p9w3`, second paragraph: the whole of "(Not built yet for figures, for a day on the page of a proceeding, and for a plan's dates on the plan's own pages.)" goes: all three are built here.
+17. `s9p9w3`, at the end of its last paragraph, with 2: "**No duty is set running or cleared, and nobody is told to be late or in time, by an amount or a day of a figure that wasn't found either, and no machine sets two sources against each other by it.**" `qqjv86` and `gf8az9` stay.
 
-Folds 1 to 15 come before the notices are closed, since a fold raises notices anew.
+Folds 1 to 17 come before the notices are closed, since a fold raises notices anew.
+
+For Arch to settle, weight 3: whether a second member's word that the page does print a figure should lift "not found" (the tradeoff of ruling 107).
 
 Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind doesn't hold (ruling 43). `n8qqnrppr`, as it is closed, says: no AI names a place today, the five jobs point by number; if an AI is ever to name one itself, a name in a document of which nothing was read is refused there, in that job's own proofs, and not in the general act.
 
@@ -227,8 +266,11 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - nwkxsg0zd, nyxndtn0y; nsdpk4h9x, both its parts.
 - nnqypf8h2, nxd5j2cr8, npe5b36bf, nw1wq7mcb (a copy of the team); np05e9esh (a match of a joined event).
 - nzpp82m2f, nxs9vwebt, n1sw3n99y (its second part, on the choice of a cause, too), new2bnqev. nb4fhdsha (withdrawing an event) stays open.
+- nygr4g9e9, whole once the notices on a case's words and on its calculations are raised, since a case isn't in this change.
+- nsexq9g6s: what was left of its part 2, and 1-3, 1-5 and 1-6 of the second walk; whole once the notice is raised that a figure already recorded can't be tied to an event from there.
+- ngzzwgsts: whoever began to hold an office, F20 and F21.
 
-**Met in part, and staying open:** nsexq9g6s (what was left of its part 2; three parts came with the second walk), ngzzwgsts (whoever began to hold an office, and F20; F21 is open), njtpakgw0 (waits for the screen that joins and parts events; until then the fold of ruling 11 doesn't tell of events joined or parted).
+**Met in part, and staying open:** njtpakgw0 (waits for the screen that joins and parts events; until then the fold of ruling 11 doesn't tell of events joined or parted).
 
 ## Old cases changed
 - `ui/subjects` subjects.test.ts: made-up times have `reason`, those of `arisingIn` `sourceInForce`, as the contract answers them; one title on a proceeding entered by its name alone.
@@ -248,10 +290,13 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - `ui/settings` settings.test.ts: the made-up answer has the new code, and its words are looked for.
 - `ui/subjects` test/dates-and-links.test.ts: a cause with nothing chosen says that the passage is missing, and no longer that one has to say who says so.
 - `substrate/time` test/workers: the made-up scheduler is named as the real one, `class:scheduler` (support.ts), and so in import.cases.ts.
+- `substrate/money` reads.cases.ts: the two labels told in full have `inText`, `null` twice, since nothing reads the texts there; so the figure told in full in `slice/breach-effects` figures.cases.ts (Port's; one line and its comment, no code of that package).
+- `slice/contradiction-acts` test/workers/world.ts: a case may give a reader (`figures`).
+- `ui/subjects` test/money-compared.test.ts: two figures of another stage read `never-one`, and `told_apart` no more.
 - The cases that read the sentence of `screen.timeline.unmarked` go by its key and stand.
 
 ## Joined
-One conflict, the comment of `OptionDate`. New for joined events: `obligations/test/workers/joined.cases.ts` and `time/test/workers/ids-seen.cases.ts`. Every new case is in a small file of its own, or stands in the small `places` files. Needless runs, over all units: 5.
+Two conflicts: the comment of `OptionDate`, and the list of word files in `edge/words` screens.ts, where both files stand now. New for joined events: `obligations/test/workers/joined.cases.ts` and `time/test/workers/ids-seen.cases.ts`. Every new case is in a small file of its own, or stands in the small `places` files. Needless runs, over all units: 5.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
