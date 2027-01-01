@@ -14,3 +14,9 @@
 - 23:18 TIME READ (7c941d501c, weight 5+4+3 mended; knownBy's 'as' built), joined. LAST NARROW READER going (read-4.md) in the joint tree. Then BUILDER of time: daysStated's parameter + np7aqkctv (after days-read.md, b33-whose). Then wide types, main with 1399, head to Arch.
 - 23:20 days-read.md READY. Builder of time (b33-whose/build.md, tree /home/user/sm-b33-time at c3cede3f2) starts once a slot is free; slots full (4).
 - 23:20 np7aqkctv needs NOTHING of time: Port's (b33-whose/paper.md, pushed to scratch). BUILDER of daysStated going on claude/sm-b33-time.
+- 23:21 ROWS BUILT 6f80af9e6 (no needless run; 3 parts). READER going (b32-b3/code-read.md); then head to Arch for the trial. Joint with B3: suites found/ai-jobs, ui/ai, edge/words.
+- 23:23 daysStated BUILT 3c134f18e (claude/sm-b33-time), READ BY ME, sound; to be merged into the joint when the narrow reader (read-4) is done; its pr.md rulings into landing.md (b33-whose/pr.md). B2's FIRST DRAWER going (b33-b2/draw-1.md).
+- 23:25 B3's REST READ (paper-read.md governs). BUILDER 2 (panel) going: claude/sm-b33-panel on rows 6f80af9e6. BUILDER 1 (build-1.md) starts when a slot is free, on a branch from the joint with daysStated in: claude/sm-b33-ownday.
+- 23:26 ROWS READ, head 2fbdf018d sent to Arch for the trial. TIME's last reading back (e09aeb764, weight 5 in analysis mended, READ BY ME); daysStated merged: JOINT c2ed6d424 holds everything; wide types run (types-1418.log). landing.md whole (rulings 42, 43). NEXT: biome, dry run, key lists; head to Arch; wait for 1399, main in once, Arch's line, list.sh with g1..g8.
+- TO RAISE after 1418's notices are closed: b33-raised/kept-since.md on substrate/time knownBy; b33-raised/knew-pair.md on slice/norm-answers knewPair (Port told).
+- BUILDERS: 1 (claude/sm-b33-ownday, on the joint) and 2 (claude/sm-b33-panel, on rows 2fbdf018d). B2's drawer still going.
