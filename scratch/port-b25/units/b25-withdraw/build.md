@@ -1,5 +1,5 @@
 # nb4fhdsha, commits 1 to 3 as built: who may learn of what
-Gate = `attestationSeen` (substrate/time/src/events.ts): a row with `withdrawn_at` set, or read without that column, is seen by nobody. `asBefore()` (state.ts) is time as though nothing had been withdrawn, each call under its own sight still. "own" = the mark counts only where the attestation stands on that same event (W6): `CASE WHEN a.event = x.event THEN a.withdrawn_at END`. Lines are of the commit that left.md names.
+Gate = `attestationSeen` (substrate/time/src/events.ts): a row with `withdrawn_at` set, or read without that column, is seen by nobody. `asBefore()` (state.ts) is time as though nothing had been withdrawn, each call under its own sight still. "own" = the mark counts only where the attestation stands on that same event (W6): `CASE WHEN a.event = x.event THEN a.withdrawn_at END`. Lines are of commit 8f1ea9fc96; in event-acts.ts those after 731 stand 2 lower since.
 
 ## Statements that go through the gate
 | File:line | Reads | Column |
@@ -46,3 +46,5 @@ Gate = `attestationSeen` (substrate/time/src/events.ts): a row with `withdrawn_a
 - over the event's ids: whoever could see one marked row.
 - over each participant that a marked row names: whoever could see that row. (Narrower than paper-read §2, which gave all of them the event's readers.)
 - over each event linked by a standing link (W1): whoever could see a marked row, AND the link, AND one attestation of that event, marked or not. In the act's own answer only where the caller sees the link and that event.
+## A joining after a withdrawal (`statedNoMore`, took-part.ts, asked by mergeEventsRun before anything moves)
+Where the one still stated status, place, a concern or a larger event by an attestation that was withdrawn from the other (they were split before), it states it no more once joined. Told by `event_withdrawn` over the ids of that one: `by` the documents of each such attestation, `among` those by which that event is read then. In the act's answer only where the caller could see such an attestation (`asBefore()`). Its statement reads the marked rows without the gate, since it tells of them and counts nothing. A kind alone isn't told of: each attestation states one.

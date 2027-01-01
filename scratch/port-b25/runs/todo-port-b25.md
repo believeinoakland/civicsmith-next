@@ -194,3 +194,7 @@
 - 05:58 UNIT 10 (single screens: ui/subjects x3, ui/projects n93g8msyj, ui/find x2, ui/home) builder on sm-b25-single, from sm-b25-csv; then one reader; joins if read in time. Left for later: ui/feed x2, ui/intake nyhqzt57m, ui/wizards (Port's), ui/document n5q042jw6 (after br-cover)
 - 06:05 JOINT = 422231ec68 (main + csv + duty's page; read by me). nmkt10gvv raised (slice/action-dates history tells a hidden day): PORT asked whether we mend it. At the last join: put rulings of b25-csv, b25-flag, b25-measure, b25-single (and withdraw) after 147 into b.md, a.md+b.md -> pr.md (<65,536)
 - 05:35 PORT: YES, we mend nmkt10gvv (builder on sm-b25-history); and the SIGNED text says cells of a CSV file without a sheet: slice/case-document label.place_cell (+ case-words / checker's spec if they name it), AFTER br-case-words is joined; if more than label + cases: half a sentence in ui/published rule 7 + notice
+- 05:42 measure JOINED (read by me). Joint's types over all: once more at the last join
+- 05:48 withdraw commits 1-3 BUILT f06eda0247 (15 cases pass). Builder 3: commits 4+5 on sm-b25-withdraw; builder 4: commit 6 (ui/subjects) on sm-b25-withdraw-ui. Then 2 readers over all. Port told of case-checks moved.ts:386
+- 05:42 PORT yes: case-checks moved.ts too, on top of br-case-words 7fcb6a313a (last reader at work); builder 3 told
+- 05:44 PORT: br-clean READY b1dae42beb (found/images cleanDocument W1), stands on br-cover 38b33d1f7d: join AFTER br-cover's head. Body: units/br-clean/body.md on p44-scratch. Its other notices on cleanDocument stay open

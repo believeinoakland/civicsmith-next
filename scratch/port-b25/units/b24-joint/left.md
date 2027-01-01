@@ -74,3 +74,5 @@ ui/shell 99,985; intake/text 99,996; intake/interpretation 99,996; substrate/mon
 ## From Port #44 (05:29 UTC), to run once its heads are joined, lowest first
 claude/br-case-words: slice/case-words, case-document, question-reading, contradiction, reevaluation, case-checks, docket-signing, edge/words, tool/case-checker, ui/published, ui/case. `edge/words` bound.test.ts needs main's new list entries: main goes in first. Its nine new files have passed.
 claude/br-cover: named with its head (found/redaction, ui/document and what rests on them; br-clean: found/images).
+From b25-measure: substrate/analysis. From b25-csv: ui/published, ui/case, ui/subjects, edge/words. From b25-flag: substrate/time, slice/project-stances, slice/project-journal, slice/projects.
+From br-clean: found/images, edge/words, slice/renditions, ui/case.
