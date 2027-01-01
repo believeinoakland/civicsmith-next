@@ -73,3 +73,4 @@
 - 15:37 1399-b READ 1, 862f499edd (w2: a quotation in an earlier version or an uncited sentence stayed; mended 87b9f8d2f2). BOTH f01c7b110d (a) and 87b9f8d2f2 (b) need a SHORT reader. Four questions sent to Arch (br-1399/task.md, end).
 - 15:38 GROUPS 1 AND 2 PASSED; the list ended there by design. #49 goes on with runs/groups.txt (11 groups). Handover: pull request 1473. Hourly task deleted. Port #48 ends; Bob starts #49.
 - 15:40 BOB (by Arch #45, session_01RAN5ekJy8VARBaTx8oDfBT): only what is begun is finished until the weekly reset, some 20 h from 15:39 UTC: 1396+1397, then 1399; 1409 and X WAIT. Arch's four answers on 1399: br-1399/arch-at-landing.md (all as recommended).
+- 15:43 Port B #30 adds three small mends to claude/sm-b29-rest within the hour (ui/case ceremony.ts:165, ui/matter looking.ts:280, ui/published cites.ts:59; none open with us): so 1399's step U begins on its NEWEST read head, past f9c3dea7e1: ask it.
