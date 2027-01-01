@@ -22,3 +22,5 @@ Left, by design and older: to an owner who can't see an outcome, "couldn't be lo
 - That expect the old behavior of these commits: none.
 - **By position or number** (asked for later), 1394 against e829451b89, whole repository by search, then each that meets a changed list by reading: review-copies' tables (two new, one new step), the op `removal_told`, item kinds `handed_agreement_wanted` and `case_withdrawn` with the second producer of slice/determinations, three word kinds at the end of `languageWordKinds`, the codes and notices, the fields and figures of an edition, the checker's words. slice/export, slice/restore and tool/team-copy have tables of their own or unchanged ones, and tool/team-copy's remaining places (`.at(-1)`, `keys[1]`) are of lines that 1394 doesn't touch. Cases that step a table back (`migrations.slice(0, n)`) are all of tables that 1394 leaves. **No sure failure, nothing to mend.**
 - Less sure, since only searched: a place taken by a variable, or by destructuring, isn't found by such a search.
+
+Passed by `once`, first run: success-records cause-undone.test.ts. Types, biome, parse clean. No suite. Head d3f02b3039 on claude/br-next-old2.

@@ -70,3 +70,5 @@
 - 11:02 JOIN DONE df7a52afed: types of the whole repository green, dry run: no notice; 9 avoidable runs; 29 ids. Joiner takes e829451b89 in now. LEFT before the list: reader of the last three commits (br-next-old2) + counts by position; 1392 on main.
 - 11:04 ARCH: br-save-once lands with units 7 and 8; to be read before.
 - 11:07 br-next 2cbfc3f712 (e829451b89 in; types green). STARTED reader of br-save-once. Running: it, reader of the last commits. THEN: merge br-next-old2's head into br-next, fill the marks, hand over.
+- 11:16 br-save-once READ 1, c77c874056 (an older check could land last: mended).
+- 11:25 1394's HEAD d3f02b3039 (the last commits read by a new reader, acbe6f8796 by Port #46): ALL READ. Only 1392 on main is awaited, then the one list. Raised g9kezm/Owed (weight 2). HANDOVER's pull request opens now.
