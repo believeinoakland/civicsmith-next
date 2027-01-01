@@ -660,7 +660,7 @@ export type TypedInText = { readonly amount: boolean | null; readonly period?: b
  *
  *  `inText` tells of each figure typed into it, by its input's name, as `threshold`, or by the id of a workbook's standing
  *  tie; absent where there is none. `countsUnfound` says that a figure that its result counts,
- *  itself or by one beneath it, a money fact's too, wasn't found as entered: the result is then no fact that the record shows.
+ *  itself or by one beneath it, a money fact's or a norm's limit too, wasn't found as entered: the result is then no fact that the record shows.
  *
  *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
  *  force, or a target binds or was displaced (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
