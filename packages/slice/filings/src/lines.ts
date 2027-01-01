@@ -12,6 +12,7 @@ import { type CiteHeld, marksHeld, type TextHeld, type VersionHeld } from "./hel
 import { kindIn } from "./profile.ts";
 import { findingsUnder } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
+import type { State } from "./state.ts";
 import { piecesPlaced } from "./statement.ts";
 import { asJson } from "./values.ts";
 import { standardOf, venueSeen } from "./venue.ts";
@@ -30,28 +31,27 @@ export const citesUnder = (eyes: Eyes, { version }: VersionOf) => [
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 export const answerAsked = (purpose: C.TextPurpose): boolean => purpose.for === "chance_to_fix" || toTheOffice(purpose);
 const toTheOffice = (purpose: C.TextPurpose): boolean => purpose.for === "account" && purpose.audience === "the_office";
-/** The day of a date as the call is told it. */
-function dayTold({ state, ctx }: Eyes, clock: string) {
-  const mine = state.once(ctx, `date ${clock}`, () => clockOf(state.given.dates, ctx, clock));
-  return mine.ok ? mine.value.due : null;
-}
+/** A date as the whole record has it, or as a call is told it. */
+const dateRead = (state: State, ctx: Eyes["ctx"] | null, clock: string) =>
+  state.once(ctx, `date ${clock}`, () => clockOf(state.given.dates, ctx ?? state.given.whole(), clock));
 /** Whether a version names a date of its action, still to come, whose day is known, and wasn't found missing from the
- *  words cited for it. That last is told to nobody from whom the day is kept: for them the file lacks something
- *  withheld. */
+ *  words cited for it. That last is told only to who reads it of the date itself: for anybody else, who may not see all
+ *  that gives the day, the file lacks something withheld. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function answerDayStands(eyes: Eyes, { text, version }: VersionOf): boolean {
   if (version.answerBy === null) return false;
-  const { state } = eyes;
-  const { answerBy: clock } = version;
-  const held = state.once(null, `date ${clock}`, () => clockOf(state.given.dates, state.given.whole(), clock));
+  const held = dateRead(eyes.state, null, version.answerBy);
   if (!held.ok || held.value.action !== text.action || held.value.stands !== "pending") return false;
-  if (held.value.isDueUnfound === true && dayTold(eyes, clock) !== null) return false;
+  const mine = dateRead(eyes.state, eyes.ctx, version.answerBy);
+  if (mine.ok && mine.value.isDueUnfound === true) return false;
   return dayOf(dueOf(held.value)) !== null;
 }
 function answerBy(eyes: Eyes, of: VersionOf): readonly C.FaceLine[] {
   const clock = of.version.answerBy;
   if (clock === null || !answerDayStands(eyes, of)) return [];
-  const due = dayTold(eyes, clock);
+  const [all, mine] = [dateRead(eyes.state, null, clock), dateRead(eyes.state, eyes.ctx, clock)];
+  const isUnfound = all.ok && all.value.isDueUnfound === true;
+  const due = mine.ok && !isUnfound ? mine.value.due : null;
   if (due !== null) return [{ line: "answer_by", clock, due: asJson(due) as never }];
   eyes.withheld = true;
   return [];

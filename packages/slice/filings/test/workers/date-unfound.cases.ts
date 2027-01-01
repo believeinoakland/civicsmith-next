@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import type { ActionId } from "@civicsmith/slice-action";
 import { registerDayReader, stateClock } from "@civicsmith/slice-action-dates";
+import { askForDate, attest } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -80,10 +81,21 @@ export const Cases = casesObject({
     const byEvent = await asking(beforeEvent((await meetingIn(w, "2027-01-15", [DUES])).event));
     daysReadOf(w).gives = () => false;
     const byUnfound = await asking(beforeEvent((await meetingIn(w, "2027-01-16", [DUES])).event));
+    // Bo reads another day of this one, by a paper that gives it, and isn't told that there is a first that doesn't.
+    daysReadOf(w).gives = (on) => on !== "2027-01-18";
+    const { event } = await meetingIn(w, "2027-01-18", [DUES]);
+    const passage = { document: (await bring(w, "The council meets on 2027-01-19.")).document, extent: paragraph(0) };
+    const told = { value: "2027-01-19", precision: "day", zone: "America/Halifax" };
+    const { id: datedFact } = await w.done("ann", askForDate, {
+      ...{ passage, kind: "meeting", value: told, method: "typed" },
+    } as never);
+    await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
+    const byOther = await asking(beforeEvent(event));
     assert.deepEqual(await refused(w, byPassage, "bo"), []);
     gives.set(document, false);
-    for (const text of [byPassage, byEvent, byUnfound])
+    for (const text of [byPassage, byEvent, byUnfound, byOther])
       assert.deepEqual(await refused(w, text, "bo"), ["text_withheld"]);
-    for (const text of [byPassage, byUnfound]) assert.deepEqual(await refused(w, text), ["answer_day_missing"]);
+    for (const text of [byPassage, byUnfound, byOther])
+      assert.deepEqual(await refused(w, text), ["answer_day_missing"]);
   },
 });
