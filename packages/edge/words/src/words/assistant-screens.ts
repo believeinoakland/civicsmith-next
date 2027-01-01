@@ -31,6 +31,10 @@ export const ASSISTANT_SCREEN_WORDS = {
   // Behind it stand their places.
   "screen.assistant.some-differ": { en: "At least one of these sentences here gives this differently:" },
   "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
+  // Above the last of the sentences.
+  "screen.assistant.set-apart": {
+    en: "Set apart by the AI, as replaced or repeated by another sentence here:",
+  },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
   "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
   "screen.assistant.ask-to-write": {
