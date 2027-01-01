@@ -842,6 +842,10 @@ export type DateMoved = "date_moved";
 /** A participant of the source, an event, was resolved again to a different entity. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export type ParticipantCorrected = "participant_corrected";
+/** Something recorded of the source, an event or a participant of one, was withdrawn as recorded by mistake, or was brought
+ *  back; or this was done to an event that the source is linked to. The one cause tells of both. */
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+export type EventWithdrawn = "event_withdrawn";
 
 /** What sets off a cascade: the event's cause and what it happened to, a bundle or a row of a registered row kind. */
 // canon:aef3q8 — What sets off a cascade
@@ -854,7 +858,8 @@ export type CascadeEvent = {
     | UpstreamRetraction
     | SubstantiveAnnotation
     | DateMoved
-    | ParticipantCorrected;
+    | ParticipantCorrected
+    | EventWithdrawn;
   readonly source: Id<string>;
 };
 
