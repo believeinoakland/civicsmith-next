@@ -70,6 +70,15 @@ Answering from the record: what the first trial showed (item 1415)
 36. **The quote counts four askings for a question asked as a job** (words and question, both twice), where it counted three by the steps of a usual question.
 37. **`other_words` stays "1":** its line before a search is a new form, and every other message is the same to the letter.
 
+**Arch's words on that (claude/sm-b31-eight); where these say otherwise than 30, 32 and 35, these hold**
+
+38. **Up to eight papers more may come by the AI's words, 36 at most;** the member's own keep all 28 places, also those still free when the AI's pages go in. The characters stay 96,000. The job takes 40 papers, in a second message too, where a paper with a sentence named before and a new page counts twice. *Tradeoff:* a scope of 29 to 36 short papers that would fit one message is searched all the same, since whether everything goes in is settled by the 28.
+39. **A second message has 36 places too, less those of the papers named before.** So a first answer that names more papers than before leaves the second look no fewer new ones than it had; where all 36 are named, it has none.
+40. **140 looks and 200 pages are usual for a question asked as a job,** where 100 and 150 were; the most (200, 300) and the tokens stay, and the quote shows them. The worst first message takes 99 looks, so that 41 are left for a second look. A follow-up shares out 40 searches and 50 reads, as many as a question alone; with 150 pages it was 49 reads.
+41. **A later asking for other words tells which were searched:** "Searched already, so give others: ...", the AI's first and then the member's, in the order quoted words, days, numbers, names, other words; 25 at most, and none of more than 100 characters. Without any there is no line. *Tradeoff:* of a long question some searched words aren't told, and one that the AI gives again is passed over as before.
+42. **A number that the search itself took out of a page isn't told there,** though the member reads it among the words searched: the asking has nothing of any paper in it. The words told are made anew from what the run keeps, and go with it.
+43. **`other_words` is still "1":** no other version was ever on main. Without words told its message is as it was, to the letter, and the pins stand.
+
 Who may learn of what: the asker alone, of papers that the run read. `days`, `withoutDay`, `also` and the counts go with `searched` once a member may see less; the notes of the sentences that are left stay, each made of its own sentence's page.
 
 ### Not built
@@ -95,6 +104,7 @@ Who may learn of what: the asker alone, of papers that the run read. `days`, `wi
 - slice/answer-check, searched.test.ts: what is left of `searched` has the note of a sentence that stays, and each whole `searched` has the three new fields, empty.
 - slice/assistant: exchange.cases.ts, whose first sentence, behind which "Was it owed?" stands, was held back all along and now says so; whole-run.cases.ts, where the sentence shown with the next says where it ends, and `{ withheld: true }` has `notes`; second-look.cases.ts, the new fields.
 - slice/assistant, the askings before the first search: test/workers/on-record.ts answers that asking in `ordered` (`asked` gives each order as it comes); whole-run.cases.ts and follow-up.cases.ts answer it where a search is cut off or refused; second-look.cases.ts has it among the versions told.
+- fleet/agent, exchange.test.ts: the usual looks and pages. slice/assistant, follow-up-search.test.ts: what such a run has left.
 - ui/ai, searched.test.ts: the same two forms. What it asserts is the same.
 - found/ai-jobs, from-record.test.ts: the pin is made of a paper with a meeting's day, so that those words are pinned.
 

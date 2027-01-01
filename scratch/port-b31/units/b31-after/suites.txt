@@ -6,3 +6,4 @@ packages/slice/assistant
 packages/edge/words
 packages/ui/ai
 packages/app/plane
+packages/fleet/agent

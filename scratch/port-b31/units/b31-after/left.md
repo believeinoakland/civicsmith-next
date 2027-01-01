@@ -20,3 +20,10 @@ Passed by `pnpm once` on the last commit: found/ai-jobs words-ahead; slice/assis
 
 ## For Bob
 pr-a.md, pr-b.md, pr-f.md, and paper-a.md "For Bob, not built".
+
+## After Arch's answer: claude/sm-b31-eight at d060caef96, on top of 37d0868907
+Built: the words before a search as proposed; 140 looks and 200 pages; eight papers more by the AI's words; "Searched already, so give others: ...". So all three points of "For Arch" above are settled. Rulings 38 to 43 in pr.md.
+- To be merged with what the reader mends in claude/sm-b31-after: both touch src/searching.ts and src/exchange.ts of slice/assistant.
+- To weigh: src/searching.ts `nearestOf`, the places of each of the three fillings (`widens`); src/exchange.ts `searchedAlready`.
+- To run besides: packages/fleet/agent (exchange.test.ts is changed). Of slice/assistant follow-up-search and words-ahead-search are changed and not run on this commit.
+- Passed by `pnpm once` there: found/ai-jobs words-searched; slice/assistant places-ahead, words-searched. Types of fleet/agent, found/ai-jobs and slice/assistant.
