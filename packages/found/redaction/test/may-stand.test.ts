@@ -82,7 +82,7 @@ test("words that may stand are looked for in every hidden part: emptied there, o
     parts.map(([part]) => part),
     ["word/header1.xml"],
   );
-  assert.ok(r.leftOut.includes("hidden_words"));
+  assert.ok(r.leftOut.includes("file_details"));
 
   // A cell that states them beside what it shows, though another cell shows them.
   const row = (c: string) =>

@@ -264,7 +264,7 @@ test("a field's code that repeats a name goes, though the paragraph it stands in
 test("a paragraph marked whole leaves nothing beside its words: a field's code, a drawing's name, a hidden text's words", async () => {
   const docx = changed(fixture("report.docx"), {
     "word/document.xml": inReceived(
-      `${field("COMMENTS secret words")}${drawn('name="secret name" descr="secret picture"')}<w:sdt><w:sdtPr><w:alias w:val="secret label"/></w:sdtPr><w:sdtContent><w:r><w:t> Seen.</w:t></w:r></w:sdtContent></w:sdt>`,
+      `${field("QUOTE secret words")}${drawn('name="secret name" descr="secret picture"')}<w:sdt><w:sdtPr><w:alias w:val="secret label"/></w:sdtPr><w:sdtContent><w:r><w:t> Seen.</w:t></w:r></w:sdtContent></w:sdt>`,
     ),
   });
   const r = copied(await redactFile(docx, [para(2)]));
