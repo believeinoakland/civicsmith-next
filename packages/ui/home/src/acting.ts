@@ -1,6 +1,7 @@
 // What the acts on items need of a screen: what it reads and remembers for them, and the notice that stands before a
 // member's first act of a kind. The queue and the home take it alike.
 
+import { askPersons, type Chosen } from "@civicsmith/ui-apart";
 import type { FeedItem } from "@civicsmith/ui-feed";
 import {
   type Ask,
@@ -25,9 +26,11 @@ type Beside<Given, Each> = { readonly given: Given; readonly each: readonly Read
 export type Words =
   | { readonly of: "cited"; readonly cited: Answer<"readContent"> }
   | { readonly of: "newer"; readonly newer: Answer<"readText"> };
-/** The newer copies noticed for one passage; and beside them the words cited, and then those of each copy that has a place
- *  like it (`placeIn`), in their order. */
-export type Copies = Beside<Answer<"newerCopiesNoticed">, Words>;
+/** What the record holds of a document that is compared, by which it is named. */
+export type Named = { readonly of: "named"; readonly held: Answer<"heldDocument"> };
+/** The newer copies noticed for one passage; and beside them the words cited, then those of each copy that has a place
+ *  like it (`placeIn`), in their order, and last what names the document cited and each copy. */
+export type Copies = Beside<Answer<"newerCopiesNoticed">, Words | Named>;
 type Survives = Answer<"newerCopiesNoticed">[number]["survives"];
 type Place = Extract<Survives, { readonly at: unknown }>["at"];
 /** Where a newer copy has the passage or what is most like it, `null` where nowhere, where it stands as it stood, or
@@ -46,8 +49,8 @@ export type ActsReads = {
   readonly follows?: Answer<"follows">;
   /** The watch that a member would stop, which tells whether other work relies on it. */
   readonly watch?: Answer<"readWatch">;
-  /** The persons in no public role whom an act was refused for. */
-  readonly persons?: Answer<"personsNamed">;
+  /** The persons in no public role whom an act was refused for, and what tells each from another of their name. */
+  readonly persons?: Beside<Answer<"personsNamed">, Chosen>;
   /** The members whose handle begins as was typed. */
   readonly handles?: Answer<"membersByHandle">;
 };
@@ -88,32 +91,36 @@ const PIECES = 3;
 const HANDLES = 20;
 /** The most follows looked through for the one to be stopped. */
 const FOLLOWS = 100;
-export const asksForActs = ({
-  opened,
-  naming,
-  handle,
-}: ActsMemory): { readonly [K in keyof ActsReads]: Ask<ActsReads[K]> } => ({
+export const asksForActs = (
+  { opened, naming, handle }: ActsMemory,
+  now: () => number,
+): { readonly [K in keyof ActsReads]: Ask<ActsReads[K]> } => ({
   court: look(OPS.courtNotice, {}),
   ...(opened?.is === "compared" && {
     copies: each(look(OPS.readQuestion, { question: opened.question }), (question) =>
       passagesIn(question, opened.documents).map(({ leg, document, address }) =>
-        each(look(OPS.newerCopiesNoticed, { question: opened.question, version: null, leg }), (all): Ask<Words>[] =>
-          all.length === 0
-            ? []
-            : [
-                taken(look(OPS.readContent, { document, address }), (cited) => ({ of: "cited" as const, cited })),
-                ...all.flatMap((copy) => {
-                  const place = placeIn(copy);
-                  return place === null
-                    ? []
-                    : [
-                        taken(
-                          look(OPS.readText, { document: copy.document, from: { place }, limit: PIECES }),
-                          (newer) => ({ of: "newer" as const, newer }),
-                        ),
-                      ];
-                }),
-              ],
+        each(
+          look(OPS.newerCopiesNoticed, { question: opened.question, version: null, leg }),
+          (all): Ask<Words | Named>[] =>
+            all.length === 0
+              ? []
+              : [
+                  taken(look(OPS.readContent, { document, address }), (cited) => ({ of: "cited" as const, cited })),
+                  ...all.flatMap((copy) => {
+                    const place = placeIn(copy);
+                    return place === null
+                      ? []
+                      : [
+                          taken(
+                            look(OPS.readText, { document: copy.document, from: { place }, limit: PIECES }),
+                            (newer) => ({ of: "newer" as const, newer }),
+                          ),
+                        ];
+                  }),
+                  ...[document, ...all.map((copy) => String(copy.document))].map((one) =>
+                    taken(look(OPS.heldDocument, { document: one }), (held) => ({ of: "named" as const, held })),
+                  ),
+                ],
         ),
       ),
     ),
@@ -131,7 +138,10 @@ export const asksForActs = ({
   }),
   ...(opened?.is === "watch" && { watch: look(OPS.readWatch, { watch: opened.watch }) }),
   ...(naming !== null && {
-    persons: look(OPS.personsNamed, { text: "", subjects: naming.about.map((entity) => ({ entity })) }),
+    persons: askPersons(
+      look(OPS.personsNamed, { text: "", subjects: naming.about.map((entity) => ({ entity })) }),
+      now,
+    ),
   }),
   ...(handle && { handles: look(OPS.membersByHandle, { beginning: handle, after: null, limit: HANDLES }) }),
 });

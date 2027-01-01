@@ -316,6 +316,8 @@ const NAMED_BY: Readonly<Record<string, readonly string[]>> = {
   register_alerts_unread: ["host"],
   register_import_ended: ["register"],
   register_standing_paused: ["of"],
+  source_moved: ["address"],
+  source_unwatched: ["address"],
 };
 /** What a litigation hold is called that has no name of its own, by what its item says it is on. */
 const HOLD_ON: Readonly<Record<string, Phrase>> = {
@@ -345,8 +347,10 @@ function subjectOf(item: Item, within: string | null): View | null {
   const names = named
     .map((name) => summary.values[name] ?? detail.values[name])
     .filter((name) => typeof name === "string" && name !== "")
-    .map((name) => called(String(name)));
-  return joined(names) ?? titled(subject) ?? said("screen.queue.unnamed");
+    .map(String);
+  // A document without a title is called by its address, and leads to its page as one with a title does.
+  if (subject.kind === "document" && names[0] !== undefined) return titled({ ...subject, title: names[0] });
+  return joined(names.map((name) => called(name))) ?? titled(subject) ?? said("screen.queue.unnamed");
 }
 /** The kinds of thing that have no page: one whose title the sentence holds is named by that alone. */
 const PAGELESS = [
