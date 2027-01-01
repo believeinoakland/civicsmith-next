@@ -189,3 +189,5 @@
 - UNIT 9 PART A BUILDER: sm-b29-told (branch claude/sm-b29-told) on 2fc458f86b (1398 + Port's 1396/1397).
 - 15:01 ITEM 1401 = THE AI ORDER (p19/b29-drive/brief.md), GOES BEFORE THE PAGE'S 'Then'. OWED: DRAWER of 9a (one job end to end) as soon as a worker's place is free.
 - 15:02 BOB (in chat here): refresh by a prompt that HE uses; I am at depth 6 of 8. Workers told to stop cleanly, pushed, by ~15:20. PROMPT-PORT-B30.md brought up to date. #30 is started BY BOB, not by me.
+- 15:04 ITEM 1400 READ BLIND (b29-known-id/paper-read.md): the door holds with mends (w6 ownIdsOf, w5 office-acts asking.ts, table after parting IS the leak: withheld). ~138+215 lines. IN WITH 1398 before its suites run (adds only slice... substrate/office-acts). Not read to the end: letters, a lawyer's file, other AI requests, ui/feed's keys, calculations over a withheld table. TO RAISE to Port: a case's draft keeps ids raw (w4); two RuleUnshown keys name B (w3).
+- 9a DRAWER going (b29-drive/paper.md), 15 minutes.

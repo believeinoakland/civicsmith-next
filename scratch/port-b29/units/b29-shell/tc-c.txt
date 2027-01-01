@@ -4,3 +4,4 @@
 > civicsmith@ turbo /home/user/sm-b29-rest
 > node --no-warnings tools/build-cache/src/cli.ts run typecheck --concurrency=2 --continue '--filter=...[origin/claude/br-joint-1396-c]'
 
+ ELIFECYCLE  Command failed.
