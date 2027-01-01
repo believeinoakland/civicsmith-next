@@ -78,7 +78,7 @@ export type BlankKept = {
 export type PassageKept = {
   readonly of: readonly Id<string>[];
   readonly bare: string;
-  /** A quotation of a few letters that a member typed, or a value of their own with no other in it (`isFew`). */
+  /** A quotation of a few letters that a member typed, or the value of a blank with no other in it (`isFew`). */
   readonly isShort?: boolean;
 };
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */

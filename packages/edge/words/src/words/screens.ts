@@ -3572,7 +3572,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "These letters hold words of it. The words go from each with the document, but a quotation of under 16 letters that a member typed stays in a letter already sent. A letter that isn't sent can't be sent as it is.",
   },
   "screen.document.remove-letters-unseen": {
-    en: "A letter that you can't see may quote it too, and loses the passage alike.",
+    en: "A letter that you can't see may quote it too, and the same holds for that one.",
   },
   "screen.document.removed": { en: "The document was removed for good." },
   "screen.document.removed-cut-from": { en: "These were taken out of it and are still held:" },

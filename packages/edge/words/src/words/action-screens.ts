@@ -951,7 +951,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.credited": { en: "Named in the letter:" },
   "screen.send.drafted-record": { en: "Put together from your team's record, with no AI" },
   "screen.send.edition-moved": {
-    en: "It was first cited at edition {was}. Edition {now} says the same, and is the newest that stands.",
+    en: "It was first cited at edition {was}. Here it is cited at edition {now}, which says the same.",
   },
   "screen.send.exhibits": { en: "What it rests on, and what is accepted there" },
   "screen.send.exhibits-none": { en: "No document is named by what this rests on." },

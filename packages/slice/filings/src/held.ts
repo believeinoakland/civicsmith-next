@@ -194,7 +194,7 @@ export type PassageHeld = {
   readonly at: string;
   readonly place: number;
   readonly of: readonly Id<string>[];
-  /** Whether it is a quotation of a few letters that a member typed, or a value of theirs with no other in it
+  /** Whether it is a quotation of a few letters that a member typed, or the value of a blank with no other in it
    *  (`PassageKept`): it stays in the version that was sent, and in the document of that letter. */
   readonly isShort: boolean;
   readonly length: number;

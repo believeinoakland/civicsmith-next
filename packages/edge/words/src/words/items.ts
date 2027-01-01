@@ -720,7 +720,7 @@ export const ITEMS = {
       approved_rests_moved:
         "A letter of this project is approved and not recorded as sent, and something it rests on has changed since. Whoever approved it may not be able to see that.",
       approved_small_count:
-        "A letter of this project is approved and not recorded as sent. It says a number under ten, and what it cites rests on a count you can see that goes by people's race, sex, age or the like, from a list that isn't known to have been public. Whoever approved it may not be able to see that count. Outside your team such a number is given as \"fewer than ten\". Look at the letter before it goes out. Only owners of the letter's project who can see the count are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
+        "A letter of this project is approved and not recorded as sent. It says a number under ten, and what it cites rests on a count you can see that goes, or may go, by people's race, sex, age or the like, from a list that isn't known to have been public. Whoever approved it may not be able to see that count. Outside your team such a number is given as “fewer than ten”. Look at the letter before it goes out. Only owners of the letter's project who can see the count are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
     },
   },
   action_date_reminder: {
