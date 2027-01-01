@@ -42,7 +42,9 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
   },
   // The entry an owner is asked to sign, in the words of its public page, above its exact text.
   "screen.docket.entry-read": { en: "What the entry says" },
-  "screen.docket.entry-read-says": { en: "Anybody will read it so on the public docket." },
+  "screen.docket.entry-read-says": {
+    en: "Anybody will read it so on the public docket, with the way to its file where the entry carries one.",
+  },
   "screen.docket.listed-back": {
     en: "A later entry took its entry back, so an owner decides on it again.",
   },
