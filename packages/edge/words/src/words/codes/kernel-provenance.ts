@@ -90,7 +90,7 @@ export const provenance = vocabulary<Met, typeof UNMET>()({
   redacted: "Copy with parts covered",
   here: "Made in Civicsmith",
   by_member: "Made by a member",
-  in_person: "Handed over or picked up in person",
+  in_person: "Made or got in person",
   imported: "From another team's published case",
   register_part: "Rows kept from a public register's file",
   file: "The whole file",

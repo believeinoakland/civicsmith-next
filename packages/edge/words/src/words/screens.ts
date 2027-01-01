@@ -13,6 +13,7 @@ import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
+import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
 import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
@@ -3317,7 +3318,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-grades": {
     en: "The grade on a name says how the match was made: A by an identifier the source itself uses, down to D, a member's word. It says nothing about how far to trust the document.",
   },
-  "screen.document.names-in-part": { en: "Names could not be looked for in all of it" },
+  "screen.document.names-in-part": { en: "names could not be looked for in all of it" },
   "screen.document.names-means": {
     en: "Whom and what your team follows that this document names, and how each was matched.",
   },
@@ -3325,7 +3326,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-none-in-parts": {
     en: "Names were looked for in parts of it only, and none was matched to somebody or something your team follows.",
   },
-  "screen.document.names-not-looked": { en: "Names could not be looked for in it" },
+  "screen.document.names-not-looked": { en: "names could not be looked for in it" },
   "screen.document.names-not-there": { en: "Write the name as it stands in the passage you chose." },
   "screen.document.names-unasked": { en: "Nobody has had names looked for in it yet." },
   "screen.document.names-waiting": { en: "Names are being looked for in it." },
@@ -14390,6 +14391,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
+    | keyof typeof PAPER_SCREEN_WORDS
     | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
     | keyof typeof QUESTION_SCREEN_WORDS
@@ -14412,6 +14414,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
+  typeof PAPER_SCREEN_WORDS &
   typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
   typeof QUESTION_SCREEN_WORDS &
@@ -14430,6 +14433,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
+  ...PAPER_SCREEN_WORDS,
   ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
   ...QUESTION_SCREEN_WORDS,

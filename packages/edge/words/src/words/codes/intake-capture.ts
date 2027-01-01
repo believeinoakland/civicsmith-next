@@ -63,7 +63,7 @@ export const capture = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()
     fetched: "because it was fetched from its source",
     archived: "because it was fetched from a web archive",
     member: "because a member brought it in",
-    in_person: "because it was handed over in person",
+    in_person: "because a member made or got it in person",
     container: "because it was taken out of an archive that has this grade",
     page: "because it came as part of a page that has this grade",
     original: "because it was made from an original that has this grade",
