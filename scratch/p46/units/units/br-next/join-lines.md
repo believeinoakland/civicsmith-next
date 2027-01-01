@@ -32,3 +32,18 @@ One difference on purpose, the same for every reader: waiting, an outcome of a w
 - tool/case-checker src/specification.ts: one sentence, what `null` says.
 - slice/case-checks test/workers/figure-entered.cases.ts: two expected rows and its name; new: slice/case-document test/figure-untold.test.ts.
 Commit: 51f0f83f1c. figure-untold.test.ts passed by `once`, first run. figure-entered.cases.ts not run since its change: once, after br-hold-follows, which changes slice/case-checks too.
+
+**Merge 7: claude/br-hold-follows 16d87dfee9** (d081d7a037). One conflict, packages/intake/withholding/CLAUDE.md: its line of names keeps `removalTold` and `wayOfText` both; the program finds the list right.
+**26b720400e, by hand: `movedSince`** (nak7qjn3r, its first report)
+- slice/success-records src/moved.ts: `mayTell`, by `projectChangesSeen` with the project's own sight for what was done on a stance; and `isFlagTold` for the record's flag on a question, which is the same fault and which the notice doesn't name (`flagOf`, as case-checks does). The flag's part has no case of its own.
+- What may not be told is no move, and the slot answers `again`: a new optional field of `SlotMoved` (slice/case-checks contract.ts), by which slice/case-checks src/moved.ts judges the case again and gives no cause. Without it such a look would have been lost, or the case told as one of which nothing can be told.
+- own-acts.ts `ownSight` is exported. Case: look-not-told.
+- nak7qjn3r stays open for its second report (a case tells an owner who withdrew an event of a hidden paper).
+**Merge 8: claude/br-doubt e5c6eea1f8** (holds origin/main's handover pages), **merge 9: a290189e32** of claude/br-next-read, **merge 10: claude/br-name-free 1aeee87908** (36bc297035): no conflict.
+
+**Arch's three mends, each to be read by somebody else**
+- **df7a52afed (1 and 2):** slice/success-records src/over.ts gives `null` for one outcome that the owner can't see, or of which it can't be told now, and goes on with the rest; slice/case-checks src/late.ts hands each on. `OutcomeOver` has `says`, the words that the edition states, `null` once they were expunged here; ui/case src/docket-owed.ts draws them first. The key by which an entry answers such a disclosure is as it was. Cases: one new in outcomes-over, two added to in outcome-over (case-checks, ui/case).
+- **02ae3a986c (3):** two comments of slice/docket-signing contract.ts.
+
+**Passed by `once` since their last change:** case-document figure-untold; success-records look-not-told (second run; the first failed, since a rejected version leaves a success untold, which was my set-up's fault), outcomes-over; case-checks outcome-over, figure-entered; ui/case outcome-over.
+**`canon merged --dry-run`,** once, on df7a52afed: "The merge would raise no contract notice."

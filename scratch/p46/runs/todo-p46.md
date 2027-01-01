@@ -60,3 +60,11 @@
 - 10:17 ARCH: three small mends on br-next (over.ts null per outcome; which outcome in words; docket-signing contract l.400), given to the joiner; njstsv6a8 stays open. TELL Arch #43 when br-doubt is joined.
 - 10:21 br-name-free FINAL 1aeee87908 (read by Port #46); last unit, named to the joiner. Running: joiner, old-cases 1, save-once. NEXT: old-cases 2; reader of Arch's three mends; handover.
 - 10:24 ALL UNITS JOINED: br-next 36bc297035 (movedSince 26b720400e own commit: to be read; avoidable +1; nak7qjn3r stays open). Arch told. STARTED old-cases 2 (br-next-old2). Running: joiner (Arch's mends, types), old-cases 1, old-cases 2, save-once.
+- 10:28 OLD-CASES 1: none fail on 51f0f83f1c. Goes on with the newer head (old-cases-3.md).
+- 10:34 OLD-CASES 3: none fail (df7a52afed). STARTED the handover's drafter (claude/port46-handover; marks STATE-1392, STATE-1394). Running: joiner, old-cases 2, save-once, drafter.
+- 10:38 ARCH #43: new notices-order on claude/arch43-scratch scratch/arch43/notices-order.md; AFTER 1394 Port has units 2, 4, 6 of it, landing together after Port B's half (handover!).
+- 10:45 OLD-CASES 2: none fail at 36bc297035. n018fy9zm closes with 1394 (Arch). STARTED reader of 26b720400e, 02ae3a986c, df7a52afed (on br-next-old2). Running: it, joiner, save-once, drafter.
+- 10:50 HANDOVER DRAFTED claude/port46-handover e29045fb2e (marks STATE-1392 l.35, STATE-1394 l.48 in HANDOFF.md; fill in before its pull request). nafw5bzyr closes with 1394 (its other parts with 1392).
+- 10:54 br-save-once WRITTEN 8cbd98bb75 (nm2620ms1; 1 avoidable; ui/shell contract 99,999; UNREAD: #47 has it read). Running: joiner, reader of the last commits.
+- 10:58 1392's HEAD IS NOW sm-b26-joint e829451b89 (one test file over 12f2b20162): take into br-next. One failure in its list (team-copy putting-back counted lines by position). Port B may change slice/action-dates.
+- 11:02 JOIN DONE df7a52afed: types of the whole repository green, dry run: no notice; 9 avoidable runs; 29 ids. Joiner takes e829451b89 in now. LEFT before the list: reader of the last three commits (br-next-old2) + counts by position; 1392 on main.
