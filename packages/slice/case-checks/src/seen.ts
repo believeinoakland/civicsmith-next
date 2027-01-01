@@ -108,12 +108,15 @@ export const knowsEvent = ({ given }: State, sight: CallContext, event: string):
 /** Whether nothing was left to a sight of the event that it knew by this id, every paper of it removed or withdrawn, as that
  *  was joined to another that it sees: what was kept by the id tells it nothing of the other then, or it would learn that
  *  somebody sees more. Not so of one that it lost later, nor of one that it never knew, which whoever sees both may say it
- *  of. Of the one whose id was kept time answers both alike, so its papers are asked too. */
+ *  of. Where the id is the other's now, time answers both alike, so the papers are asked, of which a purged one tells no more
+ *  whom it was limited to. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventLost({ given: { time, whole } }: State, sight: CallContext, event: string): boolean {
   const id = event as Id<string>;
   const now = eventListed(time, whole(), id)?.id ?? id;
   if (eventListed(time, sight, now) === null || knownBy(time, sight, id, null, now).length > 0) return false;
+  // An id that isn't the other's names nothing to the sight then, and one that it never knew names the other.
+  if (now !== id) return eventListed(time, sight, id) === null;
   const joined = eventIdsSeen(time, sight, now).find((one) => one.id === id)?.since ?? null;
   const mayHaveSeen = (one: Id<string>): boolean => seenOrGone(time, sight, one, limitedTo(time, one));
   return joined !== null && knownBy(time, whole(), id, joined).some((papers) => papers.every(mayHaveSeen));
