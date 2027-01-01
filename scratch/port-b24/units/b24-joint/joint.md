@@ -31,3 +31,9 @@
 | hidden, lacks it or is gone; or purged | no day, Undetermined, withheld | no day, withheld | was "No date is on it"; now that date, withheld (ruling 79) | no day, no item | not in it; counted in `undated` |
 Late by a day not in its paper is said only through the gap of ruling 27 and where nothing was kept (ruling 29), and by an adopted duty once its paper is gone (ruling 18). Nothing else was found.
 Mended there: the head of the last row; a project's list showed a day that isn't in its paper without the mark.
+
+# The third round: copy and joined
+- No conflict. Merged by 1fa2d2440c (joined) and the one before it (copy); origin/claude/br-case-holds hadn't moved.
+- Obligations: `Arising` and the joined matches meet in `deriveAll` alone, which both it and `occurrencesOf` ask; `reason`, `isDueUnfound`, `matchRemoved` come after the filter by reading, and its `key` is that of the event that stands. Nothing of late's stands in a file that joined changed but the contract. 99,323 bytes.
+- edge/words: joined has no word; copy's are three places of its own, no key twice.
+- Mended: owed/b24-joined.md is new (the merge would have raised "who must act is not stated" three times); the file names the law that was to state a day itself; the list of a project has one sentence of a day that isn't in its paper.

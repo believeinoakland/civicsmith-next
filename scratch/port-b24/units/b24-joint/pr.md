@@ -1,6 +1,6 @@
 What can't be told is said so, what waits leads on, and nothing is said to leave the team that stays (units 1 to 7 of the open notices)
 
-Seven pieces of work that were built and read apart, joined, and three smaller mends. They rest on "a case that is told of what moved" (claude/br-case-holds).
+Nine pieces of work that were built and read apart, joined, and three smaller mends. They rest on "a case that is told of what moved" (claude/br-case-holds).
 
 ## What a member sees
 - **A day that isn't in its paper** is told so beside a duty, in a proceeding's orders, in the lists of times of a plan and a question, at a plan's dates and in how an action's date was worked out, and is then nobody's: no law's, body's or contract's. An AI is told the same of a deadline.
@@ -15,9 +15,11 @@ Seven pieces of work that were built and read apart, joined, and three smaller m
 - **The assistant's panel** says of what it proposed where no page takes it up yet; an item that a claim was withdrawn leads to the person; whoever began to hold an office is named with since when and never as holding it; cells of a file of one table are told without "csv".
 - **More that stays inside says so:** filing a page that the browser holds already ("The site saw your own internet address. If you were signed in there, the site saw who you are. The record will say that you captured this."), "Stop sharing counts" and "Don't send the results". The last two run at one press.
 - **"Look for it" or "Find" pressed with nothing typed** says "Type what to look for first.", where one thing is looked for to be chosen.
-- **A date that can't be reckoned** is listed as one, "Undetermined", with why, on a project and among its actions, where the list said "No date is on it." A project's list says beside a day that it isn't in its paper, as the action's page does.
-- **A member's file of dates** names a rule as what such a day is counted by ("Counted by Gov. Code § 7922.535.") and no longer "Due by law".
+- **A date that can't be reckoned** is listed as one, "Undetermined", with why, on a project and among its actions, where the list said "No date is on it." A project's list says beside a day: "A day that it goes by can't be found in the words cited for it."
+- **A member's file of dates** names a rule as what such a day is counted by ("Counted by Gov. Code § 7922.535.") and a law that was to state the day itself as what it was entered by ("Entered as a day that a law or an order states itself: ..."), and neither any longer as "Due by law".
 - **The page of a due date** leads to the law or order that it comes from, and to "The case it arises in".
+- **A copy of the team** says, hold or none, that copies which a litigation hold keeps locked stay behind, and that until such a hold ends every Civicsmith that it stood in is to be kept: in the settings, in the copy's own list and in the program that takes one.
+- **A duty that was met stays met** once its event is joined into another, for whoever may hear of it. No screen joins events yet.
 
 ## Decided, as rulings, each with its tradeoff (sessions, under Bob's delegation of technical questions; none of it his words)
 
@@ -119,9 +121,27 @@ Seven pieces of work that were built and read apart, joined, and three smaller m
 
 ### A date that no day can be told of, and the ways from a due date
 79. **Of an action the date that comes next is the first still running; one with no day stands after every other, and is answered where none has a day** (`next` of `ActionListed` and `ActionShown`). So too of a date whose day is withheld from the reader, which their own list of the action's dates shows already. *Tradeoff:* beside a date with a day, that another can't be reckoned is told on the action's page alone.
-80. **The list of a project says why, in the words of the count, and says of a day that wasn't found in its paper what the action's page says.** *Tradeoff:* one more copy of the few lines that word such a reason; a screen package can't take them from another. Three sentences stand beneath such a date in a list.
-81. **In the file, a rule that counts from an event whose day wasn't found is named by "Counted by"; a day that the cited passage itself was to give is nobody's, as before, a law's own too; a dependency keeps its sentence,** which says that no law sets it. *Tradeoff:* of a day that a law was said to state itself, the file names no law; the action's page does.
+80. **The list of a project says why, in the words of the count, and of a day that wasn't found in its paper one sentence, true also where the paper is gone.** Without it the list would show the day as the paper's. That the date isn't called overdue, and what to do, stands on the action's page alone. *Tradeoff:* one more copy of the few lines that word such a reason; a screen package can't take them from another.
+81. **In the file, a rule that counts from an event whose day wasn't found is named by "Counted by", and a law or an order that was to state the day itself by "Entered as a day that a law or an order states itself",** so that the basis stays named (`3x3dej`), as on the action's page, and the day is told as what a member entered (`s9p9w3`). A dependency keeps its sentence, which says that no law sets it. *Tradeoff:* a day that the body's own paper, a report or a contract was to give names nobody, in the file as on the page.
 82. **A due date's page leads to the law or order by its citation, and to the proceeding that its duty arises in, by name.** A duty that arises in no proceeding, or in a document, has no such line. *Tradeoff:* a duty held without its case leads to the order alone, whose page leads on.
+
+### A copy of the team, and a litigation hold
+83. **No code asks whether a hold stands.** The list is a constant. A line under a hold alone would tell of it to whoever has the copy. *Tradeoff:* teams that never have a hold read it at every copy.
+84. **It says "every Civicsmith that it stood in", where the canon says "its first Civicsmith".** After a second move under one hold both earlier ones are needed; for a hold placed only after the move, the first isn't. *Tradeoff:* none is named, so the reader has to know where the hold stood.
+85. **In settings, what to keep is said once,** in the note and not in the list; that the copies are left out stands in both, as with leads. *Tradeoff:* the list alone doesn't say what to do.
+86. **The note is a protected word,** as the same warning on the page on holds is. *Tradeoff:* a change to its translation is recorded.
+87. **A copy made before says what it said then.** One whose manifest states no list at all is read as a reduced one of today, so the line is said of it, which is true. A copy under way as the release changes has its manifest made anew.
+
+### What was matched to a duty, once its event is joined into another
+88. **Whoever sees nothing of one of the two hears of nothing matched to it while it was apart.** What was matched since the joining is told to whoever sees either, since it is one event with two papers. *Tradeoff:* such a reader may read "Overdue" where others read "met"; nobody tells them why, which 6t0dsw allows.
+89. **A paper added after a joining opens nothing of before it.** Else a member who sees only the joined event could attest it by their own word, and they and everybody would read what was matched to the other. Whoever sees a paper of before keeps all they had, also where its file gave way and it was read anew since. *Tradeoff:* whoever sees only a paper added after the joining reads "Overdue" where others read "met", which they wouldn't have without the joining (`6t0dsw` allows that the two differ).
+90. **The same second counts as before.** Matches are written to the second and joinings more finely, so they are compared as times and never as text. *Tradeoff:* a match made since, but within that second, isn't told to who may hear only of what came since. By the same rule, a match made since but within that second didn't correct the other event's.
+91. **No match governs again that one taken back had corrected**, of its own event, and of the other where the two were one by then. One taken back before the joining undoes nothing of the other's.
+92. **Of two that contradict each other the later governs**, of those that the call hears of.
+93. **A match is kept under an id of which its author sees something themselves**, the standing one first, and a taking back under that of the match it takes back; every answer names the key of the one that stands. So whoever sees only the joined event has their match still once the two are parted. *Tradeoff:* what somebody who saw both matched since stays with the kept event, so once the two are parted the other's duty may read "Overdue" until it is matched itself. So may the kept one's, where the joined event's match alone had met it.
+94. **The pass derives with every match and leaves them out reading by reading**, since readings with one due date share a derivation. What is recorded is never written from what one of them sees.
+95. **Who is shown by somebody else that a duty was met must see what the match was made of.** A member's table of a duty's acts is shown to others by what `standsOn` names. Where the match was made of an event before it was joined, that names a paper of that event too, or of one joined into it before the match was made; of a match made since the joining, nothing more. Of several papers that would do, one that the answer names anyway, else the one that is limited the least, so that an open paper keeps nobody out. *Tradeoff:* where each of them is limited, to different projects, one is named, and whoever sees only another isn't shown that cell, though they read the duty as met themselves.
+96. **An event that was split off and joined again counts as the one that it came back by**, so what was matched to it while it stood alone goes on counting for whoever saw it then, and nobody is given what was matched to the kept one meanwhile. *Tradeoff:* what was matched before the first joining to the event whose papers were split off counts for nobody from the splitting on, and not again once they are joined again, so a duty met reads "Overdue" until it is matched again. Parting the two, instead of splitting, loses nothing.
 
 ## Why nothing leaves, later either
 - **A copy held already:** src/hand-over.ts, `beginOwnBrowser`, writes one ticket and what the member's browser presents, and asks nobody. `takeHandOver` only reads and spends the ticket. No web archive is asked for such a copy, which came neither fetched by Civicsmith nor imported (`savable`, intake/attestations src/saves.ts). What files it is a second press, as before; its stamp is ruling 52.
@@ -132,6 +152,18 @@ Seven pieces of work that were built and read apart, joined, and three smaller m
 - A name that itself ends like a run (`Report, part 5`) and was cut by its reader is found too: one look more, `<name>, part 1`.
 - A link's target and the paragraph before it (`to`, `after`) count as places told beside a text, as `from` does. A document whose first reading hasn't ended judges no name, a PDF's among them. The place of a piece that is one unit keeps its reader's own name (`word/header1.xml`), as before.
 - That somebody had no such part isn't said where a source's own row did it; the heading of a timeline reads the id in the address of events alone.
+- The paper's `joined` was one moment for each id, of its becoming one with the event that stands. With C joined into B and B later into A, a match made of B between the two and taken back would then have revived C's. So `joined` says it for each pair.
+- `isOver` of `governingOf` was one answer, of the match last taken back. Of two events another one taken back may be the one that stood over an earlier match. It is a list now (`over`), and for a single event holds what it held.
+- W5 asks for the ids again within the transaction. Instead `matchOccurrence` finds the occurrence of an event, writes and answers in one turn (`eventNamed`): nothing is awaited, so no event can be joined or parted in between.
+
+## Left as it is with joined events, on purpose
+- **The recorded changes under the old key stay there** and are asked for by it alone. Both events had set the duty running before, so whoever saw the one that stands is told nothing a second time. Whoever saw only the joined one may be told of the same lateness once more, under the key of the one that stands, since that one's history isn't theirs to read (item 768 (a) allows it). A plan's step that waits on the old key finds the time of the one that stands by `occurrenceAt`, with that one's history.
+- The lines "met by" in Explore go on by each key: a corrected one may stand beside the other. They name no time (n2b587d4h).
+- Where a match still governs and a later one, of the other event, was taken back over another, `standsOn` doesn't name the one taken back: the occurrence doesn't tell of it, and whoever misses it reads another answer.
+- After a parting, a paper that was added meanwhile and stays with the kept event is an ordinary paper of it, and opens what was matched before, as any later paper does on main today (nzt0a6de7).
+- Measured duties: another package, and no screen offers it.
+- The sentence on the parting form, "What was matched to a duty meanwhile stays with this one.", goes with whoever builds that form.
+- Whoever sees a duty reads a match to an event joined since, though they see only the event that stands (nzt0a6de7). It is so on main, and is to be settled before a screen offers joining.
 
 ## Where the lists of compact fonts come from
 Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, appendix C. Every entry (391 names, both encodings' 256 codes, both lists) was held against the note and pdf.js 4.10.38; the encodings and lists against FreeType's `cffload.c`, the names and lists against fontTools 4.69.1. All agree but for one: FreeType has 312 (Dotaccentsmall) at expert code 175, where the note and pdf.js have 313 (Macronsmall). We follow the note.
@@ -140,10 +172,11 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 - New: `slice/public-read` `takeAccountOff` (`showAccount` takes no `null` any more); `slice/register-list` `lookAtHeldRegister`; `slice/register-imports` `planHeldImport`, `importHeldRegister`, `readHeldImportAgain`, `SiteNeeded`; `intake/text` `nameOutside`; `intake/withholding` `HIDDEN_FIELDS`, `PlaceJudge`, `registerPlaceJudge`; `slice/content` `placeBounds`.
 - More in an answer: `substrate/obligations` `Arising`; `slice/plans` `OptionDate` and `WhereItStands.waits` (`isDueUnfound`). One argument more that may be left out: `isDateUnfound` (`was`), `GraphShown` (`chain`).
 - More that stays inside: `intake/member-sign-ins` `beginHeldCopy`; `slice/ai-use` `stopSharingCounts` (`shareCounts` takes nothing); `slice/ai-catalog` `keepTestResults` (`sendTestResults` takes the test alone). A comment alone in `tool/browser-capture`.
+- `slice/export` `LacksCode`: one code more, `held_copies`. `substrate/time` `eventIdsSeen` is new, between packages alone. What the acts of `substrate/time` and `substrate/obligations` refuse with is named once; none refuses otherwise.
 - `slice/action-dates` `ActionListed`: `next` may be a date with no day; `deadlinesFile`: its words.
 - One migration: a column that may be empty, `day_missing`, on `clock` of `slice/action-dates`.
-- Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,964, `substrate/obligations` 99,909, `slice/plans` 99,814. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
-- Nobody must act: docs/engineering/slices/port/owed/ b24-late, b24-leads, b24-picture, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
+- Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,964, `slice/plans` 99,814, `substrate/time` 99,689, `substrate/obligations` 99,323. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
+- Nobody must act: docs/engineering/slices/port/owed/ b24-copy, b24-joined, b24-late, b24-leads, b24-picture, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
 
 ## Asked of Arch: the folds in the canon
 1. `s9p9w3`, first paragraph: in place of "Of a date of an action or of a plan's option it isn't kept, but asked anew each time the date is read.": "**Of a date of an action or of a plan's option it is asked anew each time the date is read; that the passage didn't give the day as the date was stated is kept with it, and holds while the paper is held and it can't be told.**"
@@ -157,6 +190,10 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 9. `7yvajn` (Explore connections), **It must show:** add "with an end chosen, the most direct chain in the picture to its end, or that it isn't drawn from where the member stands; and of each line which way it goes."
 10. `zdr2jj` (Find in this): add "Where the passage isn't found to state what was recorded from it, or that can't be told, it says so."
 11. `b386fv`, "Not built yet": in place of "no page takes up those other kinds once they were set aside, though the packages beneath do": "no page shows those other kinds, open or set aside, or takes them up, though the packages beneath do, and the assistant says so of what it proposed. Steps for a project or the whole team are among them."
+12. `5871np`, in place of "Each copy always says so, hold or none, and a team under a hold keeps its first Civicsmith until the hold ends. (Not built yet.)": "Each copy always says so, hold or none, and until a hold ends a team keeps every Civicsmith that it stood in."
+13. `nee22w`, at its end: "A match stays with the event that it was made of, and counts for the one that this was joined into."
+
+Folds 1 to 13 come before the notices are closed, since a fold raises notices anew.
 
 Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind doesn't hold (ruling 43). `n8qqnrppr`, as it is closed, says: no AI names a place today, the five jobs point by number; if an AI is ever to name one itself, a name in a document of which nothing was read is refused there, in that job's own proofs, and not in the general act.
 
@@ -169,8 +206,9 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - nc9n1wz34, nefa6r4ma, n8dcah9sm, nhxerzkbg, ndv3ngsqk.
 - nsspz0hq3, nkgp6smfv, nx7a8ac1q, nem8qtj4x.
 - nwkxsg0zd, nyxndtn0y; nsdpk4h9x, both its parts.
+- nnqypf8h2, nxd5j2cr8, npe5b36bf, nw1wq7mcb (a copy of the team); np05e9esh (a match of a joined event).
 
-**Met in part, and staying open:** nsexq9g6s (what was left of its part 2; three parts came with the second walk), ngzzwgsts (whoever began to hold an office, and F20; F21 is open), njtpakgw0 (waits for joining and parting events, which wait for the mend of the flaw on `substrate/obligations` by which a duty that was met reads overdue once its event is joined into another; until then the fold of ruling 11 doesn't tell of events joined or parted).
+**Met in part, and staying open:** nsexq9g6s (what was left of its part 2; three parts came with the second walk), ngzzwgsts (whoever began to hold an office, and F20; F21 is open), njtpakgw0 (waits for the screen that joins and parts events; until then the fold of ruling 11 doesn't tell of events joined or parted).
 
 ## Old cases changed
 - `ui/subjects` subjects.test.ts: made-up times have `reason`, those of `arisingIn` `sourceInForce`, as the contract answers them; one title on a proceeding entered by its name alone.
@@ -185,9 +223,12 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - `slice/ai-use` test/workers/calls.cases.ts: `shareCounts` takes nothing. `slice/ai-catalog` test/workers/own-ai.cases.ts: sending takes the test alone, and not sending is `keepTestResults`.
 - test/declared.test.ts of `intake/member-sign-ins`, `slice/ai-use` and `slice/ai-catalog`: one op more each.
 - `ui/ai` test/ai.test.ts: both acts stand once what the results hold is shown, and neither once it is settled. `ui/entry` test/entry.test.ts: a copy is begun again by `begin_held_copy`.
+- `slice/action-dates` day-unfound: the file's count holds the new sentence too.
+- `tool/team-copy`: the lists of what each kind of copy lacks have one line more (`support.ts`, `taking`, `complete`, `putting-back`), and two places that counted lines by position follow.
+- `ui/settings` settings.test.ts: the made-up answer has the new code, and its words are looked for.
 
 ## Joined
-One conflict, the comment of `OptionDate`. Every new case is in a small file of its own, or stands in the small `places` files. Needless runs, over all units: 5.
+One conflict, the comment of `OptionDate`. New for joined events: `obligations/test/workers/joined.cases.ts` and `time/test/workers/ids-seen.cases.ts`. Every new case is in a small file of its own, or stands in the small `places` files. Needless runs, over all units: 5.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

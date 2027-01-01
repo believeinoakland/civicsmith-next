@@ -148,3 +148,10 @@
 - 04:30 joined SOUND, read by me: sm-b24-joined 2b5ae0baa1 READY. AFTER THE LANDING raise b24-joined/notice-split.md (substrate/time eventIdsSeen). sm-b24-time must take 2b5ae0baa1 in (eventIdsSeen's  changed)
 - 04:33 joint at a0b45f462f (told2, nwkxsg0zd, nyxndtn0y, nsdpk4h9x whole; 27 ids, 82 rulings). WORKER: reads its last 3 commits, joins copy + joined. STILL TO JOIN after: figures (builder 2 going), time (builder going), rows (builder going; Arch's count first); then ui/published + ui/case csv once Port's joint is on main; then left.md's suites ONCE, PR, landing
 - 04:38 time BUILT c7f8a8db93 (on joined 2b5ae0baa1), 0 needless; READER going
+- 04:45 HANDOVER DRAFTED: worktree sm-b24-handover (docs/harvest/PORT-B-HANDOVER.md; fills @HOUR@ @JOINT@ @ROWS@ @NEEDLESS@), prompt runs/PROMPT-PORT-B25.md. NO NEW PIECE begun from now on but joining + reading what is built. When the running workers are done: fill, docs PR, merge, last save, create_session #25, tell Arch + Port its id, stop
+- 04:23 Port #43 STOPPED; PORT #44 = session_01RAN5en73aadQ5FCU5MhwAc. Its joint = PR 1442, head c6c02e882b, in ci: take it into the joint before the runs; no code of ours before it; #44 writes when it is on main
+- 04:24 ARCH: new test files run alone once by their writer (in worker.md). After the landing FIRST: case-checks whatMoved (W1), nb4fhdsha redrawn, nj72bxp31 (slice/find speed): in the handover page
+- 04:28 time SOUND ff167d96b7 (read by me) READY. Raised Event.within (sight)
+- 04:30 Port #44 takes n018fy9zm (whatMoved) + ngb2rr4r5 on claude/br-case-words (from sm-b24-figures), to land AFTER ours
+- 04:31 ARCH: if claude/br-case-words (#44: n018fy9zm + ngb2rr4r5) is read before our runs, take it INTO our landing
+- 04:32 #25 writes Port #44 a line BEFORE the list of suites starts; if br-case-words isn't read by then, don't wait

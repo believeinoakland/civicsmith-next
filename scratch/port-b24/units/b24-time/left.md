@@ -7,6 +7,6 @@ To run (whole suites, once, by the last reader):
 - packages/slice/determinations (relates and withdraws by these operations)
 - packages/substrate/obligations, for claude/sm-b24-joined, not for this
 
-Passed here: time grade-read, passage-links (both before the last of sm-b24-joined was merged), link-withdrawn (after it); ui/subjects day-grades, link-by-passage, dates-and-links. Types of time, obligations, edge/words, ui/subjects.
+Passed here: time grade-read, passage-links (both before the last of sm-b24-joined was merged), link-withdrawn (after it, and again with the reader's new case and neighbours.ts); ui/subjects day-grades, link-by-passage, dates-and-links. Types of time, obligations, edge/words, ui/subjects.
 Not run: any other old case.
 Left standing: ui/subjects `isUnmarked` and the memory's `unmarked` keep their names (paper-read.md §1).
