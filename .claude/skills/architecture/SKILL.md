@@ -16,6 +16,7 @@ The canon is the requirements database; `canon` is its command (root CLAUDE.md).
 ## A change to the canon
 - One subject per fold, 5 to 40 ops, with a reason naming its source.
 - Every edit, move, retire, unlink, prop and unsource carries a `note` saying why that entry changes.
+- `owes` names, for each entry added, changed in substance or retired, and each that an `implements` link points to, the packages that still have to act, each with one sentence, or `[]` (`tools/canon/README.md`, "Update notices"). Take them from the landing's "For the folds". Where it doesn't say, fold without the entry: the refusal lists the places to look at. Nobody else gets a notice.
 - Every entry has a `source` row for where it came from. A ruling that governs it gets its own row. A losing side keeps its row, with the locator ending "(superseded)".
 - One statement per entry, in the product's words. No ruling ids, dates or names in a title, body or why. A `why` only where the source states one.
 - A change to the Foundation waits for Bob in the viewer. Bring it to him with what it changes and why.

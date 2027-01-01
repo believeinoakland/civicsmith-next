@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { D1Node, openLocal } from "../src/d1-node.js";
 import { handle } from "../src/app.js";
+import { owing } from "./owes.mjs";
 
 const file = (p) => fileURLToPath(new URL(p, import.meta.url));
 const schema = file("../schema.sql");
@@ -20,7 +21,7 @@ const call = async (e, method, path, { role = "architect", body, by = "t" } = {}
 // Two packages with code; a requirement change raises one notice on each, then a flaw and a contract change.
 async function seeded() {
   const e = env();
-  const k = (await call(e, "POST", "/api/fold", { body: { reason: "r", ops: [
+  const k = (await call(e, "POST", "/api/fold", { body: owing({ reason: "r", ops: [
     { op: "add", ref: "g", kind: "group", title: "The work" },
     { op: "add", parent: "@g", kind: "property", title: "tier" },
     { op: "add", ref: "r", parent: "@g", kind: "requirement", title: "Editions are signed" },
@@ -29,11 +30,12 @@ async function seeded() {
     { op: "prop", key: "@a", name: "tier", value: "1" },
     { op: "prop", key: "@b", name: "tier", value: "2" },
     { op: "link", src: "@a", rel: "implements", dst: "@g" },
-    { op: "link", src: "@b", rel: "implements", dst: "@g" }] }, by: "arch-1" })).keys;
+    { op: "link", src: "@b", rel: "implements", dst: "@g" }] }), by: "arch-1" })).keys;
   await call(e, "POST", "/api/citations", { body: { citations: [
     { key: k.r, path: "packages/kernel/ops/a.ts", line: 1, package: k.a },
     { key: k.r, path: "packages/kernel/record/a.ts", line: 1, package: k.b }] } });
-  const change = (await call(e, "POST", "/api/fold", { body: { reason: "reword", ops: [{ op: "edit", key: k.r, body: "Each edition is signed." }] }, by: "arch-1" })).applied;
+  const change = (await call(e, "POST", "/api/fold", { body: { reason: "reword", ops: [{ op: "edit", key: k.r, body: "Each edition is signed." }],
+    owes: { [k.r]: [{ package: k.a, asks: "Sign each." }, { package: k.b, asks: "Show each signature." }] } }, by: "arch-1" })).applied;
   await call(e, "POST", "/api/notice", { role: "builder", body: { package: k.a, subject: "signEdition", kind: "flaw", detail: "unsigned accepted" } });
   await call(e, "POST", "/api/notice", { role: "builder", body: { package: k.a, subject: "CallContext", kind: "contract", detail: "before: a\nafter: b", packages: [k.b] } });
   return { e, k, change };
