@@ -2245,6 +2245,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1382** [The search alone is tried on 200 questions made by a program, in a large record, with no AI asked](rulings/1382.md). 1 January 2027, Bob
 - **1383** [What isn't known is never told as none or as "no", and one line of a PDF's page can be cited](rulings/1383.md). 1 January 2027, a session, under Bob's delegation
 - **1384** [While Bob is away the work goes on, and the notices and the walk come first](rulings/1384.md). 1 January 2027, Bob
+- **1385** [The order of the open notices, and what had to be settled for it](rulings/1385.md). 1 January 2027, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
