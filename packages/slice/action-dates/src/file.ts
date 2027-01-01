@@ -36,18 +36,21 @@ const plain = (day: string): string => day.replaceAll("-", "");
 const said = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value : null);
 
 /** What sets a date, in words: the law with its citation, and whoever else's day never as the law's. Of a day that wasn't
- *  found in the words cited for it (`isUnfound`), a rule is named as what it is counted by; and one that the passage itself
- *  was to give is nobody's, `null`. */
+ *  found in the words cited for it (`isUnfound`), a rule is named as what it is counted by, and a law that was to state the
+ *  day itself as what it was entered by; any other that its passage was to give is nobody's, `null`. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
 function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<string, unknown>>): string | null {
   const isUnfound = shown.isDueUnfound === true;
-  if (isUnfound && "cites" in kind) return null;
+  if (isUnfound && "cites" in kind && kind.basis !== "rule") return null;
   if (kind.basis === "rule") {
     const cited = [said(trace.citation), said(shown.law?.citation.words)].filter((one) => one !== null);
-    const uncited = isUnfound ? "a rule whose citation can't be shown" : "its citation can't be shown";
-    return `${isUnfound ? "Counted by" : "Due by law:"} ${cited.length === 0 ? uncited : [...new Set(cited)].join("; ")}.`;
+    const law = cited.length === 0 ? null : [...new Set(cited)].join("; ");
+    if (!isUnfound) return `Due by law: ${law ?? "its citation can't be shown"}.`;
+    return "cites" in kind
+      ? `Entered as a day that a law or an order states itself: ${law ?? "its citation can't be shown"}.`
+      : `Counted by ${law ?? "a rule whose citation can't be shown"}.`;
   }
   if (kind.basis === "commitment") {
     if (!("statedBy" in kind)) return "Due by the body's own commitment. No law sets this day.";

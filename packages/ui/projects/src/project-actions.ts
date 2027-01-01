@@ -69,7 +69,7 @@ function nextSaid(view: Parameters<typeof wentFrom>[0], { next }: Listed): View 
       stands === "pending" ? null : said(codeWord("action-dates", stands)),
       isDay ? day(value.slice(0, 10)) : due === null ? gap("withheld") : said("screen.project.action-day-untold"),
     ),
-    isDueUnfound === true ? layout("small", said("screen.action.day-not-found")) : null,
+    isDueUnfound === true ? layout("small", said("screen.actions.day-not-found")) : null,
     wentFrom(view, removed),
   );
 }

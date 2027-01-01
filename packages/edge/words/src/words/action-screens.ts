@@ -580,6 +580,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.actions.column-to": { en: "To" },
   "screen.actions.confidential": { en: "Kept inside the team" },
   "screen.actions.confidential-means": { en: "It is in nothing your team publishes from now on.", protected: true },
+  "screen.actions.day-not-found": { en: "A day that it goes by can't be found in the words cited for it." },
   "screen.actions.every": { en: "Every action" },
   "screen.actions.every-means": {
     en: "Every action you can see, with whose move it is, and its next date as a sentence that says where the date comes from.",

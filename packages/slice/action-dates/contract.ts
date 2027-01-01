@@ -678,10 +678,11 @@ export const remindMe: Op<
  *  the instant it was made. Each says in its own words what it is due by: the law, with its citation; the body's own
  *  commitment; what a report recommends or a contract states, never as the law's; what it must come before; the
  *  team's own window; or the day the other side stated, never as the law's. One whose day wasn't found in the words cited
- *  for it, or these are gone, says that, and the day then as nobody's: a rule is named as what it is counted by, never as
- *  what sets it. One counted in business days says whether a member confirmed the calendar. An uncertain one stands over
- *  every day it may fall on, and says that it is uncertain and why, as where the law lets its time start later than the
- *  receipt it is counted from. It is a file the member saves: there is no address to subscribe to. */
+ *  for it, or these are gone, says that, and the day then as nobody's: a rule is named as what it is counted by, and a law
+ *  that was to state the day itself as what it was entered by, never as what sets it. One counted in business days says
+ *  whether a member confirmed the calendar. An uncertain one stands over every day it may fall on, and says that it is
+ *  uncertain and why, as where the law lets its time start later than the receipt it is counted from. It is a file the
+ *  member saves: there is no address to subscribe to. */
 // canon:hjf749 — A member may download a one-off file of their own deadlines; a subscription feed is rejected
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
