@@ -57,3 +57,10 @@ case-document not-counted; ui/published not-counted; success-records why-no-word
 ## Suites due, lowest first
 found/rule-questions; slice/case-facts; slice/case-words; slice/case-document; slice/case-judging; slice/norm-answers; slice/case-checks; slice/case-preparation; slice/determinations; slice/success-records; tool/case-checker; edge/words; ui/published; ui/matter; ui/case; then whatever the record calls due above (tools/world-determinations changed: breach-effects, escalation, action, action-keeping, action-dates, counsel-packets and others rest on it); app/plane after its two lines.
 Older cases mended: case-document rules.test.ts (the key); edge/words unmet-types.ts; success-records given.ts (`sold`); determinations world.ts.
+
+# Task g (builder of the undoing's words)
+## kernel/store `destroyLocked`: NOT mended, since it changes the contract's promise
+`HeldRemoval` promises: a commit that locked something, "or rested on its being unlawful to hold". A locked copy destroyed on a court's order or a listed demand is neither, so telling of it widens that promise:
+- contract.ts, the comment of `HeldRemoval`: "...; or that destroyed a locked copy, on any ground but confidential."; `destroyLocked`'s comment: "... and is told by `removedWhileHeld`". src/locks.ts: the condition on `ground.ground === "unlawful_to_hold"` in `destroyLocked` goes.
+- Who reads it: app/plane `removedFrom` gives each line to slice/litigation-holds, which tells whoever keeps a hold: they'd newly be told that a locked copy was destroyed on an order or a demand, by whom (`RemovedUnderHold.ground` takes every ground already; its words in edge/words are to be read against it). slice/case-preparation `destroyedOf` (voiding.ts) then asks `each.ground !== "confidential" && each.ground !== null` in place of `=== "unlawful_to_hold"`.
+- One case in kernel/store test/workers/locks.cases.ts, one in case-preparation locked-text. "Must act": slice/litigation-holds, slice/case-preparation.
