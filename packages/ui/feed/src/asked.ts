@@ -9,6 +9,7 @@ import { despiteHold, whenExpunged } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
+  type Actor,
   askHold,
   askHoldOf,
   type ExpungeGround,
@@ -121,6 +122,13 @@ export const memberRoute: typeof C.memberRoute = (feed) => {
       });
     },
   };
+};
+
+/** Who asked for a request, done or not, `null` for one that isn't held. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+export const askerOf: typeof C.askerOf = (feed, request) => {
+  const [row] = State.of(feed).rows(sql`SELECT asker FROM ${ASKED} WHERE request = ${request}`);
+  return row === undefined ? null : (String(row.asker) as Actor);
 };
 
 // ---- giving one to the assistant ----

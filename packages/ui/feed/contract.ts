@@ -89,7 +89,11 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { Route, WorkRequest } from "@civicsmith/kernel-work";
 import { TEXT_MAX as FEED_TEXT_MAXImpl } from "./src/aside.ts";
-import { askedExpungedUnderHold as askedExpungedUnderHoldImpl, memberRoute as memberRouteImpl } from "./src/asked.ts";
+import {
+  askedExpungedUnderHold as askedExpungedUnderHoldImpl,
+  askerOf as askerOfImpl,
+  memberRoute as memberRouteImpl,
+} from "./src/asked.ts";
 import {
   askedOfThing as askedOfThingImpl,
   askForCheck as askForCheckImpl,
@@ -938,6 +942,11 @@ export type AskedUnknown = "asked_unknown";
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
 export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
+
+/** Takes the handle and a request's id, and answers who asked for it, done or not, or `null` for one that isn't held, as
+ *  once it was removed. Internal: it applies no sight, and the composition root asks it, which tells nobody. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+export const askerOf: (feed: Feed, request: string) => Actor | null = askerOfImpl;
 
 /** What a request asks for, by the sentence that says it. */
 export type AskedSays =

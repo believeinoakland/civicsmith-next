@@ -41,7 +41,7 @@ import { heldAs, heldOrNone, hold } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { contactRefused, textRefused } from "./refusals.ts";
 import { headingsHeld, isObject, keysAre, memberReason, oneOf, shaKey, text, textOrNull } from "./shapes.ts";
-import { isMember, type ProposalsState, runIn, suggestionsOn } from "./state.ts";
+import { isMember, mayBeSuggested, type ProposalsState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { setAside, type Taking, takenAs, takeUp } from "./uptake.ts";
 
@@ -326,10 +326,10 @@ export async function proposeRun(
   const args = parseProposed<AnalysisProposal>(given);
   if (!args.ok) return args;
   // A member's own call names the member; an assistant's names no member its run is for, so what it sends is held, and
-  // is read and taken up only by members whose own suggestions are on.
+  // is read and taken up only by members whose own suggestions are on, or who asked for it.
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   const member = ctx.class === "interface" ? ctx.caller : null;
-  if (member !== null && !suggestionsOn(state, member)) return refuse("suggestions_off");
+  if (member !== null && !mayBeSuggested(state, member, null)) return refuse("suggestions_off");
   const proposal = await judged(state, ctx, args.value.proposal, true);
   if (typeof proposal === "string") return refuse(proposal);
   if ("ok" in proposal) return proposal;
@@ -379,7 +379,8 @@ const kindOf = (proposal: AnalysisProposal) =>
   "recipe" in proposal ? ANALYSIS_WORK_KINDS[0] : "lint" in proposal ? ANALYSIS_WORK_KINDS[2] : ANALYSIS_WORK_KINDS[1];
 
 /** A page of the proposals not yet decided, oldest first, each only where the call may see all it names: to a member whose
- *  own suggestions are on, those of the assistant's and their own; to the assistant, those that this caller sent. */
+ *  own suggestions are on, those of the assistant's and their own; to one whose are off, those of what they asked for
+ *  themselves; to the assistant, those that this caller sent. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -393,9 +394,9 @@ export async function openAnalysisProposalsRun(
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
   const own = ctx.class === "assistant" ? ctx.caller : null;
-  if (own === null && !(isMember(ctx) && suggestionsOn(state, ctx.caller))) return accept({ items: [], next: null });
+  if (own === null && !isMember(ctx)) return accept({ items: [], next: null });
   const isFor = (row: Row): boolean =>
-    own === null ? row.member === null || row.member === ctx.caller : row.member === null && row.proposer === own;
+    own === null ? isTheirs(state, ctx, row) : row.member === null && row.proposer === own;
   const told = toldTo(state, ctx);
   let position = 0;
   if (after !== null) {
@@ -441,19 +442,26 @@ export async function openAnalysisProposalsRun(
 /** Which proposals an act decides: those open alone, or one set aside too, which a member may still take up. */
 type Which = "open" | "untaken";
 
+/** Whether a proposal is a member's to be told of and to decide, by whose it is alone: sent by no other member, and the
+ *  assistant may suggest to them what it is, as their own suggestions are on or they asked for it. One that a member sent
+ *  goes by their switch. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+function isTheirs(state: ProposalsState, { caller }: CallContext, { member, request }: Row): boolean {
+  if (member !== null) return text(member) === caller && mayBeSuggested(state, caller, null);
+  return mayBeSuggested(state, caller, textOrNull(request));
+}
+
 /** A proposal that is still for the caller to decide, by all that is told without asking what it names of a capture:
- *  held and not decided so, read in no file that gave way since, sent by no other member, and their own suggestions on;
- *  else `null`. */
+ *  held and not decided so, read in no file that gave way since, and theirs (`isTheirs`); else `null`. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 function rowFor(state: ProposalsState, ctx: CallContext, id: string, which: Which): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND taken_at IS NULL`);
   if (row === undefined || (which === "open" && row.set_aside !== null)) return null;
-  if (!suggestionsOn(state, ctx.caller) || !isReadStill(state, row)) return null;
-  return row.member === null || text(row.member) === ctx.caller ? row : null;
+  return isReadStill(state, row) && isTheirs(state, ctx, row) ? row : null;
 }
 
 /** The proposal of that id where the caller may decide it, or `null`: held and not decided so, naming nothing and resting
- *  on nothing they may not see, sent by no other member, and their own suggestions on. */
+ *  on nothing they may not see, and theirs (`isTheirs`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function decidable(
   state: ProposalsState,
@@ -492,8 +500,9 @@ export async function setAsideProposalRun(
 /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words, performing what it
  *  proposes with that act's checks: a recipe by creating the calculation, a table's types or structure by declaring the
  *  table, an explanation of lint by recording the member's note, the uptake marked in the act's own transaction. A
- *  proposal is taken up only by a member whose suggestions are on, and one a member sent only by that member; one the
- *  assistant sent names no member, so any whose suggestions are on may. The assistant never accepts. */
+ *  proposal is taken up only by a member whose suggestions are on or who asked for it, and one a member sent only by that
+ *  member; one the assistant sent names no member, so any for whom that is so may, but where whoever asked has theirs
+ *  off. The assistant never accepts. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts

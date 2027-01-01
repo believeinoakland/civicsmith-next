@@ -880,7 +880,7 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
-import { FEED_ITEMS, FEED_PACKAGE, memberRoute, startFeed } from "@civicsmith/ui-feed";
+import { askerOf, FEED_ITEMS, FEED_PACKAGE, type Feed, memberRoute, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
@@ -895,6 +895,7 @@ import {
   OFFERED,
   plannedOf,
   requestConcerns,
+  suggestionsIn,
   WORK_TAKEN,
 } from "./assisting.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
@@ -2818,6 +2819,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   for (const register of plansReaders(plans, { watches })) kept(register());
   let assistantMade: Assistant | null = null;
+  let feedMade: Feed | null = null;
+  const maySuggest = suggestionsIn(suggestionsReader(aiAccounts), (request) =>
+    feedMade === null ? null : askerOf(feedMade, request),
+  );
   const planReplies = kept(
     startPlanReplies({
       ...holds(PLAN_REPLIES_PACKAGE),
@@ -2900,7 +2905,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       demandKinds: profiles.demandKnown,
       concerns: requestConcerns(read),
       mayHandOver: handOverJudge(
-        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
+        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), maySuggest] as const),
         (ctx, project, ask) => analysisWorkStands(analysisProposals, ctx, project, ask),
         plannedOf(plans),
         (ctx, project, ask) => officeActsWorkStands(officeActs, ctx, project, ask),
@@ -3080,7 +3085,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis), staleAgain(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
-    () => registerSuggestionsReader(analysisProposals, suggestionsReader(aiAccounts)),
+    () => registerSuggestionsReader(analysisProposals, maySuggest),
     () => registerAccountTest(analysis, (id) => parseId(OBSERVATION_ID, id).ok),
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTextOriginCheck(policies, "team_sending", ownSendingCheck(actions)),
@@ -3300,6 +3305,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       zone: () => profiles.zone() ?? "UTC",
     }),
   );
+  feedMade = feed;
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   assertAsked(bound.asked());
   kept(registerRoute(bound.work, memberRoute(feed)));

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { WorkRequest } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS, value } from "@civicsmith/world";
-import { askedOfThing, FEED_ITEMS, letGoAsked, memberRoute, takeAsked } from "../../contract.ts";
+import { askedOfThing, askerOf, FEED_ITEMS, letGoAsked, memberRoute, takeAsked } from "../../contract.ts";
 import { type FeedWorld, world } from "./world.ts";
 
 const PIER = "INQ-1";
@@ -25,7 +25,8 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     w.said.questions.set(PIER, { title: "Who let the pier?" });
-    const route = memberRoute(w.said.handle ?? assert.fail("the feed has not started"));
+    const feed = w.said.handle ?? assert.fail("the feed has not started");
+    const route = memberRoute(feed);
     const ask = { of: [PIER, TIPS], words: "Look at the pier's lease" };
     const request = { id: ID, kind: "hypotheses", receiver: "propose_hypothesis", ask, subject: null };
     value(await route.take(await w.as("bo"), request as never as WorkRequest));
@@ -43,6 +44,8 @@ export const Cases = casesObject({
     const taker = [{ to: "member", member: "ann" }];
     assert.deepEqual(await told(w, "ann", "workAsked"), [[taker, "mine", ["forward_asked", "let_go_asked"]]]);
     assert.deepEqual([await told(w, "bo", "workAsked"), await told(w, "bo", "workToTake")], [[], []]);
+    // Whoever has it, who asked stays told as it was.
+    assert.deepEqual([askerOf(feed, ID), askerOf(feed, "work-2")], ["bo", null]);
     await w.done("ann", letGoAsked, { item });
     assert.deepEqual(await told(w, "ann", "workToTake"), [[asker, null, ["take_asked"]]]);
 

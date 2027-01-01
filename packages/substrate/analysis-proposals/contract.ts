@@ -185,14 +185,18 @@ export const ANALYSIS_WORK_KINDS: readonly [
   WorkKind<JsonValue, AnalysisProposal>,
 ] = core.ANALYSIS_WORK_KINDS;
 
-/** Whether a member has switched the assistant's suggestions on for their own account, as it stands now: false for one
- *  who never chose. */
+/** Whether the assistant may suggest something in analysis to a member as it stands now, for a request, or for none
+ *  (`null`): where they switched its suggestions on for their own account, false for one who never chose; and for a
+ *  request that they made themselves whether or not they did. One made by another whose own are off is that other's
+ *  alone, and one that is held no more is nobody's, since whose it was can't be told. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-export type SuggestionsReader = (member: Actor) => boolean;
+// canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
+export type SuggestionsReader = (member: Actor, request: string | null) => boolean;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/ai-accounts`' `suggestionsReader`, where a member's one switch for every kind of suggestion is kept. It is
- *  asked at each call and its answer never kept; until it is filled, every member's suggestions are off. */
+ *  `slice/ai-accounts`' `suggestionsReader`, where a member's one switch for every kind of suggestion is kept, and with
+ *  who asked for a request, which the member's route keeps. It is asked at each call and its answer never kept; until it
+ *  is filled, every member's suggestions are off, and nothing is known as asked. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
 export const registerSuggestionsReader: (
@@ -298,8 +302,8 @@ export type OutOfReach = "out_of_reach";
 
 /** Takes what is asked and the project it is for (`null` for none), and asks for that work, answering the request's id.
  *  It writes nothing: the request goes to the member, who does the work or starts the assistant on it. It is taken from
- *  a member whose suggestions are off too, and in a team with no AI, and whoever hands it to the assistant sees that
- *  they are on (`SuggestionsReader`). Refused where the call may not see something chosen or it is held out of use, and where a run
+ *  a member whose suggestions are off too, and in a team with no AI, and they may start the assistant on what they asked
+ *  for all the same (`SuggestionsReader`). Refused where the call may not see something chosen or it is held out of use, and where a run
  *  over that project, or over the team's record alone, could not. What is limited to a project whose material is kept
  *  from AI is refused only as it is handed over, since a member may do the work themselves. A document, a money fact or
  *  a calculation that isn't there is `input_unknown`, named in the items. Of a finding of lint only its workbook and
@@ -350,8 +354,8 @@ export const analysisWorkStands: (
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
  *  sent twice is held twice. A member's own call is refused while their suggestions are off, and what they send only
  *  they may read or take up. A call of the assistant's class names no member its run is for, so whoever starts the run
- *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
- *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
+ *  sees that the member's suggestions are on or that they asked; what it sends is held, and is read and taken up only by
+ *  members for whom that is so (`SuggestionsReader`). What a source's date is known by, and an explanation of lint, are the member's reasons once taken
  *  up, and are judged as such here. So are the source's words for how settled a proposed table's data is: with a
  *  telephone number or a street address in them, nothing is held. A proposed table's
  *  headings, and the name of its sheet, are held without them, as `substrate/datasets` holds a table's; taken up as
@@ -379,8 +383,8 @@ export const proposeToAnalysis: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, that the call is told of (rule: who a
  *  proposal is told to), oldest first, each labeled with who proposed it and whether it is machine work; by `about`,
- *  those alone of runs over projects or questions named. To a member whose own suggestions are off it answers none,
- *  and to a call of the assistant's only those that it sent itself. */
+ *  those alone of runs over projects or questions named. To a member whose own suggestions are off it answers only
+ *  those of requests they made themselves, and to a call of the assistant's only those that it sent itself. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -394,8 +398,8 @@ export const openAnalysisProposals: Op<
 > = core.openAnalysisProposals;
 
 /** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, it names
- *  something the caller may not see, it was sent in a run over a project they don't see, their own suggestions are off,
- *  or another member sent it. */
+ *  something the caller may not see, it was sent in a run over a project they don't see, their own suggestions are off
+ *  and it is of no request of theirs, it is of a request of another's whose are off, or another member sent it. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal, set aside or not, and performs the act it proposes as the member's own (a recipe

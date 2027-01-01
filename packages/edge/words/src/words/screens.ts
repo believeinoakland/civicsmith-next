@@ -7294,17 +7294,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.ask-remark": { en: "Ask what this means" },
   "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
   "screen.calculation.ask-remarks-says": {
-    en: "Each remark below has its own button. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one and your settings let it suggest things.",
+    en: "Each remark below has its own button. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.ask-says": {
-    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one and your settings let it suggest things.",
+    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.ask-table": { en: "A table it is worked out from" },
   "screen.calculation.ask-waits": { en: "What comes back waits for you under “What is proposed”, on the page" },
   "screen.calculation.ask-where": { en: "Not sure where the table is?" },
   "screen.calculation.ask-where-go": { en: "Ask where the table is" },
   "screen.calculation.ask-where-says": {
-    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one and your settings let it suggest things.",
+    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
@@ -7736,7 +7736,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.proposed-lint": { en: "What a remark on a spreadsheet means" },
   "screen.calculation.proposed-measures-on": { en: "It measures how things stood on" },
   "screen.calculation.proposed-none": {
-    en: "Nothing waits here for you to decide. What the assistant proposes is shown to you only while its suggestions are switched on in your settings.",
+    en: "Nothing waits here for you to decide. What you ask the assistant for comes here. What it proposes that you didn't ask for is shown to you only while its suggestions are switched on in your settings.",
   },
   "screen.calculation.proposed-on": { en: "proposed on" },
   "screen.calculation.proposed-period": { en: "Worked out for" },

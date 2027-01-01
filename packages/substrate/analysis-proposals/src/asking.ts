@@ -109,8 +109,8 @@ function wordsRefused(state: ProposalsState, { question, tables, documents, fact
   return refuse<"too_many", OffendingItems>("too_many", { facts: facts_ });
 }
 
-/** Whether the member has let the assistant suggest things isn't asked here: the request is theirs to do, and it is asked
- *  before the request is given to the assistant (`SuggestionsReader`). */
+/** Whether the member has let the assistant suggest things isn't asked here: they ask, and the request is
+ *  theirs to do, or to start the assistant on (`SuggestionsReader`). */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
