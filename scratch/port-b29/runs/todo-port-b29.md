@@ -160,3 +160,8 @@
 - FORCE code + cases at 90456da0e8, builder still running.
 - 14:50 FORCE BUILT 90456da0e8 (types 229/0, 8 new cases passed first time, no needless run). CODE READER going. 2pb6vf: covered. nj1rr41cy report 2 closes, notice stays open. Then: merge into joint, pr-part.md (rulings 76-81) into pr.md, LIST2 = norm-binding obligations analysis datasets, slice, top. time's suite running (list1d).
 - 15:00 A's code pushed ba70f270f7, NO TEST RUN; guard ~260 lines (Arch: about 240; tell it at the landing). A2 (reader + finisher) going in sm-b29-shell. br-save-once's last commit in ui/shell read: sound.
+- 15:10 D READ: sound, e3b6475b79. RAISED ui/case importedCase (6 buttons, w2), ui/matter matter (end_escalation, w2): screens that never ask the reason. Port told.
+- 15:25 FORCE read (leak W1 mended by its reader), JOINED 9715de8a48; NARROW 2nd READER going in sm-b29-force; list2a norm-binding, list2b datasets+slice+top running in the joint tree. LAST: obligations analysis after that reader.
+- 15:40 2nd reader: no leak; its 0235862732 read by me, sound. FORCE tree = joint + that, list3 (obligations analysis) queued there. WHEN BOTH LISTS END: joint ff to force, PR. TO RAISE after 1395 (Arch closed): b29-raised/kept-id.md (norms or norm-binding, w1), b28-figures/left-f1.md (a)-(c).
+- 15:45 B BUILT cd7a9d4f4a; its READER going. Left of B: ui/home (after 1397), ui/document keeping.ts (after 1396).
+- 15:50 ARCH #44: 1396 + 1397 land as ONE (Port), on top of 1395, ~2 h later. Part C and B's rest (ui/home, keeping.ts) wait for it. 1398's LIST RUNS ONLY AFTER main with that landing is taken in. A, B, D go on.
