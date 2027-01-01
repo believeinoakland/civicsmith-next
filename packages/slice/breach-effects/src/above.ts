@@ -16,7 +16,7 @@ import {
   replacedBy,
   statementsOn,
 } from "./kept.ts";
-import { eventNow, isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
+import { isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
 import { idOf, State } from "./state.ts";
 import { datedBy, undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
@@ -127,6 +127,7 @@ export const curesLinked: typeof C.curesLinked = (handle, sight, determination) 
     .filter(({ ended }) => ended === null)
     .flatMap(({ cure, norm, portion, by, act }) => {
       const later = "undone" in by ? undefined : lineOf(state, by.followed).at(-1);
+      // A document's by the id kept: what was withdrawn of an event before it was joined to another is found by that alone.
       const event = "undone" in by ? by.shownIn : later?.event;
       const document =
         "undone" in by
@@ -137,7 +138,7 @@ export const curesLinked: typeof C.curesLinked = (handle, sight, determination) 
           : null;
       if (event === undefined) return [];
       const { project } = later ?? act;
-      return [{ cure, norm, portion, event: eventNow(state, event), document, project }];
+      return [{ cure, norm, portion, event, document, later: later?.determination ?? null, project }];
     });
 };
 /** Where the office's own document shows an act undone, and where it gives its day. */

@@ -64,11 +64,10 @@ import { maySeeBehind, whyUnstated } from "./unstated.ts";
 import { must } from "./values.ts";
 import { whyOver } from "./why-out.ts";
 import {
-  eventOfAct,
   isActLost,
   isActUnknown,
+  mayTellActWithdrawn,
   mayTellCure,
-  mayTellWithdrawn,
   outcomeGone,
   outcomeLost,
   ruleGone,
@@ -626,11 +625,10 @@ class Answering {
       // Of one kept from the call in part the case waits, which says so already.
       if (seen === null || this.#keptInPart.has(determination)) continue;
       const gone = seen.standing.is === "superseded" ? null : ruleGone(state, project, one);
-      const event = gone === "event_withdrawn" ? eventOfAct(state, determination) : null;
       const isUntold =
         gone === "cure_withdrawn"
           ? !mayTellCure(state, ctx, project, one)
-          : event !== null && (seen.act.event === null || !mayTellWithdrawn(state, ctx, event));
+          : gone === "event_withdrawn" && (seen.act.event === null || !mayTellActWithdrawn(state, ctx, determination));
       // Whoever couldn't see what was withdrawn, sees no such cure, or isn't told that the determination is of that act, as
       // of one made since, learns only that something is out of their sight.
       if (isUntold) {
