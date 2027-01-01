@@ -165,12 +165,14 @@ const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
 ];
 const ends = (least: string, most: string): string => (least === most ? least : `${least} to ${most}`);
 type Computed = Extract<ConsequenceShown["extent"], { readonly state: "computed" }>;
-/** Whether an amount wasn't found as entered in the words cited for it, or is worked out from one that wasn't: a letter
+/** Whether an amount wasn't found as entered in the words cited for it, or is worked out or read from one that wasn't: a letter
  *  that gave it would state as a fact what a member entered. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 function isAmountUnfound({ from }: Pick<Computed, "from">): boolean {
   if (from === null) return false;
-  return "calculation" in from ? from.countsUnfound === true : from.inText?.amount === false;
+  return "calculation" in from
+    ? from.countsUnfound === true
+    : [from.inText, from.beneath].some((one) => one?.amount === false);
 }
 /** The digits of a figure that was worked out, `null` where the result is none. */
 function figureIn(value: Computed["value"]): string | null {

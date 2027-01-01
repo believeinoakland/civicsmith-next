@@ -1244,11 +1244,11 @@ export type FigureFrom = { readonly calculation: string } | { readonly fact: str
  *  Of a fact, `standing` is how settled its source says that its figure is, with `why` where that is undetermined; and
  *  `otherStates`, whether another state of the figure is `held`; or one is `withheld`, since it would tell of a source;
  *  or `none_said`, no member having said so of a fact that the call sees. That isn't that there is none: the fact's page
- *  names those that may be. `inText` is as `MoneyFact` has it.
+ *  names those that may be. `inText` and `beneath` are as in `MoneyFact`.
  *
- *  `removed` tells what went of a fact's standing, or of what says which other facts are states of its figure, as
- *  `MoneyFact` and `StatesHeld` of `substrate/money` do, or of a calculation, as in a row (`Row`): the figure may have
- *  moved by that. No pin holds it. */
+ *  `removed` tells what went of a fact's standing, or of what says which other facts are states of its figure
+ *  (`MoneyFact`, `StatesHeld`), or of a calculation, as in a row (`Row`): the figure may have moved by that. No pin holds
+ *  it. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:tnxf4b — The removal of cited material is never silent
@@ -1261,6 +1261,7 @@ export type FigureRead = {
         readonly why: Extract<FactStanding, { readonly why: string }>["why"] | null;
         readonly otherStates: "held" | "withheld" | "none_said";
         readonly inText?: FigureInText;
+        readonly beneath?: FigureInText;
       }
     | null;
   readonly value: Value | null;
