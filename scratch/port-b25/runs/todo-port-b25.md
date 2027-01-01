@@ -222,3 +222,4 @@
 - 07:01 PORT B #26 STARTED: session_01RAN5ekyGjxgZcNDsUfBhyc. Arch + Port told. Port asked to read 268bd78009. #25 only waits for list parts 2+3 and tells #26
 - 07:13 LIST PART 2 through on f24e2a78ea: 36 of 37 passed; FAILED slice/renditions states.cases.ts:115 = an old case made untrue by br-cover (a covered copy no longer keeps the writer's name); #26 told how to mend (on claude/sm-b25-single). Needless count: 1 in 1390, 3 in withdraw. Part 3 runs on #25's machine
 - 07:45 LIST PART 3 so far 3 failures, told to #26 to mend: ui/projects ops.ts lines_of -> lines_of_entity (REAL fault), edge/words "knows" in screen.money.in-question-says, ui/subjects made-up duty lacks matter. nx139b0s0 NOT to close (Port #44). Needless: 3 in 1390, 3 in withdraw
+- 07:50 LIST PART 3 ENDED: all passed but the three mended in dec747ab4 (read by #25, right). #26 runs edge/words, ui/projects, ui/subjects and opens the PR. #25 STOPS
