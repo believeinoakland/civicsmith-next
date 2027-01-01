@@ -46,7 +46,7 @@ import {
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
 import { dayTold, displacedBy } from "./due-working.ts";
 import { choicesOf, KINDS, PHASES, STAGES } from "./money-forms.ts";
-import { amountOf, type FactLabels, type Known, LABELS_MOST, sourceSaid, unread } from "./money-page.ts";
+import { amountDoubt, amountOf, type FactLabels, type Known, LABELS_MOST, sourceSaid, unread } from "./money-page.ts";
 import { figureNamed } from "./money-states.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -273,6 +273,7 @@ function figureSaid({ limit }: ConditionLimit, known: Reading<Known> | undefined
   return inLine(
     link(moneyAt(limit), called(amountOf(fact))),
     sourceSaid(known.value),
+    amountDoubt(fact),
     fact.withdrawn === null ? null : undetermined(said(codeWord("obligations", "limit_not_held"))),
   );
 }
@@ -438,6 +439,7 @@ const figureChoice = ({ id, label }: FactLabels[number]): readonly Choice[] =>
             called(label.figure),
             said(codeWord("money", label.kind)),
             said(codeWord("money", label.stage ?? label.phase)),
+            amountDoubt(label),
           ),
         },
       ];

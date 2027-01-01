@@ -45,7 +45,7 @@ import {
 import { periodSaid, STANDINGS, UNITS } from "./calculation-data.ts";
 import { at, line } from "./calculation-fields.ts";
 import { type CalculationView, inputSaid, type Period, type Tried } from "./calculation-page.ts";
-import { type FactLabels, LABELS_MOST } from "./money-page.ts";
+import { countedDoubt, doubtsOf, type FactLabels, LABELS_MOST } from "./money-page.ts";
 import { oneOrTwo, TAKEN_MOST } from "./money-states.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -592,17 +592,27 @@ function periodOf(period: FigurePeriod | null): View {
   if ("written" in period) return called(period.written);
   return "start" in period ? daysSaid(period.start, period.end) : dateShown(period.value);
 }
-/** What the money facts behind a result are called: the figure as its source printed it, where that is known. */
-type Name = (fact: string) => View;
-const NO_NAMES: Name = () => said("screen.calculation.a-money-figure");
-export const nameIn =
-  (labels: Reading<FactLabels> | undefined): Name =>
-  (fact) => {
-    const label = labels?.is === "read" ? (labels.value.find(({ id }) => id === fact)?.label ?? null) : null;
-    return label === null
-      ? NO_NAMES(fact)
-      : inLine(called(`${label.figure} ${label.currency}`), said(codeWord("money", label.kind)));
+/** What the money facts behind a result are called: the figure as it was read, where that is known; with what is said of
+ *  one that the words cited for it weren't found to give, and of a result that counts such. */
+type Name = {
+  readonly of: (fact: string) => View;
+  readonly doubts: (fact: string) => readonly ViewPart[];
+  readonly counted: (facts: readonly string[]) => ViewPart;
+};
+export const nameIn = (labels: Reading<FactLabels> | undefined): Name => {
+  const known = labels?.is === "read" ? labels.value : [];
+  const labelOf = (fact: string) => known.find(({ id }) => id === fact)?.label ?? null;
+  return {
+    of: (fact) => {
+      const label = labelOf(fact);
+      return label === null
+        ? said("screen.calculation.a-money-figure")
+        : inLine(called(`${label.figure} ${label.currency}`), said(codeWord("money", label.kind)));
+    },
+    doubts: (fact) => doubtsOf(labelOf(fact) ?? {}),
+    counted: (facts) => countedDoubt(facts, known),
   };
+};
 /** Asks what the money facts that a result lists are called, on either side. */
 export function askLabels({ figures }: Calculation["results"]): Ask<FactLabels> | null {
   const ids = new Set(
@@ -618,7 +628,7 @@ const whichOf = ({ of }: FigureTold, input: View, name: Name): View =>
   of === null
     ? input
     : "fact" in of
-      ? link(moneyAt(of.fact), name(of.fact))
+      ? link(moneyAt(of.fact), name.of(of.fact))
       : said({ key: "screen.calculation.row-number", values: { row: of.row } });
 
 const countingSaid = (states: FiguresChosen["states"]): View =>
@@ -691,7 +701,7 @@ function figuresOf(
       key: `${nth}`,
       words: whichOf(one, what, name),
       end: standingWord(one.standing),
-      beneath: periodOf(one.period),
+      beneath: [periodOf(one.period), ...(one.of !== null && "fact" in one.of ? name.doubts(one.of.fact) : [])],
       says,
     });
   const first = (all: number, shown: number): ViewPart =>
@@ -712,6 +722,7 @@ function figuresOf(
         unplaced === 0 ? null : said({ key: "screen.calculation.figures-unplaced", values: { count: unplaced } }),
       ),
     ),
+    name.counted(listed.flatMap(({ of }) => (of !== null && "fact" in of ? [of.fact as string] : []))),
     listed.length === 0
       ? null
       : fold(
@@ -833,7 +844,16 @@ export const isUntold = ({ engine, terms, results }: Pick<Calculation, "engine" 
  *  left out. What lies between their periods is not remarked on. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export function figuresShown(
-  { engine, terms, results, inputs }: Calculation,
+  {
+    engine,
+    terms,
+    results,
+    inputs,
+  }: Pick<Calculation, "engine"> & {
+    readonly terms: Pick<Calculation["terms"], "figures">;
+    readonly results: Pick<Calculation["results"], "figures">;
+    readonly inputs: readonly Pick<Input, "name" | "ref">[];
+  },
   names: Names,
   labels: Reading<FactLabels> | undefined,
 ): ViewPart {

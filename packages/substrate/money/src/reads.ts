@@ -28,6 +28,7 @@ import {
 } from "./declare.ts";
 import { factSeen, factsNamingParty, factView, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
 import { Figures, figuresSaid, mayBeOneAmong, mayBeOneOfAll } from "./figures.ts";
+import { inTextOf } from "./in-text.ts";
 import { refused } from "./judge.ts";
 import { digitsOf, unwritten } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -309,6 +310,7 @@ export async function factLabelsOfRun(
           payee: side(json<Party>(row.payee)),
           period: json<AccountingPeriod>(row.period),
           withdrawn: withdrawnOf(state, text(row.id)) !== null,
+          ...inTextOf(row),
           ...(isKept ? { membersOnly: true as const } : {}),
         },
       };

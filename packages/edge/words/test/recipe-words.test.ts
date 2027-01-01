@@ -29,7 +29,7 @@ const made = (
   },
   came: { is: "rows", isWhole: true, rows: Array.from({ length: kept }, (_, n) => `k${n}`) },
   ...{ notCarried: null, apart: [], twice: [], passed: [], sums: [] },
-  ...{ read: [], absent: [], alike: [], cut: null, days: [] },
+  ...{ read: [], absent: [], alike: [], cut: null, days: [], grouping: null },
   ...over,
 });
 const said = (one: TableRecipe): readonly string[] => recipeWords(one, HEADINGS).map(({ says }) => say(says));
@@ -156,6 +156,27 @@ test("what an AI read, the day gone by, and what may be missing or counted twice
     "These look like one in 'Vendor', and are taken for different ones: 'Acme', 'ACME'.",
     "1 row was left out as a line that sums up others.",
     "2 rows that are counted are each as much as some others together. Some or all of those are counted too, so something may be counted twice. They stand below.",
+  ]);
+});
+
+test("that each row is a group, that nearly each is, or that all are one, is said after what is taken", () => {
+  const grouped = (kept: number, groups: number, group = 2) => {
+    const one = made([30, kept], { group, take: "count" }, { grouping: { rows: kept, groups } });
+    return recipeWords(one, HEADINGS)
+      .slice(1)
+      .map(({ about, says }) => [about, say(says)]);
+  };
+  assert.deepEqual(grouped(2, 1, 4), [
+    ["take", "The rows kept are counted for each column 5 (it has no heading)."],
+    ["group", "In column 5 (it has no heading) all 2 rows kept are the same, so there is only one group."],
+  ]);
+  assert.deepEqual(grouped(4, 4)[1], [
+    "group",
+    "In 'Vendor' no two of the 4 rows kept are the same, so each is a group of its own.",
+  ]);
+  assert.deepEqual(grouped(20, 19)[1], [
+    "group",
+    "Nearly every entry in 'Vendor' is different. The 20 rows kept make 19 groups.",
   ]);
 });
 

@@ -193,6 +193,7 @@ export const Cases = casesObject({
         phase: "actual",
         stage: "paid",
         standing: "undetermined",
+        inText: { amount: null, period: null },
       };
       const at = { period: day("2026-03-01") };
       assert.deepEqual(

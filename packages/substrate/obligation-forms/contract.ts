@@ -368,7 +368,8 @@ export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESIm
 /** Why it can't be told whether an event lies within a trigger's condition, a closed list: no amount of the kind asked for
  *  is held of it, as the call sees it; one is held in another currency than the limit's, and none is converted; what is
  *  held doesn't settle it, as where two states of the figure lie on two sides, a range or a figure that its source
- *  rounds or calls approximate spans the limit, or several amounts are held; or the limit's own figure is held no more,
+ *  rounds or calls approximate spans the limit, or several amounts are held, or one of them, or the limit's own, wasn't
+ *  found in the words cited for it (`inText` of `substrate/money`'s `MoneyFact`); or the limit's own figure is held no more,
  *  its fact having been withdrawn or gone with its document. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ConditionUndetermined = "amount_not_held" | "currency_differs" | "amount_unsettled" | "limit_not_held";

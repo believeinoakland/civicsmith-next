@@ -17,6 +17,7 @@ import type {
   DocumentNotInUse,
   FactSource,
   FactStanding,
+  FigureInText,
   MoneyFactId,
   MoneyKind,
   MoneyProposal,
@@ -519,7 +520,7 @@ export type Matched = { readonly payer: boolean; readonly payee: boolean };
 
 /** Holds a judged fact in the transaction under a new id, as the actor's, with which sides an identifier matched;
  *  answers its id, or refuses where the document it rests on, or the one its standing is read from, went out of use
- *  since it was judged. Whoever calls it asked `isOfNow` in this turn. The figure is held as `found/calc` read it,
+ *  since it was judged; `inText` is what its passage was found to have. Whoever calls it asked `isOfNow` in this turn. The figure is held as `found/calc` read it,
  *  never as a number. Every fact enters here, and is given its place in the feed of what was recorded. */
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -532,6 +533,7 @@ export function holdFact(
   machine: boolean,
   rowKey: string | null,
   matched: Matched,
+  inText: FigureInText | null = null,
 ): Outcome<MoneyFactId, PassageUnknown | DocumentNotInUse, OffendingItems> {
   const used = documentsInUse(state.record, ctx, fact.restsOn === null ? [] : [fact.restsOn]);
   if (!used.ok) return used;
@@ -545,7 +547,7 @@ export function holdFact(
   const at = state.readAt(fact.restsOn, standingDocument(fact.standing));
   runIn(
     tx,
-    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine, position, standing, standing_why, standing_words, standing_passage, table_document) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${at}, ${machine ? 1 : 0}, ${nextPosition(state, tx)}, ${standing}, ${why}, ${words}, ${passage}, ${fact.sight.tableDocument})`,
+    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine, position, standing, standing_why, standing_words, standing_passage, table_document, in_text) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${at}, ${machine ? 1 : 0}, ${nextPosition(state, tx)}, ${standing}, ${why}, ${words}, ${passage}, ${fact.sight.tableDocument}, ${inText === null ? null : JSON.stringify(inText)})`,
   );
   for (const target of fact.concerns) must(append(tx, CONCERN, { fact: id, target }), "a fact's concern");
   return accept(id);
