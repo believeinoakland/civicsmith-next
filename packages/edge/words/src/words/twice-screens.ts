@@ -38,12 +38,12 @@ export const TWICE_SCREEN_WORDS = {
   "screen.timeline.right-by": { en: "Put right by {member} on" },
   "screen.timeline.right-by-source": { en: "By this source:" },
   "screen.timeline.right-instead": { en: "It was instead:" },
-  "screen.timeline.right-none": { en: "They took no part." },
+  "screen.timeline.right-none": { en: "They were said to have had no such part." },
   "screen.timeline.right-row": { en: "A later row of its source changed it." },
   "screen.timeline.right-unread": { en: "What was put right could not be read just now." },
   "screen.timeline.who-no-part": { en: "They took no part" },
   "screen.timeline.who-none-says": {
-    en: 'They no longer count as having taken part. Their name and your reason stay under "What was put right", for whoever can see this source. What rests on it is marked to be looked at.',
+    en: 'By this source, they no longer count as having had this part. Their name and your reason stay under "What was put right", for whoever can see this source. What rests on it is marked to be looked at.',
     protected: true,
   },
   "screen.timeline.who-twice": {

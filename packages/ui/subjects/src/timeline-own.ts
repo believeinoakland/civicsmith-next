@@ -225,7 +225,8 @@ function rightOn({ readings }: TimelineView): ViewPart {
               : together(said("screen.timeline.right-by-source"), gapless, restsOn(source, stands.names)),
             now !== null
               ? together(said("screen.timeline.right-instead"), gapless, partSaid(names, now))
-              : // Where its source changed it, nobody has said that they took no part.
+              : // Told as said, of that part alone: they may stand in another, by another source, or have been added again.
+                // Where its source changed it, nobody has said so.
                 reason === null
                 ? null
                 : said("screen.timeline.right-none"),

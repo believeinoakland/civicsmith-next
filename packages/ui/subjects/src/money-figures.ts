@@ -414,8 +414,9 @@ const DOCUMENT = ["app", "document", ":subject", ":within"];
 const PROJECT = ["app", "project", ":subject"];
 const REQUEST_RECORDS = ["app", "request-records", ":subject"];
 /** What a member who isn't sure of a figure can do next, each where it is done: the office's own copy of the document, or
- *  its record; and a check or a hunch, both in a question that cites the passage. Of a figure that no passage states there
- *  is no document to doubt. The project is the trail's own, where the member may see it. */
+ *  its record; and a check or a hunch, both in a question that cites the passage. Whoever sees
+ *  a figure read from a passage sees its document too (`substrate/money`). One drawn from another figure or a table's row
+ *  names no document here to lead to. The project is the trail's own, where the member may see it. */
 // canon:ctghwy — Money trail
 export function nextSteps({ readings }: MoneyView, { source, withdrawn }: MoneyFact): ViewPart {
   if (!("passage" in source) || withdrawn !== null) return null;
