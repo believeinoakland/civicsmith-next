@@ -5,12 +5,8 @@ Mends the flaw notice `n8myk6ymt`. A figure typed in as an input of a recipe, as
 ## Must act
 
 - `substrate/analysis` * -> none: `Calculation` and `WorkbookBinding` have new parts that may be absent, and the start takes the reader of figures that `app/plane` gives it; the other comments are shorter, and promise the same.
-- `slice/case-facts` * -> none: a carried figure and a calculation take the same two parts, absent in every case from before.
-- `slice/case-words` * -> none: `label.input_as_read` says what a member entered, and the new sentences are read by `slice/case-document` alone.
-- `slice/case-checks` * -> none: it states both parts as `substrate/analysis` tells them.
-- `slice/case-document` * -> none: it says what wasn't found, and takes what such a calculation says for members' words.
-- `slice/filings` * -> none: nothing that such a calculation says bears out a sentence of a letter.
-- `tool/case-checker` * -> none: its specification describes the two parts.
+
+What the packages of a case, its checker and a letter change is on the page [`b27-typed-told`](b27-typed-told.md).
 
 ## For the canon
 

@@ -155,6 +155,8 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       fence,
       captures,
       keptFrom,
+      // No world here reads a passage for a figure, so of each that is typed in it can't be told.
+      figures: async () => ({ amount: null, period: null }),
       sheets,
       clock,
     }),
