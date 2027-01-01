@@ -9967,6 +9967,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.shell.asked-until": { en: "{member} has it until somebody takes it on." },
   "screen.shell.asked-works": { en: "The assistant is working on it." },
   "screen.shell.asked-yours": { en: "It is in your queue." },
+  "screen.shell.bears": {
+    en: "You were asked to keep what you have about these, or placed the hold for them yourself. Does what you are removing bear on any of them?",
+    protected: true,
+  },
+  "screen.shell.bears-needed": { en: "Answer yes or no to each of these first." },
+  "screen.shell.bears-no": { en: "No" },
+  "screen.shell.bears-yes": { en: "Yes" },
   "screen.shell.no-explanation": { en: "No explanation is shown." },
   "screen.shell.open-assistant": { en: "Open the assistant" },
   "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },
