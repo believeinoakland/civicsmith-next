@@ -27,6 +27,7 @@ import {
   type DeterminationHeld,
   type DeterminationsChanged,
   type DeterminationsPosition,
+  determinationSight,
   determinationsChangedAfter,
   statementOf,
 } from "@civicsmith/slice-determinations";
@@ -117,15 +118,21 @@ const mayGo =
   ({ given }: State) =>
   (document: Id<string>) =>
     mayStandOutside(given.actions, document);
-/** Whether the whole project sees an event, by what every owner may see. One withdrawn as recorded by mistake, which only a
- *  paper out of some owner's sight still holds, is none such: a published record would else tell them that there is one. */
-function isEventOf({ given: { time, whole } }: State, project: Id<string>, event: string): boolean {
+/** Whether the whole project sees the event of a determination's act, by what every owner may see. One withdrawn as recorded
+ *  by mistake, which only a paper out of some owner's sight still holds, is none such, nor is one that only such a paper
+ *  told of, though it was joined since to one that all see: a published record would else tell them that there is one. */
+function isActOf(
+  { given: { determinations, time, whole } }: State,
+  project: Id<string>,
+  { determination, act: { event } }: DeterminationHeld,
+): boolean {
   const own = {
     ...whole(),
     sight: { projects: [project], skeleton: [], administers: false },
   } as unknown as CallContext;
   const read = eventOf(time, own, event);
-  return read.ok || read.code === "when_stale";
+  if (!read.ok && read.code !== "when_stale") return false;
+  return determinationSight(determinations, own, determination)?.seesAct === true;
 }
 /** Whether Civicsmith's statement of a norm can be given outside the team, by the newest determination of a line, the one
  *  that is live if any is, of an act whose event the whole project sees. */
@@ -135,8 +142,9 @@ function isStated(state: State, project: Id<string>, of: string, { norm, portion
   const { determinations, whole } = state.given;
   const line = lineFrom(state, of);
   if (line === null) return false;
-  const { determination, act } = lastOf(line);
-  if (act.event === null || !isEventOf(state, project, act.event)) return false;
+  const its = lastOf(line);
+  const { determination } = its;
+  if (its.act.event === null || !isActOf(state, project, its)) return false;
   return statementOf(determinations, whole(), determination, { norm, portion }, mayGo(state)).ok;
 }
 /** By what a norm was settled as an escalation ended, where that can be given outside: that there was no breach, by its
