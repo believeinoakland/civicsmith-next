@@ -53,3 +53,6 @@
 - 10:17 ARCH on UNIT 1: b27-dayless/arch-answers.md (daily look; nothing outward says overdue by a kept answer). Reader told.
 - 10:17 PORT #46: slice/action-dates is OURS for unit 1 (src + contract). TELL PORT (#47 follows within the hour) WHEN 1392 IS MERGED: its list begins then.
 - 10:21 UNIT 1 READ: READY (paper-read.md governs; ~270 lines); BUILDER going, claude/sm-b27-dayless on e829451b89. Its reader: #28.
+- 10:27 PART 2 ENDED (list-2.log). Part 3 runs.
+- 10:28 PART 2: 52 packages, 2 failed: team-copy (mended) and slice/success-records whole.cases.ts:242 (faults not []; expectation of 1392-a a12106d1c never run): a worker finds the cause, in /home/user/sm-b27-old-rest (ff'd to e829451b89 first), mends and runs that package once. Then: joint ff to it, part 3's passes stand if its packages didn't change.
+- 10:29 PORT #47 = session_01RAN5emGL9hx77ukTfR1aCj follows #46: tell IT when 1392 is on main (its list on claude/br-next d3f02b3039 begins then) AND who follows me.
