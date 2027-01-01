@@ -523,7 +523,9 @@ export type CopyWords = {
  *  words on what is disclosed, why a person is named and what is said of a rule's open words, while that part of it is
  *  not drawn. `covered` says what of the
  *  draft's words a reader outside is not shown: in a member's copy the words stand whole beside it, and in theirs, and
- *  in its file, `COVER_MARK` stands there. `changed` is the date of the copy: when it last changed in any way, and
+ *  in its file, `COVER_MARK` stands there. In what the evidence says in the case's own words, as a finding's claim, or in a
+ *  member's account, a telephone number, a street address or an e-mail address is covered there by the same rule, and
+ *  `covered` doesn't list it: `missing` has it, as what holds the case back. `changed` is the date of the copy: when it last changed in any way, and
  *  never in which.
  *
  *  Every reader of the copy is shown one evidence: what the member who last changed or drew the draft could see, and of
@@ -1211,7 +1213,10 @@ export type WayWent =
  *    cannot tell, and so is a throw.
  *  - `names` takes the persons a draft tells of, and returns every name, the record's others too, of those whom it tells
  *    of by title alone, by which the draft's words are covered. The evidence that `compose` gives has none of them in
- *    what the case says itself, nor in a member's signed account. It asks no caller; where it throws, no reader outside is shown the draft's words. */
+ *    what the case says itself, nor in a member's signed account. It asks no caller; where it throws, no reader outside is shown the draft's words.
+ *  - `ownWords` takes the facts of a composed evidence and what puts a text anew, and returns them with each text put so
+ *    in which somebody's address or telephone holds a case back: the case's own words, and a member's account. By it
+ *    these are covered for a reader outside. Of documents' own words it says nothing. Pure. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -1235,6 +1240,7 @@ export type DraftComposer = {
   readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly moved: (project: Id<string>, since: Instant, change: QuestionMoved) => boolean;
   readonly names: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[];
+  readonly ownWords: (facts: CopyEvidence["facts"], as: (text: string) => string) => CopyEvidence["facts"];
 };
 
 /** A composer is already registered. */

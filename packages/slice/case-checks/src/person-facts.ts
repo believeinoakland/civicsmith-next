@@ -46,7 +46,7 @@ const WORDED: ReadonlySet<string> = new Set(["question", "terms", "methodNote", 
 /** What no reader takes for words, though its digits may run as those of a telephone number do: a digest, an id, a
  *  finding's key (`findingKey`) or a duty's as it fell due anywhere, and a calculation's figure. One with a plus before it
  *  is written as a number with its country's code. */
-const isCode = (text: string, path: readonly string[]): boolean =>
+export const isCode = (text: string, path: readonly string[]): boolean =>
   /^(?:[\da-f]{64}|[A-Z]{2,}-\d{4}-[a-z\d]{16}|[a-z]{2,}-\d{4}-[a-z\d]{16}|q-[\da-f]{24})$/.test(text) ||
   isOccurrenceKey(text) ||
   (path[0] === "calculations" &&
