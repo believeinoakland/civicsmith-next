@@ -24,8 +24,7 @@ import { idOf, json, keyOf, textOrNull, utf8 } from "./values.ts";
 // ---- the three feeds ----
 
 export type FeedName = "gone" | "told" | "asked";
-type Change = { readonly question: string; readonly what: string; readonly at: Instant };
-type Page = { readonly count: number; readonly changes: readonly Change[]; readonly next: number | null };
+type Page = { readonly count: number; readonly changes: readonly C.QuestionMoved[]; readonly next: number | null };
 
 /** One page of a feed after a position: documents removed, what may be told of who gave one, or questions. */
 export function feedPage(state: CopiesState, feed: FeedName, after: number | null, limit: number): Page {
@@ -45,7 +44,7 @@ export function feedPage(state: CopiesState, feed: FeedName, after: number | nul
 
 /** What a feed holds after a position, read to its end or to the most one call reads, and how far that went. */
 export function readOn(state: CopiesState, feed: FeedName, after: number | null) {
-  const changes: Change[] = [];
+  const changes: C.QuestionMoved[] = [];
   let at = after;
   let count = 0;
   for (let page = 0; page < FEED_PAGES; page += 1) {
@@ -228,6 +227,17 @@ export function stillStands(state: CopiesState, rests: JsonValue): boolean | nul
     return state.composer.stands(rests) === true;
   } catch {
     return null;
+  }
+}
+
+/** Whether all who read a copy drawn at an instant may be told that a finding of it moved; `false` where that can't be
+ *  told. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function moveTold({ state, project }: Shelf, drawnAt: Instant, change: C.QuestionMoved): boolean {
+  try {
+    return state.composer?.moved(project, drawnAt, change) === true;
+  } catch {
+    return false;
   }
 }
 
