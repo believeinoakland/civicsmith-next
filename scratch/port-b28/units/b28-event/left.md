@@ -1,9 +1,10 @@
-# b28-event: what is left (head 613feed3c)
+# b28-event: what is left (head 1e71d6e80, pushed)
 Contracts: substrate/money 99,618 bytes (382 left, 223 of them promised to another unit); money-sums 54,595.
 Joined events in money are built (arch-answers.md, 1); commits 51f27d70e and 613feed3c have had no reader yet.
 
 ## To run, once, after the reader
 packages/substrate/money, substrate/money-sums, slice/projects, ui/subjects, edge/words (`pnpm check`); substrate/obligations too, since it reads `concerns`, `concernsWithdrawn` and `standingFactsOn`, whose answers changed for joined events alone.
+Types of everything that uses money are green on the merged tree (229 tasks). 1e71d6e80 adds `undone: []` to four made-up answers of ui/subjects; three of the files are as claude/sm-b28-went has them.
 Passed by `pnpm once`: money joined, money-sums joined, projects event-joined. money tying passed before 613feed3c and not since: its shared part moved to test/workers/ties.ts.
 
 ## For others

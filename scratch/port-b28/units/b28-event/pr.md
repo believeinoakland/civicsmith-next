@@ -30,7 +30,7 @@ Who may: a member in their own session who sees both; never the assistant or the
 ## Old cases changed
 - `substrate/money` flows.cases.ts: the four cases of the chain went to `substrate/money-sums` test/workers/authority.cases.ts as they stood; resting.cases.ts: the chain's part of one case went there as a case of its own.
 - `substrate/money` tying.cases.ts: what it shares with the new joined.cases.ts stands in test/workers/ties.ts; no case changed.
-- `ui/subjects`: `ties: []` in the made-up answers of `readFact` (five files). Four sentences are reworded, their keys kept.
+- `ui/subjects`: `undone: []` in the made-up answers of `eventPutRight` (four files), as substrate/time has it since the joint; `ties: []` in the made-up answers of `readFact` (five files). Four sentences are reworded, their keys kept.
 
 ## For the folds
 - `w1n2k5`, `j63jg6` ("a member may tie a figure to an event recorded after it; the act is kept and can be taken back"): packages/substrate/money/src/tying.ts (`tieToEventRun`), facts.ts (`concernsOf`, `concernsTold`), contract.ts (`tieToEvent`, `EventTie`). It does NOT ask for a reason, does NOT let the assistant propose a tie, does NOT check that the event is a payment or concerns whom the figure names, does NOT tie many figures at once, and a tie to an event withdrawn since can't be taken back (`event_unknown`) till the event is brought back.

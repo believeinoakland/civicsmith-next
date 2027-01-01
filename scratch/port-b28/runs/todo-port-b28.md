@@ -101,3 +101,5 @@
 - 12:05 PORT: wants 1395's FINAL HEAD before it merges (it writes against it). 1394's list 7 of 13 groups, no failure.
 - 12:07 J1 READ, its reader's 5e0f80e4d3 looked at by me (right), JOINED; a NARROW SECOND READER for 5e0f80e4d3 + 0ced211d90 still to start (they weighed). 4 of ours needless so far. J2 has b28-went/for-j2.md (4 points) for itself or its successor. F2's CODE READER going.
 - 12:09 J2 stopped full a8bd1c2bfe (obligations, analysis, datasets restSeen, pages DONE; 1 needless: 5 of ours); J2b goes on (norms cases, norm-binding, for-j2 2-4, types). THEN J2's CODE READER (rulings 5 + 6 of pr-j2.md), F1 (from J2b's head + EVENT).
+- 12:10 EVENT whole 1e71d6e80 (its reader's/E2's commits 51f27d70e 613feed3c 1e71d6e80 to be read: NARROW READER going, with 5e0f80e4d3 + 0ced211d90); JOINED. Needless: 7 of ours so far. for-j2.md point 5 (factDate) to J2b.
+- raised: money moneyMoved (w3)
