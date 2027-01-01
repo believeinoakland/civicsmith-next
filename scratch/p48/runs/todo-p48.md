@@ -72,3 +72,4 @@
 - 15:35 1399-a READ 2, f01c7b110d (two w2 mended, read by nobody else; no case). For Arch (w3): undetermined disclosed, broken disclosed, undetermined again: the docket's last word stays 'broken' and nobody is told.
 - 15:37 1399-b READ 1, 862f499edd (w2: a quotation in an earlier version or an uncited sentence stayed; mended 87b9f8d2f2). BOTH f01c7b110d (a) and 87b9f8d2f2 (b) need a SHORT reader. Four questions sent to Arch (br-1399/task.md, end).
 - 15:38 GROUPS 1 AND 2 PASSED; the list ended there by design. #49 goes on with runs/groups.txt (11 groups). Handover: pull request 1473. Hourly task deleted. Port #48 ends; Bob starts #49.
+- 15:40 BOB (by Arch #45, session_01RAN5ekJy8VARBaTx8oDfBT): only what is begun is finished until the weekly reset, some 20 h from 15:39 UTC: 1396+1397, then 1399; 1409 and X WAIT. Arch's four answers on 1399: br-1399/arch-at-landing.md (all as recommended).
