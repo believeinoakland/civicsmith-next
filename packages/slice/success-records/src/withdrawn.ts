@@ -159,7 +159,8 @@ export const actIs = (state: State, project: Id<string>, determination: string):
   const event = eventOfAct(state, determination);
   if (event === null) return "counts";
   const act = determinationSight(state.given.determinations, ownSight(state, project), determination)?.act ?? "unknown";
-  if (act === "seen") return "counts";
+  // Of one whose papers are gone it isn't asked by the id that stands, which may be another's that was withdrawn.
+  if (act === "seen" || act === "gone") return "counts";
   return typeof act === "object" ? "withdrawn" : eventIs(state, project, event);
 };
 
