@@ -48,3 +48,5 @@
 - 15:04 1399 DRAWN (br-1399/design.md, ~940 lines, slices first).
 - 15:04 1399 slices: builders 1 (claude/br-1399-a) and 2 (claude/br-1399-b) STARTED, from dc811caca0. Three questions to Arch (design part 10).
 - 15:05 body.md mended by Arch's three points. Port B's two w3 notices on ours before the joining screen (item 1400): slice/case-check-forms RuleUnshown, slice/case-drafts DraftEvent: later. Arch unlinks y8zgab, 07m27g, hpvkta, xcm3zz from g137f4 before our PR.
+- 15:10 slice/case-checks' pass was never kept (rules-moved held "moved.cases.ts"): renamed rules-changed, on -c. ncxmcpcwh has one more report (looking.ts itsFile, day in UTC; stays open). 1398's ui/* pushed on claude/sm-b29-rest 3a918419e7, not read yet: Port B #30 names the head.
+- 15:11 PAGE after-1399/page.md done: 279 open, 171 after 1395-1400, 96 after (a)-(d)+comments (69 AI). (e) is held by BOB'S word (1113). To Arch.
