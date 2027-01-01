@@ -60,7 +60,20 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const office = await entity(w, "office", "Harbour Master");
-      const calculation = await total(w, "Were 90,000 permits given?", [await amount(w, "$4,100")]);
+      const { document } = await bring(w, "The rent was $1,150.\n\nThe rent is $4,200.");
+      const typed = (figure: string, para: number) => ({
+        name: `f${para}`,
+        ref: {
+          figure: { value: figure, sign: "+", precision: "exact", currency: "CAD" },
+          cites: { document, extent: paragraph(para) },
+        },
+      });
+      const { id: calculation } = await w.done("ann", createCalculation, {
+        ...{ question: "Were 90,000 permits given?", period: day("2026-03-03"), kind: "difference" },
+        terms: { counts: "the rent of 31 berths", population: null, definition: null, measuresOn: null, figures: null },
+        inputs: [typed("4200", 1), typed("1150", 0)],
+        ...{ recipe: null, threshold: null, methodNote: null, evidenceOf: [], focus: null },
+      } as never);
       const { asked } = await findingOf(w, {
         asks: "Did 12 boats leave?",
         also: [{ target: { kind: "calculation", calculation } }],
@@ -72,13 +85,14 @@ export const Cases = casesObject({
         [
           ["90,000 permits were given.", "fact"],
           ["12 boats left.", "fact"],
-          ["The awards came to $4,100.", "fact"],
+          ["There are 31 berths.", "fact"],
+          ["The rent went up by $3,050.", "fact"],
           ["We asked whether 90,000 permits were given.", "fact"],
           ["Were 90,000 permits given?", "question"],
           ["Did 12 boats leave?", "question"],
         ],
       );
-      assert.deepEqual(found, [UNBORNE, UNBORNE, [], [], [], []]);
+      assert.deepEqual(found, [UNBORNE, UNBORNE, UNBORNE, [], [], [], []]);
     },
 
   // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
