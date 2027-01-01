@@ -23,23 +23,14 @@ import { changesSince, ownKey } from "./forces.ts";
 import type { HeldShown, WholeShown } from "./forms.ts";
 import { isNews } from "./gone.ts";
 import { holdersOf } from "./grounds.ts";
-import {
-  type DeterminationKept,
-  latestLook,
-  looksAt,
-  type NormKept,
-  type RowKept,
-  restsAt,
-  stoodOf,
-  supersededBy,
-} from "./kept.ts";
+import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
 import { carried, datesOfEvents, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
 import { eventNow, eventTold, isActWithdrawn, isOffice, normKey, officeNow } from "./spelling.ts";
-import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
+import { isActTold, type NormPin, pinIn, pinOf, standingShown, standingTold } from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
 import { ACT, COMPARISON_USED, WORDS } from "./tables.ts";
@@ -53,7 +44,7 @@ const ACTORS: ReadonlySet<string> = new Set(["actor", "decider", "voted", "signa
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
   const { state, ctx } = showing.eyes;
-  const event = showing.thing(eventTold(showing.eyes, kept.event));
+  const event = isActTold(showing.eyes, kept) ? showing.thing(eventTold(showing.eyes, kept.event)) : showing.leaveOut();
   const read = event === null ? null : eventOf(state.given.time, ctx, event);
   const took = read?.ok ? read.value.participants : [];
   const actors = took.filter(
@@ -148,7 +139,7 @@ function normShown(
 }
 /** Its norms as they are listed. */
 export const normsListed = (showing: Showing, kept: DeterminationKept): C.DeterminationListed["norms"] => {
-  const isUndetermined = standingOf(showing.eyes.state, kept).is === "undetermined";
+  const isUndetermined = standingTold(showing.eyes, kept).is === "undetermined";
   const reads = answersShown(showing, kept);
   return kept.norms.flatMap(({ norm, portion }, at) =>
     showing.thing(norm) === null
@@ -165,13 +156,14 @@ function comparisonShown(
   showing: Showing,
   kept: DeterminationKept,
   reads: readonly NormRead[],
+  standing: C.Standing,
 ): C.DeterminationHeld["comparison"] {
   const { state } = showing.eyes;
-  const { comparison, determination } = kept;
+  const { comparison } = kept;
   if (comparison === null) return null;
   const row = state.row(sql`SELECT machine FROM ${COMPARISON_USED} WHERE proposal = ${comparison}`);
   if (row === null) throw new TypeError("determinations: a comparison drawn on is kept nowhere");
-  const found = supersededBy(state, determination) === null ? foundToLay(showing.eyes, kept, reads) : [];
+  const found = standing.is === "superseded" ? [] : foundToLay(showing.eyes, kept, reads);
   return { proposal: comparison, machine: row.machine === 1, found };
 }
 /** Why the act fell short, told only while a norm of it reads to the call that it wasn't followed: what is said of a
@@ -250,9 +242,11 @@ const apart = (showing: Showing, kept: DeterminationKept): Apart => {
     standing,
     cause,
     causesSaid: causesSaid(showing, kept),
-    comparison: comparisonShown(showing, kept, reads),
+    comparison: comparisonShown(showing, kept, reads, standing),
     supersedes:
-      kept.supersedes === null ? null : { determination: kept.supersedes, why: writtenThere(eyes, kept.act, "reason") },
+      kept.supersedes === null || !isActTold(eyes, kept)
+        ? null
+        : { determination: kept.supersedes, why: writtenThere(eyes, kept.act, "reason") },
     lookedAgain: looksAt(state, kept.determination)
       .filter(({ did }) => did === "reevaluate")
       .map((again) => reasonedBy(eyes, again.act)),

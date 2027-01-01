@@ -73,6 +73,17 @@ export const withdrawnAt = ({ given }: State, ctx: CallContext, event: string): 
         .map(({ at }) => at)
         .sort()
         .at(-1) ?? null);
+/** Whether what was recorded of an act at an instant tells a call which event that is: not once the event was withdrawn for
+ *  the call by then, since only who sees it by another paper can have recorded it, which would tell of that paper. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function tellsOfAct(
+  { state, ctx }: { readonly state: State; readonly ctx: CallContext },
+  event: string,
+  at: Instant,
+): boolean {
+  const withdrawn = withdrawnAt(state, ctx, event);
+  return withdrawn === null || at < withdrawn;
+}
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);

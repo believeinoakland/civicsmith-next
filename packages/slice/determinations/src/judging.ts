@@ -115,7 +115,7 @@ export function restNow(
   const items = about(named.finding);
   const fallen = findingFallen(state, pin);
   if (fallen !== null) return { ...fallen, ...items };
-  if (findingNow(state, pin).newerEdition)
+  if (findingNow(state, pin).newer !== null)
     return refuse("edition_not_standing", { ...because("newer_edition"), ...items });
   return accept({ ...named, pin });
 }

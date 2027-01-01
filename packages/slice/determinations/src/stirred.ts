@@ -82,7 +82,9 @@ function evidenceMoved(eyes: Eyes, kept: DeterminationKept): readonly C.Stirred[
 
 const ORDER: readonly C.Stirred[] = Object.freeze([
   "finding_reopened",
-  "newer_edition",
+  "newer_edition_same",
+  "newer_edition_otherwise",
+  "newer_edition_without",
   "norm_reads_otherwise",
   "event_moved",
   "piece_moved",
@@ -104,8 +106,8 @@ export const stirredShown: StirredShown = (eyes, kept, under) => {
   for (const [question, pin] of questionsPinned(state, kept))
     if (isReopened(eyes, question, pin) || (under.get(question) ?? []).length > 0) told.add("finding_reopened");
   for (const { pin } of restsAt(state, look.act)) {
-    const { named, newerEdition } = findingNow(state, pin);
-    if (newerEdition && eyes.sees(named.finding)) told.add("newer_edition");
+    const { named, newer } = findingNow(state, pin);
+    if (newer !== null && eyes.sees(named.finding)) told.add(newer);
   }
   if (normChanges(eyes, kept).size > 0) told.add("norm_reads_otherwise");
   for (const one of evidenceMoved(eyes, kept)) told.add(one);
@@ -132,8 +134,8 @@ function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
       ? standing.causes.map((cause) => [cause.because, findingKey(cause.finding)])
       : standing,
     restsAt(state, look.act).map(({ pin }) => {
-      const { named, newerEdition } = findingNow(state, pin);
-      return [findingKey(named), newerEdition];
+      const { named, newer } = findingNow(state, pin);
+      return [findingKey(named), newer];
     }),
     kept.norms.map((norm) => {
       const then = normThenWhole(state, eyes.ctx, kept, norm);

@@ -4,6 +4,7 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { keepNorms } from "@civicsmith/slice-norm-answers";
+import type { EventUnknown } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { acting, actOn, makeDetermination, onRecord } from "./acts.ts";
 import { pairOf } from "./answers.ts";
@@ -46,7 +47,7 @@ import {
 import { type QuestionPin, Questions } from "./questions.ts";
 import { wholeShown } from "./reading.ts";
 import { copiesTakenOver, settledFrom } from "./shown.ts";
-import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
+import { findingKey, findingNamed, isActWithdrawn, isOurs, sameAct } from "./spelling.ts";
 import { pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { seenHolds } from "./stirred.ts";
@@ -186,11 +187,16 @@ export const runBegin: RunOf<typeof C.beginDetermination> = (state, ctx, { proje
 
 // ---- one that stands ----
 
-type OnRefused = C.DeterminationUnknown | C.DeterminationSuperseded;
-/** The determination an act is on, which nothing took the place of; or the newest, which it is made on instead. */
+type OnRefused = C.DeterminationUnknown | C.DeterminationSuperseded | EventUnknown;
+/** The determination an act is on, which nothing took the place of; or the newest, which it is made on instead. Of an act
+ *  whose event was withdrawn for the call nothing is made, and no later one is told of. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function onNewest(state: State, ctx: CallContext, asked: string) {
   const on = onRecord(state, ctx, determinationSeen(state, ctx, asked), "determination_unknown");
   if (!on.ok) return on;
+  const { determination, event } = on.value.kept;
+  if (isActWithdrawn(state, ctx, event))
+    return refuse<OnRefused, OffendingItems>("event_unknown", { items: [determination] });
   const newest = lineOf(state, on.value.kept.line).at(-1)?.determination ?? on.value.kept.determination;
   return newest === on.value.kept.determination
     ? on

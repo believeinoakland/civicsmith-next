@@ -141,6 +141,18 @@ function standingIn(state: State, pin: PublishedPin): PublishedPin {
   const own = atEdition(state, pin.at, pin.finding);
   return own.ok && own.value.isWithdrawn ? (newestWith(state, pin, own.value.claim) ?? pin) : pin;
 }
+/** How the newest edition of its case that stands has a finding, beside what it claims where it is pinned: the same, otherwise,
+ *  or not at all. */
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+function newerThan(
+  state: State,
+  { at, finding }: PublishedPin,
+  { newest, claim }: { readonly newest: number; readonly claim: string },
+): NonNullable<ReturnType<FindingNow>["newer"]> {
+  const there = findingAt(state.given.publication, { case: at.case, edition: newest }, finding);
+  if (!there.ok) return "newer_edition_without";
+  return there.value.claim === claim ? "newer_edition_same" : "newer_edition_otherwise";
+}
 /** What an acceptance reads now, and what its publisher did. */
 const acceptance = (state: State, ref: ImportedFindingRef): NowOf["accepted"] => {
   const read = acceptedFindings(state.given.importing)(ref);
@@ -179,10 +191,10 @@ export const findingNow: FindingNow = (state, given, as = "rested_on") => {
   const pin = pinnedAt.arm === "published" && as === "rested_on" ? standingIn(state, pinnedAt) : pinnedAt;
   const named = namedBy(pin);
   if (pin.arm === "held")
-    return { named, rests: { from: "held", ...pin.finding }, because: fellBy("held", pin, now), newerEdition: false };
+    return { named, rests: { from: "held", ...pin.finding }, because: fellBy("held", pin, now), newer: null };
   if (pin.arm === "accepted") {
     const because = fellBy("accepted", pin, acceptance(state, pin.finding));
-    return { named, rests: { from: "accepted", finding: pin.finding }, because, newerEdition: false };
+    return { named, rests: { from: "accepted", finding: pin.finding }, because, newer: null };
   }
   const { at, finding, checkedAt } = pin;
   const edition = atEdition(state, at, finding);
@@ -190,7 +202,7 @@ export const findingNow: FindingNow = (state, given, as = "rested_on") => {
     named,
     rests: { from: "published", at, finding, checkedAt },
     because: fellBy("published", pin, edition.ok ? edition.value : null),
-    newerEdition: edition.ok && edition.value.newest > pin.newest,
+    newer: edition.ok && edition.value.newest > pin.newest ? newerThan(state, pin, edition.value) : null,
   };
 };
 /** Whether a pin is, as it is taken now, of a held finding not yet published: what `rests` of `findingNow` says of it. */
