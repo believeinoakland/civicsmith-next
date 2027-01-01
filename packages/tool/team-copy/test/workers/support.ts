@@ -602,6 +602,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "lacks.giver_words": true,
   "lacks.waiting_files": true,
   "lacks.earlier_parts": true,
+  "lacks.held_copies": true,
   "left_out.private_leads": true,
   "left_out.unstated": true,
   "program.usage": true,
