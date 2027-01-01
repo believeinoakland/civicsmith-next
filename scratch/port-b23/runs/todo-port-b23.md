@@ -20,3 +20,10 @@
 - NOW also: jobs DRAWER starts (b23-jobs)
 - reads BUILT 298835b045, READ BY ME: sound (sight: both events + attestation); its two suites running (suites-reads.log). JOIN it into sm-b22-money after the marks reader: one landing (spares a ci run of nearly everything); b23-reads/pr.md joins b22-money/pr.md. Jobs DRAWER going (b23-jobs/paper.md: tables B + editions, item 1367). 1418 local suites green, pushing
 - reads suites green (time, calendar), 0 needless
+- find BUILT 9f2104df47, 0 needless; READER 1 going -> b23-find/read-1.md (ties + ui/find suites; edge/words after money). Lands with money+reads if ready in time, else next
+- money SOUND d0d2e10cce (last mend read by me), 1 needless run (an old case of a percent not searched; money's unit now 3, all sessions 4); reads joined (2ef6013667); land-money.sh in the background: waits for 1418, then does all. AT ITS LANDING raise: b22-money/notice-ui-find,-action,-matter,-settings,-entry,-substrate-money,-substrate-obligations; AFTER 1418: b22-walk2/notice-ui-question
+- subjects-1 BUILDER going (tree sm-b23-subjects1 on money's head)
+- jobs PAPER ready (b23-jobs/paper.md; 7 pieces, ~2,060+1,690, -1,450); BLIND READER going -> paper-read.md; 4 asks (its §12) sent to Arch #40
+- ARCH ANSWERED the four asks: b23-jobs/arch-answers.md governs; rival column: wait for Arch's word today (only that place)
+- unfound BUILT 79ad576e5c, 1 needless run; READER 1 going -> b23-unfound/read-1.md. Needless so far by #23: 2
+- ARCH item 1370 settles the rival column: in arch-answers.md. The three untried words: send to Arch from paper-read.md

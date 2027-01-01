@@ -20,7 +20,7 @@
 - **nsexq9g6s.** "Bring in a figure you hold" takes a document too: every figure read in it that the member may see, also one that names nobody, each to be included, left out or opened, with from whom and to whom. The list by whose money it is tells the period and the source. Where two figures or two events still read alike, each has its number beside it and a way to its own page, before either is chosen; so too in the choice of the figure that another one changes, which now tells the period. A typed reading's letter says why it is C and what makes it B. The picture has one line for each pair and direction; several figures on it are counted, listed one by one on its card with from whom and to whom, with the weakest grade or none, and never added up.
 - **nbarsswsf, on the page.** "Recorded as holding it: Tobias Fenn since April 1, 2024 · Undetermined, because no end is stated, so it isn't known whether they still hold it", for one and for several, on People and on both pages of an office. Every other reason now follows "Who holds it:" (part 2 of na6e261gz, which stays open for the rest).
 
-- **Words and days not found in the cited text** (what the record now tells as `inText`, `dueInText`, `lastKnown`) are marked where they stand: the words a power or a duty was entered by, with who entered them and when; a due day, beside its passage and beside the day, so that it never stands as the law's own without that; a dated event, a person's event, and each date offered for one; an act's reason and decision in a table of acts. Where a source states no end, the last day on which a rule is known to be in force is said. Nothing is marked where the text has it, or where there is no paper.
+- **Words and days not found in the cited text** (what the record now tells as `inText`, `dueInText`, `lastKnown`) are marked where they stand: the words a power or a duty was entered by, with who entered them and when; a due day, beside its passage and beside the day, so that it never stands as the law's own without that; a dated event, a person's event, and each date offered for one; an act's reason and decision in a table of acts. Where a source states no end, the last day on which a rule is known to be in force is said. Nothing is marked where the text has it, or where there is no paper. The page of a proceeding can't mark a day yet, since what it reads doesn't answer this; each day there leads to the page that does (a notice on substrate/obligations).
 
 ## Rulings (sessions', none of them Bob's words)
 
@@ -45,7 +45,7 @@
 17. **A check speaks of "the figures counted here", and of an award "that you can see"**, the same for every member. A member who may not see an award or an amount would else read that the team recorded less than it did. Tradeoff: nobody is told that something is kept from them, only that the sentence is of what they see.
 18. **The words of the Money trail stand in a file of their own**, `packages/edge/words/src/words/money-screens.ts`: with these words the one list of `screens.ts` went past what the compiler writes down (TS7056). They are moved as they stand.
 
-Nothing stored changes and there is no migration. A label held before as undetermined that now names a year is placed at the next read, with nothing written.
+It holds pull request 1418 (claude/sm-b22-replies), which lands first. Nothing stored changes here and there is no migration. A label held before as undetermined that now names a year is placed at the next read, with nothing written.
 
 ## Where the code asked for something else than the paper
 
@@ -59,7 +59,7 @@ Nothing stored changes and there is no migration. A label held before as undeter
 - money-sums `sums.cases.ts`: every pair from one document is `told_apart`, not `two`; one of two documents gains its `why`. `checks.cases.ts`: the one noticed answer compared whole gains `compared`.
 - money `flows.cases.ts`: after its day a payment is there, undetermined; the walk that reaches nothing is asked before the day, not after it.
 - organisations `structure.cases.ts`: an open end answers `end_unstated`.
-- ui/subjects `subjects.test.ts`: duties and powers have who entered them, `inText` and `versions`, and dated facts `inText`; the form of a table with a column of days begins with its dates and not with the natural resolution, which the case now chooses; the answer for a day in force is told by another word; a pair compared has its `why`; a check that noticed something has its `compared`.
+- ui/subjects `subjects.test.ts`: duties and powers have who entered them, `inText` and `versions`, and dated facts `inText`; the form of a table with a column of days begins with its dates and not with the natural resolution, which the case now chooses; the answer for a day in force is told by another word; a pair compared has its `why`; a check that noticed something has its `compared`; a share stands twice on its page, as the result and as its step in the method.
 
 New cases stand in files of their own: money `years`, `flow-days`; money-sums `told`; organisations `open-end`; ui/subjects `decided`, `calculation-held`, `money-steps`, `money-compared`, `money-found`, `holders`, `marks`.
 
@@ -69,10 +69,33 @@ ui/subjects: Standard, Calculation (a table, working out, a result, the lists of
 
 ## Notices
 
-Met in full: nyx6y9cwn, n66rw123c, n5mvxefq5, nzwzerbs6, nvrp32m5c, nzd3yqekz, nbarsswsf and n6djvgkq5, each beside a notice for what of it lies in another package or stays to be built: ui/find, ui/document, ui/shell, ui/settings, ui/entry, ui/action, ui/matter, substrate/datasets, slice/case-document. **nsexq9g6s** is met but for the three acts that the canon gives the Money trail ("Get the city's own copy", "Ask a member who knows budgets", "Keep my reading as a hunch"), and stays open for them: they were added to that notice itself. ngr6pbg2n stays open: which relation a source belongs to is told by substrate/ties alone, and the joining is ui/find's, in a unit of its own.
+Met in full: nyx6y9cwn, n66rw123c, n5mvxefq5, nzwzerbs6, nvrp32m5c, nzd3yqekz, nbarsswsf and n6djvgkq5, each beside a notice for what of it lies in another package or stays to be built: ui/find, ui/document, ui/shell, ui/settings, ui/entry, ui/action, ui/matter, substrate/datasets, slice/case-document. What a proceeding's page lacks is raised on substrate/obligations. **nsexq9g6s** is met but for the three acts that the canon gives the Money trail ("Get the city's own copy", "Ask a member who knows budgets", "Keep my reading as a hunch"), and stays open for them: they were added to that notice itself. ngr6pbg2n stays open: which relation a source belongs to is told by substrate/ties alone, and the joining is ui/find's, in a unit of its own.
 
 No canon text is asked for. What an AI is told of its tools (`model-uses.ts`) is changed nowhere, since that is held; that `follow_flow` still says "payment by payment" there is raised as a notice, and no AI is asked anything now. The assistant's look at who holds an office does answer the new reason, as the op does.
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+---
 
-https://claude.ai/code/session_01RAN5eohbz3byCSZxv8Ghri
+# In the same landing: The relations of several events, and the progressions declared, can be read
+
+Two looks for pages that come in a unit of their own (njtpakgw0, parts 2 and 3). No page changes here, no table, no stored row, no new code of refusal.
+
+- **`relationsOfEvents` of `substrate/time`** (`relations_of_events`): of one to 500 events, every standing relation at either end, each once, in the order recorded, with the whole attestation it rests on, who recorded it and when. Until now only a walk or a search found one, and neither shows all of that.
+- **`progressions` of `substrate/calendar`**: the progressions declared, by key, a page of at most 200, each as its latest version has it (key, name, the kinds it follows, version), all or those for one entity kind. Until now a progression that nothing was followed through yet was found by a search alone.
+
+## Decided
+
+- **A relation stands by its own row alone** (`withdrawn_at`), and its moment is that row's `made_at`, so an act that later parts joined events and clears the withdrawal needs nothing changed here.
+- **A relation is told only where the call sees both events and what the relation rests on.** An event that is unknown or hidden is passed over and nothing is said of it, so a hidden one reads like one that isn't there. The cost: a caller who mistyped an id isn't told so. What went of a relation with a letter is told where it already was, by `Event.removed`.
+- **An absorbed event's id reads the event that it was merged into,** as `readEvent` does.
+- **The attestation's `governs` is `false`:** it is of no event's day.
+- **No event, or more than 500, is refused as malformed.** The answer itself isn't paged: a limit on the events bounds what a page asks for, and a page that left out a link without saying so would be worse than a long answer.
+- **A progression that names no kind is listed under every kind,** since `placeInStage` lets an entity of any kind be followed through it. To leave it out would hide one that can be used.
+- **What is no entity kind is refused as malformed,** as `declareProgression` refuses it, and isn't answered with an empty page.
+- **A position is any text of a key's shape,** so that no position tells whether a progression has that key. Of a basis nothing is told, not even that it is withheld; `readProgression` tells that.
+- **Both are for members alone.** The assistant finds relations and progressions by a search, and each look more is told to it at every call. So `app/plane` has nothing to name.
+
+## Checked
+
+The types of everything that depends on the two packages, and the two new test files (`event-links`, `progressions-named`): both ends, a hidden end, a hidden letter, one withdrawn, one absorbed; all and one kind, the latest version, positions. The whole suites of the two packages passed once, after the reading.
+
+Canon texts needed: none. Notices met: none. njtpakgw0 stays open until `ui/subjects` draws the two.
