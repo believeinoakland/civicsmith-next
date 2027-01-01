@@ -83,7 +83,8 @@ export function clockShown(
       said(codeWord("action-dates", owedBy)),
     ),
     small(
-      due === null ? null : basisSaid(due),
+      // A day that isn't in the words cited for it is told as nobody's.
+      due === null || (isDueUnfound === true && "statedBy" in due) ? null : basisSaid(due),
       ended === null ? null : together(lastDayOf(ended), space, day(ended.lastDay)),
       isDueUnfound === true ? said("screen.action.day-not-found") : null,
       withheld ? said("screen.projects.some-withheld") : null,

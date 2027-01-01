@@ -130,7 +130,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.file-is": {
     en: "Save this file and open it in your own calendar. It won't change when the dates here do.",
   },
-  "screen.action.file-undated": { en: "Dates left out, since they have no day yet: {count}" },
+  "screen.action.file-undated": { en: "Dates left out, since it can't be told when they are due: {count}" },
   "screen.action.followed-by": { en: "Followed by" },
   "screen.action.for-step": { en: "Started for" },
   "screen.action.for-step-says": { en: "A step of the work on a question" },

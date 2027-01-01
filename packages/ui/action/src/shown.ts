@@ -200,7 +200,8 @@ export function clockSaid(view: InLanguage, clock: ClockShown): View {
     layout(
       "small",
       sentences(
-        due === null ? null : basisSaid(due as DueTold),
+        // A day that isn't in the words cited for it is told as nobody's.
+        due === null || (clock.isDueUnfound === true && "statedBy" in due) ? null : basisSaid(due as DueTold),
         law,
         clock.lawSets || law === null ? null : said("screen.action.not-by-law"),
         endedSaid(ended),
