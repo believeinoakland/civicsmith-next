@@ -18,3 +18,5 @@ Item 1415. `JOBS_OFFERED` stays empty, so every run of a team goes as before.
 - `slice/answer-check` `AnswerSearched`, `RunResult` -> none: `differ` is a list of sets of places, `notes` has the code `next_shown`, and a sentence rests on every paper that has its words. `slice/assistant` gives them, `edge/words` words them and `ui/ai` shows them, all here.
 - `slice/answer-check` `checkAnswer` -> none: `why` is new beside `failed`, and `slice/assistant` alone reads it.
 - `found/ai-jobs` `AnswerFromRecord`, `AnswerSentence`, `alsoBeside` -> none: `differ` is a list of sets, each copy has its own page's words, and a line that is told beside an answer has its copies too. `slice/assistant` alone reads them.
+- `found/ai-jobs` `AnswerFromRecord` -> none: `apart` is new and may be missing in what an older release kept; `slice/assistant` alone reads it.
+- `slice/answer-check` `AnswerSearched` -> none: `apart` is new and may be missing in what an older release kept. `slice/assistant` gives it, `edge/words` words the line over them and `ui/ai` shows them, all here.
