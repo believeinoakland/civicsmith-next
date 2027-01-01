@@ -12,7 +12,17 @@
 
 import type { Element, Ended, Finding, Job, JsonValue, Message, State, Values, Version, Way } from "../contract.ts";
 import { EXCHANGE_VERSION, isBetter, isFlaw, weightOf } from "./codes.ts";
-import { count, countAll, isFields, type ReadItem, readReply, type Tally } from "./reading.ts";
+import {
+  bare,
+  count,
+  countAll,
+  isFields,
+  isTooDeep,
+  type ReadItem,
+  readReply,
+  type Stray,
+  type Tally,
+} from "./reading.ts";
 import { inLine, standsIn } from "./text.ts";
 import { AGAIN, formOf, HOLD, OTHERS_STAND, STANDS, TOLD, toldOf } from "./words.ts";
 
@@ -20,6 +30,8 @@ import { AGAIN, formOf, HOLD, OTHERS_STAND, STANDS, TOLD, toldOf } from "./words
 const TRIES = 6;
 /** So many replies in a row that brought nothing better end it. */
 const IDLE = 3;
+/** So many things that nobody asked for are told of one reply, each in so many signs. */
+const UNASKED = { most: 10, signs: 300 } as const;
 const WAYS: readonly Way[] = ["told", "narrow", "afresh"];
 
 type Chosen = State["chosen"];
@@ -80,7 +92,11 @@ export function findingsOf(
     const isDirect = own.some(({ code }) => code === "says_it_directly");
     const words = openOf(state, id);
     const beside: Finding[] = words === null ? [] : [{ code: "not_settled", words }];
-    const found = [...version.read, ...own.filter(({ other }) => !isDirect || other === undefined)].filter((one) => {
+    const found = [
+      ...version.read,
+      ...(version.unasked ?? []),
+      ...own.filter(({ other }) => !isDirect || other === undefined),
+    ].filter((one) => {
       const held = isFlawed(one) ? heldOf(state, values, id, one) : undefined;
       if (held !== undefined) beside.push({ code: held.isRefuted ? "held_against_proof" : "held", at: held.at });
       return held === undefined || held.isRefuted;
@@ -285,25 +301,78 @@ function withRound(
   return { ...now, rounds: [...state.rounds, round] };
 }
 
-/** Fills in what the reply left out and what can only be one thing by the answers beside it. Of a reply without any usable
- *  answer nothing is filled in: it would be better than none, and nobody gave it. */
-function fillLeftOut(
+const cut = (words: string): string =>
+  words.length <= UNASKED.signs
+    ? words
+    : `${[...words.slice(0, 2 * UNASKED.signs)].slice(0, UNASKED.signs - 1).join("")}…`;
+/** Marks the answers that go back for something in the reply that nobody asked for. What belongs to an answer that this message
+ *  didn't ask for is told at the first that it did. */
+function markUnasked(
   job: Job,
-  state: State,
   items: ReadonlyMap<string, ReadItem>,
-  best: Values,
+  strays: readonly Stray[],
+  given: Values,
   versions: { [id: string]: readonly Version[] },
 ): void {
-  const given = new Map(best);
-  for (const id of items.keys()) {
-    const value = versions[id]?.at(-1)?.value ?? null;
-    if (value !== null) given.set(id, value);
+  if (job.unasked === undefined) return;
+  const [first] = items.keys();
+  const elements = new Set(job.elements.map(({ id }) => bare(id)));
+  const remarks = [...items].flatMap(([name, { remark }]) =>
+    remark === undefined ? [] : [{ name, value: remark.words, said: remark.said }],
+  );
+  const back = new Map<string, Finding[]>();
+  let many = 0;
+  // An AI that is asked about one answer may repeat the others, which stand.
+  const fields = strays.filter(({ name }) => !elements.has(bare(name))).map((one) => ({ ...one, said: null }));
+  for (const { name, value: whole, said } of [...remarks, ...fields]) {
+    const value = isTooDeep(whole) ? "…" : whole;
+    const of = job.unasked(name, value, given);
+    if (of.length === 0) continue;
+    const named = of.filter((id) => items.has(id));
+    const asked = named.length > 0 ? named : first === undefined ? [] : [first];
+    const field = `${JSON.stringify(name)}: ${JSON.stringify(said ?? value)}`;
+    for (const id of asked) {
+      const words = cut(id === name && said !== null ? said : field);
+      // Each names the first of them, and that one the second, so that what is given for them is taken together.
+      const other = asked.find((one, at) => one !== id && (at === 0 || id === asked[0]));
+      back.set(id, [
+        ...(back.get(id) ?? []),
+        { code: "not_offered", words, ...(other === undefined ? {} : { other }) },
+      ]);
+    }
+    if (++many === UNASKED.most) break;
   }
-  if (job.leftOut === undefined || ![...items.values()].some(({ value }) => value !== null)) return;
+  for (const [id, unasked] of back) {
+    const all = versions[id] ?? [];
+    const last = all.at(-1);
+    if (last === undefined) continue;
+    // That it was left out is told by what stood in its place.
+    versions[id] = [
+      ...all.slice(0, -1),
+      { ...last, read: last.read.filter(({ code }) => code !== "left_out"), unasked },
+    ];
+  }
+}
+/** Fills in what the reply left out and what can only be one thing by the answers beside it. */
+function fillLeftOut(
+  job: Job,
+  items: ReadonlyMap<string, ReadItem>,
+  given: Map<string, JsonValue>,
+  versions: { [id: string]: readonly Version[] },
+): void {
+  if (job.leftOut === undefined) return;
   for (const [id, { isSaid, kept, open }] of items) {
     const all = versions[id] ?? [];
     const last = all.at(-1);
-    if (last === undefined || last.value !== null || isSaid || kept.length > 0 || open !== null) continue;
+    if (
+      last === undefined ||
+      last.value !== null ||
+      last.unasked !== undefined ||
+      isSaid ||
+      kept.length > 0 ||
+      open !== null
+    )
+      continue;
     const value = job.leftOut(id, given);
     if (value === null) continue;
     const repairs: Tally = { ...last.repairs };
@@ -359,7 +428,16 @@ function takeAnswers(
             isRefuted: one.isOnce === true ? one.isFirm === true : isRefuted(job, one, kept),
           });
   }
-  fillLeftOut(job, state, read.items, best, versions);
+  // Of a reply without any usable answer nothing is filled in: it would be better than none, and nobody gave it.
+  if ([...read.items.values()].some(({ value }) => value !== null)) {
+    const given = new Map(best);
+    for (const id of read.items.keys()) {
+      const value = versions[id]?.at(-1)?.value ?? null;
+      if (value !== null) given.set(id, value);
+    }
+    markUnasked(job, read.items, read.strays, given, versions);
+    fillLeftOut(job, read.items, given, versions);
+  }
   const now: State = { ...state, versions, held };
   const { chosen, better } = choose(job, now, asked);
   return askAgain(job, withRound(job, now, chosen, better, { ...read.repairs }));
