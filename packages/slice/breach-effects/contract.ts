@@ -48,10 +48,13 @@
 // gives of when it was made or given out, every one of which has to lie after the act. A day on which both lie doesn't tell.
 //
 // Of an act whose event was withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`) how its norms read is
-// withheld from whoever could see that event and sees nothing of it now, whether or not a paper that they may not see still
-// holds it. So its harm is as none to them, and so is a cure of it or by it (rule: who sees a record), until somebody
-// brings the event back. An event so withdrawn that told whose a document is tells it to them no more: the cure by that
-// document doesn't stand to them (`not_the_office`), and nothing is said to be withheld.
+// withheld from whoever could see that event and sees nothing of it now, whether or not a paper that they may not see
+// still holds it. Whoever of them might be told how the norm read until then goes on being told of its harm and of a cure
+// of it or by it that were recorded by then, and that the event was withdrawn (`event_withdrawn`), but neither how the
+// norm reads now nor what was linked, recorded or revised since; they may still say whether a part was put right, and end
+// a cure. To any other these are as none (rule: who sees a record), until somebody brings the event back. An event so
+// withdrawn that told whose a document is tells it to them no more: the cure by that document doesn't stand to them
+// (`not_the_office`), and nothing is said to be withheld.
 //
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds. None writes back words expunged meanwhile.
@@ -366,7 +369,8 @@ export type AddressedShown = Reasoned & {
 /** One part of a consequence as it is read: `addressed` has the latest statement first, and none where nobody has said;
  *  `breachReads`, how the norm reads now where this is read: `not_followed` while the breach stands, and `null` where nothing
  *  is stated of it, and `part`, the part of the norm that this speaks of, `null` for all of it and where the norm is
- *  withheld or nothing is stated of it; `stirred` says what moved or was flagged under it since; and `withheld`, whether something of it is
+ *  withheld or nothing is stated of it; `stirred` says what moved or was flagged under it since, and for a call for which the act's event was withdrawn that
+ *  alone (`event_withdrawn`), `breachReads` being `undetermined` then; and `withheld`, whether something of it is
  *  withheld. */
 // canon:jv5536 — Consequence
 // canon:34yx72 — A consequence states who or what was affected, the measure and the period
@@ -386,7 +390,10 @@ export type ConsequenceShown = {
   readonly addressed: readonly AddressedShown[];
   readonly replaces: { readonly consequence: ConsequenceId; readonly why: Written } | null;
   readonly replacedBy: ConsequenceId | null;
-  readonly stirred: readonly Extract<Stirred, "piece_moved" | "figure_moved" | "finding_reopened" | "flagged">[];
+  readonly stirred: readonly (
+    | Extract<Stirred, "piece_moved" | "figure_moved" | "finding_reopened" | "flagged">
+    | "event_withdrawn"
+  )[];
   readonly withheld: boolean;
   readonly by: Actor;
   readonly at: Instant;

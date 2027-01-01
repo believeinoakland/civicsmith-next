@@ -1,10 +1,12 @@
-// How a cure and a harm read to a member who withdrew an event that they go by, as recorded by mistake: the same whether or
-// not a paper of another project, which that member doesn't see, still holds the event.
+// How a cure and a harm read to a member who withdrew an event that they go by, as recorded by mistake: as far as they were
+// told of them before, and the same whether or not a paper of another project, which that member doesn't see, still holds
+// the event.
 import assert from "node:assert/strict";
 import {
   addParticipant,
   askForDate,
   attest,
+  bringEventBack,
   eventListed,
   eventsConcerning,
   withdrawEvent,
@@ -15,8 +17,8 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { canceled, judged } from "@civicsmith/world-determinations/cases";
-import { breachEnded, consequencesOf, linkCure } from "../../contract.ts";
-import { begun, day, event, partOf, recorded, seenBy } from "./support.ts";
+import { breachEnded, consequencesOf, endCure, linkCure } from "../../contract.ts";
+import { begun, day, event, partOf, recorded, says, seenBy } from "./support.ts";
 import { breachEffectsOf, world } from "./world.ts";
 
 /** A paper that bo doesn't see. */
@@ -50,7 +52,7 @@ async function toldBo(w: World, id: string) {
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-  "a harm and a cure of an act, or by one, whose event was withdrawn are as none to who withdrew it, whatever a hidden paper holds":
+  "a harm and a cure of an act, or by one, whose event was withdrawn are told still, and that it was, whatever a hidden paper holds":
     async (state, env) => {
       const w = world(state, env);
       const { of, its, office } = await begun(w);
@@ -61,22 +63,65 @@ export const Cases = casesObject({
         await recorded(w, breach, partOf(its));
         const { piece } = await canceled(w, { on: "2026-08-04", by: office });
         await w.done("ann", linkCure, { ...norm, breach, cure: { undone: piece } });
-        assert.deepEqual(await toldBo(w, breach), { cures: [[true, null, false, "approval"]], restored: ["cure"] });
+        const before = { cures: [[true, null, false, "approval"]], restored: ["cure"] };
+        assert.deepEqual(await toldBo(w, breach), before);
         if (isHeld) await heldBy(w, act, "2026-06-03");
         await withdrawn(w, act, isHeld);
-        assert.deepEqual(await toldBo(w, breach), { cures: [], restored: [null] });
-        const { parts, addressed } = await w.done("bo", consequencesOf, { determination: breach });
-        assert.deepEqual([parts, addressed], [[], "undetermined"]);
+        // Nothing of how the norm reads now is told, which would differ by the hidden paper.
+        assert.deepEqual(await toldBo(w, breach), {
+          cures: [[false, "event_withdrawn", false, null]],
+          restored: [null],
+        });
+        const harm = await w.done("bo", consequencesOf, { determination: breach });
+        assert.deepEqual(
+          [harm.parts.map((one) => [one.breachReads, one.part, one.stirred]), harm.totals, harm.addressed],
+          [[["undetermined", null, ["event_withdrawn"]]], [], "not_addressed"],
+        );
+        await w.pass(SECOND);
+        await w.done("bo", bringEventBack, { event: act });
+        assert.deepEqual(await toldBo(w, breach), before);
 
         const again = await judged(w, { ...of, event: await event(w, day("2026-06-03")) }, "noncompliant");
         const later = await event(w, day("2026-09-10"));
         const by = await judged(w, { ...of, event: later }, "compliant");
-        await w.done("ann", linkCure, { ...norm, breach: again, cure: { by } });
+        const { cure } = await w.done("ann", linkCure, { ...norm, breach: again, cure: { by } });
         if (isHeld) await heldBy(w, later, "2026-09-10");
         await withdrawn(w, later, isHeld);
-        assert.deepEqual(await toldBo(w, again), { cures: [], restored: [null] });
+        assert.deepEqual(await toldBo(w, again), {
+          cures: [[false, "event_withdrawn", false, "approval"]],
+          restored: [null],
+        });
+        const ended = await w.done("bo", endCure, { cure: cure.cure, why: says("There was no such act.") });
+        assert.deepEqual([ended.cure.ended?.why.words, ended.cure.because], ["There was no such act.", null]);
       }
     },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "whoever wasn't told of a harm and a cure before is told of none by withdrawing the event": async (state, env) => {
+    const w = world(state, env);
+    const { of, its, office } = await begun(w);
+    for (const isHeld of [false, true]) {
+      const act = await event(w, day("2026-06-03"));
+      const breach = await judged(w, { ...of, event: act }, "noncompliant");
+      await recorded(w, breach, partOf(its));
+      const { piece } = await canceled(w, { on: "2026-08-04", by: office });
+      await w.done("ann", linkCure, { breach, norm: its.norm, portion: null, why: null, cure: { undone: piece } });
+      // The certificate that no vote was taken is kept from bo since.
+      const { answers } = (await seenBy(w, breach)).norms[0] ?? assert.fail("no norm");
+      const shown = answers.find(({ question }) => question === "approved_first")?.laid ?? [];
+      await limit(w, shown.find(({ is }) => is === "stands")?.documents[0]?.document ?? "", [DUES]);
+      if (isHeld) await heldBy(w, act, "2026-06-03");
+      const none = async () => {
+        assert.deepEqual(await toldBo(w, breach), { cures: [], restored: [null] });
+        const { parts, addressed } = await w.done("bo", consequencesOf, { determination: breach });
+        assert.deepEqual([parts, addressed], [[], "undetermined"]);
+      };
+      await none();
+      await withdrawn(w, act, isHeld);
+      await none();
+    }
+  },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "a document isn't told to be the office's own by an event that was withdrawn, whatever a hidden paper says beside it":

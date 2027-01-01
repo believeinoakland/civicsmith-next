@@ -6,7 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as D from "@civicsmith/slice-determinations";
 import { tellOfBreach } from "@civicsmith/slice-determinations";
 import { eventDateHeld } from "@civicsmith/substrate-time";
-import { cureSeen, type Eyes, type Showing } from "./eyes.ts";
+import { cureSeen, type Eyes, isCureWithdrawn, type Showing } from "./eyes.ts";
 import { type CureKept, curesLinkedBy, curesLinkedTo } from "./kept.ts";
 import {
   breachPart,
@@ -64,6 +64,7 @@ function followedNot(state: State, cure: CureKept, followed: string, act: InLine
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 function standsNot(state: State, ctx: CallContext, cure: CureKept): Because {
   const { breach, by } = cure;
+  if (isCureWithdrawn(state, ctx, cure)) return "event_withdrawn";
   if (!isBreach(breachReads(state, breach, cure))) return "breach_reads_otherwise";
   const act = keptAt(state, breach);
   return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, ctx, by, act);
@@ -143,7 +144,7 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
     breach,
     norm,
     portion: norm === null ? null : cure.portion,
-    part: norm === null ? null : breachPart(state, cure.breach, cure),
+    part: norm === null || !eyes.tellsOfBreach(cure) ? null : breachPart(state, cure.breach, cure),
     by:
       "undone" in cure.by
         ? { undone: cure.by.undone, on: dayOf(state, cure.by) }
