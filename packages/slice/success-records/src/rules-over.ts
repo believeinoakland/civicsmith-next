@@ -4,7 +4,7 @@
 // | How it is now | Told |
 // |---|---|
 // | the act's event was withdrawn | nothing here: `over.ts` tells it of the act |
-// | every paper that attested the act's event was removed for good, and the call sees the determination | `undetermined` |
+// | every paper that attested the act's event was removed for good, and the call sees the determination | `undetermined`, and the same to an owner from whom the rule is withheld where a paper that not every owner sees attests it still |
 // | the call doesn't see the determination, or the one in its place, or something of how the rule reads there is withheld from it, or not every cause is told to it by which the determination reads undetermined | that it can't be told, over or not |
 // | the newest determination of its line is undetermined by a finding that fell, and not only by one that can't be read | `undetermined` |
 // | the rule reads as it is stated, on that part or on more that holds of it | nothing |
@@ -23,7 +23,7 @@ import { editionAsSigned } from "@civicsmith/slice-publication";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { heldSeen, heldWhole } from "./once.ts";
 import type { State } from "./state.ts";
-import { actIs, inLine, isEventGone } from "./withdrawn.ts";
+import { actIs, inLine, isEventGone, isEventGoneHere } from "./withdrawn.ts";
 
 export type Norm = { readonly norm: string | null; readonly portion: string | null };
 export const isOf = (one: Norm, { norm, portion }: Norm): boolean => one.norm === norm && one.portion === portion;
@@ -130,9 +130,17 @@ function ruleEnded(state: State, ctx: CallContext, project: Id<string>, stated: 
   const told = seen(determination)?.norms.find((one) => isOf(one, stated));
   const [newest, its] = [newestBy(whole, determination), newestBy(seen, determination)];
   if (now === undefined || newest === null || its === null) return "untold";
-  // How a rule stood to an act that nobody sees any more is withheld from everybody, and who could see its papers isn't held.
+  // How a rule stood to an act that nobody sees any more is withheld from everybody. That it can't be told any more is told
+  // all the same, to this case's owners alone and of what its edition states: the one exception to `8vc2p7` here
+  // (`contract.ts`, rule: what an edition says of a rule).
   if (isEventGone(state, determination)) return EVENT_GONE;
-  if (told === undefined || told.withheld || told.reads !== now.reads) return "untold";
+  if (told === undefined || told.withheld || told.reads !== now.reads) {
+    // To whom a paper that attests the act still is hidden, it is as where there is none, or the difference would tell of it.
+    const isGone = isEventGoneHere(state, project, determination);
+    return isGone && leftOpen(state, project, determination, stated)?.why === "document_removed"
+      ? EVENT_GONE
+      : "untold";
+  }
   if (newest.standing.is === "undetermined") {
     const { because } = newest.standing;
     const causes: readonly Unsettled[] = its.standing.is === "undetermined" ? its.standing.because : [];

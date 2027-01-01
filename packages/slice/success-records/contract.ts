@@ -166,6 +166,12 @@
 // | it reads undetermined there by anything else, or a corrected list asks about another part | that it is undetermined |
 // | the same, only by what may come back by itself: a paper that can't be read, or is limited or out of use; or a finding that can only not be read | nothing |
 //
+// The second row is told to an owner too from whom something of the rule is withheld, who read before that it can't be told:
+// that the outcome is undetermined, and neither what moved, nor why, nor that a paper was removed; and no otherwise where a
+// paper that they may not see attests the act still. It is told to the owners of the case alone (`over` is asked by
+// `slice/docket-signing` for an owner's call and of no other), and of what the newest standing edition states. How the
+// determination reads to anybody, on its page, in a letter, a packet or another case, doesn't change by it.
+//
 // So is a cure told whose later act reads undetermined, and an act undone, a harm put right or a success once every paper that
 // showed it was removed for good; to an owner from whom something of it is withheld, only as undetermined.
 //

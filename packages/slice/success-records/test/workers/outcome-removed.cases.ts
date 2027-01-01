@@ -2,7 +2,7 @@
 // document was removed, to whoever could see it, and to any other only that the outcome can't be told any more.
 import assert from "node:assert/strict";
 import { lay } from "@civicsmith/slice-norm-answers";
-import { holdEventFound } from "@civicsmith/substrate-time";
+import { askForDate, attest, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -54,6 +54,29 @@ async function ruleStated(w: World, its: Its, determination: string) {
     (await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one && [one.is, one.why, one.determination]);
 }
 
+/** An edition that states a breach by an act that one paper alone attests, which is laid before the rule's questions too. */
+async function byOnePaper(w: World) {
+  const its = await breach(w);
+  const { document } = await bring(
+    w,
+    "Signed on 3 July 2024.\n\nThe total price is £72,000.\n\nThe Supplier is a private company.",
+  );
+  const by = { document, extent: paragraph(0) };
+  const { id: act } = await w.done("ann", holdEventFound, {
+    ...{ kind: "award", status: "scheduled", passage: by, directness: "direct", where: null, concerns: [] },
+    within: null,
+    date: { passage: by, kind: "meeting", value: day("2024-07-03"), method: "read" },
+  } as never);
+  const of = { project: TIPS, event: act, office: its.office, norm: its.norm, portion: null, drafted: null };
+  for (const [question, para] of [["over_limit", 1] as const, ["with_public_body", 2] as const]) {
+    const laid = { document, as: "signed_contract", marks: [await passage(w, document, 0)], dated: null };
+    const lays = { lays: "passage", of: laid, shows: await passage(w, document, para), day: null, votes: null };
+    await w.done("ann", lay, { ...of, question, lays } as never);
+  }
+  const determination = await its.determined("noncompliant", act);
+  return { act, document, determination, told: await ruleStated(w, its, determination) };
+}
+
 export const Cases = casesObject({
   // canon:ar00xf — A tension found after publication leaves the signed edition as it is
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -77,31 +100,30 @@ export const Cases = casesObject({
   "a breach by an act that one paper alone attested is told as undetermined once that paper is removed for good":
     async (state, env) => {
       const w = world(state, env);
-      const its = await breach(w);
-      const { document } = await bring(
-        w,
-        "Signed on 3 July 2024.\n\nThe total price is £72,000.\n\nThe Supplier is a private company.",
-      );
-      const by = { document, extent: paragraph(0) };
-      const { id: act } = await w.done("ann", holdEventFound, {
-        ...{ kind: "award", status: "scheduled", passage: by, directness: "direct", where: null, concerns: [] },
-        within: null,
-        date: { passage: by, kind: "meeting", value: day("2024-07-03"), method: "read" },
-      } as never);
-      const of = { project: TIPS, event: act, office: its.office, norm: its.norm, portion: null, drafted: null };
-      for (const [question, para] of [["over_limit", 1] as const, ["with_public_body", 2] as const]) {
-        const laid = { document, as: "signed_contract", marks: [await passage(w, document, 0)], dated: null };
-        const lays = { lays: "passage", of: laid, shows: await passage(w, document, para), day: null, votes: null };
-        await w.done("ann", lay, { ...of, question, lays } as never);
-      }
-      const determination = await its.determined("noncompliant", act);
-      const told = await ruleStated(w, its, determination);
+      const { document, determination, told } = await byOnePaper(w);
       assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
       await purge(w, document);
       await w.pass(DAY + SECOND);
       const gone = [["breach", "undetermined", determination]];
       assert.deepEqual([await told("ann"), await told("bo")], [gone, gone]);
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "and no otherwise to an owner who can't see that another paper attests the act still": async (state, env) => {
+    const w = world(state, env);
+    const { act, document, determination, told } = await byOnePaper(w);
+    const { document: hidden } = await bring(w, "It was signed on 3 July 2024.", { limitedTo: [DUES] });
+    const by = { document: hidden, extent: paragraph(0) };
+    const dated = { passage: by, kind: "meeting", value: day("2024-07-03"), method: "read" };
+    const { id: datedFact } = await w.done("ann", askForDate, dated as never);
+    await w.done("ann", attest, { event: act, attestation: { datedFact, passage: by } } as never);
+    await w.pass(DAY + SECOND);
+    assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
+    await purge(w, document);
+    await w.pass(DAY + SECOND);
+    assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
+    assert.deepEqual(await told("ann"), [["breach", "document_removed", determination]]);
+  },
 
   // canon:ar00xf — A tension found after publication leaves the signed edition as it is
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
