@@ -1,6 +1,6 @@
 # Each member knows a joined event by their own id, and what norms and money tell with a figure or a vote (item 1418)
 
-Two pieces land together, since the second rests on the first: the first half of item 1400 (events that were joined), and B1 (norms and money). Beside them, one small mend of `app/plane`.
+Two pieces land together, since the second rests on the first: the first half of item 1400 (events that were joined), and B1 (norms and money). Beside them, two flaws of `substrate/time`, whose contract is open for the first, and one small mend of `app/plane`.
 
 ### What changes for a member
 **Events that were joined.** No screen joins events yet, so this is what a screen will find in place.
@@ -18,9 +18,13 @@ Two pieces land together, since the second rests on the first: the first half of
 - What a detector noticed is shown only to who sees what told its payments apart. Two payments to one payee, tied to two events of a project that Bo isn't in, were "noticed" for him.
 - A detector runs anew once events were joined, parted, split, withdrawn or brought back: one payment read twice went on being counted twice until some figure moved.
 
+**Which of two events came first**
+- "Before" and "after" were told by a day that the words cited were found not to give, and by the day of a meeting that was canceled or put off. Such a day orders nothing now: the answer is "undetermined", and a member may state the order with a source, which was refused before as settled by the dates.
+- So a later act whose day wasn't found cures a breach only once a member has stated that order. Before, it was taken by a day that no paper gives.
+
 **The assistant** takes no request to say whether two records are of one person. Nobody could make one yet.
 
-`substrate/norm-forms` is new: what a norm says, 29 types word for word, beneath `substrate/norms`, which passes them on. No user changes a line.
+`substrate/norm-forms` is new: what a norm says, 29 types, beneath `substrate/norms`, which passes them on; word for word, but that `Norm` has `targetInText` besides. No user changes a line.
 
 ### Rulings
 **An event is told by the id by which each member knew it**
@@ -73,41 +77,52 @@ Two pieces land together, since the second rests on the first: the first half of
 
 35. **The assistant takes the first two kinds of work of `substrate/organisations`, a person and a line, and not the third, the match of two records** (`m3dd1t`). The kind itself stays declared, and its proposals may be made by a member. *Tradeoff:* a request of that kind, should a package ever make one, waits for a member, and nothing tells them that no AI will take it.
 
+**When an event was known, and what puts two in order**
+
+36. **`knownByEach` answers the attestations that `knownBy` lists, for the same call, id and instant, each with its documents and the instant at which it was withdrawn** (`null` where it wasn't, or was brought back). `knownBy` is that list without the instants, so the two can't come apart. It isn't a field in `by` of `eventIdsSeen`, as the notice proposed: that is empty for an event of one paper, and isn't picked by an instant, so that each user would have to do both again. *Tradeoff:* one more read in the contract, some 800 bytes.
+37. **The instant is told once the paper is removed too,** to whoever `knownBy` lists that paper for: not by whom, nor why, and nothing to whom it lists none for. While the paper stood, `eventWithdrawn` told the same people all three, and it stays as it was. *Tradeoff:* two reads tell of a withdrawal, and the one for packages tells it longer.
+38. **Two events aren't ordered by a day that the words cited for it were found not to give, unless another paper gives it** (`s9p9w3`), **nor by that of an event canceled or put off** (`0sqc31`). A standing "precedes" answers then, as cited (`tfvt4k`). *Tradeoff:* the answer doesn't say which of these left it open.
+39. **`relateEvents` goes by the same days,** so a member may state the order where it was refused as settled. *Tradeoff:* a cure is refused by its dates alone (`order_untold`) until a member states the order, where it was taken before; and where the day that wasn't found lies before the breach, it is refused after that too, as until now, until `slice/breach-effects` goes by the same days (n1xy9wm8w).
+
 ### Not built
 - A screen on which events are joined.
-- `eventWithdrawn` tells nothing of an event whose withdrawn paper was then expunged or gave way: it reads as never held. To tell the withdrawal to who could see both is some ten lines more in `substrate/time`.
+- `eventWithdrawn` tells nothing of an event whose withdrawn paper was then expunged or gave way: a member reads it as never held. Packages alone learn when it was withdrawn (ruling 36), to judge by, and show it to nobody.
+- A timeline asks for the order of neighbors alone whose days may leave it open. So it still lists an event at a day that wasn't found, or of a meeting put off, and doesn't offer there to state the order; the form that links two events does.
 - A target's metric and period are a member's words too, and nobody holds them against the passage; `s9p9w3` covers them by its letter.
 - A link withdrawn alone (the "reverses" recorded by mistake, the vote standing) is told by no read.
 - Words for a payment's side that are kept inside the team still tell two payments apart for the assistant in what a detector noticed.
 
 ### Notices closed
-Twelve: nv8yn4h1j, nn53yvfg3, nd1payden (events); nd472nkfm, nqpvcpgcg, n47q82fds, nz1gv0k33 (norms); nrkkjfmbe, nwwkcj1y7, nqabjj78k, nt210x3x5 (money); nh4hxj49x (the match of two people's records).
+Fourteen: nv8yn4h1j, nn53yvfg3, nd1payden, nw5v4k0g4 (events); nmmpxp948 (events: the half that is `substrate/time`'s; `slice/determinations`' is under `p80hn5` below); nd472nkfm, nqpvcpgcg, n47q82fds, nz1gv0k33 (norms); nrkkjfmbe, nwwkcj1y7, nqabjj78k, nt210x3x5 (money); nh4hxj49x (the match of two people's records).
 
-Partly met here, and open still: nqc1my2ee and nkxdyawpv until B2 (`substrate/analysis`, `substrate/obligations`), nkzcjq4c2 until B2, nvfsxd2z9 until B3 (`ui/find`). nn913fa1k (nobody can ask for such work) waits as Arch decided.
+Partly met here, and open still: nkxdyawpv until B2 (`substrate/analysis`); nqc1my2ee until B2 (`substrate/analysis`, `substrate/obligations`), for which `normEvents` tells packages by which ids a norm, a relation or an override keeps its events, and when that was recorded; nkzcjq4c2 until B2, nvfsxd2z9 until B3 (`ui/find`). nn913fa1k (nobody can ask for such work) waits as Arch decided. nc33tqa2x stays open: a postponed event whose new day is held gives no day until a status other than that is stated. Its mend is over the bound that Arch set, and a smaller one would tell duties as overdue by days that nobody gave as new.
 
 ### Tests run that weren't needed
-Two tests and three type runs in the first part of the events, all by faults in the writer's own made-up data or a missing import; two tests in the norms.
+Two tests and three type runs in the first part of the events, all by faults in the writer's own made-up data or a missing import; two tests in the norms; three type runs in the third part of the events.
 
 ### For the folds (item 1408)
-One entry has a sentence that is now untrue, and two may gain one.
+One entry has a sentence that is now untrue, and three may gain one.
 
-- **`8vc2p7`**, hidden and absent. The sentence "(Not built yet: the Timeline itself names an event that was joined to another by the id that stands.)" goes: every answer names it by the id that the reader knew. To "So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line," add "by what was said of an office's act, by the event that one of its rows names,". To add behind it: "To whoever saw nothing of an event any more as it was joined to another, since all that they had seen of it was withdrawn or gone before, the two are two still: it reads to them by its own id as it did, until it is brought back." *Not done of it:* files handed out, an export and a team's copy name the id that stands, as ruled. *Owes:* `slice/case-check-forms` (the key of `RuleUnshown` has a blank, and so passes the door with the id that stands); `slice/case-drafts` and `slice/case-checks` (the id that a draft keeps); `slice/determinations` (`seesEvent` asks the id kept too, and the event in what it asks an AI to compare); `slice/success-records` and `slice/determinations` (a list asked for by an event compares by `eventKnownAs`). All of it before a screen joins events, and none of it can be met before.
-- **`s9p9w3`**, held against its text. Built now of the limit of a rule's target, asked once as the rule is declared, and of each amount that a contract's side waits between. To its first paragraph's list add "the limit of a target in a rule". *Not done of it:* a target's metric and period; what Find lists, as its text says. *Owes:* `substrate/analysis` counts a limit that wasn't found as it counts a typed figure (B2); `ui/find` says it of a figure found (B3).
+- **`8vc2p7`**, hidden and absent. The sentence "(Not built yet: the Timeline itself names an event that was joined to another by the id that stands.)" goes: every answer names it by the id that the reader knew. To "So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line," add "by what was said of an office's act, by the event that one of its rows names,". To add behind it: "To whoever saw nothing of an event any more as it was joined to another, since all that they had seen of it was withdrawn or gone before, the two are two still: it reads to them by its own id as it did, until it is brought back." *Not done of it:* files handed out, an export and a team's copy name the id that stands, as ruled. *Owes:* `slice/case-check-forms` (the key of `RuleUnshown` has a blank, and so passes the door with the id that stands: ndfph1hqe); `slice/case-drafts` and `slice/case-checks` (the id that a draft keeps: n1sxj0yc2); `slice/determinations` (`seesEvent` asks the id kept too: n7pnp0178; and the event in what it asks an AI to compare); `slice/success-records` and `slice/determinations` (a list asked for by an event compares by `eventKnownAs`: n2a95kbv7); `slice/success-records` (`eventIs` asks `knownBy` too, for the event kept that was the one withdrawn: nym3gzt75); `slice/norm-answers` (`wasTold`: nxm5d7z1r). All of it before a screen joins events, and nobody meets any of it before.
+- **`s9p9w3`**, held against its text. Built now of the limit of a rule's target, asked once as the rule is declared, and of each amount that a contract's side waits between. To its first paragraph's list add "the limit of a target in a rule". And `sequence` goes by no such day now: after "it puts no documents in order" add ", and tells of no two events which came first". *Not done of it:* a target's metric and period; what Find lists, as its text says; a timeline still lists an event at such a day. *Owes:* `substrate/analysis` counts a limit that wasn't found as it counts a typed figure (B2); `ui/find` says it of a figure found (B3); `slice/breach-effects` orders a cure by such a day still (n1xy9wm8w).
 - **`v51cs6`**, `substrate/norm-forms`. Built as it says. To add: "It says of a norm's target whether the passage cited for its limit has that figure, as the text was read when the norm was declared, or that this can't be told." *Owes:* none.
 
 The others that this landing changes something of, each without a change of text:
 - **`c8rw4e`**, a wrong match is corrected forward, with notice: cited now for a withdrawn vote. *Owes:* `substrate/obligations` and `ui/subjects` say it of a duty (B2).
+- **`0sqc31`**, nothing is owed for a meeting that did not happen: its "dates nothing" holds of the order of two events now. *Not done of it:* "until its new date is held, whatever its status says" (nc33tqa2x). *Owes:* none besides.
+- **`tfvt4k`** and **`rbda4a`**, a stated order where the dates leave it open: built as they say, the dates being those of ruling 38. *Owes:* none.
 - **`gkb9v6`**, a detector's result only to who sees every input: built for what its facts concern too. *Not done of it:* the words kept inside the team, as under "Not built". *Owes:* `substrate/money-sums`, before a page defines, measures or shows a detector.
 - **`3xddsj`**, periodic work: a detector follows the events too. *Owes:* none.
 - **`2hwcny`** and **`dk2vmd`**, one payment or two, and the sources that differ: built as they say. *Owes:* none.
 - **`xcrk91`**, `substrate/norms`, and **`5qbxm3`**: their texts say it already; the comments of two contracts were behind the second. *Owes:* none.
 - **`m3dd1t`**, people, roles and lines alone are proposed: kept now by what the assistant takes. *Not done of it:* the op by which an AI proposes a person or a line has a match among its forms still, though no work asks for one. *Owes:* none.
-- **`p80hn5`**, a fact follows its document: what is told of a joined event goes by the papers by which it was known. *Owes:* none.
+- **`p80hn5`**, a fact follows its document: what is told of a joined event goes by the papers by which it was known. *Owes:* `slice/determinations`, before a screen joins events: `wentAt` takes of each paper that `knownByEach` lists the earlier of its withdrawal and its removal, and of these the last (nmmpxp948).
 
 ### Old cases changed
 - substrate/time known-by: an alias that is the event itself is no longer named. substrate/datasets event-joined: the table after a parting.
 - app/plane names and edge/words `TOLD_AS`: one package more. app/plane tools: one case more, of the two kinds of work.
 - The made-up world of substrate/law reads what took a vote back, as the team's own start does; that of substrate/money-sums takes a reader of figures, and a day held as another member.
+- No old case asks for an order by such a day; those that do ask for one were read.
 - Every other old case that joins, parts or withdraws events, in all packages that are due, was held by reading against what joined events tell now: none is made untrue.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
