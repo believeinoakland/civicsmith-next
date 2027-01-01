@@ -32,6 +32,7 @@ import {
   idsWithin,
   importedKey,
   importedUnder,
+  isActWithdrawn,
 } from "./rests.ts";
 import { Eyes, openToReaders } from "./sight.ts";
 import { State } from "./state.ts";
@@ -272,6 +273,8 @@ class Filling {
     const judged = determinationsUnder(this.action).map((id): Why | null => {
       const why = this.kept(id);
       if (why !== null) return why;
+      // Which rules are named turns on how they read, which isn't told once the act was withdrawn for the call.
+      if (isActWithdrawn(this.eyes, id)) return "undetermined";
       return determinationWhole(this.state, id)?.standing.is === "live" ? null : "undetermined";
     });
     const whys = judged.flatMap((why) => why ?? []);

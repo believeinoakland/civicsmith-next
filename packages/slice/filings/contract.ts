@@ -84,19 +84,19 @@
 // Rule: the norms a text names. The blank `norms` gives, by their citations: those of the statements carried that gave
 // `not_followed`; where none did, those of all carried; and where none is carried, every norm of the determinations the
 // action rests on, but one of which a statement that may stand outside reads `followed` or `asked_nothing`, or all where
-// that leaves none. Whether an outcome is there that may not stand outside is told by nothing in it. Where it would name
-// others now, what the text rests on moved.
+// that leaves none. Whether an outcome is there that may not stand outside is told by nothing in it.
 //
 // Rule: what a text rests on, and must disclose. `judgeFinding` of `slice/determinations` alone says whether a finding
 // is one to rest on, and `findingStands`, by the pin it gave, what became of it since. A text discloses what its action
 // does, and what each finding that a sentence cites itself does: one of another team's, or one checked and not yet
-// published. Each finding is disclosed once. One that stands no longer bears out no sentence, and is disclosed all the
+// published. One that stands no longer bears out no sentence, and is disclosed all the
 // same. No file is made from a list of which a part is withheld.
 //
 // Rule: what moved. A version and an approval each keep how all they rest on stood: the action's risk, laws, addressee,
 // statements, bases and dates, and the standing of each finding and determination cited. `basisMoved`, `TextSeen` and
 // `approved_basis_moved` compare that with what stands now, and nothing else tells it; but that an approval's file lists an
-// exhibit that is none now moves the first and the last, until the member approves it once more.
+// exhibit that is none now moves the first and the last, until the member approves it once more. Of an act whose event was
+// withdrawn for a call nothing is told to have moved, or not: that something is withheld is.
 //
 // Rule: how a text stands.
 //
@@ -159,7 +159,7 @@
 //
 // Once that document is held no more, the passage is shown to nobody and no version with it is approved
 // (`passage_removed`). Soon after it goes from every version and approved file, sent ones too, by the same act and on its
-// ground, unless a hold on the text stops that. The rest stays, with the place where it was and the day it went; and so
+// ground, unless a hold on the text refuses that. The rest stays, with the place where it was and the day it went; and so
 // does what a member wrote, though it says the same, what was only known by the document, as a day, and a norm's citation.
 // A search finds a passage in its document alone.
 //
@@ -1108,7 +1108,7 @@ export const approveText: Op<
   ActRefused | TextUnknown | TextMoved | ApproveRefused | CreditNotYours,
   "authored"
 > = approveTextImpl;
-/** Takes back the caller's approval of a version, with why, so that nobody is reminded to send it. Rung: reasoned. */
+/** Takes back the caller's approval of a version, with why. Rung: reasoned. */
 export const takeBackApproval: Op<
   { readonly text: string; readonly version: number; readonly reason: Reason },
   { readonly text: OutgoingShown },
@@ -1117,9 +1117,8 @@ export const takeBackApproval: Op<
 > = takeBackApprovalImpl;
 /** Takes the version of a text the caller approved and sent, the document that holds what was sent, captured first, and
  *  what else `slice/action` asks of a sending; and records that they sent it, in one commit with the action's own entry
- *  (`recordSentFor` of `slice/action-dates`). It happened, so nothing of this refuses it: a later version, a move of what
- *  the text rests on, a document whose words can't be told to be those approved, which the text then says (`asApproved`),
- *  or that its words were expunged. Rung: reversible. */
+ *  (`recordSentFor` of `slice/action-dates`). It happened, so neither a later version, a move of what the text rests on, a
+ *  document not told to have the words approved (`asApproved`), nor words expunged refuse it. Rung: reversible. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:ym3ysx — Nothing leaves by a system path, and the instance transmits nothing
@@ -1149,10 +1148,11 @@ export const compareCopy: Op<
   "look"
 > = compareCopyImpl;
 /** What a document is called in words that leave the team, as a case would (`Attribution.called` of `intake/sources`): its
- *  file's name, and the address it came from where no person gave it, each `null` for none; both are, of one the caller
- *  may not see. Of a private link (`privateSite` of `slice/renditions`) `address` is the site alone, and `linkKept` says
- *  so. Each in which a telephone number or street address stands (`contactsInName` of `found/jurisdictions`), and
- *  that wasn't itself public, is `null`; `leftOut` says that it would else be called by one. */
+ *  file's name, and the address it came from where no person gave it, each `null` for none. Of a private
+ *  link (`privateSite` of `slice/renditions`) `address` is the site alone, as `linkKept` says. One in which a telephone
+ *  number or street address stands (`contactsInName` of `found/jurisdictions`), and that wasn't itself public, is `null`;
+ *  `leftOut` says that it would else be called by one. `here` is what the team's own pages call it, and goes into no
+ *  file. Of one the caller may not see all three are `null`. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type CalledOutside = {
@@ -1161,6 +1161,7 @@ export type CalledOutside = {
   readonly address: string | null;
   readonly linkKept: boolean;
   readonly leftOut: boolean;
+  readonly here: string | null;
 };
 /** Takes at most `FILINGS_PAGE_MAX` documents, and answers what each is called, in their order. */
 export const calledOutside: Op<
@@ -1330,11 +1331,10 @@ export const openFilingsProposals: Op<
  *  the machine gave no reason or it is kept from them, its words gone or not. What was sent is a document, its own
  *  package's to remove.
  *
- *  While a litigation hold reaches the text, by its action, an entry of it or its project, or that can't be told, the
- *  confidential ground waits and the other three go on; for a template, and for why a machine proposed something, while
- *  any hold stands in the team. Of a version named, such a why bars the act then where
- *  the caller is told it, and is else kept till none stands, with no sentence, and nothing says so. What is of
- *  several goes one by one, each in one commit, every hold asked before anything goes. What is gone is
+ *  While a litigation hold that reaches the text, by its action, an entry of it or its project, may be seen by everybody
+ *  who sees that, or the holds can't be read, the confidential ground is refused; while any other stands in the team, a
+ *  locked copy of what goes stays, an AI's words too (`slice/litigation-holds`, "what is covered, and what is locked").
+ *  The other three go on. What is of several goes one by one, each in one commit, every hold asked before anything goes. What is gone is
  *  passed over, so the act is repeated after a stop. Its reason can't be cut later: one that begins with a web address
  *  is `text_malformed`. It asks for the password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

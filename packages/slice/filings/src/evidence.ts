@@ -20,6 +20,7 @@ import {
   accountOf,
   citeSeen,
   claimsImported,
+  determinationFor,
   determinationWhole,
   documentImported,
   documentPublished,
@@ -240,7 +241,7 @@ async function holdsOf(eyes: Eyes, { on: cite, thing }: Cited): Promise<Holds> {
       return because.length > 0 ? null : reading.finding(rests);
     }
     if ("determination" in cite) {
-      if (determinationWhole(state, cite.determination)?.standing.is !== "live") return null;
+      if (determinationFor(own, cite.determination)?.standing.is !== "live") return null;
       return reading.determination(cite.determination);
     }
     return reading.entry(cite.entry);

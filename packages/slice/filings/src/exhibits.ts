@@ -10,7 +10,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { CiteHeld } from "./held.ts";
 import { type EvidenceStated, type GradeStated, kindIn } from "./profile.ts";
-import { accountOf, actionWhole, determinationWhole, restsOf, versionPublished } from "./rests.ts";
+import { accountOf, actionWhole, determinationFor, restsOf, versionPublished } from "./rests.ts";
 import { Eyes } from "./sight.ts";
 import { State } from "./state.ts";
 import { asJson } from "./values.ts";
@@ -77,8 +77,8 @@ function piecesIn(state: State, question: Id<string>, version: string | null): r
     target.kind === "content" && !hunch ? [{ document: target.document, address: target.address }] : [],
   );
 }
-function piecesOfDetermination(state: State, id: string): readonly PieceNamed[] {
-  const held = determinationWhole(state, id);
+function piecesOfDetermination(eyes: Eyes, id: string): readonly PieceNamed[] {
+  const held = determinationFor(eyes, id);
   if (held === null) return [];
   const rows = held.norms.flatMap((norm) => norm.rows);
   return [
@@ -93,7 +93,7 @@ function piecesOfDetermination(state: State, id: string): readonly PieceNamed[] 
 export function piecesUnder(eyes: Eyes, cites: readonly CiteHeld[]): readonly PieceNamed[] {
   const { state } = eyes;
   const { determinations, inquiries, whole } = state.given;
-  const determination = (id: Id<string>) => (eyes.sees(id) ? piecesOfDetermination(state, id) : []);
+  const determination = (id: Id<string>) => (eyes.sees(id) ? piecesOfDetermination(eyes, id) : []);
   const own = eyes.action === null ? [] : restsOf(actionWhole(state, eyes.action.action));
   return [
     ...own.flatMap((on) => {

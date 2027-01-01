@@ -21,7 +21,14 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { fillsHeld, passageWords, type VersionHeld } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
-import { actionWhole, determinationRead, determinationsUnder, determinationWhole, idsWithin } from "./rests.ts";
+import {
+  actionWhole,
+  determinationRead,
+  determinationsUnder,
+  determinationWhole,
+  idsWithin,
+  isActWithdrawn,
+} from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import { State } from "./state.ts";
@@ -268,7 +275,7 @@ function toldOf(eyes: Eyes, all: readonly Standing[]): ReadonlySet<Standing> {
 }
 function isSeen(eyes: Eyes, { placed, now, onHeld }: Standing): boolean {
   const { state, ctx } = eyes;
-  if (onHeld && !eyes.takesPart()) return false;
+  if ((onHeld && !eyes.takesPart()) || isActWithdrawn(eyes, placed.determination)) return false;
   const documents = [...placed.documents, ...("says" in now ? now.documents : [])];
   const mine = [placed.determination, ...documents].map((one) => eyes.sees(one) || eyes.went(one) !== null);
   if (!mine.every((one) => one)) return false;
@@ -317,7 +324,9 @@ export function notCurrent(
   const seen = toldOf(eyes, all);
   // Of one whose words are removed nothing is told but that: its blank stands open.
   // One that turns on a held case is told alike whether it stands or not to a call that isn't told of such a case.
-  const isKept = ({ onHeld }: Standing) => onHeld && !eyes.takesPart();
+  // So is one of an act whose event was withdrawn for the call, which learns by neither whether anything still holds it.
+  const isKept = ({ onHeld, placed }: Standing) =>
+    (onHeld && !eyes.takesPart()) || isActWithdrawn(eyes, placed.determination);
   const fallen = all.filter((one) => (one.stands !== "stands" && one.stands !== null) || isKept(one));
   if (fallen.length === 0) return null;
   const told = fallen.filter((one) => seen.has(one));

@@ -40,7 +40,7 @@ function isOtherwise(state: State, ctx: Eyes["ctx"], { determination, norm, port
   if (held === null) return false;
   if (!held.norms.some((one) => one.norm === norm && one.portion === portion)) return false;
   const { project, act } = held;
-  if (act.event === null) return false;
+  if (act.event === null || act.withdrawn === true) return false;
   const place = gate(stances, ctx, project);
   if (!place.ok || place.value.reads === "opened") return false;
   return isRuleToldOtherwise(answers, ctx, { project, norm, portion, office: act.office }, [act.event]);

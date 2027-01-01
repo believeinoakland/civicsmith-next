@@ -30,7 +30,15 @@ import {
   writtenBy,
 } from "./held.ts";
 import { type Answered, isCopyOfLetter, isOwnLetter, lettersAnswered } from "./own-letters.ts";
-import { accountOf, actionWhole, determinationsUnder, determinationWhole, versionPublished } from "./rests.ts";
+import {
+  accountOf,
+  actionWhole,
+  determinationFor,
+  determinationsUnder,
+  determinationWhole,
+  isActWithdrawn,
+  versionPublished,
+} from "./rests.ts";
 import { Eyes } from "./sight.ts";
 import { sentencesAt } from "./splitting.ts";
 import { State } from "./state.ts";
@@ -171,7 +179,7 @@ class Quotable {
     const { state, ctx } = this.eyes;
     if ("finding" in cite) this.finding(findingStands(state.given.determinations, cite.finding).rests);
     else if ("determination" in cite) {
-      const held = determinationWhole(state, cite.determination);
+      const held = determinationFor(this.eyes, cite.determination);
       if (held !== null && this.eyes.sees(cite.determination)) this.determination(held);
     } else {
       const entry = entryOf(state.given.actions, ctx, cite.entry);
@@ -217,8 +225,11 @@ const isNamed = ({ blank, from, acts }: FillHeld): boolean =>
 
 /** Whether every norm of the determinations an action rests on, one at least, reads in a statement that may stand outside
  *  as followed or as asking nothing, so that a starter's sentence that names them as broken would be false. */
-function allCleared(state: State, action: string): boolean {
-  const norms = determinationsUnder(actionWhole(state, action)).flatMap((determination) =>
+function allCleared(eyes: Eyes, action: string): boolean {
+  const { state } = eyes;
+  const determinations = determinationsUnder(actionWhole(state, action));
+  if (determinations.some((one) => isActWithdrawn(eyes, one))) return false;
+  const norms = determinations.flatMap((determination) =>
     (determinationWhole(state, determination)?.norms ?? []).map(({ norm, portion }) => ({
       determination,
       norm,
@@ -264,8 +275,7 @@ export function accusedIn(eyes: Eyes, of: VersionHeld, purpose: C.TextPurpose): 
   const byBlank = new Map<string, FillHeld>(fills.map((one) => [one.blank, one] as const));
   const named = spans.filter(({ blank }) => isNamed(byBlank.get(blank) as FillHeld));
   const written = spans.filter((one) => !named.includes(one));
-  const starter =
-    action === null || allCleared(state, action.action) ? new Set<string>() : starterIn(eyes, of, purpose);
+  const starter = action === null || allCleared(eyes, action.action) ? new Set<string>() : starterIn(eyes, of, purpose);
   // Words that composing changed where a blank meets them stand at other places than are told here: nothing is spared.
   const isSpelled = spelled(words) === words;
   const starters = sentencesAt(state, open, of.language)
