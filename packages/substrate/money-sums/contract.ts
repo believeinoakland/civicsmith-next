@@ -280,7 +280,9 @@ export type ChoiceUnknown = "choice_unknown";
  *    `sayWhetherSame` settles it.
  *  - `choice_needed`, `choice_meets_none`, `choice_meets_several`, `latest_untold` (`found/calc`'s `StatesWait`): the
  *    states of one figure give different amounts, and nothing was chosen, or the choice leaves none of them, or more
- *    than one. All its states are shown, in id order and none leading.
+ *    than one. All its states are shown, in id order and none leading, each with whether the words cited have it, or, of
+ *    one read from another figure, have that one (`inText`, `beneath`; `null` where that can't be told). One that they
+ *    don't have can be chosen all the same.
  *  - `period_asked_unread`: the jurisdiction doesn't say on which day a week begins, or gives no fiscal year for the
  *    body, so the period asked for can't be placed. */
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
