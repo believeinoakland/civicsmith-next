@@ -61,6 +61,7 @@ import type {
   RuleUnknown,
   RuleVersionStale,
   SharedJudged,
+  StepStated,
   SystemRule,
   TakenOut,
   TextMalformed,
@@ -119,6 +120,10 @@ export const TIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
 export const PAIRS_DEFAULT = 500 as const;
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 export const PAIRS_MAX = 5000 as const;
+
+/** The most ids one look for the sources of declared steps takes, and the most sources it tells of one relation. */
+export const STEPS_ASKED_MAX = 500 as const;
+export const STEP_SOURCES_TOLD = 10 as const;
 
 // ---- parsers ----
 
@@ -248,6 +253,7 @@ export type JudgeSharedArgs = {
   readonly reading: string | null;
 };
 export type AttachArgs = { readonly relation: string; readonly entity: string; readonly passage: unknown };
+export type StepSourcesArgs = { readonly of: readonly string[] };
 export type FileMembershipsArgs = { readonly memberships: readonly unknown[] };
 export type JudgeFileArgs = { readonly connection: string; readonly verdict: string; readonly reason: string };
 export type DeclareThemeArgs = { readonly name: string; readonly test: string };
@@ -279,6 +285,7 @@ export const parseJudgeShared = parser<JudgeSharedArgs>({
   reading: "text?",
 });
 export const parseAttach = parser<AttachArgs>({ relation: "text", entity: "text", passage: "any" });
+export const parseStepSources = parser<StepSourcesArgs>({ of: "list" });
 export const parseFileMemberships = parser<FileMembershipsArgs>({ memberships: "list" });
 export const parseJudgeFile = parser<JudgeFileArgs>({ connection: "text", verdict: "text", reason: "text" });
 export const parseDeclareTheme = parser<DeclareThemeArgs>({ name: "text", test: "text" });
@@ -364,6 +371,14 @@ export const withdrawStepSource: Op<
   ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed,
   "authored"
 > = authoredOp("withdraw_step_source", parseWithdraw);
+
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+export const stepSources: Op<
+  StepSourcesArgs,
+  { readonly steps: readonly StepStated[] },
+  ArgumentsMalformed | EndUnknown,
+  "look"
+> = lookOp("step_sources", parseStepSources, ["interface"]);
 
 // The scheduler's class is admitted as well: the slice that reads documents reads what a member asked for in the
 // background.

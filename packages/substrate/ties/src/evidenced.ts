@@ -18,6 +18,8 @@ import {
   type CitationRefused,
   type CitedPassage,
   type DocumentId,
+  type RelationId,
+  type RelationKind,
   relationsOf,
 } from "@civicsmith/substrate-entities";
 import type {
@@ -33,6 +35,7 @@ import type {
   RelationUnknown,
   SharedEnd,
   SharedJudged,
+  StepStated,
   TextMalformed,
   TextsUnreadable,
   TextUnread,
@@ -48,7 +51,15 @@ import {
   standingConnection,
   writeConnection,
 } from "./connections.ts";
-import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } from "./declare.ts";
+import {
+  type AttachArgs,
+  type FileMembershipsArgs,
+  type JudgeFileArgs,
+  type JudgeSharedArgs,
+  STEP_SOURCES_TOLD,
+  STEPS_ASKED_MAX,
+  type StepSourcesArgs,
+} from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule } from "./rules.ts";
 import { documentId, heldBound, isObject, keyOf, memberReason, passage } from "./shapes.ts";
@@ -257,6 +268,47 @@ export function stepSourcesFor(state: TiesState, ctx: CallContext, relation: str
     )
     .filter(seenBy(state, ctx, memo))
     .map((row) => connectionOf(state, ctx, row));
+}
+
+/** The relations named, or stated by a source named, each with its standing sources as the call may see them. A source
+ *  opens its relation only to a call that may see it, and what the call may not see is taken out before anything is
+ *  counted. */
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function stepSourcesRun(
+  state: TiesState,
+  ctx: CallContext,
+  args: StepSourcesArgs,
+): Answer<{ readonly steps: readonly StepStated[] }, ArgumentsMalformed | EndUnknown> {
+  // The list is from outside, and what it holds is judged here.
+  if (args.of.length > STEPS_ASKED_MAX || args.of.some((id) => typeof id !== "string"))
+    return refuse("arguments_malformed");
+  const ids = new Set(args.of);
+  const asked = JSON.stringify([...ids]);
+  const seen = state
+    .rows(
+      sql`SELECT * FROM ${CONNECTION} WHERE kind = 'step_source' AND withdrawn_at IS NULL AND (relation IN (SELECT value FROM json_each(${asked})) OR relation IN (SELECT relation FROM ${CONNECTION} WHERE id IN (SELECT value FROM json_each(${asked})))) ORDER BY seq`,
+    )
+    .filter(seenBy(state, ctx, new Map()));
+  const named = new Set(
+    seen.filter((row) => ids.has(text(row.relation)) || ids.has(text(row.id))).map((row) => text(row.relation)),
+  );
+  const stated = [...named].map((relation) => {
+    const all = seen.filter((row) => text(row.relation) === relation);
+    const told = all.filter((row, at) => at < STEP_SOURCES_TOLD || ids.has(text(row.id)));
+    return {
+      relation: relation as RelationId,
+      sources: told.map((row) => connectionOf(state, ctx, row)),
+      more: told.length < all.length,
+    };
+  });
+  const kinds = new Map<string, RelationKind>();
+  for (const entity of new Set(stated.flatMap(({ sources }) => sources.map(({ from }) => from)))) {
+    const relations = await call(state.ops, ctx, relationsOf, { entity });
+    if (!relations.ok) return refuse("end_unknown");
+    for (const { id, kind } of relations.value) kinds.set(id, kind);
+  }
+  return accept({ steps: stated.map((one) => ({ ...one, kind: kinds.get(one.relation) ?? null })) });
 }
 
 /** Marks as stale the inferred memberships named, by their two documents and the one their basis lies in, that a new
