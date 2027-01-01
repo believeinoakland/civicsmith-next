@@ -152,6 +152,7 @@ import {
   caseChecksNotice,
   caseChecksOverIs,
   caseChecksOverWhy,
+  caseChecksRuleMoved,
   caseChecksWant,
 } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -583,6 +584,7 @@ export const VOCABULARIES = {
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
   "case-checks": caseChecks,
   "case-checks.cause": caseChecksCause,
+  "case-checks.rule-moved": caseChecksRuleMoved,
   "case-checks.want": caseChecksWant,
   "case-checks.left-from": caseChecksLeftFrom,
   "case-checks.aside": caseChecksAside,

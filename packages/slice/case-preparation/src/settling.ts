@@ -8,6 +8,7 @@ import {
   CHECK_VOIDS,
   FORESEEN_VOIDS,
   type MovedCause,
+  type RuleMovement,
   WANTED_AS,
 } from "@civicsmith/slice-case-check-forms";
 import {
@@ -33,6 +34,7 @@ import { toldOf, writeVoid } from "./voiding.ts";
 export type Against = {
   readonly why: readonly MovedCause[];
   readonly findings: readonly QuestionId[];
+  readonly rules: readonly RuleMovement[];
   readonly unread: boolean;
 };
 const VOIDS: Readonly<Record<string, readonly MovedCause[]>> = CHECK_VOIDS;
@@ -79,7 +81,8 @@ export function againstOf(
     for (const cause of causesOf(WANTED_AS[want.want], moved.causes)) why.add(cause);
     if ("finding" in want) findings.add(want.finding);
   }
-  return { why: [...why], findings: [...findings], unread };
+  // Of what a check finds to differ nobody knows here whether whoever reads it may see why.
+  return { why: [...why], findings: [...findings], rules: moved.rules ?? [], unread };
 }
 
 /** Notes how far what moved was dealt with. */
@@ -143,8 +146,8 @@ export async function weigh<R extends { readonly ok: false }>(
   const { moved, faults: lapsed } = judgedNow(state, ctx, kept, before);
   const faults = alike([...judged.value.faults, ...lapsed]);
   const { wants, foreseen } = judged.value;
-  const { why, findings, unread } = againstOf(held, { faults, wants }, moved);
-  const against = { why, findings, unread: unread || !foreseen, moved };
+  const { why, findings, rules, unread } = againstOf(held, { faults, wants }, moved);
+  const against = { why, findings, rules, unread: unread || !foreseen, moved };
   return accept<Weighed>({ held, stands, against, faults, wants });
 }
 /** Notes, once judging found a case whole, that nothing which had moved bears on it. */
@@ -168,10 +171,10 @@ export async function settleRun(state: State, ctx: CallContext, named: Named) {
   if (!weighed.ok) return weighed;
   const { held, stands, against } = weighed.value;
   if (stands.is === "undetermined" && against !== null) {
-    const { why, findings, unread, moved } = against;
+    const { why, findings, rules, unread, moved } = against;
     if (why.length > 0)
       state.transact(ctx, named.project, (tx) => {
-        writeVoid(state, tx, held, { why, findings }, null, moved);
+        writeVoid(state, tx, held, { why, findings, rules }, null, moved);
         return accept(true);
       });
     else if (!unread) settled(state, ctx, held, moved.mark);

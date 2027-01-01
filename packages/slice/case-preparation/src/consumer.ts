@@ -6,7 +6,7 @@ import { instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import { close, tellOwed } from "./ending.ts";
-import { type Held, heldBy, stateOf } from "./held.ts";
+import { type Held, heldBy, rulesMoved, stateOf } from "./held.ts";
 import { deal } from "./settling.ts";
 import type { State } from "./state.ts";
 import { DEALT, ENDED } from "./tables.ts";
@@ -69,7 +69,9 @@ async function look(state: State, held: Held): Promise<void> {
   state.transact(null, held.draft.project, (tx) => {
     isGone =
       stands.is === "void" &&
-      (held.ended === null ? writeVoid(state, tx, held, stands, null, moved) : clearText(state, tx, held, moved));
+      (held.ended === null
+        ? writeVoid(state, tx, held, { ...stands, rules: rulesMoved(held, moved) }, null, moved)
+        : clearText(state, tx, held, moved));
     // What isn't worked out keeps its mark, so that the next look reads it again.
     const mark = stands.is === "held" && moved !== null ? moved.mark : held.mark;
     if (!isGone && mark !== null) deal(tx, held, mark, at);

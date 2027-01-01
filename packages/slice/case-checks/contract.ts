@@ -150,6 +150,7 @@ import type {
   DocumentShown,
   FindingWeighed,
   MovedCause,
+  RuleMovement,
   RuleOf,
   RuleUnstated,
   Waiting,
@@ -563,13 +564,15 @@ export type MovedMark = Branded<JsonValue, "MovedMark">;
 /** What moved for a prepared case: every cause found; the findings concerned; `untold`, whether something could not be
  *  read, or moved in a way whose bearing on the case only its preparer's own session can work out; `expunged`, whether
  *  something the case states or quotes was removed for good, a comment's words or a reader's name too, so that its text
- *  is given to nobody; and how far this look went. */
+ *  is given to nobody; `rules`, which of what `determination_changed` stands for it was and of which act, each once, left
+ *  out where nothing more is known; and how far this look went. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type CaseMoved = {
   readonly causes: readonly MovedCause[];
   readonly findings: readonly QuestionId[];
   readonly untold: boolean;
   readonly expunged: boolean;
+  readonly rules?: readonly RuleMovement[];
   readonly mark: MovedMark;
 };
 
@@ -822,7 +825,8 @@ export type OutwardActsReader = (
 /** Whether what a slot gives of a case may have changed after a position of the package that fills it, though it was
  *  changed back; whether anything it gave of the case was removed for good since; the position to ask from next; and
  *  `again` where something happened that the case's owners may not be told of, for which the case is judged again and no
- *  cause is given; `null` where that can't be told, when no case is told as held. */
+ *  cause is given; of determinations also `rules`, which of what was given moved, left out where nothing more is known
+ *  than that something did; `null` where that can't be told, when no case is told as held. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -831,6 +835,7 @@ export type SlotMoved = {
   readonly expunged: boolean;
   readonly next: string;
   readonly again?: true;
+  readonly rules?: readonly RuleMovement[];
 } | null;
 
 /** What `slice/action-dates` gives a case: `read`, the acts and the risk (`OutwardActsReader`); `sees`, whether a call,

@@ -3,6 +3,7 @@
 // two slots of `slice/case-checks` are filled by hand, with what a test puts in `slotsOf`.
 
 import { registerRegisterFiles } from "@civicsmith/intake-text";
+import type { RuleMovement } from "@civicsmith/slice-case-check-forms";
 import {
   CASE_CHECKS_PACKAGE,
   type CaseChecksStart,
@@ -167,6 +168,8 @@ export type Slots = {
   determined: Awaited<ReturnType<DeterminationsForCases["read"]>>;
   /** How often what each slot gives moved. */
   moved: { outward: number; determined: number };
+  /** Which of what is determined it says moved, with that; none where a test names none. */
+  which: readonly RuleMovement[];
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
   published: [string, readonly string[], object][];
   isAway: boolean;
@@ -201,6 +204,7 @@ export const slotsOf = starter(
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
     moved: { outward: 0, determined: 0 },
+    which: [],
     published: [],
     isAway: false,
   }),
@@ -300,7 +304,10 @@ export const checksOf = starter("slice-case-checks", (w) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);
       },
-      movedAfter: movedAfter("determined"),
+      movedAfter: (project, of, after) => {
+        const now = movedAfter("determined")(project, of, after);
+        return now?.moved && slots.which.length > 0 ? { ...now, rules: slots.which } : now;
+      },
     }),
   );
   return checking;
