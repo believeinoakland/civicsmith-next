@@ -15,3 +15,20 @@
 | a harm of such an act | doesn't hold (`stirred`) | the same: nothing known to be over |
 | carried only since the withdrawal | not listed | `outcomeSeen` is `null`, so "couldn't be looked for", as of any outcome that the owner doesn't see |
 One difference on purpose, the same for every reader: waiting, an outcome of a withdrawn event is refused; published, it isn't called over.
+
+**Merge 3: claude/br-judging fa23715f4c** (26f013ad68; holds br-signed): no conflict, since 13156572a3 had joined br-case-links. Nothing written by hand.
+- `bodyOf` of ui/published has both sides as br-signed's left.md asks. entry-to-come.test.ts draws an entry with no kind: the page then says that the entry doesn't say it; the case asserts nothing of that, so it holds.
+- ui/case imported-docket.ts looked at, as br-signed asked: it shows an entry in brief (a name or a sentence), never the file, so it says neither the kind nor "contesting". Not changed.
+- No new case of the first two merges has a thing's number before a month, so found/recognisers' new reading moves none.
+- kernel/record-declared and slice/project-stances: the lines stand in b25-withdraw.md (8 and 20).
+**Merge 4: claude/sm-b27-typed-told 3cc3a0279f** (d3cccc6402), **merge 5: claude/sm-b27-unpaid 2e8dd3e8de** (ac8a66603e), **merge 6: claude/sm-b27-removed 05b0360ac8** (0d84d0471a): no conflict.
+- **Two commits of sm-b27-unpaid that the reader of this join reads:** d49c9de05c (no exception for a duty that cites no amount) and 2e8dd3e8de (a made-up value that no case reads goes).
+- ui/question asks intake/withholding: its list for `misnamed` has the owner.
+- br-hold-follows and sm-b27-removed in intake/withholding: tried by merge-tree, contract.ts joins by itself; only the key list in CLAUDE.md conflicts, and is written by the program.
+**By hand, after merge 6: "can't be told" beside a money fact (nmnshfj79, s9p9w3)**
+- slice/case-facts contract.ts `FigureTold`: `amountEntered`, `periodEntered` may be `null`; the comment written shorter (99,996 bytes, as before). src/calculation-shape.ts: the form takes `null`; a row that is no money fact is refused with a mark of `null` too.
+- slice/case-checks src/calculations.ts `enteredOf`: `null` where the words cited can't tell.
+- slice/case-document src/content.ts: `foundBy`, and `figureLine` by it, with typed-told's own two sentences.
+- tool/case-checker src/specification.ts: one sentence, what `null` says.
+- slice/case-checks test/workers/figure-entered.cases.ts: two expected rows and its name; new: slice/case-document test/figure-untold.test.ts.
+Commit: 51f0f83f1c. figure-untold.test.ts passed by `once`, first run. figure-entered.cases.ts not run since its change: once, after br-hold-follows, which changes slice/case-checks too.
