@@ -1,0 +1,51 @@
+{
+ "reason": "Harvest map §6 item 1394: a document's name or web address in which a street address or a telephone number stands isn't given outside the team. That a web address is cut, in a case and on a docket, is decided by a session while Bob is away, and is provisional until he answers the question qrw2wda6x, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1394",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "name",
+   "parent": "vsa5rk",
+   "kind": "rule",
+   "standing": "provisional",
+   "title": "A document's name or web address in which a street address or a telephone number stands isn't given outside the team, unless it was itself public",
+   "body": "A file can be called \"Complaint 412 Elm Street.pdf\", and a web address can hold the same. In a case, a docket entry, a letter and a counsel packet, a file's name or a document's web address in which a street address or a telephone number stands isn't given, unless that name or address was itself public. That the document was public says nothing of a name that somebody gave its file.\n\nOf such a web address, a case and a docket entry give the site alone, and say that the rest isn't given, and why. So it is of the address of its copy in a public archive, which holds the same. It is given whole where a member says that anybody can get the document there. In a case an address that the draft names as an office's stands. Where somebody typed in their own words where a docket's document came from, that stays, and the owner who signs is told what was found in it.\n\nThe file of a letter or of a packet gives the document's web address in place of its name where that may stand, else \"a document\", or in a packet its id, and says nothing of what was left out. Above it the member reads which documents it doesn't call by their names, and why, and can describe one in their own words. A letter has no place to say that an address is an office's, so an office's is left out there too.\n\nA program looks for these, however the words are parted or run together. A street with no street word, as in \"1423 Broadway\", is found only where Civicsmith holds the list of that town's addresses. It can miss one, and can leave out a harmless one."
+  },
+  {
+   "op": "source",
+   "key": "@name",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "link",
+   "src": "@name",
+   "rel": "see",
+   "dst": "vkn739"
+  },
+  {
+   "op": "link",
+   "src": "@name",
+   "rel": "see",
+   "dst": "vdyj3p"
+  },
+  {
+   "op": "link",
+   "src": "@name",
+   "rel": "see",
+   "dst": "bas156"
+  },
+  {
+   "op": "edit",
+   "key": "KEY-OF-THE-OFFICE-ENTRY-OF-1392",
+   "body": "Of a file that a member was handed or sent, or downloaded, they say who gave it: an office or a public body, by its name; a person; or nobody, since the member took it from a public place. Nothing is chosen for them. What else they wrote then can be read on the document's page by whoever may see the document.\n\nAn office that gave something is no source. It has no history and no page as a source, nobody's consent is asked, and it isn't tied to the offices that the record follows. Its name is what the member wrote. Nobody but that member checks that it names no person, and the office isn't asked to confirm it. A member's own handle is refused.\n\nA case says that the office gave the document to the team, and who brought it in, as that member is credited; or that a member took it from a public place. Where it was fetched from a site as well, the case tells that instead. Nothing else that was written as it came in is told outside the team. Where a person who isn't named gave the same bytes too, the case tells neither that nor when.\n\nIn a team's copy put back, what was said only as a file came in counts for nothing until a member says again who gave it, or opens a part of the copy that says so.\n\nThe file of a letter and of a packet for the team's lawyer calls a document as a published case would: by its file's name, as it came in by a way that a case may tell of, or else by whatever way it came; where it has none, by its address, if no person gave it, and of a private link by the site alone. Where neither can be given, a letter says \"a document\" and a packet gives its id. A name or an address in which a street address or a telephone number stands isn't given there, unless it was itself public.",
+   "note": "A letter and a packet printed a file's name that a case leaves out. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "KEY-OF-THE-OFFICE-ENTRY-OF-1392",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  }
+ ]
+}

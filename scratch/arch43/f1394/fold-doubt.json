@@ -1,0 +1,36 @@
+{
+ "reason": "Harvest map §6 item 1394: what a member asked bears out no statement of fact in a letter, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1394",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "33kt9c",
+   "body": "Every filing and communication gets the same sentence-by-sentence check that a case's account gets.\n\nWhat a member asked shows nothing that happened. The question of a finding or a calculation, a calculation's terms, what a determination still waits on, a note beside a rule whose outcome isn't known, and why the size of a harm isn't known bear out no statement of fact. So \"Were 90,000 permits given?\" doesn't show that 90,000 permits were given, and such a sentence is pointed out as in nothing that it cites. A sentence that isn't stated as fact, such as a question, may say it again. A letter begun from the record states what is still open as a question.",
+   "note": "In a letter a question could show as a fact what it only asks; in a case it couldn't. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "33kt9c",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "link",
+   "src": "33kt9c",
+   "rel": "see",
+   "dst": "3f3twv"
+  },
+  {
+   "op": "link",
+   "src": "33kt9c",
+   "rel": "see",
+   "dst": "wh5t51"
+  },
+  {
+   "op": "link",
+   "src": "x4f8n3",
+   "rel": "see",
+   "dst": "3f3twv"
+  }
+ ]
+}
