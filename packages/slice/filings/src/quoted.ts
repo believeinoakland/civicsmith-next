@@ -206,9 +206,8 @@ export function quotedEarlier(state: State, tx: Transaction, text: string, now: 
     const { words, quoted: more, within } = setApart(open, laid, found, first);
     for (const one of fills) {
       const { blank, value, from, passages } = one;
-      const documents = (isQuoted(blank) ? [] : (within.get(blank) ?? [])).filter(
-        (it) => !passagesIn(one).includes(it),
-      );
+      // What was set apart as one document's may be found now in another too, and goes with either.
+      const documents = (within.get(blank) ?? []).filter((it) => !passagesIn(one).includes(it));
       if (value === null || documents.length === 0) continue;
       const kept = { ...one, name: blank, value, passages: passages.map(({ of }) => ({ of, bare: "" })) };
       const anew = quoting(kept, documents);
