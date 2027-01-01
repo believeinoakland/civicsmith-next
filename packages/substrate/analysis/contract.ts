@@ -249,9 +249,9 @@ export type AnalysisStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what analysis is given; registers with `kernel/dimension` how a calculation is cited and graded (on the
- *  capture scale, with no relationship kind of its own) and what it answers to a search under its own sight, one look
- *  going through at most 1,000 calculations and saying so where it was cut; registers with `kernel/record` the calculation's id
- *  kind as a row kind, resolved under the call's context, so a leg citing one resolves only for who may see it whole. Its
+ *  capture scale, with no relationship kind of its own) and what it answers to a search under its own sight, by its
+ *  words, entities, documents, passages and days, one look going through at most 1,000 calculations and saying so where
+ *  it was cut; registers with `kernel/record` the calculation's id kind as a row kind, resolved under the call's context, so a leg citing one resolves only for who may see it whole. Its
  *  records are rows, which never pass the record's gate, so its own write sites keep that no input or threshold names a
  *  hypothesis. It registers two consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each
  *  calculation whose input changed, once; and `analysis-expunged`: what rests on a document since deleted, or on what was

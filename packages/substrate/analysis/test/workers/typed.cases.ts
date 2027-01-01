@@ -39,7 +39,15 @@ const typed = (digits: string, document: string, year?: string) => ({
 const rounds = (
   name: string,
   inputs: readonly { readonly name: string; readonly ref: object }[],
-  { threshold = null, named = [] }: { readonly threshold?: object | null; readonly named?: readonly string[] } = {},
+  {
+    threshold = null,
+    named = [],
+    recipe = {},
+  }: {
+    readonly threshold?: object | null;
+    readonly named?: readonly string[];
+    readonly recipe?: { readonly inputs?: readonly object[]; readonly steps?: readonly object[] };
+  } = {},
 ) => ({
   ...{ question: "How many?", period: YEAR, kind: "count", inputs, threshold },
   terms: { counts: "permits", population: null, definition: null, measuresOn: null, figures: { named } },
@@ -48,6 +56,7 @@ const rounds = (
     inputs: [{ name, kind: "figure" }],
     steps: [{ as: "m", op: "round", of: name, places: 0, mode: "half_even" }],
     output: "m",
+    ...recipe,
   },
   ...{ methodNote: null, evidenceOf: [], focus: null },
 });
@@ -104,6 +113,20 @@ export const Cases = casesObject({
         true,
       ]);
       assert.deepEqual(await marked("n", [{ name: "n", ref: { calculation: told.id } }]), [undefined, true]);
+
+      // A limit that a figure was only set beside is no part of the figure that another takes from it (`outOf`).
+      const inputs = [{ name: "n", ref: typed("1", one) }];
+      const beneath = async (more: NonNullable<Parameters<typeof rounds>[2]>) => {
+        const made = await wrote(w, createCalculation, rounds("n", inputs, { threshold: value_(LACKING), ...more }));
+        const [, above] = await marked("n", [{ name: "n", ref: { calculation: made.id } }]);
+        return [made.countsUnfound, above];
+      };
+      assert.deepEqual(await beneath({}), [true, undefined]);
+      const overLimit = {
+        inputs: ["n", "threshold"].map((name) => ({ name, kind: "figure" })),
+        steps: [{ as: "m", op: "difference", a: "n", b: "threshold" }],
+      };
+      assert.deepEqual(await beneath({ recipe: overLimit }), [true, true]);
 
       // One made before anything was asked reads as one of which it can't be told, though its own year was given.
       forgetRead(s, "in_text");
