@@ -148,6 +148,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import {
   lineReader,
+  linesConcerning,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
   type Organisations,
@@ -419,6 +420,8 @@ export type Options = {
   readonly proceedingReader?: boolean;
   readonly triggerSource?: boolean;
   readonly evidence?: boolean;
+  /** Whether norms read what a body is part of by the lines held, as in the product; else no body is part of another. */
+  readonly parts?: boolean;
   /** Whether a passage gives the day of a dated fact; nothing tells it where none is given. */
   readonly days?: DayReader;
   /** Runs once obligations has started, before any call, with what makes a fresh record hold and a fresh dimension
@@ -628,6 +631,14 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     entities,
     time,
     takenBackBy: takenBackBy(time, reader),
+    ...(options.parts === true && {
+      partsOf: (ctx, body) => ({
+        lines: value(linesConcerning(organisations, ctx, body, ["part_of"], "from", null, 1000)).lines.flatMap(
+          ({ id, to, valid }) => ("entity" in to ? [{ line: id, of: to.entity, valid, shownOn: null }] : []),
+        ),
+        removed: [],
+      }),
+    }),
     jurisdiction: () => current,
     clock,
   });
@@ -977,11 +988,16 @@ export async function line(w: World, kind: string, from: string, to: string): Pr
   });
 }
 
-/** Declares a norm as Ann: an ordinance of Port Ellery held as the text of a fresh document (restricted to project A
+/** Declares a norm as Ann, or as the call given: an ordinance of Port Ellery held as the text of a fresh document (restricted to project A
  *  where asked), each field overridable; answers it. */
-export async function norm(w: World, over: Record<string, unknown> = {}, restricted = false): Promise<Norm> {
+export async function norm(
+  w: World,
+  over: Record<string, unknown> = {},
+  restricted = false,
+  ctx: CallContext = w.ctx.ann,
+): Promise<Norm> {
   const doc = captured(w, restricted);
-  return wrote(w, declareNorm, {
+  const given = {
     citation: "P.E.B.L. § 12",
     kind: "ordinance",
     issuer: { name: "Port Ellery Selectboard" },
@@ -995,7 +1011,8 @@ export async function norm(w: World, over: Record<string, unknown> = {}, restric
     restrictedTo: restricted ? [PROJECT_A] : null,
     detail: null,
     ...over,
-  });
+  };
+  return wrote(w, declareNorm, given, ctx);
 }
 
 /** Declares a norm as `norm` does, its text and its period read from one fresh document that states it in force from

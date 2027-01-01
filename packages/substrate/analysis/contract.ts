@@ -231,9 +231,11 @@ export type AnalysisStart = {
   readonly obligations: Obligations;
   readonly norms: Norms;
   readonly bindings: NormBindings;
-  readonly lineSeenBy: (
-    line: Id<string>,
-  ) => { readonly documents: readonly Id<string>[]; readonly events: readonly Id<string>[] } | null;
+  readonly lineSeenBy: (line: Id<string>) => {
+    readonly documents: readonly Id<string>[];
+    readonly events: readonly Id<string>[];
+    readonly at: Instant | null;
+  } | null;
   readonly policies: Policies;
   readonly jurisdiction: JurisdictionReader;
   readonly position: PositionReader;
