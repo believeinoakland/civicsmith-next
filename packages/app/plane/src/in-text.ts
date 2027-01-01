@@ -375,5 +375,12 @@ export const statedReader =
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const dayReader =
   (text: TextKeeping, view: () => View): DayReader =>
-  async (ctx, passage, date) =>
-    givesDay(textAt(text, ctx, [passage]), date, view());
+  async (ctx, passage, date) => {
+    const has = (one: CitedPassage) => givesDay(textAt(text, ctx, [one]), date, view());
+    const found = has(passage);
+    const { document, extent } = passage;
+    if (found !== false || extent.kind !== "pdf-page" || extent.rect === undefined) return found;
+    // Of some lines of a page: a day that the page gives may begin in them and go on in the next.
+    const page = { kind: extent.kind, ref: extent.ref, page: extent.page };
+    return has({ document, extent: page as never }) === true ? null : false;
+  };
