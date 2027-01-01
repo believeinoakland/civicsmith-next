@@ -1,0 +1,18 @@
+(node:9829) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/undoing.test.ts
+
+▶ undoing.cases.ts
+  ✔ of an act undone the document's passages and its day are told, and none of a later act or of a document that is gone (14076.311067ms)
+✔ undoing.cases.ts (16351.487376ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16734.438894
+ran and passed: packages/slice/breach-effects/test/undoing.test.ts

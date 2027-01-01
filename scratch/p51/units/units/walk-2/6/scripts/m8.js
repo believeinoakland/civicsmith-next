@@ -1,0 +1,1 @@
+const c=await who("cleo"); await c.go("/app/projects"); await c.press("Potholes on Tar Lane"); await c.press("Add a document"); await c.page.locator("main").getByRole("tab",{name:"A file or photo"}).click(); await c.quiet(); await c.give("/home/user/walk-2-data/to-bring-in/potholes-a-day-later.txt"); await fields(c,null,2500); await main(c,null,1800);

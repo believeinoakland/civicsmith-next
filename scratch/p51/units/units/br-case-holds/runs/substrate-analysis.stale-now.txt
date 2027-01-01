@@ -1,0 +1,24 @@
+(node:29421) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/stale-now.test.ts
+
+▶ stale-now.cases.ts
+  ✔ a mark that a letter undid tells nobody that the calculation is stale, nor whoever can't see the one that brings it back (1086.62194ms)
+  ✔ two payments said to be one with a third are told of as that to nobody who can't see the paper of the third (813.551227ms)
+  ✔ a table that a later paper states again is told of as the one that counts to nobody who can't see that paper (677.444026ms)
+  ✔ nor is one that was stated again in a project, once that is hidden, to whoever isn't in it (641.936032ms)
+  ✔ a payment that a table's row states is told of to nobody who can't see the paper that says whom the row names (909.397242ms)
+  ✔ a calculation upon another is as made again with it, and both marks are lifted as the one above is asked anew (655.774035ms)
+  ✔ a duty that comes due before the next pass is overdue to none for whom a letter has just undone the mark (1019.406266ms)
+✔ stale-now.cases.ts (7054.6448ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7629.153303
+ran and passed: packages/substrate/analysis/test/stale-now.test.ts

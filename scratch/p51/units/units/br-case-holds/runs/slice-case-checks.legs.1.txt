@@ -1,0 +1,10 @@
+(node:7021) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/legs.test.ts
+
+NOT RUN, since it failed on exactly this code: find the cause and mend it. What it said:
+  packages/slice/case-checks/test/legs.test.ts, at 2027-01-01T03:39:32.247Z: /home/user/br-case-holds/.turbo/once-1798774676768-6459-1.log
+For a cause outside the code (a machine cut off, a service gone): --again="<the cause>"
+ ELIFECYCLE  Command failed with exit code 1.

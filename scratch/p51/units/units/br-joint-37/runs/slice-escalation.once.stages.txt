@@ -1,0 +1,21 @@
+(node:19799) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/stages.test.ts
+
+▶ stages.cases.ts
+  ✔ an escalation goes through its stages twice, each time only by what the record holds, and ends once nothing is left to press (32387.490895ms)
+  ✔ silence moves an escalation only once a date the office owes passed for certain, or a member recorded that nothing came (30679.832597ms)
+  ✔ a decline answers the replies it was made on and no other, and each reply waits until a member judges it by name (13703.589647ms)
+  ✔ whoever may not see an action attached is told that something is withheld, and reads no more of it (13332.754888ms)
+✔ stages.cases.ts (93821.71396ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 94263.734697
+ran and passed: packages/slice/escalation/test/stages.test.ts

@@ -1,0 +1,25 @@
+(node:13279) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/reading.test.ts
+
+▶ reading.cases.ts
+  ✔ what went with a letter of an option's date, of who holds an office and of a duty waited on is told once to who sees the letter (6556.916111ms)
+  ✔ a plan closes with a copy of where it stood, which nothing moves later and each member reads as they may (30070.973347ms)
+  ✔ a closed plan keeps a date whose law had ended for who may not see that end, and for nobody else (3596.856547ms)
+  ✔ a closed plan keeps the checkpoints of phases that waited on a law's end as each who may not see that end read them (3689.653906ms)
+  ✔ a cure that a member may not see is told by nothing of a closed plan, and by all of it to who sees it (69475.444859ms)
+  ✔ a plan's history and its notes are told in order, page by page, as far as each member sees what they are on (22268.297735ms)
+  ✔ plans are listed to who may see them, by what they may see, and one read whole is read alike by every way (14017.262455ms)
+  ✔ every table of states is walked: what each allows from where goes, and nothing else does (98415.869533ms)
+✔ reading.cases.ts (250980.066043ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251344.861403
+ran and passed: packages/slice/plans/test/reading.test.ts

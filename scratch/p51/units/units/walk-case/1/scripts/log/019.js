@@ -1,0 +1,1 @@
+const ben=await who("ben"); await ben.go("/app/queue"); await main(ben,"",3000); say((await ben.pressable()).split("\n").filter(x=>/matter|certificate/i.test(x)).join("\n")); await ben.go(M); const t=flat(await ben.words()); const i=t.indexOf("¶1 | How your team got this paper"); say(t.slice(i,i+700));

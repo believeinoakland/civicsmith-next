@@ -1,0 +1,127 @@
+(node:27026) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/content.test.ts
+
+▶ passages.cases.ts
+  ✔ a passage marked twice, by two members and by an assistant, is one piece, at an address anyone can make again (831.009048ms)
+  ✔ a passage first cited and one first marked read alike, and neither names who made it or when (1035.14194ms)
+  ✔ a whole document's words tell its text from what was struck out of it, stretch by stretch (811.835358ms)
+  ✖ a place is refused by name: malformed, outside with the figure, without text, or without the words given for it (2489.777287ms)
+  ✔ a place to be looked at is told with its document's bytes and in this program's words, and a document out of use has none (820.662905ms)
+  ✔ nothing is cited of a document that waits for its scan, is not read yet or holds no bytes, and a held one gives no words (798.707149ms)
+  ✔ the same bytes in two homes are two pieces of one address, and a limited one answers as one not held (798.403157ms)
+  ✔ a passage longer than is kept is read on, cut for one answer, and given to no assistant where it is a text kept inside the team (1059.980877ms)
+  ✔ words given for a place beside a kept text are withheld where they hold it, and so are those of the same bytes held as another document (1127.196622ms)
+  ✔ the words an engine read in a picture are cited at the picture's place, and move no other piece (710.704824ms)
+  ✔ a place that holds no text is told from one nobody read, and one where more may stand says so until it was read (942.722513ms)
+  ✔ the pieces of a document are listed in its order, a page at a time (718.355721ms)
+  ✔ a cell typed before its workbook was read names no sheet, and is listed in the place of its sheet once it was (761.043503ms)
+  ✔ the record judges a passage by what the reading gave: inside, outside, or not citable yet (690.233754ms)
+  ✔ a call that is neither a member's nor the assistant's finds a piece and makes none (829.771343ms)
+  ✔ marking is a contributing member's in their own session, and the assistant has an op of its own (685.234677ms)
+  ✔ a place reads as what it is, never as a part wider than it nor in the words of whoever named it (1026.976378ms)
+  ✔ a region or a run whose words no reading tells from those around them says so, and a place read for itself does not (1205.005156ms)
+  ✔ nothing is cited of a document that is being read for the first time (911.985944ms)
+  ✔ a passage longer than is kept never gives another reading's words, though that was made by the same steps (1061.964594ms)
+  ✔ a passage longer than is kept, marked while its document is read again, never gives the words of a page read after (1132.592395ms)
+  ✔ content is started once over the packages it registers with, and says which of them refused (679.738444ms)
+✖ passages.cases.ts (23974.357928ms)
+▶ attesting.cases.ts
+  ✔ a typing is a piece of its own, undetermined until another member attests it, and never by whoever typed it (860.712407ms)
+  ✔ a part is typed before anything of the document was read, with its bound said to be unchecked (713.891054ms)
+  ✔ a typing is refused by name (642.659188ms)
+  ✔ an attestation of a page raises what lies in the page, and neither the whole, another page nor a typing (723.737911ms)
+  ✔ a page read later by the same steps is neither in a passage made before it nor covered by a member's word for that (795.70919ms)
+  ✔ an attestation is refused by name (947.909011ms)
+  ✔ a withdrawn attestation stays readable, raises nothing, and is its author's alone to withdraw (642.404811ms)
+  ✔ an attestation of a document its author may no longer see answers as one that is not held (593.08698ms)
+  ✔ a new reading by another engine marks what rested on the earlier stale, and one that comes back makes it current (1091.481651ms)
+  ✔ one reading told of again with another chain marks what rested on its earlier one, whichever pages are told (808.079042ms)
+  ✔ a reading that holds no text and takes the earlier one's place marks what rested on that (764.109567ms)
+  ✔ a text cleared marks what was cited from it then, and the next reading, which comes as a first, marks it no more (790.854047ms)
+✔ attesting.cases.ts (10497.166066ms)
+▶ observing.cases.ts
+  ✔ an account is kept as it was written, with who, when and how they know it, and is cited at D (709.99939ms)
+  ✔ an account's paragraphs are cited by its own words, and none past them (595.253976ms)
+  ✔ an account is refused by name (567.200152ms)
+  ✔ an account kept to a project is seen there alone, until its author opens it to the team (576.20759ms)
+  ✔ once an author has left, an owner of the project opens their account, and no other member (509.110055ms)
+  ✔ a withdrawn account keeps its words, earns nothing, flags what cites it, and is cited no more (544.637251ms)
+  ✔ a member lists their own accounts, the newest first, a page at a time (542.286648ms)
+  ✔ an account is neither opened, withdrawn nor removed for a reason that begins with a web address (533.422558ms)
+  ✔ an expunged account is gone from every table, and one expunged under a hold is told to whoever keeps the holds (582.62138ms)
+  ✔ an observation and a member's notes of an event are a member's account, and a document is not (781.1ms)
+  ✔ a search is given an account's words and where, marked where a machine drafted them, and nothing of who said it (575.046491ms)
+✔ observing.cases.ts (7767.201561ms)
+▶ surviving.cases.ts
+  ✔ a passage is the same there, moved, like, or not found, and a moved decimal point is a change (1441.421174ms)
+  ✔ a passage of several paragraphs is found where they stand together, and a cell is no part of a longer number (989.617727ms)
+  ✔ what cannot be told is said with its cause, and never as not found (1262.405864ms)
+  ✔ the newer copies of a page a member fetched are compared, the last served first (842.960083ms)
+  ✔ a newer copy limited to a project is told to its members alone, and to no other that there is one (728.099546ms)
+  ✔ a history that cannot be read is said not to have been read, and more copies than are compared are said to be more (2076.800353ms)
+  ✔ words read in a picture are looked for in every picture of the newer copy, and so is a passage of its text (1414.51473ms)
+  ✔ a region whose words are the whole page's is not called changed for a line that may lie outside it (751.306878ms)
+✔ surviving.cases.ts (10715.869884ms)
+▶ lines.cases.ts
+  ✔ a line of a page is cited by its own words, and looked for among the lines of a newer copy (1140.420335ms)
+✔ lines.cases.ts (2203.276532ms)
+▶ searching.cases.ts
+  ✔ pieces are found by place, maker, cap and how they were read, and none the call may not see (893.998441ms)
+  ✔ whether a leg cites a piece is asked of the package that keeps legs, and is not told until one is there (653.859706ms)
+  ✔ words are looked for in what members typed alone, with the words around them and where they stand (762.708624ms)
+  ✔ a portion earns from the mention inside it, and from no other, unless the machine alone chose which (781.851493ms)
+  ✔ where the mention a member chose went with a letter's old file, what either end earns says so to whoever may know (1059.190897ms)
+  ✔ a register's row is cited by its cells, and carries the law's notice, as a document of such rows does (701.748855ms)
+  ✔ a file expunged, held or limited while its rows are awaited gives no words and leaves none here (1077.681553ms)
+  ✔ a register's rows are cited whole or not at all, and of more than are kept the first are given (776.048937ms)
+✔ searching.cases.ts (7841.192648ms)
+▶ leaving.cases.ts
+  ✔ an expunged document takes its pieces, typings and attestations with it, leaving tombstones (1092.916164ms)
+  ✔ a page released and redacted leaves nothing of itself anywhere once it is expunged, and its redacted copy stands (970.770115ms)
+  ✔ a purge of a document clears what is held of it here (656.073181ms)
+  ✔ in a copy put back each feed goes on past the last position given (847.134023ms)
+✔ leaving.cases.ts (4876.646164ms)
+▶ states.cases.ts
+  ✔ a piece is never rewritten, whatever its document goes through, and says at each step how it stands (1268.360563ms)
+  ✔ an account goes from recorded to removed, and each package that keeps its id is told in that commit, or none is (626.857466ms)
+✔ states.cases.ts (2997.574279ms)
+ℹ tests 76
+ℹ suites 0
+ℹ pass 74
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71509.52394
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a place is refused by name: malformed, outside with the figure, without text, or without the words given for it (2489.777287ms)
+  Error [AssertionError]: Values are not strictly equal:
+  
+  
+  [Diff] Actual / Expected
+  
+  
+  -   false
+  +   'place_malformed'
+  
+      at test/workers/passages.cases.ts:152:16
+      at test/workers/passages.cases.ts:159:30
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: 'place_malformed',
+    operator: 'strictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/content/test/content.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

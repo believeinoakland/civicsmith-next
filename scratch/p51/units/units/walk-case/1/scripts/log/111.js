@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Draw the evidence again/); await slow(ann,8000); await ann.go(C2); await slow(ann,6000); await cut(ann,"Signing ·","WHAT THIS CASE",3500); await cut(ann,"DOCUMENTS IT CARRIES","HOW MEMBERS",3500); await cut(ann,"WHAT IT STILL NEEDS","One of the statements",900);

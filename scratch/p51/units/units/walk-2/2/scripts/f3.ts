@@ -1,0 +1,10 @@
+import { browser, say, can, end, on, fold, inner, flat, guide, where } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/add"); await guide(ann,"still?"); await p.getByRole("tab",{name:"A file or photo"}).click(); await ann.quiet();
+await ann.give("/home/user/walk-2-data/to-bring-in/second-order-MC-26-0142.pdf");
+await p.getByLabel(/I was handed it/).click(); await p.getByLabel(/^B: they/).click(); await ann.quiet(); await say(ann,"more fields","How you got it",900);
+await p.getByLabel("Who or where it came from").fill("The court's registry, over the counter, on 16 December 2026."); await p.getByLabel("Who has held it since").fill("Only me."); const wh=p.locator("input[type=text]:visible,input[type=date]:visible"); console.log("fields",await wh.count()); await p.getByRole("button",{name:"Add this file"}).click(); await ann.quiet(); await say(ann,"added?","Add this file",500); await say(ann,"added","",1400);
+await p.waitForTimeout(6000); await ann.quiet(); await say(ann,"later","Add this file",900);
+await ann.go("/app/held"); await say(ann,"held","",3000); await can(ann,"held",/second|ouch/); const u = p.locator("input[type=url]:visible,input[type=text]:visible"); console.log(await u.count());
+await can(ann,"now",/held|document|file/); await ann.shot("added");
+await end();

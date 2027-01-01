@@ -1,0 +1,20 @@
+import { browser, say, can, end, fold, inner, fields, flat } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/person/ENT-2027-0007");
+const add = async (kind: string, value: string, since: string, look: string, pick: RegExp) => {
+  let d = await fold(ann, "Add a fact from a document");
+  await d.getByLabel("What kind of fact").selectOption({ label: kind }); await ann.quiet();
+  await d.getByLabel("The fact, as the document states it").fill(value); if (since) await d.getByLabel("Since").fill(since);
+  await d.getByLabel("Words the document uses").first().fill(look); await d.getByRole("button",{name:"Look"}).last().click(); await ann.quiet();
+  const t = flat(await d.innerText()); console.log("after list:", t.slice(-400));
+  await d.locator("label",{hasText:pick}).first().click(); await ann.quiet();
+  console.log("chosen:", flat(await d.innerText()).slice(-700));
+  await d.getByRole("button",{name:/Add it/}).click(); await ann.quiet();
+  await inner(d, "form after " + kind, 400);
+  await say(ann, kind, "CAREER", 1800);
+};
+await add("Name", "Tobias Fenn", "", "decking of Pier 7", /contract-2026-14/);
+await add("Name", "Tobias Fenn", "", "closed Pier 7 on 3 August", /letter-scanned/);
+await add("Death", "2026-09-20", "", "minutes sitting March 2026", /minutes-2026-03-09/);
+await ann.go("/app/person/ENT-2027-0007"); await say(ann, "opened anew", "CAREER", 2200); await ann.shot("facts");
+await end();

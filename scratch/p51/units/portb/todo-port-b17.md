@@ -1,0 +1,80 @@
+# What happened, Port B #17 (30 December 2026)
+- 05:33 took over; 1299 on main; 1298's lander runs in #16's container (Bob: 'Merge both when green', 05:33:06 UTC, seen in #16's transcript)
+- 05:45 four workers going, all branches based on cf96f9d8c (1298's head): b17-why-rest (1261 step 3, substrate+intake; not office-acts, not obligations), b17-obligations (paper for nyrzdebv5, nhsc7w00f, n3nmrzcw6, then blind reader, then build), b17-low-flaws (formats-pdf built; papers calendar nsb2171rz, analysis nxec5g4wx), b17-notices (sorter of slice/ui/app/tool/dist -> high.md)
+- NEXT when slots free: blind readers of the papers; 1261 step 2 (screens); law/judgments parts of a rule (nvcx3pchz, n5rb96yaq, nfy8859cq) after 1266 step 2; norm-binding once Port's joint is on main
+- When 1298 is MERGED: tell Port (nzaxfgg19, 1268, portionRelation, key screen.document.copy-line-ends for ui/case) and Arch (folds pegwa2, kqg8pf, 6t0dsw, 5sn82d; najfz6f92 stays open)
+- asked Bob in chat whether Port B may merge its own later PRs by itself
+- 05:5x high.md written (33 ours: units high-words, aside-calculations (ask Port), rule-parts after 1266 step 2). slice/assistant contract is over 100,000 bytes after 1298: cut before next change. why-screens worker (1261 step 2 + high-words) started
+- BOB typed to Port B #17 (30 December 2026, about 05:40 UTC), when asked whether Port B may merge its own later PRs: "Why are you asking to merge? You have standing approval to do development." So: own PRs, read by somebody else and green on today's main, are merged without asking. PUT THIS INTO the handover and the prompt for #18
+- asked Port whether we may build n9405thrp (aside-calculations)
+- Port (05:41): n9405thrp is OURS, on top of 1252; build after Port's joint AND 1252 are on main (joint touches ui/subjects, ui/projects, edge/words; it is at its last ui packages)
+- duties paper written (b17-obligations/paper.md); BLIND READER going -> paper-read.md; two item numbers asked of Arch. Flaws not raised yet: overdueNoticed tells a lapse again; matchOccurrence takes proposed/encumbered sum as payment; analysis compute.ts:271,:595 ask no binding of an override
+- NUMBERS: 1272 = override only where its norm binds the obligor; 1273 = what met a duty counts once its day has come; next free 1274. Arch #33 has STOPPED (05:44); Arch #34 will ask which numbers we took
+- Arch #34 = session_012hdw2Sf52Lvkce4sF4GqML; told of 1272, 1273 and what is in hand
+- low-flaws: 218305d88 built (nq48rw1h9), READER going (read.md; paper-field-read.md). NEXT SLOT: blind reader of paper-calendar.md (nsb2171rz) and paper-analysis.md (nxec5g4wx), both decide who learns of what; judge also slice/question-reading staleAt now.ts:430
+- duties paper READY as amended (paper-read.md governs); BUILDER of parts 1,3,4 going on claude/sm-b17-obligations; part 2 (1272) waits for Port's joint. Then a new reader. Its 1261 share comes after
+- why-screens BUILT 7f378a677 (1261 step 2 + high-words); READER going -> b17-why-screens/read.md. To raise: Port's notice (places in ui/action, ui/case, ui/matter: b17-why-screens/places.md, left.md). At the merge after Port's joint: ui/case/test/case.test.ts:193 asserts the removed key. One needless run told to Arch
+- 1261 step 4: understanding's hunches' `contributes` is AI free text too, missing from paper.md's table
+- 1298 is ON MAIN (4e4eacbbf, 05:51 UTC), Port and Arch told by #16. Page's A.1 done.
+- PLAN: one joint, claude/sm-b17-joint, of low-flaws + obligations + why-rest + why-screens, once each is read; lands after Port's joint if that is near, else before
+- low-flaws read SOUND; reader's 30314c21c read by me; field paper READY with 10 points (paper-field-read.md governs) -> builder next; calendar+analysis blind reader going
+- 30314c21c sound (read by me). NEXT SLOT: field BUILDER on claude/sm-b17-low-flaws (paper-field.md + paper-field-read.md governs), with read.md finding 4: Q within BT..ET sets isMoved in found/redaction content.ts, so a copy states the place
+- why-screens SOUND, reader's e08378d76 read by me, sound. Ready for the joint. AT ITS MERGE raise Port's notice: canon notice packages/ui/shell explained <file> --kind contract --packages ui/action,ui/case,ui/matter (list: b17-why-screens/places.md)
+- asked Arch #34: ui/question head.ts:105 "Run ..." line betrays a hidden project; recommend to show it to nobody
+- field BUILDER going on claude/sm-b17-low-flaws (with Q in BT..ET)
+- 1274 = run told to nobody on ui/question (head.ts, accounts.ts), BUILT by me on why-screens; needs a glance by the joint's reader. Next free 1275. Arch: take n10tadk81 (slice/contradiction) and n0dxbgh4n (slice/docket-inbox) EARLY (1261 step 4), unless Port has them; also open npfx2etvf, n623vknvb. 1298 recorded+folded by Arch in 1302
+- calendar + analysis papers READY (paper-*-read.md govern); BUILDER of both going on claude/sm-b17-sight; raises 2 notices (dueDate part 9; LegCondition staleAt). NEXT SLOT: n10tadk81 + n0dxbgh4n (1261 step 4), ask Port first whether it has those packages; then readers
+- Port: n10tadk81, n0dxbgh4n are OURS; in slice/docket-inbox keep off src/stated.ts (joint changes ~10 lines). Port #35 closes; Port #36 (started by Bob) tells when the joint is on main
+- Port #36 = session_012hdw2RmZueQtGHr6jm3b8v. Port's JOINT = PR 1304, ci running (06:04). When it is on main: 1252 opens, then 1254; norm-binding part of n98e54kzd; obligations part 2 (1272); our joint takes main in
+- field BUILT (dd8aa6b3c, 0d637c431, f80e237e0); NEW READER going -> read-field.md. Second needless run told to Arch
+- 1261 step 3 BUILT on claude/sm-b17-why-rest (1e6c6a13d..e908d7f06; 7 packages); FIRST of two new readers going (read-1.md); left: obligations, office-acts. Not run: app/plane, slice/assistant (ci). 4 avoidable runs today, told to Arch
+- COUNT of avoidable runs so far today: 4 (thinking.test.ts; pdf-fields.test.ts; norm-binding; withholding). Arch: send the count in one line with the next merge, not run by run. New rule in worker.md: writers run types + own new files; whole suites once, by the last reader
+- field read: 4 leaks mended by the reader (a84d63747), more left -> a WORKER turns it round: one table of what may stand in a cut font (font-table.md), + plain ZapfDingbats; then ANOTHER NEW READER until nothing is found
+- sight BUILT (calendar + analysis; claude/sm-b17-sight); NEW READER going -> b17-sight/read-1.md. nsb2171rz stays OPEN (part 9 joined into it by the canon, + the obligations half: left.md part 1, to build after the duties build). nxec5g4wx closes. Raised n3b5fymw3 (LegCondition, slice/question-reading)
+- COUNT of avoidable runs: 6 (+ governing-lines, stale-for: slips in new files)
+- obligations parts 1,3,4 BUILT (0c42e6fa6), READER going -> b17-obligations/read-1.md. Notices raised: n6hv17szk (1272), nzffn05w9 (analysis TargetReading). Then on the same branch, one worker: obligations' half of nsb2171rz (b17-sight/left.md part 1; needs sight merged in) + its share of 1261 step 3 (needs why-rest merged in). Merge care: why-screens also edits ui/subjects due-met.ts + screens.ts
+- COUNT of avoidable runs: 8 (+ matched-to before its types passed; an old case of parted.cases.ts)
+- 1304 ON MAIN (8d38fa494). 1252+1254 joined on claude/sm-b17-acts (worktree sm-b17-acts), one PR. Port's joint 36 running (nzaxfgg19; opens slice/case-*, publication, docket, success-records, edge/words, ui/case, ui/published); 1268 being read
+- claude/sm-b17-acts: merged by me (27eb1dda7), types running; pr.md, ids.txt in b17-acts; NEEDS a short reader of the joining; then open17.sh acts, bg.sh <pr> nm7053877,nccjezva9,ng0zj11r1; tell Arch: folds x6e7zq, 71c24g/a1s848, m3dd1t; count of runs
+- why-rest: FIRST reader done (read-1.md): real leak mended (uptakeKept in kernel/work, d88e2b968). NEXT SLOT: SECOND new reader, who takes main in (1304 changed norm-binding), runs the suites once: kernel/work, money, norm-binding, ties, app/plane; raises a notice on an extent's `ref` (found/passages: text nothing holds to the document) if true. For Arch: 5qbxm3 clause (pr.md)
+- short reader of claude/sm-b17-acts going -> b17-acts/read.md
+- PR 1305 (1252+1254, claude/sm-b17-acts) OPEN, read, lander running: ids nm7053877,nccjezva9,ng0zj11r1. When merged: Arch (folds x6e7zq, 71c24g/a1s848, m3dd1t; count of avoidable runs); Port (comments "a frozen table of acts" alone in determinations, case-checks, filings; wording calculation_for_team changed)
+- why-rest SECOND reader going (read-2.md)
+- NEXT SLOTS in order: norm-binding of n98e54kzd (b16-norm-days/norm-binding.md) on claude/sm-b17-binding [wait: why-rest touches norm-binding, build on top of it]; obligations rest (1272, nsb2171rz half, 1261 share); office-acts' 1261 share after 1305; n10tadk81+n0dxbgh4n; aside-calculations n9405thrp after 1305
+- sight FIRST reader: 4 real faults mended (597ca1294); SECOND reader going (read-2.md)
+- duties read SOUND (5ffc7e085 read by me, sound). Its suites wait for its two parts still to come: needs sight + why-rest merged in first
+- binding BUILDER going (claude/sm-b17-binding on top of why-rest) for n98e54kzd's norm-binding part
+- THEN one worker on norms+obligations: 1266 step 2 (nh6e832yy) + 1272 (n6hv17szk): both need substrate/norms/contract.ts (99,989 bytes: shorten first)
+- 1305 MERGED, notices closed (06:4x); Arch + Port told
+- sight SECOND reader: one list limitsUnder (71d09a9db), 3 faults; THIRD reader going (rests-table.md, read-3.md)
+- fonts written anew by one table (8ad9582bd, 49225df1f); NEW READER going (read-fonts.md; also asks what is refused needlessly). COUNT avoidable runs: 9 (pdf-fonts-anew)
+- binding BUILT (claude/sm-b17-binding on why-rest), READER going (read-1.md). Raised ntzp06hcb. n7jzz2hrq closes with it; n98e54kzd once Port's claude/br-every-day is on main too. COUNT: 10 (force-days)
+- why-rest SECOND reader: 2 leaks mended (50b7a0ab7), raised n8qqnrppr (extent ref); THIRD reader going (words-table.md, read-3.md). For Arch at the merge: pr.md ruling 11 (a reason of setting aside stays its writer's to see) changes what 1298 built
+- binding read SOUND (ba0ac5015, a contract comment); lands after why-rest. npv72r13j + ntzp06hcb: asked Arch. WORKER of 1266 step 2 + 1272 going on claude/sm-b17-portions (on top of binding)
+- 1275 (adoption's end) + 1276 (repealed imposing section): BEFORE THE WALK; b17-ends/arch.md. Next free 1277. NEXT SLOT: a DRAWER of both -> b17-ends/paper.md, then blind reader, then builder (after portions)
+- fonts reader: 2 leaks mended (90e4452af); LAST READER going (read-fonts-2.md), who raises a notice on refused Type 1/1C fonts (I let it stand: safe, told to the member). Then the 1275/1276 drawer
+- sight THIRD reader: one leak (506d39de0); FOURTH reader going (read-4.md), runs suites if nothing found
+- Arch #34 (06:45): begin nothing new beyond 1261, 1272-1276 and what runs; at 42% of context start the handover, close by 50%. So n10tadk81, n0dxbgh4n, n9405thrp, office-acts/obligations shares go to #18 unless there is room (they are 1261: allowed)
+- Port: with 1266 step 2 turnsOf (norms) must give the end of 5(a) by the repeal of 5; passed to the portions worker
+- sight FOURTH reader: leaks only past four projects / limits changed later (7fee9aed7); FIFTH reader going (read-5.md), runs suites if sound
+- fonts: 0256a3f63 mended one leak; FINAL reader going (read-fonts-3.md), runs the suite; I read their mends. Raised nv6zyxj29 (Type 1/1C refused): leave open
+- portions BUILT (1266 step 2, 1272) on claude/sm-b17-portions, contains obligations+binding+why-rest; MERGES ONLY AFTER Port's claude/br-every-day; READER going (read-1.md). Port told of its three points and of 1275/1276
+- why-rest SOUND (3 readers; 3191be8fb read by me). JOINT claude/sm-b17-joint (worktree sm-b17-joint) = why-rest + binding + obligations + why-screens, merged clean on main 1fe6bacbe; types running. STILL TO MERGE IN: sight, low-flaws, once their last readers are done. Then: a short reader of the joining (with 1274's commit 6b879f261, and obligations' suites still due), PR, bg.sh. portions stays out (waits for Port's br-every-day)
+- COUNT avoidable runs: 11 (edge/words, a new type not listed)
+- DRAWER of 1275+1276 going -> b17-ends/paper.md; then a blind reader (#18), builder on top of portions
+- sight SOUND (5 readers), suites green (6e0c86e2c read by me); to be merged into the joint after its type run
+- low-flaws SOUND (7 readers; 3ba53f46d read by me); every file of found/redaction green. Into the joint now with sight (one conflict: obligations src/rests.ts)
+- COUNT avoidable runs: 13 (pdf-lines' old case, twice)
+- JOINT f52db75c9 has all six; types + joining reader going (b17-joint/read.md; pr.md by joint17.py; ids.txt). Then open17.sh joint, bg.sh. Writing the handover (branch claude/sm-b17-handover)
+- portions SOUND (f9bd2e6e1, 7da207067 to be read by another: the reader's own mends); merges after Port's claude/br-every-day AND Port's one line (displacing by own of overridesAt); then its suites (left.md)
+- Port (07:07): br-every-day lands inside claude/br-joint-37 (runs begun); once it is on main, WE take it into portions and make in slice/norm-answers the one line in displacing (own) and asRule for a rule judged whole (Port agrees); turnsOf there goes by portionRelation already
+- joint types green (220). 1275/1276 PAPER written; BLIND READER going -> b17-ends/paper-read.md. Then #18 builds it: after portions and Port's joint 37
+- JOINT = PR 1308 (2da0d9bbd), read, lander running with b17-joint/ids.txt (11 ids). Notices raised by its reader: n3d4cwks4 (Staled), n7942f30c, ng6dx70pb, n0sfgaq6d (explained, for ui/action, ui/case, ui/matter: Port)
+- 1275/1276 READY (paper-read.md governs; form told to Port); BUILDER going on claude/sm-b17-ends (portions + joint). n10egwgh5 (incorporate one chapter) put to Arch, before the walk? nb0k0387x raised
+- Arch: 1277 = n10egwgh5 (only the part that a law takes in binds; unknown part = undetermined, never "not followed"), BEFORE THE WALK, by #18 after 1276. Next free 1278. A vote taken back by a later vote must raise the doubt (passed to the ends builder; else a notice with the reason, told to Arch). Send 1308's folds with its merge
+- 1308 MERGED (358fb4b6a, 07:35), 11 notices closed, Arch + Port told. Handover next
+- Numbers: 1280 = stale calculations each on their own day; 1281 = covered PDF fonts from one list; next free 1282
+- ends BUILT (f30c67544), unread. HANDOVER PR opened (claude/sm-b17-handover). #17 STOPS: #18 begins with a reader of ends (and of portions' last mends)
+- 1310 MERGED 07:45 UTC. #17 has stopped; prompt for #18 in runs/PROMPT-PORT-B18.md
+- 09:17 Port #36: joint 36 (1313) and joint 37 (1314, with claude/br-every-day) are ON MAIN, so claude/sm-b17-portions and -ends WAIT FOR NOTHING any more: take main in, make displacing/own and asRule in slice/norm-answers, a new reader, the suites once, merge. n98e54kzd is closed; nh6e832yy stays ours. Port #37 follows #36 shortly
+- 09:27 Port #37 = session_012hdw2S8fAjPYSjakR6c27a has taken over from #36; it lands claude/br-14b next. Tell IT, not #36, that #18 has begun

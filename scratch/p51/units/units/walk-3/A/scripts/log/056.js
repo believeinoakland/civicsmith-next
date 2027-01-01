@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/find"); await ann.page.locator("main input:visible").first().fill("mooring fee"); await ann.page.keyboard.press("Enter").catch(()=>0); await slow(ann,2500); await main(ann,"",1500); await ann.go(Q2); await vis(ann,/^Reopen/); await cut(ann,"Reopen",null,500);

@@ -1,0 +1,8 @@
+ncgn9nxaj  close whole
+nqvhe7y3p  close whole
+nmyakq5ef  close whole
+nz0gy96na  close whole
+nsy79769n  close whole (both reports: the words around a match, and the day without a question)
+n0nhwsttd  close whole (4-12 and F9 were met: packages/ui/find/src/find-results.ts 112 and 669; F27 and F10 are built here)
+n2j1syav7  close whole
+nbmn7yyhn  close whole (the contract's comment on expunge_asked_words)

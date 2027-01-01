@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Ask again for what is missing/); await slow(ann,5000); await cut(ann,"WHAT IT STILL NEEDS","One of the statements",1500); say((await ann.pressable()).split("\n").filter(x=>/rel(y|ies)|missing|why/i.test(x)).slice(0,20).join("\n"));

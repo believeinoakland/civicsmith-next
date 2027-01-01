@@ -1,0 +1,20 @@
+(node:15762) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/uncounted-ends.test.ts
+
+▶ uncounted-ends.cases.ts
+  ✔ all by which a law may have ended is named, each with its papers and its days apart; and a law that was replaced binds as before once its repeal and what replaced it count for nothing (514.571116ms)
+  ✔ a repeal goes by its own letter, where another part of the text of the law that repeals doesn't count; and nothing is then told by an event at which that law started, nor by which vote it was enacted (366.947589ms)
+  ✔ a law that only says nothing still ends the one before it, and an act of adoption that only says nothing leaves the adoption open (324.181985ms)
+✔ uncounted-ends.cases.ts (1831.58153ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2214.756894
+ran and passed: packages/substrate/norm-binding/test/uncounted-ends.test.ts

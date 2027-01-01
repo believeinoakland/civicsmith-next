@@ -1,0 +1,16 @@
+(node:24292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/duty-not-owed.test.ts
+
+✔ a record not shown that tells otherwise whether a duty's law had ended is no conflict that a docket may owe (1.936448ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 150.592507
+ran and passed: packages/slice/docket-signing/test/duty-not-owed.test.ts

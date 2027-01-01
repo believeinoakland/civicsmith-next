@@ -1,0 +1,17 @@
+(node:7945) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/over-container.test.ts
+
+✔ a timestamp over the archive that travels is read back and told as the archive's, and one without that as the file's own (24.71136ms)
+✔ it is refused where no archive travels with the document, by a word of another thing, and for an unnamed source (28.803321ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 865.091819
+ran and passed: packages/slice/case-document/test/over-container.test.ts

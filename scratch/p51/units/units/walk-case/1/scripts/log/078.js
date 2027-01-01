@@ -1,0 +1,1 @@
+const ann=await who("ann"); say(ann.page.url()); const t=flat(await ann.words()); const i=t.indexOf("Show me how"); say(t.slice(i,i+900)); say(await ann.page.evaluate("[...document.querySelectorAll('[class*=wizard],[class*=guide],dialog,aside')].map(x=>x.className+': '+x.innerText.slice(0,300).replace(/\\n/g,' | ')).join('\\n')"));

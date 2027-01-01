@@ -1,0 +1,26 @@
+(node:21849) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/between.test.ts
+
+▶ between.cases.ts
+  ✔ of an act known to a year, a rule displaced from April to June isn't known to have stood, nor one that stood then alone (19891.260992ms)
+  ✔ a law of the list that stood for some months of the act's year alone isn't known to have stood, nor not to (2370.241269ms)
+  ✔ an override displaces a rule for an office that the overriding norm binds, and for no other (6037.819981ms)
+  ✔ an order that an office was outside of, and adopted only two months before it ended, displaced the rule for a while (5215.423138ms)
+  ✔ a portion's own repeal is told beside an earlier one of which the day stands in a paper of another project (4379.010519ms)
+  ✔ that an order was repealed by the act's day isn't known where a paper of another project alone gives the day (3730.713873ms)
+  ✔ nor is it where such a paper alone gives the day of the end that the order states itself (2838.938285ms)
+  ✔ nor where such a paper alone gives the day from which a later version took the order's place (3604.977359ms)
+  ✔ a version held in a paper of another project takes no other's place, nor is one ended by a day that such a paper gives (3802.775726ms)
+✔ between.cases.ts (53876.76947ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54238.998986
+ran and passed: packages/slice/norm-answers/test/between.test.ts

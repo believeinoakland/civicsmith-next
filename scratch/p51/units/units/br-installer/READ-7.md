@@ -1,0 +1,6 @@
+# Unit 7 read: pull request 1321, claude/br-installer-7 at 6eaba20e42 (merged since by the coordinator)
+Read whole by somebody new. **Unread by anybody but its writer: 6eaba20e42** (small: an installer's address with a port of its own is refused; two lines on what Cloudflare counts).
+Tried by hand, no repository test: the installer built for a made-up release; run in workerd (pages 200, unknown places 404, offers 1.3.0, another origin 403); the command refuses the made-up release (unknown key, ends with 1); `wrangler 4.177.0 deploy --dry-run` takes wrangler.json and all 58 modules, "No bindings found". Nothing deployed, no account.
+Cloudflare's limit: 64 MiB of a Worker, uncompressed as uploaded, all plans; the limit on compressed size (10 MB paid) is gone since 4 September 2026. Source: https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/ , read through a search (the site is closed to this machine). Its older limits page still shows 10 MB in some copies.
+Looked at and left: the Worker's own program carries no licences today (none of others' code asks for one); if one ever does, builtInstaller drops `licences`.
+Memory at a real size: not measured; Bob is asked first.

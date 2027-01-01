@@ -1,0 +1,24 @@
+let M="/app/matter/DETR-2027-ed2os4m6pt0p08om"; const P="PROJ-2027-bui3rjrai906k493", D1=P+"/DRAFT-2027-c3g9hzbjb6hsbr4x"; const C="/app/case/"+D1, PUB="/app/publish/"+D1, RC="/app/review-copy/"+D1;
+const DOC={cert:"zdzfq9gnbqi07mfw",pdf:"2h6a2ws13m44tui8",zip:"4mqvq90x4vy06cbi",contract:"85xtbo0u2pojap71",b1231:"saqz2svutzwoe5sl",b1241:"a0im0gezxkp6wa3m",reg:"sjzt2g3x541gztre",wilf:"rl49bghdrsxewo3d"}; const A="/tmp/claude-0/s/578150189813/scratchpad/p19/units/walk-3/B/papers/";
+const txt=async h=>flat(await h.page.evaluate("(document.querySelector('main')??document.body).innerText"));
+const grep=async(h,re,b=100,a=250,max=6)=>{const t=await txt(h); let n=0; for(const m of t.matchAll(re)){ if(n++>=max)break; say("~",t.slice(Math.max(0,m.index-b),m.index+a));} if(!n) say("[none "+re+"]");};
+const links=async(h,re)=>say((await h.pressable()).split("\n").filter(x=>re.test(x)).slice(0,25).join("\n"));
+const ACT="ACTN-2027-pc9j2bcf91so69k8", SEND="/app/start-and-send/"+ACT;
+const CORIN="/app/document/INFO-2027-rjf7j3hml5cq8dfh";
+
+const QN="/app/question/INQ-2027-hqtu7xd87ds6doc4", HOLD="/app/litigation-hold/";
+const SN=["/app/home","/app/queue","/app/projects",HOLD+P,HOLD+"PROJ-2027-r6m2prp8r0qv65k4","/app/find","/app/members",CORIN,"/app/document/INFO-2027-hv7jnpuu5wigjdh5",QN,"/app/actions/"+P,"/app/notes"];
+const snap=async(h,f)=>{const o={}; for(const a of SN){await h.go(a); await slow(h,700); o[a]=await txt(h);} process.getBuiltinModule("node:fs").writeFileSync("/tmp/claude-0/s/578150189813/scratchpad/p19/units/walk-3/B/scripts/"+f,JSON.stringify(o));};
+const diff=(a,b)=>{const fs=process.getBuiltinModule("node:fs"),p="/tmp/claude-0/s/578150189813/scratchpad/p19/units/walk-3/B/scripts/"; const x=JSON.parse(fs.readFileSync(p+a)),y=JSON.parse(fs.readFileSync(p+b)); for(const k in x) if(x[k]!==y[k]){const s=new Set(x[k].split(" | ")),t=new Set(y[k].split(" | ")); say(k,"\n  - ",[...s].filter(q=>!t.has(q)).join(" | ").slice(0,700),"\n  + ",[...t].filter(q=>!s.has(q)).join(" | ").slice(0,900));} };
+const EV="/app/timeline/EVT-2027-g4uktx6wlfbqor40", HM="/app/person/ENT-2027-0008";
+const CASE="CASE-2027-1ihfwtzv83celdub", DK="/app/docket/"+CASE, PC="/public/cases/"+CASE;
+const AD="/app/docket/"+CASE;
+const E1="/app/docket/DFIL-2027-uoneoawdnns6eiku";
+const dsign=async(q,pass=KA,pw=PW)=>{ await q.page.getByLabel(/^The passphrase of your key/).first().fill(pass); await vis(q,/^(Publish on the docket|Sign|Publish)/); await slow(q,800); const p=q.page.getByLabel("Your password"); if(await p.count()) await p.first().fill(pw); await conf(q); await slow(q,5000);};
+const tb=async(q,w)=>{ await vis(q,/^Leave this entry/).catch(()=>0); await q.go(AD); await vis(q,/^Take this entry back/); await slow(q,600); const r=q.page.getByLabel(/^The reason that is published/).first(); await r.fill(w); await vis(q,/^Prepare the entry/); await slow(q,2500);};
+const CALC="/app/calculation/CALC-2027-s67msrkuv5y2hsht";
+const Q2="/app/question/INQ-2027-ac09zctl8kx2z317";
+const MON="/app/money/MSR-2027-0002";
+const CAL2="/app/calculation/CALC-2027-gvwif9z7srw5xiei";
+const D2=P+"/DRAFT-2027-vzj5oxh7pz7xvmxk", C2="/app/case/"+D2, PUB2="/app/publish/"+D2, RC2="/app/review-copy/"+D2;
+const ACT2="ACTN-2027-k1etajb0en3slxp4", SEND2="/app/start-and-send/"+ACT2;

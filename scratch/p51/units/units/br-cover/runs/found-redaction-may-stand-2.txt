@@ -1,0 +1,39 @@
+(node:482) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/may-stand.test.ts
+
+✔ the pieces of one address are looked for together: a street's name alone may stand, the address may not (42.780148ms)
+✔ words that may stand stay where a reader sees them, and the same words taken out by another place may not (10.259834ms)
+✖ words that may stand are looked for in every hidden part: emptied there, or the copy refused (586.083222ms)
+✔ a list of thousands of names is looked through in one pass, and a name of it is found wherever it stands (1890.085233ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3147.405775
+
+✖ failing tests:
+
+test at test/may-stand.test.ts:73:1
+✖ words that may stand are looked for in every hidden part: emptied there, or the copy refused (586.083222ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(r.leftOut.includes("hidden_words"))
+  
+      at TestContext.<anonymous> (file:///home/user/br-cover/packages/found/redaction/test/may-stand.test.ts:85:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+FAILED: packages/found/redaction/test/may-stand.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

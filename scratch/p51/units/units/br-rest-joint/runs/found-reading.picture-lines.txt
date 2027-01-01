@@ -1,0 +1,16 @@
+(node:25841) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/picture-lines.test.ts
+
+✔ a scan's lines land where they stand on the page, however it is turned, and on its picture where that isn't known (27.387718ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 658.918257
+ran and passed: packages/found/reading/test/picture-lines.test.ts

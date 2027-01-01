@@ -1,0 +1,6 @@
+packages/slice/case-judging packages/substrate/like-cases packages/slice/docket-signing packages/slice/reevaluation packages/slice/project-stances packages/slice/case-check-forms packages/slice/norm-answers packages/slice/case-checks
+packages/slice/case-preparation packages/slice/determinations packages/slice/breach-effects packages/slice/success-records packages/slice/case-signing packages/slice/escalation packages/slice/filing-facts packages/slice/counsel-packets packages/slice/plans
+packages/slice/plan-replies packages/app/plane packages/edge/words packages/ui/ai packages/ui/document packages/ui/find packages/ui/matter packages/ui/projects packages/ui/published packages/ui/question packages/ui/subjects
+packages/ui/case
+packages/slice/filings packages/ui/action
+tools/build-cache

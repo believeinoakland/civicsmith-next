@@ -1,0 +1,1 @@
+const ann=await who("ann"); await typ(ann,"The day it gives","2026-12-14"); await sel(ann,"Which date it is",{label:"Issued"}); await btn(ann,"Record this date"); await conf(ann); await slow(ann,1800); await main(ann,"The passage that says so",1500); await fields(ann,"Choose another",700);

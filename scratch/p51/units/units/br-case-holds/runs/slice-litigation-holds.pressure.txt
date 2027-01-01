@@ -1,0 +1,20 @@
+(node:12106) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/pressure.test.ts
+
+▶ pressure.cases.ts
+  ✔ a legal threat stands as the table says, by the holds that the reader may see (2479.411012ms)
+  ✔ pressure is listed wherever it came, the newest first, to whoever may see it, with what it was marked as before (2958.470407ms)
+  ✔ pressure recorded here is held as what it belongs to is, and with its document by the hold it prompted (2740.153346ms)
+✔ pressure.cases.ts (10563.321118ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10929.845884
+ran and passed: packages/slice/litigation-holds/test/pressure.test.ts

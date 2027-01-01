@@ -1,0 +1,19 @@
+(node:2264) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/may-stand.test.ts
+
+✔ the pieces of one address are looked for together: a street's name alone may stand, the address may not (46.245507ms)
+✔ words that may stand stay where a reader sees them, and the same words taken out by another place may not (12.053273ms)
+✔ words that may stand are looked for in every hidden part: emptied there, or the copy refused (1881.117035ms)
+✔ a list of thousands of names is looked through in one pass, and a name of it is found wherever it stands (2130.747755ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4792.476874
+ran and passed: packages/found/redaction/test/may-stand.test.ts

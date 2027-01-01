@@ -1,0 +1,1 @@
+const sol=await who("sol"); await sol.go(PUB2); await slow(sol,5000); await vis(sol,/^Read the whole page/); await keep(sol,"/tmp/claude-0/s/039668340740/scratchpad/p19/units/walk-case/1/papers/sol-ed2.txt"); await cut(sol,"WHAT IT HAS TO DISCLOSE","ITS DOCUMENTS",900); await cut(sol,"WHAT THE OWNERS SAY",null,900);

@@ -1,0 +1,18 @@
+(node:23358) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/preparing-later.test.ts
+
+▶ preparing-later.cases.ts
+  ✔ an owner prepares later what they were shown, where nothing but the time has moved (5188.781745ms)
+✔ preparing-later.cases.ts (7199.600077ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7538.380738
+ran and passed: packages/slice/case-preparation/test/preparing-later.test.ts

@@ -1,0 +1,20 @@
+(node:30890) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/doubted-lines.test.ts
+
+▶ doubted-lines.cases.ts
+  ✔ by a line with no end stated a duty is undetermined between the two days, and overdue once after the later (1796.423336ms)
+  ✔ where the closed days without the line aren't known a duty is told once as one that may have been due, and never as overdue (952.479528ms)
+  ✔ of such a line that one project alone sees, nobody else learns that anything is uncertain (813.765144ms)
+✔ doubted-lines.cases.ts (5707.257369ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6631.066907
+ran and passed: packages/substrate/obligations/test/doubted-lines.test.ts

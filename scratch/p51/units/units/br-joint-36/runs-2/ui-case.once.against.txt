@@ -1,0 +1,20 @@
+(node:19577) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/against.test.ts
+
+✔ an owner connects a suggestion or sets it aside, and says of another answer whether it speaks against the claim (14.253311ms)
+✔ nobody but the owner themself is told that something waits for their decision (3.721531ms)
+✔ an owner can say the opposite of what was said of another answer in this project, and of no other project's word (4.879953ms)
+✔ of two versions of one question each answer goes with its own (0.878684ms)
+✔ the owners are told what is left out, and what was for a claim apart from what was against it (2.367045ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 651.573613
+ran and passed: packages/ui/case/test/against.test.ts

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await grep(ann,/not kept|Keep /gi,80,200); await vis(ann,/^Keep (these|what|this|it)/); await slow(ann,4000); await yes(ann); await sents(ann); await cut(ann,"Corin Vale","The Harbour Master signed",100);await cut(ann,"Sentence by sentence","The Harbour Master signed",1800); await appr(ann,2600); await main(ann,"The Harbour Master signed",1500);

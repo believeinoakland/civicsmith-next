@@ -1,0 +1,1 @@
+const b=await who("ben"); say(await b.page.evaluate("(async()=>{const i=document.querySelector(\"main img.mk-image\"); const r=await fetch(i.src); const t=await r.arrayBuffer(); return [r.status,r.headers.get(\"content-type\"),t.byteLength,i.naturalWidth,i.complete,new TextDecoder().decode(t).slice(0,400)].join(\" | \")})()"));

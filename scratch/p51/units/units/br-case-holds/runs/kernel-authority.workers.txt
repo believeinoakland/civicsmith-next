@@ -1,0 +1,108 @@
+(node:26401) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/workers.test.ts
+
+▶ projects.cases.ts
+  ✔ a project is created with its creator its sole owner, hidden when no setting is given (76.553962ms)
+  ✔ creation needs the capability, takes no id, and a name a member could not tell apart is taken (40.555699ms)
+  ✔ a joined participant with create-projects forks a project into a new one they alone own (45.369862ms)
+  ✔ only an owner sets a project's sight, kept as a history the administrators read (37.629283ms)
+  ✔ only an owner closes and reopens a project (35.995051ms)
+  ✔ every act and read on a hidden project answers an outsider as an id that names nothing (59.183982ms)
+  ✔ a discoverable project tells a member outside only that; an administrator sees it in full, a hidden one by its owners (38.072651ms)
+  ✔ an invited member sees the project's standing and its sight's history, never its participants (45.026926ms)
+  ✔ a member's sight holds what they joined, the skeleton what they are invited to, and custody every discoverable one (38.137092ms)
+  ✔ an assistant sees only its run's own project, while its member has joined it, and nothing for a question or no run (38.30463ms)
+  ✔ what is kept from AI is out of an assistant's sight, a whole team kept away or an unreadable limit refuses it, and members are not touched (36.12385ms)
+  ✔ a run's sight says which projects' material is kept from AI, so that what is limited to one of them beside its own is too (34.83486ms)
+  ✔ until what is kept from AI has a reader, every assistant is refused and members are not (29.970997ms)
+  ✔ every class reads a project's standing through its sight (34.875978ms)
+  ✔ the directory pages the discoverable projects the caller is not in, with their own request (33.328639ms)
+  ✔ a member reads the projects they take part in, in order of name, and none for custody or for being listed (53.222982ms)
+  ✔ where a clone came from is told to whoever sees both, and to anyone else it reads as no clone (34.159643ms)
+  ✔ authority provides its ops once, through its own hold (39.909476ms)
+  ✔ deactivation ends a member's sight on the next call, and nobody else has any (47.600559ms)
+  ✔ the roster gives every member with the cover and how they came, to administrators only (34.827135ms)
+  ✔ a founder whose handle is admin is invited to a project like any member (40.795046ms)
+✔ projects.cases.ts (1435.154756ms)
+▶ participation.cases.ts
+  ✔ an owner invites by handle, and the member joins by their own act (70.228856ms)
+  ✔ administrators touch no participation: their sight is never a position (49.609361ms)
+  ✔ asking to leave removes nobody and reaches the owners; an owner removes a participant, readable by every joined one (41.810449ms)
+  ✔ the sole owner adds a second alone; every later owner needs every owner's agreement (40.553622ms)
+  ✔ removing an owner takes a majority of all owners, the one concerned counted and voting like any other (47.187865ms)
+  ✔ with exactly two owners, both must agree, the one concerned too, and the last owner can't be removed (71.942062ms)
+  ✔ an owner who is not the last may leave the project (39.645059ms)
+  ✔ an administrator adds one owner only when every owner is inactive, replacing nobody (41.88008ms)
+  ✔ an ownership vote counts only the owners as they stand (56.178473ms)
+  ✔ the owners of a project, the one concerned too, and nobody else, are told of a vote to remove one, with its reason (52.95098ms)
+  ✔ a change of owners that waited only for an owner who left carries when one who acted acts again (42.698594ms)
+  ✔ the owners of a project, and nobody else, are told of a participant proposed as an owner (39.265916ms)
+  ✔ an owner who is deactivated counts among those needed, and is neither awaited nor eligible (35.797135ms)
+  ✔ a project whose last active owner left has had none since then, whenever the others were deactivated (34.212626ms)
+  ✔ a project with no active owner is told to who joined it and to administrators, save a member's own hidden one (37.840605ms)
+  ✔ a participant asking to join a hidden project is told they already take part (32.604183ms)
+  ✔ a member's own hidden project is never rescued (40.128991ms)
+  ✔ a member's own hidden project admits invitations, and one never accepted leaves it their own (34.281836ms)
+  ✔ a hidden project anyone else has ever joined is shared work, rescued though they have left (37.165099ms)
+  ✔ a member asks to join a discoverable project, one request at a time; a grant invites, never joins (33.25424ms)
+  ✔ a grant is refused, the request left open, when the requester is inactive or already a participant (33.507672ms)
+  ✔ requests are seen by the requester, the owners and administrators; hiding lapses them, the requester keeping theirs (35.917963ms)
+  ✔ the open requests of the projects a member owns wait for them, and for nobody who can't answer (32.907772ms)
+  ✔ an invitation waits for whoever was invited, and for nobody else, until they join or are removed (34.696804ms)
+  ✔ who answered requests to join is told of them, and when, also once an owner no more (66.800515ms)
+  ✔ what each act on a project needs is published for the caller, as its own check finds it (37.937949ms)
+✔ participation.cases.ts (1583.716913ms)
+▶ readers.cases.ts
+  ✔ the fence is open for a project the caller sees in full or could find, and fenced for a hidden one as for no project (62.887308ms)
+  ✔ a project kept from AI is fenced to an assistant though anyone could find it, and all are while the limit is unread (37.053469ms)
+  ✔ material may go to an AI unless the team, or any project it belongs to, keeps it away, or that cannot be read (55.43582ms)
+  ✔ until what is kept from AI has a reader, no material may go to one (47.768822ms)
+  ✔ a project's owners are read with those still active, and an id that names no project has none to read (37.890721ms)
+  ✔ a position is what the caller takes part as, so custody of a discoverable project is no position in it (52.590032ms)
+  ✔ the scheduler alone pages through every project, hidden and closed ones included (39.607492ms)
+  ✔ every project's id is read with no call behind it, hidden and closed ones included, as they stand (33.009625ms)
+  ✔ a member has joined a project as its owner or participant while active, never by an invitation or by custody (35.345275ms)
+  ✔ a member is joined since they last joined: a deactivation is no break, and one who left and is back is joined anew (32.301616ms)
+  ✔ since when a member was last joined is told of who left twice, and an invitation taken back changes nothing (35.385949ms)
+  ✔ a project says when it was last made hidden, by its creation or a setting, and still does once discoverable again (36.108165ms)
+  ✔ a project is active until its owners deactivate it and again once back, and an id that names none never is (32.723741ms)
+  ✔ a project says who last closed or reopened it and when, and nobody while it was never closed (31.726516ms)
+  ✔ a member's own matter is hidden and joined by nobody but its creator, ever; an id that names none is held to be one (31.016644ms)
+  ✔ a member away sees what their own session would, as it stands at each call, and is refused once deactivated (34.240313ms)
+✔ readers.cases.ts (1024.350709ms)
+▶ marks.cases.ts
+  ✔ any joined member marks a hidden project a counsel matter, one who contributes lifts the mark, both kept (81.243995ms)
+  ✔ a counsel matter is hidden while it is one: a discoverable project is not marked, nor a marked one opened (41.787417ms)
+  ✔ the clone of a counsel matter is one too, hidden, and reads as a project created one; no other mark is carried (39.367959ms)
+  ✔ a counsel mark that cannot be read reads as a counsel matter (36.616873ms)
+  ✔ an owner declares the project's kinds of work, in place of those before (32.105635ms)
+  ✔ a joined member who contributes declares the team's stake or clears it, each change dated and attributed (42.719286ms)
+  ✔ a project's stake is read with no caller, and each change of it told once it is committed, whatever comes of the telling (48.794744ms)
+  ✔ each mark is refused to a caller who cannot see the project, takes no part, has not joined, has no session or is of another class (40.455629ms)
+  ✔ arguments that are missing or not of their type are refused, and write nothing (37.011177ms)
+  ✔ the marks are read by those who see the project in full and by its run's assistant, and by nobody else (43.115251ms)
+✔ marks.cases.ts (816.940562ms)
+▶ put-back.cases.ts
+  ✔ a copy put back answers as the old one did, in the order things were done (102.697493ms)
+  ✔ votes cast before a copy was taken count in the one put back, and the reason recorded is still the first voter's (78.638782ms)
+  ✔ requests kept before they were numbered keep their order, and of who had left before it was kept nobody is told since when (38.234895ms)
+✔ put-back.cases.ts (661.914803ms)
+▶ expunge.cases.ts
+  ✔ the reason for closing a project is expunged for good, and the act keeps its place, its member and its instant (87.429122ms)
+  ✔ the words of every other act can be expunged, and leave the vote, the request and the mark as they stood (74.591624ms)
+  ✔ the reason of a voter who owns the project no more stays while the vote is open, told to nobody, and goes with it (43.540234ms)
+  ✔ a stake's copies in other packages go before it and once more after; one that refuses stops the whole, and the act given again goes on (41.506165ms)
+  ✔ only words the caller may read go, by one who contributes; a hold stops the confidential ground and is told of the others (39.049509ms)
+✔ expunge.cases.ts (743.590272ms)
+ℹ tests 87
+ℹ suites 0
+ℹ pass 87
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6637.159713
+ran and passed: packages/kernel/authority/test/workers.test.ts

@@ -1,0 +1,2 @@
+const ann=await who("ann"); await vis(ann,/^Accept this calculation/); const r=ann.page.locator("main").getByRole("textbox",{name:/reason|why/i}); if(await r.count()) await r.first().fill("Worked out from the contract's price."); await conf(ann); await slow(ann,3500); await grep(ann,/accepted|Refused/g,80,300,3); await grep(ann,/25,?000/g);
+await ann.go(C); await slow(ann,3000); await open(ann,"Add to it").catch(()=>0); await cut(ann,"WHAT THIS CASE SAYS","WHY THIS SUBJECT",2500);

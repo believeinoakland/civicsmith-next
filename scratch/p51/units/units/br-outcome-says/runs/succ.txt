@@ -1,0 +1,38 @@
+(node:23107) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-outcome-says
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn.test.ts
+
+▶ withdrawn.cases.ts
+  ✔ an act whose event was withdrawn is in no case, and each owner is told that, whether or not a hidden paper holds the event (7617.376295ms)
+  ✖ a breach is in no case while the event behind its undoing is withdrawn, whoever still holds that, and is stated without it once the link was ended (11072.130908ms)
+✖ withdrawn.cases.ts (21018.076132ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21449.706253
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a breach is in no case while the event behind its undoing is withdrawn, whoever still holds that, and is stated without it once the link was ended (11072.130908ms)
+  TypeError: ops: a call's context is made only by admitCaller
+      at ../../kernel/ops/src/kernel.ts:109:41
+      at ../../kernel/ops/src/kernel.ts:114:10
+      at ../../kernel/ops/src/once.ts:9:48
+      at ../determinations/src/answers.ts:30:5
+      at ../determinations/src/answers.ts:29:9
+      at ../determinations/src/answers.ts:65:3
+      at ../determinations/src/beneath.ts:33:18
+      at ../determinations/src/beneath.ts:31:58 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/success-records/test/withdrawn.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

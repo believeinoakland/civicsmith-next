@@ -1,0 +1,12 @@
+(node:29984) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check --behind-main packages/slice/contradiction packages/slice/docket packages/slice/import-arrivals packages/slice/import-lens packages/slice/standing packages/slice/contradiction-acts packages/slice/docket-inbox packages/slice/docket-signing
+
+Passed: 151 tasks in 12.8 minutes
+  135 had passed before (6 from the shared cache, 129 from this machine's)
+  16 ran, 0 failed
+  slowest: @civicsmith/slice-docket#test 315 s, @civicsmith/slice-docket-signing#test 296 s, @civicsmith/slice-contradiction#test 153 s, @civicsmith/slice-standing#test 90 s, @civicsmith/slice-docket-inbox#test 81 s, @civicsmith/slice-import-arrivals#test:bringing 78 s, @civicsmith/slice-contradiction#test:leaving 77 s, @civicsmith/slice-contradiction-acts#test:pairing 66 s
+  83 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798820331036.log

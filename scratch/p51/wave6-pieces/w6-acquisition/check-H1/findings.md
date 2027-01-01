@@ -1,0 +1,13 @@
+# H1 findings
+H1-1 defect src/following.ts:103-108,117-119; src/beginning.ts:47-52,83-86; src/drive.ts settle.
+ A document whose bytes are altered and found sound again WHILE another hold keeps it out sends no change of its own. cameBack then asks isOfOtherBytes, which answers false whenever a row exists whose `began` is null, as every request no run has begun has (pictures never set it). waitFirst does nothing (row exists), nothing is cleared.
+ pages: begin() asks beginBody for `pages` of a document of which nothing is held -> text_waiting -> throws; row says program_failed and is tried once a day for ever. pictures/transcription: landing_over -> told, row dropped, no first reading is made to wait: "waiting", stalled null, no row, for ever.
+ Probed (probe1.txt), both. Breaks startAcquisition (once in use again it is read from its start; pages goes on as whole; voidText), textStatesOf (waiting ends by itself).
+H1-2 defect src/standing.ts:33-40 with src/pictures.ts move: `about` of a pictures request is always null (paced_at only written by begin). Probe: 6 of 12, 10 s each, about null. Breaks Progress, gfggbf.
+H1-3 gap src/following.ts clear*, src/drive.ts settle, src/beginning.ts stopShort: an attempt ended by altered bytes, a register's file, or a request stopped short by landing_over writes no look. Probe: first reading landed page 0, OCR said digest-mismatch, altered; 0 rows in the log. Breaks startAcquisition "Every attempt ... in the transaction that ends it", arfq6z.
+H1-4 gap src/repairs.ts:43, planning.ts planUnread: a PDF the installed PDF worker refused as password-required reads why:encrypted, so `better` says readers_newer for ever and `unread` is offered. Probed. Breaks TextRepair ("for want of a reader this copy now has"), RereadRefused nothing_unread.
+H1-5 gap src/pdf.ts readByPage: over the bound, encrypted, page count not reached: {reader-failed, code encrypted}, not {encrypted}; isWhy lost, never in planUnread. Probed. Breaks TextState not_read.
+H1-6 standard test/workers/world.ts digestsOf: scans every table of every package in raw storage. gjgwft.
+(after the earlier findings) looked for the like of each; see the probe "encrypted rest" in probe4.txt.
+H1-7 gap src/repairs.ts:17-23 canRead: an encrypted PDF of which the PDF worker landed 100 of 250 pages, whose saved state was lost and whose reading begun again ended `encrypted` in a copy with no PDF worker, is `read` partial, and `better` says pages_now_readable in that same copy, which can read none of them. pagesStand says why reader-ended, lacks whole. Probed (probe5.txt). Breaks TextRepair ("pages this copy can now read"), cacyfj. Like of V1 of the verifier's six on d4a9d848.
+Account read: no tradeoff or open point adds a fault on this part.

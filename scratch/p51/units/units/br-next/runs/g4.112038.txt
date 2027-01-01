@@ -1,0 +1,12 @@
+(node:30780) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-next
+> node --no-warnings tools/build-cache/src/cli.ts check packages/intake/capture packages/slice/case-judging packages/substrate/calendar packages/substrate/money packages/substrate/norm-binding packages/intake/gathering packages/slice/standing-acts packages/substrate/obligation-forms packages/substrate/organisations packages/tool/case-checker
+
+Passed: 77 tasks in 3.6 minutes
+  67 had passed before (0 from the shared cache, 67 from this machine's)
+  10 ran, 0 failed
+  slowest: @civicsmith/substrate-calendar#test 72 s, @civicsmith/substrate-money#test 72 s, @civicsmith/substrate-organisations#test 63 s, @civicsmith/substrate-norm-binding#test 61 s, @civicsmith/intake-gathering#test 40 s, @civicsmith/slice-standing-acts#test 37 s, @civicsmith/slice-case-judging#test 31 s, @civicsmith/intake-capture#test 21 s
+  106 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798802449282.log

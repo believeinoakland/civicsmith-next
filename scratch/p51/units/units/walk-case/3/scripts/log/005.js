@@ -1,0 +1,1 @@
+const b=await who("ben"); await vis(b,/^Edition 2$/); await slow(b,1500); await main(b,null,500); say(b.page.url()); await b.go(AD); await vis(b,/^What was sent$/); await main(b,null,1800); await b.go(AD); await btn(b,"File it"); await slow(b,1000); await see(b,"06-ben-files",{from:"SENT TO THIS",most:5000,noP:1}); await fields(b,"What was sent",2500);
