@@ -90,11 +90,12 @@ export type Looks<Within, C extends string = string> = {
 };
 /** How large a message is: the most papers and characters, and how many characters some text of a paper takes in it, with the
  *  numbers of its sentences, by the job that lays it out. `own`: so much of it goes to the pages by the member's own words before
- *  any other, all of it where it is left out. */
+ *  any other, all of it where it is left out. `more`: so many papers beyond `documents` may come by an AI's words, and by no others. */
 export type Room = {
   readonly documents: number;
   readonly text: number;
   readonly own?: number;
+  readonly more?: number;
   readonly sizeOf: (title: string, text: string) => number;
 };
 
@@ -368,15 +369,19 @@ const titleOf = (name: string | null): string => name ?? "Untitled";
 export class Message {
   readonly #room: Room;
   readonly #papers = new Map<string, { readonly title: string; readonly pages: Map<string, PageRead> }>();
-  #most: number;
+  #most: { readonly documents: number; readonly text: number };
   #taken = 0;
   constructor(room: Room) {
     this.#room = room;
-    this.#most = room.own ?? room.text;
+    this.#most = { documents: room.documents, text: room.own ?? room.text };
   }
-  /** Gives all of its room, where it gave only the member's own. */
-  widens(): void {
-    this.#most = this.#room.text;
+  /** How many papers stand in it. */
+  get size(): number {
+    return this.#papers.size;
+  }
+  /** Gives all of its characters, where it gave only the member's own, and places for so many papers. */
+  widens(documents: number): void {
+    this.#most = { documents, text: this.#room.text };
   }
   has(page: Hit): boolean {
     return this.#papers.get(page.document)?.pages.has(keyOf(page)) ?? false;
@@ -389,7 +394,7 @@ export class Message {
       (all, { text }) => all + this.#room.sizeOf("", text),
       held === undefined ? this.#room.sizeOf(title, "") : 0,
     );
-    if ((held === undefined && this.#papers.size >= this.#room.documents) || this.#taken + size > this.#most)
+    if ((held === undefined && this.#papers.size >= this.#most.documents) || this.#taken + size > this.#most.text)
       return false;
     const paper = held ?? { title, pages: new Map<string, PageRead>() };
     for (const page of added) paper.pages.set(keyOf({ document, place: page.place }), page);
@@ -428,7 +433,7 @@ async function wholeOf<Within>(
   );
   if (total > room.documents) return null;
   const message = new Message(room);
-  message.widens();
+  message.widens(room.documents);
   const unreadable: string[] = [];
   let isMoreBeside = false;
   for (const { id, name } of items) {
@@ -584,14 +589,16 @@ async function nearestOf<Within>(
   const own = ordered.map(({ hit }) => hit);
   await fills(message, own, titles, reader);
   // Only now what an AI thought of, so that none of it takes anything from the member's own words. Its pages are put in order by both,
-  // and what they leave of the room goes back to the others.
+  // and what they leave of the characters goes back to the others. Their papers have places of their own, and take none of the others'.
   isWider = true;
-  message.widens();
+  const { size } = message;
+  message.widens(size + (room.more ?? 0));
   const more = await searchedByAi(others, { sought, had: [] }, within, looks, titles, tally === null);
   const brought = new Set(more.lists.flatMap(({ hits }) => hits.map(keyOf)));
   const byBoth = inOrder([...lists, ...more.lists]).filter(({ hit }) => brought.has(keyOf(hit)));
   const notIn = byBoth.flatMap(({ hit }) => (message.has(hit) ? [] : [hit]));
   await fills(message, notIn, titles, reader);
+  message.widens(room.documents + message.size - size);
   if (room.own !== undefined) await fills(message, own, titles, reader);
   const known = new Set(own.map(keyOf));
   const found = [...ordered, ...byBoth.filter(({ hit }) => !known.has(keyOf(hit)))];

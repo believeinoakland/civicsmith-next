@@ -638,10 +638,16 @@ export const alsoBeside: (
  *  searched. One with a figure that no question has isn't among them. */
 export type OtherWords = Part & { readonly words: readonly AiWords[] };
 /** Which other words an office's papers might have for what was asked. `notAnswered` is the part left open, as `AnswerFromRecord`
- *  has it; where it is empty, the whole question is, and with `null` nothing was searched yet. `former` is the question before this one, which it may lean on. */
+ *  has it; where it is empty, the whole question is, and with `null` nothing was searched yet. `former` is the question before this one, which it may lean on.
+ *  `searched` are the words that were searched already, those first that matter most: the AI is told 25 at most, and none that is long. */
 export const otherWords: (
   handed: Handed,
-  input: { readonly question: string; readonly notAnswered: readonly string[] | null; readonly former?: string | null },
+  input: {
+    readonly question: string;
+    readonly notAnswered: readonly string[] | null;
+    readonly former?: string | null;
+    readonly searched?: readonly string[];
+  },
 ) => Made<OtherWords> = otherWordsImpl;
 
 /** The numbers that contracts and cases go by in a text, each once and as it stands there: letters with figures, or figures

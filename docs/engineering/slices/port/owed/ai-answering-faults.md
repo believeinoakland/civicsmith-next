@@ -194,6 +194,12 @@ Where nothing was searched yet (item 1415), the line "A search found nothing for
 A search will now be made for the member's question.
 ```
 
+Where a search was made, a line behind that one tells by which words, an AI's own first, 25 at most:
+
+```text
+Searched already, so give others: ‹WORDS, with commas between them›.
+```
+
 **The eight cases by these words**
 
 | Case | How far | Sentences | Differ | Still open to doubt |

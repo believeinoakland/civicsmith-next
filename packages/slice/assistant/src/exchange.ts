@@ -36,6 +36,7 @@ import type { AtWork, Came } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
 import { type Former, formerIn } from "./former.ts";
 import { dayOf, daysTold, daysWith, type PaperDays } from "./paper-days.ts";
+import { soughtInBoth } from "./question-words.ts";
 import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { Moved, recordLooks } from "./record-looks.ts";
 import { type Hit, keyOf, type PaperRead, type Room, type Searched, searchedFor, wholeFor } from "./searching.ts";
@@ -79,6 +80,8 @@ export type Exchange = {
  *  member's own words before any other. With the questions they are never more than `WITH_QUESTIONS`, which the job takes with all
  *  that it lays out beside them: two questions as long as may be leave room for the member's own. */
 const PAPERS = 28;
+/** So many papers more may come by an AI's words. */
+const MORE = 8;
 const CHARACTERS = 96_000;
 const OWN = 64_000;
 const WITH_QUESTIONS = 104_000;
@@ -90,7 +93,7 @@ const sizeOf: Room["sizeOf"] = (title, text) =>
 /** The room of a message beside the questions that stand in it. */
 const roomOf = (state: State, run: AtWork): Room & { readonly own: number } => {
   const questions = questionOf(state, run).length + (formerOf(state, run)?.question.length ?? 0);
-  return { documents: PAPERS, text: Math.min(CHARACTERS, WITH_QUESTIONS - questions), own: OWN, sizeOf };
+  return { documents: PAPERS, text: Math.min(CHARACTERS, WITH_QUESTIONS - questions), own: OWN, more: MORE, sizeOf };
 };
 /** The papers as the job takes them, each with its day, and each page by the address that its quotes are kept by. */
 const papersOf = (papers: readonly PaperRead[], days: PaperDays): readonly RecordPaper[] =>
@@ -121,12 +124,20 @@ function answerOf(state: State, run: AtWork, { papers, first }: Pick<Exchange, "
   if (!made.ok) throw new TypeError("assistant: a message that was filled to its size is too large");
   return made;
 }
+/** The words that were searched already, an AI's first, since it is asked what else there is besides them. A number that the search
+ *  itself took out of a page is none of these: of what the papers say this question tells nothing. */
+function searchedAlready(state: State, run: AtWork, { words }: LookedThrough): readonly string[] {
+  const own = soughtInBoth(questionOf(state, run), formerOf(state, run)?.question ?? null).map(({ says }) => says);
+  const ofAi = words.flatMap(({ says, byAi }) => (byAi ? [says] : []));
+  return [...ofAi, ...words.flatMap(({ says, byAi }) => (!byAi && own.includes(says) ? [says] : []))];
+}
 /** The question for other words, for what the first answer left open, and for the whole question where there is none yet. */
-function wordsAsked(state: State, run: AtWork, { first }: Pick<Exchange, "first">) {
+function wordsAsked(state: State, run: AtWork, { first, looked }: Pick<Exchange, "first" | "looked">) {
   const made = otherWords(handed(), {
     question: questionOf(state, run),
     notAnswered: first?.came.notAnswered ?? null,
     former: formerOf(state, run)?.question ?? null,
+    searched: searchedAlready(state, run, looked),
   });
   if (!made.ok) throw new TypeError("assistant: a question that was asked already is too large");
   return made;
@@ -254,7 +265,7 @@ async function looksFurther(
   const taken =
     named.reduce((sum, { title }) => sum + sizeOf(title, ""), 0) +
     came.sentences.reduce((sum, { text }) => sum + sizeOf("", text), 0);
-  const room = { documents: PAPERS - named.length, text: roomOf(state, run).text - taken, sizeOf };
+  const room = { documents: PAPERS + MORE - named.length, text: roomOf(state, run).text - taken, sizeOf };
   // It takes what the first one left of the run's looks, and no more: to find nothing else is no bound that ends the run.
   const mayLook = () => mayLookOn(state, run);
   let further: Further;

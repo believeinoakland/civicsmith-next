@@ -68,7 +68,7 @@ function record(total = 100) {
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 test("the page that answered the question before goes in first, found again by its words, and its contract's number is searched", async () => {
   const { looks, things } = record();
-  const got = await searchedFor(QUESTION, "here", looks, room, before(99, 150));
+  const got = await searchedFor(QUESTION, "here", looks, room, before(139, 200));
   assert.ok(got.ok);
   assert.deepEqual(things(), [...OWN, `"${PAYS}"`, '"Never said."', '"Ended early."', '"C-7731"']);
   assert.deepEqual(
@@ -94,7 +94,7 @@ test("the page that answered the question before goes in first, found again by i
 
   // Where everything in scope fits the message no quote is searched: one search tells how the text in scope stands.
   const all = record(3);
-  const whole = await searchedFor(QUESTION, "here", all.looks, room, before(99, 150));
+  const whole = await searchedFor(QUESTION, "here", all.looks, room, before(139, 200));
   assert.ok(whole.ok && whole.isWhole);
   assert.deepEqual([all.asked, whole.papers.length], [["end"], 3]);
 });

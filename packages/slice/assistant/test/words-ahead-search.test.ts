@@ -13,7 +13,7 @@ const FOUND: Readonly<Record<string, readonly string[]>> = {
   fee: ["a1", "a2", "m5"],
 };
 /** Every paper is one page of a hundred characters, and its title takes none: two pages are the member's own, and two more fit. */
-const room: Room = { documents: 28, text: 400, own: 200, sizeOf: (_, text) => text.length };
+const room: Room = { documents: 28, text: 400, own: 200, more: 8, sizeOf: (_, text) => text.length };
 
 function record(total = 100) {
   const asked: string[] = [];
