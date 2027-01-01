@@ -7,6 +7,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type { Event, EventId } from "../contract.ts";
 import { idsRead } from "./cascade.ts";
 import { attestedOnce, documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
+import { joiningOf } from "./pieces.ts";
 import { text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CHANGE, EVENT, PIECE } from "./tables.ts";
@@ -185,16 +186,82 @@ export function knownThrough(
   return one.by.flatMap(({ since, documents }) => (isBy(since) ? [documents] : []));
 }
 
-/** The ids by which the call knew an event before that was one with any other, the one that stands first. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const ownIdsOf = (state: TimeState, ctx: CallContext, id: string): readonly EventId[] =>
-  idsSeenBy(state, ctx, id).flatMap((one) => (isBeforeAny(one, one.since) ? [one.id] : []));
+/** The ids that the call knew an event by, and which of them any id of it is told as. */
+export type Own = {
+  readonly ids: ReadonlySet<string>;
+  /** That id, where it is one of these. Else, of those beneath it, the one that came to it first, since each that came
+   *  later may be parted from it by its own; else the same of the event that it was joined to. */
+  readonly named: (id: string) => EventId | undefined;
+};
 
-/** An event as an op answers it: of the events joined into it, it names those alone that the call knew before any joining,
- *  since any other id would tell that there was another. The packages above read them all (`eventOf`). */
+/** The ids by which the call knew an event before that was one with any other. Of a joining that it is told of
+ *  (`joiningOf`) it has one for each side, by which it parts them: where it knew nothing of a side before any joining, the
+ *  id that this had as the two were joined; else no other, since that would tell of a joining within the side. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function asTold<E extends Event>(state: TimeState, ctx: CallContext, event: E): E {
+export function ownIdsOf(state: TimeState, ctx: CallContext, id: string): Own {
+  const seen = idsSeenBy(state, ctx, id);
+  const before = seen.flatMap((one) => (isBeforeAny(one, one.since) ? [one.id] : []));
+  const ids = new Set<string>(before);
+  const joinings = joiningsOf(
+    state,
+    seen.map((one) => one.id),
+  );
+  /** Whether an id was one with this one before the joining at a place: itself, or joined to it then, however far. */
+  const isOf = (side: EventId, place: number, one: EventId): boolean => {
+    for (let at = one; at !== side; ) {
+      const next = joinings.get(at);
+      if (next === undefined || next.place >= place) return false;
+      at = next.into;
+    }
+    return true;
+  };
+  if (before.length < seen.length)
+    for (const { id: one } of seen) {
+      const [told, place] = [joiningOf(state, ctx, one), joinings.get(one)?.place ?? 0];
+      for (const side of told === null ? [] : [told.absorbed, told.into])
+        if (!before.some((known) => isOf(side, place, known))) ids.add(side);
+    }
+  const inOrder = [...joinings].sort(([, a], [, b]) => a.place - b.place);
+  const beneath = (at: string): EventId | undefined => {
+    if (ids.has(at)) return at as EventId;
+    for (const [one, { into }] of inOrder) {
+      const found = into === at ? beneath(one) : undefined;
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  };
+  return {
+    ids,
+    named: (asked) => {
+      for (let at: string | undefined = asked; at !== undefined; at = joinings.get(at)?.into) {
+        const found = beneath(at);
+        if (found !== undefined) return found;
+      }
+      return undefined;
+    },
+  };
+}
+
+/** An event with the ids alone by which the call knew it of those joined into it, since any other would tell that there was
+ *  another. The packages above read them all (`eventOf`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const asKnown = <E extends Event>(state: TimeState, ctx: CallContext, event: E): E =>
+  withAliases(state, ctx, event, () => true);
+
+/** The same as an op answers it, without the id that the call is told the event by (`knownAs`): as another name of itself
+ *  that would tell of a joining. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const asTold = <E extends Event>(state: TimeState, ctx: CallContext, event: E): E =>
+  withAliases(state, ctx, event, (one, own) => one !== own.named(event.id));
+
+function withAliases<E extends Event>(
+  state: TimeState,
+  ctx: CallContext,
+  event: E,
+  isNamed: (one: string, own: Own) => boolean,
+): E {
   if (!event.aliases.some((one) => eventIdOf(one) !== null)) return event;
-  const known = new Set<string>(ownIdsOf(state, ctx, event.id));
-  return { ...event, aliases: event.aliases.filter((one) => eventIdOf(one) === null || known.has(one)) };
+  const own = ownIdsOf(state, ctx, event.id);
+  const isTold = (one: string) => eventIdOf(one) === null || (own.ids.has(one) && isNamed(one, own));
+  return { ...event, aliases: event.aliases.filter(isTold) };
 }

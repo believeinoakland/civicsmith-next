@@ -8,6 +8,7 @@ import { type Statement, sql, type Transaction } from "@civicsmith/kernel-store"
 import type { CascadeReach, EventId, ParticipantId } from "../contract.ts";
 import { keepReaders, type Readers } from "./moves-seen.ts";
 import { must } from "./outcome.ts";
+import { knownAs } from "./put-right.ts";
 import { text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { EVENT } from "./tables.ts";
@@ -73,7 +74,8 @@ export function setOff(state: TimeState, tx: Transaction, ctx: CallContext, move
       for (const bundle of reached.flagged) flagged.add(bundle);
       for (const bundle of reached.unreached) named.add(bundle);
     }
-    if (isTold) for (const fact of facts) beyond.add(fact);
+    // Each event by the id that the caller knows it by, once, since a second would tell that another was joined into it.
+    if (isTold) for (const fact of facts) beyond.add(knownAs(state, ctx, fact) as EventId | ParticipantId);
   }
   return {
     flagged: [...flagged].sort() as Id<string>[],

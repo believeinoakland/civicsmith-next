@@ -25,7 +25,7 @@ import {
   withdrawnSeen,
   withinSeen,
 } from "./events.ts";
-import { asTold, idsSeenBy } from "./ids-seen.ts";
+import { asKnown, asTold, idsSeenBy, ownIdsOf } from "./ids-seen.ts";
 import { accept, refuse } from "./outcome.ts";
 import { joiningOf, sinceSeen } from "./pieces.ts";
 import { text, textOrNull } from "./shapes.ts";
@@ -95,6 +95,23 @@ export function thenOf(state: TimeState, event: EventId, asked: EventId, marked:
     (link_of !== event || ownerOf("relation", text(link), "from") === id);
   return { at, id, aliases: [...acts, ...joined], rows, counts };
 }
+/** The id by which the call knows an event; of one that was never joined to another, the one given. One of which it sees
+ *  only what was withdrawn, and that it knew by none before a joining, has the id that it had then, since only who still
+ *  sees it can have joined it to another since. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export function knownAs(state: TimeState, ctx: CallContext, id: string): EventId {
+  const isJoined = sql`SELECT 1 FROM ${EVENT} WHERE absorbed_into IS NOT NULL AND (id = ${id} OR absorbed_into = ${id}) LIMIT 1`;
+  if (state.rows(isJoined).length === 0) return id as EventId;
+  const known = ownIdsOf(state, ctx, id).named(id);
+  if (known !== undefined) return known;
+  const [asked, event] = [eventIdOf(id), standing(state, id)];
+  const isGone = event !== null && attestationsSeen(state, ctx, event).length === 0;
+  const marked = isGone ? withdrawnSeen(state, ctx, event) : [];
+  const then = event === null || asked === null || marked.length === 0 ? null : thenOf(state, event, asked, marked);
+  if (then !== null && then.rows.length > 0) return then.id;
+  return idsSeenBy(state, ctx, id)[0]?.id ?? (id as EventId);
+}
 /** The last withdrawal of what the call could see of a standing event, and the event as it would read it without any: of
  *  all of it that was withdrawn and that the call would see (`marked`), or, where it sees nothing else of it, of what was
  *  the event's that is told (`then`). What was attested after that withdrawal is no part of it, since whoever reads a
@@ -123,7 +140,7 @@ function beforeOf(
   if (typeof was === "string") return null;
   const byThen =
     then === null ? {} : { id: then.id, aliases: then.aliases, within: withinSeen(before, ctx, event, then.counts) };
-  return { ...whoOf(last), was: asTold(state, ctx, { ...was, ...byThen }) };
+  return { ...whoOf(last), was: asKnown(state, ctx, { ...was, ...byThen }) };
 }
 /** The same of each event that a standing one was made of then, for a call that sees only what was withdrawn of it, so
  *  that a joining since changes nothing; or of that one alone, where the call sees something of it still. */
@@ -203,6 +220,8 @@ export async function eventPutRightRun(
   const then = attested.length > 0 ? null : thenOf(state, event, asked, seenOnce);
   const marked = then?.rows ?? seenOnce;
   if (then !== null && marked.length === 0) return refuse("event_unknown");
+  const last = seenOnce.length === 0 ? null : beforeOf(state, ctx, event, seenOnce, then);
+  const toldOf = (before: EventBefore): EventBefore => ({ ...before, was: asTold(state, ctx, before.was) });
   const seen = new Set(attested.map(({ id }) => text(id)));
   const parts = state
     .rows(sql`SELECT * FROM ${PARTICIPANT} WHERE event = ${event} ORDER BY seq`)
@@ -253,7 +272,7 @@ export async function eventPutRightRun(
     joined,
     parted,
     recorded: attested.map(madeBy),
-    withdrawn: seenOnce.length === 0 ? null : beforeOf(state, ctx, event, seenOnce, then),
-    undone: then === null ? undoneOf(state, ctx, event) : [],
+    withdrawn: last === null ? null : toldOf(last),
+    undone: then === null ? undoneOf(state, ctx, event).map(toldOf) : [],
   });
 }

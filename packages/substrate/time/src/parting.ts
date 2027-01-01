@@ -14,6 +14,7 @@ import { dateHeld, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { readersAmong } from "./moves-seen.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Joining, joiningOf, sinceSeen, statedByOthers, wayUp } from "./pieces.ts";
+import { knownAs } from "./put-right.ts";
 import { tellRelation } from "./relation-feed.ts";
 import { LIST_MAX, memberReason, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
@@ -40,7 +41,7 @@ export async function partEventsRun(
   const theirs = [...new Set(args.value.theirs)];
   if (theirs.length > LIST_MAX) return refuse("arguments_malformed");
   const absorbed = eventIdOf(args.value.event);
-  const joining = absorbed === null ? null : joiningOf(state, ctx, absorbed);
+  const joining = absorbed === null ? null : joiningToldBy(state, ctx, absorbed);
   if (joining === null) return refuse("events_not_joined");
   const since = sinceSeen(state, ctx, joining);
   const relations = since.relations.filter(({ id }) => theirs.includes(id));
@@ -61,6 +62,17 @@ export async function partEventsRun(
     parted: viewOf(state, ctx, joining.absorbed),
     cascade: reached.value,
   });
+}
+
+/** The joining that the call is told of by this id: the event's own; or, where the call knew it by this one and isn't told
+ *  that it was joined to another before, the next that it is told of, of what it then was a part of. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function joiningToldBy(state: TimeState, ctx: CallContext, id: EventId): Joining | null {
+  for (const absorbed of wayUp(state, null, id)) {
+    const joining = absorbed === id || knownAs(state, ctx, absorbed) === id ? joiningOf(state, ctx, absorbed) : null;
+    if (joining !== null) return joining;
+  }
+  return null;
 }
 
 /** An event as the call sees it, or `null` where it sees nothing of it any more. */

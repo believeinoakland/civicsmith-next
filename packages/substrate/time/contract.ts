@@ -714,7 +714,8 @@ export const mergeEvents: Op<
 export type NotJoined = "events_not_joined";
 
 /** Parts an event that was joined into another by mistake, with what was added since that is its own (`theirs`: of the
- *  ids that `eventPutRight` gives in `since`). Each has again what it had as they were joined, under its own id: what
+ *  ids that `eventPutRight` gives in `since`); an id by which the call knew something that was joined with it names it too.
+ *  Each has again what it had as they were joined, under its own id: what
  *  the call may not see goes along, and isn't told of; a relation that the joining withdrew stands as it was recorded.
  *  What was added since and isn't named stays with the kept one. Either answers `null` where the call sees nothing of
  *  it now. Whatever rests on either is flagged, though neither's date moved. */
@@ -909,7 +910,8 @@ export const importSourceRows: Op<
 
 // ---- reading events ----
 
-/** Takes an event, and answers it. */
+/** Takes an event, and answers it: to a package, by the id that stands; to whoever asks from outside, by the one that they
+ *  know it by (`eventKnownAs`), as `app/plane` sees to for every op. Its `aliases` leave that one out. */
 export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed | EventUnknown | WhenStale, "look"> =
   acts.readEvent;
 
@@ -1163,9 +1165,10 @@ export const knownBy: (
 ) => readonly (readonly Id<string>[])[] = reads.knownBy;
 
 /** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
- *  joining; else the first by which it did; else the one that it reads the event under. By it a package writes what a
- *  member keeps of an event, so that once two are parted again each member has their own still; and by it a kept id is
- *  answered, so that none is named to who never knew it. One never seen is answered as given. */
+ *  joining, or is told of that; else the nearest to it by which it did; else the one that
+ *  it reads the event under. By it a package writes what a member keeps of an event, so that once two are parted again
+ *  each member has their own still; and by it a kept id is answered, so that none is named to who never knew it. One never
+ *  seen is answered as given. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventKnownAs: (time: Time, ctx: CallContext, id: Id<string>) => EventId = reads.eventKnownAs;
 
