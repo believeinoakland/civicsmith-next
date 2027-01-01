@@ -98,13 +98,10 @@ First what is untrue of a government, a court or a person, in public before insi
 
 Each was held against claude/br-next by a search of the code; whoever closes it looks once more.
 
-- `v0sc9r`'s new title: `n584y0n4x` and `ns37s79e6` cite it since 1392. `n6esn0db2`, `n9f1njma9` and `nyvhxdrqv` stand on packages that cite it nowhere. 1392 is on `main` now: close all five.
-- `njstsv6a8`: the To-do comes with 1394. Its last line, the project's link to its acts, is the third report of `n4v5zecds` word for word (unit 5). Close it with 1394.
-- `nsexq9g6s`: all is met but 1-5, and that is `ns3xty828` whole. Close it, and keep that one.
-- `ngrrada4w`: 2-10, 2-11, 2-12 and 2-17 are built. Left is 2-15: a suit whose kind the place's list lacks goes by a wrong one. `ndr52tnr3`: all but 2-9 (weight 4, no cause found) is built. Raise the two rests by themselves, or let them wait for the next walk.
-- `n4srdnq2k` ("filed" is a kind of date): `substrate/time` has it; `substrate/calendar` lists no kinds.
-- `njywp27kg` (a default that an entry names may be shown): `ui/matter` chooses nothing beforehand.
-- `ng10y6d8h` (what a recipe can't say): `substrate/like-cases` only names the entry.
+- Closed after one more look (1 January, 11:25 UTC): `n584y0n4x` `ns37s79e6` `n6esn0db2` `n9f1njma9` `nyvhxdrqv` `nsexq9g6s` `n4srdnq2k` `njywp27kg` `ng10y6d8h`.
+- `njstsv6a8` closes with 1394; its last line is the third report of `n4v5zecds` (unit 5).
+- `ngrrada4w`: left is 2-15, a suit whose kind the place's list lacks goes by a wrong one. `substrate/judgments` (src/proceedings.ts:201) has to change first. Goes with the next change there, else a unit of its own after 8.
+- `ndr52tnr3`: left is 2-9: papers read "a name that is still being read" after a claim (no cause found), and a "recorded by" that floats. With units 7 and 8.
 
 **Met in part, and the rest stands in its unit:** `n5q042jw6`: left are 3-9 and 4-4, and what its parts 2 to 5 ask, where I didn't look. `n3njz16vz`: the size alone. `njz8zvetm`: the second report alone. `n9kwmdb60`: the sentence is there. `ncxmcpcwh`: part 1 is met; of parts 2 to 5 I didn't look. `n4v5zecds`: 6-5 is met. `n6twwn2r3`: F30 and F31 are met; left are F29 in part and 6-9. `n0nhwsttd`: 4-12 and F9 are met. `n3x6ybnyc`: 1-8 alone. `njtpakgw0`: parts 1, 2 (with sm-b27-twice), 3, 4 and 6 are built; left are 5, 2-17 and the source that names whoever took part; at 2-3 and 2-9 I didn't look. `ndv3ngsqk`: its first report is met.
 
