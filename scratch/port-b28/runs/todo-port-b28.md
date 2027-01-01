@@ -112,3 +112,5 @@
 - 12:46 J2 + R-B's commit + main 388dd1a1a2 in the joint. Wait for 1394 on main before the list.
 - 12:48 F1 BUILT aaebcf2f89 (1 needless: 8 OF OURS in all), joint taken in; its CODE READER going. THREE NOTICES (beneath): left-f1.md (a)-(c).
 - 12:48 DESCRIPTION worker going: p19/b28-joint/pr.md, ids.txt, findings.md.
+- 12:53 R-A SOUND, its b6212a34d5 read by me (right), JOINED. Needless now 12 of ours (4 of R-A).
+- raised: dataset-forms FrozenOf (w1, unlinked number)
