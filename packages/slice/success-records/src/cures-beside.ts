@@ -6,6 +6,7 @@ import { cureOf } from "@civicsmith/slice-breach-effects";
 import type { CureShown, DeterminationId } from "@civicsmith/slice-determinations";
 import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { countsIn } from "./held.ts";
 import { ownSight } from "./own-acts.ts";
 import { State } from "./state.ts";
 import { cureIs, eventIs, inLine, isCureGone, linkedTo, mayTellWithdrawn } from "./withdrawn.ts";
@@ -32,7 +33,9 @@ export const curesBeside: typeof C.curesBeside = (handle, ctx, { determination, 
     // Who linked it once the event was withdrawn for the project sees that event by another paper, of which this would tell.
     const withdrawn = eventWithdrawn(time, own, one.event);
     const isSince = withdrawn.length > 0 && withdrawn.every((its) => value.at >= its.at);
-    const isOfAll = cureOf(effects, own, one.cure).ok && !isSince;
+    // A later act judged in another project isn't told to all of this one, as `cureIs` has it.
+    const isSeenByAll = one.document === null ? one.project === project : countsIn(state, project, one.document.id);
+    const isOfAll = isSeenByAll && !isSince;
     if (isOfAll && isGone && cureIs(state, project, one) === "withdrawn") gone.push(one);
     else if (isOfAll && !isGone && value.stands && isShown) stand.push(value);
     else if ((isGone || value.stands) && isSeen(one.cure)) apart.push(value);
