@@ -9,13 +9,13 @@
 // | only what not all of the project could see was withdrawn, and not all see what is left | `unseen`: it counts no more, and who couldn't see that isn't told why |
 //
 // It asks no standing of a determination, since a prepared case would be asked in turn.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type CureLinked, consequenceOf, cureOf, curesLinked, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
-import { type DeterminationId, determinationLine } from "@civicsmith/slice-determinations";
-import { eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
-import { countsIn, isHeld } from "./held.ts";
+import { type DeterminationId, determinationLine, determinationSight } from "@civicsmith/slice-determinations";
+import { eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { countsIn } from "./held.ts";
 import type { Subject } from "./outcomes.ts";
 import { ownSight } from "./own-acts.ts";
 import type { State } from "./state.ts";
@@ -51,27 +51,41 @@ export const inLine = (state: State, determination: string) =>
 /** The event of a determination's act. */
 export const eventOfAct = (state: State, determination: string): string | null =>
   inLine(state, determination)?.event ?? null;
-/** Whether nobody can be told of the event of a determination's act any more, though nothing of it was withdrawn: whatever
- *  attested it was removed for good. */
-// canon:tnxf4b — The removal of cited material is never silent
-export function isEventGone(state: State, determination: string): boolean {
-  const { time, whole } = state.given;
-  const event = eventOfAct(state, determination);
-  const read = event === null ? null : eventOf(time, whole(), event);
-  if (event === null || read?.ok !== false || read.code !== "event_unknown") return false;
-  return eventWithdrawn(time, whole(), event, true).length === 0;
-}
-/** Whether every paper by which the whole project knew that event was removed for good, and nothing of it was withdrawn,
- *  though one that not all of the project sees may attest it still. */
+/** How the act of a determination that a published edition states is told to one call, and the one place where that is
+ *  judged, by what the project and the call may see and by nothing else (`ActToCall`), so that whatever a paper out of the
+ *  call's sight holds of it, or held, the call reads the same at the same time: that it was `withdrawn`, where the project
+ *  goes by it no more and the call could see what was, and when, as far as that is told here; `gone`, once every paper by
+ *  which it knew it was removed for good; else `as_read`, as its rules read to it, or that this is withheld. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function isEventGoneHere(state: State, project: Id<string>, determination: string): boolean {
-  const { time, whole } = state.given;
-  const [event, own] = [eventOfAct(state, determination), ownSight(state, project)];
-  const read = event === null ? null : eventOf(time, own, event);
-  if (event === null || read?.ok !== false || read.code !== "event_unknown") return false;
-  if (eventWithdrawn(time, whole(), event, true).length > 0) return false;
-  const known = knownBy(time, own, event as Id<string>, null);
-  return known.length > 0 && known.every((documents) => documents.some((one) => !isHeld(state, one)));
+// canon:tnxf4b — The removal of cited material is never silent
+export type ActFor = "gone" | "as_read" | { readonly withdrawn: Instant | null };
+export function actFor(state: State, ctx: CallContext, project: Id<string>, determination: string): ActFor {
+  const act = determinationSight(state.given.determinations, ctx, determination)?.act ?? "unknown";
+  if (act === "unknown") return "as_read";
+  if (act !== "seen") return act;
+  // It sees the event still, if only by a paper that not every owner sees.
+  const event = eventOfAct(state, determination);
+  const isOver = event !== null && eventIs(state, project, event) !== "counts" && mayTellWithdrawn(state, ctx, event);
+  return isOver ? { withdrawn: withdrawnSince(state, ctx, project, event) } : "as_read";
+}
+/** When an event was last withdrawn, as the whole project could see it, or else the call. */
+export function withdrawnSince(state: State, ctx: CallContext, project: Id<string>, event: string): Instant | null {
+  const { time } = state.given;
+  const ofAll = eventWithdrawn(time, ownSight(state, project), event, true);
+  const all = ofAll.length > 0 ? ofAll : eventWithdrawn(time, ctx, event, true);
+  return all.reduce<Instant | null>(
+    (last, { at }) => (last === null || compareInstants(at, last) > 0 ? at : last),
+    null,
+  );
+}
+/** Whether the later act by which a cure goes is gone so for a call, by any determination of its line that it knew it by. */
+export function isLaterGone(state: State, ctx: CallContext, project: Id<string>, cure: string): boolean {
+  const { effects, determinations, whole } = state.given;
+  const read = cureOf(effects, whole(), cure);
+  if (!read.ok || !("followed" in read.value.by)) return false;
+  return determinationLine(determinations, read.value.by.followed, state.within ?? undefined).some(
+    (one) => actFor(state, ctx, project, one.determination) === "gone",
+  );
 }
 /** How the event of a determination's act counts for a case of a project. */
 export const actIs = (state: State, project: Id<string>, determination: string): EventIs => {

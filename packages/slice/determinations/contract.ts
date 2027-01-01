@@ -24,7 +24,8 @@
 // are left out whole. Nothing only withheld reads as none, unproven or not established.
 // Once an act's event was withdrawn for a call, a determination made since tells it neither which act it is of nor in
 // whose place it stands, as it tells who never saw the event; the one before reads as if none had, and the call acts on
-// that no more, nor has a To-do of it.
+// that no more, nor has a To-do of it. So is one told that was made since every paper by which the call knew the event
+// went for good; where the record doesn't tell when, each but the line's first.
 //
 // Rule: a piece that went. Once a document is removed from the record for good, nothing here keeps where in it a piece lay,
 // since that is a digest of what it held: a piece of it is then named by the document's id, with an empty address, which
@@ -339,19 +340,18 @@ export type DeterminationsStart = {
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
-/** Another package refused a registration: the detail has its name and its code. */
+/** Another package refused a registration: the detail names it and its code. */
 export type RegistrationRefused = "registration_refused";
 
 /** What determinations registers with the scheduler. It reads what moved in the published record, imported and
  *  held cases, what the evidence shows, the norms and whom they bind, for the mark beside a norm alone, the questions, the
  *  record's flags, and what no longer stands in a newer copy, once for each pairing. Of each determination that so came to read undetermined, or came
- *  back by itself, it writes a note, the feed's entry and the To-do together, by how it stands in that transaction, so a
- *  look recorded meanwhile wins; a further cause raises nothing. It has `slice/norm-answers` hold each norm that it
- *  doesn't, as after a copy is put back; once a document is gone for good it takes out the address of each piece of it.
- *  It also goes through those that stand, for what a lost signal hid, and clears a flag of which nobody is left to be told.
+ *  back by itself, it writes a note, the feed's entry and the To-do together, as it stands in that transaction, so a look
+ *  recorded meanwhile wins; a further cause raises nothing. It has `slice/norm-answers` hold each norm that it doesn't, as
+ *  after a copy is put back, and takes out the address of each piece of a document gone for good. It also goes through
+ *  those that stand, for what a lost signal hid, and clears a flag of which nobody is left to be told.
  *
- *  It takes a bounded batch a firing, writes what it found before it moves its positions, and asks no AI. A read waits for
- *  it only for a newer copy. */
+ *  It takes a bounded batch a firing, writes what it found before it moves its positions, and asks no AI. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -364,11 +364,10 @@ export type RegistrationRefused = "registration_refused";
 export type DeterminationsConsumer = "determination-standing";
 
 /** Takes what determinations is given; registers its type, the check that only its own acts write its bundles, the
- *  reader of the project each is of, its consumer and its producer of items; provides every op below; and returns the
- *  handle. Called once, at startup.
+ *  reader of each one's project, its consumer and its producer of items; provides every op; and returns the handle. Once.
  *
- *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
- *  who holds contribute and has joined the record's project. None admits a caller with no credential. */
+ *  Every op that looks admits a member's session and the assistant; every authored op the session of a member who holds
+ *  contribute and has joined the record's project. None admits a caller with no credential. */
 // canon:6yerxn — A member takes every act that commits the team
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export const startDeterminations: (
@@ -379,26 +378,26 @@ export const startDeterminations: (
   { readonly package?: string; readonly packageCode?: string }
 > = start;
 /** What determinations does over its own tables once a team's copy is put back: the feeds go on past the last position
- *  given, and what reads undetermined is noted anew, telling nobody again of what a look settled. Every record and look is as it was; a comparison not yet used is gone. */
+ *  given, and what reads undetermined is noted anew, telling nobody again of what a look settled. Every record and look
+ *  is as it was; a comparison not yet used is gone. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const determinationsRebuild: (determinations: Determinations) => OwnerRebuild = built.determinationsRebuild;
 
-/** The most items on a page of a read. A larger limit is read as this one, and one that is no positive whole number as 1. */
+/** The most items on a page of a read. A larger limit is read as this one, one that is no positive whole number as 1. */
 export const DETERMINATIONS_PAGE_MAX: 200 = declared.DETERMINATIONS_PAGE_MAX;
-/** A page of a read: its items, and the opaque position to read on from, `null` when nothing more that the call
- *  may see follows. */
+/** A page of a read: its items, and the opaque position to read on from, `null` when the call may see no more. */
 // canon:m3nb22 — A count is a disclosure
 export type DeterminationsPage<T> = { readonly items: readonly T[]; readonly next: string | null };
-/** The position is not one the read gave. */
+/** No position that the read gave. */
 export type PositionMalformed = "position_malformed";
 
 // ---- shared by the acts ----
 
-/** The longest texts, in characters: a cause, a statement, a rationale or a reason; a note on a row, whom a consequence
- *  reached, a figure's label or a question. */
+/** The longest texts, in characters: a cause, a statement or a reason; a note, whom a consequence reached, a figure's
+ *  label or a question. */
 export const DETERMINATIONS_TEXT_MAX: { readonly statement: 2000; readonly note: 500 } =
   declared.DETERMINATIONS_TEXT_MAX;
-/** The most one record holds: `rows` over all its norms; `questions` for one norm; and `evidence` for one statement. */
+/** The most one record holds: `rows` over all its norms, `questions` for a norm, `evidence` for a statement. */
 export const DETERMINATIONS_MAX: {
   readonly findings: 50;
   readonly norms: 50;
@@ -406,17 +405,17 @@ export const DETERMINATIONS_MAX: {
   readonly questions: 20;
   readonly evidence: 50;
 } = declared.DETERMINATIONS_MAX;
-/** One of those bounds is passed (rule: what a refusal tells). */
+/** One of those bounds is passed. */
 export type TooMany = "too_many";
-/** A text is blank, longer than its bound, or not one a document can carry. It is never cut. */
+/** A text is blank, over its bound, or none a document can carry. It is never cut. */
 export type TextMalformed = "text_malformed";
 
-/** What a member writes, with the mark of the machine's draft it began as, `null` for none. */
+/** What a member writes, with the mark of the draft it began as, or `null`. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
 
 /** Why a member does something, in their own words. No machine drafts one, so `drafted` is always `null`: a reason
- *  given with a draft's mark is `arguments_malformed`. A mark that one was kept with before stays beside it. */
+ *  given with a mark is `arguments_malformed`. One that it was kept with before stays beside it. */
 // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
 export type Reason = { readonly words: string; readonly drafted: null };
@@ -921,8 +920,8 @@ export type FoundToLay = {
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
  *  `withheld` telling where one may that is withheld from it; `causesSaid`, the acts that said a cause or took one back,
  *  the oldest first, whose words are held still, to be removed for good by `expungeFromDeterminations` though no page
- *  gives them: none while anything of a norm's answers that isn't gone for everybody is withheld from the call, or the
- *  act's event was withdrawn for it;
+ *  gives them: none while anything of a norm's answers is withheld from the call, but for an act's whose papers are gone
+ *  that it knew it by, or the act's event was withdrawn for it;
  *  `comparison`, the one it drew on, whether the machine prepared it, and what of it can still be laid; `supersedes` is the
  *  one it took the place of; `lookedAgain` each time a member looked again, and `fell` each time it read undetermined, by
  *  which causes, but for one about a thing the call may not see, `until` `null` while it does; both the oldest first. */
@@ -1091,12 +1090,11 @@ export const proposeComparison: Op<
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openComparisons: Op<ProposalsAsked, readonly OpenProposal<ComparisonShown>[], ArgumentsMalformed, "look"> =
   comparing.openComparisons;
-/** The comparison is not held, was drawn on already, or set aside where the act is to set it aside, is of another project, event or office than the
- *  determination, or names something the call may not see; all alike. */
+/** The comparison is not held, was drawn on or, where the act is to set it aside, set aside already, is of another
+ *  project, event or office than the determination, or names what the call may not see; all alike. */
 export type ComparisonUnknown = "comparison_unknown";
-/** Takes a comparison and why, or `null`, and sets it aside: it is open no more, and stands apart with who set it
- *  aside, when and why. A determination takes one up, set aside or not, by naming it, and the record keeps which. Rung:
- *  reversible. */
+/** Takes a comparison and why, or `null`, and sets it aside: it is open no more, and stands apart with who did so, when
+ *  and why. A determination takes one up, set aside or not, by naming it, and the record keeps which. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setComparisonAside: Op<
   SettingAside,
@@ -1104,11 +1102,11 @@ export const setComparisonAside: Op<
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | ComparisonUnknown,
   "authored"
 > = comparing.setComparisonAside;
-/** The question was not opened from a conflict in the record that the call may see both sides of. */
+/** The question was opened from no conflict of which the call may see both sides. */
 export type NotAContradiction = "not_a_contradiction";
 /** Takes a question opened from a conflict, and which of its two sides the member says states the standard, and answers
  *  the two as a determination may start from them: what is required and what was done, each in the record's words with
- *  its source and date. The side is the member's to name. It answers no cause and no outcome. */
+ *  its source and date. It answers no cause and no outcome. */
 // canon:537qee — Obligation against act is routed to the determination
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export const comparisonFrom: Op<
@@ -1120,9 +1118,9 @@ export const comparisonFrom: Op<
 
 // ---- removing what may not be held ----
 
-/** Something named never held words here, or the caller may not see it; the refusal names each. */
+/** What is named never held words here, or the caller may not see it; the refusal names each. */
 export type NothingThere = "nothing_there";
-/** A lawful demand of a kind no active profile lists. */
+/** A demand of a kind no active profile lists. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes the acts that wrote what is to go, of a breach's harm and cures too, or a comparison held apart, the ground
@@ -1133,15 +1131,15 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *
  *  A comparison that names what the caller may not see, hidden or gone, is as one not there. `comparisonsOfGone` takes a
  *  project, and with it go all of its comparisons, open, set aside or drawn on, that name something since gone, as an act told of only by a document since expunged: no read shows these. One that also names a thing hidden from the caller
- *  stays, untold, for somebody who may see that; where none goes nothing is there, so a repeated act leaves it out.
+ *  stays, untold, for who may see that; where none goes nothing is there, so a repeated act leaves it out.
  *
- *  Of an AI's comparison whoever isn't told all its words removes but why they set it aside themselves.
+ *  Of an AI's comparison whoever isn't told all its words removes only why they set it aside.
  *
  *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on;
  *  of an AI's comparison, while any stands in the team, since its words may rest on anything.
- *  Every hold is asked before anything goes, then each record in one commit. What is gone is passed over, so the act may be
- *  repeated after a stop. Its reason can't be cut later: one that begins with a web address is
- *  `text_malformed`. It asks for the password. Rung: terminal, never undone. */
+ *  Every hold is asked before anything goes, then each record in one commit. What is gone is passed over, so the act may
+ *  be repeated after a stop. Its reason can't be cut later: one that begins with a web address is `text_malformed`. It
+ *  asks for the password. Rung: terminal. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1561,12 +1559,16 @@ type Telling<T> = (
   norm: { readonly norm: string; readonly portion: string | null },
   that: "followed" | "not_followed",
 ) => T;
-/** Takes an id from outside, and returns the determination, where the call may see it, with what `gate` answers of its
- *  project; the documents of its norms' text kept from the call; `seesAct`, whether it sees the act's event, and knew it
- *  before a joining or by then; `mayTell`, whether it may be told that a norm reads so for the act, or once did: it is
- *  told that it reads so now, or nothing of how it reads, or once read, is withheld from it; never where the act's event
- *  was withdrawn for it; `toldBefore`, when that was, if it might be told so until then, else `null`; and `line`, those
- *  of its line told to be of its act. */
+/** What became for one call of a determination's event, by the id named there and by what the call sees, or saw, alone:
+ *  `seen`, still; `unknown`, it never knew it so, or by a paper limited since; `withdrawn`, the last of what it saw then;
+ *  `gone`, each paper by which it knew it was removed for good, or the file it was read in. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type ActToCall = "seen" | "unknown" | "gone" | { readonly withdrawn: Instant };
+/** Takes an id from outside, and returns the determination, where the call may see it, with its project's `gate`; the
+ *  documents of its norms' text kept from the call; `seesAct`, whether it sees the act's event, and knew it before a
+ *  joining or by then; `act`, what became of that; `mayTell`, whether it may be told that a norm reads so for the act, or
+ *  once did: it is told so now, or nothing of how it reads, or once read, is withheld from it; never where the event was
+ *  withdrawn for it; `toldBefore`, when that was, if it might be told so until then; and `line`, those told to be of its act. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
@@ -1578,6 +1580,7 @@ export const determinationSight: (
   readonly gate: ProjectGate;
   readonly kept: readonly string[];
   readonly seesAct: boolean;
+  readonly act: ActToCall;
   readonly line: readonly DeterminationId[];
   readonly mayTell: Telling<boolean>;
   readonly toldBefore: Telling<Instant | null>;
