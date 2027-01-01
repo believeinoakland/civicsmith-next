@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { eventIdsSeen } from "@civicsmith/substrate-time";
+import { eventIdsSeen, limitedTo } from "@civicsmith/substrate-time";
 import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
@@ -81,8 +81,9 @@ export function rowsFor(
 }
 
 /** What must be seen, beside the event that sets it off, to be told of a match of the occurrence that the call reads: the
- *  documents of each attestation by which it does, any one of which is enough. None (`null`) where whoever sees the event
- *  reads the match: nothing was joined into it, or the match was made after all that was. */
+ *  documents of each attestation by which it does, any one of which is enough, those limited the least first. None
+ *  (`null`) where whoever sees the event reads the match: nothing was joined into it, or the match was made after all
+ *  that was. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function readBy(
   state: ObligationsState,
@@ -102,7 +103,11 @@ export function readBy(
   const ids = eventIdsSeen(state.time, ctx, of.trigger.ref as never);
   const under = row && ids.find(({ id }) => keyOf(of, id) === keptUnder(row));
   if (row === undefined || under === undefined) return null;
-  return Object.values(under.joined).every((joined) => isSince(row, joined)) ? null : under.by;
+  if (Object.values(under.joined).every((joined) => isSince(row, joined))) return null;
+  const limits = (documents: readonly Id<string>[]) => documents.flatMap((one) => limitedTo(state.time, one)).length;
+  return under.by
+    .flatMap(({ since, documents }) => (since === null || isSince(row, since) ? [documents] : []))
+    .toSorted((a, b) => limits(a) - limits(b));
 }
 
 /** The keys by which the call knows an occurrence: that of the event that stands, and of each joined into it of which it
