@@ -6,7 +6,7 @@ Once a day `slice/action-dates` looks at every date that cites a passage, whatev
 
 - `slice/plans` registerDaysMissing -> none: it fills the slot as it starts, in the same pull request.
 - `slice/action-dates` * -> none: a date goes by what was found last, where its text can't tell now; no call has to change.
-- `slice/plans` * -> none: comments alone.
+- `slice/plans` * -> none: the rest is comments alone.
 - `slice/steps` StepsStart -> none: `app/plane` and the test worlds give `contents` in the same pull request.
 - `slice/steps` recordStepLook -> none: no package calls it, and its codes are the same.
 - `slice/steps` * -> none: the rest is comments alone.
