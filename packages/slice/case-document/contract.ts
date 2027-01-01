@@ -695,8 +695,8 @@ export type DisclosedContradiction = {
  *  event met a duty or used a power, by how it tells the event, and at an item of the timeline, by what that says. What the publisher says of it stands in
  *  `publisherSays`. `notInText`, as the record has it: `says` is an amount that the words cited for it were found not to
  *  have, which each form of the page tells as what a member entered; `beneathNotInText`, that the figure on which that
- *  amount rests in the end was so found, where the amount itself cites no words, told in the same way: never both, and
- *  left out otherwise. `noWords`: the case gives no words of the side, and
+ *  amount rests in the end was so found, where the amount itself cites no words, which is told of that figure: never
+ *  both, and left out otherwise. `noWords`: the case gives no words of the side, and
  *  `says` is its own sentence on why, as that the document is out of use or that something in it is covered; the record
  *  may have the side's words later, and it is the same side then. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks

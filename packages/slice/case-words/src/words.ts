@@ -664,7 +664,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "contradiction.not_in_text":
     "This amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
   "contradiction.not_in_text_beneath":
-    "This amount rests on another figure, and that one was not found in the words cited for it. So it is what a member of the team entered, and not the source's own words.",
+    "This amount rests on another figure, and that one was not found in the words cited for it: it is what a member of the team entered, and not the source's own words.",
   // canon:g2hjvc — The disclosure reaches one level, and says so
   "contradiction.one_level":
     "This reaches one level: what each finding this case puts forward claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",

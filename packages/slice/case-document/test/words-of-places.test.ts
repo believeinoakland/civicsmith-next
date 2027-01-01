@@ -72,7 +72,7 @@ test("an office stated against stands by its name after a colon, bound by a rule
 });
 
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-test("an amount that rests on a figure not found is told as what a member entered, and bears out no sentence", () => {
+test("an amount that rests on a figure not found is told with that figure, and bears out no sentence", () => {
   const SAID = words["contradiction.not_in_text_beneath"];
   const at = { to: "leg", finding: "lease", leg: 0 } as const;
   const resting: CarriedSide = { at, says: "$1,402", beneathNotInText: true };

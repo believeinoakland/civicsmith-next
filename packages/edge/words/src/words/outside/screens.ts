@@ -1251,7 +1251,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
   },
   "screen.published.side-amount-entered-beneath": {
-    en: "This amount rests on another figure, and that one was not found in the words cited for it. So it is what a member of the team entered, and not the source's own words.",
+    en: "This amount rests on another figure, and that one was not found in the words cited for it: it is what a member of the team entered, and not the source's own words.",
   },
   "screen.published.side-hidden": {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
