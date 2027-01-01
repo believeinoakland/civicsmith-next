@@ -156,7 +156,9 @@ export const Cases = casesObject({
         { name: "field", value: "para" },
         { name: "reason", code: "not_whole", owner: "@civicsmith/found-passages" },
       ]);
-      const [size, bound] = (await facts({ ...PARA(0), ref: "x".repeat(20_000) })) as readonly RefusalFact[];
+      // A name that the place's own fields don't bear out is never taken as sent, so that only a field can be too long.
+      const long = { kind: "sheet-cell", ref: "A1", sheet: "x".repeat(20_000), cell: "A1" };
+      const [size, bound] = (await facts(long)) as readonly RefusalFact[];
       assert.deepEqual([size?.name, bound?.name], ["size", "bound"]);
       assert.ok(Number(size?.value) > Number(bound?.value));
       const outside = await w.ask("ann", markCitable, { document, place: PARA(9), quote: null });
