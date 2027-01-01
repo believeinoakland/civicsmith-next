@@ -37,7 +37,6 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
 import { instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
-  type ExpungeGround,
   parseActor,
   type Row,
   read,
@@ -50,7 +49,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { BAR, BAR_KEY, HELD, KEPT, KEPT_FILE, KNOWN_BY, MARK, MEANT, MOVED, ORIGIN_GONE } from "./tables.ts";
+import { BAR, BAR_KEY, HELD, KEPT, KEPT_FILE, KNOWN_BY, MARK, MEANT, MOVED } from "./tables.ts";
 import { accept, digestOf, must, refuse, textIn, utf8 } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -216,20 +215,6 @@ export const bumpAll = (tx: Transaction, register: string): void =>
  *  file is all that did. */
 export function tell(tx: Transaction, register: string, row: string | null, did: C.RowMoved["did"], at: Instant): void {
   runIn(tx, sql`INSERT INTO ${MOVED} (register, row, did, at) VALUES (${register}, ${row}, ${did}, ${at})`);
-}
-/** Tells that a register's file says otherwise from where it came, since its document was expunged, and by which act. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export function tellOriginGone(
-  tx: Transaction,
-  register: string,
-  { ground: { ground }, by, at }: { readonly ground: ExpungeGround; readonly by: string; readonly at: Instant },
-): void {
-  tell(tx, register, null, "origin_changed", at);
-  if (ground === "confidential" || ground === "unlawful_to_hold")
-    runIn(
-      tx,
-      sql`INSERT INTO ${ORIGIN_GONE} (position, ground, by_actor) SELECT max(position), ${ground}, ${by} FROM ${MOVED}`,
-    );
 }
 export const noteChanged = (tx: Transaction, register: string, at: Instant): void =>
   void runIn(
