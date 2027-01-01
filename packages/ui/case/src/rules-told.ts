@@ -5,7 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { CaseNotice, RuleUnstated } from "@civicsmith/slice-case-check-forms";
 import { called, layout, list, said, strong, together, type View } from "@civicsmith/ui-shell";
 import { actFits } from "./case-acts.ts";
-import { type CaseView, type Draft, documentsHeld, mayWrite } from "./case-seen.ts";
+import { type CaseView, chosenOf, type Draft, documentsHeld, mayWrite } from "./case-seen.ts";
 import { saving } from "./case-writing.ts";
 import { documentAmong, isOwner, line, matterAt, publicCase, sentences, small, valueIn, way } from "./parts.ts";
 import {
@@ -89,6 +89,19 @@ function behind(view: CaseView, act: Act | null, rule: RuleOf, why: RuleUnstated
   );
 }
 
+/** Whether each finding of a held case that an act rests on is among the draft's own, and so first published with this
+ *  edition. Of one that the reader doesn't see, or of another case, nothing is told. */
+// canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+function isFirstHere(view: CaseView, act: Act | null): boolean {
+  const draft = valueIn(view.readings.draft);
+  if (act === null || draft === null || act.given.withheld) return false;
+  const own = chosenOf(draft);
+  const held = act.given.rests.flatMap((one) => (one.from === "held" ? [one] : []));
+  const isOfCase = ({ as }: (typeof held)[number]): boolean =>
+    draft.stands.as === "new_case" || String(as.case) === String(draft.stands.case);
+  return held.length > 0 && held.every((one) => own.includes(String(one.finding)) && isOfCase(one));
+}
+
 /** What a notice says beyond its own sentence. `above`: the reason that the case's own
  *  sentence right above it gives, `null` where none stands there. */
 function beyond(view: CaseView, act: Act | null, one: RuleNotice, above: string | null): View | null {
@@ -140,6 +153,11 @@ function beyond(view: CaseView, act: Act | null, one: RuleNotice, above: string 
     // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
     case "act_fits_another":
       return actFits(view, one);
+    // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+    case "waits_for_publication":
+      return small(
+        said(isFirstHere(view, act) ? "screen.case.rule-next-edition" : "screen.case.rule-after-publication"),
+      );
     case "shown_no_more":
       return "what" in one.of ? small(said(codeWord("case-checks", one.of.what))) : null;
     default:

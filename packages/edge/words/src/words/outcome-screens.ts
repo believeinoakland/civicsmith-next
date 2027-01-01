@@ -7,4 +7,21 @@
 import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
-export const OUTCOME_SCREEN_WORDS = {} as const satisfies Record<string, ScreenWord>;
+export const OUTCOME_SCREEN_WORDS = {
+  "screen.case.needs-nothing-rule-waits": {
+    en: "Every check was made, and nothing stops this edition. A rule put into it isn't stated yet, since a finding that it rests on isn't published yet.",
+  },
+  "screen.case.rule-after-publication": {
+    en: "A rule goes into a case once the finding that it rests on is published. Put it into an edition that is made after that.",
+  },
+  "screen.case.rule-next-edition": {
+    en: "Its finding is first published with this edition. The rule can go into the next one: publish this one, then put it in.",
+  },
+  "screen.case.say-who-gave": { en: "Say who gave it" },
+  "screen.matter.ask-with-day": {
+    en: "To have every day counted, ask the office to write “on or before” or “up to and including”, and then",
+  },
+  "screen.matter.doesnt-cover": { en: "It doesn't cover" },
+  "screen.matter.doesnt-cover-from": { en: "It doesn't cover the days from" },
+  "screen.matter.doesnt-cover-to": { en: "to" },
+} as const satisfies Record<string, ScreenWord>;

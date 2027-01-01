@@ -193,6 +193,20 @@ function laidShown(of: Of, laid: Laid, isLeftOut = false): View {
     ),
   });
 }
+/** The days at one end that a writing of the record's keeper doesn't speak of; and, where they are the last of those asked
+ *  for, what to ask the office for, by which that day would count. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+const lackingShown = ({ from, to, last }: NonNullable<Read["gave"][number]["lacks"]>): View =>
+  paragraph(
+    ...(from === to
+      ? [said("screen.matter.doesnt-cover"), space, day(from)]
+      : [
+          ...[said("screen.matter.doesnt-cover-from"), space, day(from), space],
+          ...[said("screen.matter.doesnt-cover-to"), space, day(to)],
+        ]),
+    called(". "),
+    ...(last ? [said("screen.matter.ask-with-day"), space, day(to), called(".")] : []),
+  );
 /** Why something laid gave no answer, with the sentences that a person has to read; or that another counts before it.
  *  Nothing of it is told where how the rule reads is withheld. */
 function countedAs({ rule, question }: Of, { laid }: Laid): readonly View[] {
@@ -201,9 +215,10 @@ function countedAs({ rule, question }: Of, { laid }: Laid): readonly View[] {
   const gave = read.gave.filter(({ by }) => by === String(laid));
   const unread = gave.flatMap(({ sentences: all }) => all);
   return [
-    ...gave.map(({ why }) =>
+    ...gave.flatMap(({ why, lacks }) => [
       paragraph(said("screen.matter.gave-nothing"), space, said(codeWord("rule-questions", why))),
-    ),
+      ...(lacks === undefined ? [] : [lackingShown(lacks)]),
+    ]),
     ...(unread.length === 0
       ? []
       : [layout("note", said("screen.matter.read-by-eye")), ...unread.map((one) => layout("passage", written(one)))]),
