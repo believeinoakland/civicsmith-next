@@ -21,6 +21,8 @@ test("somebody said to be always lying, or never to be believed after something 
     "The mayor is paid by the port and is a known liar.",
     "The clerk drinks, and never tells the truth.",
     "The agency reports are late and are not credible.",
+    "The office told us nothing and is a liar.",
+    "The mayor denied it and is lying.",
   ])
     assert.ok(verdict(s), s);
   for (const s of [
@@ -36,6 +38,8 @@ test("somebody said to be always lying, or never to be believed after something 
     "If the office is late and is never to be believed, say why.",
     "The clerk says the office is late and is a liar.",
     "The Tribune reports the mayor is elected and is not credible.",
+    "The record shows the office is late and is not credible.",
+    "The clerk believes the office is late and is a liar.",
   ])
     assert.ok(!verdict(s), s);
 });

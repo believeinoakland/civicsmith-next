@@ -78,8 +78,12 @@ const AND_VERDICT = R`,?\s+(?:and|or|but)\s+(?:${[
   R`(?:is|are|was|were|keeps?)${HOW}\s+lying\b${TELLS_FALSEHOODS}`,
   R`${HABITUALLY}\s+(?:lies?|lied)\b${TELLS_FALSEHOODS}`,
 ].join("|")})`;
-/** A verb by which one tells what another is said to be; of those that are nouns too, only where a subject follows. */
-const REPORTS = R`(?:says?|said|tells?|told|deny|denies|denied|alleges?|alleged|argues?|argued|insists?|insisted|(?:claims?|claimed|reports?|reported|states?|stated|finds?|found|writes?|wrote)(?=\s+(?:${DETERMINER}|he|she|it|they)\b))`;
+/** A verb by which one tells or holds what another is said to be; of those with other uses too, only where a subject
+ *  follows. One with no more than "it" or "us nothing" after it tells of nobody else. */
+const REPORTS = R`(?:${[
+  R`says?|said|tells?|told|deny|denies|denied|alleges?|alleged|argues?|argued|insists?|insisted`,
+  R`(?:claims?|claimed|reports?|reported|states?|stated|finds?|found|writes?|wrote|shows?|showed|proves?|proved|thinks?|thought|believes?|believed|concludes?|concluded|admits?|admitted)(?=\s+(?:${DETERMINER}|he|she|it|they)\b)`,
+].join("|")})(?!(?:\s+(?:me|us|him|her|them|it|so|nothing|little)){1,2},?\s+(?:and|or|but)\b)`;
 /** What a plain subject is said to be or do before that verdict: with no doubt, no question, no other subject's clause. */
 const SAID_FIRST = within(
   80,
