@@ -13,6 +13,7 @@ import { type CallContext, call, type RefusalFact } from "@civicsmith/kernel-ops
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import {
+  arrivalsToName,
   DOCKET_PACKAGE,
   DOCKET_TEXT_MAX,
   type FilingNow,
@@ -768,9 +769,17 @@ async function lacksTarget(state: State, ctx: CallContext, { asked, entry }: Com
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 async function messagesOn(state: State, ctx: CallContext, { asked, filing }: Composed): Promise<readonly InboxId[]> {
   if (filing?.kind !== "response" || filing.document === null || asked.place === "response_withdrawn") return [];
-  const named = await call(state.given.ops, ctx, messagesNaming, { of: filing.document });
-  if (!named.ok) throw new TypeError(`docket-signing: the inbox refused an owner's look (${named.code})`);
-  return named.value.messages;
+  const { ops } = state.given;
+  // One that was cut from a file that came through the inbox, as from an archive, has that file's number.
+  const came = await call(ops, ctx, arrivalsToName, { document: filing.document });
+  const from = came.ok ? came.value.arrivals.flatMap((one) => (one.throughInbox ? [one.of] : [])) : [];
+  const messages = new Set<InboxId>();
+  for (const document of new Set([filing.document, ...from])) {
+    const named = await call(ops, ctx, messagesNaming, { of: document });
+    if (!named.ok) throw new TypeError(`docket-signing: the inbox refused an owner's look (${named.code})`);
+    for (const message of named.value.messages) messages.add(message);
+  }
+  return [...messages];
 }
 
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */

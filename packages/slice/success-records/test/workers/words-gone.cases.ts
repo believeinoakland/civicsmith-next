@@ -1,6 +1,6 @@
 // Which words that a case gives were removed for good, and by which act, as the case's checks are told.
 import assert from "node:assert/strict";
-import { expungeFromDeterminations, readDetermination } from "@civicsmith/slice-determinations";
+import { expungeFromDeterminations, readDetermination, stateCause } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world";
 import { carryOutcome, expungeFromSuccessRecords } from "../../contract.ts";
@@ -54,4 +54,30 @@ export const Cases = casesObject({
     await w.done("ann", expungeFromSuccessRecords, { acts: [carried], ground, reason });
     assert.deepEqual(gone(), [{ of: carried, act, isWhole: false }]);
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "that an earlier cause went is told, and never as the cause that the case states, whose text a hold may cover":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const { slot, of } = caseOf(w, its.found);
+      const cause = { says: says("The clerk was away.") };
+      const determination = await its.determined("noncompliant", await event(w, day("2024-06-10")), its.findings, {
+        cause,
+      });
+      const { says: said } = (await w.done("ann", readDetermination, { determination })).determination.cause ?? {};
+      const later = { says: says("Nobody told the clerk."), shownBy: [{ piece: its.minutes }] };
+      await w.done("ann", stateCause, { determination, cause: later, reason: says("We asked again.") });
+      const words = [{ determination }];
+      const before = slot.movedAfter(TIPS, { ...of, words }, null) ?? assert.fail("it can't be told");
+      w.here.hold = determination;
+      await w.done("ann", expungeFromDeterminations, {
+        what: [{ act: said?.act ?? "" }],
+        ground: { ground: "unlawful_to_hold" },
+        reason: "It named a witness.",
+      });
+      const now = slot.movedAfter(TIPS, { ...of, words }, before.next) ?? assert.fail("it can't be told");
+      assert.deepEqual([now.expunged, "gone" in now], [true, false]);
+    },
 });

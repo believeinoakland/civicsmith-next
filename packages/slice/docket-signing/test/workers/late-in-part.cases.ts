@@ -28,4 +28,22 @@ export const Cases = casesObject({
     const codes = (await told(w, "bo")).map(({ summary }) => summary.code);
     assert.deepEqual(codes.sort(), ["late_disclosure"], "no To-do stands that no act of theirs would end");
   },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "where none of it can be told, though something may be known, an owner has a To-do until it can": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    let late: readonly LateDisclosure[] | null = null;
+    value(registerLateDisclosures(w.signing, async () => late));
+    const { items, untold } = await w.done("bo", docketOwes, { case: of, after: null, limit: 5 });
+    assert.deepEqual([items, untold], [[], ["other_disclosures"]]);
+    const codes = async () => (await told(w, "bo")).map(({ summary }) => summary.code);
+    assert.deepEqual(await codes(), ["not_looked_for"]);
+    late = [];
+    assert.deepEqual(await codes(), []);
+  },
 });
