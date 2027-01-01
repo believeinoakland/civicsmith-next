@@ -158,8 +158,11 @@ export const ITEMS = {
     },
   },
   dispute_unsaid: {
-    name: "A litigation hold nobody was told of",
-    says: { dispute_unsaid: "Say what this dispute is about, and who has to be told." },
+    name: "A litigation hold that no sentence tells of",
+    says: {
+      dispute_unsaid:
+        "Say what this dispute is about, and who has to be told. Until then you aren't asked whether what only you see bears on it, and a locked copy of what you remove stays.",
+    },
   },
   asked_to_keep: {
     name: "You are asked to keep what you have",

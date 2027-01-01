@@ -65,7 +65,9 @@ function holdsHere(view: HoldView): View {
         here.length === 0
           ? note(said(isPart ? "screen.hold.none-here" : "screen.hold.none"))
           : listed(view, [...standing, ...here.filter(({ released }) => released !== null)], more),
-        standing.length === 0 ? null : note(said("screen.hold.notice-says")),
+        standing.length === 0
+          ? null
+          : together(note(said("screen.hold.notice-says")), note(said("screen.hold.keep-civicsmith"))),
         unseen(placers.map(String)),
         turning("holds", memory.holdsOn, next, (holdsOn) => remember({ holdsOn })),
       );

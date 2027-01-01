@@ -559,7 +559,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This page is drawn by a script, and your browser doesn't run it. Allow scripts for this address, then open the page again.",
   },
   "screen.shell.bears": {
-    en: "You were asked to keep what you have about these. Does what you are removing bear on any of them?",
+    en: "You were asked to keep what you have about these, or placed the hold for them yourself. Does what you are removing bear on any of them?",
     protected: true,
   },
   "screen.shell.bears-needed": { en: "Answer yes or no to each of these first." },

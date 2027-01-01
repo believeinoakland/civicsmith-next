@@ -111,7 +111,6 @@ export function telling({ memory, readings, remember, address }: HoldView, hold:
             told.length === 0
               ? small(said("screen.hold.told-nobody"))
               : small(said("screen.hold.told"), gap, joined(told.map(({ member }) => called(String(member))))),
-            note(said("screen.hold.keep-civicsmith")),
             form(
               disputeAsked(
                 "more",

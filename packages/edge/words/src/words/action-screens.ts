@@ -1679,7 +1679,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.tell-also": { en: "Others, by their handles" },
   "screen.hold.tell-also-help": { en: "Your team has more members than the list shows. Put a comma between two." },
   "screen.hold.tell-help": {
-    en: "Think of everybody who may have something about it. Whoever isn't told may remove what only they see.",
+    en: "Think of everybody who may have something about it. Whoever isn't told may remove what only they see. You are asked about your own things too, without naming yourself.",
     protected: true,
   },
   "screen.hold.tell-needed": { en: "Say who is told of it first, or that nobody else is." },

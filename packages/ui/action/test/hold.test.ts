@@ -55,6 +55,7 @@ test("that there is no hold or no threat is said only of what was read whole, an
 test("a hold is released only once what that lets go is shown, and a released one is offered nothing", () => {
   const stands = { holds: holds(HOLD), releasing: before() };
   assert.ok(!onAction(stands).acts.includes("release_litigation_hold"));
+  assert.ok(onAction(stands).says("screen.hold.keep-civicsmith"));
   const shown = onAction(stands, { releasing: "LHOLD-1" });
   assert.ok(shown.says("litigation-holds.actions"));
   assert.ok(shown.says("screen.hold.frees-unseen"));
