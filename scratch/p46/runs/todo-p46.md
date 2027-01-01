@@ -55,3 +55,8 @@
 - 10:04 ARCH #43 settled 1394's three points (owners told once of a withdrawal: gets canon words; the others stand as built); drafts folds on 51f0f83f. WHEN hold-follows, name-free, br-doubt are joined: send Arch the head, rows added to "For the folds", and what else changed under the table's lines.
 - 10:07 JOIN READ: nothing weighs (a290189e32 to be taken in). STARTED old-cases 1 on br-next-read (all but filings, ui/action, case-document, case-judging). Running: it, joiner, name-free 4, br-doubt reader.
 - 10:12 br-doubt FINAL e5c6eea1f8 (read by Port #46), named to the joiner. Running: joiner (hold-follows, movedSince, doubt), old-cases 1, name-free 4. THEN old-cases 2 (filings, ui/action, case-document, case-judging).
+- 10:14 STARTED br-save-once on br-doubt e5c6eea1f8 (nm2620ms1), for the landing AFTER 1394.
+- 10:15 CONTEXT 41%: NOTHING NEW from here on but finishing 1394's join, its old-cases search and its list. The handover (claude/port46-handover, by a worker) once br-name-free is joined.
+- 10:17 ARCH: three small mends on br-next (over.ts null per outcome; which outcome in words; docket-signing contract l.400), given to the joiner; njstsv6a8 stays open. TELL Arch #43 when br-doubt is joined.
+- 10:21 br-name-free FINAL 1aeee87908 (read by Port #46); last unit, named to the joiner. Running: joiner, old-cases 1, save-once. NEXT: old-cases 2; reader of Arch's three mends; handover.
+- 10:24 ALL UNITS JOINED: br-next 36bc297035 (movedSince 26b720400e own commit: to be read; avoidable +1; nak7qjn3r stays open). Arch told. STARTED old-cases 2 (br-next-old2). Running: joiner (Arch's mends, types), old-cases 1, old-cases 2, save-once.
