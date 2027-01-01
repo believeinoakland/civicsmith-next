@@ -355,7 +355,7 @@ export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_
 /** A side as a member meets it: its words exactly as held, an amount whose print is not given by its digits, after `~`
  *  where its source calls it approximate; `null` with why where they cannot be given; and whether more stands there than
  *  was read or is given, or may (`readInPart`), so none is said to be empty or to agree; the document it is in and its
- *  title, `null` for what is in none; the date that states of itself, and what it is of; its kind; how settled its source
+ *  title, `null` for what is in none; the date it states of itself, and what that is of; its kind; how settled its source
  *  says it is (`standing`), with the source's own words and their passage, `null` where that is the table's row an amount
  *  is from, and both `null` where a document's words are kept inside the team and the call is no member's; and of a claim
  *  or a conclusion, the member who concluded or wrote the version. Of a conclusion the project is named only here, to a
