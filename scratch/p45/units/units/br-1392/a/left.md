@@ -1,11 +1,11 @@
 # br-1392-a: left. On commit 0 (61d0231c33) of 01d38abdf4; main not taken in since
-The builder's seven commits (7f56bbc521 to dce089594a) are read by reader 1 (read-1.md). Reader 1's commit 11987869c8 is read by reader 2 (read-2.md). **Reader 2's own commit, the head, nobody else has read.** Each new small file passed once (listed below); no suite ran. Types are green over every package; **app/plane is red until the lander's lines are in.**
+The builder's seven commits (7f56bbc521 to dce089594a) are read by reader 1 (read-1.md). Reader 1's commit 11987869c8 is read by reader 2 (read-2.md), reader 2's faecdda488 by reader 3 (read-3.md). **Reader 3's own commit, the head, nobody else has read.** Each new small file passed once (listed below); no suite ran. Types are green over every package; **app/plane is red until the lander's lines are in.**
 
 ## Lines for the lander: app/plane, `packages/app/plane/src/compose.ts`
 1. In the import from `@civicsmith/intake-sources`: add `giveOffice`, `isSourceUnnamed`, `mayTellHanded`, `officeGiven`; take out `restsOf` (its one use goes).
 2. In `startNormAnswers` put in the place of `isSourceUnnamed: (document) => { const stands = restsOf(...) ... },`:
    ```
-   isSourceUnnamed: (document) => isSourceUnnamed(sources, document),
+   isSourceUnnamed: (ctx, document) => isSourceUnnamed(sources, ctx, document),
    offices: {
      given: (ctx, document) => officeGiven(sources, ctx, document),
      mayTell: (document, from) => mayTellHanded(sources, document, from),
@@ -38,7 +38,7 @@ No package is new to compose, so nothing for dist/bundler. No `ops.ts` line, and
 
 ## Left open, known
 - Mended by reader 2: a document's title and address in a case; Matter's words after a copy is put back; the arrival that no receipt states (read-1, 10). The last has no test: a letter that gave way needs a world that intake/sources' doesn't have.
-- **Matter, inside the team:** a member who sees a paper but not the archive it was cut from is told "source_unnamed" there, and so that somebody unnamed gave it, though the document's page tells them nothing. It was so before this branch. The act has to be refused with some reason, and the reason is its contract's: a word of its own for "it can't be said here" would end it (slice/norm-answers `closed`, `handed_source_unnamed`, edge/words). Not mended; the coordinator decides whether a notice is due.
+- Mended by reader 3: Matter tells whoever may not see the archive what they would read if nothing were hidden; the docket's address; a register's row (read-3.md).
 - After a copy is put back, the members' words on who handed a paper over count for nothing outside until it is stated here who gave it, or a part that says so is opened.
 - The member who sees "Who gave it" is the bringer alone, as before; anybody else reads.
 - What a case prints is the office's name as a member wrote it. Whether it names a person nobody checks but the member; both places say "name no person".
@@ -52,8 +52,10 @@ New, each passed by `once`. **Passed on reader 2's commit:** intake/sources give
 - slice/case-checks test/how-it-came.test.ts
 - slice/norm-answers test/handed-office.test.ts
 - ui/document test/arrival-written.test.ts, ui/intake test/who-gave.test.ts, ui/matter test/handed.test.ts (older file, one case added)
+**Passed on reader 3's commit:** intake/sources given-by-office, slice/case-checks how-it-came (before a last small change for an expunged register file), slice/norm-answers handed.
 Mended and not run: intake/sources told.cases.ts (again by reader 2: `handed`, `called`); slice/success-records whole.cases.ts (the last fault, `custody_incomplete`, is now none); ui/document document.test.ts; the worlds of slice/norm-answers, slice/determinations and tools/world-answers (a new start field).
-Packages due: kernel/provenance, intake/{capture, gathering, sources}, slice/{case-evidence, case-checks, norm-answers, determinations, success-records}, edge/words, ui/{document, intake, matter}, app/plane, tools/world-answers, and what rests on the contracts of the first four and of slice/norm-answers.
+Packages due: kernel/provenance, intake/{capture, gathering, sources}, slice/{case-evidence, case-checks, docket-documents, norm-answers, determinations, success-records}, edge/words, ui/{document, intake, matter}, app/plane, tools/world-answers, and what rests on the contracts of the first four and of slice/norm-answers.
 
 ## Added by the coordinator (07:30), for the last mender of a
 - ui/document reading.ts:222 (ours): a capital after "Undetermined,", part 7 of n5q042jw6. Part 6 there (two people of one name) by ui/apart once c is joined.
+  (Reader 3: left as it is; it wasn't in my task.)

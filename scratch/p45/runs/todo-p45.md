@@ -46,3 +46,11 @@
 - 07:49 e READ 1 at b253f2fa73 (1 of weight 1 mended), c FINAL 0e013b42ab. 1390 = PR 1451 (Port B merges). AGREED: we join our six (main taken in after 1451), name the head to Port B #26, IT joins its own and runs the one list. STARTED last reader (e, f, b's last commits). Running: a3, d2nd, g, last reader. WAITING: gatherer 3, JOIN.
 - 07:51 d READ 2 at 7118394a1a (1 of weight 1 in slice/contradiction, mended). STARTED reader 3 of d (own list of places). Running: a3, d3, g, last reader (e, f, b). WAITING: gatherer 3, JOIN.
 - 07:55 d FINAL 7c5e52f4db (third reading: nothing that weighs). STARTED gatherer 3 (walk 2 + summary of all four). Running: a3, g, last reader (e,f,b), gatherer 3. THEN the JOIN.
+- 07:57 a READ 3 at 10213edf4b (2 of weight 1, older than the branch, mended). STARTED reader 4 (narrow). Running: a4, g, last reader (e,f,b), gatherer 3. task-join.md written.
+- 07:58 g BUILT b328f8fe9a (no run). STARTED its reader (runs its 8 files). kernel/store not changed (727, 731). Running: a4, reader g, last reader (e,f,b), gatherer 3. NEXT: JOIN (task-join.md).
+- 07:58 e FINAL 215523ae80, f FINAL a5fa2d184b (both last commits read by Port #45). Waiting for a4, reader g, gatherer 3; then JOIN.
+- 07:58 CONTEXT 42%: nothing new but the JOIN. STARTED the handover's drafter (claude/port45-handover; marks STATE-JOIN, STATE-1390).
+- 07:58 ARCH: 2-14 agreed with 2 conditions (told reader g). #46 drives 1392 with Port B #26; send Arch #46's id.
+- 08:01 1390 ON MAIN 57d97c42b2 (1451). Worktree br-1392 made from it. To close after Arch's fold: ngb2rr4r5, npq02qs0z, nfhm10740.
+- 08:01 HANDOVER DRAFTED claude/port45-handover 9db2c8422f (marks STATE-JOIN l.48, STATE-1390 l.35). STARTED the JOINER (d, e, f first; a, b named by message).
+- 08:03 GATHERER 3 DONE: all four walks filed (walk-case/notices.md, summary.md). nyjexs2q5 (2-5) before a team's first case. Running: a4, reader g, joiner.

@@ -19,3 +19,16 @@ Must act
 - slice/case-preparation `heldNow` (new): nobody more.
 - slice/determinations `HeldCases.now`: app/plane, which gives it from `heldNow`.
 - slice/determinations `findingStands`: nobody; the finding it answers may be of a later prepared case than the one pinned.
+
+**By the second walk (task g)**
+- **What the office undid is told beside its act** (`nx139b0s0`): in the finding against it, among the acts, in the signed text and in a review copy: that the office undid the act, by which document and of which day, with the way to it. "Not stated" stands only where the case states nothing.
+- **The public docket** never says that nothing was added while newer editions stand: it links each until an owner lists it. So does the case's page.
+- **An outcome on a published finding** stands as long as one edition with that finding does, and falls once each is withdrawn. Matter then says that the case was withdrawn, and not that the evidence shows otherwise.
+- **The complete edition of a withdrawn case:** beside its link stands that it was withdrawn, when, and where the docket is. It can't stand in the file, whose fingerprint the case file's manifest holds.
+- **Project, its dashboard, Case, Publish and the review copy** say that a case or an edition was withdrawn.
+
+Must act (task g)
+- slice/case-words `cameOf` (new) and three fixed words: slice/case-document, ui/published, done here.
+- slice/determinations, the rule "a finding pinned" (published, withdrawn): nobody more; `findingStands` answers as before.
+- slice/case-drafts `DraftListed.withdrawn`: ui/case, done here.
+- slice/projects `CaseReadiness.withdrawn`: ui/projects, done here.

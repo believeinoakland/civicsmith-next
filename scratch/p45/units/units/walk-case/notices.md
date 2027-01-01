@@ -1,6 +1,6 @@
 # The walk of the case: notices
 
-Each walk has its own part below; a later walk adds its own, and changes no earlier one. Texts as raised: `gather/n1/` (n2, n3, n4 to come).
+Each walk has its own part below; a later walk adds its own, and changes no earlier one. Texts as raised: `gather/n1/` (n2, n3, n4 alike).
 "+" before a notice: joined by the canon into one that was open, whose older parts stand in it too.
 
 **Whose.** Port B's page (docs/harvest/PORT-B-HANDOVER.md) says "The case's packages are Port's", and names no list of its own; HANDOFF.md says that Port B is asked before a package open in its landing is opened. So: **ours** = nobody else has it open. **Ours, open there** = the mend is ours, and the package is changed on Port B's branches now (claude/sm-b25-withdraw 9bf9be138c against main): built on that head, as agreed (`arch-1393.md`). **Port B's screen** = open in its landing, and no package of the case's: ask it who mends. That split is the gatherer's reading, not a ruling. The words themselves are in edge/words, which is shared and open there.
@@ -41,7 +41,34 @@ Filed 1 January 2027, 06:34 to 06:36 UTC, by a worker of Port #45, by reading al
 
 ## Walk 2
 
-(to come)
+Filed 1 January 2027, 08:01 to 08:02 UTC (2-9 at 07:39, by the coordinator), by a worker of Port #45, by reading alone; walked on b5c490602a. Of 19 findings **6 notices are new, 10 open ones were added to (nx139b0s0 among them; nv4fx2nt0 besides, with Arch's answer), and one finding was not raised.** Arch's rulings: `../br-1392/task-g.md`. Texts: `gather/n2/`. "Mend on b" = claude/br-1392-b, head b328f8fe9a: written, read by nobody else, no test run.
+
+| Finding | Notice | Package, item | Weight | In one sentence | Mend in | Whose |
+|---|---|---|---|---|---|---|
+| 2-9 | + nx139b0s0 | ui/published `publishedCase` | **1**, public | At the accused office's act the page says "What came of it is not stated.", though the case states that the office undid it. | mend on b (adb613b556) | ours |
+| 2-10, one fault with 3-1 | + n3njz16vz | ui/published `publicDocket` | **2**, public | "Nothing has been added since it was published", with two newer editions out. | mend on b (e06c98aa9a) | ours |
+| 2-14, one fault with 1-10 | + nqefxvxcx | slice/determinations `findingStands` | **2** | Withdrawing the first edition alone undoes the team's outcome, though two later ones hold the finding; and it is told as if the evidence had changed. | mend on b (6c5545771c) | ours |
+| 2-13 | + nafw5bzyr | ui/published `publishedEdition` | **2**, public | The complete edition, downloaded after the withdrawal, doesn't say that it was withdrawn. | mend on b (7e053b66a0), beside the link | ours |
+| 2-12 | n2mq7rpm8 | slice/projects `CaseReadiness` | **2** | A case wholly withdrawn stands on the team's own pages as published. | mend on b (b328f8fe9a) | ours |
+| 2-4, the day | nwxwey0n8 | slice/breach-effects `undoingOf` | **2** | A day first read from the wrong line keeps the undoing out of every case for good. | slice/breach-effects | ours; Port B raised nk9g4vhhm in the same file |
+| 2-4, the why | nwz2hvms2 | slice/success-records `OutcomeCarried` | **2** | What Matter counts as undone is left out of the case, and nobody is told why or what to do. | slice/success-records, slice/case-checks, slice/case-check-forms, ui/matter, ui/case | ours |
+| 2-5 | nyjexs2q5 | slice/case-judging `checkCaseDocument` | **2** | The words on an act undone can't say its day, though the case gives the line that says it. | slice/case-judging | ours |
+| 2-4, 2-5, 2-6, 2-8: the draft's page | + n8kzxc041 | ui/case `theCase` | **2**, **2**, 3, 3 | The page doesn't say which outcome is left out or refused, or that one waits; papers stand without a name. | ui/case | ours |
+| 2-3, one fault with 3-2; 2-17 | + n7eg2jjah | ui/case `docket` | **2**, 4 | The links to an edition lead nowhere; program text, and two sentences on the signer's name that say the opposite. | ui/case; one sentence in ui/shell | ours |
+| 2-1 | + nsy79769n | ui/find `findIn` | 3 | A document's day can't be recorded there unless a question cites it, and nothing leads to where it can. | ui/find | Port B's |
+| 2-2, 2-19 | + ncxmcpcwh | ui/matter `matter` | 3, 3 | What has to be recorded first is said, not where; "As a case would publish it" leaves the undoing out. | ui/matter | ours |
+| 2-2, its second half | + njtpakgw0 | ui/subjects `timeline` | 3 | Who wrote a document is taken from words that name nobody. | ui/subjects | neither's; much changed on Port B's branch |
+| 2-7 | nm2620ms1 | slice/case-preparation `checkCase` | 3 | Each save of a later edition's draft takes 20 seconds and more here. By reading, the case is composed twice; not measured. | slice/case-preparation, slice/review-copies | ours |
+| 2-15 | + njz8zvetm | slice/docket-signing `Owed` | 3 | Nobody is told that an edition states an undoing by which the team stands no longer. | slice/docket-signing | ours |
+| 2-16 | ntm1xc9ep | slice/docket-signing `DOCKET_SIGNING_ITEMS` | 3 | The other owners aren't told that one of them withdrew the case. | slice/docket-signing | ours |
+| 2-11 | + nafw5bzyr | ui/published `publishedEdition` | 4 | A paper fetched from a site is "A document with no title". | ui/published | ours |
+| 3-6, what it left open | + nv4fx2nt0 | slice/public-docket `EntryCapture` | 3 | Arch's answer, as Arch's: the entry says "The team filed this as contesting this edition.", and the kind of file as read in the bytes. | slice/public-docket, slice/public-read | ours |
+
+**Order, by Arch:** 2-9; 2-10 with 3-1; 2-14; 2-13; 2-12, all into item 1392. 2-3 with 3-2, 2-4 and nv4fx2nt0 into the landing after. The rest by weight.
+
+**Before a notice is closed:** **nx139b0s0 was to close with item 1390, which is on main since 08:00; 2-9, of weight 1, has been in it since 07:39 and isn't mended there. It stays open until branch b lands.** 2-14: branch b moves an outcome by itself only once its own edition is withdrawn, which its writer calls against the letter of Arch's word: Arch's to settle. 2-5 changes what the checker outside judges: before a team publishes its first case. 2-16: no canon entry says outright that the other owners are told. n3njz16vz, n7eg2jjah, n8kzxc041, nafw5bzyr, ncxmcpcwh, njtpakgw0, njz8zvetm and nsy79769n hold older parts too.
+
+**Not raised:** 2-18, "can't be told yet how this was established". It is nxs9vwebt: a day that a member read in a document had no grade, for good. Since 3bded35026 (item 1390, on main) such a day is C, where its passage gives it, as the one under this event does. Found by reading, not seen on a screen. Where the passage isn't found to give the day, the same sentence still stands, with "yet".
 
 ## Walk 3
 

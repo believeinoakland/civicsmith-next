@@ -64,3 +64,20 @@ Older cases mended: case-document rules.test.ts (the key); edge/words unmet-type
 - contract.ts, the comment of `HeldRemoval`: "...; or that destroyed a locked copy, on any ground but confidential."; `destroyLocked`'s comment: "... and is told by `removedWhileHeld`". src/locks.ts: the condition on `ground.ground === "unlawful_to_hold"` in `destroyLocked` goes.
 - Who reads it: app/plane `removedFrom` gives each line to slice/litigation-holds, which tells whoever keeps a hold: they'd newly be told that a locked copy was destroyed on an order or a demand, by whom (`RemovedUnderHold.ground` takes every ground already; its words in edge/words are to be read against it). slice/case-preparation `destroyedOf` (voiding.ts) then asks `each.ground !== "confidential" && each.ground !== null` in place of `=== "unlawful_to_hold"`.
 - One case in kernel/store test/workers/locks.cases.ts, one in case-preparation locked-text. "Must act": slice/litigation-holds, slice/case-preparation.
+## Built by task g, on 52a62ac191; head b328f8fe9a; read by nobody but its writer
+adb613b556 2-9 · e06c98aa9a 2-10 with 3-1 · 6c5545771c 2-14 · 7e053b66a0 2-13 · b328f8fe9a 2-12. Types green in every package changed (app/plane red only by its two lines above); biome, parse.mjs and package-keys run. **NO TEST RAN: nobody said to.**
+**New files for `once`, lowest first:** slice/case-document test/undone; slice/determinations test/editions; ui/published test/undone, newer-editions, withdrawn-files; ui/matter test/cure-fell; ui/case test/withdrawn; ui/projects test/withdrawn.
+**Older cases mended, unrun:** ui/published published.test.ts (its dockets have `editions`), slice/projects stage.cases.ts (a withdrawal at its end).
+**Suites due besides those listed above:** slice/case-drafts, slice/projects, ui/projects, and what the record calls due over the contracts of slice/case-words, case-document, determinations, case-drafts, projects.
+### Decided, to be judged
+- **2-9, the signed text too.** It said "What came of it is not stated." and "Effect: not stated" at the act and in the finding, beside an outcome that states the undoing. So both it and the page go by one judge, `cameOf` of slice/case-words, and say the same sentence; an addressed harm and a later act that followed the rule are told there as well, each by its rule. An undoing is of the whole act, whichever rule it was carried for. In /1, as the branch's other words: no edition was published by it.
+- Of a draft's review copy without its outcomes drawn nothing is said, not "not stated".
+- **2-14, against the letter of Arch's word:** an outcome moves to the newest edition by itself only once its own edition is withdrawn, and else at a member's next look; until then "The case has a newer edition" stirs, as before. To move at each publication would change the mark of every prepared case and letter that states the outcome, and void or stop them, though nothing they say moved. If Arch wants it: `standingIn` in slice/determinations src/findings.ts, without its condition.
+- 2-14: older editions count too (edition 3 withdrawn alone: by edition 2). After each was withdrawn, a new edition with the finding makes it stand again (yq38zd); so the consumer's round now wakes at a publication too.
+- `findingStands`, by which a letter or a packet cites an edition itself, falls with that edition as before (t5sg25).
+- 2-13: beside the link, since the manifest holds the complete edition's digest. The note says that the file itself doesn't say so.
+### Open
+- **A cure ended since** (2-15, not in this cut): a standing edition goes on saying that the office undid the act, "by the team's word", as it was signed; nobody is told that it does. Weight 3.
+- The links of ui/case to an edition (`publicCase`, 2-3) lead nowhere still, as ruled for the landing after.
+- The list "Who agreed" of the ceremony (ceremony-sign.ts) names editions with no mark of a withdrawal; the head of its page says it.
+- slice/determinations' contract: 99,998 bytes.

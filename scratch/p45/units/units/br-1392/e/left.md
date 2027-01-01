@@ -1,6 +1,6 @@
-# Left of branch e after its first reading (read-1.md): head b253f2fa73, pushed
-**Read by nobody but their writer:** b253f2fa73 (the reader's mends: en-blaming.ts, accuse.ts, sentences in contracts), and one line of own-placing.patch (`contacts`, each words once).
-**Passed by `once`:** found/rule-questions test/blaming on b253f2fa73 (r4.txt; its earlier pass wasn't kept). slice/bias and slice/docket-signing test/accusing passed on de289b449a; the list and the judge beneath them changed since, their sentences' verdicts by reading didn't.
+# Left of branch e after its last reading (read-2.md): head 215523ae80, pushed
+**Read by nobody but its writer:** 215523ae80 alone (the last reader's two small mends: en-blaming.ts TURNS, accuse.ts `stands`; four cases' lines). b253f2fa73 and the patch's line are read.
+**Passed by `once`:** found/rule-questions test/blaming on 215523ae80 (r5.txt; run again since its code changed). slice/bias and slice/docket-signing test/accusing passed on de289b449a; the list and the judge beneath them changed since, their sentences' verdicts by reading didn't.
 **Joins:** with a, b, c, d and f at their heads of this hour no conflict (git merge-tree). own-placing.patch applies on e with f at 99455091e3; not typechecked there again.
 **Changed beside the builder's list:** contract.ts of slice/filings, citing, norm-answers, contradiction-acts, assistant, answer-check, counsel-packets, case-judging, and CLAUDE.md of filings and citing, comments alone; refusals.ts docket-signing.words_accuse, its second half (how to take back what said so).
 **The judge changed for words on a rule too:** in `accusingUnlessGiven`, words found only once the marks are left out, and whole in a quotation, are found now (the mayor “broke the ‘law’”).

@@ -1,7 +1,7 @@
-# Left of branch f (claude/br-1392-f), head 99455091e3, after its second reading (read-2.md)
-**Read by nobody but their writer:** 99455091e3 alone (the second reader's mends). All before it is read.
+# Left of branch f (claude/br-1392-f), head a5fa2d184b, after its last reading (read-3.md)
+**Read by nobody but its writer:** a5fa2d184b alone (the last reader's mend: of an item the first 200 numbers are kept; one case). All before it is read.
 
-**c/names-after-f.patch no longer applies** on 99455091e3 (`messagesNaming` takes `of`, an item or a document). c/names-after-f-2.patch is the same made anew on c (origin, this hour) with 99455091e3 merged in; types green in intake/inbox, edge/words, ui/intake, ui/case; not run; read by nobody. If c's reader changes the old one, carry it over. With it, naming.cases.ts is due again.
+**c/names-after-f.patch no longer applies** on 99455091e3 (`messagesNaming` takes `of`, an item or a document). c/names-after-f-2.patch is the same made anew on c (origin, this hour) with 99455091e3 merged in; types green in intake/inbox, edge/words, ui/intake, ui/case; not run; read by c's and f's last readers; its part in intake/inbox applies on a5fa2d184b too. If c's reader changes the old one, carry it over. With it, naming.cases.ts is due again.
 
 **Not built: 3-9 (neb56w8ns).** Branch d has slice/renditions open.
 
@@ -22,6 +22,6 @@ intake/inbox is newly opened: a column (names) in content, with its migration; t
 ui/case: ops.ts has one op more.
 Three copies of documentsOfRule still stand (ui/published, ui/case, slice/publication).
 
-**Tests.** Passed by `once` and to stay: slice/litigation-holds outside, slice/docket-signing left-standing, slice/case-checks gone-for-good, slice/case-document rule-documents; and on 99455091e3: intake/inbox naming, slice/docket contacts and sent-here, ui/case docket-contacts. None due again. No case covers the mends 1 and 4 of read-2 (out of use as it was looked through; a reaction that was sent).
+**Tests.** Passed by `once` and to stay: slice/litigation-holds outside, slice/docket-signing left-standing, slice/case-checks gone-for-good, slice/case-document rule-documents; and on a5fa2d184b: intake/inbox naming (o3-naming.txt; its code changed); on 99455091e3: slice/docket contacts and sent-here, ui/case docket-contacts. None due again. No case covers the mends 1 and 4 of read-2 (out of use as it was looked through; a reaction that was sent).
 Older cases changed, unrun: docket-signing workers/deleting; docket-documents and docket workers/on-word; ui/case docket.test; case-evidence workers/material; intake/inbox declared (12 ops).
 To check, lowest first: intake/inbox, slice/case-document, slice/case-evidence, slice/case-checks, slice/litigation-holds, slice/docket-documents, slice/docket, slice/docket-signing, edge/words, ui/case; resting on changed contracts: intake/sources, slice/docket-inbox, slice/review-copies, slice/case-preparation, slice/case-signing, slice/reevaluation.
