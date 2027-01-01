@@ -30,9 +30,9 @@ const SAYS = "screen.standard.undone-withdrawn";
 
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 test("the vote that took a rule back and was withdrawn stands once beside the rule, by who withdrew it, and leads to it", () => {
-  const { says, text } = shown(norm("not_followed"), [right, right]);
+  const { says, text, keys } = shown(norm("not_followed"), [right, right]);
   assert.ok(says(SAYS));
-  assert.equal(text.split('"undone-EVT-9"').length - 1, 1);
+  assert.deepEqual(keys, shown(norm("not_followed"), [right]).keys);
   assert.ok(text.includes("EVT-9") && text.includes("bea"));
   assert.ok(!shown(norm("not_followed"), [{ withdrawn: null, undone: [] }]).says(SAYS));
 });

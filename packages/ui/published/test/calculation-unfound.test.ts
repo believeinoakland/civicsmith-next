@@ -7,7 +7,7 @@ import { restOf } from "../src/about.ts";
 
 const held = (some: object) => ({
   ...{ question: "What was awarded?", terms: { counts: "awards", population: null, definition: null } },
-  ...{ period: { value: "2026", precision: "edtf", zone: "America/Halifax" }, recomputed: "exact", disclosed: null },
+  ...{ period: { value: "2026", precision: "edtf", zone: "America/Halifax" }, recomputed: "agrees", disclosed: null },
   ...some,
 });
 const says = (some: object): boolean => {
