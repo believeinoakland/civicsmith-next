@@ -211,3 +211,5 @@
 - AFTER LANDING raise: b24-joined/notice-split, b24-figures/notice-tie-to-event, b24-rows/notice-or, b24-figures/notice-vouched-figure, b24-joint/notice-two-cells
 - ARCH: at ~42% begin nothing new: I am at ~43%: only the landing + withdraw builder now, then hand over to #26
 - 06:22 history SOUND 959bbffb8b (9be3d00474 read by me), single SOUND. Both put together in tree sm-b25-single at 01d38abdf4; types there -> types-last.log; then joint ff to it when list part 2 ends; pr.md 61,4xx chars, rulings to 184, ids 41
+- 06:20 types of the WHOLE green at 01d38abdf4. List part 3 queued from tree sm-b25-single (log list-3.log). Then: joint ff to claude/sm-b25-single's head, PR from claude/sm-b24-joint by open24.sh joint, bg.sh <pr> <ids.txt>
+- 06:26 PORT #45 = session_01RAN5ejv9SUVps2nKMUJY33 follows #44 (reads event_withdrawn lines; item 1392)
