@@ -1,0 +1,66 @@
+{
+ "reason": "Harvest map §6 item 1394: what a public docket entry says of the file it carries and of a filing made as contesting, how that file is saved, and a better copy on a filing, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1394",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "8z96g9",
+   "body": "Every docket entry is dated, attributed, names its edition, and has a captured copy with its origin. An entry that carries a file says what kind of file it is, as read in the bytes of the very file that goes, and never by its name; where the bytes don't tell, its page says that the entry doesn't say. Where the file can't be read just then, the entry isn't prepared, and the owner is told to try again. The size isn't given. Checks on entries are on form, never on merit.",
+   "note": "An entry said nothing of what kind of file a reader would download. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "8z96g9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "8ja28f",
+   "body": "An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. Where no public archive can hold a copy, as of a letter or an email, it is listed all the same and says that there is none. A member then chooses, with a reason: record only, public, or both. Where the member who filed a response or a statement said that it contests the edition, its public entry says that the team filed it so. That is the team's word, and not Civicsmith's judgement. Of a reaction elsewhere nothing of it is said in public.",
+   "note": "The docket didn't say that the team had filed a response or a statement as contesting the edition. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "8ja28f",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "3tzrdt",
+   "body": "A file's name is not evidence of a document's kind. So the file that a docket entry carries is saved by the case, the entry's number and the ending of the kind that was read in its bytes, and with no ending where the entry gives no kind. It is only downloaded, and never shown in the page.",
+   "note": "A reader saved a docket's file by a name that said nothing of what it is. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "3tzrdt",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "yq4kcs",
+   "body": "Only the submitter redacts its own material. The team never redacts what others submit, and may decline any submission that contains redactions. A home address in a response is no exception: the team covers nothing in it. A response with a person's home address or telephone number in it, the sender's own too, is listed as received, without its text, and the sender is asked to send it again without it. Senders are told so before they send. On a filing that may rest on a redacted copy, a better one of the same original can take the place of the one chosen before, as long as everybody who sees the filing can see that copy, and no entry of the filing is being signed or stands. Of a response only what its sender sent can stand there. An entry already signed keeps the copy that it was signed with.",
+   "note": "A wrong redacted copy on a filing couldn't be put right by a better one. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "yq4kcs",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "link",
+   "src": "8z96g9",
+   "rel": "see",
+   "dst": "hwqetm"
+  },
+  {
+   "op": "link",
+   "src": "3tzrdt",
+   "rel": "see",
+   "dst": "8z96g9"
+  }
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "reason": "Harvest map §6 item 1394: who is told of a published outcome that is over, of a withdrawal, of a litigation hold, of a paper that waits for a second member, and of a document that was removed for good; and what a letter of thanks says once a cure can't be told, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1394",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "ar00xf",
+   "body": "A tension found after publication leaves the signed edition as it is. The owning project is notified, and a later edition discloses or resolves it.\n\nSo it is where the newest edition that stands states an outcome that the team stands by no longer: a breach that the evidence doesn't show any more, a cure whose link was ended or that doesn't show the breach put right any more, a harm since said not to be addressed, a success that only the team's own acts show, or a harm or a success that was replaced. The docket owes a word of it. The owners read which outcome it is, why it is over, and where the act is, and that they can say so on the docket, publish a next edition or withdraw. Until they do, nothing in public says it. Where the record doesn't keep since when it is over, the edition's own day is given.\n\nNothing is told to be over while it can't be told how the rule comes out, nor because a paper is gone for good or an event was withdrawn as a mistake. An owner who can't see all that an outcome rests on reads that it is over, and not why. Where it holds again only by a paper that they can't see, they go on reading that it is over. Where an owner can't see one of the edition's outcomes at all, they are told of none of them, and only that other disclosures couldn't be looked for, whether that one is over or not.",
+   "note": "Nobody was told that an edition states an outcome which the team itself stands by no longer. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "ar00xf",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "add",
+   "ref": "told",
+   "parent": "9q422r",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "The other owners of the project are told once of a withdrawal, as news",
+   "body": "When an owner withdraws an edition, or several, every other owner of the project is told once, as news: who withdrew which editions, when, and the reason published. Nothing is asked of them, and the news goes once a later edition is published. That an edition was deleted on a court's order isn't told to them in this way; the signed docket entry says it."
+  },
+  {
+   "op": "source",
+   "key": "@told",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "link",
+   "src": "@told",
+   "rel": "see",
+   "dst": "4b2epr"
+  },
+  {
+   "op": "link",
+   "src": "@told",
+   "rel": "see",
+   "dst": "evhzgm"
+  },
+  {
+   "op": "link",
+   "src": "@told",
+   "rel": "see",
+   "dst": "kmjrr7"
+  },
+  {
+   "op": "edit",
+   "key": "zvg7vw",
+   "body": "Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material. Every hold covers what prompted it as well, with its document, such as a lawyer's letter that nobody had filed under the action, or a filing on a case's public docket; and the notices recorded as sent about the hold. Where a reply recorded in an action prompted it, that whole action is covered. Whoever places a hold says in a sentence what the dispute is about, and names the members who are told of it, or says that nobody else is; those are asked to keep whatever they have that bears on it. Whoever is told reads that sentence, who placed the hold and since when they were told, and later that the dispute is over. They aren't told what the hold is on. The sentence can be worded anew and more members told while the hold stands. Nobody who was told is taken off. Whoever placed a hold that has no such sentence is asked for one. What whoever placed a hold and the administrators read about it, or about a threat that a hold is still to be placed for, gives its project and the name of the action or the case, where they may see these. To anybody else of them it says neither. Of several holds that one removal reached, the first that they may see gives the name.",
+   "note": "What was told of a hold didn't say which hold it was. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "zvg7vw",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "d5kpaf",
+   "body": "An expunging leaves a tombstone carrying what was affected (table and key), the ground, the order or demand kind where the ground needs one, the member, and the instant, and never the content. Tombstones are append-only and are never removed by purge or by another expunging. A gap in history with no tombstone remains a violation.\n\nWhoever could see a document that was removed for good is told so at its address, and in a question that cites a passage of it: who removed it, when, and on which kind of ground. They aren't told the reason, the order or a hold there. To anybody else it reads as an id that never was. A passage taken back from a question before, and a question about the document itself, don't say that it was removed.\n\nSuggestions that name something since gone, which nobody is shown, can be removed all at once: those for a draft of a case or for an action, and a project's comparisons of an act with a rule. What was removed doesn't come back though the thing does.",
+   "note": "The address of a document that was removed for good read as one that never was, also to whoever had seen the document. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "d5kpaf",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "g7b99s",
+   "body": "That something wasn't done, such as a vote, a notice or a declaration, counts as shown only where the record named for it is held complete for the days in question, or its keeper says so in writing. Otherwise the answer is not known, and Civicsmith says which records are held, for which days, and what is missing. Every outcome names the records it rests on and their last day.\n\nThe keeper's writing counts only for the days that it surely speaks of, and these must be every day asked for, and none past the day that the paper bears. Its words on time are read by a few settled forms, such as \"by\" or \"as of\" a day, \"from\" one day \"to\" another, and \"to date\". \"By\", \"as of\", \"on or before\", \"through\" and \"up to and including\" a day take that day in; \"before\", \"until\", \"to\" and \"up to\" a day don't. So a certificate that nothing was filed \"before\" or \"to\" the day of the act says nothing of that day. A paper with no word of time speaks of every day to its own. One that speaks of a single meeting, or of time in any other way, leaves the answer not known, and Civicsmith says why. Where the days that a paper lacks are the first or the last of those asked for, it names them, and where they are the last it says what to ask the office to write.\n\nWhere another writing of the keeper's shows every day asked for, one that falls short by its days alone, or whose days can't be told, says nothing against it and is set aside. One that says the thing was done, holds a word that isn't known, or was read by a machine alone may speak against it, and keeps the answer not known. Two writings of fewer days are never added up to one that covers them all.\n\nA paper of the keeper's that wasn't fetched from the keeper's own site, but was handed to a member, counts as the keeper's word once that member says from whom they have it and since what day, and a second member has looked at the paper and agrees. Each member who may agree is asked to, until one does, the word is taken back, or its day can't be. Where an office is said to have given it already, that office is shown and the day alone is asked. A day before the paper's own, or after the one on which the copy came in, is refused. That is asked again whenever the word is agreed to, read or used. So where the paper's own day is given later, or is changed, a word whose day can't be counts for nothing and says so, and counts again once the day is put right. A paper whose own day is known only by its month or year makes no word fall for that. An edition already published isn't changed. Where whoever says it brought the paper in themself, and nothing was said yet of who gave it, the office is kept as the paper's giver too, and stays so when the word is taken back. Whatever is then stated says beside it that it rests on a certificate which the team says it was given, by whom and on what day; so does a published case. In a team of one nobody can agree, so such a paper doesn't count. One that two members vouched for goes on counting when the team has since shrunk to one. Whoever gave such a word can take it back, and any member can take back that of one who has left. Both words fall where the document's file is another. A paper whose source the team doesn't name can't be vouched for so by anybody who may see that. Whoever may not see what it was made from is asked as of any other paper and isn't told; but no case rests on one. What shows that something was done never counts by being handed over.",
+   "note": "The day was asked only as the word was given, so a word stood whose paper turned out to be younger; and nobody was told that a word waits for them. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "g7b99s",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "kcwkwe",
+   "body": "Recognition is an action. It may rest on a compliant determination or a success record, or on a cure by which the office undid the act, told as undone. Where the determination speaks of a part of the norm, the thanks name that part and what wasn't looked at. In a letter Civicsmith's statement does that; one that carries none thanks for the act, and says nothing of a rule. A cure by a later act is thanked for by the determination of that act, and one by which the office undid its act by the part that was broken. Where the fix is only promised, that is shown. Where the record can't tell any more whether a cure put the act right, and nothing else shows what the thanks are for, nothing is said of what they are for, and never that the fix was only promised. A letter already sent stays as it was.",
+   "note": "A letter of thanks said that the office had only promised, once the event behind the cure was withdrawn, which was untrue of the office. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "kcwkwe",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  }
+ ]
+}

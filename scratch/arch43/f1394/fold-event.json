@@ -1,0 +1,24 @@
+{
+ "reason": "Harvest map §6 item 1394: what a member who withdrew an event reads of an outcome that goes by it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1394",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "KEY-OF-THE-EVENT-ENTRY-OF-1392",
+   "body": "Any member can withdraw an event that was recorded by mistake, whoever recorded it, with a reason. What is withdrawn is what they see of it: for whoever sees another paper that attests the event, it goes on standing by that paper. What was withdrawn stays, marked so, and counts for nothing. Whoever could see it reads who withdrew it, when and why, and any member among them can bring it back. No AI does either.\n\nWhat rests on the event stays, and reads its day as not known. No other day stands in for it. A finding, an outcome and a prepared case that rest on it are marked, or are judged again.\n\nWhoever sees no more of an event than what was withdrawn reads it as it stood then. They aren't told of anything recorded of it since, since that would tell them that somebody still sees it.\n\nNor are they told how the rules that its act was set beside read, until the event is brought back; that reads the same whether or not a paper that they can't see still holds it. Whoever of them might be told of a harm or a cure until the withdrawal is told of it still, and that the event was withdrawn. The cure then counts for them as standing no more, and no total counts the harm. They may end that cure, say whether the harm was put right, and remove the words for good, but neither add to either nor revise it. A harm or a cure recorded since isn't told them. Of a breach whose own event was withdrawn they open, decline, reopen and end no escalation. An event so withdrawn no longer tells them whose a document is either.\n\nIn a letter a day that goes by the event is undetermined to them, and isn't called withheld. A sentence on what the event set off for a duty is pointed out as shown by nothing. A harm addressed or a cure that goes by the event reads to them as one that doesn't hold, and they can't carry it into a case, whether or not a paper that they can't see still holds the event. One carried only since the withdrawal isn't told them. What a case itself states goes by the whole record, the same for whoever prepares it. (Not built yet: a determination of the act made since can still tell them that a paper which they can't see holds the event.)\n\nAn event that a public register's row attests isn't withdrawn. What became of it is said instead, as it is of one that was called off or moved.",
+   "note": "Whether an outcome can be carried into a case no longer tells of a paper that the member can't see. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "KEY-OF-THE-EVENT-ENTRY-OF-1392",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "link",
+   "src": "KEY-OF-THE-EVENT-ENTRY-OF-1392",
+   "rel": "see",
+   "dst": "c4q48b"
+  }
+ ]
+}

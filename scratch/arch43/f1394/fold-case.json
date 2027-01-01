@@ -1,0 +1,99 @@
+{
+ "reason": "Harvest map §6 item 1394: what the owners read of an outcome that a case leaves out, by which reading an undoing has its day, a copy that nobody vouched for, which word of a sentence is refused, the number of a thing that is no day, and what a document with no title is called, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1394",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "c4q48b",
+   "body": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure, told as what it was: the norm followed by a later act, or the act undone by the office, never one as the other. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it. An act undone is told by the words of the office's own document and the day that the document gives. That the document is the office's, and is about this act, is said to be the team's word. Where that document can't go with the case, or its words or its day don't show in what goes, the case states the breach all the same and says nothing of the undoing, and the owner is told. That no member has vouched for the team's copy of that document keeps nothing out: the case says how the copy came in, and an owner who may vouch for it is told that they can.\n\nOf each outcome carried to an edition and left out of it, the owners read the one cause to see to first, what to do, and where the act or the document is. Any other cause is told once that one is seen to. An owner who may not see what the cause rests on reads only that the case, as it stands, can't state it. Where the record alone shows that no case could state it, whoever may see the outcome reads the cause beside the act too.",
+   "note": "The owner read one sentence that joined seven causes, and nobody else read any. And a copy that no member vouched for no longer keeps an undoing out. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "c4q48b",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "vs0tsj",
+   "body": "Compliance is restored by a cure, linked by a member to the breach. There are two kinds.\n\n- **Followed.** A later act of the same office, determined compliant against the same norm, on the part that was broken. A fix, once determined compliant, is one.\n- **Undone.** The office cancelled, withdrew or reversed the act that broke the norm, and its own document in the record shows so. That the document is the office's own is told by what it states itself: that the office wrote, sent or signed it. It is dated after the act. It is told as \"undone\", never as \"followed\". Where members read its day from several places, the one whose words give that day and no other is taken as the document is linked. A cure linked before by words that don't give the day goes by another reading of the same document that does, where the event that shows whose the document is rests on it. Civicsmith takes no day that nobody entered.\n\nA cure of either kind counts also where it came before the escalation was opened. Nothing else shows compliance restored. That an office merely stops, or doesn't do it again, doesn't. A new determination of the act that broke the norm doesn't: where it shows no breach, there was none. A promise to do better, or to undo the act, doesn't either. Ending still needs the consequences addressed.",
+   "note": "A day first read from a line that doesn't give it kept an undoing out of every case, though another reading gave it. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "vs0tsj",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "x4f8n3",
+   "body": "Every sentence of the case's account is checked against the evidence it cites. A sentence of fact that isn't supported is flagged, and the case isn't signed until the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. A sentence marked as opinion needs no evidence and makes no claim, and it never says that somebody broke a rule.\n\nAn owner is told which word, name, number or day stands in nothing that the case gives for the sentence, one at a time for each sentence, and what to do. It is said alike whether or not the team holds a paper that has the word. Nobody outside the team is told which word it is.\n\nThe day that a document gives of itself bears out a sentence however the document writes it, such as \"this 14th day of December, 2026\", where the case states that day of a document by which a rule was judged or an act is shown undone. A day that a machine alone read bears out none.",
+   "note": "The refusal didn't say which word it was for; and a true day was refused where the document writes it in an older form. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "x4f8n3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "edit",
+   "key": "1g7jyk",
+   "body": "A case may describe that a law, or another norm, is left open to interpretation. It states as fact, each with its passage:\n\n- the norm's own words that are open, and in what ways they can be read, where somebody has said so;\n- that the team's record holds no binding text or court decision that settles them, and never that none exists. This is the team's own word, with the day on which a member says it, since no program can work it out;\n- what the office did under them, and what a document says of how the office reads them;\n- who wrote the norm: an office mostly has no say in what the law is, and its murkiness burdens the office as it does the public. Where the body itself wrote the norm, that is said;\n- who gained by what was done and who bore the cost, where evidence shows it.\n\nIt claims no motive. What a document says of one is quoted as that document's words. Each such statement needs something in the case that shows it. All of it stands apart beside its rule, marked as the team's and not Civicsmith's, and changes no outcome. Words said to be open that don't stand in the norm as the case gives it are refused as they are entered, and named. Where the draft doesn't give the norm's whole words yet, the checks tell it before anybody signs. Where the case doesn't tell how the office reads the words, it says so.",
+   "note": "Words that the rule doesn't have were refused only by the checks, and not named. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "1g7jyk",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "add",
+   "ref": "number",
+   "parent": "vw8xk2",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "The number of a thing before a month is no day",
+   "body": "In \"Resolution 14 of December 2026\" the 14 is the resolution's number. Where a number before a month belongs to a resolution, a section, an item, a page or the like, it gives no day; the month and its year stand. So it is in documents, and in the sentences of a case, in Civicsmith and in the checker that anybody can run.\n\nIt is told by a list of words, held for English alone so far. A name that isn't on the list still gives a day, as in \"Bus 3 May 2026\". And \"Order 14 December 2026\" gives none, though somebody may have meant the date."
+  },
+  {
+   "op": "source",
+   "key": "@number",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  },
+  {
+   "op": "link",
+   "src": "@number",
+   "rel": "see",
+   "dst": "s9p9w3"
+  },
+  {
+   "op": "link",
+   "src": "@number",
+   "rel": "see",
+   "dst": "x4f8n3"
+  },
+  {
+   "op": "link",
+   "src": "@number",
+   "rel": "because",
+   "dst": "8ghvb1"
+  },
+  {
+   "op": "edit",
+   "key": "bas156",
+   "body": "The public page: findings, strengths, timeline, people named, evidence; checkable without the team.\n\n**Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.\n\n**It must show:**\n- Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.\n- The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).\n- The bias manifest and authored acknowledgment.\n- Each opinion marked as its author's, and never to be taken for what the evidence shows.\n- The evidence left out that points the other way, named, or only that something was left out.\n- Each suggestion against a claim that was set aside, as a suggestion and never as evidence, with the reason where one was given; or only that something was set aside, where naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule, or call a person or an office corrupt, a liar or the like.\n- With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.\n- The reason, where no outcome is stated of a rule.\n- Signer and deliverer; deliverer undetermined stated for older records.\n- Edition and supersession, surfaced not followed.\n- The team's identity: display name with short name; its web domain only while verified, with the date.\n- Evidence package risk classification.\n- Visuals that open layer by layer on screen, and a print version that carries the whole case.\n- Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.\n- A document with no title by the address that the case gives of it, and the day on which the team took it in; where the case gives no address, that it has no title.\n- Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.\n- For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.\n- The origin mark on work from other teams.\n- A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.\n\n**It must never show or do:**\n- Never show working material, but for the suggestions set aside that the case names, or that a fence exists.\n- Never tell that a suggestion was set aside that rests on something limited in the project.\n- Never compose a case score.\n- Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').",
+   "note": "Several documents with no title read alike on the page. (item 1394)"
+  },
+  {
+   "op": "source",
+   "key": "bas156",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1394"
+  }
+ ]
+}

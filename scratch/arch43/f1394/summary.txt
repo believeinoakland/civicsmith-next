@@ -1,0 +1,32 @@
+docs/engineering/slices/SUMMARY.md: seven places, line numbers as on main 2379d2d6, where neither 1392's places nor these stand yet. 1392's go in first and move the lines, so find each place by its words; go from the last to the first. (index.txt goes into HARVEST-MAP.md below the line of 1393.)
+
+1. Line 36, "**Cases.**"
+   After: "it gives the kind of reason, and the owner is warned first and can take the rule out *(your ruling)*."
+   add:   " Where it leaves out an outcome that a member carried to it, such as a harm put right, the draft's page tells the owners the first cause to see to, and the way to the act *(a session's decision)*."
+
+2. Line 40, "- **A published edition doesn't change**"
+   Add below it a line of its own:
+   - **A published outcome that your team stands by no longer.** The owners are told what kind of outcome it is, why it is over and where the act is. They can say so on the docket, publish a next edition or withdraw; nothing changes in public by itself. While the outcome is only undetermined, nobody is told. When one owner withdraws an edition, the others are told who did, and the reason published *(sessions' decisions)*.
+
+3. Line 82, "- **An office's certificate"
+   After: "one that two vouched for goes on counting when one of them has left *(your rulings)*."
+   add:   " Each member who may agree is asked to. Nobody can have been handed a paper before the paper's own day: a word that says so counts for nothing until the day is put right *(sessions' decisions)*."
+
+4. Line 84, "- **How an escalation ends.**"
+   After: "a later act that followed the rule, or the act undone; a promise doesn't."
+   add:   " That an office undid its act can stand in a case though no member has vouched for the team's copy of its paper; the owners are told that they may *(a session's decision)*."
+
+5. Line 85, "- **What stays when a document is removed for good.**"
+   After: "whoever could see the document as it went is told that it went, and the day, never why *(a session's reading)*."
+   add:   " At the document's own address, and at a passage of it that a question cites, they also read who removed it and on which kind of ground, and still not the reason *(a session's decision)*."
+
+6. Line 132, "- **Words or a day that the paper doesn't have.**"
+   After: "An amount that wasn't found sets no duty running."
+   add:   " Nor is a duty to pay met by a payment whose amount wasn't found: once due it is undetermined, unless a calculation shows that it was met in time. A figure typed into a calculation is looked for too. A result that counts one not found says so, may be published so, and bears out no statement of fact in a case or a letter. The number of a thing is no day: "Resolution 14 of December 2026" gives the month alone."
+
+7. Line 156, "- **A member's file on a published case's docket**"
+   Add below it a line of its own:
+   - **What a docket entry says of its file.** What kind of file it is, as Civicsmith reads it in the file itself; where that can't be told, the page says so. Of a response that a member filed as contesting the edition it says "The team filed this as contesting this edition." *(sessions' decisions)*. Whoever signs an entry first reads it in plain words.
+
+Places 3 and 6 lie in lines that 1392 adds to as well; the words named here stay whole.
+<HOLD-FOLLOWS> and <NAME-FREE> may add places (lines 120 and 153).
