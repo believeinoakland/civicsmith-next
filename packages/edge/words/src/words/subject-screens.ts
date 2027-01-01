@@ -97,6 +97,9 @@ export const SUBJECT_SCREEN_WORDS = {
   "screen.proceeding.links-more": { en: "More of its links stand on its own page" },
   "screen.proceeding.links-unread": { en: "Its links to rules could not be read just now." },
   "screen.proceeding.this-decision": { en: "this decision" },
+  "screen.due-date.day-not-found": {
+    en: "A day that it goes by wasn't found in the words cited for it, as they were read",
+  },
   "screen.due-date.overdue-at-withdrawal": {
     en: "By the day entered, it was overdue when the duty was withdrawn",
   },

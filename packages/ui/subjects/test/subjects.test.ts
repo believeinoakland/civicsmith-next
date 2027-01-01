@@ -1698,13 +1698,18 @@ test("a duty still to fall due has its day, and what beside it could not be read
   const once = { triggerRemoved: [], matchRemoved: [], derivation: { sourceInForce: { heldAs: "practice" } } };
   const next = orders(
     yes({
-      ahead: { occurrences: [{ ...once, key: "OCC-1", due, state: "pending" }], undated: [], notOwed: [], removed: [] },
+      ahead: {
+        occurrences: [{ ...once, key: "OCC-1", due, state: "pending", reason: null }],
+        undated: [],
+        notOwed: [],
+        removed: [],
+      },
     }),
   );
   assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
   const sourceEnded = { lastDay: "2026-10-09", exact: true };
-  const come = { ...once, key: "OCC-0", due, state: "discharged", sourceEnded };
+  const come = { ...once, ...once.derivation, key: "OCC-0", due, state: "discharged", reason: null, sourceEnded };
   const over = matter(
     registered,
     {},

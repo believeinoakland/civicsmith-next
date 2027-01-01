@@ -35,7 +35,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { wentOf } from "./due-date.ts";
-import { dueInLine, endedSaid } from "./due-working.ts";
+import { doubtOnDue, doubtOnForce, dueInLine, endedSaid } from "./due-working.ts";
 import { failingTold, isFailing, notRunTold } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
@@ -392,17 +392,14 @@ function ordersOn(view: ProceedingView, id: string): View {
           ? note("screen.proceeding.orders-none")
           : layout(
               "sheet",
-              ...obligations.map(({ obligation, obligor, modality, occurrences, unread }) => {
+              ...obligations.map(({ obligation, obligor, modality, dueInText, occurrences, unread }) => {
                 const act = acts.find((one) => one.id === obligation)?.name?.act;
                 const whose = owed.find((one) => one.id === obligor);
                 // The op tells those that have come: the next one still to come is asked for beside it.
                 const later = more[aheadKey(obligation)];
                 const ahead = later?.is === "read" && "ahead" in later.value ? later.value.ahead : null;
                 const next = ahead?.occurrences.find(({ key }) => !occurrences.some((one) => one.key === key));
-                const due = [
-                  ...occurrences,
-                  ...(next === undefined ? [] : [{ ...next, sourceEnded: next.derivation.sourceEnded }]),
-                ];
+                const due = [...occurrences, ...(next === undefined ? [] : [{ ...next, ...next.derivation }])];
                 return row({
                   key: obligation,
                   mark: withIcon("todo"),
@@ -419,14 +416,18 @@ function ordersOn(view: ProceedingView, id: string): View {
                       : whose.label === null || whose.kind === null
                         ? said("screen.subject.no-name")
                         : entityThing({ id: obligor, label: whose.label, kind: whose.kind }),
-                    ...due.map(({ key, due: by, state: at, sourceEnded }) =>
-                      together(
-                        dueInLine(by),
-                        called(" · "),
-                        said(codeWord("obligations", at)),
-                        ...(sourceEnded === undefined ? [] : [called(" · "), endedSaid(sourceEnded)]),
-                        called(" · "),
-                        link(dueDateOf(obligation, key), said("screen.proceeding.worked-out")),
+                    // canon:8ghvb1 — Undetermined is a first-class answer
+                    ...due.map((one) =>
+                      inLine(
+                        dueInLine(one.due),
+                        together(
+                          said(codeWord("obligations", one.state)),
+                          one.reason === null ? null : together(gapless, said(codeWord("obligations", one.reason))),
+                        ),
+                        doubtOnDue(one, dueInText),
+                        doubtOnForce(one.state, one.sourceInForce),
+                        endedSaid(one.sourceEnded),
+                        link(dueDateOf(obligation, one.key), said("screen.proceeding.worked-out")),
                       ),
                     ),
                     modality === "power"
@@ -447,10 +448,7 @@ function ordersOn(view: ProceedingView, id: string): View {
                     due.some(({ state: at }) => at === "overdue") ? noticed() : null,
                     removedSaid(
                       [
-                        ...occurrences.flatMap(({ triggerRemoved, matchRemoved }) => [
-                          ...triggerRemoved,
-                          ...matchRemoved,
-                        ]),
+                        ...occurrences.flatMap((one) => wentOf({ ...one, derivation: one })),
                         ...(ahead === null
                           ? []
                           : [...ahead.removed, ...[...ahead.occurrences, ...ahead.undated].flatMap(wentOf)]),
