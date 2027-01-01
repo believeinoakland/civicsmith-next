@@ -45,3 +45,5 @@
 - 09:42 REMOVED SOUND + FINAL 05b0360ac8 (mends read by me), named to Port for br-next. Left going: twice's builder, part 2.
 - 09:43 TWICE BUILT b9748019b7, READER going (with nybq1g0jq if small). njtpakgw0 stays open (part 5, 2-17, 2-2, 2-3, 2-9). Fold under e9kx2j in its pr.md. I begin NO new unit: context 42%. THEN: the handover.
 - 09:57 TWICE READ, 90bee407a6 (nybq1g0jq + usesSeen mended by its reader: b6c8f1104, 90bee407a, to be read by a SECOND reader). DECIDED BY ME against its reader: it WAITS, out of br-next, until nb2r7sehn (calendar placingsIn, ~10 reads) is mended, since the screen makes that leak reachable. Port told. = #28's FIRST unit.
+- 09:58 HANDOVER page drafted (claude/sm-b27-handover; @HOUR@ @LANDED@ @NEEDLESS@ to fill) and PROMPT-PORT-B28.md (@N@ to fill). After the merge of 1392: fill, docs PR, merge, start #28, tell Arch.
+- 09:59 ARCH #43 = session_01RAN5emSFDEL81m8G6TeyEX follows #42: THE MERGE OF 1392 IS TOLD TO IT.
