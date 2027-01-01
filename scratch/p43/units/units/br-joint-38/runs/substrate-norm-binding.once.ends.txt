@@ -1,0 +1,25 @@
+(node:20808) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/ends.test.ts
+
+▶ ends.cases.ts
+  ✔ a law imposes by its section, found by the passage cited, until that was repealed; where it was amended, or no one section is known to hold the passage, that can't be told after a change (4131.384427ms)
+  ✔ a norm takes another in by its section until that was repealed, an amended one leaves it open, and another norm that does so still is what the answer ends with (1247.790407ms)
+  ✔ an adoption ends with its act, for the body and for its parts; from each sign that it may have ended it can't be told; and that nothing states an end is none (8457.014286ms)
+  ✔ a vote that takes the adoption back leaves it open from any day while it has none, does nothing once canceled, and is told with what the answer turns on (596.021953ms)
+  ✔ another edition is a sign only where the same body adopted it, later, and counts: named among what the answer turns on, and in the feed as recorded and withdrawn (638.995064ms)
+  ✔ once the letter by which another edition was adopted gave way, the one before binds again, and the answer says that something went (486.072649ms)
+  ✔ an adopting act is among the laws and by its section among the provisions; one that counts for nothing leaves the adoption open, for the body and its parts; and one that ended is left out of those that hold (363.019347ms)
+  ✔ whoever may not see the repeal, the later edition's adoption or the vote that took it back reads what they read before, whole (548.655625ms)
+✔ ends.cases.ts (17334.623422ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17778.608889
+ran and passed: packages/substrate/norm-binding/test/ends.test.ts

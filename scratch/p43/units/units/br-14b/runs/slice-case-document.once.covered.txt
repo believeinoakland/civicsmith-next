@@ -1,0 +1,20 @@
+(node:10385) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/covered.test.ts
+
+✔ a covered copy is read back with what it covers, and a reader is told of it (23.168472ms)
+✔ a photo's copy whose pixels aren't stated is read back, and a reader is told that its file verifies it (5.840597ms)
+✔ each thing a copy may leave out besides is read back, and told in words of its own (5.241316ms)
+✔ the page is told what its fingerprints are of, and whether the copy's text is there (13.834609ms)
+✔ a reader is told why neither digest nor size of a register's answer, or of a file removed since, is stated (2.54418ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 854.695253
+ran and passed: packages/slice/case-document/test/covered.test.ts

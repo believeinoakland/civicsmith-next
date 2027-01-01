@@ -1,0 +1,60 @@
+(node:762) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/sentences.test.ts test/imported.test.ts test/stating.test.ts
+
+▶ sentences.cases.ts
+  ✔ a sentence is held to the finding, the determination and the letter it cites, as each stands (23560.744572ms)
+  ✔ a finding not yet published bears out what a calculation gives, and what fell due under a duty (6125.193045ms)
+▶ imported.cases.ts
+  ✔ a statement stands in a letter by another team's case file, brought in and accepted, that gives the act the same numbers (31605.387286ms)
+  ✔ what a calculation over a frozen table of acts says bears out no sentence, and the same said of one over another table does (5068.589713ms)
+  ✔ a duty that an amount in sight sets aside says nothing, and not that another amount is withheld (3418.106569ms)
+  ✔ a letter bears out what is left of it, says when it isn't read whole, and isn't checked for whom part of it is kept from (3647.702819ms)
+  ✔ another team's finding fills a blank, is held to as its edition states it, and is disclosed with whose it is (14330.508005ms)
+✔ imported.cases.ts (53484.63447ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54296.056024
+  ✔ what a sentence cites and a reader may not see stands once, unchecked, and stays as it is given back (8295.801098ms)
+ran and passed: packages/slice/filings/test/imported.test.ts
+  ✔ a sentence is pointed out by whole words of its language's lists, the profile's too, and by the names of staff (8199.097011ms)
+  ✔ a resolution covers the reasons that stood, and a sentence keeps it letter for letter, filled or as stated (3231.732143ms)
+  ✔ what the assistant proposes in a run over a project is told to those who see that project alone (3394.302833ms)
+  ✔ a proposal is open while a sentence of it waits in the latest version of a text that can be revised (3650.670703ms)
+✔ sentences.cases.ts (75563.925127ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76349.46317
+ran and passed: packages/slice/filings/test/sentences.test.ts
+▶ stating.cases.ts
+  ✔ a letter about two awards of one evening says of each which it was, by what may go outside (21861.22124ms)
+  ✔ another team's case that was accepted lets a letter say it, only of what is certain to be the same act and list, and is named (21732.190816ms)
+  ✔ a statement stands in a letter whole, as Civicsmith's, for as long as a case states the same (20359.877642ms)
+  ✔ one that moved is approved no more, and a letter already sent shows both (28286.426647ms)
+  ✔ a passage laid by a slip is no exhibit once it is laid anew, in a text prepared before that too (35474.787225ms)
+  ✔ one whose words change while its outcome stays is taken anew, and one that tells of an unnamed giver says so to the member (45844.501671ms)
+  ✔ who may not see a statement that the action takes up is not told that it did, by a page, a blank or a refusal (45555.766477ms)
+  ✔ with none to place the blank reads as nothing, and what a letter names tells nothing of what is withheld (42930.875683ms)
+  ✔ a statement goes with a document whose amount it gives, and not with one by which a day is only known (46372.082678ms)
+✔ stating.cases.ts (312565.705002ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 313038.6054
+ran and passed: packages/slice/filings/test/stating.test.ts

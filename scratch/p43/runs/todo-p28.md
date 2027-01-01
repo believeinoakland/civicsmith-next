@@ -1,0 +1,53 @@
+# Port #28's list (hours UTC, by the clock). Newer than HANDOFF.md, and governs over it. Port #27's own is todo-p27.md
+- 10:16 27 Dec. STARTED by Port #27. Mine at once: 3c (claude/br-3c), the contract of 10 on paper (claude/br-10). br-3b, br-7a0, br-3b2-b, br-7a1a once todo-p27.md on claude/p27-scratch says HANDED OVER or MERGED (watch28.sh).
+- 10:17 STARTED: br-3c (builder; then a blind reader), br-10 (paper), br-11 (unit 11, California's eight lists into the form, as drafts, on claude/br-7a1a's head). NEXT: 3b-3 once 1060 is in; Arch told before it lands.
+- 10:24 br-10 WRITTEN (3f0b02e48, paper), blind reader STARTED. 10c waits for nothing. 3b-3 gives what for-others.md of br-10 asks (says, question's form).
+- 10:30 ARCH: for 6b-2: with 1063 comes a notice on slice/case-checks (where an archive only waits, the case waits too): port/owed/b7-renditions.md. Question qea7gb1zf raised (where a report of a fault in a list goes; meanwhile none is offered: 10a).
+- 10:32 br-10 READ BLIND (4503114ca; its mends read next by 10c's builder, §7 by 3b-3's). br-10c STARTED (from main with br-10 in: it carries the paper to main). NEXT: 3b-3.
+- 10:35 1068 (3b-2 second), 1071 (7a-0) landing by Port #27. sm-28-a STARTED: flaw n3nhg41ev in slice/filings. 7a-2 free once 1071 is in.
+- 10:42 br-11 WRITTEN (592be6e38; California's 1 to 8, as drafts under found/rule-questions/test/drafts, read by nothing that runs). Six can say 'not followed' and never 'followed': its blind reader (STARTED) weighs that, writes q.md, opens the PR.
+- 10:45 br-3c WRITTEN = 1074; blind reader STARTED (also brings substrate/standards into step). Then merge26.sh 1074, no ids (n72a0thfv stays).
+- 10:51 ARCH agreed: slice/counsel-packets, plans, plan-replies and their branches are PORT B #8's. Ours: the rebuild, then assistant, ui/ai, ui/action, ui/matter, installer. TELL ARCH when 3b-3 (before it lands too), 8a, 8b, 9b land.
+- 10:52 br-11 = 1076, read blind (many grave faults mended); SECOND blind reader STARTED; then merge26.sh 1076 (drafts, nothing reads them). Question qgd915vf8 raised on 7kx8wp (lists that can say 'not followed' and never 'followed').
+- 10:53 1071 MERGED (7a-0). NEXT place: 7a-2 (claude/br-7a2, paper claims-answers.md on claude/br-7, main's slice/docket whole); then 3b-3 once 1060 is in.
+- 10:55 br-10c WRITTEN = 1077 (paper of 10 in it); blind reader STARTED; then merge26.sh 1077 nftmv9qwm.
+- 10:56 1068 MERGED. NEXT place: 3b-3 (critical), begun on origin/claude/br-3b's head; then 7a-2.
+- 11:02 ARCH, from Port B #8: (1) 3b-3 also mends the flaw notice on slice/determinations expungeFromDeterminations (piece addresses stay in plain after an expunging, against qx9bnd). (2) 9b takes into its contract two functions counsel-packets needs: the statement for a determination, norm and portion without an action (judged by mayStandOutside, or why none), and the accusing words of a text, given what it may quote; tell Arch then. counsel-packets may land before 3b-3 and 8a; ours goes first when both are ready.
+- 11:04 sm-28-a = 1078 (closes n3nhg41ev). br-3b3 (3b-3) first writer STARTED, on br-3b's head; a second writes the tests. New flaw ny2tzx20h on slice/success-records determinationsForCases: into 6b-2.
+- 11:04 1078 read by me, no fault; merge26.sh runs.
+- 11:05 1076 read twice; engine flaw nf6cmnnnw (silence.ts, a false 'not followed' on MAIN) being mended there, and d058cc260 read, by a worker (STARTED). Then I read its mend; merge26.sh 1076 nf6cmnnnw.
+- 11:07 ARCH, for 8b: `EscalationListed` gains, after `breach`, `readonly pursues: readonly Pick<NormShown, "norm" | "portion">[];`: the norms the escalation pursues, without those of which how they read is withheld (`breach` is null where one is). Unless action-answers.md speaks against it; then tell Arch. TELL ARCH as 3b-3, 3b-4, 8a, 8b (and 9b) land.
+- 11:11 1076: 39c47041c, 07934d8f6 read by me; my own mend d0ffe5c05 (silence.ts, a day after a comma) to be read by the next reader that ends (3c's or 10c's), then merge26.sh 1076 nf6cmnnnw. br-7a2 (7a-2) STARTED.
+- 11:12 1074 read blind (db8134cb5: mends in determinations, case-checks). A reader of db8134cb5, f33e6f320 and of d0ffe5c05 (1076) STARTED. New flaw nx7zavxde on slice/find (search about an office by its recorded id alone): a small unit later. 3b-3 must merge 1074 in (it changes slice/determinations).
+- 11:13 1078 MERGED. 1077 (10c) read by me, merge26.sh runs with nftmv9qwm. For 6b-2: flaw n4hkfp17e (coveredByForm skips rules in a review copy), ny2tzx20h. sm-28-b STARTED: nx7zavxde (slice/find), on claude/br-3c's head.
+- 11:14 1060 all read, merges (Port #27). For 3b-3's SECOND writer, tests that norm-answers lacks: a paper laid as several kinds; a hold judged again when one of several enders goes (removed.ts); overrides of the list's other laws (list.ts).
+- 11:15 1076 all read (a0c864f20 by me); merge26.sh runs with nf6cmnnnw.
+- 11:19 1076 MERGED.
+- 11:24 1077 MERGED (10c, with the paper of 10).
+- 11:33 1074 all read (b40574157 by me, no fault); merge26.sh runs, no ids. Land nothing on found/rule-questions until 1060 is in.
+- 11:33 ARCH, for ui/action when opened (from 1081, counsel-packets): pass on a theory's `proposal`, take `removed` and the refusal `words_accuse`. registerSentLetters waits for our 8a alone.
+- 11:36 br-3b3 CODE WRITTEN (first writer ended; old suites not shown to pass; judged unproven). SECOND writer (tests, judged) STARTED on claude/br-3b3; blind reader of the code beside it on claude/br-3b3-r, whose mends the writer merges.
+- 11:37 1083 (nx7zavxde) read by me, no fault; merges after 1074. substrate/organisations is past 100,000 bytes (100,127 on main, 101,238 with 1083): sm-28-c STARTED, draws its cut on paper (offices out), on 1083's head.
+- 11:41 1074 MERGED (3c).
+- 11:45 sm-28-c: cut DRAWN (forms beneath organisations: substrate/organisation-forms; 0b4ef5641, unread). Fold and key asked of Arch. BUILD once 1083 is in and the key is given; its builder reads the drawing.
+- 11:46 br-3b3-r READ BLIND (no false outcome; leaks, lockfile and more mended: e9cbf9ed6, a314a36e0); short reader of those two STARTED. Test writer told to merge it at once.
+- 11:47 ARCH: substrate/organisation-forms = 7vbye9 (item 1053). Builder of sm-28-c STARTED. 3b-3 comes first of all.
+- 11:47 CONTEXT 38%. At 45%: handoff worker (claude/p28-handoff), then Port #29.
+- 11:47 1083 MERGED (nx7zavxde).
+- 11:50 ARCH on ny2tzx20h (slice/success-records), for 6b-2 (the first unit that opens it): a case never states an act, outcome, cure or consequence that no held paper shows any more. Where another held paper still shows it, it is stated from that one. Else the preparer is told what is lacking: "the document that showed this was removed for good; bring in another that shows it", never that some other member might see more. What is kept from the caller for other reasons still reads `unseen`. Put that wording into the contract and send Arch the entry it belongs to; Arch folds it. Published editions don't change.
+- 11:50 br-3b3-r read twice (a1b1ef8dc by me). br-8a (8a) STARTED on its head: writes code, tests once 3b-3 is in.
+- 12:04 NEXT place: sm-28-d: slice/case-signing test:beside, the case 'in a copy put back what was cleared...' has twice failed ci by a storage timeout: let its writes land between its steps (state.storage.sync, as norm-answers' cases do), weakening nothing.
+- 12:05 ARCH, for 6b-2: also flaw np3zwz5dp (slice/case-document againstOfficeStated: a finding against an office may rest on a benchmark nobody is shown to have taken on, wbsmnh); text in contracts/held-to/case-document.diff on claude/sm-b8-held. counsel-packets is on main (1081).
+- 12:05 sm-28-c = 1087 WRITTEN; its reader STARTED, who then mends slice/case-signing's test (sm-28-d).
+- 12:13 ARCH: 1060 merges before any other PR with code; 1087 waits for it by itself. If 1060 isn't in by 12:50, write to Arch before merging.
+- 12:16 1060 MERGED (3b-1). Port #27 has stopped. 1087 merges next.
+- 12:23 ARCH: the assistant (claude/six-assistant, its notices in slice/assistant, run-kinds, web-search, substrate/analysis) and ui/ai (claude/ui-ai-panel) are PORT B #8's. OURS: the rebuild, ui/action, ui/matter, ui/wizards, installer. 1088 opened by a worker.
+- 12:28 br-3b3 at a8914f52b (tests mostly brought over; users' suites not run; no PR). THIRD writer (runs the rest, lands) STARTED on claude/br-3b3; reader of the second writer's commits beside it on claude/br-3b3-r, who settles who sees a paper limited to two projects (two readers disagree).
+- 12:29 br-7a2 = 1088 WRITTEN (76cd3534a, all unread): blind reader at the NEXT place; merge with: n0e7z2ttr,njjvfd3b6,nk98kwggz,nnap2xyfq,nvj9wh8az,n9y5ezs31,nqbzt7780,nr07e8bh1,nxcca5tdc,n34gt1tbp,ncek6d72v,n5vt7zpqz,nvgq54rtr,n1vmjrpa8,nzjcd9bs3,n93vfn1wd. Then 7b (npw959sew nwbba8s22 nnzwaa6ep nmxf3r21e).
+- 12:31 br-8a WRITTEN with tests (8cf745931, unread; on br-3b3's head). Blind reader of 1088 STARTED. NEXT places: blind reader of br-8a; handoff worker (claude/p28-handoff). 3b-4: its second kind of cure must make thanksFor answer 'undone' in the same change (port/owed/br-8a.md); an act that reads as kept shows no harm (judge there).
+- 12:31 1087: ci failed once on norm-answers' lasting.cases.ts 'one more than may stand...' (storage timeout); rerun, merge26.sh runs; the case is mended by 3b-3's third writer.
+- 12:34 1087 MERGED (substrate/organisation-forms).
+- 12:37 br-3b3-r read (d7077046d, 6a913fca8): who sees one of a paper's projects sees it, but not the assistant where the other says no AI; third writer told to merge. Blind reader of br-8a STARTED.
+- 12:48 1091 (case-signing's two cases) read by me; merge26.sh runs. Handoff worker STARTED (claude/p28-handoff).
+- 12:50 1091 MERGED.
+- 12:55 1092 = the handoff to Port #29. 6a913fca8 read by me; d7077046d restores code already read. Port #29 may BEGIN 3b-4 at once on claude/br-3b3's head (code stands; only 3b-3's tests and landing are left).

@@ -1,0 +1,40 @@
+(node:11609) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/rules.test.ts
+
+✔ a case that states a rule truly has no fault, as often as it is asked (494.066558ms)
+✔ a rule set beside an act on an earlier edition's finding brings its papers where this edition answers the question (10.994625ms)
+✔ whatever is stated otherwise than from its answers is found (610.696483ms)
+✔ a cure followed the part that was broken, or all of the rule, and no part is named by blanks (37.141595ms)
+✔ a day that the words shown for it don't give is found: of the act, of a document, of a record and of a copy (303.702304ms)
+✔ the rule's words are its list's, stand where they are said to, and hold each piece set beside the act (340.378306ms)
+✔ a list nobody shipped is told as that, and a part that isn't here or can't be read is no fault (136.195766ms)
+✔ what a text says besides is found: an amount passed over, one in a table's cell, and an item naming the act (632.900725ms)
+✔ where a text is cut into units hides nothing, and makes no honest answer false (2269.210358ms)
+✔ a text too long to be gone through is told as that, and nothing is found false by it (5382.864972ms)
+✔ what is carried as a document's text and is none hides nothing (81.097823ms)
+✔ a sum of money that the case tells nothing of is found, whatever it is called (1214.483228ms)
+✔ a document left out as saying nothing that says what is asked is found (451.031144ms)
+✔ what a member says of a sum of money doesn't tell the hour an unnamed source's document came in (227.330257ms)
+✔ a list of a record's days that says more than the look tells is found, and so is one said to reach further (1334.201175ms)
+✔ minutes of another day are no minutes of this one, though a day in them can't be told (398.302837ms)
+✔ words given as one document's that are another's are found, and so is an act's day from a member's own account (289.728902ms)
+✔ what an earlier edition read of a rule is no part of what is worked out (52.572369ms)
+✔ a term that runs over three units is found, and a passage cut out of a sentence that runs over two (142.718016ms)
+✔ a passage cut out of its sentence is found (234.957727ms)
+✔ words that aren't where they are said to be are found, and how far a text could be searched is told (322.084093ms)
+✔ a member's words that accuse are found wherever they stand, and quotation marks spare only what the case quotes (1205.183972ms)
+✔ the checks of the document judge a determination by its rules as by its norms (141.897581ms)
+✔ a harm is of a rule that reads not followed (9.994337ms)
+✔ a rule's list and its place's profile have one path each (0.391167ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17576.806463
+ran and passed: packages/slice/case-judging/test/rules.test.ts
