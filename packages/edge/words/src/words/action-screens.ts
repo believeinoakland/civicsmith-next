@@ -849,7 +849,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.approved-by-member": { en: "Approved by {member}" },
   "screen.send.as-approved": { en: "The document you recorded holds the words that were approved." },
   "screen.send.as-approved-untold": {
-    en: "because the words of the document sent could not be compared with those approved",
+    en: "because the words that were approved weren't found in the document sent, or couldn't be looked for there",
   },
   "screen.send.as-lawyer": { en: "as a lawyer" },
   "screen.send.asked-here": { en: "What you asked for here:" },
