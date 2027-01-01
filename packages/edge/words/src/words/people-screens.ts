@@ -7,4 +7,6 @@
 import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
-export const PEOPLE_SCREEN_WORDS = {} as const satisfies Record<string, ScreenWord>;
+export const PEOPLE_SCREEN_WORDS = {
+  "screen.apart.others-unread": { en: "whether somebody else has this name could not be read just now" },
+} as const satisfies Record<string, ScreenWord>;

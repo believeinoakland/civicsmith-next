@@ -83,6 +83,9 @@
       "path": "../../substrate/organisations"
     },
     {
+      "path": "../apart"
+    },
+    {
       "path": "../assets"
     },
     {

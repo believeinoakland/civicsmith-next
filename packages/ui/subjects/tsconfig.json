@@ -119,6 +119,9 @@
       "path": "../../substrate/traverse"
     },
     {
+      "path": "../apart"
+    },
+    {
       "path": "../shell"
     }
   ]
