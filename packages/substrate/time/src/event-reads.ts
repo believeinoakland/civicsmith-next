@@ -30,7 +30,6 @@ import {
   parseTimeline,
 } from "./declare.ts";
 import {
-  attestationOf,
   attestationSeen,
   entityHeld,
   eventIdOf,
@@ -42,6 +41,7 @@ import {
   linkedEvents,
   mayLieIn,
   placeOf,
+  relationAttestationOf,
   type Stretch,
   seenStanding,
   standing,
@@ -165,7 +165,7 @@ export async function relationsOfEventsRun(
       .filter((row) => seen.has(text(row.from_event)) && seen.has(text(row.to_event)))
       .map((row) => ({
         ...relationOf(state, ctx, null, text(row.relation)),
-        attestation: attestationOf(row, null),
+        attestation: relationAttestationOf(row),
         by: text(row.related_by) as Actor,
         at: text(row.related_at) as Instant,
       })),

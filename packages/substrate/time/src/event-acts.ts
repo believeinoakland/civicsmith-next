@@ -59,6 +59,7 @@ import {
   isEventKind,
   isEventStatus,
   isMember,
+  isOpen,
   isRole,
   nextSeq,
   participantOf,
@@ -923,11 +924,11 @@ export function relateEventsNow(
   if (from === to) return refuse("arguments_malformed");
   const kind = args.value.kind;
   if (!(RELATION_KINDS as readonly string[]).includes(kind)) return refuse("vocabulary_unknown");
-  const attestation = givenAttestation(state, ctx, args.value.attestation);
+  const attestation = givenAttestation(state, ctx, args.value.attestation, null, true);
   if (typeof attestation === "string") return refuse(attestation);
-  // A stated cause is held only as a source's claim, so it rests on a dated fact of the document that states it.
+  // A stated cause is held only as a source's claim, so it rests on the document that states it, and on nobody's word.
   // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
-  if (kind === "stated_cause" && attestation.form !== "dated_fact") return refuse("arguments_malformed");
+  if (kind === "stated_cause" && isOpen(attestation.form)) return refuse("arguments_malformed");
   const fence = hypothesisFence(state, [args.value.from, args.value.to, attestation.passage?.document ?? null]);
   if (fence !== null) return fence;
   if (kind === "precedes" && order(seenWhen(state, ctx, from), seenWhen(state, ctx, to)) !== "undetermined")

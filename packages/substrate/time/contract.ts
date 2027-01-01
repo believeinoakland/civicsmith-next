@@ -415,7 +415,7 @@ export type DateReadGiven = {
 export type DatedFactGiven = DateReadGiven & { readonly grade?: "A" | "B" | "C" | null };
 
 /** An attestation as an act takes it, as `AttestedBy` says, `directness` being `direct` where absent. `setStatus` and
- *  `setWhere` also take the id of one the event holds. */
+ *  `setWhere` also take the id of one the event holds, and `relateEvents`, whose relation has no day, `{ passage }` alone. */
 export type AttestationGiven =
   | {
       readonly datedFact: DatedFactId;
@@ -615,10 +615,9 @@ export type AttestationId = Branded<string, "AttestationId">;
 /** What an attestation rests on: a captured document's dated fact, cited and its date never copied, with the passage
  *  that states the happening (its status, a participant or a relation; `null` where the dated fact's own passage does),
  *  which never gives the when; a source's own row with the source's identifier; or a member's testimony with its stated
- *  basis. A captured document attests only through a dated fact, drawn first (`recordDatedFacts`, `askForDate`) or with
- *  the event (`holdEventFound`). An act given an attestation from outside takes `{ datedFact, passage }` or
- *  `{ testimony: { basis, date } }` (the date the testimony states, or `null`), either with `directness` (`direct` by
- *  default); a source's row attests only through `importSourceRows`. */
+ *  basis. A captured document attests an event only through a dated fact, drawn first (`recordDatedFacts`, `askForDate`)
+ *  or with the event (`holdEventFound`), and a source's row only through `importSourceRows`. What an act takes is
+ *  `AttestationGiven`. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export type AttestedBy =
@@ -996,7 +995,8 @@ export const splitEvent: Op<
   "authored"
 > = splitEventImpl;
 
-/** Takes two events, a relation kind and the attestation it rests on, and relates them. Rung: reversible, by
+/** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
+ *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
  *  `withdrawEventRelation`. */
 // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
 // canon:xhc8th — Event relations are kept apart from the lines between organizations and from the relations between laws
@@ -1090,7 +1090,7 @@ export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed
  *  it and when. That attestation gives no event its day, so its `governs` is `false`. */
 // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
 export type RelationRead = Omit<EventRelation, "attestation"> & {
-  readonly attestation: Attestation;
+  readonly attestation: Omit<Attestation, "by"> & { readonly by: AttestedBy | { readonly passage: CitedPassage } };
   readonly by: Actor;
   readonly at: Instant;
 };
