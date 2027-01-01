@@ -21,7 +21,7 @@ import { stepOf } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { rowsOf } from "./carried.ts";
 import { ASSISTANT_LIMITS, RUN_KIND } from "./declare.ts";
-import { jobFor } from "./jobs.ts";
+import { goesAlong, jobFor } from "./jobs.ts";
 import { aiMayHave, factsOf, isOldRow, mayStillHave, wordsOfRows } from "./read.ts";
 import { answersOf, kindOf, type Run, runKept, usesOf } from "./runs.ts";
 import type { State } from "./state.ts";
@@ -75,13 +75,25 @@ function wordsWrong(asked: AskedFor): Refused | null {
           : [];
     if (wrong !== null) return { code: "words_malformed", facts: [fact("field", field), ...wrong] };
   }
-  const said = before.reduce((sum, { words }) => sum + size(words), 0);
+  const many = Math.max(0, ...before.map(({ quotes = [] }) => quotes.length));
+  if (many > ASSISTANT_LIMITS.quotes)
+    return {
+      code: "words_malformed",
+      facts: [fact("field", "before"), fact("size", many), fact("bound", ASSISTANT_LIMITS.quotes)],
+    };
+  const told = before.flatMap(({ words, quotes = [] }) => [
+    words,
+    ...quotes.flatMap(({ document, quote }) => [document, quote]),
+  ]);
+  const said = told.reduce((sum, words) => sum + size(words), 0);
   if (said > ASSISTANT_LIMITS.before)
     return {
       code: "words_malformed",
       facts: [fact("field", "before"), fact("size", said), fact("bound", ASSISTANT_LIMITS.before)],
     };
-  return before.every(({ words }) => frontMatterCarries(words))
+  // What was said before has the line breaks of a page that it quotes, or of a draft in parts. It stands in no record, so only half a
+  // sign, which can't be kept as it is, is refused.
+  return told.every((words) => !/\p{Surrogate}/u.test(words))
     ? null
     : { code: "words_malformed", facts: [fact("field", "before")] };
 }
@@ -244,12 +256,13 @@ export function judged(
   const openedBy = asked.is;
   const part = partOf(state, asked);
   const over = overOf(named) ?? { kind: "record" };
-  const job = jobFor(state, asked);
-  const { bounds, refused } = boundsOf(part ?? "draft", wanted, job);
   const run = { openedBy, part: part ?? "draft", member: ctx.caller } as const;
   const project = over.kind === "project" ? over.item : null;
   const before = "before" in asked ? asked.before : [];
-  const kept = tellable(state, ctx, { member: ctx.caller, project, over }, before);
+  const told = tellable(state, ctx, { member: ctx.caller, project, over }, before);
+  const job = jobFor(state, asked, told);
+  const kept = goesAlong(job, told);
+  const { bounds, refused } = boundsOf(part ?? "draft", wanted, job);
   const remade = () => {
     if (remakes === null) return null;
     if (over.kind === "record")

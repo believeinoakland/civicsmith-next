@@ -193,6 +193,7 @@ function replying(state: State, ctx: CallContext, project: Id<string> | null) {
     member: ctx.caller,
     project: null,
     replyIn: { project },
+    job: null,
   } as const;
   const at = { act: state.drawn(), present: true, agreed: [], instead: null, room: bounds } as const;
   const first: UseAsked = useAsked(run, at);

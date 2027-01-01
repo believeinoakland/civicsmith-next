@@ -10,6 +10,11 @@ const written = (year: number, month: number, day: number): string | null => {
   const at = new Date(Date.UTC(year, month - 1, day));
   return at.getUTCMonth() === month - 1 && at.getUTCDate() === day ? at.toISOString().slice(0, 10) : null;
 };
+/** A day given as YYYY-MM-DD, in words that `daysIn` reads. */
+export function dayInWords(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${date} ${MONTHS[(month ?? 0) - 1]} ${year}`;
+}
 /** The days written in a text, each as YYYY-MM-DD, with where it stands. A day with slashes is read month first. */
 export function daysIn(text: string): readonly { readonly day: string; readonly from: number; readonly to: number }[] {
   return [...text.matchAll(DAY)].flatMap(({ index, 0: found, groups: g = {} }) => {

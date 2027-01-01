@@ -58,8 +58,9 @@ export const Cases = casesObject({
     assert.deepEqual(await desk.next(held(run), did(more, reply)), { halt: true });
     assert.deepEqual([ends(run), said(run), result(run).withheld], [{ why: "finished" }, [PAID, FEE], []]);
     assert.deepEqual(searched(run), {
-      ...{ answers: "all", notAnswered: [], differ: [0, 1], notes: [], counted: null, mayBeMore: false },
+      ...{ answers: "all", notAnswered: [], differ: [[0, 1]], apart: [], notes: [], counted: null, mayBeMore: false },
       ...{ words: [...OWN, { says: "fee", byAi: true }], read: { pages: 2, papers: 2 } },
+      ...{ days: [], withoutDay: null, also: [] },
       notRead: {
         ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: null },
         ...{ isBeside: false, isAllSearchable: true },
@@ -67,7 +68,7 @@ export const Cases = casesObject({
     });
     assert.deepEqual(
       kept(run).instructions.map((one) => /\/(\w+)@/.exec(one)?.[1]),
-      ["answer_from_record", "other_words", "answer_from_record"],
+      ["other_words", "answer_from_record", "other_words", "answer_from_record"],
     );
 
     // Its member reads the same, and once their device has it nothing of it is kept.

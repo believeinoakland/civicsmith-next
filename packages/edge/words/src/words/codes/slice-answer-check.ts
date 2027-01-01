@@ -38,4 +38,14 @@ export const answerCheckAnswerSearchedAnswers = vocabulary<Codes<At<AnswerCheck.
 export const answerCheckAnswerSearchedNotesWhy = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "notes.why">>>()({
   asks: "This is a question in the paper.",
   table_row: "This is a row of a table. Look at it on its page.",
+  around: "What stands around this in the paper may change what it says. Read it there.",
+  // Behind it stands what comes next.
+  with_next: "What comes next in the paper may change what this says:",
+  next_shown: "What comes next in the paper may change what this says. It stands here too, as sentence {number}.",
+});
+/** What else stands under the number of a contract or case that an answer stands under. It never says that a price rose, that two
+ *  days clash, or that one of them is wrong. */
+export const answerCheckAnswerSearchedAlsoOf = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "also.of">>>()({
+  amount: "In the pages read, {number} also stands beside other amounts. They may be for something else.",
+  day: "In the pages read, {number} also stands beside other days. They may be of something else.",
 });

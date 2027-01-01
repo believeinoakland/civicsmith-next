@@ -20,15 +20,33 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.steps-says": {
     en: "A step for a question is decided on that question's page, and one for a project on the project's page. No page shows one that was asked for over the whole team's record yet. It stays held.",
   },
-  "screen.assistant.papers-differ": { en: "Another sentence here gives this differently." },
+  // Once above an answer, and beneath each sentence that it is true of, in the words that the first one quotes.
+  "screen.assistant.around-says": {
+    en: "Where “Read around it” stands beneath a sentence, what stands around it in its paper may change what it says.",
+  },
+  "screen.assistant.around-it": { en: "Read around it" },
+  // Above a sentence that another one speaks of.
+  "screen.assistant.sentence-place": { en: "Sentence {number}" },
+  "screen.assistant.papers-differ": { en: "Sentence {number} here gives this differently." },
+  // Behind it stand their places.
+  "screen.assistant.some-differ": { en: "At least one of these sentences here gives this differently:" },
   "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
+  // Above the last of the sentences.
+  "screen.assistant.set-apart": {
+    en: "Set apart by the AI, as replaced or repeated by another sentence here:",
+  },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
   "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
+  "screen.assistant.ask-to-write": {
+    en: "If you wanted something written, ask again and begin with what to do, such as “Write” or “Summarize”.",
+  },
   "screen.assistant.days-counted": { en: "Calendar days from the one to the other, counted by Civicsmith: {days}." },
   "screen.assistant.may-be-more": { en: "Other papers may have more." },
+  "screen.assistant.also-unshown": { en: "Such sentences not shown here: {count}" },
   "screen.assistant.searched-for": { en: "Searched for:" },
   "screen.assistant.searched-by-ai": { en: "Searched for too, in words that the AI thought of:" },
   "screen.assistant.pages-read": { en: "Pages read: {pages}. Papers they are from: {papers}." },
+  "screen.assistant.papers-dayless": { en: "No one day is known for {count} of these papers." },
   "screen.assistant.all-read": { en: "That is all the text that the assistant could look in." },
   "screen.assistant.pages-unread": { en: "Pages found and not read: {pages}." },
   "screen.assistant.pages-unlisted": {

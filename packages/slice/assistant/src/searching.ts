@@ -1,7 +1,9 @@
 // The first step of answering from the record: the program itself finds the pages that an AI is handed with a question, and says
 // what was read, what was found and not read, and by which words (the paper "Answering a question from the record", §3). It asks
 // no AI, writes nothing, and looks only through what it is given, in the call's own sight: the same record gives the same pages.
-import { numbersBeside, type Sought, soughtIn } from "./question-words.ts";
+import { standsIn } from "@civicsmith/found-ai-exchange";
+import { numbersOfMatters } from "@civicsmith/found-ai-jobs";
+import { numbersBeside, quotation, type Sought, soughtAs, soughtInBoth } from "./question-words.ts";
 
 // ---- what it is given ----
 
@@ -87,12 +89,27 @@ export type Looks<Within, C extends string = string> = {
   }) => Promise<Answer<{ readonly items: readonly Unit[]; readonly next: string | null }, string>>;
 };
 /** How large a message is: the most papers and characters, and how many characters some text of a paper takes in it, with the
- *  numbers of its sentences, by the job that lays it out. */
+ *  numbers of its sentences, by the job that lays it out. `own`: so much of it goes to the pages by the member's own words before
+ *  any other, all of it where it is left out. `more`: so many papers beyond `documents` may come by an AI's words, and by no others. */
 export type Room = {
   readonly documents: number;
   readonly text: number;
+  readonly own?: number;
+  readonly more?: number;
   readonly sizeOf: (title: string, text: string) => number;
 };
+
+/** The question before, where there is one: what it asked, and the quotes that answered it, each with its document. They come from a
+ *  device, so that each counts only where the search finds it again. `left`: how much the run may still look at, which a run that has
+ *  a question before its own shares out, so that no bound of its own is met for that one. */
+export type Before = {
+  readonly question: string;
+  readonly quotes: readonly { readonly document: string; readonly quote: string }[];
+  readonly left: () => { readonly looks: number; readonly pages: number };
+};
+/** What an AI thought of for the same things before anything was searched, and whether the run may look at anything more: none of
+ *  these is looked for where that would meet a bound. */
+export type Others = { readonly words: readonly string[]; readonly mayLook: () => boolean };
 
 // ---- what it gives ----
 
@@ -122,6 +139,8 @@ export type Searched =
       readonly pages: number;
       readonly characters: number;
       readonly tried: readonly Tried[];
+      /** Those of an AI's words that were searched too. */
+      readonly byAi: readonly string[];
       /** The pages found, the nearest first. Those not read are told of under the answer; `isMore` says that there are others. */
       readonly found: readonly PageFound[];
       readonly isMore: boolean;
@@ -169,6 +188,11 @@ const NUMBERS = 3;
 const BEHIND = 5;
 /** How many of the nearest pages come with the one before and the one after them; the others come by themselves. */
 const WITH_NEIGHBOURS = 10;
+/** How many quotes of the answer before are searched, and on how many pages of its document each is looked for. */
+const QUOTES = 5;
+const PAGES_OF_QUOTE = 2;
+/** The most pages that one look at a paper's text brings. */
+const AT_ONCE = 3;
 /** After so many pages one after another for which there was no room, the message is full. */
 const NO_ROOM = 5;
 
@@ -262,20 +286,76 @@ class Refused extends Error {
   }
 }
 
-/** Finds the pages for a question within where its member asked it, or says with which code a search was refused. */
+async function orRefused<T>(made: Promise<T>): Promise<T | Extract<Searched, { readonly ok: false }>> {
+  try {
+    return await made;
+  } catch (error) {
+    if (error instanceof Refused) return { ok: false, code: error.code };
+    throw error;
+  }
+}
+/** Everything within where a question is asked, where that fits one message, and `null` where it has to be searched. */
+export const wholeFor = <Within>(
+  question: string,
+  within: Within,
+  looks: Looks<Within>,
+  room: Room,
+  former: string | null = null,
+): Promise<Searched | null> => orRefused(wholeOf(soughtInBoth(question, former), within, looks, room));
+/** Finds the pages for a question within where its member asked it, or says with which code a search was refused. With a question
+ *  `before` it searches by both, and the pages that answered that one go in first. The pages by the words of the `others` come
+ *  behind those that the member's own words bring, and take no room or look from these. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export async function searchedFor<Within>(
   question: string,
   within: Within,
   looks: Looks<Within>,
   room: Room,
+  before: Before | null = null,
+  others: Others = { words: [], mayLook: () => true },
 ): Promise<Searched> {
-  try {
-    return (await wholeOf(question, within, looks, room)) ?? (await nearestOf(question, within, looks, room));
-  } catch (error) {
-    if (error instanceof Refused) return { ok: false, code: error.code };
-    throw error;
+  const sought = soughtInBoth(question, before?.question ?? null);
+  return orRefused(
+    wholeOf(sought, within, looks, room).then(
+      (whole) => whole ?? nearestOf(question, sought, within, looks, room, before, others),
+    ),
+  );
+}
+
+/** Searches by words that an AI thought of, each once and as long as the run may look: pages with such a word, those first that are
+ *  nearest to the question. What was `sought` already isn't searched again. `tells`: whether nothing told yet how the text in scope
+ *  stands. `isCut`: a search was cut, or one of the words wasn't searched. */
+export async function searchedByAi<Within>(
+  { words, mayLook }: Others,
+  { sought, had }: { readonly sought: readonly Sought[]; readonly had: readonly Sought[] },
+  within: Within,
+  looks: Looks<Within>,
+  titles: Map<string, string>,
+  tells: boolean,
+): Promise<{
+  readonly lists: readonly Listed[];
+  readonly isCut: boolean;
+  readonly isUnread: boolean;
+  readonly tally: Tally | null;
+}> {
+  const lists: Listed[] = [];
+  const met = { isCut: false, isUnread: false, tally: null as Tally | null };
+  const done = new Set([...sought, ...had].map(({ query }) => query));
+  for (const says of words) {
+    const one = soughtAs(says);
+    if (one === null || done.has(one.query)) continue;
+    done.add(one.query);
+    const query = queryOf([one], sought);
+    const counts = tells && met.tally === null ? {} : { tally: false as const };
+    const ask = query === null || !mayLook() ? null : { ...askOf(query, within), ...counts };
+    const told = ask === null ? null : await looks.search({ ask, after: null, limit: LISTED });
+    const listed = told?.ok === true ? listedIn(told.value, titles) : null;
+    met.isCut ||= listed === null || listed.isCut;
+    met.isUnread ||= told?.ok === true && told.value.unread;
+    if (told?.ok === true) met.tally ??= told.value.tally;
+    if (listed !== null) lists.push({ one, isFromPage: false, ...listed });
   }
+  return { lists, ...met };
 }
 
 const valueOf = <T>(answer: Answer<T, string>): T => {
@@ -289,9 +369,19 @@ const titleOf = (name: string | null): string => name ?? "Untitled";
 export class Message {
   readonly #room: Room;
   readonly #papers = new Map<string, { readonly title: string; readonly pages: Map<string, PageRead> }>();
+  #most: { readonly documents: number; readonly text: number };
   #taken = 0;
   constructor(room: Room) {
     this.#room = room;
+    this.#most = { documents: room.documents, text: room.own ?? room.text };
+  }
+  /** How many papers stand in it. */
+  get size(): number {
+    return this.#papers.size;
+  }
+  /** Gives all of its characters, where it gave only the member's own, and places for so many papers. */
+  widens(documents: number): void {
+    this.#most = { documents, text: this.#room.text };
   }
   has(page: Hit): boolean {
     return this.#papers.get(page.document)?.pages.has(keyOf(page)) ?? false;
@@ -304,7 +394,7 @@ export class Message {
       (all, { text }) => all + this.#room.sizeOf("", text),
       held === undefined ? this.#room.sizeOf(title, "") : 0,
     );
-    if ((held === undefined && this.#papers.size >= this.#room.documents) || this.#taken + size > this.#room.text)
+    if ((held === undefined && this.#papers.size >= this.#most.documents) || this.#taken + size > this.#most.text)
       return false;
     const paper = held ?? { title, pages: new Map<string, PageRead>() };
     for (const page of added) paper.pages.set(keyOf({ document, place: page.place }), page);
@@ -330,9 +420,9 @@ export class Message {
   }
 }
 
-/** Everything in scope, where it fits one message, and else `null`. */
+/** Everything in scope, where it fits all of one message, and else `null`. */
 async function wholeOf<Within>(
-  question: string,
+  sought: readonly Sought[],
   within: Within,
   looks: Looks<Within>,
   room: Room,
@@ -343,6 +433,7 @@ async function wholeOf<Within>(
   );
   if (total > room.documents) return null;
   const message = new Message(room);
+  message.widens(room.documents);
   const unreadable: string[] = [];
   let isMoreBeside = false;
   for (const { id, name } of items) {
@@ -362,27 +453,43 @@ async function wholeOf<Within>(
     if (!has) unreadable.push(id);
   }
   // What a paper's text lacks, a page that is a picture or one still to be read, only a search tells.
-  const [one] = soughtIn(question);
+  const [one] = sought;
   const told = one && (await looks.search({ ask: askOf(one.query, within), after: null, limit: 1 }));
   const tally = told?.ok === true ? told.value.tally : null;
-  const none = { tried: [], found: [], isMore: false, unsearched: [], isCut: false } as const;
+  const none = { tried: [], byAi: [], found: [], isMore: false, unsearched: [], isCut: false } as const;
   return {
     ...{ ok: true, isWhole: true, ...message.given("as_put"), ...none, unreadable, isMoreBeside, tally },
     isUnread: unread || (told?.ok === true && told.value.unread),
   };
 }
 
+/** How many searches and reads a question makes at most: of a run that has a question before its own, no more than it may. Some of
+ *  its searches come after reads, and a run with no page left may not search, so that one page is always left. */
+function mostOf(before: Before | null): { readonly searches: number; readonly reads: number } {
+  if (before === null) return { searches: SEARCHES, reads: READS };
+  const { looks, pages } = before.left();
+  const searches = Math.min(SEARCHES, Math.ceil((Math.max(0, looks) * SEARCHES) / (SEARCHES + READS)));
+  return { searches, reads: Math.max(0, Math.min(READS, looks - searches, Math.floor((pages - 1) / AT_ONCE))) };
+}
+
 async function nearestOf<Within>(
   question: string,
+  sought: readonly Sought[],
   within: Within,
   looks: Looks<Within>,
   room: Room,
+  before: Before | null,
+  others: Others,
 ): Promise<Searched> {
-  const sought = soughtIn(question);
+  const most = mostOf(before);
+  const message = new Message(room);
+  /** Only the pages by the member's own words may meet a bound of the run. */
+  let isWider = false;
+  const reader = readerOf(looks, () => !isWider || others.mayLook(), most.reads);
   const titles = new Map<string, string>();
   let isUnread = false;
   let tally: Tally | null = null;
-  let left = SEARCHES;
+  let left = most.searches;
   /** With which code the first search was refused that was, and whether any was answered. */
   const met: { refused: string | null; isAnswered: boolean } = { refused: null, isAnswered: false };
   /** Searches pages that have all of some things, those first that are nearest to the whole question. `null` where that wasn't
@@ -412,6 +519,20 @@ async function nearestOf<Within>(
   }
   // Refused each time, as where the run may not look there, the question is refused; else what was found stands.
   if (!met.isAnswered && met.refused !== null) throw new Refused(met.refused);
+  // The quotes of the answer before, each where its own document has it still, word for word.
+  const again: Hit[] = [];
+  const readOn = new Map<string, Hit>();
+  for (const { document, quote } of before?.quotes.slice(0, QUOTES) ?? []) {
+    const one = quotation(quote);
+    const listed = one === null ? null : await search([one]);
+    for (const hit of listed?.hits.filter((found) => found.document === document).slice(0, PAGES_OF_QUOTE) ?? []) {
+      const page = await reader.page(hit);
+      if (page === null || !standsIn(page.text, quote)) continue;
+      if (!again.some((found) => keyOf(found) === keyOf(hit))) again.push(hit);
+      for (const number of numbersOfMatters(quote)) if (!readOn.has(number)) readOn.set(number, hit);
+      break;
+    }
+  }
   const unsearched = sought.filter((thing) => !first.some(({ one }) => one === thing)).map(({ says }) => says);
   const byRarity = first
     .filter(({ hits, isCut }) => hits.length > 0 || isCut)
@@ -441,14 +562,14 @@ async function nearestOf<Within>(
     lists.push({ ...listed, hits: isNarrowed && narrowed !== null ? narrowed.hits : listed.hits });
   }
 
-  const reader = readerOf(looks);
+  const asked = [question, before?.question ?? ""];
+  for (const number of readOn.keys()) if (asked.some((words) => words.includes(number))) readOn.delete(number);
   // One step on: a number of a contract or a case that stands in a sentence with a name of the question, on a page found.
   const names = lists.filter(({ one, isCut }) => !isCut && one.kind === "name").map(({ one }) => one);
-  const readOn = new Map<string, Hit>();
   for (const { hit } of names.length === 0 ? [] : inOrder(lists).slice(0, READ_FOR_NUMBERS)) {
     if (readOn.size >= NUMBERS) break;
     for (const number of numbersBeside((await reader.page(hit))?.text ?? "", names))
-      if (!question.includes(number) && !readOn.has(number)) readOn.set(number, hit);
+      if (!asked.some((words) => words.includes(number)) && !readOn.has(number)) readOn.set(number, hit);
   }
   const followed: Followed[] = [];
   for (const [says, page] of [...readOn].slice(0, NUMBERS)) {
@@ -460,30 +581,47 @@ async function nearestOf<Within>(
     if (!listed.isMore) followed.push({ page, hits: listed.hits });
   }
 
-  const message = new Message(room);
-  const ordered = withFollowed(inOrder(lists), followed);
-  await fills(
-    message,
-    ordered.map(({ hit }) => hit),
-    titles,
-    reader,
-  );
+  const nearest = inOrder(lists);
+  const ahead = again.map((hit) => nearest.find((one) => keyOf(one.hit) === keyOf(hit)) ?? { hit, by: [] });
+  const isAhead = ({ hit }: Ordered): boolean => ahead.some((one) => keyOf(one.hit) === keyOf(hit));
+  const behind = withFollowed([...ahead, ...nearest.filter((one) => !isAhead(one))], followed);
+  const ordered = [...ahead, ...behind.filter((one) => !isAhead(one))];
+  const own = ordered.map(({ hit }) => hit);
+  await fills(message, own, titles, reader);
+  // Only now what an AI thought of, so that none of it takes anything from the member's own words. Its pages are put in order by both,
+  // and what they leave of the characters goes back to the others. Their papers have places of their own, and take none of the others'.
+  isWider = true;
+  const { size } = message;
+  message.widens(size + (room.more ?? 0));
+  const more = await searchedByAi(others, { sought, had: [] }, within, looks, titles, tally === null);
+  const brought = new Set(more.lists.flatMap(({ hits }) => hits.map(keyOf)));
+  const byBoth = inOrder([...lists, ...more.lists]).filter(({ hit }) => brought.has(keyOf(hit)));
+  const notIn = byBoth.flatMap(({ hit }) => (message.has(hit) ? [] : [hit]));
+  await fills(message, notIn, titles, reader);
+  message.widens(room.documents + message.size - size);
+  if (room.own !== undefined) await fills(message, own, titles, reader);
+  // The places that the member's words leave free, where those find few papers, go to an AI's too.
+  message.widens(room.documents + (room.more ?? 0));
+  await fills(message, notIn, titles, reader);
+  const known = new Set(own.map(keyOf));
+  const found = [...ordered, ...byBoth.filter(({ hit }) => !known.has(keyOf(hit)))];
   return {
     ...{ ok: true, isWhole: false, ...message.given("by_place") },
     tried: [...first, ...lists.filter(({ isFromPage }) => isFromPage)].map(({ one, hits, isMore, isFromPage }) => ({
       ...{ says: one.says, kind: one.kind, found: hits.length, isMore, isCut: cut.has(one), isFromPage },
     })),
-    found: ordered.map(({ hit, by }) => ({
+    byAi: more.lists.map(({ one }) => one.says),
+    found: found.map(({ hit, by }) => ({
       ...{ document: hit.document, place: hit.place, title: titles.get(hit.document) ?? titleOf(null) },
       ...{ by, isRead: message.has(hit) },
     })),
-    isMore: first.some(({ isMore }) => isMore),
+    isMore: [...first, ...more.lists].some(({ isMore }) => isMore),
     unsearched,
-    isCut: cut.size > 0 || unsearched.length > 0,
+    isCut: cut.size > 0 || unsearched.length > 0 || more.isCut,
     unreadable: [],
     isMoreBeside: false,
-    tally,
-    isUnread,
+    tally: tally ?? more.tally,
+    isUnread: isUnread || more.isUnread,
   };
 }
 
@@ -550,9 +688,9 @@ export function inOrder(lists: readonly Listed[]): readonly Ordered[] {
 }
 
 /** Reads pages by their places, each once, as long as a question may. */
-export function readerOf<Within>(looks: Looks<Within>, mayLook: () => boolean = () => true) {
+export function readerOf<Within>(looks: Looks<Within>, mayLook: () => boolean = () => true, most = READS) {
   const held = new Map<string, readonly PageRead[]>();
-  let left = READS;
+  let left = most;
   /** A page with the one before and the one after it. In a document without pages, a passage with the one after it, since nothing
    *  tells the place of the one before. */
   const around = async (hit: Hit): Promise<readonly PageRead[]> => {
@@ -565,7 +703,7 @@ export function readerOf<Within>(looks: Looks<Within>, mayLook: () => boolean = 
     };
     while (left > 0 && mayLook()) {
       left -= 1;
-      const read = await looks.readText({ document: hit.document, from, limit: page === undefined ? 2 : 3 });
+      const read = await looks.readText({ document: hit.document, from, limit: page === undefined ? 2 : AT_ONCE });
       if (!read.ok) break;
       units.push(...read.value.items);
       const last = units.at(-1)?.place.page;

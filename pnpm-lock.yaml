@@ -4898,6 +4898,9 @@ importers:
       '@civicsmith/slice-project-journal':
         specifier: workspace:*
         version: link:../project-journal
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
     devDependencies:
       '@types/node':
         specifier: ^22

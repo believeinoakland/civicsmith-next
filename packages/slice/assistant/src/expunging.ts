@@ -195,7 +195,14 @@ export function removesTurns(
   });
   const { work } = run;
   const toward = work?.answer ?? 1;
-  for (const kind of ["answered", "sent_back"] as const)
+  // What a job searched by, and the words that it says it searched, are of the turn too. Its papers' own sentences aren't.
+  const result = wordsOf(state, run, toward, "result");
+  if (result?.is === "answer" && result.searched !== undefined) {
+    const went = removes(tx, WORDS, { n: run.n, answer: toward, kind: "result", id: "" }, expunging);
+    if (!went.ok) return went;
+    putWords(tx, run, toward, "result", { ...result, searched: { withheld: true, notes: result.searched.notes } });
+  }
+  for (const kind of ["answered", "sent_back", "exchange"] as const)
     for (const { id } of allWordsOf(state, run, toward, kind)) {
       const went = removes(tx, WORDS, { n: run.n, answer: toward, kind, id }, expunging);
       if (!went.ok) return went;

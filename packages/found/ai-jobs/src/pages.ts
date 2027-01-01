@@ -37,10 +37,12 @@ export function laidPages(before: readonly PaperSentence[], papers: readonly Rec
   const blocks: string[] = [];
   const lines = new Map<string, Line>();
   const numbers = new Set<string>();
-  const begin = ({ title, day }: RecordPaper, pages: readonly string[]): string => {
+  const begin = ({ title, day, isMeetingDay = false }: RecordPaper, pages: readonly string[]): string => {
     const number = `P${numbers.size + 1}`;
     numbers.add(number);
-    const beside = [day === null ? "" : inLine(day), ...pages].filter((one) => one !== "").join("; ");
+    const beside = [day === null ? "" : `${isMeetingDay ? "meeting of " : ""}${inLine(day)}`, ...pages]
+      .filter((one) => one !== "")
+      .join("; ");
     blocks.push(`[${number}] ${inLine(title)}${beside === "" ? "" : ` (${beside})`}`);
     return number;
   };

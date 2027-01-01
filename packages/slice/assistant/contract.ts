@@ -136,10 +136,12 @@
 // transaction. What a stretch that is over still sends is counted and dropped, but for a proposal that went out. A step
 // given in twice is answered twice alike, and done once. Of two answers to one wait one goes on.
 //
-// Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question without an
-// earlier turn goes another way: the program searches and reads, as the run and by its door, and keeps each look as one of
-// an AI's; the AI is handed one message and names sentences, and is asked again by `found/ai-exchange` alone; and the
-// answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
+// Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question that doesn't
+// begin as a request to write something goes another way, where no turn stands before it or the last one was such a question too,
+// was answered with quotes and may be told (that turn alone goes along): the program searches and reads, as the run and by its door,
+// and keeps each look as one of an AI's; where not everything in scope fits one message, an AI is asked for other words to search by,
+// before the first search and once more for what an answer left open; the AI is handed one message and names sentences, and is asked again by
+// `found/ai-exchange` alone; and the answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
 // begun again goes on from what is held, and searches anew only where something of that went.
 //
 // Rule: what a refusal tells. What was wrong goes as a fact (`RefusalFact` of `kernel/ops`): which bound and its most,
@@ -245,7 +247,7 @@ import type {
   Chosen,
   ProviderTrouble,
 } from "@civicsmith/slice-ai-use";
-import type { AccusingFinder, RunResult } from "@civicsmith/slice-answer-check";
+import type { AccusingFinder, AnswerSearched, RunResult } from "@civicsmith/slice-answer-check";
 import type {
   Bias,
   RemadeElsewhere,
@@ -411,7 +413,9 @@ export type ExploringAccount = {
  *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
  *  none, which must see what the work is of (`mayHandOver`); and what each package gave to remove the words that an AI
  *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. `jobs` are those that may start through the
- *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. */
+ *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. `paperDays`: the one
+ *  day by which each of some papers may be told, with the kind of date that gives it, as the call may see it (`daysStated` of
+ *  `substrate/time`); where it isn't given no paper has one, and nothing is said of that. */
 // canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
@@ -463,6 +467,10 @@ export type AssistantStart = {
   readonly mayHandOver: (ctx: CallContext, request: WorkRequest, project: Id<string> | null) => Promise<boolean>;
   readonly wordsForgetters: () => ReturnType<typeof wordsForgetters>;
   readonly jobs?: readonly JobName[];
+  readonly paperDays?: (
+    ctx: CallContext,
+    papers: readonly Id<string>[],
+  ) => readonly (Omit<AnswerSearched["days"][number], "document"> | null)[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -539,13 +547,15 @@ export const startAssistant: (
 
 // ---- what a member asks for ----
 
-/** The most characters of one text asked or typed, and of a conversation given back; the most runs one member may have
+/** The most characters of one text asked or typed, and of a conversation given back, the papers' words that go with a turn of it
+ *  included; the most of such quotes in one turn; the most runs one member may have
  *  open at once, those that wait included and those that read for a standing question not; and the days a run's
  *  credential lasts, but for one that reads for a standing question, after which a run that still waits ends. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
 export const ASSISTANT_LIMITS: {
   readonly words: 20_000;
   readonly before: 200_000;
+  readonly quotes: 20;
   readonly open: 10;
   readonly days: 7;
 } = ASSISTANT_LIMITSImpl;
