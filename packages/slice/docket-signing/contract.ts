@@ -341,7 +341,7 @@ export type LateDisclosure = {
 
 /** Answers, for an owner's call and a case's newest standing edition (rule: newest standing edition), what a signing
  *  today would have to disclose of it that it does not, contradictions left out, which the docket asks for itself;
- *  `null` among them for what of it cannot be told, and `null` alone where nothing can. */
+ *  `null` among them for each thing of it that cannot be told, and `null` alone where nothing can. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type LateDisclosures = (
   ctx: CallContext,
@@ -397,7 +397,8 @@ export const registerLateDisclosures: (
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
  *
- *  A withdrawal owes nothing: it is an entry itself. An outcome is never owed. */
+ *  A withdrawal owes nothing: it is an entry itself. What came of a case, as an entry says it, is never owed; that an
+ *  outcome which the edition states is over is, as `late`. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
