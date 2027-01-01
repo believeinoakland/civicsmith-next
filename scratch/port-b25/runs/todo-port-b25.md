@@ -198,3 +198,4 @@
 - 05:48 withdraw commits 1-3 BUILT f06eda0247 (15 cases pass). Builder 3: commits 4+5 on sm-b25-withdraw; builder 4: commit 6 (ui/subjects) on sm-b25-withdraw-ui. Then 2 readers over all. Port told of case-checks moved.ts:386
 - 05:42 PORT yes: case-checks moved.ts too, on top of br-case-words 7fcb6a313a (last reader at work); builder 3 told
 - 05:44 PORT: br-clean READY b1dae42beb (found/images cleanDocument W1), stands on br-cover 38b33d1f7d: join AFTER br-cover's head. Body: units/br-clean/body.md on p44-scratch. Its other notices on cleanDocument stay open
+- 05:58 JOINED: br-case-words 967e22a28b (its last 35 lines read by me), flag, signed CSV text (my commit: TO BE READ by somebody else). Types over all running -> $S/types-joint.log. ids to add: ngb2rr4r5 nfhm10740 nypft64td nts1wwfe5 n7vvyrxxq ntk1an5rj npq02qs0z nnjrw142b (look at last reports). Port's br-case-words list adds: docket-signing, case-evidence, success-records
