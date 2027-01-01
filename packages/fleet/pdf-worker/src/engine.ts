@@ -2,12 +2,16 @@
 // gives one page's text at a time; what it holds for the document is let go when the caller is done.
 
 import { getResolvedPDFJS } from "unpdf";
+import type { PageText } from "../contract.ts";
+import { LinePlaces } from "./line-places.ts";
 import { type FontAccount, type ShownGlyph, type ShownRun, undecodedOf } from "./undecoded.ts";
 
 /** What the engine read of a page: its text, a line feed between one line and the next, without the characters it could
- *  not decode; and how many those are, null when it cannot tell. */
+ *  not decode; where each of the lines stands, null when it cannot tell of all; and how many those characters are, null
+ *  when it cannot tell. */
 export interface EngineText {
   readonly text: string;
+  readonly lines: PageText["lines"] | null;
   readonly undetermined: number | null;
 }
 
@@ -90,13 +94,19 @@ async function readPage(page: EnginePage, engine: Engine): Promise<EngineText> {
   const undecoded = undecodedOf(runs);
   // The engine is asked not to normalize, which could turn one character into several before any is left out.
   const content = await page.getTextContent({ disableNormalization: true });
-  let text = "";
+  const places = new LinePlaces();
+  let given = "";
   for (const item of content.items) {
     if (!("str" in item)) continue;
-    text += undecoded.decodedIn(fonts.get(item.fontName)?.name ?? "", item.str);
-    if (item.hasEOL) text += "\n";
+    const shown = undecoded.decodedIn(fonts.get(item.fontName)?.name ?? "", item.str);
+    places.stretch(shown, item.transform, item.width, content.styles[item.fontName]?.vertical === true);
+    given += shown;
+    if (!item.hasEOL) continue;
+    given += "\n";
+    places.ended();
   }
-  return { text: engine.normalizeUnicode(text), undetermined: undecoded.count };
+  const text = engine.normalizeUnicode(given);
+  return { text, lines: places.of(text), undetermined: undecoded.count };
 }
 
 /** Opens `bytes`, gives the document to `use`, and releases it once `use` settles. The engine takes the bytes over:

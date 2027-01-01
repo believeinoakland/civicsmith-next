@@ -2,6 +2,7 @@
 
 import type { RecoveryCode } from "@civicsmith/kernel-credentials";
 import {
+  type Ask,
   act,
   heading,
   layout,
@@ -17,9 +18,13 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, space } from "./parts.ts";
+import { AT, asked, space } from "./parts.ts";
 
-type Reads = { readonly left: Answer<"recoveryCodesLeft"> };
+type Reads = {
+  readonly left: Answer<"recoveryCodesLeft">;
+  /** Whether two administrators hold codes, asked for one of them alone. */
+  readonly two?: Answer<"twoHoldRecoveryCodes">;
+};
 /** The set made on this visit, which is answered this once. */
 type Memory = { readonly codes: readonly RecoveryCode[] | null };
 
@@ -31,7 +36,10 @@ export const recoveryCodes: Screen<Reads, Memory> = {
   title: "screen.recovery.title",
   place: "settings",
   memory: { codes: null },
-  asks: () => ({ left: look(OPS.recoveryCodesLeft, {}) }),
+  asks: (_address, _memory, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
+    left: look(OPS.recoveryCodesLeft, {}),
+    ...(me?.administrator === true && { two: look(OPS.twoHoldRecoveryCodes, {}) }),
+  }),
   draw: ({ me, memory, readings, remember }) =>
     together(
       heading("screen.recovery.purpose", "screen.recovery.title", said("screen.recovery.says")),
@@ -71,10 +79,17 @@ export const recoveryCodes: Screen<Reads, Memory> = {
       ),
       section(
         "screen.recovery.lost-too",
-        layout(
-          "note",
-          said("screen.recovery.lost-too-says"),
-          me?.administrator === true ? [space, said("screen.recovery.lost-too-administrators")] : null,
+        together(
+          layout(
+            "note",
+            said("screen.recovery.lost-too-says"),
+            me?.administrator === true ? [space, said("screen.recovery.lost-too-administrators")] : null,
+          ),
+          me?.administrator === true
+            ? state(asked(readings.two), ({ two }) =>
+                layout("note", said(two ? "screen.recovery.two-hold" : "screen.recovery.two-hold-not")),
+              )
+            : null,
         ),
       ),
     ),

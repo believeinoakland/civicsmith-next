@@ -53,7 +53,17 @@ test("a range past the end answers no pages with the document's total; a range i
     const r = await readPdfRange(bytes, { from, count: 5 });
     assert.deepEqual(
       [r.ok, r.pages, r.from, r.count, r.text, r.notes, r.images, r.textGlyphs, r.wordsTotal],
-      [true, 7, from, 0, { pages: [], undetermined: [], counts: { chars: 0, undetermined: 0 } }, notes, [], 0, 0],
+      [
+        true,
+        7,
+        from,
+        0,
+        { pages: [], undetermined: [], counts: { chars: 0, undetermined: 0 }, lines: [] },
+        notes,
+        [],
+        0,
+        0,
+      ],
     );
   }
   const tail = await readPdfRange(bytes, { from: 5, count: 100 });

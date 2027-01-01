@@ -18,7 +18,9 @@ import type * as watches from "@civicsmith/slice-watches";
 import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as money from "@civicsmith/substrate-money";
+import type * as normBinding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
+import type * as obligations from "@civicsmith/substrate-obligations";
 import type * as people from "@civicsmith/substrate-people";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as time from "@civicsmith/substrate-time";
@@ -46,7 +48,7 @@ type Owned = Pick<
   Pick<typeof following, "followSubject" | "follows" | "stopFollow"> &
   Pick<typeof citing, "citeLeg"> &
   Pick<typeof inquiry, "openQuestion"> &
-  Pick<typeof questionReading, "questions"> &
+  Pick<typeof questionReading, "questions" | "readQuestion"> &
   Pick<typeof looks, "readFrontier"> &
   Pick<
     typeof standing,
@@ -88,8 +90,10 @@ type Owned = Pick<
   > &
   Pick<typeof datasets, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
-  Pick<typeof money, "recordFact"> &
+  Pick<typeof money, "readFact" | "recordFact"> &
+  Pick<typeof normBinding, "readNorm"> &
   Pick<typeof norms, "declareNorm"> &
+  Pick<typeof obligations, "readObligation"> &
   Pick<typeof people, "recordPersonFact"> &
   Pick<typeof ties, "attachStepSource" | "readTheme" | "stepSources" | "themes" | "withdrawStepSource"> &
   Pick<typeof time, "readEvent" | "recordDatedFacts"> &
@@ -143,9 +147,13 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   projectStanding: opRef("project_standing"),
   questions: opRef("questions"),
   readEvent: opRef("read_event"),
+  readFact: opRef("read_money_fact"),
   readFrontier: opRef("read_frontier"),
   readImportAgain: opRef("read_register_import_again"),
+  readNorm: opRef("read_norm"),
+  readObligation: opRef("read_obligation"),
   readPlan: opRef("read_register_plan"),
+  readQuestion: opRef("read_question"),
   readRow: opRef("read_row"),
   readSelection: opRef("read_selection"),
   readTheme: opRef("read_theme"),

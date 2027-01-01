@@ -28,7 +28,9 @@ import {
 } from "@civicsmith/ui-shell";
 import { whyHere } from "./brought.ts";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
+import { askFigures, figuresRead } from "./figures.ts";
 import { cameFrom, matchedWith, removedForGood, thisCopy } from "./keeping.ts";
+import { withLines } from "./lines.ts";
 import { carriedLinks } from "./links.ts";
 import { lookedThrough } from "./looked.ts";
 import { rereadAsked } from "./mending.ts";
@@ -128,6 +130,9 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
     text: refreshed(look(OPS.textOf, { document })),
     words: refreshed(look(OPS.readText, { document, from, limit: UNITS })),
+    ...(memory.view === "page" && {
+      lines: withLines(document, look(OPS.readText, { document, from, limit: UNITS }), memory.page),
+    }),
     unread: look(OPS.unreadOf, listed("unread")),
     resting: each(
       look(OPS.restingOn, { on: document, after: pageAt(turnedIn(memory, "resting")), limit: ASKED_ABOUT }),
@@ -191,6 +196,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     // What was asked for is looked through in the background.
     // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
     interpreted: refreshed(look(OPS.interpretedParts, { document, after: null, limit: PARTS })),
+    figures: askFigures(document),
     namesWent: look(OPS.referencesRemoved, { document }),
     figuresWent: taken(look(OPS.factsRemoved, { document }), ({ removed }) => removed),
     tablesWent: taken(look(OPS.tablesRemoved, { document }), ({ removed }) => removed),
@@ -374,6 +380,7 @@ export const document: Screen<Reads, Memory> = {
           passagesMarked(view),
           carriedLinks(view),
           itNames(view, held.document),
+          figuresRead(view),
           connections(view, held.document),
           inThemes(view, held.document),
           thisCopy(view, held),

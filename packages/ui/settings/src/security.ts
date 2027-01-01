@@ -51,6 +51,8 @@ type Memory = ToolMemory & {
   readonly dates: { readonly from: string; readonly to: string } | null;
   /** The first hour of the day of the period whose hours are drawn; the one with the busiest hour until another is chosen. */
   readonly day: string | null;
+  /** That the days were to be shown before both were given. */
+  readonly undated: boolean;
 };
 export type Security = ScreenView<SecurityReads, Memory>;
 
@@ -100,7 +102,7 @@ const choosing = (view: Security): View => {
       atOnce: {
         stands: memory.period,
         choose: (value) => {
-          if (value in PERIOD_WORDS) remember({ period: value as Period, day: null });
+          if (value in PERIOD_WORDS) remember({ period: value as Period, day: null, undated: false });
         },
       },
     }),
@@ -125,13 +127,16 @@ const choosing = (view: Security): View => {
               icon: "search",
               does: ({ typed }) => {
                 const [from, to] = [typed("from"), typed("to")];
+                const undated = from === "" || to === "";
                 remember({
-                  dates: from === "" || to === "" ? null : daysSet(from, to, zoneOf(view), now()),
+                  dates: undated ? null : daysSet(from, to, zoneOf(view), now()),
                   day: null,
+                  undated,
                 });
               },
             }),
           ),
+          memory.undated ? layout("note", said("screen.security.dates-needed")) : null,
         ),
   );
 };
@@ -304,7 +309,7 @@ export const security: Screen<SecurityReads, Memory> = {
   frame: "working",
   title: "screen.security.title",
   place: "settings",
-  memory: { period: "day", dates: null, day: null, ...NO_TOOL },
+  memory: { period: "day", dates: null, day: null, undated: false, ...NO_TOOL },
   asks: (_, memory, me, _beside, now): { readonly [K in keyof SecurityReads]: Ask<SecurityReads[K]> } => {
     if (me?.administrator !== true) return {};
     const span = spanOf(memory, now());
