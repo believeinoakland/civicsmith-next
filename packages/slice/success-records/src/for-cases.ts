@@ -79,14 +79,14 @@ type Waited = { readonly shown: Map<string, Gathered>; readonly works: Map<strin
 type NormOf = { readonly determination: Id<string>; readonly norm: string | null; readonly portion: string | null };
 const normKeyOf = ({ determination, norm, portion }: NormOf): string => JSON.stringify([determination, norm, portion]);
 /** What an outcome is of: the breach, and what cured it by following the rule, or whether the act itself was undone; or
- *  `null` where that can't be told. */
-function subjectOf({ given: { effects, whole } }: State, { kind, id }: Carried["of"]) {
+ *  `null` where that can't be told. By the whole record's read, or as a call is told it. */
+function subjectOf({ given: { effects, whole } }: State, { kind, id }: Carried["of"], ctx: CallContext = whole()) {
   if (kind === "success") return { breach: null, curedBy: null, isUndone: false };
   if (kind === "addressed") {
-    const part = consequenceOf(effects, whole(), id);
+    const part = consequenceOf(effects, ctx, id);
     return part.ok ? { breach: part.value as NormOf, curedBy: null, isUndone: false } : null;
   }
-  const cure = cureOf(effects, whole(), id);
+  const cure = cureOf(effects, ctx, id);
   if (!cure.ok) return null;
   const { breach, by, norm, portion } = cure.value;
   return {
@@ -596,8 +596,9 @@ class Answering {
       const isUntold =
         gone === "cure_withdrawn"
           ? !mayTellCure(state, ctx, project, one)
-          : event !== null && !mayTellWithdrawn(state, ctx, event);
-      // Whoever couldn't see what was withdrawn, or sees no such cure, learns only that something is out of their sight.
+          : event !== null && (seen.act.event === null || !mayTellWithdrawn(state, ctx, event));
+      // Whoever couldn't see what was withdrawn, sees no such cure, or isn't told that the determination is of that act, as
+      // of one made since, learns only that something is out of their sight.
       if (isUntold) {
         this.unseen = true;
         continue;
@@ -749,7 +750,9 @@ class Answering {
     const { state, ctx } = this;
     const named = subjectOf(state, of);
     const isOfLater = out.why.startsWith("later_");
-    const at = (isOfLater ? named?.curedBy : null) ?? named?.breach ?? null;
+    // By the determination that the call knows it on, and not by one made since that it isn't told is of that act.
+    const told = subjectOf(state, of, ctx);
+    const at = (isOfLater ? told?.curedBy : null) ?? told?.breach ?? null;
     const isSeenWhole = [named?.breach, isOfLater ? named?.curedBy : null].every((one) => {
       const made = one == null ? null : this.#determining.of(one.determination);
       return made === null || (isMade(made) && !isPartKept(state, ctx, made.held, made.rules));

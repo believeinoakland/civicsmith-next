@@ -2,7 +2,7 @@
 // of another project, which one of them doesn't see, still holds that event.
 import assert from "node:assert/strict";
 import { endCure, linkCure } from "@civicsmith/slice-breach-effects";
-import { determinationLine } from "@civicsmith/slice-determinations";
+import { determinationLine, supersede } from "@civicsmith/slice-determinations";
 import {
   addParticipant,
   askForDate,
@@ -19,7 +19,7 @@ import { determinationsOf } from "@civicsmith/world-determinations";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, readsOf } from "./given.ts";
-import { breach, carrying, cured, day, piece, says } from "./support.ts";
+import { breach, carrying, cured, day, harm, piece, putRight, says } from "./support.ts";
 import { world } from "./world.ts";
 
 const withdrawing = async (w: World, who: Who, event: string) => {
@@ -37,6 +37,14 @@ const toldOf = async (given: Given) => {
   }
   return all;
 };
+/** Has a paper that bo doesn't see hold an event too. */
+async function hiddenHolds(w: World, event: string): Promise<void> {
+  const paper = await piece(w, "The contract was signed on 3 June 2024.", DUES);
+  const passage = { document: paper.document, extent: paragraph(0) };
+  const read = { passage, kind: "meeting", value: day("2024-06-03"), method: "read" };
+  const { id: datedFact } = await w.done("ann", askForDate, read as never);
+  await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
+}
 const twice = (one: unknown) => [one, one];
 
 export const Cases = casesObject({
@@ -46,11 +54,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const its = await breach(w);
-      const paper = await piece(w, "The contract was signed on 3 June 2024.", DUES);
-      const passage = { document: paper.document, extent: paragraph(0) };
-      const read = { passage, kind: "meeting", value: day("2024-06-03"), method: "read" };
-      const { id: datedFact } = await w.done("ann", askForDate, read as never);
-      await w.done("ann", attest, { event: its.act, attestation: { datedFact, passage } } as never);
+      await hiddenHolds(w, its.act);
       const given = caseOf(w, its.found);
       const stands = [[["not_followed"]], [], [], 0, false];
       assert.deepEqual(await toldOf(given), twice(stands));
@@ -66,6 +70,41 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       await w.done("bo", bringEventBack, { event: its.act });
       assert.deepEqual(await toldOf(given), twice(stands));
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a determination made since a member withdrew the act's event is told to them as out of their sight, and never by an outcome":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      await hiddenHolds(w, its.act);
+      const addressed = await harm(w, its);
+      await putRight(w, its, addressed);
+      await w.done("ann", carryOutcome, carrying({ addressed }, its));
+      await withdrawing(w, "bo", its.act);
+      await w.pass(SECOND);
+      const act = { event: its.act, office: its.office, shownBy: [its.minutes] };
+      const norms = [{ norm: its.norm, portion: null, rows: [] }];
+      const by = { act, findings: its.findings, norms, cause: null, comparison: null };
+      const made = await w.done("ann", supersede, { determination: its.id, by, reason: says("Anew.") });
+      const given = caseOf(w, its.found);
+      given.chosen.also.add(its.id);
+      const told = async (who: Who) => {
+        const read = await given.read(who);
+        const left = read?.notGiven.map(({ determination, why }) => [determination, why]);
+        return [left, read?.whyOut.map(({ determination, why }) => [determination, why]), read?.unseen];
+      };
+      const [first, second] = [its.id, made.determination];
+      const gone = "event_withdrawn";
+      const toAnn = [
+        [
+          [second, gone],
+          [first, "replaced"],
+        ],
+        [[second, gone]],
+        false,
+      ];
+      assert.deepEqual([await told("ann"), await told("bo")], [toAnn, [[[first, gone]], [[first, gone]], true]]);
     },
 
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act

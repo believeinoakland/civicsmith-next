@@ -65,12 +65,18 @@ export const DETERMINATIONS_ITEMS: typeof C.DETERMINATIONS_ITEMS = Object.freeze
   HANDED_WAITS,
 ] as const);
 
+type Look = Pick<ReturnType<typeof latestLook>, "by" | "at">;
 /** The member who looked at it last, while they take part in its project, unless the call sees that they withdrew
- *  something of the act's event, since they may look at it no more; else its active owners, or nobody yet. */
+ *  something of the act's event since that look, by which they may look at it no more; else its active owners, or nobody
+ *  yet. */
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-function addressed({ state: { given }, ctx }: Eyes, { project, event }: DeterminationKept, by: string): Addressed {
+function addressed(
+  { state: { given }, ctx }: Eyes,
+  { project, event }: DeterminationKept,
+  { by, at }: Look,
+): Addressed {
   const member = by as Parameters<typeof given.joined>[1];
-  const hasWithdrawn = eventWithdrawn(given.time, ctx, event, true).some((one) => one.by === member);
+  const hasWithdrawn = eventWithdrawn(given.time, ctx, event, true).some((one) => one.by === member && one.at >= at);
   if (!hasWithdrawn && given.joined(project, member)) return [{ to: "member", member }];
   return (given.owners(project)?.active.length ?? 0) > 0 ? [{ to: "owners", project }] : "nobody_yet";
 }
@@ -146,8 +152,8 @@ export const producer = (state: State): ItemProducerSpec => ({
       const { kept, eyes } = seen;
       if (isOfWithdrawn(eyes, kept)) return null;
       const standing = standingShown(eyes.showing(), kept);
-      const by = latestLook(state, determination).by;
-      if (is === "fell" ? standing.is !== "undetermined" : !tellsMoved(eyes, kept, by, n)) return null;
+      const look = latestLook(state, determination);
+      if (is === "fell" ? standing.is !== "undetermined" : !tellsMoved(eyes, kept, look.by, n)) return null;
       const causes = is === "fell" && standing.is === "undetermined" ? standing.because : [];
       const cause: C.LookAgainCode = LEADS.find((one) => causes.includes(one)) ?? "cause_withheld";
       const code: C.LookAgainCode = is === "fell" ? cause : "outcome_moved";
@@ -170,7 +176,7 @@ export const producer = (state: State): ItemProducerSpec => ({
         options: [],
         raised: { at: at as ReturnType<State["instant"]> },
         deadline: null,
-        addressed: addressed(eyes, kept, by),
+        addressed: addressed(eyes, kept, look),
       };
     };
     const page = pageOf(

@@ -2,11 +2,12 @@
 // they know, whoever set the act out anew since by a paper that they don't see, and on that later one nothing.
 import assert from "node:assert/strict";
 import { supersede } from "@civicsmith/slice-determinations";
-import { askForDate, attest, withdrawEvent } from "@civicsmith/substrate-time";
+import { addParticipant, askForDate, attest, eventsConcerning, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, type Who } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage as pieceOf } from "@civicsmith/world/slice-content";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { canceled, judged } from "@civicsmith/world-determinations/cases";
 import { consequencesOf, linkCure } from "../../contract.ts";
 import { begun, day, event, partOf, recorded, says, seenBy } from "./support.ts";
@@ -55,5 +56,35 @@ export const Cases = casesObject({
       const second = made.determination as string;
       assert.deepEqual(await told("ann", second), [[second], [second]]);
       assert.deepEqual([await told("bo", first), await told("bo", second)], [before, [[], []]]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a cure by a letter isn't told to a member who had withdrawn the letter's event, which a hidden paper alone holds":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, its, office } = await begun(w);
+      const breach = await judged(w, { ...of, event: await event(w, day("2026-06-03")) }, "noncompliant");
+      const { piece } = await canceled(w, { on: "2026-08-04", by: office });
+      const days = { from: "2026-08-04", to: null };
+      const read = eventsConcerning(timeOf(w), await w.as("ann"), office, ["termination"], 100, days);
+      const own = (read.ok ? read.value.events : []).at(-1) ?? assert.fail("the letter tells of an event");
+      const by = own.attestations[0]?.by;
+      assert.ok(by !== undefined && "datedFact" in by);
+      const { document } = await bring(w, "The office wrote that letter.");
+      await limit(w, document, [DUES]);
+      const attestation = { datedFact: by.datedFact, passage: { document, extent: paragraph(0) } };
+      const { attestations } = await w.done("ann", attest, { event: own.id, attestation } as never);
+      const known = new Set<string>(own.attestations.map(({ id }) => id));
+      const added = attestations.find(({ id }) => !known.has(id))?.id ?? assert.fail("it isn't attested anew");
+      const author = { event: own.id, entity: office, role: "author", attestation: added, vote: null };
+      await w.done("ann", addParticipant, author as never);
+      await w.pass(SECOND);
+      await w.done("bo", withdrawEvent, { event: own.id, reason: "The office never wrote it." });
+      await w.pass(SECOND);
+      const linking = { breach, norm: its.norm, portion: null, cure: { undone: piece }, why: null };
+      assert.equal(await w.refused("bo", linkCure, linking), "not_a_cure");
+      const { cure } = (await w.done("ann", linkCure, linking)).cure;
+      const told = async (who: Who) => (await seenBy(w, breach, who)).curedBy.map((one) => [one.cure, one.stands]);
+      assert.deepEqual([await told("ann"), await told("bo")], [[[cure, true]], []]);
     },
 });

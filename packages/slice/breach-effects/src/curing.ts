@@ -95,8 +95,11 @@ function judgeUndone(
 }
 
 /** The determination of the later act, which must be the newest of its line and live, since the cure would stand by no
- *  other. Whoever links the two need not have joined its project. */
-function laterAct(state: State, ctx: CallContext, asked: string) {
+ *  other. Whoever links the two need not have joined its project. One of which it is withheld from the member how the norm
+ *  reads is refused as one that doesn't read that it was followed, and before how it stands, which would differ by a later
+ *  one that they aren't told of. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function laterAct(state: State, ctx: CallContext, asked: string, norm: NormInLine) {
   const by = determinationSeen(state, ctx, asked);
   if (by === null) return refuse("determination_unknown", { items: [idOf(asked)] });
   const line = lineOf(state, by.kept.determination).filter(({ determination }) => by.eyes.line.has(determination));
@@ -105,11 +108,12 @@ function laterAct(state: State, ctx: CallContext, asked: string) {
     return refuse<D.DeterminationSuperseded, OffendingItems>("determination_superseded", {
       items: [newest.determination],
     });
+  if (!by.eyes.tellsFollowed(norm)) return notCure("not_compliant", newest.determination);
   if (standingOf(state, newest.determination) === "undetermined")
     return refuse<C.DeterminationUnsettled, OffendingItems>("determination_unsettled", {
       items: [newest.determination],
     });
-  return accept({ by: newest, eyes: by.eyes });
+  return accept(newest);
 }
 type On = { readonly eyes: Eyes; readonly kept: InLine; readonly norm: NormInLine; readonly later: InLine | null };
 /** The breach, on the determination it is read under; and the determination of a later act that is given as its cure, `null`
@@ -126,11 +130,8 @@ function onBoth(
   if (!broken.ok) return broken;
   const both = { eyes, kept, norm: broken.value };
   if ("undone" in cure) return accept({ ...both, later: null });
-  const later = laterAct(state, ctx, cure.by);
-  if (!later.ok) return later;
-  // One of which it is withheld from the member how the norm reads is refused as one that doesn't read that it was followed.
-  if (!later.value.eyes.tellsFollowed(broken.value)) return notCure("not_compliant", later.value.by.determination);
-  return accept({ ...both, later: later.value.by });
+  const later = laterAct(state, ctx, cure.by, broken.value);
+  return later.ok ? accept({ ...both, later: later.value }) : later;
 }
 /** Asks what only waiting answers of what is given as a cure, and returns what judges it in the act's transaction. Of a
  *  later act that is the order of the two; of a document, whether it may be cited, and the date it states of itself. */

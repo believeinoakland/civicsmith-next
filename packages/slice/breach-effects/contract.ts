@@ -54,7 +54,7 @@
 // norm reads now nor what was linked, recorded or revised since; they may still say whether a part was put right, and end
 // a cure. To any other these are as none (rule: who sees a record), until somebody brings the event back. An event so
 // withdrawn that told whose a document is tells it to them no more: the cure by that document doesn't stand to them
-// (`not_the_office`), and nothing is said to be withheld.
+// (`not_the_office`), one linked since is as none, and nothing is said to be withheld.
 //
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds. None writes back words expunged meanwhile.
