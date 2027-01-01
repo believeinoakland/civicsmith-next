@@ -39,7 +39,7 @@ function isWithdrawnFor({ given: { effects } }: State, ctx: CallContext, { kind,
 /** Whether no case goes by an outcome for an event that was withdrawn, of which the call could see what was. */
 const isGoneFor = (state: State, ctx: CallContext, project: Id<string>, of: Carried["of"]): boolean => {
   const gone = outcomeGone(state, project, of);
-  return gone !== null && mayTellGone(state, ctx, project, gone);
+  return gone !== null && mayTellGone(state, ctx, gone);
 };
 /** Why an outcome carried holds no more. `gathered` has what shows each success. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away

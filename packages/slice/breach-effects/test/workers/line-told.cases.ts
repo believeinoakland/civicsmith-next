@@ -1,14 +1,15 @@
 // What came of a breach, and what cured it, as a member reads it who withdrew the event of the act: on the determination that
 // they know, whoever set the act out anew since by a paper that they don't see, and on that later one nothing.
 import assert from "node:assert/strict";
+import { supersede } from "@civicsmith/slice-determinations";
 import { askForDate, attest, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, type Who } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
+import { paragraph, passage as pieceOf } from "@civicsmith/world/slice-content";
 import { canceled, judged } from "@civicsmith/world-determinations/cases";
 import { consequencesOf, linkCure } from "../../contract.ts";
-import { begun, day, event, partOf, recorded, seenBy } from "./support.ts";
+import { begun, day, event, partOf, recorded, says, seenBy } from "./support.ts";
 import { world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -45,7 +46,13 @@ export const Cases = casesObject({
       const before = await told("bo", first);
       assert.deepEqual(before, [[first], [first]]);
       await w.pass(SECOND);
-      const second = await judged(w, { ...of, event: act, inPlaceOf: first }, "noncompliant");
+      // By a paper that counts for another project alone the rule comes to no outcome, and the act is set out all the same.
+      const shown = await pieceOf(w, (await bring(w, "The minutes: the paper was signed.")).document, 0);
+      const norms = [{ norm: its.norm, portion: null, rows: [] }];
+      const again = { act: { event: act, office, shownBy: [shown] }, findings: of.findings, norms };
+      const by = { ...again, cause: null, comparison: null };
+      const made = await w.done("ann", supersede, { determination: first, by, reason: says("Anew.") });
+      const second = made.determination as string;
       assert.deepEqual(await told("ann", second), [[second], [second]]);
       assert.deepEqual([await told("bo", first), await told("bo", second)], [before, [[], []]]);
     },

@@ -27,6 +27,7 @@ import {
   actionWhole,
   claimOf,
   claimsImported,
+  determinationRead,
   determinationsUnder,
   determinationWhole,
   idsWithin,
@@ -256,6 +257,12 @@ class Filling {
     return this.judged((held) => {
       const { act } = held;
       if (act.event === null) return "not_recorded";
+      // The call may not be told which event that is, though it knows the event, as of a determination made since that one
+      // was withdrawn for it: then this is withheld, as from who never saw the event.
+      if (determinationRead(this.state, this.eyes.ctx, held.determination)?.act.event === null) {
+        this.eyes.withheld = true;
+        return "withheld";
+      }
       const why = this.keptEvent(act.event);
       if (why !== null) return why;
       const event = eventOf(time, whole(), act.event);

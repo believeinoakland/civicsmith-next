@@ -72,9 +72,8 @@ const linkedTo = (
   project: Id<string>,
   determination: string,
   { norm, portion }: Norm,
-  sight: CallContext = ownSight(state, project),
 ): readonly CureLinked[] =>
-  curesLinked(state.given.effects, sight, determination as DeterminationId).filter(
+  curesLinked(state.given.effects, ownSight(state, project), determination as DeterminationId).filter(
     (one) => one.norm === norm && one.portion === portion,
   );
 /** The cures for which a case leaves out that a rule was broken, since the event behind what cured that was withdrawn, while nobody ended
@@ -112,9 +111,8 @@ export function breachIs(...[state, project, of]: Parameters<typeof holdingBack>
 /** Whether a call may be told that a breach is left out so: it sees one of these cures, and could see what was withdrawn. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function mayTellCure(...[state, ctx, project, of]: [State, CallContext, Id<string>, RuleOf]): boolean {
-  const gone = new Set<string>(holdingBack(state, project, of).map(({ cure }) => cure));
-  return linkedTo(state, project, of.determination, of, ctx).some(
-    ({ cure, event, isSeen }) => gone.has(cure) && isSeen && mayTellWithdrawn(state, ctx, event),
+  return holdingBack(state, project, of).some(
+    ({ cure, event }) => mayTellWithdrawn(state, ctx, event) && cureOf(state.given.effects, ctx, cure).ok,
   );
 }
 /** Why a case gives none of a rule of a determination for an event withdrawn: the act's own, or the one behind a cure; `null`
@@ -143,15 +141,14 @@ export function outcomeGone(state: State, project: Id<string>, { kind, id }: Sub
   const isOwnGone = own !== undefined && isCureGone(state, project, own);
   const [one] = isOwnGone ? [own] : holdingBack(state, project, { determination: breach, norm, portion });
   if (one === undefined) return null;
-  return { event: one.event, is: cureIs(state, project, one), by: { ...one, breach } };
+  return { event: one.event, is: cureIs(state, project, one), by: one };
 }
 export type OutcomeGone = {
   readonly event: string;
   readonly is: EventIs;
-  readonly by: (CureLinked & { readonly breach: string }) | null;
+  readonly by: CureLinked | null;
 };
 /** Whether a call may be told that an outcome is left out for that: it could see what was withdrawn, and sees the cure that
  *  goes by it. */
-export const mayTellGone = (state: State, ctx: CallContext, project: Id<string>, { event, by }: OutcomeGone): boolean =>
-  mayTellWithdrawn(state, ctx, event) &&
-  (by === null || linkedTo(state, project, by.breach, by, ctx).some(({ cure, isSeen }) => cure === by.cure && isSeen));
+export const mayTellGone = (state: State, ctx: CallContext, { event, by }: OutcomeGone): boolean =>
+  mayTellWithdrawn(state, ctx, event) && (by === null || cureOf(state.given.effects, ctx, by.cure).ok);

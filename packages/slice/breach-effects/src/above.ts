@@ -137,8 +137,7 @@ export const curesLinked: typeof C.curesLinked = (handle, sight, determination) 
           : null;
       if (event === undefined) return [];
       const { project } = later ?? act;
-      const isSeen = cureSeen(state, sight, cure) !== null;
-      return [{ cure, norm, portion, event: eventNow(state, event), document, project, isSeen }];
+      return [{ cure, norm, portion, event: eventNow(state, event), document, project }];
     });
 };
 /** Where the office's own document shows an act undone, and where it gives its day. */

@@ -37,6 +37,12 @@ export const Cases = casesObject({
         await w.pass(SECOND);
         await w.done("bo", withdrawEvent, { event, reason: "It was never done." });
         assert.deepEqual(await told(), [true, true], `held by a hidden paper: ${isHeld}`);
+        if (isHeld) {
+          await w.pass(SECOND);
+          const since = await assembled(w, { project: TIPS, about: [{ determination }] }, "ann");
+          const { holds } = (await w.done("bo", readPacket, { packet: since.packet, version: 1 })).packet;
+          assert.equal(holds, null, "one made since says nothing of what it pins");
+        }
         await w.pass(SECOND);
         await w.done("bo", bringEventBack, { event });
         assert.equal((await told())[0], false);

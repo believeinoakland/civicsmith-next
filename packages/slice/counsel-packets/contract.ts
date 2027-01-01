@@ -28,7 +28,8 @@
 // norm's text, a finding, an entry, a template's, are kept nowhere here: they are read anew at every look, and one held
 // no longer is left out and said to be (`gone`). Whoever could see a thing as it went still knows of the packet
 // (`thingsSeen` of `slice/project-stances`). So does whoever withdrew an event, as recorded by mistake, and sees it no more:
-// to them it is gone, whether or not a paper that they may not see still holds it. Where nobody can say who could, as of one purged (`untold`), whoever sees
+// to them it is gone, whether or not a paper that they may not see still holds it; but of a version made since, which would
+// tell of such a paper, they have the head alone. Where nobody can say who could, as of one purged (`untold`), whoever sees
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
 // a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
 // assembled, whoever may see it, with how the call reads it now. How a determination stood is told with what the evidence
