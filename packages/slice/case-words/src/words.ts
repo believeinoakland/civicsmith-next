@@ -428,7 +428,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.laid": "{calls}, {document}",
   "rule.source_unnamed": "Its source is not named.",
   "rule.had_from_body": "This copy was had from the body itself.",
-  "rule.had_handed": "The team says that this paper was given to it by “{from}” on {day}.",
+  "rule.had_handed": "The team says that it was given this paper on {day}, by: {from}",
   "rule.read_at": "Read in {document}, at {place}, labeled {label}: {quoted}",
   "rule.read_by_machine":
     "Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted}",

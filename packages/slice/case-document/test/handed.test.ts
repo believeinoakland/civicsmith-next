@@ -24,7 +24,7 @@ test("the page says by whom and when a paper of the keeper's was handed over, an
   const read = readCaseDocument(page);
   if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
   assert.deepEqual(read.value, document);
-  assert.ok(page.includes("The team says that this paper was given to it by “the Town Clerk” on 2026-03-11."));
+  assert.ok(page.includes("The team says that it was given this paper on 2026-03-11, by: the Town Clerk"));
   for (const [where, agreed] of [
     ["keeper", false],
     ["laid", true],

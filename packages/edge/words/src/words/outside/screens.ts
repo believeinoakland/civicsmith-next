@@ -1399,7 +1399,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-source_unnamed": { en: "Its source is not named." },
   "screen.published.rule-had_from_body": { en: "This copy was had from the body itself." },
   "screen.published.rule-had_handed": {
-    en: "The team says that this paper was given to it by “{from}” on {day}.",
+    en: "The team says that it was given this paper on {day}, by: {from}",
   },
   "screen.published.rule-read_at": { en: "Read in {document}, at {place}, labeled {label}: {quoted}" },
   "screen.published.rule-read_by_machine": {

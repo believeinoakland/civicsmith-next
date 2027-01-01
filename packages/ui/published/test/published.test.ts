@@ -718,6 +718,9 @@ const ruled = (over: object = {}) => {
     through: "whole",
     sums: { each: [{ read: read("$90,000"), said: "The price of another contract" }], through: "whole" },
   };
+  // What the keeper of the record wrote, as the office handed it to the team.
+  const had = { handed: { from: "the Harbour Clerk", on: "2026-03-11", agreed: true } };
+  const kept = { ...laid, laid: "laid-2", of: { ...of("contract"), had }, sums: null };
   return {
     ...NAMED,
     list: { list: "contracts", version: 1, sha256: shaOf("the list") },
@@ -729,7 +732,7 @@ const ruled = (over: object = {}) => {
     ],
     answers: [
       { question: "amount", laid: [laid], looks: [], keeper: [] },
-      { question: "vote", laid: [], looks: [look], keeper: [] },
+      { question: "vote", laid: [], looks: [look], keeper: [kept] },
     ],
     leftOut: [{ question: "vote", document: MINUTES, why: "another_act", says: "it is on another berth" }],
     by: {
@@ -785,6 +788,7 @@ test("a rule stands with Civicsmith's statement, what each question rests on and
     "rule-nothing_laid",
     "rule-source_unnamed",
     "rule-sum_said",
+    "rule-had_handed",
     "rule-left_out-another_act",
     "rule-teams_word",
     "rule-effect_not_stated",
@@ -792,6 +796,7 @@ test("a rule stands with Civicsmith's statement, what each question rests on and
   ])
     assert.ok(keys.includes(`screen.published.${key}`), key);
   assert.equal(text.split(SAYS).length - 1, 2, "at the finding and at the rule, and the signed text is left out here");
+  assert.ok(text.includes("the Harbour Clerk"));
   assert.ok(text.includes(fileAt(shaOf("the list"))) && text.includes(fileAt(shaOf("cleaned"))));
   const printed = page(value, { printing: true });
   assert.ok(!printed.text.includes('"details"') && printed.keys.includes("screen.published.rule-teams_word"));

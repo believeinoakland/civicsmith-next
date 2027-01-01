@@ -58,6 +58,7 @@ export const Cases = casesObject({
       assert.equal(await refused(say("the office\nof the clerk")), "text_malformed");
       assert.equal(await refused(say(FROM, "2099-01-01")), "handed_day_refused");
       assert.equal(await refused(say(FROM, "in March")), "handed_day_refused");
+      assert.equal(await refused(say(FROM, "2026-02-30")), "handed_day_refused");
       assert.equal(await refused(say(FROM, ON, of.event)), "handed_not_asked");
       assert.equal(await refused(say(), "cy"), "event_unknown");
 
