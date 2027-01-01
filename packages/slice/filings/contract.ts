@@ -5,8 +5,8 @@
 // who sends it approves it. Templates are `slice/filing-templates`', beneath; packets that brief counsel are
 // `slice/counsel-packets`', above, which takes from here what a text and a packet must say alike.
 //
-// Nothing here sends anything: a member does, and records it (`slice/action`). Nothing is refused for the grade of its
-// evidence, nor for its wording but by "words that accuse"; a statement of fact that the record contradicts is never
+// Nothing here sends anything: a member does, and records it (`slice/action`). Nothing is refused for its evidence's
+// grade, nor for its wording but by "words that accuse"; a statement of fact that the record contradicts is never
 // approved. It lives in the meaning scope.
 //
 // A text is seen by whoever sees its action. To any other call it is as none, and no list, count, position or refusal
@@ -160,8 +160,8 @@
 // Once that document is held no more, the passage is shown to nobody and no version with it is approved
 // (`passage_removed`). Soon after it goes from every version and approved file, sent ones too, by the same act and on its
 // ground, unless a hold on the text stops that. The rest stays, with the place where it was and the day it went; and so
-// does what a member wrote themself, though it says the same, what was only known by the document, as a day, and a norm's
-// citation. A search finds a passage in its document alone.
+// does what a member wrote, though it says the same, what was only known by the document, as a day, and a norm's citation.
+// A search finds a passage in its document alone.
 //
 // It goes from the document that holds a letter as it was sent too (`removePassage` of `intake/withholding`), also where
 // its sending is recorded later, and is asked for again each day that a hold on that document, or a file out of reach,
