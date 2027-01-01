@@ -6,7 +6,7 @@
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run. A new test is read line by line against the code first; the older cases, in the package and in those above it, are searched for the behavior that the unit changes. New cases go into a small test file of their own, which runs first by `once`, after its type check (`tools/build-cache/README.md`). Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **On Port #43's own account:** STATE-RUNS
+> **On Port #43's own account:** not yet no: 12 needn't have been: two at 1434, ten as 1442's new files ran (`runs-told.md` has each). Nearly all were made-up data in cases written and read six times, and never run.
 >
 > What was learned (more in `runs/worker.md`, "Learned 1 January", and `units/br-case-holds/runs-told.md`):
 > 1. **Above all: 117 new test files had been written and read six times and never run,** and many failed by made-up data. So the test files of a package are run by their writer as soon as its own reading is done and nothing beneath it is open, not all at the end. This is Port #43's proposal to Arch, not a rule.
@@ -34,7 +34,7 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 
 ### 1. The joint of the case, the holds and the undoing: `claude/br-case-holds` (item 1387)
 
-**Where it stands:** STATE-1387
+**Where it stands:** its new and changed test files all passed (125, 04:17 UTC). It is [pull request 1442](https://github.com/believeinoakland/civicsmith-next/pull/1442), open and in `ci` since 04:22 UTC; Port #43 and the lander read every commit. `bash runs/cifail.sh 1442`, then `merge26.sh 1442` without ids. What `ci` shows is mended there; files that passed before a source beneath them changed are named at the end of `units/br-case-holds/runs-told.md`.
 
 It holds the whole case (with item [1348](rulings/1348.md), an office's certificate), the litigation hold that goes by the subject of its dispute ([1349](rulings/1349.md)), and `claude/br-undo`: two events joined by mistake are parted, who took no part and a proceeding entered twice are withdrawn, and "filed" is a kind of date. It was read to its end before its list began; a mend made since is read by somebody else before the merge. 113 suites were due and more with the undoing (`units/br-case-holds/left.md`, `units/br-undo/left.md`).
 
