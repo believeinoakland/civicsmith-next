@@ -62,7 +62,7 @@ import { pointsToOriginal } from "./originals.ts";
 import { type Answered, answersOwed, editionsUnquoted } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
-import { UNDER_WAY } from "./tables.ts";
+import { PLACED, UNDER_WAY } from "./tables.ts";
 import { CARRIES, type MayBe, NONE, namedByRows, Unsure } from "./unsure.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
@@ -760,6 +760,29 @@ async function listedAlready(state: State, ctx: CallContext, { filing, entry }: 
   return editionsUnquoted(state, entry.case, unsure).find((one) => one.newer === body.newer) ?? NONE;
 }
 
+/** The last entry held here that listed a filing and was taken back, where it says otherwise than this one whether the
+ *  filing contests its edition. A filing stated anew since its entry was taken back tells no more that it had one, so who
+ *  signed what is asked first. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+function listedBefore(state: State, { asked, filing, entry }: Composed): C.EntryTold["before"] {
+  if (asked.place !== "filing" || filing === null) return null;
+  const { publicDocket } = state.given;
+  const listed = state
+    .rows(
+      sql`SELECT entry FROM ${PLACED} WHERE case_id = ${entry.case} AND place = 'filing' AND filing = ${filing.filing}`,
+    )
+    .map((row) => Number(row.entry));
+  if (filing.stands.is === "placed") listed.push(filing.stands.entry);
+  const isContesting = ({ body }: DocketEntry): boolean => "filedAs" in body && body.filedAs !== undefined;
+  for (const number of listed.sort((a, b) => b - a)) {
+    const held = docketEntryAt(publicDocket, entry.case, number);
+    if (!held.ok || held.value.takenBack === null) continue;
+    const contests = isContesting(held.value.says.entry);
+    return contests === isContesting(entry) ? null : { entry: number, contests };
+  }
+  return null;
+}
+
 /** Whether an entry takes back one that this copy lacks and of which nothing that the call may see says what it is. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 async function lacksTarget(state: State, ctx: CallContext, { asked, entry }: Composed): Promise<boolean> {
@@ -800,6 +823,7 @@ export async function tell(state: State, ctx: CallContext, composed: Composed): 
     lacksTarget: await lacksTarget(state, ctx, composed),
     mayBeListedAs,
     notAllNamed,
+    before: listedBefore(state, composed),
     persons,
     truncated,
     contacts,

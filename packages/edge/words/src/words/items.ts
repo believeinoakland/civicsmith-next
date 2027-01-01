@@ -1015,6 +1015,10 @@ export const ITEMS = {
         "Edition {edition} says in public: “{says}” Your team's record leaves that undetermined now. Say so on the docket, publish a next edition, or withdraw this one.",
       outcome_removed:
         "Edition {edition} says in public: “{says}” A document that bears on that was removed for good, and your team's record leaves it undetermined now. Say so on the docket, publish a next edition, or withdraw this one.",
+      outcome_borne_out:
+        "Edition {edition} says in public: “{says}” Entry {entry} on its docket says otherwise, and your team's record bears out again what the edition says. Take that entry back with a reason, or add an entry that says so.",
+      stated_borne_out:
+        "Entry {entry} on the docket says that something edition {edition} states doesn't hold. Your team's record bears out again what the edition says. Take that entry back with a reason, or add an entry that says so.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
       listing_unsure:
         "This may be on the docket already. Your team's Civicsmith was put back from a copy that doesn't say what these entries list: {entries}. Compare it with them before you sign anything.",

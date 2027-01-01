@@ -423,8 +423,13 @@ function disclosedByEdition(
 /** What is known of the entries that answered something and were all taken back since: `until` is when the last was, `null`
  *  where none answered it; and `after` the last of them that shows that none before it did, 0 for none. Whoever signed
  *  that one was told of those before it. One that answered several, whose other side its signer couldn't see, shows
- *  nothing: they were told of all together (`Owed`). */
-type Answered = { readonly until: Instant | null; readonly after: number };
+ *  nothing: they were told of all together (`Owed`). `otherwise` is the last entry known to stand on the same thing, which
+ *  tells it another way, with the edition it was of; `null` where none does. */
+type Answered = {
+  readonly until: Instant | null;
+  readonly after: number;
+  readonly otherwise: { readonly entry: number; readonly edition: number } | null;
+};
 /** What is known of the entries that answered something, or `answered` while one stands; of a late disclosure that is one way
  *  in which a thing is told (`of`), only while the last that stands of all on that thing answers this way. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -440,7 +445,7 @@ export function answeredOn(
     "late" in what
       ? state
           .rows(
-            sql`SELECT entry, 1 AS answers, late FROM ${ANSWERED} WHERE case_id = ${of} AND late IS NOT NULL ORDER BY entry`,
+            sql`SELECT entry, edition, 1 AS answers, late FROM ${ANSWERED} WHERE case_id = ${of} AND late IS NOT NULL ORDER BY entry`,
           )
           .filter(({ late }) => late === what.late || (thing !== null && `${late} `.startsWith(`${thing} `)))
       : state.rows(
@@ -448,7 +453,7 @@ export function answeredOn(
         );
   let until: Instant | null = null;
   let after = 0;
-  let isLast = false;
+  let last: { readonly isIt: boolean; readonly entry: number; readonly edition: number } | null = null;
   for (const row of rows) {
     const number = Number(row.entry);
     const isIt = !("late" in what) || row.late === what.late;
@@ -457,7 +462,7 @@ export function answeredOn(
     const back = takenBackBy(state.given.publicDocket, { case: of, entry: number });
     if (back === null) {
       if (thing === null) return "answered";
-      isLast = isIt;
+      last = { isIt, entry: number, edition: Number(row.edition) };
       // Whatever an entry before this one said of the thing, this one says it otherwise.
       if (!isIt) after = Math.max(after, number);
       continue;
@@ -467,7 +472,8 @@ export function answeredOn(
     until = later(until, publishedAt);
     if (Number(row.answers) === 1) after = Math.max(after, number);
   }
-  return isLast ? "answered" : { until, after };
+  if (last?.isIt === true) return "answered";
+  return { until, after, otherwise: last === null ? null : { entry: last.entry, edition: last.edition } };
 }
 /** The later of two instants, of which some may be none. */
 export function later<T extends Instant | null>(a: Instant | null, b: T): T | Instant {

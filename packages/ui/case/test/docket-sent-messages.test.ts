@@ -41,7 +41,15 @@ test("messages that give the number of what was sent stand beside it before it i
 test("an owner reads of each such message among what they are told before they sign", () => {
   const told = (messages: EntryPrepared["told"]["messages"]): EntryPrepared["told"] => ({
     ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false, withdrawnOnce: false },
-    ...{ mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false, copy: null, otherForms: [] },
+    ...{
+      mayBeListedAs: [],
+      notAllNamed: false,
+      before: null,
+      persons: [],
+      truncated: false,
+      copy: null,
+      otherForms: [],
+    },
     ...{ contacts: { found: [], readsStreets: true }, pointsToOriginal: false, messages },
   });
   const reads = (messages: EntryPrepared["told"]["messages"]) => {
