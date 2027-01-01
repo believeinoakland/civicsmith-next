@@ -2,7 +2,7 @@
 // and their race, ethnicity, sex, age or the like, which no program reads in a sentence. So it is found where a
 // calculation goes by such a fact, and where somebody is named in a case that gives one, and an owner says of the rest.
 
-import { personHeading, type View } from "@civicsmith/found-jurisdictions";
+import { contactsInName, personHeading, type View } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
@@ -61,22 +61,11 @@ export function contactsTold(view: View, document: CaseDocument, offices: readon
     .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
     .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
 }
-/** A file's name as words: its folders apart, without its ending, with the signs that stand for blanks as such, and with what
- *  is run together set apart, as in "1221OakStreet". */
-const nameRead = (name: string): string => {
-  const words = name
-    .replace(/\.[\p{L}\p{N}]{1,8}$/u, "")
-    .replace(/[/\\]/g, "\n")
-    .replace(/%20/g, " ");
-  const apart = words.replace(/\s/u.test(name) ? /_/g : /[_.+-]/g, " ");
-  return apart.replace(/(?<=\p{Ll}|\p{N})(?=\p{Lu}\p{Ll})/gu, " ");
-};
 /** The name of a document that wasn't public, or `null` where such a number or address stands in it, as it may in that of a
  *  file in an archive: no look covers anything in a name. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function nameFree(view: View, name: string, offices: readonly string[]): string | null {
-  const contactsIn = contactsOutside(view, offices);
-  return [name, nameRead(name)].some((one) => contactsIn(one).length > 0) ? null : name;
+  return contactsInName(name, contactsOutside(view, offices)).length > 0 ? null : name;
 }
 /** What the case may call a document, by the name of its file as the arrival told of has it, `null` for none. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal

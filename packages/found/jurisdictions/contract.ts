@@ -19,6 +19,7 @@ import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.
 import { bodyLevel as bodyLevelImpl } from "./src/levels.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
+import { contactsInName as contactsInNameImpl } from "./src/names.ts";
 import { personHeading as personHeadingImpl } from "./src/person-headings.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
 import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
@@ -1009,6 +1010,16 @@ export type ContactCutter = {
  *  same text under the same view alike. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+
+/** Takes the name of a file, or an address of the web, and what looks for telephone numbers and street addresses in a text,
+ *  as `contactFinder(view).in` does or a caller's own that passes over some; and returns what that look finds in the name
+ *  as it is written or, where it finds nothing, in its words: "Letter_1221-Oak-St.pdf", "1221OakStreet.pdf" and
+ *  "412%20Elm%20Street" are read as "1221 Oak St", "1221 Oak Street" and "412 Elm Street". What looks is given those
+ *  words then, and a place it answers is one in them. It is the one judge of whether a document's name may be told
+ *  outside the team; that a document was public, whose name may be told whatever it holds, is asked by the caller. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const contactsInName: <T>(name: string, look: (text: string) => readonly T[]) => readonly T[] =
+  contactsInNameImpl;
 
 /** Takes the heading of a table's column, and returns what is put right before a cell of that column so that
  *  `contactFinder` and `contactCutter` read the heading as the words beside it: "– Home: " for "Home", so that they find
