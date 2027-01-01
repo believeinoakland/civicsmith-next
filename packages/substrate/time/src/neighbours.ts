@@ -17,9 +17,9 @@ import type { EventId, EventRelationKind, Role } from "../contract.ts";
 import { PACKAGE_NAME, RELATION_KINDS, ROLES } from "./declare.ts";
 import { attestationSeen, attestationsSeen } from "./events.ts";
 import { governingGrade } from "./relations.ts";
-import { json, text } from "./shapes.ts";
+import { gradeRead, json, text } from "./shapes.ts";
 import type { KindNames, TimeState } from "./state.ts";
-import { ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION } from "./tables.ts";
+import { ATTESTATION, CONCERN, DATED_FACT, EVENT, IN_TEXT, PARTICIPANT, RELATION } from "./tables.ts";
 
 /** The hub bound of every kind time registers: the exploration's fan-out, so a vote with more voters is named a hub,
  *  never walked in part. */
@@ -114,13 +114,16 @@ export function neighboursOf(
   const add = (name: RelationshipKindName, made: Relationship) =>
     items.push({ order: orderOf.get(name) ?? 0, relationship: made });
   const participations = state.rows(
-    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact JOIN ${EVENT} e ON e.id = p.event WHERE p.replaced_by IS NULL AND e.absorbed_into IS NULL AND (p.entity = ${node} OR p.event = ${node})`,
+    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact JOIN ${EVENT} e ON e.id = p.event WHERE p.replaced_by IS NULL AND e.absorbed_into IS NULL AND (p.entity = ${node} OR p.event = ${node})`,
   );
   for (const row of participations) {
     const name = names.roles[text(row.role) as Role];
     const cites = citesOf(state, ctx, row);
     if (!wanted(name) || cites === null) continue;
-    add(name, relationship(text(row.id), text(row.entity), text(row.event), name, json<Grade>(row.grade), cites, at));
+    add(
+      name,
+      relationship(text(row.id), text(row.entity), text(row.event), name, gradeRead(row.grade, row), cites, at),
+    );
   }
   const stated = new Set<string>();
   if (wanted(names.concerns))
@@ -149,14 +152,14 @@ export function neighboursOf(
       );
     }
   for (const row of state.rows(
-    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
+    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
   )) {
     const name = names.relations[text(row.kind) as EventRelationKind];
     const cites = citesOf(state, ctx, row);
     if (!wanted(name) || cites === null) continue;
     add(
       name,
-      relationship(text(row.id), text(row.from_event), text(row.to_event), name, json<Grade>(row.grade), cites, at),
+      relationship(text(row.id), text(row.from_event), text(row.to_event), name, gradeRead(row.grade, row), cites, at),
     );
   }
   const sizes = new Map<number, number>();

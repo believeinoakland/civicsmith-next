@@ -34,9 +34,20 @@ import { DATED_FACT_KINDS, EVENT_KINDS, EVENT_STATUSES, RELATION_KINDS, ROLES } 
 import { attestationSeen, eventView, seenStanding } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
-import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
+import { boundIn, gradeRead, json, text, uncheckedParts } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ATTESTATION, CONCERN, DATED_FACT, EARNED, EVENT, PARTICIPANT, RELATION, STALE, STATED } from "./tables.ts";
+import {
+  ATTESTATION,
+  CONCERN,
+  DATED_FACT,
+  EARNED,
+  EVENT,
+  IN_TEXT,
+  PARTICIPANT,
+  RELATION,
+  STALE,
+  STATED,
+} from "./tables.ts";
 
 /** Time's record types in its own order, which a position numbers. */
 const TYPES: readonly TimeRecordType[] = ["event", "event_relation", "dated_fact"];
@@ -311,13 +322,13 @@ class Look {
   // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
   *#relations(after: string | null, events: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
-      sql`SELECT r.id AS key, r.kind, r.from_event, r.to_event, r.author AS held_by, r.made_at AS held_at, a.form, a.grade, a.basis, a.passage, a.unchecked, f.document AS fact_document, a.made_at, f.passage AS fact_passage FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.withdrawn_at IS NULL AND r.id > ${from} AND (${events} IS NULL OR r.from_event IN (SELECT value FROM json_each(${events})) OR r.to_event IN (SELECT value FROM json_each(${events}))) AND (${documents} IS NULL OR f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY r.id LIMIT ${BATCH}`;
+      sql`SELECT r.id AS key, r.kind, r.from_event, r.to_event, r.author AS held_by, r.made_at AS held_at, a.form, a.grade, a.basis, a.passage, a.unchecked, f.document AS fact_document, a.made_at, f.passage AS fact_passage, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND r.id > ${from} AND (${events} IS NULL OR r.from_event IN (SELECT value FROM json_each(${events})) OR r.to_event IN (SELECT value FROM json_each(${events}))) AND (${documents} IS NULL OR f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY r.id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       if (!attestationSeen(this.#state, this.#ctx, row)) continue;
       const from = this.#endGrade(text(row.from_event));
       const to = this.#endGrade(text(row.to_event));
       if (from === null || to === null) continue;
-      const assertion = hopGrade(json<Grade>(row.grade));
+      const assertion = hopGrade(gradeRead(row.grade, row));
       const basis = row.basis === null ? [] : [text(row.basis)];
       yield this.#searched("event_relation", text(row.key), {
         fields: {
@@ -344,7 +355,7 @@ class Look {
   /** The dated facts the call may see, each drawn by who first drew it for something the call may see, and then. */
   *#facts(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
-      sql`SELECT *, id AS key, (SELECT s.marked_at FROM ${STALE} s WHERE s.fact = id) AS stale, (SELECT g.grade FROM ${EARNED} g WHERE g.fact = id) AS earned FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
+      sql`SELECT *, id AS key, author AS fact_author, method AS fact_method, (SELECT i.in_text FROM ${IN_TEXT} i WHERE i.fact = id) AS in_text, (SELECT s.marked_at FROM ${STALE} s WHERE s.fact = id) AS stale, (SELECT g.grade FROM ${EARNED} g WHERE g.fact = id) AS earned FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       const document = text(row.document);
       if (!this.#state.sees(this.#ctx, document) || this.#state.wentBefore(document, row.made_at)) continue;
@@ -353,7 +364,7 @@ class Look {
         precision: text(row.precision) as DateTime["precision"],
         zone: text(row.zone),
       };
-      const grade = json<Grade>(row.earned ?? row.grade);
+      const grade = gradeRead(row.earned ?? row.grade, row);
       const drawing = this.#drawing(row);
       yield this.#searched("dated_fact", text(row.id), {
         fields: {

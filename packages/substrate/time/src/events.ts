@@ -33,6 +33,7 @@ import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./
 import { must, refuse } from "./outcome.ts";
 import { eventRemoved } from "./removed.ts";
 import {
+  gradeRead,
   heldBound,
   idText,
   inTextOf,
@@ -116,7 +117,7 @@ export function attestationsSeen(
   return rowsIn(
     state,
     tx,
-    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
+    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
   ).filter((att) => attestationSeen(state, ctx, att));
 }
 
@@ -190,7 +191,8 @@ export type GivenAttestation = {
 export type AttestationRefused =
   "arguments_malformed" | "text_malformed" | "date_malformed" | "part_unknown" | "passage_unknown";
 
-/** A dated fact's document and grade, where it is held and the call may see that document. */
+/** A dated fact's document and the grade it was given, which is what an attestation keeps (`gradeRead` reads it), where it
+ *  is held and the call may see that document. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 function datedFactSeen(
   state: TimeState,
@@ -967,7 +969,7 @@ export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId)
     .sort();
 }
 
-/** An attestation row as the contract's `Attestation`. */
+/** An attestation row as the contract's `Attestation`, with how its dated fact was read (`gradeRead`). */
 export function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
   const by: AttestedBy =
     row.form === "dated_fact"
@@ -982,7 +984,7 @@ export function attestationOf(row: Readonly<Record<string, unknown>>, governing:
     id: text(row.id) as AttestationId,
     by,
     directness: text(row.directness) as Attestation["directness"],
-    grade: json<Grade>(row.grade),
+    grade: gradeRead(row.grade, row),
     governs: row.id === governing,
     ...(row.form === "dated_fact" && { inText: inTextOf(row) }),
     ...uncheckedOf(row),

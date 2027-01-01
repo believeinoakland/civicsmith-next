@@ -273,7 +273,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
     session: null,
     run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
   },
-  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
+  scheduler: { caller: actor("class:scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
 const SIGHTS: Readonly<Record<string, Sight>> = {
