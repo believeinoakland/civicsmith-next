@@ -55,6 +55,9 @@ export const TWICE_SCREEN_WORDS = {
   "screen.timeline.who-twice": {
     en: "Another source says so too. That one stays until it is put right as well.",
   },
+  "screen.timeline.withdraw-asks": {
+    en: "An overdue duty is a question to look into. It does not say that anyone broke a rule. The duty's own page says what about it is in doubt.",
+  },
   "screen.timeline.withdraw-count": { en: "{member}: {count}" },
   "screen.timeline.withdraw-duties": {
     en: "These duties are counted from this event. What it set off for each of them goes with it, and so does what was recorded of that, until the event is brought back:",

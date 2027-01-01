@@ -9,6 +9,7 @@ import {
   facts,
   form,
   heading,
+  itemClass,
   layout,
   link,
   loading,
@@ -61,6 +62,7 @@ function whose(recordedBy: EventPutRight["recorded"]): ViewPart {
  *  are none, since the page says nowhere that something may rest on it that they can't see. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+// canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 const going = ({ readings }: TimelineView): ViewPart =>
   state(atTimes(readings.goes) ?? { is: "waiting" }, (all) =>
     all.length === 0
@@ -78,6 +80,9 @@ const going = ({ readings }: TimelineView): ViewPart =>
               }),
             ),
           ),
+          all.some(({ overdue }) => overdue)
+            ? layout("note", itemClass("noticed"), gapless, said("screen.timeline.withdraw-asks"))
+            : null,
         ),
   );
 

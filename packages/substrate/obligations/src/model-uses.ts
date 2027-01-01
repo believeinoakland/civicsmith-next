@@ -105,7 +105,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   occurrences_started_by_event: {
     purpose:
-      "Read which obligations an event set running, as far as you may see them, with what each requires, and whether what it started is overdue.",
+      "Read which obligations an event set running, as far as you may see them, with what each requires, and whether what it started is overdue or was last recorded so. `occurrences_of` tells what about that is in doubt.",
     args: record("The event and the instant.", {
       event: text("The event's id."),
       asOf: text("The instant they are read as of, as YYYY-MM-DDTHH:MM:SSZ."),
