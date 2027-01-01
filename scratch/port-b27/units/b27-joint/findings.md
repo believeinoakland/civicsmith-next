@@ -28,3 +28,13 @@ Found by reading; nothing was run and no code changed. No leak and no untrue sen
 
 ## Can't decide
 Nothing of Bob's. For Arch, both asked in pr.md: the method's number, and when an outcome moves to a newer edition.
+
+# With cure joined, held against 12f2b20162 (1 January 2027)
+By reading; nothing was run and no code changed. No new fault of the code was found. All 13 rulings of cure agree with the joined code.
+- "To do before the merge", 1 and 2 above are done: `slice/determinations/contract.ts` is 99,986 bytes (measured), and the line on owed/br-1392.md is gone. 4 stands as `neeqy4a3f`, now named in pr.md.
+- **For you to decide: `ndepy6ha9` could close.** Both its reports are met in the joint: the cover (slice/filings src/held.ts:385, src/tables.ts:165, commit 12cbef3a2d) and the sentence and the day (src/worked-out.ts:91, src/blanks.ts:124, commit 4350535c37). b26-cure/left.md says that one report isn't mended, but cure's branch didn't have 1392-d yet, which mends the cover. I found no reason in the code to keep it open. It is left out of ids.txt as you asked, and pr.md says only that it isn't closed. To close it: add it to ids.txt and to "Met", and take out its line under "staying open".
+- `sevvc7` is the key of the package `slice/determinations`, not a notice. The notice on a determination made since a withdrawal is `n2r9zd00w`, and pr.md names that one.
+- `nk597bfwe`: by reading, src/points.ts:165 now calls the text withheld in both cases. src/evidence.ts:138, which the notice names too, still asks the whole record for the event. Not shown by a case; it stays open.
+- `nk9g4vhhm` (both reports), `ns8pmm8jj`, `n9hjqb81m`: their "from" lines were read again, and all that they name is met. What the second report of the first says of a case's next edition (the outcome is left out) stays by design: the outcome is named to who is told of the cure (ruling 109).
+- Cure's papers name no canon texts for Arch. Folds 15 to 17 of pr.md are drafted here from its rulings.
+- ours.md still has the old words of rulings 16 and 18 and of the withdrawal's "does NOT do"; cure-for-arch.md lists the new ones.
