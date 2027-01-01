@@ -7,7 +7,7 @@ import { restsOf as giverOf } from "@civicsmith/intake-sources";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type CureBeside, curesOutside, mayStandOutside, statementsCarried } from "@civicsmith/slice-action";
-import { civicsmithSays } from "@civicsmith/slice-case-facts";
+import { civicsmithSays, thingCalled } from "@civicsmith/slice-case-facts";
 import { OBSERVATION_ID, type PieceNamed } from "@civicsmith/slice-content";
 import { actNamed, type Statement, statementOf } from "@civicsmith/slice-determinations";
 import { entityOf } from "@civicsmith/substrate-entities";
@@ -109,7 +109,8 @@ function worded(state: State, statement: Statement, of: Of): (Worded & Pick<Stat
   );
   const says = civicsmithSays(list.holds as unknown as RuleList, worked, {
     what: act.what,
-    office: office.value.label,
+    // By the name and the published numbers that a case gives it, so that it is no other office of that name.
+    office: thingCalled({ name: office.value.label, numbers: act.named.office.numbers }),
     reaches,
     leftOut: others.size,
   });
