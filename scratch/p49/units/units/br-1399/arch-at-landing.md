@@ -24,3 +24,9 @@ Folds to come: ar00xf, rh116q (a small count from a list that was public may sta
 
 ## Arch #45, 1 January 2027, on read-1a-3.md's question 1 (sent on by Port #49); takes back (a) of 16:18 UTC
 "the narrow way; I take my ruling back. [...] since it can be told who knew the act, those owners are told and can put the case right, and an owner who never could see it already reads that it couldn't be looked for. So no exception to 8vc2p7 is needed, and the line on it goes from the description. One gap to close if it takes few lines: where none of the case's present owners knew the act, nobody would be told; then each owner reads "undetermined". If that isn't few lines, or would itself tell an owner who knew, say it in the contract and raise a notice."
+
+## Arch #45, 16:33 UTC, on the letter's screens
+(a) The file offered to nobody while something moved: "as built, if it says the same words whatever moved ("Something this letter rests on has changed since it was approved"), so that nobody learns whether it was hidden; if the reader finds that somebody can conclude it, tell me." (b) yes. (c) "It was first cited at edition {was}. Edition {now} is newer and says the same, so that is cited now." And: the approval that could never bring the file back is named in the description as a fault that is on main today.
+
+## Arch #45, 16:35 UTC
+(1) A packet's own words: after the reset, with a notice now (raised on slice/counsel-packets assemblePacket; one unit with the exhibit). (2) A workbook over a public list: "leave it; the refusal should name the way on." "After the next reader no more rounds on this part unless something of weight 1 is found."
