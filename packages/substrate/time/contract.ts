@@ -825,7 +825,7 @@ export const eventWithdrawn: (
 export const eventsBefore: (time: Time, ctx: CallContext, entity: Id<string>) => readonly EventBefore[] =
   reads.eventsBefore;
 /** Takes an event, and answers each that had reversed or amended it and of which the call sees only what was withdrawn, as
- *  `EventPutRight.undone` has them, by the ids that it knew them by; none of an event that it doesn't see. For a package
+ *  `EventPutRight.undone` has them, each by the id that it stood under then; none of an event that it doesn't see. For a package
  *  that goes by what reversed an event, to say that one counts no more; the words of whoever withdrew it are for members
  *  alone. Internal. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -1410,7 +1410,8 @@ export type ChangesSeen<Handle, Change> = (
  *  may see now. To one who saw nothing of the event before, its first day is none that moved. A corrected participant is
  *  seen by whoever sees the attestation that named them; a withdrawal and its undoing, by whoever could see one of the
  *  attestations it took, and, of a participant, the one naming them, or, of an event linked to it, the link and that event
- *  besides. Of several at one instant one is enough, or, where no cause
+ *  besides. By the id of an event that is another to the call than the one it was joined to (`eventWithdrawn`), nothing
+ *  that befell that one since is seen. Of several at one instant one is enough, or, where no cause
  *  is given and there are several, as at a parting, one of each. One brought to another
  *  scope by a replay is asked by `at` of its `CascadeSetOff`; `TimeStart` has to give the clock that the record was made
  *  with.

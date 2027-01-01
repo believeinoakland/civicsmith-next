@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, type CascadeEvent } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Time } from "../contract.ts";
+import { isOfOtherSince } from "./apart.ts";
 import { type Basis, movedForReader } from "./day-moves.ts";
 import { attestationIdSeen, documentsOf, nextSeq } from "./events.ts";
 import { json } from "./shapes.ts";
@@ -93,7 +94,8 @@ function askedOf(change: Change, all: readonly Kept[]): readonly Kept[] {
 
 /** Asked with the cause, it answers of that one alone. Where several were set off over one source at one instant and no
  *  cause is given, which is asked of can't be told, so each is told only to whoever all are told to: one whom a day moved
- *  for by a paper that another may not see is never told to that other. */
+ *  for by a paper that another may not see is never told to that other. Nor is a call told by an event's id of what befell
+ *  the one that it was joined to, where the two are two to it still (`sidesOf`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventMovesSeen(
   time: Time,
@@ -120,7 +122,8 @@ export function eventMovesSeen(
     const kept = askedOf(change, keptOf(state, change));
     const causes = [...new Set(kept.map(({ cause }) => cause))];
     const isTold = causes.every((one) => kept.some((other) => other.cause === one && tells(other)));
-    return causes.length > 0 && isTold ? "seen" : "withheld";
+    const isSeen = causes.length > 0 && isTold && !isOfOtherSince(state, ctx, change.source, change.at);
+    return isSeen ? "seen" : "withheld";
   });
 }
 

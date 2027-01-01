@@ -6,6 +6,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CascadeReach, EventId, ParticipantId } from "../contract.ts";
+import { standingTo } from "./apart.ts";
+import { eventIdOf } from "./events.ts";
 import { keepReaders, type Readers } from "./moves-seen.ts";
 import { must } from "./outcome.ts";
 import { knownAs } from "./put-right.ts";
@@ -46,7 +48,7 @@ const answeringTo = (event: EventId): Statement =>
 /** Sets off the cascade over each fact, in the caller's transaction, and answers what it reached: a moved event's
  *  dependents, by whichever of its ids they cite it; a corrected participant's, and its event's, which may rest on who
  *  took part without citing the participant; and those of an event that was parted, or that gained or lost somebody. Of a date that only what is hidden from the caller tells of (`isTold`)
- *  nothing is answered. Whom each is told to is kept with it (`keepReaders`). The dependents the record names in another
+ *  nothing is answered, nor of what is another event to the caller than the one it was joined to (`standingTo`). Whom each is told to is kept with it (`keepReaders`). The dependents the record names in another
  *  team-wide scope, which this commit cannot flag, are answered beside the flagged ones. No project scope is read in
  *  time's commit, so every fact is also answered unreached in another scope, which the record's feed carries each to. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
@@ -57,6 +59,7 @@ export function setOff(state: TimeState, tx: Transaction, ctx: CallContext, move
   const flagged = new Set<string>();
   const named = new Set<string>();
   const beyond = new Set<EventId | ParticipantId>();
+  const isTheirs = (id: string): boolean => eventIdOf(id) === null || standingTo(state, ctx, id) !== null;
   for (const one of moved) {
     const isOfEvent = "ids" in one;
     const isTold = !isOfEvent || one.isTold;
@@ -70,12 +73,13 @@ export function setOff(state: TimeState, tx: Transaction, ctx: CallContext, move
         "the cascade over a held event or participant",
       );
       keepReaders(tx, source, { since, until: state.now() }, readers);
-      if (!isTold) continue;
+      if (!isTold || !isTheirs(source)) continue;
       for (const bundle of reached.flagged) flagged.add(bundle);
       for (const bundle of reached.unreached) named.add(bundle);
     }
     // Each event by the id that the caller knows it by, once, since a second would tell that another was joined into it.
-    if (isTold) for (const fact of facts) beyond.add(knownAs(state, ctx, fact) as EventId | ParticipantId);
+    if (isTold)
+      for (const fact of facts.filter(isTheirs)) beyond.add(knownAs(state, ctx, fact) as EventId | ParticipantId);
   }
   return {
     flagged: [...flagged].sort() as Id<string>[],

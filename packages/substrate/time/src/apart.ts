@@ -166,6 +166,17 @@ export function ofAsked(
   return (id, what, end) => sides.sideOf(sides.ownerOf(id, what, end)) === side;
 }
 
+/** Whether an id was by an instant that of an event joined to one that is another to the call: what befell the one that
+ *  stands since then is nothing of that event to it. What was settled in the very instant of the joining is its own. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isOfOtherSince(state: TimeState, ctx: CallContext, id: string, at: Instant): boolean {
+  const stands = standing(state, id);
+  if (stands === null || stands === id) return false;
+  const sides = sidesOf(state, ctx, stands);
+  const joined = sides?.joinings.get(sides.sideOf(id));
+  return joined !== undefined && Date.parse(at) > Date.parse(joined.at);
+}
+
 /** The event that an id stands for to a call: as `standing`, and `null` for an id of one that is apart to it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function standingTo(state: TimeState, ctx: CallContext, value: unknown): EventId | null {

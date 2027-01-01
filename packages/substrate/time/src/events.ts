@@ -142,7 +142,9 @@ export function attestationsTo(
 }
 
 /** The standing event an id names, where the call may see it (one of its attestations), or `null`: an event the call
- *  may not see is answered as unknown, never acted on. */
+ *  may not see is answered as unknown, never acted on. Given the id that stands, it goes by
+ *  all that the event has, also where what was withdrawn counts and some of that is apart (`sidesOf`): packages and links
+ *  name by that id what was joined into it, and would else take it for one that the call never saw. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function seenStanding(
   state: TimeState,
@@ -151,7 +153,9 @@ export function seenStanding(
   tx: Transaction | null = null,
 ): EventId | null {
   const id = standing(state, value, tx);
-  return id === null || attestationsTo(state, ctx, text(value), tx).length === 0 ? null : id;
+  if (id === null) return null;
+  const seen = id === value ? attestationsSeen(state, ctx, id, tx) : attestationsTo(state, ctx, text(value), tx);
+  return seen.length === 0 ? null : id;
 }
 
 /** Whether the call may see the attestation of that id: one the event holds, where the call may see its documents. */
