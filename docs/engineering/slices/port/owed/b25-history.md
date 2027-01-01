@@ -4,4 +4,4 @@ The line "a date passed" in an action's history is told only to who may see, or 
 
 ## Must act
 
-- `slice/action-dates` `ActionAct`, `ACTION_DATES_ITEMS`: none. The shapes are as they were. `slice/plan-replies` reads other lines alone, and the screens draw what they are given.
+- `slice/action-dates` `ActionAct`, `ACTION_DATES_ITEMS` -> none: the shapes are as they were. `slice/plan-replies` reads other lines alone, and the screens draw what they are given.
