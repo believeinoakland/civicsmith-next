@@ -2248,6 +2248,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1385** [The order of the open notices, and what had to be settled for it](rulings/1385.md). 1 January 2027, a session, under Bob's delegation
 - **1386** [What members said stands where it is looked for, nobody is late by a day that wasn't found, and an AI's work on a table or two editions rests on the program](rulings/1386.md). 1 January 2027, a session, under Bob's delegation
 - **1388** [The second walk: most works, and what it found goes to one builder by weight](rulings/1388.md). 1 January 2027, a session, under Bob's delegation
+- **1389** [The search finds the page in 92 to 93 of 100 drawn questions, a large record hardly hurts it, and its one common fault is mended](rulings/1389.md). 1 January 2027, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
