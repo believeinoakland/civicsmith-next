@@ -1,1 +1,7 @@
 - 06:40 PORT #45 (session_01RAN5ejv9SUVps2nKMUJY33) took over; scratch in place, setup READY.
+- 06:45 STARTED: walker 4, gatherer (walk 1), design of 1392 (units/br-1392), paper on accusing words (units/br-accuse). Hourly task trig_011JX7gzxosWYDgQHzDMCLwv.
+- 06:50 ARCH's answers: units/walk-case/arch-1393.md (1-14 first in 1392, then 1-15, 1-16, 1-11, ...). PORT B: 1392 and sm-b25-withdraw in ONE landing behind 1390, whoever is last ready runs the list; AGREED. Port B names the head of sm-b25-withdraw for our reading.
+- 07:00 READ Port B's event_withdrawn lines (115dfc291c): nothing to change; told.
+- 07:05 GATHERER DONE for walk 1: units/walk-case/notices.md, summary.md (14 new, 5 added to). Walks 2-4 to be gathered by the same agent a0dd2dab58e55df66 (resume). ids told to 1392's design.
+- 07:20 1392 DRAWN (units/br-1392/design.md, task-a..d.md, question.md). STARTED builders b (claude/br-1392-b, commit 0 first) and c (claude/br-1392-c). NEXT when slots free: d builder 1 (then raise question.md on 0mywrp), a (from commit 0), d builder 2; then a blind reader each, a and §10 a second. Asked Port B (its files) and Arch (key for ui/apart, folds).
+- 06:38 (true clock; the times above ran ahead) SETTLED BASE for 1392: 01d38abdf4 = claude/sm-b25-single; told b and c. Port B: all our files free; choosing.ts + people-rows.ts of ui/subjects and ui/find isOfOneName move into ui/apart (c); the ui/ai sentence is ours (d builder 2).
