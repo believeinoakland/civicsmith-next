@@ -59,6 +59,9 @@
       "path": "../../slice/counsel-packets"
     },
     {
+      "path": "../../slice/determinations"
+    },
+    {
       "path": "../../slice/docket-inbox"
     },
     {
@@ -117,6 +120,9 @@
     },
     {
       "path": "../../slice/wizard-scripts"
+    },
+    {
+      "path": "../../substrate/analysis"
     },
     {
       "path": "../../substrate/analysis-proposals"
