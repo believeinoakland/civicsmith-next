@@ -1,0 +1,1 @@
+const c=await who("cleo"); await pw(c); await c.page.locator("main button[data-confirms]:visible").first().click(); await slow(c,1200); say(new Date().toISOString()); await main(c,"KEPT",1300); say("ticked:",await c.page.evaluate("document.querySelectorAll('main input:checked').length"));

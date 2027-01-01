@@ -18,3 +18,8 @@
 - 06:57 d1: no act gives a lost cover anew; builds giveCover + control on Members; Arch told (also of recipe /1 in b).
 - 06:57 ARCH: giveCover yes, 4 conditions (told d1); recipe stays /1.
 - 06:57 State by branch: units/br-1392/STATE.md. Context 29% (Arch). Port B #26 follows #25.
+- 07:00 PORT B is #26 = session_01RAN5ekyGjxgZcNDsUfBhyc. Base stays 01d38abdf4. Read 268bd78009 for it.
+- 07:03 PORT B #26: ui/action is ITS (nbpaxtmm3); files of ours told; it adds claude/sm-b26-asks, -papers to the landing; sm-b25-withdraw at edec5c830 (third eyes may still change determinations/success-records lines: read those).
+- 07:04 Port B's empty look-up lines added to c/left.md; n5q042jw6 part 6 is ours (after a).
+- 07:05 WALK 4 DONE 13 of 13, 12 findings; weight 1: 4-11 (case-preparation voiding.ts clearText: prepared text under a hold destroyed without a locked copy) -> goes to b's mender. STARTED gatherer 2 (walks 3, 4). Running: a, d1, f, gatherer 2. NEXT: reader b, reader c, e, d2.
+- 07:07 d1 DONE d39067b23d (raised nydpfe3qt, ndepy6ha9: first for builder 2). STARTED reader 1 of b (+ mend of 4-11). Running: a, f, gatherer 2, reader b. NEXT: reader c, d2, e.

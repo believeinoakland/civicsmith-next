@@ -21,3 +21,7 @@ Types of the whole repository: green. No suite ran.
 substrate/people, substrate/datasets and slice/export (their test worlds alone changed), intake/source-parts (tools/world), edge/words (bound, say), ui/apart (holders.test.ts moved there from ui/subjects, unrun), ui/find, ui/subjects, ui/intake, ui/settings; ui/interface.
 ## Joining
 pnpm-lock.yaml and the root tsconfig.json have ui/apart by hand; `pnpm install --frozen-lockfile` took it. ui/intake src/ops.ts loses `subjectsNamed`.
+
+## Added by the coordinator (07:05), for whoever mends after the first reading
+- Port B #26 asks: an empty press of a look-up says nothing in ui/settings ties.ts:273, bias-writing.ts:324 and 388, ui/intake source.ts:957, ui/case finding-document.ts:60. It should say "Type what to look for first.", as ui/projects does on 01d38abdf4 (the sentence exists).
+- Part 6 of n5q042jw6 (two of one name on ui/document) by ui/apart: after branch a is joined, since the page is a's or Port B's.
