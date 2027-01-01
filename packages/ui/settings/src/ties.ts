@@ -189,6 +189,8 @@ const whyAsked: View = fold(
         said("screen.ties.sees-inside"),
         said("screen.ties.sees-outside"),
         said("screen.ties.sees-court"),
+        // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+        said("screen.ties.sees-copy"),
         said("screen.ties.sees-change"),
       ]),
     ),

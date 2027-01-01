@@ -20,24 +20,23 @@
 //
 // **In whose call an account's sign-in is opened.** An account may present a member's own sign-in in a provider's
 // program; what opens that is kept sealed to the member. For a run it is opened in the run's own call, whose context
-// the bearer of its credential makes, whether or not the member is present: so their own subscription does the
-// unattended work they switched on, where its provider's terms don't rule that out. For a translation it is the
-// member's session; for a page to transcribe, or a look (`limitedLooker`), the scheduler's, where this package answers
-// for whose work it is. Never the context of a member who is away, which only reads and opens no secret.
+// the bearer of its credential makes, so that their own subscription does the unattended work they switched on, where
+// its provider's terms don't rule that out. For a translation it is the member's session; for a page to transcribe,
+// or a look (`limitedLooker`), the scheduler's, where this package answers for whose work it is. Never the context of
+// a member who is away, which only reads and opens no secret.
 //
-// Rule: whose a run is. It is its member's own, whose credential opened it; one of the team's has no member. A teammate
-// sees it where its kind is shared (`runKind` of `slice/run-kinds`), it isn't over the record alone and they see now
-// what it is over. To anybody else it is `run_absent`, as one that never was. Whatever names a run asks this before
-// anything else.
+// Rule: whose a run is. It is its member's own, whose credential opened it; one of the team's has no member. A
+// teammate sees it where its kind is shared (`runKind` of `slice/run-kinds`), it isn't over the record alone and they
+// see now what it is over. To anybody else it is `run_absent`. This is asked before anything else.
 //
 // Rule: what a call may see of a run. What each use of a tool read, and each proposal names, is kept beside it as
 // `WordsOf` of `slice/run-kinds`, and judged by the call's own sight as it is then, at every showing and in every
-// count: each document and thing of the record must be `seen` (`thingsSeen` of `slice/project-stances`), but a document
-// that stands among the things was gone before what rests on it was read, and may be `gone` too, as to a call that sees
-// one of the projects it was limited to and that is kept away from none of them; of each piece of a project's own work
-// `gate` there must let the call read the project and, where it does as `opened`, `tellsOfSource` must not say that it
-// tells of a source. One that names nothing, as a look that found nothing, is seen where the call may read what the run
-// is over, and of a project not as `opened`. Looks, pages and proposals are counted of those seen alone.
+// count: each document and thing of the record must be `seen` (`thingsSeen` of `slice/project-stances`), but a
+// document that stands among the things was gone before what rests on it was read, and may be `gone` too, as to a
+// call that sees one of the projects it was limited to and that is kept away from none of them; of each piece of a
+// project's own work `gate` there must let the call read the project and, where it does as `opened`, `tellsOfSource`
+// must not say that it tells of a source. One that names nothing, as a look that found nothing, is seen where the
+// call may read what the run is over, and of a project not as `opened`.
 //
 // What a run was told of another it has read as well: with each turn of a conversation given back, all that the run
 // which said it had read; with a package's request, what it names; with each look that tells what another run proposed
@@ -118,9 +117,9 @@
 // An op that asks for a project where the run has none refuses, and the proposal is held back.
 //
 // Rule: words that accuse. Any of an AI's words may come into a text that leaves the team. So each text of its own
-// here, in whatever it gives, is looked through as a member's is (`AssistantStart.accuses`), and one that says that
-// somebody broke or followed a rule, or accuses them, is withheld as `verdict_given`. What a document read in this run says is quoted as
-// its words. What stands behind "whether" does neither.
+// here is looked through as a member's is (`AssistantStart.accuses`), and one that says that somebody broke or
+// followed a rule, or accuses them, is withheld as `verdict_given`. What a document read in this run says is quoted
+// as its words. What stands behind "whether" does neither.
 //
 // Rule: what is held of a run's words. They stand in one table, by the answer they led to, and in no other row, item,
 // log, error, position or id.
@@ -397,7 +396,7 @@ export type ExploringAccount = {
  *  before a norm's question; the accounts that may explore a question (`explorers`); what finds a telephone number or a
  *  street (`contacts`), and words that accuse (`accuses`: `accusingWords` of
  *  `found/rule-questions`, by the team's place, or every place held where none is chosen); the kinds of lawful demand; and, of a thing that a package's request
- *  concerns, a plan among them, the project whose work it is, `null` for none, and every project that it or what it is
+ *  concerns, the project whose work it is, `null` for none, and every project that it or what it is
  *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for
  *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
  *  none, which must see what the work is of (`mayHandOver`); and what each package gave to remove the words that an AI

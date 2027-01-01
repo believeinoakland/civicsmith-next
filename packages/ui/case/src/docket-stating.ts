@@ -145,9 +145,10 @@ const mustBeListed = (kind: FilingKind, who: Who | null): boolean => isOutside(k
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 const finderIn = (view: DocketView, at: string): Parameters<typeof findingDocument>[0] => {
   const { looked, documents, stating } = view.memory;
+  const words = looked?.at === at ? looked.words : null;
   return {
     readings: view.readings,
-    memory: { looked: looked?.at === at ? looked.words : "", document: documents[at] ?? null },
+    memory: { looked: words ?? "", empty: words === "", document: documents[at] ?? null },
     remember: (to) =>
       view.remember({
         ...{ looked: { at, words: to.looked }, documents: { ...documents, [at]: to.document } },

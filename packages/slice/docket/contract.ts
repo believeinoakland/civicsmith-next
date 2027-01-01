@@ -990,7 +990,9 @@ export const markPressure: Op<
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
  *  one came and was withdrawn, which shows nothing of it at all; or a document an owner brings of their own, for a
  *  disclosure on that case's docket, with who that owner is, where it came from, `null` for the address it was captured
- *  at, and what it prints of anyone's home; an origin, or where anybody can get it, that can't be kept is not said. */
+ *  at, and what it prints of anyone's home; an origin, or where anybody can get it, that can't be kept is not said.
+ *  `looked`, left out where nothing is said, is what that owner says of things a machine found in it that read as a
+ *  street address or a telephone number: each by its words, and why it is no person's. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type ToPublish =
   | { readonly filing: string; readonly as: "whole" | "receipt" | "withdrawn" }
@@ -1000,7 +1002,11 @@ export type ToPublish =
       readonly by: Actor;
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
+      readonly looked?: readonly ContactOwned[];
     };
+/** What an owner says of one such thing in a document of their own, which no filing holds to give it a key. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type ContactOwned = { readonly words: string; readonly why: string };
 
 /** What was weighed: what is to be published, as it stood then, and which copy of its document would go. It is held for
  *  one call and kept nowhere. Made only by `weigh`. */
@@ -1034,7 +1040,8 @@ export type PublishBar = { readonly bar: PlacingBar } | DocumentWhy;
  *    withdrew it. `false` says only that nothing held shows it, as in a team's copy put back;
  *  - `withdrawn`: for a response withdrawn, the day its entry gives, and `null` for all else.
  *
- *  Where it may not, everything that stands in the way, never only the first. */
+ *  Where it may not, everything that stands in the way, never only the first; and of an owner's own document
+ *  `contacts`, the words of each thing for which `contact_unsaid` bars it, left out where there is none. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -1049,7 +1056,11 @@ export type MayPublish =
       readonly withdrawnOnce: boolean;
       readonly withdrawn: EntryDay | null;
     }
-  | { readonly may: false; readonly why: readonly [PublishBar, ...PublishBar[]] };
+  | {
+      readonly may: false;
+      readonly why: readonly [PublishBar, ...PublishBar[]];
+      readonly contacts?: readonly string[];
+    };
 
 /** Takes a call's context and what was weighed, and answers whether it may be published at this instant: what a document
  *  has against it by `mayGo` of `slice/docket-documents`, and what a filing has itself. It waits for

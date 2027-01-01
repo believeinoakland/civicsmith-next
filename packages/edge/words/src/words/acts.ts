@@ -215,7 +215,7 @@ export const ACTS = {
   read_source_link: ["Show who it is", "You are shown who this source is said to be. It is recorded that you looked."],
   lock_my_part: [
     "Choose a passphrase for this copy",
-    "It locks what you may see of your team's sources, and of who gave something, in the copy, and only it opens that again. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
+    "It locks what you may see of your team's sources, and of who gave something, in the copy, and only it opens that again. An administrator's also locks which cover name is whose. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
   ],
   record_answer: ["Record the source's answer", "What the source answered becomes part of the source's history."],
   record_consent: [
@@ -668,6 +668,10 @@ export const ACTS = {
   ],
   flag_second_look: ["Ask for a second look", "The whole team sees the mark."],
   follow_subject: ["Follow", "Civicsmith looks at it regularly from now on, under your name in the record."],
+  give_cover: [
+    "Give this cover name",
+    "The member has it from now on, and is told. They and your administrators see it beside their handle, and nobody else does unless it is published. It can't be changed afterward.",
+  ],
   give_reading: ["Add a copy you captured", "It counts as the newest copy of what is followed."],
   link_watch: ["Say that this plan needs the watch", "You are asked whether to keep the watch when the plan ends."],
   mark_watched: ["Watch", "You are told when it changes. Only you see that you watch it."],
@@ -1874,11 +1878,11 @@ export const WARNED_ACTS = {
   ],
   begin_export: [
     "Take a copy of the record",
-    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, and words that may name who gave something. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, words that may name who gave something, and which cover name is whose. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
   ],
   ask_for_complete_copy: [
     "Ask for a complete copy",
-    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, and so do words that may name who gave something, all of it locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
+    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, and so do words that may name who gave something, and which cover name is whose, all of it locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
   ],
   delete_for_cause: [
     "Delete for cause",

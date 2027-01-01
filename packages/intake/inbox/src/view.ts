@@ -73,7 +73,7 @@ export class View {
   }
 
   // canon:zs2kg2 — Inbox
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   item(row: Row): boolean {
     const document = textOrNull(row.document);
     if (document !== null && !this.document(document)) return false;

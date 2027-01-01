@@ -57,7 +57,6 @@ type Owned = Pick<
   Pick<
     typeof organisations,
     | "expunge"
-    | "holderAt"
     | "linesOf"
     | "linesRemovedOf"
     | "officesAsHeld"
@@ -66,7 +65,6 @@ type Owned = Pick<
     | "sectorsOf"
     | "setSector"
     | "staffingAt"
-    | "structureAt"
     | "withdrawLine"
   > &
   Pick<
@@ -75,7 +73,6 @@ type Owned = Pick<
     | "claimsOfPerson"
     | "expungeOfPerson"
     | "identityOf"
-    | "personAt"
     | "personFactsOf"
     | "personFactsRemoved"
     | "recordPersonFact"
@@ -323,7 +320,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
   heldPlaces: opRef("held_places"),
-  holderAt: opRef("holder_at"),
   holdEvent: opRef("hold_event"),
   holdPortion: opRef("hold_norm_portion"),
   identifierSubject: opRef("register_number_subject"),
@@ -353,7 +349,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openOfficeActsProposals: opRef("open_office_acts_proposals"),
   outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),
-  personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
   personFactsRemoved: opRef("person_facts_removed"),
   placeInStage: opRef("place_in_stage"),
@@ -428,7 +423,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   stateStanding: opRef("state_money_standing"),
   stepSources: opRef("step_sources"),
   stillStanding: opRef("still_standing"),
-  structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
   suggestResolution: opRef("suggest_resolution"),
   tablesHeld: opRef("tables_held"),

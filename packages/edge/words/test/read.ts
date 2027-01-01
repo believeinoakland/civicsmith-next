@@ -614,7 +614,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   lists_unsaid: ["slice/case-evidence", "slice/renditions"],
   matter_unknown: ["slice/plans", "slice/watches"],
   mark_unknown: ["slice/renditions"],
-  member_not_active: ["kernel/credentials", "slice/litigation-holds"],
+  member_not_active: ["kernel/credentials", "slice/litigation-holds", "substrate/people"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],

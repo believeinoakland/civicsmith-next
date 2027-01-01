@@ -233,6 +233,7 @@ function published(
       facts.push(...entryFacts(one.unlawful, of));
     }
   }
+  facts.push(...(may.contacts ?? []).map((words) => fact("contact", words)));
   return refuseWith(code, facts, [("filing" in what ? what.filing : what.document) as Id<string>]);
 }
 
@@ -421,6 +422,10 @@ function ofTheOwners(
     }
     const placed = placeGiven(asked.document?.printed ?? null);
     if (!placed.ok) return placed;
+    for (const { why } of asked.document?.looked ?? []) {
+      const said = given("contact", why, DOCKET_TEXT_MAX.reason);
+      if (!said.ok) return said;
+    }
     const shown = brings === null ? null : published(state, ctx, of, brings);
     if (shown !== null && !shown.ok) return shown;
     const captured = shown?.value.captured ?? null;

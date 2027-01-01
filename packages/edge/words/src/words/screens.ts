@@ -4064,9 +4064,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.account.administrator": { en: "An administrator of your team" },
   "screen.account.cover": { en: "Your cover name" },
   "screen.account.cover-is": { en: "Your administrators know you as {cover}. Your work shows your handle, {member}." },
-  "screen.account.cover-unseen": {
-    en: "Your administrators gave you a name of their own when they invited you, your cover. Your work shows your handle.",
-  },
   "screen.account.device-address": {
     en: "It signs only at this web address of your team's Civicsmith. If the address ever changes, you register a new key there. What you signed before can still be checked.",
     protected: true,

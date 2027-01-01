@@ -143,7 +143,7 @@ export const REMOVED = table("removed", LOCKED, ["removal"], (t) => [
 
 /** The items put back from a team's copy and cleared since, so that a part opened later brings none of them again: who
  *  could see each, and nothing of what it held. */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 export const CLEARED = table("cleared", LOCKED, ["item"], (t) => [
   sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, kind TEXT NOT NULL, about TEXT, source TEXT, answer_to TEXT, at TEXT NOT NULL)`,
 ]);

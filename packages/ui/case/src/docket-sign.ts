@@ -19,6 +19,7 @@ import {
   type Phrase,
   paragraph,
   press,
+  type RefusalCame,
   refusal,
   row,
   said,
@@ -434,6 +435,41 @@ function lettingIn(view: DocketView, { asked: what }: Doing): View | null {
       );
 }
 
+/** Saying of each thing in an owner's own document that reads as an address or a phone number why it is no person's,
+ *  after which the entry is prepared again. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+function contactsAsked(view: DocketView, { at, asked: what }: Doing, { facts = [] }: RefusalCame): View | null {
+  const words = facts.flatMap(({ name, value }) => (name === "contact" && typeof value === "string" ? [value] : []));
+  if (words.length === 0 || what.place !== "disclosure" || what.document === null) return null;
+  const { document } = what;
+  const nameOf = (place: number): string => `${formOf(view, at)}-contact-${place}`;
+  return form(
+    ...words.map((one, place) =>
+      layout(
+        "stack",
+        strong(called(one)),
+        field({
+          ...{ name: nameOf(place), label: "screen.docket.contacts-why", takes: "lines" },
+          ...{ ownWords: true, most: REASON_MOST },
+        }),
+      ),
+    ),
+    layout(
+      "acts",
+      press({
+        key: `contacts-${at}`,
+        label: "screen.docket.contacts-say",
+        means: "screen.docket.prepare-means",
+        does: ({ typed }) => {
+          const more = words.map((one, place) => ({ words: one, why: typed(nameOf(place)).trim() }));
+          const looked = [...(document.looked ?? []), ...more.filter(({ why }) => why !== "")];
+          view.remember(begun(at, { ...what, document: { ...document, looked } }));
+        },
+      }),
+    ),
+  );
+}
+
 /** The entry as it would be published, once it is prepared; or why it can't be. */
 function ready(view: DocketView, doing: Doing): View {
   const read = asked(view.readings.prepared);
@@ -467,6 +503,7 @@ function ready(view: DocketView, doing: Doing): View {
       "box",
       refusal({ refusal: read.refusal, op: read.op }),
       read.refusal.code === UNLAWFUL ? lettingIn(view, doing) : null,
+      contactsAsked(view, doing, read.refusal),
       again,
     );
   if (read.is !== "read") return layout("box", unreadSaid(read), layout("acts", leave));

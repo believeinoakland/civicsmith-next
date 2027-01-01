@@ -39,3 +39,14 @@ test("each thing that came with one secret is called as the inbox or the record 
     assert.ok(keys.includes("screen.apart.given-unread"));
   }
 });
+
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+test("a message that gives the number of a response leads to it, and one unread is said to be", () => {
+  const at = (names: Reading<never>) =>
+    drawn(inbox, { subject: "INBX-1", readings: { item: yes({ ...ITEM, standings: [] }), names } });
+  const RESPONSE = { ...BOATS, item: "INBX-2026-abc", kind: "response", status: "handled" };
+  const led = at(yes({ given: { names: [RESPONSE.item] }, each: [yes(RESPONSE)] }));
+  assert.ok(led.keys.includes("screen.inbox.names-sent") && led.text.includes(RESPONSE.item));
+  assert.ok(!at(yes({ given: { names: [] }, each: [] })).keys.includes("screen.inbox.names-sent"));
+  assert.ok(at(UNREAD).keys.includes("screen.inbox.names-unread"));
+});

@@ -42,6 +42,10 @@ export const Cases = casesObject({
       assert.deepEqual(await naming("ann"), [second.receipt, first.receipt]);
       assert.deepEqual(await naming("ann", other.receipt), [second.receipt]);
       assert.deepEqual(await naming("ann", "INBX"), []);
+      const named = async (who: "ann" | "cy", of: string) => (await w.done(who, messagesNaming, { of })).names;
+      assert.deepEqual(await named("ann", first.receipt), [receipt]);
+      assert.deepEqual(await named("ann", second.receipt), [receipt, other.receipt]);
+      assert.deepEqual([await named("ann", receipt), await named("ann", "INBX")], [[], []]);
 
       // However its parts are set apart, in a plain text handed over too; and by the document that its file became.
       w.clock.advance(1000);
@@ -64,5 +68,7 @@ export const Cases = casesObject({
           [third.receipt, first.receipt],
         ],
       );
+      // The response itself was pulled for a project that cy doesn't see.
+      assert.deepEqual([await named("cy", second.receipt), await named("cy", first.receipt)], [[], []]);
     },
 });

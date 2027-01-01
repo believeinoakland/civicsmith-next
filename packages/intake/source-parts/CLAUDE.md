@@ -1,6 +1,6 @@
 # `intake/source-parts`
 
-The contract is `contract.ts`; it is this package's only export. For a complete copy of a team's record it locks what each member may see of all that leaves locked, what is held of a source and the words that may name whoever gave the team something, under a passphrase of their own; where a copy was put back it keeps each part closed until its member opens it. It knows no source: it asks the packages that hold one (`OwnerLocked` of `kernel/store`). Nobody asks it for a copy until `slice/export` makes a complete one.
+The contract is `contract.ts`; it is this package's only export. For a complete copy of a team's record it locks what each member may see of all that leaves locked, what is held of a source, the words that may name whoever gave the team something, and, for an administrator, which cover name is whose, under a passphrase of their own; where a copy was put back it keeps each part closed until its member opens it. It knows no source: it asks the packages that hold one (`OwnerLocked` of `kernel/store`). Nobody asks it for a copy until `slice/export` makes a complete one.
 
 ## Keys this package implements
 

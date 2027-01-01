@@ -58,7 +58,8 @@
 // filing and the document by their ids; and as facts (`RefusalFact` of `kernel/ops`) what has none: the edition or the
 // entry by its number (`edition`, `entry`), with its case where that is another's (`case`); a file or a fingerprint
 // (`file`); the field that is wrong (`field`), a text's length and its bound (`size`, `bound`), and each of its words
-// that accuses (`forbidden_word`); and every bar
+// that accuses (`forbidden_word`); the words of each thing in an owner's own document of which somebody has still to say
+// why it is no person's address or number (`contact`); and every bar
 // (`bar`). What `slice/public-docket`, `slice/publication` and `slice/docket` told of their own refusal is passed on
 // whole, but for a document or a filing the caller may not see, which is then only said to be one.
 //
@@ -145,6 +146,7 @@ import type { DraftMark } from "@civicsmith/kernel-work";
 import type { Contents, Survival } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
 import type {
+  ContactOwned,
   DayMalformed,
   DemandKindReader,
   DemandKindUnlisted,
@@ -499,7 +501,9 @@ export type EditionsNamed = number | { readonly through: number };
  *    here;
  *  - `disclosure`: something the case would have had to disclose, in the owner's words, with their mark where they
  *    began as a machine's draft; the document it rests on, with what it prints of anyone's home (`HomeDetailsPrinted`),
- *    or `null`; and what it answers in `docketOwes`, or `null`;
+ *    or `null`, and, left out until something is said, why each thing a machine found in it that reads as a street
+ *    address or a telephone number is no person's (`looked`), which is published nowhere; and what it answers in
+ *    `docketOwes`, or `null`;
  *  - `standing_granted` and `standing_withdrawn`;
  *  - `take_back`: an earlier entry taken back. What it listed or answered is owed again where the docket owed it. It may
  *    be one that a copy put back lacks, once its numbers were compared and within what was found (rule: what a copy put
@@ -529,6 +533,7 @@ export type ListingAsked =
         readonly document: string;
         readonly origin: string | null;
         readonly printed: HomeDetailsPrinted | null;
+        readonly looked?: readonly ContactOwned[];
       } | null;
       readonly answers:
         | { readonly finding: string; readonly candidate: string | null }

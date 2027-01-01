@@ -1446,6 +1446,11 @@ export const REFUSALS = {
     "Your team has no cover name for you.",
     "Ask an administrator to give you one, or choose another way to be credited.",
   ],
+  cover_held: ["This member has a cover name already.", "A cover name that is held can't be changed."],
+  cover_taken: [
+    "Somebody else has this cover name, had it, or is invited or proposed under it.",
+    "Choose another name.",
+  ],
   not_your_contribution: [
     "Only the member who wrote this, or gave their word for it, chooses how they are named for it.",
     "Ask them, or let the project do without it.",

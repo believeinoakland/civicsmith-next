@@ -31,6 +31,7 @@ import {
   type Phrase,
   paragraph,
   press,
+  type Reading,
   type RowParts,
   row,
   rows,
@@ -83,6 +84,11 @@ type Reads = {
   readonly source: Source;
   readonly others: Given;
   readonly othersNamed: GivenNamed;
+  /** The items whose numbers a message gives, and each of them. */
+  readonly names: {
+    readonly given: { readonly names: readonly string[] };
+    readonly each: readonly Reading<InboxItem>[];
+  };
   readonly parts: SourcePartStanding;
 };
 type Order = "received" | "status" | "secret" | "project";
@@ -533,6 +539,28 @@ function what({ readings }: Inbox): View {
   );
 }
 
+/** What was sent before whose number a message gives, as a response that it may take back: each leads to its own page. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function namesSent({ readings: { names } }: Inbox): View | null {
+  if (names === undefined || names.is === "waiting") return null;
+  if (names.is !== "read") return layout("note", said("screen.inbox.names-unread"));
+  const { given, each: sent } = names.value;
+  if (given.names.length === 0) return null;
+  return layout(
+    "note",
+    said("screen.inbox.names-sent"),
+    list(
+      given.names.map((id, nth) => {
+        const one = sent[nth];
+        return one?.is === "read"
+          ? itemNamed(one.value)
+          : link(screenAddress(AT.inbox, { subject: id }), said("screen.intake.open-it"));
+      }),
+    ),
+  );
+}
+
 function done(view: Inbox, item: InboxItem): View | null {
   const { memory, remember, readings } = view;
   const on = item.item;
@@ -616,6 +644,7 @@ function one(view: Inbox): View {
     layout("top", link(screenAddress(AT.inbox), said("screen.inbox.all"))),
     heading("screen.inbox.purpose", { thing: name, card: [said("screen.inbox.card")] }, said("screen.inbox.one-lede")),
     what(view),
+    item?.kind === "knock" ? namesSent(view) : null,
     memory.filed === null ? null : broughtIn(memory.filed),
     stillHeld(view),
     ...(item === null
@@ -678,6 +707,9 @@ export const inbox: Screen<Reads, Memory> = {
             projects: look(OPS.ownProjects, {}),
             questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
             parts: look(OPS.sourcePartStanding, {}),
+            names: each(look(OPS.messagesNaming, { of: subject }), ({ names }) =>
+              names.map((item) => look(OPS.inboxItem, { item })),
+            ),
             ...(memory.source !== null && {
               source: look(OPS.source, { source: memory.source }),
               others: others(memory.source),
