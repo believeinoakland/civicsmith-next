@@ -86,6 +86,13 @@ test("a sentence is set apart with all its named copies alone, and a second repl
   assert.deepEqual(second(["P2.1", "P3.1"], ["P2.1"]), told(3, [0, 1]));
   assert.deepEqual(second(["P2.1", "P3.1"], ["P2.1", "P3.1"]), told(3, []));
   assert.deepEqual(second(["P1.1", "P3.1"], [], ["P1.1", "P3.1"]), told(3, [], [[0, 2]]));
+  // A new copy repeats the sentence of before, which isn't set apart for that; and one that was stays so.
+  const again = [paper("a"), paper("c"), paper("d", "It costs $5.", "It costs $12 from May.")];
+  const copied = (from: AnswerFromRecord, marked: readonly string[]) =>
+    came(again, { sentences: ["P3.1", "P3.2"], replaced_or_same: marked }, from).told;
+  assert.deepEqual(copied({ ...first, apart: [] }, ["P3.1"]), told(3, []));
+  assert.deepEqual(copied(first, ["P3.1"]), told(3, [0]));
+  assert.deepEqual(copied(first, []), told(3, []));
   // An older release kept an answer without it.
   const { apart: _, ...older } = first;
   assert.deepEqual(came(more, { sentences: ["P3.1"], replaced_or_same: [] }, older).told, told(3, []));

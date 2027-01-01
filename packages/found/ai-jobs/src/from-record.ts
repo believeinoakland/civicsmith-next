@@ -196,16 +196,18 @@ const setsOf = (all: AnswerFromRecord["differ"]): AnswerFromRecord["differ"] =>
       }),
   );
 /** The places of the sentences that are set apart. A sentence that the reply names goes by this reply alone, and is set apart only
- *  where each of its lines named there is; another stays as it was `before`. None that may differ from another is, and never all. */
+ *  where each of its lines named there is; another stays as it was `before`. So does one of `before` of which the reply names but a
+ *  new copy (`isItself` tells the two apart): that only repeats it, and the sentence would be set apart for its own sake. None that
+ *  may differ from another is, and never all. */
 function apartOf(
   { sentences, apart }: Said,
   placeOf: (at: string) => number,
-  before: readonly number[],
+  before: { readonly apart: readonly number[]; readonly all: number; readonly isItself: (at: string) => boolean },
   { differ, all }: { readonly differ: AnswerFromRecord["differ"]; readonly all: number },
 ): readonly number[] {
-  const named = new Set(sentences.map(placeOf));
+  const sorted = new Set(sentences.filter((at) => placeOf(at) >= before.all || before.isItself(at)).map(placeOf));
   const stay = new Set([...sentences.filter((at) => !apart.includes(at)).map(placeOf), ...differ.flat()]);
-  const places = [...Array(all).keys()].filter((at) => !stay.has(at) && (named.has(at) || before.includes(at)));
+  const places = [...Array(all).keys()].filter((at) => !stay.has(at) && (sorted.has(at) || before.apart.includes(at)));
   return places.length === all ? [] : places;
 }
 /** The parts of the question that an AI says nothing answers, each only where its words stand there. */
@@ -365,6 +367,10 @@ export function answerFromRecord(
     const answers = far === "none" && sentences.length > 0 ? null : far;
 
     const placeOf = (at: string): number => all.placeOf(lines.get(at)?.line ?? "");
+    const isItself = (at: string): boolean => {
+      const [line, one] = [lines.get(at), before[placeOf(at)]];
+      return one !== undefined && line?.paper === one.paper && line.address === one.address;
+    };
     const places = new Set(wrong.differ.length > 0 ? [] : said.differ.map(placeOf));
     // Two that say the same word for word are one sentence, which doesn't differ from itself.
     const [only = 0] = places;
@@ -377,7 +383,12 @@ export function answerFromRecord(
       (answers === "all" || answers === "some") && flaws.length === 0 && differ.length === 0 && asksHowLong(question);
     return {
       ...{ answers, sentences, differ },
-      apart: apartOf(said, placeOf, input.before?.apart ?? [], { differ, all: sentences.length }),
+      apart: apartOf(
+        said,
+        placeOf,
+        { apart: input.before?.apart ?? [], all: before.length, isItself },
+        { differ, all: sentences.length },
+      ),
       notAnswered: answers === "some" ? leftOf(question, said.left) : [],
       counted: isCounted
         ? // Each copy stands under its own paper's title, which may have the number of another contract.
