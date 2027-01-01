@@ -6663,7 +6663,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.claim-act": { en: "Record what I say" },
   "screen.person.claim-basis": { en: "What your claim rests on" },
   "screen.person.claim-basis-help": {
-    en: "It sets the best grade the claim can have: A for an identifier, B for a post or license both hold, C for a name alone, D for your word.",
+    en: "It sets the best grade the claim can have: A for an identifier, B for a post or license both hold, C for a name alone, D for your word. It is D too where your team's record doesn't bear the claim out.",
   },
   "screen.person.claim-grade": { en: "The grade you give it" },
   "screen.person.claim-grade-help": { en: "How sure you are, no better than what it rests on earns." },
@@ -6780,11 +6780,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.events-none": { en: "No event in the record is tied to this yet." },
   "screen.person.events-other": { en: "What happened with it" },
   "screen.person.fact-locality": {
-    en: "A town, a postal code or a neighborhood, as the document writes it. No street address belongs here. One that begins with a house number, or that has a word such as Street in it, is refused.",
+    en: "A town, a postal code or a neighborhood, as the document writes it. No street address belongs here. One that begins with a house number, or that has a word such as Street in it, is refused. Where the passage isn't found to have what you write, the page says so.",
   },
   "screen.person.fact-value": { en: "The fact, as the document states it" },
   "screen.person.fact-value-help": {
-    en: "Copy it as it is written there. No telephone number or street address belongs here. One that Civicsmith recognizes is refused.",
+    en: "Copy it as it is written there. No telephone number or street address belongs here. One that Civicsmith recognizes is refused. Where the passage isn't found to have what you write, the page says so.",
   },
   "screen.person.fact-value-needed": { en: "Write the fact first." },
   "screen.person.facts": { en: "Names, dates and places, as members read them in documents" },
