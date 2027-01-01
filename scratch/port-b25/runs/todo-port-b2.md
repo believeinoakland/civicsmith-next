@@ -1,0 +1,48 @@
+# Port B #2: what happened, newest last
+- 17:1x taken over. 892 (canon refuses unknown options): auto-merge on, merged.sh runs. Unit P (small-p, claude/sm-b2-p) building.
+- MY BRANCHES are claude/sm-b2-<x>: Port #22 has a claude/sm-22-p of its own.
+- small-c2.json (item 882) is ready: start once 888 and claude/sm-22-k are on main (on-main.sh watches both): tree-new.sh c2, start.py small-c2, Workflow.
+- nn1h913mj: a worker writes p19/nn1h913mj-design.md; then I send it to Arch. Nothing is built before its answer.
+- Unit X (small-x.json): waits for S and V finished; no pull request; tell Arch when it stands.
+- n3nxbtj6b (Arch 16:59): unit F = small-f, claude/sm-b2-f, started 17:05. Next free item: 885.
+- Arch 17:03: ntwvbw1v6 (ui/published) after P and F: small-n.json ready (check none), claude/sm-b2-n. 893 (W) merged.
+- 17:06 Arch: build cache = PR 894 (on its way); n9451g4j7 is mended on sm-22-j, nothing to do; last kept texts: small-kept.json, claude/sm-b2-kept, starts once V (claude/sm-22-v) is on main.
+- nn1h913mj: design page sent to Arch 17:15 (p19/nn1h913mj-design.md), option B. Waits for its answer and success-records with dt-1.
+- Arch 17:11: B yes; question on e2accy raised in the viewer; same unit: a look settles only what was shown (as slice/project-journal), both leaks of section 7, slice/success-records src/successes.ts; page goes to docs/engineering/slices/port/owed/ with the unit; name each reading in the PR. Build after success-records with dt-1; if Bob hasn't answered, option 1. If he answers otherwise on 'complied but not binding', e2accy needs a fold by Arch. Script: small-y.json, claude/sm-b2-y; question q6xzbczsy.
+- 17:22 Bob answered q6xzbczsy: option 2 (mark the change too). A worker brings the design up to date (p19/nn1h913mj-design.md, p19/design/differs.md): send Arch differs.md. small-y.json must be rewritten after that; waits for K, success-records.
+- 17:28 Arch: nep78n9wa (FOIA), ahead of small-n: small-foia, claude/sm-b2-foia on claude/sm-b2-p, started 17:32. 899 = F, 900 = P landing.
+- 900 (P): auto-merge OFF; a worker simplifies the rule ('mob' beside round digits is found); then: read diff, push, PATCH body.md (p19/small-p/flb2-p/body.md), auto-merge, merged.sh 900 nwjgwyrq1,nbcp6gg6e. 899 (F) on its way, merged.sh runs, closes n3nxbtj6b; then tell Arch, mention nrsw9aafg.
+- small-n (ntwvbw1v6) started 17:40
+- 899 merged. 900: Arch agrees that "mob." always counts.
+- LAST on the list (Arch 17:29): nrsw9aafg (slice/projects): amounts and connections by feeds that exist; events' days and relations: only if the contract promises the same day, else the notice says so and closes for them. No script yet; model it on mk-f.py.
+- 17:4x design v2 sent to Arch (4 questions; runs/HANDOVER-design-nn1h913mj*.md). On its yes: unit Y1 = substrate/time alone (eventMovesSeen, ChangesSeen), Y2 = norms, norm-binding, organisations(comment), determinations, success-records after K,S,V,j,success-records. small-y.json is OUT OF DATE: rewrite from the page.
+- 17:33 Arch: yes to all. Y1 = small-y1 started 17:50; notice on norms normsChangedAfter raised (mine, second unit).
+- 900 pushed at 357b831a1, auto-merge on, merged.sh runs
+- 902 (N) auto-merge on, merged.sh runs. Next with a free place: nrsw9aafg.
+- 904 (foia) auto-merge on, merged.sh runs. Asked Arch 18:0x whether I take nf5xgbknc (found/civil-time evaluateRule).
+- nf5xgbknc: small-d, claude/sm-b2-d on sm-b2-foia, started 18:0x (Arch: yes)
+- n6zrg9fhd is V's: small-x keeps nmsnp2n9k alone
+- Arch 17:58: 'Tele.' and every phone_figure_word count always: worker in sm-b2-t2 (claude/sm-b2-t2 on sm-b2-foia); then I read, PR with p19/small-t2/body.md, land. Items: 898=894, 899=895, 900=896, 902=897.
+- 904 CI FAILED (two unsteady tests: readers-civic roster-cost, follow-readings interests.cases): a worker mends them in sm-b2-foia; then read, push, merged.sh 904 nep78n9wa
+- 907 (G) auto-merge on, merged.sh runs (close also the notice it raises on app/plane for ProjectsStart, by 907). 908 (Y1) finishing.
+- 908 (Y1) on its way, merged.sh runs (closes ngtystjtm). Notice raised on substrate/time CascadeReach (2^limits): tell Arch.
+- t2 written (2e29a55ab, body p19/small-t2/body.md), read by me: push+PR after 904 is on main; tell Arch it also amends 883 (9) for 'telephone'/'cellular' right after digits
+- 907 merged. 882 (small-c2) started 18:12 in sm-b2-c2 on sm-22-s + main; lands after 888
+- small-m (nea9st6mn) started 18:15 on sm-b2-y1
+- 904 pushed e81920499 with both mends; merged.sh 904 nep78n9wa runs; then t2 (merge main in), then d
+- 888 on main. X (small-x) started 18:20 in sm-b2-x (fec2e19bd). 908 merged; small-m can land then.
+- 904 merged. t2 = PR 911, auto-merge on. NEXT: nxbavn8mg (receipt/observed name whose list; found/jurisdictions + civil-time) right after small-d, on its branch
+- small-r5 (nxbavn8mg) script ready; start when small-d's workflow has ended, from claude/sm-b2-d
+- 911 merged. Arch 18:27: small-y2.json ready (with Port 22's two findings); starts once 912 (success-records) AND V are on main
+- 913 (882) HELD: 912 goes first; then merge main in (CLAUDE.md of norms conflicts), auto-merge on, merged.sh 913 nh596912c,n631n4n6g,nrah7pgd8,n1jefq0qm,n3qty8m6p,nv4a1nm3n,nyy9xds6b,n0t3wpkep,n9znwb0vy,ngxcg5aav,nh1gf1m87. Q for Bob: qxpa8yp9k. 914 (d) finishing
+- 914 auto-merge on, merged.sh runs. small-r5 started 18:40. 913 read by me, OK.
+- 912 merged. 913: main merged in (checks passed); worker shortens norms contract (100,114 B) to <=98,300; then I check, push, PATCH body (add a line), auto-merge, merged.sh. ntcysax42: feasibility worker -> p19/design/ntcysax42.md, then tell Arch
+- 18:55: 917 (cache), 918 (test on one host), 914, 913 all on auto-merge with merged.sh. Started small-e5 (ntcysax42), small-h5 (nn54fvwh1). small-kept has nec5t75vb too; waits for V (915). small-y2 waits for V and small-h5.
+- X written at 6f22950ef (pushed), being read blind once more (p19/small-x/read2/findings.md). Clean -> tell Arch: Port #23's M may take it; pr text = runs/HANDOVER-unit-x-pr.md on my scratch branch
+- 18:47 ARCH IS NOW #16: session_018BhceetqmC1yjDNhG3iEyb (announced by #15). qxpa8yp9k answered as recommended (item 911).
+- X: second read, 4 findings (no leak in the four reads); a worker mends in sm-b2-x; I read that small diff, then tell Arch it stands
+- 913 CI FAILED (case-preparation test over 30 s storage limit): worker mends in sm-b2-c2; then read, push, merged.sh 913 with its notices
+- 921 (M) auto-merge, merged.sh runs. V merged. small-kept: worktree made; START when a worker ends (then small-y2 after small-h5)
+- X STANDS at ca9b404f6, told Arch #16. 921 merged. small-kept started 19:05. Proposed: small unit for find/contradiction/contradiction-acts (referencesIn asks keptFrom) after small-kept. small-y2 after small-h5 (merge/base on its branch).
+- Arch #16 agreed: small unit find/contradiction/contradiction-acts after small-kept; if no room in a contract: write Arch BEFORE drawing a cut
+- 19:04 nesz30c95 is PORT #23's: dropped, not started. n81025sf8 (small-j5) right after small-r5, on sm-b2-r5

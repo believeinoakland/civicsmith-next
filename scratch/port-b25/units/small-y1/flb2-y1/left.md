@@ -1,0 +1,1 @@
+PR 908 open on claude/sm-b2-y1 (724a03f6b), auto-merge off. On merge: notices-done ngtystjtm --by 908. If ci fails, mend there. Nothing else is left in this unit; the second unit: docs/engineering/slices/port/owed/flb2-y1.md.

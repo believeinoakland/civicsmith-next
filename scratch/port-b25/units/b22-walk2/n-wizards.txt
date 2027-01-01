@@ -1,0 +1,12 @@
+nbmr4bwz5  flaw  libraryTexts  (open)
+  from: report by vm:26908 2026-12-31T22:19:03.555Z; report by vm:23399 2026-12-31T22:45:10.390Z
+      First internal walk, F2. Weight 3.
+      Way: "Follow the money", step 2 of 5: "Read just the figures you need" > "Show me where": "The button isn't on this page now. Something may have to be opened or chosen first, or this act isn't one you can do." "Read a figure" stands only in a trail that is open, or on somebody's money; starting a trail is step 3. "Check a claim" the same: steps 6 and 7 on /app/calculation ("Draw a random sample" does stand there as a button), step 8 on /app/add.
+      Should: a step's act is on the page it opens, or the step says what to open first (8tr1fd has 81va3k before tkg27c, so the way to it needs saying).
+      To do: say in step 2 to open or start a trail (src/library.ts:245 and the steps of "Check a claim"); and "Show me where" names what has to be opened where the script knows it.
+      
+      First internal walk, E25, B17, B16.
+      1. Weight 3. The same as part F2 of this notice, on two more wizards. "Build a timeline", steps 1 to 3, and "Follow a proceeding", steps 2 to 5: "Show me where" says "The button isn't on this page now", while "Record an event", "Add who took part", "Link events" and "Add a party by role" stand there by the very words of the steps. They open the form; the act is within it and isn't drawn until then. Cause: `#ringed` in ui/shell src/start.ts looks for `[data-act]` in what is drawn. A mend for all of them: what opens a form carries the ids of the acts within, and the guide leads to it; so nothing needs saying in each script. "Follow a proceeding", step 5, never says that the order has first to be entered among the rules.
+      2. Weight 3. "Your ties", step 3 ("choose how a published case discloses it"), is bound to `disclose_tie` (src/library.ts, step 7c0q7d), which is "Tell this project about your tie": another act, which can't be taken back. That choice is part of adding the tie. To do: bind it to `declare_tie`, or to no act.
+      3. Weight 3. "Say who your team is" is offered with "Start it" to a member who is no administrator, and walks them through a page that has nothing to choose (xdg7jf: administrators). To do: say whose it is, or don't offer it to others. Its words promise the directory of teams, which the screen doesn't offer; and see ui/home `home` for the welcome.
+      Words of a script are among those that Bob approved: tell him of each changed.

@@ -1,0 +1,20 @@
+(node:20721) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b13-tables
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/datasets/test/covered.test.ts
+
+✔ an act that nothing was asked of, or nothing any more, or of which that isn't known, is told from one that a rule covered (1.184142ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1431.032226
+ran and passed: packages/substrate/datasets/test/covered.test.ts
+
+real	0m7.680s
+user	0m6.622s
+sys	0m1.098s

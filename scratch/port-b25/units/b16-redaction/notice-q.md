@@ -1,0 +1,3 @@
+The reader of a PDF's text doesn't give back the font and the spacing that a saved state (`q`) had when it is restored (`Q`): only the place on the page is (src/text.ts, `case "Q"`). A file that sets another font between the two and doesn't tell the first again, which the format allows, is then read on with the wrong font, and its words can come out letter by letter ("w h o h a d"). Seen on a copy made by `found/redaction` from a print by Chromium; that copy tells the font again since item 1264, but a file from elsewhere may do the same.
+
+To mend: what the format says is saved with the state (the font, its size, the spacings, the rise, the mode) is given back with it.
