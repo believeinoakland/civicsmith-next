@@ -130,7 +130,12 @@ export function lineSeenBy(organisations: Organisations, line: Id<string>): Line
   if (row !== null) {
     if (isTie(row)) return null;
     const isHeld = lineStands(row, state.standing());
-    return { held: isHeld, purged: !isHeld, ...(isHeld ? seenBy(row) : tookToSee(row)) };
+    return {
+      held: isHeld,
+      purged: !isHeld,
+      ...(isHeld ? seenBy(row) : tookToSee(row)),
+      at: text(row.made_at) as Instant,
+    };
   }
   const [kept] = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE line = ${line}`);
   if (kept === undefined) return null;
@@ -143,5 +148,5 @@ export function seenByRemoved(state: OrgState, kept: Row): LineSeenBy {
   const documents = state
     .rows(sql`SELECT document FROM ${LINE_REMOVED_DOCUMENT} WHERE line = ${text(kept.line)}`)
     .map((one) => text(one.document) as Id<string>);
-  return { held: false, purged: documents.length < Number(kept.cited), documents, events: json(kept.events) };
+  return { held: false, purged: documents.length < Number(kept.cited), documents, events: json(kept.events), at: null };
 }

@@ -502,13 +502,15 @@ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: 
  *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
  *  whether the document it was seen by was purged since, or took it along, as it does from the moment it is expunged or
  *  its file gives way, so that nobody might see it. That of a line
- *  held is judged by the document, which it names still. */
+ *  held is judged by the document, which it names still. `at` is when a line held was recorded, by which who knew those
+ *  events by these ids is asked (`knownBy` of `substrate/time`), and `null` of one expunged. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type LineSeenBy = {
   readonly held: boolean;
   readonly purged: boolean;
   readonly documents: readonly Id<string>[];
   readonly events: readonly Id<string>[];
+  readonly at: Instant | null;
 };
 
 // ---- members' declared ties ----

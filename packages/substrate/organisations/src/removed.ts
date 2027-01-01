@@ -1,11 +1,11 @@
 // What is told of a line removed for good: that it was, to whoever might have seen it; and, for the package that keeps
 // the litigation holds, that an expunging went on under one.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { expungedSeen } from "@civicsmith/kernel-record";
 import { type ExpungeGround, sql, tombstones, tombstonesFor } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
-import { eventAttestedOnce, eventOf } from "@civicsmith/substrate-time";
+import { eventOf, knownBy } from "@civicsmith/substrate-time";
 import type { ExpungedDespiteHold, Organisations, RemovedForGood, UnderHoldPosition } from "../contract.ts";
 import { seenByRemoved } from "./above.ts";
 import { PACKAGE_NAME, parseLinesRemovedOf } from "./declare.ts";
@@ -14,6 +14,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { pageLimit, text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
 import { EXPUNGED, LINE, LINE_REMOVED, MEMBER_TIE, PROPOSAL } from "./tables.ts";
+import { knewEvent } from "./validity.ts";
 
 /** Whether the call sees a document that something removed was seen by, or, where the document is itself gone, would
  *  have by its limits as it went; one purged is seen by nobody. */
@@ -22,17 +23,17 @@ import { EXPUNGED, LINE, LINE_REMOVED, MEMBER_TIE, PROPOSAL } from "./tables.ts"
 const mightSee = (state: OrgState, ctx: CallContext, document: Id<string>): boolean =>
   state.sees(ctx, document) || expungedSeen(state.record, ctx, document) !== null;
 
-/** Whether the call sees an event; one whose day is to be worked out again is seen still. */
-function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
+/** Whether the call sees an event, one whose day is to be worked out again too, or saw it till what attested it went,
+ *  where it sees the documents of any one attestation of it still, or could as they went: and knew it by that id, by when
+ *  the line was recorded or, where that is kept no more, before any joining. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function sawEvent(state: OrgState, ctx: CallContext, event: Id<string>, at: Instant | null): boolean {
   const read = eventOf(state.time, ctx, event);
-  return read.ok || read.code === "when_stale";
+  if (read.ok || read.code === "when_stale") return knewEvent(state, ctx, read, event, at);
+  return knownBy(state.time, ctx, event, at).some(
+    (on) => on.length > 0 && on.every((one) => mightSee(state, ctx, one)),
+  );
 }
-
-/** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
- *  attestation of it still, or could as they went. */
-export const sawEvent = (state: OrgState, ctx: CallContext, event: Id<string>): boolean =>
-  seesEvent(state, ctx, event) ||
-  eventAttestedOnce(state.time, event).some((on) => on.length > 0 && on.every((one) => mightSee(state, ctx, one)));
 
 /** What a ground names: the court order, or the kind of demand. */
 const namedBy = (ground: ExpungeGround): string | null =>
@@ -59,7 +60,7 @@ export async function linesRemovedOfRun(
   for (const row of state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE entity = ${entity.id}`)) {
     const { purged, documents, events } = seenByRemoved(state, row);
     if (purged || !documents.every((one) => mightSee(state, ctx, one))) continue;
-    if (!events.every((one) => sawEvent(state, ctx, one))) continue;
+    if (!events.every((one) => sawEvent(state, ctx, one, null))) continue;
     // The ground, the member and the instant stand on the tombstone alone, whose key holds the line's id.
     const left = must(tombstonesFor(state.store, LINE, { id: text(row.line) }, 0, 1), "a line's tombstone");
     for (const { ground, by, at } of left.tombstones)
