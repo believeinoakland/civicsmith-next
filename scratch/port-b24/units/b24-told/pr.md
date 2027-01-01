@@ -2,11 +2,12 @@ What stays inside the team no longer says that someone outside will see it
 
 (Unit 2, its first half; goes into the one landing of units 1 to 7.)
 
-Taking an account off the public page, and looking at, planning, bringing in or reading again a register's rows from a document your team holds, said "This leaves your team's Civicsmith. Someone outside will see it." Nothing leaves by them. Each is now an act of its own that says so and can't send. What does ask a site keeps its warning.
+Taking an account off the public page, and looking at, planning, bringing in or reading again a register's rows from a document your team holds, said "This leaves your team's Civicsmith. Someone outside will see it." No site is asked by them, and nobody outside sees anything. Each is now an act of its own that can't ask a site. What does ask one keeps its warning.
 
 ## What a member sees
 - **Who your team is, "Take it off your public page":** "Your public page no longer says it. From then on nobody reads it there any more. Whoever has read it can't be made to forget it." The dialog stays.
-- **Public registers, with a document chosen:** "Look at this document", "Work out what it would add", "Count every row first", "Work it out again with what you say of its files", "Bring in this register" and "Read it again from this document" say that no site is asked, and run at one press. With an address they ask as before, with the warning and its dialog.
+- **Public registers, with a document chosen:** "Look at this document", "Work out what it would add", "Count every row first", "Work it out again with what you say of its files", "Bring in this register" (or "Read it ahead, for the team") and "Read it again from this document" say that no site is asked, and run at one press. With an address they ask as before, with the warning and its dialog.
+- **What a plan from a document says of its size:** "bytes read from the document", and no longer "bytes asked of its site".
 - **A register that keeps its headings at an address of their own:** its site has to be asked even for rows from a document. The first press is refused and asks nothing; the page then says why and offers the act that says that it goes out.
 
 ## Decided, as rulings (sessions, under Bob's delegation of technical questions; none of it his words)
@@ -17,7 +18,7 @@ Taking an account off the public page, and looking at, planning, bringing in or 
 5. **A register behind an account or a fee, with no document chosen yet, offers the act that asks no site**, since its source is never asked; the press then asks for the document.
 6. **The act "Plan it" of a document says "It is worked out here, from the document"** and not that the rows are counted, since an estimate reads a part of them.
 
-"No site is asked" is of the register's site. The file of rows that is kept is stamped and scanned as any file that comes in, which no act says of itself.
+7. **"No site is asked" is of the register's site, and stays.** Looking, planning and counting keep nothing and send nothing. Bringing in and reading again keep files of rows, and each is stamped as any document that comes in: a timestamp service is sent its fingerprint alone, and a second time after the day has ended where a person gave the document. No archive is asked, since such a file came from no address by itself. *Tradeoff:* the act doesn't tell of the stamp, as "Finish" of an upload doesn't either; the two contracts do.
 
 ## Contracts
 - `slice/public-read`: `showAccount` without `null`; `takeAccountOff` new.

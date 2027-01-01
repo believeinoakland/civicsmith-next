@@ -6,6 +6,7 @@ origin/claude/br-undo has gone one commit past 0f27c7466e (a line less in packag
 intake/text, intake/withholding, intake/interpretation, slice/content, slice/action-dates, slice/plan-replies, edge/words (a word more, types of the contracts).
 Changed in their test worlds alone: slice/plans, slice/filings, slice/counsel-packets, slice/escalation; app/plane (start, and test/outside.test.ts).
 found/passages: a comment alone.
+The reader changed intake/text src/cited.ts and its names case, which passed again.
 Passed already by `pnpm once` on the code as it stands: intake/text names, intake/withholding placed, slice/content names, intake/interpretation places, slice/action-dates places, slice/plan-replies places.
 Types passed: found/passages, edge/words, the packages above, app/plane.
 

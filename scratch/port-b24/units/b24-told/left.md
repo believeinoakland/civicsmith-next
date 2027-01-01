@@ -5,7 +5,7 @@ Nothing to build.
 - Changed here: slice/public-read, slice/register-list, slice/register-imports, edge/words, ui/settings, ui/find.
 - Users of a changed contract item, as the record of passes asks: slice/case-checks (`planImport`, `importRegister`, their comments alone).
 - Ran here and passed: test/held.test.ts of slice/register-list and of slice/register-imports, test/staying-in.test.ts of ui/find and of ui/settings. Two runs were needless: the first of each held.test.ts failed on my own assertion, that nothing at all was sent, since every document that comes in is stamped by outside timestamp services. Only the cases were changed.
-- After those passes one commit changed a comment alone in slice/register-imports (fb60a85549), so its held.test.ts is due again with the suite.
+- After those passes two commits changed comments alone in slice/register-imports (fb60a85549 and the reader's), so its held.test.ts is due again with the suite. test/staying-in.test.ts of ui/find ran once more after the reader's mend, and passed; a comment of edge/words changed since.
 - Types pass: the six packages above. slice/public-read's changed cases have not run.
 
 ## To raise as it lands
