@@ -2,13 +2,14 @@
 // determination of the same act; and of which determination that the case states.
 import assert from "node:assert/strict";
 import { endCure } from "@civicsmith/slice-breach-effects";
+import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { passage } from "@civicsmith/world/slice-content";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, rulesOf } from "./given.ts";
-import { breach, carrying, cured, rested, says } from "./support.ts";
+import { breach, carrying, cured, day, governs, rested, says } from "./support.ts";
 import { world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -46,7 +47,7 @@ export const Cases = casesObject({
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "where a rule turns on a paper that not everybody may see, that something moved is told and not what": async (
+  "what moved by a paper that only another project holds is told as something that moved, and not as what": async (
     state,
     env,
   ) => {
@@ -55,8 +56,11 @@ export const Cases = casesObject({
     const { slot, of, chosen } = caseOf(w, its.found);
     chosen.rules = rulesOf(w, its.id);
     const from = slot.movedAfter(TIPS, of, null) ?? assert.fail("it can't be told");
-    const { document } = await bring(w, "The minutes were corrected.", { limitedTo: [TIPS, DUES] });
-    await its.determined("compliant", its.act, its.findings, { shownBy: [await passage(w, document)] });
+    const { document } = await bring(w, "The contract was signed on 5 June 2024.", { limitedTo: [DUES] });
+    const passage = { document, extent: paragraph(0) };
+    const dated = { passage, kind: "meeting", value: day("2024-06-05"), method: "read" };
+    const { id: datedFact } = await w.done("ann", askForDate, dated as never);
+    await governs(w, its.act, { datedFact, passage } as never);
     const now = slot.movedAfter(TIPS, of, from.next) ?? assert.fail("it can't be told");
     assert.deepEqual([now.moved, now.rules], [true, undefined]);
   },

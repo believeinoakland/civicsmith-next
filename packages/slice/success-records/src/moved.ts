@@ -187,7 +187,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     const is = chosen.has(determination) ? "of" : "same";
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
     const mark = markOf([standing.is, isLive ? one.mark : null, act]);
-    stood.set(`${is} ${determination}`, [mark, one.toldToAll ? mark : ""]);
+    stood.set(`${is} ${determination}`, [mark, one.told ?? ""]);
   }
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
     const { carried } = one;
@@ -364,11 +364,7 @@ export function movedSince(
   for (const { determination, did } of judged.found) {
     // Which cure of a breach moved, one that the case doesn't carry or none that its project may see, isn't told here.
     isMoved ||= (did === "cure_moved" && breaches.has(determination)) || (TELLS.has(did) && told.has(determination));
-    if (!TELLS.has(did) || !chosen.has(determination)) continue;
-    if (did === "cause" || did === "cause_expunged") move("cause", determination);
-    // One that was put back since reads as it did, and is told of where its norms may be.
-    else if (stood[`of ${determination}`]?.[1] !== "" && from.stood[`of ${determination}`]?.[1] !== "")
-      move("worked_out", determination);
+    if ((did === "cause" || did === "cause_expunged") && chosen.has(determination)) move("cause", determination);
   }
   const isOfOutcome = here.found.some(({ did, what }) => did === EXPUNGED && words.has(String(what)));
   if (isOfOutcome || mayTell.includes(true)) move("outcome", null);
