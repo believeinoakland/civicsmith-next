@@ -131,3 +131,6 @@
 - 13:21 Types over all GREEN at 9b0bc24895 (0 failed); 35bd5be490 joined since. Left: last mends' reader; DESCRIPTION UPDATER going.
 - 13:24 JOINT WHOLE: bfe1d6dd69 (all units, last mends read; biome, keys, dry run clean; types run types-joint2.log). Left: description updater -> Arch (for-arch.md), Port told the head, handover PR, #29.
 - 13:27 Arch + Port told (bfe1d6dd69). Handover PR 1462 open, its READER going. Then merge it, start #29 with PROMPT-PORT-B29.md, tell Arch, stop.
+- 13:27 1394 IS ON MAIN (PR 1460, a2a298afe5, 13:24). Port #48 follows #47. #29 BEGINS with main into the joint.
+- 13:28 PORT #48 = session_01RAN5emgnaMJQgx3JXzuvE6 (#47 stopped): name it the final head and the merge. CONFLICTS of main into the joint (merge-tree): edge/words figure-screens.ts, analysis src/unfound.ts, obligations src/occurrences.ts.
+- 13:28 Types over all GREEN at bfe1d6dd69 (229). 1394's notices closed: RAISED breach-effects undoingOf (tellsOwn) + analysis InputRef (three kinds without a way). ARCH sorts the 333 notices of 1394's folds: leave them alone. Left to raise after 1395: left-f1.md (a)-(c).
