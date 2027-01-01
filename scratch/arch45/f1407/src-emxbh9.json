@@ -1,0 +1,91 @@
+[
+  {
+    "key": "emxbh9",
+    "parent": "9q8thz",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Every passage answer carries its level, the documents in scope and a tally of their captures by state",
+    "why": "",
+    "body": "Every answer from a search of passages carries its level, the counts of documents in scope, and a tally of the scope's captures by state: fully indexed; partly indexed; being read for the first time, and searched as far as that has come; not indexed, with the reason; not yet extracted; held for its safety check; undetermined. A source cited and never captured is counted apart.",
+    "status": "current",
+    "path": [
+      {
+        "key": "yc1mpm",
+        "title": "The work"
+      },
+      {
+        "key": "pdj829",
+        "title": "Finding"
+      },
+      {
+        "key": "pk6684",
+        "title": "Full-text search"
+      },
+      {
+        "key": "9q8thz",
+        "title": "The tally on a passage answer"
+      }
+    ],
+    "properties": {},
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "yc1mpm"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "yc1mpm"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties",
+        "kind": "group",
+        "via": "yc1mpm"
+      },
+      {
+        "key": "hy0e10",
+        "title": "The record",
+        "kind": "group",
+        "via": "yc1mpm"
+      }
+    ],
+    "links": [
+      {
+        "rel": "because",
+        "key": "zxxqde",
+        "title": "Undetermined is never a default and never zero, and it is counted apart"
+      },
+      {
+        "rel": "see",
+        "key": "0qey3p",
+        "title": "A document awaiting its safety check reads \"held for its safety check\", never \"not yet extracted\""
+      },
+      {
+        "rel": "see",
+        "key": "2qbz34",
+        "title": "Interpretation of structured data is selective, and what is interpreted is stated on the document page"
+      }
+    ],
+    "linked_from": [],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "c2dp1sbvs",
+      "at": "2026-12-22T18:19:02.298Z",
+      "authority": "delegated",
+      "reason": "Finding: which lanes a search has, how the index follows the team's own text, what a tally and a selection say, and \"Find in this\" settled. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 340."
+    },
+    "preamble": {
+      "key": "9q8thz",
+      "title": "The tally on a passage answer",
+      "why": "",
+      "body": "The counts every passage answer carries of the scope's captures by content-axis state, so an answer says what in its scope was never read."
+    },
+    "children": []
+  }
+]

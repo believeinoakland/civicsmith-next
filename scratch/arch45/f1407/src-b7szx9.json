@@ -1,0 +1,85 @@
+[
+  {
+    "key": "b7szx9",
+    "parent": "9mfang",
+    "pos": 6,
+    "kind": "design",
+    "standing": "settled",
+    "title": "Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim",
+    "why": "",
+    "body": "- **What a rule lays down beside what the record shows was done,** point by point. For each point a member sees \"agrees\", \"differs\" or \"the record doesn't tell\", with the sentence of the rule, the sentence of the record and the days counted. It is a comparison and no finding. The AI is asked for every sentence of the rule and of the record that its label rests on, and a member sees all that it names: where an exception decides, the exception and what shows that the case is one of it; what was done may stand beside them. There the AI may still give a count of days whose sentence it didn't name; its answer then goes back once, since code can't tell when an exception decides. \"Agrees\" or \"differs\" isn't shown where no sentence of the rule, or none of the record, stands for it. Documents that nobody read are named. The points left open are asked about once more, apart from the rest and as if for the first time, with the sentences nearest to it. A point that the record doesn't tell of comes with the sentence of the rule, or with a word that none was named.\n- **Whether something else in the record could account for what a claim rests on.** A member sees the sentences of the documents that point to another account, or \"nothing found\", and either way what was looked in. There may be one other account or several, each with its sentences. \"Nothing found\" is said only where every document handed in was read, at least one of them beside those that the claim rests on. The documents that weren't read are named. What the AI says of it in its own words stands beside them only where the check of its words lets it stand. The AI searches the record for it as in any run. Each part has the claim and all that it rests on. Papers that share a rare number or name go together.\n- **What changed between two editions of a text.** A member sees each sentence as same, moved, worded otherwise, gone or new. The program itself finds every sentence that stands in both. Equal sentences are paired one to one by their place, and of two that changed places with each other both are moved. Where the words settle everything, no AI is asked. Of each sentence of the first edition that the second hasn't word for word, the AI says which sentence of the second stands for it, and what a reader would now do or believe otherwise. That line is the AI's proposal and stands beside both sentences. It isn't shown where it has a figure or a day that neither of them has. Beside it a member sees the words that differ. Whatever the AI says, the program marks there a number, a day, \"not\" and its like, \"may\", \"shall\" or \"must\", and \"and\" or \"or\". A sentence for which none is said to stand is asked about once more by itself, beside the likest one that nobody named, where that shares half of its words or more; 20 such at most. What the program doesn't settle is asked about in parts where it doesn't fit one message, each sentence with those near it and those of the other edition that are like it. What clashes between parts, or is said to be gone and new without having been shown together, is asked about once more. A sentence of which it can't be said whether it is gone or new is named as not compared. Of a very long sentence every place that differs is shown beside each piece of it that the place touches. An edition without words is named, and nothing is said of what changed.\n- **Working from a table.** The AI is told the table's title and what each column holds, and not the rows: the heading, what kind of cells they are, how many are empty and how many differ, and some or all of them, since a heading may not fit. It proposes the conditions by which rows are kept, and what is done with them, or says what no column tells; then nothing is worked out. The program carries that out, and works out every figure. What came out isn't shown to the AI. Four things that the program finds in the cells go back once: a sum of a column without a number, a first or last by a column without a day, groups by a column of which nearly every cell differs, and rows that all fall into one group. Given again, the first two aren't proposed, and the last two stand, and the member is told so beside what came out. That all rows fall into one group isn't sent back where names have to be read first, and the member is told of it all the same. Where a name has to be read to tell whether its row is kept, an AI is asked about each different name once, and only where the other conditions leave a row that hangs on it. As long as one of these has no answer, or where there are too many to ask about, nothing comes out. Rows that share the first or the last day all come out, and that no row answers the question is an answer too. A recipe that has a fault, or that the program can't carry out, isn't proposed. A member sees the proposed recipe and the table it works on. Lines that only add up others are left out beforehand, and that is said. Where the number in a row that was counted is the sum of other rows, some or all of which were counted too, that is stated as the fact it is. Beside what came out they see which rows were passed over because a cell is empty or the program couldn't read it, and the cells of each column of days that the recipe goes by. Where something may be missing, what came out isn't told as the whole. What the same recipe gives by every other column of days the program works out too.\n- **Evidence for and against a claim.** The AI names, for each paper, the sentences that bear the claim out and those that go against it, and the program makes the label from them: for, against, both or neither. A paper without words isn't asked about and has no label. Nor has one where the AI named sentences for a side and none of them exists. Only what a paper itself says counts, and not what it lets one suppose. The program adds up figures of one kind that stand together in a paper, and shows the sum. The papers given as both are asked about once more, apart from the rest, but for one whose two sides come from different pieces of it; where that hangs on a word that can be read in two ways, the plainest meaning decides, and the member sees the word with both meanings. A paper longer than a part is read in pieces, cut before a heading where there is one, and has its label from all of them. \"Both\" stands with sentences of both sides, though a piece has no answer.\n- **Answering a question from the record.** A member gets the papers' own sentences that answer it, each with its paper, page and day, and no answer in an AI's words. The program searches; the AI says which sentences answer, and whether they give all of what was asked, some or none of it; the program counts the days between two days, and says which pages were read and how many weren't. \"Nothing\" is said only of what was read. (Not built yet.)\n\nA rule beside the record, a table's recipe, and each paper for or against a claim come as proposals; another account and two editions come as the answer of a run. A member takes, changes or leaves each of them. What doesn't fit one message is asked in parts, up to 40, beyond which it is refused, and a member is told which papers were read together. \"Nothing found\", \"gone\" and \"new\" are said only where every part of the first asking came back. A table, a rule with its record, and a claim with what it rests on are refused beyond their limits, and the member is told which limit and how much there is. Every other job is asked in the way used before, until it has been tried through the exchange.\n\nNo run asks for these jobs yet, and no screen shows what comes of them. (Not built yet.)",
+    "status": "current",
+    "path": [
+      {
+        "key": "2jy1e8",
+        "title": "Common ground"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties"
+      },
+      {
+        "key": "bhn84k",
+        "title": "The assistant"
+      },
+      {
+        "key": "9mfang",
+        "title": "How Civicsmith asks an AI to write or judge"
+      }
+    ],
+    "properties": {},
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "2jy1e8"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "2jy1e8"
+      }
+    ],
+    "links": [
+      {
+        "rel": "see",
+        "key": "dwfzth",
+        "title": "An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal"
+      },
+      {
+        "rel": "see",
+        "key": "4dhsem",
+        "title": "As it reads, the assistant proposes passages and connections, each tied to its exact quote"
+      },
+      {
+        "rel": "see",
+        "key": "fahg3b",
+        "title": "The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts"
+      }
+    ],
+    "linked_from": [
+      {
+        "rel": "implements",
+        "key": "0cznyk",
+        "title": "`found/ai-jobs`: the jobs asked of an AI through the exchange, each with its layout, form and checks"
+      }
+    ],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "ckysy0ags",
+      "at": "2027-01-01T08:01:13.099Z",
+      "authority": "delegated",
+      "reason": "Harvest map §6 item 1390 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in pull request 1451: what is told of a date, a figure and a contradiction where the words cited don't have what a member entered, how a member's own reading of a day is graded, and what a member is told of a grouping that puts nothing together."
+    },
+    "preamble": {
+      "key": "9mfang",
+      "title": "How Civicsmith asks an AI to write or judge",
+      "why": "",
+      "body": "What passes between Civicsmith and an AI over a piece of writing or judging: what the program does and what is left to the AI, how an answer is read and coded, when it goes back, when it ends, and which jobs are asked so. How the assistant looks through the record with its tools isn't part of it."
+    },
+    "children": []
+  }
+]

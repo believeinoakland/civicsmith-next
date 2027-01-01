@@ -1,0 +1,47 @@
+{
+ "reason": "Harvest map §6 item 1406: what an AI is told and what is believed of it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1406",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "ej0xnp",
+   "body": "The assistant answers only from what the team holds. Where nothing is held, it says so, says where it looked, and offers what would find it. Of a search that came back empty its AI may say only that nothing was found on the thing looked for, by the name of that thing's own entry, and never that the team holds nothing: a text may be unread, limited to another project, or kept from AI or for members alone. Of a name without an entry of its own it can't say even that yet. Nor in answer to a plain question, since such a run has no look of that kind. Beneath such a sentence always stands what wasn't counted. About laws it gives legal information, not legal advice.",
+   "note": "An empty search was told either in words that say more than it shows, or not at all. (item 1406)"
+  },
+  {
+   "op": "source",
+   "key": "ej0xnp",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1406"
+  },
+  {
+   "op": "edit",
+   "key": "arfq6z",
+   "body": "| Level | Looks recorded |\n|---|---|\n| Internet | A capture attempt at an address nothing is held for; that a run searched the open internet: when, with which engine, and whether it found anything, never the words it searched with; a look made on a member's lead, with the member's own words as the subject |\n| Document | A capture, as new, unchanged or changed; gone, with the status; could not tell, with the condition; a watch's sweep; the re-fetch at ratification; a capture taken from an archive, recorded as a second observation of the same address |\n| Content | One row per extraction attempt, per capture, per method, each stating the capture's state after that attempt: text over the whole; text over part, with which pages or which bound; no text possible, with the reason; the document has no text. A reading taken again on a member's request is a new row. Also a run's look for the documents that name one thing of the registry, among those it may read: that something was found, or that it can't be told, with the condition that texts for members alone weren't counted |\n| Meaning | One row per reader run over a capture; one per attempt to resolve a mention, including the attempt that matches nothing; one per derivation of connections; a run's look for the documents that concern one thing of the registry, told in the same way |",
+   "note": "A run's look for a person, a body or a thing was in the log and not in this table, and an empty one is now kept with its condition. (item 1406)"
+  },
+  {
+   "op": "source",
+   "key": "arfq6z",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1406"
+  },
+  {
+   "op": "edit",
+   "key": "7h7gk4",
+   "body": "What the assistant panel shows, one moment at a time and never as a silent change: an answer continues on another account, the notice before material first goes to a provider, the limit reached with no account left, a provider down or slow, a retired model, a part the AI has not passed, an AI that declined by rules of its own (with what may be done instead), a use switched off, and the cost before and after a run.\n\n**Acts:** Keep going on the next account; Stop here; Send it to the provider; Don't send; Wait; Continue without AI; Switch to another account; Use another model; Choose another AI; Ask an administrator; Start the run; Choose another account.",
+   "note": "That an AI declined is told as that, and no longer as an answer that could not be read. (item 1406)"
+  },
+  {
+   "op": "source",
+   "key": "7h7gk4",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1406"
+  }
+ ],
+ "owes": {
+  "ej0xnp": [],
+  "arfq6z": [],
+  "7h7gk4": []
+ }
+}

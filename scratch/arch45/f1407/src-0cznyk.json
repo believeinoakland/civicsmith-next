@@ -1,0 +1,91 @@
+[
+  {
+    "key": "0cznyk",
+    "parent": "jydw22",
+    "pos": 13,
+    "kind": "package",
+    "standing": "settled",
+    "title": "`found/ai-jobs`: the jobs asked of an AI through the exchange, each with its layout, form and checks",
+    "why": "The test gate and the assistant must take each job from one place, and neither can take it from the other.",
+    "body": "For each job that is asked through `found/ai-exchange`: how its documents are laid out for the AI, what it is asked, the form of the reply, what the program puts right and checks, and what is asked once more. It is given the documents, the days counted and the rules an AI is told, and holds none of the approved rules itself. It is pure. The words that an AI writes itself are `slice/answer-check`'s to judge, before a member sees them.",
+    "status": "current",
+    "path": [
+      {
+        "key": "s7r4j2",
+        "title": "Architecture"
+      },
+      {
+        "key": "nzy8gr",
+        "title": "Packages and their contracts"
+      },
+      {
+        "key": "kr4e3c",
+        "title": "Foundation packages"
+      },
+      {
+        "key": "jydw22",
+        "title": "Engines, profiles and signatures"
+      }
+    ],
+    "properties": {
+      "tier": {
+        "value": "foundations",
+        "from": "kr4e3c"
+      }
+    },
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "hy0e10",
+        "title": "The record",
+        "kind": "group",
+        "via": "s7r4j2"
+      }
+    ],
+    "links": [
+      {
+        "rel": "implements",
+        "key": "b7szx9",
+        "title": "Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim"
+      },
+      {
+        "rel": "implements",
+        "key": "kpwtmx",
+        "title": "The program does all that code can do, and an AI is asked only to read, judge and word"
+      }
+    ],
+    "linked_from": [],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "c101qb38a",
+      "at": "2026-12-31T19:47:20.223Z",
+      "authority": "delegated",
+      "reason": "Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: \"Everything you’re recommending\"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's."
+    },
+    "preamble": {
+      "key": "jydw22",
+      "title": "Engines, profiles and signatures",
+      "why": "",
+      "body": "Pure engines and data the tiers above compute with: civil time, calculation, jurisdiction profiles, signatures, runtime accounting, court citations, shared identifiers, the text chain, and the shapes of passages and instruments."
+    },
+    "children": []
+  }
+]

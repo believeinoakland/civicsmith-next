@@ -1,0 +1,98 @@
+[
+  {
+    "key": "7h7gk4",
+    "parent": "5xx2kz",
+    "pos": 12,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "When the AI can't go on",
+    "why": "",
+    "body": "What the assistant panel shows, one moment at a time and never as a silent change: an answer continues on another account, the notice before material first goes to a provider, the limit reached with no account left, a provider down or slow, a retired model, a part the AI has not passed, a use switched off, and the cost before and after a run.\n\n**Acts:** Keep going on the next account; Stop here; Send it to the provider; Don't send; Wait; Continue without AI; Switch to another account; Use another model; Choose another AI; Ask an administrator; Start the run; Choose another account.",
+    "status": "current",
+    "path": [
+      {
+        "key": "s5kpxm",
+        "title": "Experience"
+      },
+      {
+        "key": "41yhh3",
+        "title": "Screens"
+      },
+      {
+        "key": "5xx2kz",
+        "title": "Dock frame"
+      }
+    ],
+    "properties": {},
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "s5kpxm"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "s5kpxm"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties",
+        "kind": "group",
+        "via": "s5kpxm"
+      },
+      {
+        "key": "hy0e10",
+        "title": "The record",
+        "kind": "group",
+        "via": "s5kpxm"
+      }
+    ],
+    "links": [
+      {
+        "rel": "meets",
+        "key": "fystn8",
+        "title": "A member is told before first use that their questions and the material read go to the provider and its host"
+      },
+      {
+        "rel": "meets",
+        "key": "236385",
+        "title": "A member waiting on a provider that is down is told at once and offered the choices"
+      },
+      {
+        "rel": "meets",
+        "key": "qg3bg3",
+        "title": "An estimate is shown before an AI act and the actual cost after"
+      },
+      {
+        "rel": "meets",
+        "key": "avjdqm",
+        "title": "When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them"
+      }
+    ],
+    "linked_from": [
+      {
+        "rel": "implements",
+        "key": "fwe55q",
+        "title": "`ui/ai`: the screens by which a team, a project and a member set up and use AI"
+      }
+    ],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "c6q36q86f",
+      "at": "2026-12-19T05:43:19.093Z",
+      "authority": "delegated",
+      "reason": "Population wave 4: the screen registry, screens assistant, aimoments, with their surface rules, into Experience › Screens"
+    },
+    "preamble": {
+      "key": "5xx2kz",
+      "title": "Dock frame",
+      "why": "",
+      "body": "Screens of the dock frame, beside the work it serves: the assistant panel, and what it shows when the AI cannot go on. A wizard's guide docks in the same place."
+    },
+    "children": []
+  }
+]

@@ -1,0 +1,177 @@
+[
+  {
+    "key": "fzfabr",
+    "parent": "5er059",
+    "pos": 3,
+    "kind": "package",
+    "standing": "settled",
+    "title": "`slice/assistant`: the assistant's one seam, its runs, answers and drafts",
+    "why": "",
+    "body": "The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, except as an AI's proposal that a member must agree to, and names the determination where Civicsmith states it. For the jobs in `found/ai-jobs` it drives the exchange of `found/ai-exchange`: it sends each message through its seam, keeps the exchange's state with the run, and turns the result into a proposal. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.",
+    "status": "current",
+    "path": [
+      {
+        "key": "s7r4j2",
+        "title": "Architecture"
+      },
+      {
+        "key": "nzy8gr",
+        "title": "Packages and their contracts"
+      },
+      {
+        "key": "hdn4pz",
+        "title": "Slice packages"
+      },
+      {
+        "key": "5er059",
+        "title": "The assistant's packages"
+      }
+    ],
+    "properties": {
+      "tier": {
+        "value": "slices",
+        "from": "hdn4pz"
+      }
+    },
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "hy0e10",
+        "title": "The record",
+        "kind": "group",
+        "via": "s7r4j2"
+      }
+    ],
+    "links": [
+      {
+        "rel": "implements",
+        "key": "d9hd76",
+        "title": "A consumer's work: its order, its cost and what it shows"
+      },
+      {
+        "rel": "implements",
+        "key": "ehs7m7",
+        "title": "A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents"
+      },
+      {
+        "rel": "implements",
+        "key": "nxra50",
+        "title": "An exchange with an AI has four stages: a good first try, sending back, another AI, and the member last"
+      },
+      {
+        "rel": "implements",
+        "key": "4dhsem",
+        "title": "As it reads, the assistant proposes passages and connections, each tied to its exact quote"
+      },
+      {
+        "rel": "implements",
+        "key": "7rnmsg",
+        "title": "Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops"
+      },
+      {
+        "rel": "implements",
+        "key": "7xqse6",
+        "title": "How a run starts, is bounded and resumes"
+      },
+      {
+        "rel": "implements",
+        "key": "3axwg0",
+        "title": "No team is offered a job through the exchange until the final rules are approved and the job is tested under them"
+      },
+      {
+        "rel": "implements",
+        "key": "hrs4jx",
+        "title": "Of a member's exchange with an AI only counts, codes, tokens and times are kept, and no words"
+      },
+      {
+        "rel": "implements",
+        "key": "5mwm51",
+        "title": "Recovery from interruption, and overlapping runs"
+      },
+      {
+        "rel": "implements",
+        "key": "cvwmgj",
+        "title": "Signals and the system's hunches"
+      },
+      {
+        "rel": "implements",
+        "key": "5rg9ka",
+        "title": "The intake interview, answers and drafts"
+      },
+      {
+        "rel": "implements",
+        "key": "c3k9hv",
+        "title": "The ratio of what the machine proposed to what members cited is published, per run and per project"
+      },
+      {
+        "rel": "implements",
+        "key": "yn8pms",
+        "title": "What the assistant is, and its fences"
+      },
+      {
+        "rel": "implements",
+        "key": "d6nrjb",
+        "title": "What the assistant may do"
+      },
+      {
+        "rel": "implements",
+        "key": "z0zmbm",
+        "title": "What the assistant may never do"
+      },
+      {
+        "rel": "implements",
+        "key": "kzdh9z",
+        "title": "Without AI, and before AI reaches members"
+      },
+      {
+        "rel": "implements",
+        "key": "72p2gr",
+        "title": "Work a package asks for goes to a member first; the assistant takes it only in a run a member started"
+      }
+    ],
+    "linked_from": [
+      {
+        "rel": "see",
+        "key": "5h706m",
+        "title": "`fleet/agent`: the assistant's worker, with the provider adapters behind the assistant's seam"
+      },
+      {
+        "rel": "see",
+        "key": "rygkds",
+        "title": "`slice/web-search`: the engines that search the open web, and which one serves"
+      }
+    ],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "c101qb38a",
+      "at": "2026-12-31T19:47:20.223Z",
+      "authority": "delegated",
+      "reason": "Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: \"Everything you’re recommending\"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's."
+    },
+    "preamble": {
+      "key": "5er059",
+      "title": "The assistant's packages",
+      "why": "",
+      "body": "The assistant, with what its answers are checked by, what it may be asked and its open web beneath it; the accounts that pay for it, the engines that search the open web for it, and the reading guides that serve a team with or without it."
+    },
+    "children": []
+  }
+]

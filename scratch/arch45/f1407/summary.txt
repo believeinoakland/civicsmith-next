@@ -1,0 +1,19 @@
+docs/engineering/slices/SUMMARY.md: four places for items 1406 and 1407, line numbers as on claude/arch45. Those of 1398 (S/f1398/summary.txt) go in first and move the lines, so find each place by its words; go from the last to the first. (The two lines of index.txt go into HARVEST-MAP.md between those of 1405 and 1408.)
+
+1. Line 47, "**The assistant.**"
+   After: "with the reason, and never reworded; so is a true one that puts the matter in other words."
+   add:   " That nothing was found is said only in an investigation, and only of a body that was looked for by its name in what the documents say. Beneath it always stands that texts only members may read, and documents limited to another project or kept from AI, weren't counted. That the team has none is never said *(a session's decision)*."
+
+2. Line 47 again
+   After: "and members use it as ever *(your ruling)*."
+   add:   " An earlier turn of a conversation doesn't go along once it rests on something the AI may no longer have, and the member reads how many were left out *(a session's decision)*."
+
+3. Line 53, "The assistant searches no register yet,"
+   After: "and finding what speaks for and against a claim."
+   add:   " A sixth is built from end to end, and runs in Civicsmith's own tests alone: answering a question by the papers' own sentences, with what was read and what wasn't, and none of an AI's. It can't yet tell a request from a question, take a follow-up, point out another amount for the same contract, or give a paper's day *(sessions' decisions; how well an AI does it isn't known yet)*."
+
+4. Line 61, "**AI accounts.**"
+   After: "are each told as that, and not as a fault of Civicsmith's request."
+   add:   " So is an AI that declines to answer by rules of its own: the panel says that this is nothing against the question, and what may be done *(a session's decision)*."
+
+Nothing of Find's marks on a figure (no page says them yet), of ids and cut quotes (fewer right proposals are lost; the page names neither), of policies, nor of Anthropic's setting.

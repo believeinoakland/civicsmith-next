@@ -1,0 +1,70 @@
+{
+ "reason": "Harvest map §6 item 1407: a question answered from the record by the papers' own sentences, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1407",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "b7szx9",
+   "title": "Six jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, evidence for and against a claim, and a question answered from the record",
+   "body": "- **What a rule lays down beside what the record shows was done,** point by point. For each point a member sees \"agrees\", \"differs\" or \"the record doesn't tell\", with the sentence of the rule, the sentence of the record and the days counted. It is a comparison and no finding. The AI is asked for every sentence of the rule and of the record that its label rests on, and a member sees all that it names: where an exception decides, the exception and what shows that the case is one of it; what was done may stand beside them. There the AI may still give a count of days whose sentence it didn't name; its answer then goes back once, since code can't tell when an exception decides. \"Agrees\" or \"differs\" isn't shown where no sentence of the rule, or none of the record, stands for it. Documents that nobody read are named. The points left open are asked about once more, apart from the rest and as if for the first time, with the sentences nearest to it. A point that the record doesn't tell of comes with the sentence of the rule, or with a word that none was named.\n- **Whether something else in the record could account for what a claim rests on.** A member sees the sentences of the documents that point to another account, or \"nothing found\", and either way what was looked in. There may be one other account or several, each with its sentences. \"Nothing found\" is said only where every document handed in was read, at least one of them beside those that the claim rests on. The documents that weren't read are named. What the AI says of it in its own words stands beside them only where the check of its words lets it stand. The AI searches the record for it as in any run. Each part has the claim and all that it rests on. Papers that share a rare number or name go together.\n- **What changed between two editions of a text.** A member sees each sentence as same, moved, worded otherwise, gone or new. The program itself finds every sentence that stands in both. Equal sentences are paired one to one by their place, and of two that changed places with each other both are moved. Where the words settle everything, no AI is asked. Of each sentence of the first edition that the second hasn't word for word, the AI says which sentence of the second stands for it, and what a reader would now do or believe otherwise. That line is the AI's proposal and stands beside both sentences. It isn't shown where it has a figure or a day that neither of them has. Beside it a member sees the words that differ. Whatever the AI says, the program marks there a number, a day, \"not\" and its like, \"may\", \"shall\" or \"must\", and \"and\" or \"or\". A sentence for which none is said to stand is asked about once more by itself, beside the likest one that nobody named, where that shares half of its words or more; 20 such at most. What the program doesn't settle is asked about in parts where it doesn't fit one message, each sentence with those near it and those of the other edition that are like it. What clashes between parts, or is said to be gone and new without having been shown together, is asked about once more. A sentence of which it can't be said whether it is gone or new is named as not compared. Of a very long sentence every place that differs is shown beside each piece of it that the place touches. An edition without words is named, and nothing is said of what changed.\n- **Working from a table.** The AI is told the table's title and what each column holds, and not the rows: the heading, what kind of cells they are, how many are empty and how many differ, and some or all of them, since a heading may not fit. It proposes the conditions by which rows are kept, and what is done with them, or says what no column tells; then nothing is worked out. The program carries that out, and works out every figure. What came out isn't shown to the AI. Four things that the program finds in the cells go back once: a sum of a column without a number, a first or last by a column without a day, groups by a column of which nearly every cell differs, and rows that all fall into one group. Given again, the first two aren't proposed, and the last two stand, and the member is told so beside what came out. That all rows fall into one group isn't sent back where names have to be read first, and the member is told of it all the same. Where a name has to be read to tell whether its row is kept, an AI is asked about each different name once, and only where the other conditions leave a row that hangs on it. As long as one of these has no answer, or where there are too many to ask about, nothing comes out. Rows that share the first or the last day all come out, and that no row answers the question is an answer too. A recipe that has a fault, or that the program can't carry out, isn't proposed. A member sees the proposed recipe and the table it works on. Lines that only add up others are left out beforehand, and that is said. Where the number in a row that was counted is the sum of other rows, some or all of which were counted too, that is stated as the fact it is. Beside what came out they see which rows were passed over because a cell is empty or the program couldn't read it, and the cells of each column of days that the recipe goes by. Where something may be missing, what came out isn't told as the whole. What the same recipe gives by every other column of days the program works out too.\n- **Evidence for and against a claim.** The AI names, for each paper, the sentences that bear the claim out and those that go against it, and the program makes the label from them: for, against, both or neither. A paper without words isn't asked about and has no label. Nor has one where the AI named sentences for a side and none of them exists. Only what a paper itself says counts, and not what it lets one suppose. The program adds up figures of one kind that stand together in a paper, and shows the sum. The papers given as both are asked about once more, apart from the rest, but for one whose two sides come from different pieces of it; where that hangs on a word that can be read in two ways, the plainest meaning decides, and the member sees the word with both meanings. A paper longer than a part is read in pieces, cut before a heading where there is one, and has its label from all of them. \"Both\" stands with sentences of both sides, though a piece has no answer.\n- **Answering a question from the record.** A member gets the papers' own sentences that answer it, each with its paper, page and day, and no answer in an AI's words. The program searches, and hands over in one message as many of the pages that it found as fit. The AI says which sentences answer, and whether they give all of what was asked, some or none of it. Where a part is left open or no page was found, and there is more to look in, an AI is asked once for other words to search by, which a member sees marked as the AI's own, and the question is asked once more of the new pages. The program counts the days between two days, and says how many pages were read, of how many papers, and what it knows of those that weren't. \"Nothing\" is said only of what was read. (Built for Civicsmith's own tests alone; no team is offered it. Not built yet: requests that aren't questions, such as one for a letter; a question that follows an earlier one; a line that says where the papers have another amount or day with the same contract's number; and the page and the day beside a sentence.)\n\nA rule beside the record, a table's recipe, and each paper for or against a claim come as proposals; another account, two editions and a question come as the answer of a run. A member takes, changes or leaves each of them. But for a question, what doesn't fit one message is asked in parts, up to 40, beyond which it is refused, and a member is told which papers were read together. \"Nothing found\", \"gone\" and \"new\" are said only where every part of the first asking came back. A table, a rule with its record, and a claim with what it rests on are refused beyond their limits, and the member is told which limit and how much there is. Every other job is asked in the way used before, until it has been tried through the exchange.\n\nNo team's run asks for these jobs yet. In Civicsmith's own tests a run asks for the last of them, and the assistant's panel can show what comes of it. No run asks for the others, and no screen shows what comes of them. (Not built yet.)",
+   "note": "Answering a question from the record is built, for Civicsmith's own tests alone, and the title counted five jobs. (item 1407)"
+  },
+  {
+   "op": "source",
+   "key": "b7szx9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1407"
+  },
+  {
+   "op": "edit",
+   "key": "0cznyk",
+   "body": "For each job that is asked through `found/ai-exchange`: how its documents are laid out for the AI, what it is asked, the form of the reply, what the program puts right and checks, and what is asked once more. It is given the documents, the days counted and the rules an AI is told, and holds none of the approved rules itself. It also reads, for the assistant's search, the numbers that contracts and cases go by in a text. It is pure. The words that an AI writes itself are `slice/answer-check`'s to judge, before a member sees them.",
+   "note": "The search by the numbers of contracts and cases goes by it. (item 1407)"
+  },
+  {
+   "op": "source",
+   "key": "0cznyk",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1407"
+  },
+  {
+   "op": "edit",
+   "key": "fzfabr",
+   "body": "The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, except as an AI's proposal that a member must agree to, and names the determination where Civicsmith states it. For the jobs in `found/ai-jobs` it drives the exchange of `found/ai-exchange`: it sends each message through its seam, keeps the exchange's state with the run, and turns the result into a proposal, or into an answer in the papers' own sentences. For a question answered from the record it also makes the searches itself, within the run's bounds. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.",
+   "note": "What comes of a question is an answer and no proposal, and there the program searches and not the AI. (item 1407)"
+  },
+  {
+   "op": "source",
+   "key": "fzfabr",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1407"
+  },
+  {
+   "op": "edit",
+   "key": "emxbh9",
+   "body": "Every answer from a search of passages carries its level, the counts of documents in scope, and a tally of the scope's captures by state: fully indexed; partly indexed; being read for the first time, and searched as far as that has come; not indexed, with the reason; not yet extracted; held for its safety check; undetermined. A source cited and never captured is counted apart. A program that searches several times for one question may take the counts once and leave them out of the other searches. A search without them never says that the text in scope was searched whole.",
+   "note": "The program searches several times for one question, and the counts are the same each time. (item 1407)"
+  },
+  {
+   "op": "source",
+   "key": "emxbh9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1407"
+  }
+ ],
+ "owes": {
+  "b7szx9": [
+   {
+    "package": "slice/assistant",
+    "asks": "Before the job that answers a question from the record is offered: requests that aren't questions go another way than a question; a question that follows an earlier one is asked by it too; a line says where the papers have another amount or day with the same contract's number; and each paper's own day is handed to the job; and a sentence that the check holds back unless the next one stands beside it is never shown alone without a word on why."
+   },
+   {
+    "package": "ui/ai",
+    "asks": "Before the job that answers a question from the record is offered: show the page and the paper's day beside each sentence."
+   }
+  ],
+  "0cznyk": [],
+  "fzfabr": [],
+  "emxbh9": []
+ }
+}

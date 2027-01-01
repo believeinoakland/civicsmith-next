@@ -1,0 +1,81 @@
+[
+  {
+    "key": "ej0xnp",
+    "parent": "xd0ppz",
+    "pos": 3,
+    "kind": "step",
+    "standing": "settled",
+    "title": "The assistant answers only from what the team holds",
+    "why": "",
+    "body": "The assistant answers only from what the team holds. Where nothing is held, it says so, says where it looked, and offers what would find it. About laws it gives legal information, not legal advice.",
+    "status": "current",
+    "path": [
+      {
+        "key": "s5kpxm",
+        "title": "Experience"
+      },
+      {
+        "key": "925s07",
+        "title": "Journeys and wizards"
+      },
+      {
+        "key": "k842z0",
+        "title": "Journeys: daily work, the assistant and acting"
+      },
+      {
+        "key": "xd0ppz",
+        "title": "Working with the assistant"
+      }
+    ],
+    "properties": {},
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "s5kpxm"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "s5kpxm"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties",
+        "kind": "group",
+        "via": "s5kpxm"
+      },
+      {
+        "key": "hy0e10",
+        "title": "The record",
+        "kind": "group",
+        "via": "s5kpxm"
+      }
+    ],
+    "links": [
+      {
+        "rel": "part_of",
+        "key": "jyarfw",
+        "title": "The assistant panel"
+      }
+    ],
+    "linked_from": [],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "cx6mna6p6",
+      "at": "2026-12-19T19:04:45.475Z",
+      "authority": "delegated",
+      "reason": "Population wave 7 (k1, build/rulings.md K1-K1499): records Bob's rulings as sources on the entries they govern, Action: plans, escalation, law and due dates (part 1); each entry already states the ruling, or carries it as superseded"
+    },
+    "preamble": {
+      "key": "xd0ppz",
+      "title": "Working with the assistant",
+      "why": "",
+      "body": "Asking the assistant to find, read, answer and check, and deciding what to keep.\n\n**Who:** a member who can reach the assistant; the assistant.\n\n**Front door:** Once the member can reach the assistant (“Connecting your own AI account”), opening the panel and asking in plain words. A member who skips connecting, where the team offers no API key, uses Civicsmith without the assistant: every journey stays open, with the assistant's steps left out.\n\n**Wizard:** The assistant walks wizards; it has none of its own"
+    },
+    "children": []
+  }
+]

@@ -1,0 +1,2 @@
+- **1406** [An AI is given again only what it may still have, an AI that declines is told as that, and that nothing was found is said in one closed form](rulings/1406.md). <DATE>, a session, under Bob's delegation
+- **1407** [The new way of asking an AI is built for one job from end to end: a member's question is answered by the papers' own sentences. No team is offered it](rulings/1407.md). <DATE>, a session, under Bob's delegation
