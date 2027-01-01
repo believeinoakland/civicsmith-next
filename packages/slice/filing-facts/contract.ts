@@ -70,18 +70,21 @@
 // Rule: a small number of people. A calculation that goes by a column of people's race, ethnicity, sex, age or the like
 // (`ToldBy` of `substrate/like-cases`; of a declared table, by `personHeading` of `found/jurisdictions`), over anything
 // not known to have been public (`wasPublic` of `slice/renditions`), tells numbers that may leave the team from ten up
-// alone. So no sentence says one from one to nine of these: what a step that goes by the column gives, how many rows
-// are set aside as undetermined, each group of an answer that is a table, and each result of a workbook. It is asked of
-// each calculation on which a finding of the team's own rests, or ever rested, that a sentence cites, or a determination
-// cited rests on, by a question beneath it or as what measures a duty too; of each from which a harm of that determination
-// is worked out, or that it sets beside a rule as what was done; and of each beneath a question by which a member said its
-// cause or how much harm was done; whether or not what is cited still stands. Of what a published or an accepted case
-// states, nothing. The call must see the calculation: of one that it doesn't nothing more is said than that something is
-// withheld, and not even that of one that measures a duty that it sees, since the duty answers as if there were none. A
-// small number that follows from two larger ones isn't found, as the two others where a letter says "12 of 14"; nor is
-// one said by no number, as by "both"; nor are the groups of a step whose table is no answer, or of one by week, fiscal
-// year or business day, what a workbook has whose cells are tied to no table, a number that a sentence quotes or writes
-// out in another language than English, or one in a sentence that cites nothing of it, nor what an exhibit shows.
+// alone. So a sentence that says a number from one to nine, of whatever it says it, goes out only where all that it cites
+// is known to hold no such calculation; which numbers the calculation gives isn't asked. What can't be told is not known:
+// a workbook, unless all that it was made of was public, a calculation that can't be read back, and what is held no more.
+// It is asked of everything on which a finding of the team's own rests, or ever rested, in whatever account; of every
+// calculation and question that a determination, or one whose place it took, ever named, or a harm of either; of what
+// measures a duty; and through every question beneath, whether or not what is cited still stands. Of what a published or
+// an accepted case states, nothing. Where the call sees the calculation the number is told (`smallCount`); of what it
+// doesn't see, or that is gone, no more than that something is withheld (`whole`); and not even that where no page tells
+// it so: of a calculation that measures a duty that it sees, since the duty answers as if there were none, of evidence
+// that was taken out again or is in no accepted account, of what a determination names no more, and of one whose act's
+// event was withdrawn for it.
+//
+// Not found: a number said by no number, as by "both", or got by taking one from another, as from "12 of 14"; one that a
+// sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; what an exhibit
+// shows; and a column whose heading doesn't say what stands under it, as "R" over B and W.
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 //
 // Rule: how a blank is filled. From the record, the profile or the team. The venue is that of whom the action speaks to (`kindForOffice` of
@@ -626,8 +629,9 @@ export type SentenceAsked = {
 };
 /** What the check finds of a sentence, as far as the call may see what it cites; `lacks`, of one of fact, the first figure,
  *  day, name or quotation in it that is neither in what it cites nor in what is taken as shown, `null` for none and of any
- *  other; `smallCount`, however it is stated, the first number in it that no text may say, as it says it, `null` for none (rule:
- *  a small number of people); `whole`, whether the call may see all that it cites,
+ *  other; `smallCount`, however it is stated, the first number from one to nine in it, as it says it, where no text may say
+ *  one on what it cites, `null` for none (rule: a small number of people); `whole`, whether the call may see all that it
+ *  cites, and of a sentence with such a number all that stands beneath that too,
  *  and else the check can't be made for this call. */
 export type SentenceChecked = {
   readonly faults: readonly FaultShown[];

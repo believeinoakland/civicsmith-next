@@ -1,4 +1,4 @@
-// Which numbers under ten a calculation tells of people by their race, by where its list came from.
+// Whether a calculation may tell of a few people by their race, by where its list came from.
 import assert from "node:assert/strict";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { createCalculation } from "@civicsmith/substrate-analysis";
@@ -9,7 +9,7 @@ import { bring, capture } from "@civicsmith/world/intake-capture";
 import { DRAFTS_FORGETTERS } from "@civicsmith/world-drafts";
 import { sightOnNone } from "../../contract.ts";
 import { Eyes } from "../../src/sight.ts";
-import { smallCounts } from "../../src/small-counts.ts";
+import { tellsOfFew } from "../../src/small-counts.ts";
 import { factsOf, world } from "./world.ts";
 
 /** Four Black applicants, who handed in five papers, and fifteen White ones, all but three of whom were denied. */
@@ -57,16 +57,16 @@ const ofBlack = { as: "some", op: "select", from: "a", where: [{ field: "Race", 
 export const Cases = casesObject({
   // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "a number from one to nine by race is told of a list that a member brought, by a group and through another calculation too, and of none that was public":
+  "a calculation that goes by race over a list that a member brought may tell of a few, by a group and through another calculation too, and over one that was public none does":
     async (state, env) => {
       const w = world(state, env, { forgetters: DRAFTS_FORGETTERS });
       const small = async (id: Id<"CALC">, who: Who = "ann") =>
-        [...smallCounts(Eyes.of(sightOnNone(factsOf(w), await w.as(who))), id)].sort();
+        tellsOfFew(Eyes.of(sightOnNone(factsOf(w), await w.as(who))), id);
       const made = async (a: Ref) => {
         const each = (steps: readonly object[], output: string) => calculated(w, { a }, steps, output);
         return {
           grouped: await each([groups], "groups"),
-          // Two groups are no two people.
+          // That there are two groups tells of nobody, but which numbers it gives isn't asked.
           many: await each([groups, { as: "many", from: "groups", ...count }], "many"),
           share: await each([ofBlack, { as: "n", op: "share", part: "some", whole: "a", field: "papers" }], "n"),
           black: await each([ofBlack, { as: "n", from: "some", ...count }], "n"),
@@ -81,22 +81,21 @@ export const Cases = casesObject({
         };
       };
       const mine = await made(await declared(w, (await bring(w, LIST, { limitedTo: [TIPS] })).bytes));
-      assert.deepEqual([await small(mine.grouped), await small(mine.black)], [[4], [4]]);
-      assert.deepEqual(await small(mine.share), [4, 5]);
-      assert.deepEqual([await small(mine.many), await small(mine.all), await small(mine.granted)], [[], [], []]);
+      assert.deepEqual([await small(mine.grouped), await small(mine.black)], ["may", "may"]);
+      assert.deepEqual([await small(mine.share), await small(mine.many)], ["may", "may"]);
+      assert.deepEqual([await small(mine.all), await small(mine.granted)], ["none", "none"]);
       const rest = await calculated(
         w,
         { whole: { calculation: mine.all }, part: { calculation: mine.black } },
         [{ as: "left", op: "difference", a: "whole", b: "part" }],
         "left",
       );
-      assert.deepEqual(await small(rest), [4]);
-      // Who may not see the list is told of no number in it.
-      assert.deepEqual([await small(mine.grouped, "dee"), await small(rest, "dee")], [[], []]);
+      assert.equal(await small(rest), "may");
+      assert.deepEqual([await small(mine.grouped, "dee"), await small(rest, "dee")], ["unseen", "unseen"]);
 
       // The same rows in another file, that anybody could get.
       const { bytes } = await capture(w, "https://port.example.gov/asked", `${LIST}White,denied,1\r\n`);
       const open = await made(await declared(w, bytes));
-      assert.deepEqual([await small(open.grouped), await small(open.black)], [[], []]);
+      assert.deepEqual([await small(open.grouped), await small(open.black)], ["none", "none"]);
     },
 });

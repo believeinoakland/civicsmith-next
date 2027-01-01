@@ -1230,6 +1230,9 @@ export const findingStands: (
   determinations: Determinations,
   pin: FindingPin,
 ) => { readonly rests: RestsOnHeld; readonly because: readonly Unsettled[] } = above.findingStands;
+/** Takes an id, and returns each calculation and question that the determination, or one whose place it took, ever named:
+ *  in a row, for a cause, or as a held finding. Internal: no sight. */
+export const everNamed: (determinations: Determinations, id: string) => readonly Id<string>[] = above.everNamed;
 /** Where a figure is computed from: a calculation the record holds; or one fact about money, taken as the state of its
  *  figure that the member names. No figure is computed here. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
