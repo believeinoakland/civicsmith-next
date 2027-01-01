@@ -153,3 +153,17 @@ Piece 1 calls no AI and stores nothing. It carries out item [1370](../../../../h
 5. **A carried day can be wrong for the new question,** and the line that tells of it overlooked.
 
 **Turned down:** a block that lists all that can be changed (item [1380](../../../../harvest/rulings/1380.md)); asking before the result (needless for 55 of 354 right answers, item 1370); a box to tell the AI what to fix (costs each time, and can spoil what was right); asking the strong model after each change; changing teammates' results along with one's own.
+
+## 9. What making the page to try has shown
+
+1 January 2027. A page with both examples was made for Bob to try; what he says of it goes in here before anything is built. Its maker noticed, and Arch #41 settles (technical, none of it Bob's words):
+
+| Noticed | So |
+|---|---|
+| "I meant another amount" swaps the whole sentence, and the vote and its day are lost with it | The other sentence is set **beside** the first. "Leave it out" is there for who wants only one |
+| "Picked by AI" doesn't fit what stood in the member's own question ("2051") | A fourth head: "From your question" |
+| Another day changes which payments fall in the year, so the sums too, and not only the order | The menu says it: "The amounts change too" |
+| What was left out needs a spot after all | "without 1 payment" and "1 sentence left out" stand in the sentence above, and can be pressed. Only what a member took out is told so |
+| An amount stands within a sentence | The smaller thing wins; the sentence is reached by its source |
+
+**Open until he has tried it:** whether the quiet dot stays, and where (beside "day paid" in the sentence above it is easily missed on a narrow screen); and that on a touch screen nothing hints at what can be pressed but one line at the top. **Not tried:** a real phone, a screen reader, and by keyboard more than the change of day.
