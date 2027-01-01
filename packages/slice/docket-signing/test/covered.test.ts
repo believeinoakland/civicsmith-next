@@ -16,6 +16,7 @@ import {
 
 type Edition = Parameters<typeof sidesHeld>[0];
 type Side = Parameters<typeof sideKey>[0];
+type Carried = Extract<Stated["sides"][number], { readonly says: string }>;
 type Travels = Edition["materials"][number]["travels"];
 
 const DOCUMENT = "DOC-1";
@@ -54,14 +55,14 @@ const against = (candidate: string, other: Known): Conflict => ({
   ways: [{ held: claim, other }],
 });
 /** What the edition states of one: the claim, and the other side by the leg or the document. */
-const stated = (says: string, at: unknown = { to: "material", material: "file-1" }) =>
-  ({
-    sides: [
-      { at: { to: "finding", finding: "lease" }, says: CLAIM },
-      { at, says },
-    ],
-  }) as unknown as Stated;
-const LEG = { to: "leg", finding: "lease", leg: 0 };
+const stated = (says: string, at: Carried["at"] = { to: "material", material: "file-1" as never }) =>
+  stating({ at, says });
+/** The same where it gives no words of that side, and says so. */
+const ungiven = (says: string, at: Carried["at"] = { to: "material", material: "file-1" as never }) =>
+  stating({ at, says, noWords: true });
+const stating = (other: Carried) =>
+  ({ sides: [{ at: { to: "finding", finding: "lease" }, says: CLAIM }, other] }) as unknown as Stated;
+const LEG = { to: "leg", finding: "lease", leg: 0 } as const;
 
 function read(edition: Edition, disclosures: readonly Stated[], conflicts: readonly Conflict[]) {
   const [finding = assert.fail("no finding")] = edition.chain;
@@ -78,7 +79,7 @@ test("a disclosure is of the conflict whose passage, amount or rule it couldn't 
   for (const at of [LEG, undefined])
     assert.deepEqual(read(edition, [stated(COVERED, at)], [ofPassage]), { certain: ["passage"], whole: [] });
   for (const side of [known(amount("MNY-1"), "$90,000"), known(rule, "Rent is paid in advance.")])
-    assert.deepEqual(read(edition, [stated(UNGIVEN)], [against("it", side)]), { certain: ["it"], whole: [] });
+    assert.deepEqual(read(edition, [ungiven(UNGIVEN)], [against("it", side)]), { certain: ["it"], whole: [] });
 });
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
@@ -88,7 +89,7 @@ test("the same is so of a side that the finding holds itself, by the amount read
   const conflict: Conflict = { candidate: "it", isRead: true, ways: [{ held, other: claim }] };
   const disclosed = {
     sides: [
-      { at: LEG, says: UNGIVEN },
+      { at: LEG, says: UNGIVEN, noWords: true },
       { at: { to: "finding", finding: "lease" }, says: CLAIM },
     ],
   } as unknown as Stated;
@@ -99,7 +100,7 @@ test("the same is so of a side that the finding holds itself, by the amount read
 test("of a list that isn't given no side has its words in the edition, a passage neither", () => {
   const listed = "What it says isn't given here, since nothing is quoted from its document.";
   const conflict = against("it", known(passage("address-1"), SAYS));
-  assert.deepEqual(read(editionOf(LIST, ""), [stated(listed)], [conflict]).certain, ["it"]);
+  assert.deepEqual(read(editionOf(LIST, ""), [ungiven(listed)], [conflict]).certain, ["it"]);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -113,5 +114,22 @@ test("words are held to where the edition could give them, and where they are an
   assert.deepEqual(read(edition, [stated(other)], [ofAmount, ofOther]), { certain: ["other"], whole: ["other"] });
   assert.deepEqual(read(edition, [stated(other)], [against("it", known(passage("address-1"), SAYS))]).certain, []);
   const two = ["MNY-1", "MNY-2"].map((fact) => against(fact, known(amount(fact), `of ${fact}`)));
-  assert.deepEqual(read(edition, [stated(UNGIVEN)], two).certain, [], "of one of two it isn't known which");
+  assert.deepEqual(read(edition, [ungiven(UNGIVEN)], two).certain, [], "of one of two it isn't known which");
+});
+
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+test("a side that had no words when the edition was signed is the same side once the record has them", () => {
+  const unread = "Nobody has read what stands there.";
+  const edition = editionOf(WHOLE, "");
+  const conflict = against("it", known(passage("address-1"), SAYS));
+  for (const at of [LEG, undefined])
+    assert.deepEqual(read(edition, [ungiven(unread, at)], [conflict]), { certain: ["it"], whole: [] });
+  // Without the mark the sentence is taken for the side's words; and with it the side is still known by where it stands.
+  assert.deepEqual(read(edition, [stated(unread)], [conflict]).certain, []);
+  const elsewhere = {
+    ...known(passage("address-1"), SAYS),
+    key: "",
+    in: placesOf({ passage: { document: "DOC-2", address: "address-1" } } as unknown as Side, []),
+  };
+  assert.deepEqual(read(edition, [ungiven(unread)], [against("it", elsewhere)]).certain, []);
 });
