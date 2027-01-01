@@ -706,8 +706,8 @@ export type FixedWordKey =
   | `label.${FixedLabel}`;
 
 /** Why something laid before a question isn't counted, as far as a case says it: it holds nothing that answers; it isn't
- *  shown to be had from the public body itself; it doesn't surely speak of every day asked for; or what it says doesn't
- *  settle the question. */
+ *  shown to be had from the public body itself; it doesn't surely speak of every day asked for; or for
+ *  any other reason it doesn't settle the question as things stand. */
 export type NotCounted = "says_nothing" | "not_from_body" | "days" | "unsettled";
 
 /** By each code of why it gave no reading, which of the four a case says. What the code tells of whoever handed a paper to

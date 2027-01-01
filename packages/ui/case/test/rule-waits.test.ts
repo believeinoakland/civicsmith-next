@@ -34,6 +34,7 @@ test("a rule whose finding this edition first publishes is told to go into the n
     shown([HELD, { ...HELD, finding: "INQ-9" }]),
     shown([HELD], {}, [WAITS], true),
     shown([HELD], ofNext),
+    shown([{ ...HELD, as: { case: "CASE-3", edition: 2 } }]),
   ])
     assert.ok(other.says(after) && !other.says(next));
 });

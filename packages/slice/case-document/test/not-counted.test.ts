@@ -32,7 +32,7 @@ test("a paper that isn't counted is told by why, in one sentence whatever isn't 
   assert.equal(unagreed, other);
   assert.ok(!other.includes("Nothing that answers the question was read there."));
   assert.ok(says("other_day").includes("It isn't counted: it doesn't surely speak of every day asked for."));
-  assert.ok(says("says_both").includes("It isn't counted: what it says doesn't settle the question."));
+  assert.ok(says("says_both").includes("It isn't counted: as things stand, it doesn't settle the question."));
 });
 
 // canon:e9kdw0 — A chain, never a token

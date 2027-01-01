@@ -792,7 +792,7 @@ export const ITEMS = {
     name: "A determination to look at again",
     says: {
       check_void:
-        "A determination rests on a finding whose check no longer holds. It reads undetermined until a member looks again.",
+        "A determination rests on a finding whose check no longer holds. It reads undetermined until its case is prepared again with that finding, or a member looks again.",
       check_unread:
         "A determination rests on a finding whose check can't be read right now. It reads undetermined while that is so.",
       source_moved:

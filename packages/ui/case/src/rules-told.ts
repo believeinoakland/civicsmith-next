@@ -98,7 +98,7 @@ function isFirstHere(view: CaseView, act: Act | null): boolean {
   const own = chosenOf(draft);
   const held = act.given.rests.flatMap((one) => (one.from === "held" ? [one] : []));
   const isOfCase = ({ as }: (typeof held)[number]): boolean =>
-    draft.stands.as === "new_case" || String(as.case) === String(draft.stands.case);
+    draft.stands.as === "new_case" ? as.edition === 1 : String(as.case) === String(draft.stands.case);
   return held.length > 0 && held.every((one) => own.includes(String(one.finding)) && isOfCase(one));
 }
 

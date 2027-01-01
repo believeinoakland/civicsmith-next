@@ -6,9 +6,9 @@ import { namedByJudged } from "../src/matter-seen.ts";
 import { drawn, whole } from "./drawn.ts";
 import { determination, norm, OWN, question, read, yes } from "./given.ts";
 
-const shown = (lacks: object | undefined) => {
+const shown = (lacks: object | undefined, reads: "not_known" | "no" = "not_known") => {
   const gave = [{ by: "L-1", why: "other_day", sentences: [], ...(lacks !== undefined && { lacks }) }];
-  const asked = question("not_known", { reads: read("not_known", { why: ["other_day"], gave }) });
+  const asked = question(reads, { reads: read(reads, { why: reads === "no" ? [] : ["other_day"], gave }) });
   return drawn(matter, {
     subject: "DETR-1",
     readings: {
@@ -30,6 +30,9 @@ test("the one day lacking is named, and what to ask for only where it is the las
   const first = shown({ from: "2026-01-10", to: "2026-01-31", last: false });
   assert.ok(first.says("screen.matter.doesnt-cover-from") && first.says("screen.matter.doesnt-cover-to"));
   assert.ok(!first.says("screen.matter.ask-with-day"));
+  // Where another paper answers the question nothing more is wanted of the office.
+  const answered = shown({ ...day, last: true }, "no");
+  assert.ok(answered.says("screen.matter.doesnt-cover") && !answered.says("screen.matter.ask-with-day"));
   const untold = shown(undefined);
   assert.ok(untold.says("screen.matter.gave-nothing") && !untold.says("screen.matter.doesnt-cover"));
 });

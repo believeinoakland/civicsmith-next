@@ -1388,7 +1388,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "It isn't counted: it doesn't surely speak of every day asked for.",
   },
   "screen.published.rule-not_counted-unsettled": {
-    en: "It isn't counted: what it says doesn't settle the question.",
+    en: "It isn't counted: as things stand, it doesn't settle the question.",
   },
   "screen.published.rule-outranked": { en: "Another document counts before this one." },
   "screen.published.rule-looked": { en: "Looked through: {record}" },

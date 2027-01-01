@@ -449,7 +449,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.not_counted.says_nothing": "Nothing that answers the question was read there.",
   "rule.not_counted.not_from_body": "It isn't counted: it isn't shown that this copy came from the public body itself.",
   "rule.not_counted.days": "It isn't counted: it doesn't surely speak of every day asked for.",
-  "rule.not_counted.unsettled": "It isn't counted: what it says doesn't settle the question.",
+  "rule.not_counted.unsettled": "It isn't counted: as things stand, it doesn't settle the question.",
   "rule.outranked": "Another document counts before this one.",
   "rule.looked": "Looked through: {record}",
   "rule.looked_for": "Looked for: {term}",
