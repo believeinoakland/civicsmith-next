@@ -58,7 +58,15 @@ test("what was done on a contradiction tells that its question was reopened, by 
     const view = contradiction.draw({
       address: { subject: "CTD-1", within: null, secret: null },
       beside: null,
-      me: { member: "ana", active: true, administrator: false, capabilities: ["contribute"] },
+      me: {
+        member: "ana",
+        active: true,
+        administrator: false,
+        founder: false,
+        capabilities: ["contribute"],
+        expertise: [],
+        cover: null,
+      },
       readings: new Proxy(
         {
           candidate: yes(CANDIDATE),
