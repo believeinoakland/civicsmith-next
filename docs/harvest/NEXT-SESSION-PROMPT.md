@@ -83,10 +83,10 @@ Begin:
 6. Tell Bob in two or three lines where things stand and what you do first. Then do it.
 
 The order of work is Bob's: item 1255, and item 1384 with the words above; within it Arch's. The handoff's "What is open" says where each thing stands, and its order is this:
-1. Item 1394 is yours, on claude/br-next: its one list, its pull request, its merge, in so far as the handoff's section 1 (STATE-1394) and todo-p47.md don't say that they are done. Item 1392 is on main. Arch numbers, folds and closes the notices.
-2. The third walk, of what 1392 and 1394 changed, agreed by Arch: your first work beside the landing. Two workers, by units/walk-3/task.md, on the head of claude/br-next whose list has passed.
+1. Item 1394 is on main (pull request 1460), and 1392. Look once that Arch has folded it and closed its notices; what isn't closed, you close.
+2. The third walk, of what 1392 and 1394 changed, agreed by Arch: your first work. Two workers, by units/walk-3/task.md, on the head of claude/br-next whose list has passed.
 3. Item 1396, on claude/br-rest-after, is built, read and searched. Once Port B's item 1395 is on main: main taken in, once; what units/br-rest-after/after-1395.md names, built and read; its one list; its merge.
-4. Item 1397, on claude/br-split-filings: slice/filings divided, and the owners' To-do (STATE-1397 in the handoff's section 4). Its entry goes to Arch before ci. It is read while 1396 waits or runs, and lands after it.
+4. Item 1397, on claude/br-split-filings: slice/filings divided, and the owners' To-do: built and read once; the handoff's section 4 names what is left, some of it to be done while 1396 waits. It lands after 1396.
 5. Unit 8 (claude/br-looking) with Port B's unit 7 and claude/br-save-once, in one landing, agreed with Port B and Arch.
 6. What Port #44 tells of the look a day later: taken in.
 7. What stands under "After that" in the handoff. Before the trial installation, a real install, or anything of money or accounts, Bob is told (item 1160, reading 4); before the trial installation he also sees the list of acts that no screen asks for (units/walk/later.md).
